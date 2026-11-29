@@ -492,14 +492,20 @@ export function GenerationResult(props: GenerationResultProps) {
       table = <MeaningCandidateTable {...props} titleId={titleId} />;
   }
 
+  const reference = (
+    <ReferenceSlider
+      sources={props.sources}
+      headword={props.headword}
+      showGrammar={props.section === "grammar"}
+      refreshReference={props.refreshReference}
+    />
+  );
+  const equivalents = props.section === "equivalents";
   return (
-    <div className="lexicon-generation-result">
-      <ReferenceSlider
-        sources={props.sources}
-        headword={props.headword}
-        showGrammar={props.section === "grammar"}
-        refreshReference={props.refreshReference}
-      />
+    <div
+      className={`lexicon-generation-result${equivalents ? " lexicon-generation-result-equivalents" : ""}`}
+    >
+      {!equivalents && reference}
       <Card
         size="small"
         className="lexicon-proposal-card"
@@ -508,6 +514,7 @@ export function GenerationResult(props: GenerationResultProps) {
       >
         {table ?? <Empty description={empty} />}
       </Card>
+      {equivalents && reference}
     </div>
   );
 }

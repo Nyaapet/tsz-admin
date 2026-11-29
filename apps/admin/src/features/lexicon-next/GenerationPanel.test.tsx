@@ -1142,20 +1142,33 @@ it("常见译词预览按词义聚合并保留候选顺序", () => {
     />
   );
 
-  const table = within(
-    screen.getByRole("table", { name: "简体中文常见译词候选" })
+  const first = within(screen.getByRole("region", { name: "词义 1 · 价格低" }));
+  const second = within(
+    screen.getByRole("region", { name: "词义 2 · 以低价" })
   );
   expect(
-    table.getAllByRole("rowheader").map((cell) => cell.textContent)
-  ).toEqual(["词义 1 · 价格低", "词义 2 · 以低价"]);
-  const cells = table.getAllByRole("cell");
-  expect(
-    Array.from(cells[0]!.querySelectorAll(".ui-tag"), (tag) => tag.textContent)
+    first
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector("[lang]")?.textContent)
   ).toEqual(["便宜", "低价", "廉价"]);
-  expect(cells[1]).toHaveTextContent("低价");
-  expect(within(cells[0]!).getByText("通用 · 常见度 86.5")).toBeVisible();
-  expect(within(cells[0]!).getByText("语体色彩 · 书面语")).toBeVisible();
-  expect(within(cells[0]!).getByText("行业领域 · 零售")).toBeVisible();
+  expect(second.getByRole("listitem")).toHaveTextContent("低价");
+  const suggestion = within(first.getAllByRole("listitem")[2]!);
+  for (const text of [
+    "常见度",
+    "86.5",
+    "语体色彩",
+    "书面语",
+    "行业领域",
+    "零售"
+  ])
+    expect(suggestion.getByText(text)).toBeVisible();
+  expect(
+    screen
+      .getByRole("heading", { name: "简体中文常见译词候选" })
+      .compareDocumentPosition(
+        screen.getByRole("heading", { name: "词典参考" })
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
 });
 
 it("已加载旧文案的页面仍按词性显示韦氏变形和候选词形计数", () => {
