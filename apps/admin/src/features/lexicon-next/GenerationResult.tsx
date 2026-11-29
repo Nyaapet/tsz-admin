@@ -500,12 +500,13 @@ export function GenerationResult(props: GenerationResultProps) {
       refreshReference={props.refreshReference}
     />
   );
-  const equivalents = props.section === "equivalents";
+  const candidatesFirst =
+    props.section === "equivalents" || props.section === "definitions";
   return (
     <div
-      className={`lexicon-generation-result${equivalents ? " lexicon-generation-result-equivalents" : ""}`}
+      className={`lexicon-generation-result${candidatesFirst ? " lexicon-generation-result-candidates-first" : ""}`}
     >
-      {!equivalents && reference}
+      {!candidatesFirst && reference}
       <Card
         size="small"
         className="lexicon-proposal-card"
@@ -514,7 +515,7 @@ export function GenerationResult(props: GenerationResultProps) {
       >
         {table ?? <Empty description={empty} />}
       </Card>
-      {equivalents && reference}
+      {candidatesFirst && reference}
     </div>
   );
 }

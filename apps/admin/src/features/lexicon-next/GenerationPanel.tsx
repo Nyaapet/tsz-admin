@@ -700,7 +700,9 @@ export function GenerationPanel({
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const refresh = candidateMode && !!result?.done && !resumable;
 
-  const equivalentLayout = selection.section === "equivalents";
+  const definitionLayout = selection.section === "definitions";
+  const candidateLayout =
+    definitionLayout || selection.section === "equivalents";
   const generationActions = (
     <Space wrap>
       <Button
@@ -765,20 +767,27 @@ export function GenerationPanel({
             if (!applying.current) setOpen(false);
           }}
           size={
-            equivalentLayout
-              ? "min(960px, 100vw)"
-              : previewSection
-                ? "min(880px, 100vw)"
-                : "min(440px, 100vw)"
+            definitionLayout
+              ? "min(960px, calc(100vw - 32px))"
+              : candidateLayout
+                ? "min(960px, 100vw)"
+                : previewSection
+                  ? "min(880px, 100vw)"
+                  : "min(440px, 100vw)"
+          }
+          classNames={
+            definitionLayout
+              ? { body: "lexicon-definition-drawer-body" }
+              : undefined
           }
           footer={
-            equivalentLayout ? (
+            candidateLayout ? (
               <>
                 {error && <Alert type="error" title={error} />}
                 {typeof feedback === "string" && feedback && (
                   <Typography.Text role="status">{feedback}</Typography.Text>
                 )}
-                <div className="lexicon-equivalent-actions">
+                <div className="lexicon-meaning-actions">
                   {generationActions}
                 </div>
               </>
@@ -791,8 +800,8 @@ export function GenerationPanel({
             size="middle"
             className="lexicon-generation-drawer"
           >
-            {equivalentLayout ? (
-              <div className="lexicon-equivalent-context">
+            {candidateLayout ? (
+              <div className="lexicon-meaning-context">
                 <strong lang={target}>{draft.headword}</strong>
                 {selection.senseLabel && <Tag>{selection.senseLabel}</Tag>}
               </div>
@@ -857,7 +866,7 @@ export function GenerationPanel({
             {missingGroupSenses && (
               <Alert type="info" title={t("entry_ai_groups_need_senses")} />
             )}
-            {!equivalentLayout && generationActions}
+            {!candidateLayout && generationActions}
             {lookupMode && !pending && !currentGeneration && lookingUp && (
               <Typography.Text type="secondary" role="status">
                 {t("entry_ai_lookup_pending")}
@@ -874,9 +883,9 @@ export function GenerationPanel({
                 }
               />
             )}
-            {!equivalentLayout && error && <Alert type="error" title={error} />}
+            {!candidateLayout && error && <Alert type="error" title={error} />}
             {feedback &&
-              (!equivalentLayout || typeof feedback !== "string") &&
+              (!candidateLayout || typeof feedback !== "string") &&
               (typeof feedback === "string" ? (
                 <p role="status">{feedback}</p>
               ) : (
