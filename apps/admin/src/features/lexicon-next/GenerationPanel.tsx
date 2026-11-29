@@ -15,6 +15,7 @@ import type {
 } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
+import { Select } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
 import { Bot, Sparkles } from "lucide-react";
@@ -27,12 +28,27 @@ import {
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { generationSenses } from "./generatedDraft";
+import { equivalentKey } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
 import { GenerationResult } from "./GenerationResult";
 import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import type { CandidateImportRow } from "@/features/dictionary/assistant/formCandidatesModel";
+
+const equivalentBatchSize = 24;
+
+function equivalentWords(draft: NextDraft, senseId: string, medium: string) {
+  return (draft.senses.find(({ id }) => id === senseId)?.equivalents ?? [])
+    .filter(
+      ({ locale, text }) =>
+        locale === medium &&
+        text.trim() &&
+        [...text.trim()].length <= 200 &&
+        !/\p{Cc}/u.test(text)
+    )
+    .map(({ text }) => text.trim());
+}
 
 const entryTarget: GenerationTarget = { section: "all" };
 const statuses: Record<string, string> = {
@@ -86,6 +102,20 @@ function validateCandidates(
   run: Run,
   draft: NextDraft
 ) {
+  if (run.binding.equivalentBatch !== undefined) {
+    const words = new Set(
+      run.input.senses[0]?.equivalent_words?.map(equivalentKey)
+    );
+    return {
+      ...result,
+      proposals: {
+        ...result.proposals,
+        equivalents: result.proposals.equivalents.filter(
+          ({ sense, word }) => sense === 0 && words.has(equivalentKey(word))
+        )
+      }
+    };
+  }
   if (!result.proposals.relations.length) return result;
   return {
     ...result,
@@ -273,34 +303,27 @@ export function GenerationPanel({
       (section === "equivalents" ||
         (section === "all" && sections.includes("equivalents")));
     const inputSenses = senses.map(({ id, pos, gloss }) => {
-      const equivalentWords = includeEquivalentWords
-        ? draft.senses
-            .find((sense) => sense.id === id)
-            ?.equivalents.filter(
-              (row) =>
-                row.locale === medium &&
-                row.text.trim() &&
-                [...row.text.trim()].length <= 200 &&
-                !/\p{Cc}/u.test(row.text)
-            )
-
-            .map((row) => row.text.trim())
-        : undefined;
+      const words = includeEquivalentWords
+        ? equivalentWords(draft, id, medium)
+        : [];
+      const offset = (binding.equivalentBatch ?? 0) * equivalentBatchSize;
+      const selected =
+        section === "equivalents" && binding.senseId
+          ? words.slice(offset, offset + equivalentBatchSize)
+          : words;
       return {
         pos,
         gloss,
-        ...(equivalentWords?.length
-          ? { equivalent_words: equivalentWords }
-          : {})
+        ...(selected.length ? { equivalent_words: selected } : {})
       };
     });
     if (
       inputSenses.reduce(
         (count, sense) => count + (sense.equivalent_words?.length ?? 0),
         0
-      ) > 24
+      ) > equivalentBatchSize
     ) {
-      throw new Error("每批最多为 24 条已有译词生成建议，请缩小生成范围。");
+      throw new Error(t("entry_ai_equivalent_batch_limit"));
     }
     const scopedPos =
       binding.pos ?? (binding.senseId ? senses[0]?.pos : undefined);
@@ -334,7 +357,10 @@ export function GenerationPanel({
             binding.sentenceId,
             binding.locale,
             senses.map((sense) => sense.id),
-            requestedExamples.map((example) => example.id)
+            requestedExamples.map((example) => example.id),
+            ...(binding.equivalentBatch !== undefined
+              ? [binding.equivalentBatch]
+              : [])
           ];
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -601,6 +627,16 @@ export function GenerationPanel({
   }
 
   function openSection(binding: GenerationTarget) {
+    if (
+      binding.section === "equivalents" &&
+      binding.senseId &&
+      equivalentSuggestionsAvailable &&
+      binding.equivalentBatch === undefined &&
+      equivalentWords(draft, binding.senseId, medium).length >
+        equivalentBatchSize
+    ) {
+      binding = { ...binding, equivalentBatch: 0 };
+    }
     if (!requiresCandidateReview(binding)) {
       void start(binding, resumeFor(binding));
       return;
@@ -650,6 +686,16 @@ export function GenerationPanel({
     </Typography.Text>
   );
 
+  const equivalentCount =
+    equivalentSuggestionsAvailable &&
+    selection.section === "equivalents" &&
+    selection.senseId
+      ? equivalentWords(draft, selection.senseId, medium).length
+      : 0;
+  const equivalentBatchCount = Math.ceil(equivalentCount / equivalentBatchSize);
+  const activeEquivalentBatch = selection.equivalentBatch ?? 0;
+  const invalidEquivalentBatch =
+    activeEquivalentBatch > 0 && activeEquivalentBatch >= equivalentBatchCount;
   const resumable = resumeFor(selection);
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const refresh = candidateMode && !!result?.done && !resumable;
@@ -687,6 +733,39 @@ export function GenerationPanel({
               {draft.headword}
               {selection.senseLabel && ` · ${selection.senseLabel}`}
             </Typography.Text>
+            {(equivalentBatchCount > 1 || invalidEquivalentBatch) && (
+              <Select
+                aria-label={t("entry_ai_equivalent_batch")}
+                value={
+                  invalidEquivalentBatch ? undefined : activeEquivalentBatch
+                }
+                placeholder={t("entry_ai_equivalent_batch")}
+                disabled={locked || pending || applyingCandidate}
+                options={Array.from(
+                  { length: Math.max(1, equivalentBatchCount) },
+                  (_, batch) => ({
+                    value: batch,
+                    label: !equivalentCount
+                      ? t("eq_empty")
+                      : t("entry_ai_equivalent_batch_range", {
+                          from: batch * equivalentBatchSize + 1,
+                          to: Math.min(
+                            (batch + 1) * equivalentBatchSize,
+                            equivalentCount
+                          )
+                        })
+                  })
+                )}
+                onChange={(batch) => {
+                  const { equivalentBatch: _previous, ...binding } = selection;
+                  openSection(
+                    equivalentBatchCount > 1
+                      ? { ...binding, equivalentBatch: batch }
+                      : binding
+                  );
+                }}
+              />
+            )}
             {selection.section === "all" && !result && (
               <div>
                 <Typography.Text type="secondary">
@@ -712,7 +791,12 @@ export function GenerationPanel({
             <Space wrap>
               <Button
                 loading={pending}
-                disabled={locked || pending || missingGroupSenses}
+                disabled={
+                  locked ||
+                  pending ||
+                  missingGroupSenses ||
+                  invalidEquivalentBatch
+                }
                 onClick={() =>
                   void start(selection, resumable, refresh && lookupMode)
                 }

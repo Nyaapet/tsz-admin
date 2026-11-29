@@ -520,6 +520,100 @@ it.each(["single", "all"])(
   }
 );
 
+it("同一词义的 49 条译词可分三批生成、回读和采纳", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const words = Array.from({ length: 49 }, (_, index) => `译词 ${index + 1}`);
+  const outside = "批次以外的译词";
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+    const response = result(input);
+    response.steps = [
+      { section: "equivalents", state: "completed", error: "" }
+    ];
+    response.proposals.equivalents = [
+      ...input.senses[0]!.equivalent_words!.map((word) => ({ sense: 0, word })),
+      { sense: 0, word: outside }
+    ];
+    return response;
+  });
+  const lookup = vi.fn(async (_id: string, _input: NextAgentInput) => ({
+    candidate: null
+  }));
+  const onFill = vi.fn(() => true);
+  render(
+    <GenerationPanel
+      entryId="entry"
+      revision={1}
+      medium="zh-Hans"
+      target="en-GB"
+      draft={{
+        ...draft,
+        senses: [
+          {
+            id: "sense",
+            part_of_speech: "noun",
+            definitions: [],
+            equivalents: words.map((text, i) => ({
+              id: `e${i}`,
+              locale: "zh-Hans",
+              text
+            }))
+          }
+        ]
+      }}
+      sections={["equivalents"]}
+      examples={[]}
+      contextVersion="1"
+      disabled={false}
+      equivalentSuggestionsAvailable
+      sectionCandidatesAvailable
+      lookup={lookup}
+      generate={generate}
+      onFill={onFill}
+    >
+      <GenerationSenseScope id="sense" label="词义 1">
+        <SectionAI section="equivalents" label="简体中文常见译词" />
+      </GenerationSenseScope>
+    </GenerationPanel>
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "AI 生成简体中文常见译词" })
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  for (const [batch, range] of [
+    "第 1–24 条译词",
+    "第 25–48 条译词",
+    "第 49–49 条译词"
+  ].entries()) {
+    if (batch > 0) {
+      fireEvent.mouseDown(dialog.getByRole("combobox", { name: "译词批次" }));
+      fireEvent.click(
+        await screen.findByText(range, {
+          selector: ".ui-select-item-option-content"
+        })
+      );
+    }
+    const expected = words.slice(batch * 24, (batch + 1) * 24);
+    await waitFor(() =>
+      expect(lookup.mock.calls.at(-1)?.[1].senses[0]?.equivalent_words).toEqual(
+        expected
+      )
+    );
+    fireEvent.click(
+      dialog.getByRole("button", { name: "AI 生成简体中文常见译词" })
+    );
+    expect(await dialog.findByText(expected.at(-1)!)).toBeVisible();
+    expect(dialog.queryByText(outside)).not.toBeInTheDocument();
+    expect(generate.mock.calls[batch]?.[1].senses[0]?.equivalent_words).toEqual(
+      expected
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "一键配置" }));
+    await waitFor(() => expect(onFill).toHaveBeenCalledTimes(batch + 1));
+  }
+  expect(
+    new Set(generate.mock.calls.map(([, input]) => input.snapshot_id)).size
+  ).toBe(3);
+});
+
 it("从第二个词义的中文解释发起时，只提交该词义并保留目标语言", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const generate = vi.fn(async (_id: string, input: NextAgentInput) =>

@@ -22,6 +22,7 @@ export interface GenerationTarget {
   section: NextAgentSection | "all";
   pos?: string;
   senseId?: string;
+  equivalentBatch?: number;
   sentenceId?: string;
   locale?: string;
   label?: string;
