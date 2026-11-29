@@ -700,6 +700,49 @@ export function GenerationPanel({
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const refresh = candidateMode && !!result?.done && !resumable;
 
+  const equivalentLayout = selection.section === "equivalents";
+  const generationActions = (
+    <Space wrap>
+      <Button
+        loading={pending}
+        disabled={
+          locked || pending || missingGroupSenses || invalidEquivalentBatch
+        }
+        onClick={() => void start(selection, resumable, refresh && lookupMode)}
+      >
+        {resumable && !pending
+          ? "继续生成"
+          : refresh
+            ? t("entry_ai_refresh")
+            : selection.section === "all"
+              ? t("entry_ai_generate_entry")
+              : t("entry_ai_generate_section", {
+                  section: sectionLabel
+                })}
+      </Button>
+      {canUse && (
+        <Button
+          type="primary"
+          disabled={locked || pending || applyingCandidate}
+          loading={applyingCandidate}
+          onClick={() => void fill(generation)}
+        >
+          {t("entry_ai_use_candidates")}
+        </Button>
+      )}
+      {pending && (
+        <Button
+          onClick={() => {
+            active.current?.abort();
+            setFeedback("已停止后续板块，可继续本次生成。");
+          }}
+        >
+          停止
+        </Button>
+      )}
+    </Space>
+  );
+
   return (
     <GenerationContext.Provider value={actions}>
       {children}
@@ -721,7 +764,26 @@ export function GenerationPanel({
           onClose={() => {
             if (!applying.current) setOpen(false);
           }}
-          size={previewSection ? "min(880px, 100vw)" : "min(440px, 100vw)"}
+          size={
+            equivalentLayout
+              ? "min(960px, 100vw)"
+              : previewSection
+                ? "min(880px, 100vw)"
+                : "min(440px, 100vw)"
+          }
+          footer={
+            equivalentLayout ? (
+              <>
+                {error && <Alert type="error" title={error} />}
+                {typeof feedback === "string" && feedback && (
+                  <Typography.Text role="status">{feedback}</Typography.Text>
+                )}
+                <div className="lexicon-equivalent-actions">
+                  {generationActions}
+                </div>
+              </>
+            ) : undefined
+          }
           destroyOnHidden
         >
           <Space
@@ -729,10 +791,17 @@ export function GenerationPanel({
             size="middle"
             className="lexicon-generation-drawer"
           >
-            <Typography.Text strong>
-              {draft.headword}
-              {selection.senseLabel && ` · ${selection.senseLabel}`}
-            </Typography.Text>
+            {equivalentLayout ? (
+              <div className="lexicon-equivalent-context">
+                <strong lang={target}>{draft.headword}</strong>
+                {selection.senseLabel && <Tag>{selection.senseLabel}</Tag>}
+              </div>
+            ) : (
+              <Typography.Text strong>
+                {draft.headword}
+                {selection.senseLabel && ` · ${selection.senseLabel}`}
+              </Typography.Text>
+            )}
             {(equivalentBatchCount > 1 || invalidEquivalentBatch) && (
               <Select
                 aria-label={t("entry_ai_equivalent_batch")}
@@ -788,50 +857,7 @@ export function GenerationPanel({
             {missingGroupSenses && (
               <Alert type="info" title={t("entry_ai_groups_need_senses")} />
             )}
-            <Space wrap>
-              <Button
-                loading={pending}
-                disabled={
-                  locked ||
-                  pending ||
-                  missingGroupSenses ||
-                  invalidEquivalentBatch
-                }
-                onClick={() =>
-                  void start(selection, resumable, refresh && lookupMode)
-                }
-              >
-                {resumable && !pending
-                  ? "继续生成"
-                  : refresh
-                    ? t("entry_ai_refresh")
-                    : selection.section === "all"
-                      ? t("entry_ai_generate_entry")
-                      : t("entry_ai_generate_section", {
-                          section: sectionLabel
-                        })}
-              </Button>
-              {canUse && (
-                <Button
-                  type="primary"
-                  disabled={locked || pending || applyingCandidate}
-                  loading={applyingCandidate}
-                  onClick={() => void fill(generation)}
-                >
-                  {t("entry_ai_use_candidates")}
-                </Button>
-              )}
-              {pending && (
-                <Button
-                  onClick={() => {
-                    active.current?.abort();
-                    setFeedback("已停止后续板块，可继续本次生成。");
-                  }}
-                >
-                  停止
-                </Button>
-              )}
-            </Space>
+            {!equivalentLayout && generationActions}
             {lookupMode && !pending && !currentGeneration && lookingUp && (
               <Typography.Text type="secondary" role="status">
                 {t("entry_ai_lookup_pending")}
@@ -848,8 +874,9 @@ export function GenerationPanel({
                 }
               />
             )}
-            {error && <Alert type="error" title={error} />}
+            {!equivalentLayout && error && <Alert type="error" title={error} />}
             {feedback &&
+              (!equivalentLayout || typeof feedback !== "string") &&
               (typeof feedback === "string" ? (
                 <p role="status">{feedback}</p>
               ) : (

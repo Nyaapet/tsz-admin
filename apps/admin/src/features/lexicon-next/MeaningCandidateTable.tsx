@@ -14,7 +14,6 @@ import {
 import type { MeaningGenerationSection } from "./generationContext";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
 import { suggestedCommonness } from "./equivalents";
-import "./equivalents.css";
 
 export type MeaningCandidates = {
   section: MeaningGenerationSection;
@@ -28,8 +27,7 @@ export type MeaningCandidates = {
 
 type CandidateRow = {
   context: string;
-  text: string | NextAgentEquivalent[];
-  sense?: number;
+  text: string;
   lang?: string;
   note?: string;
 };
@@ -56,6 +54,77 @@ export function MeaningCandidateTable({
     t(usage === "en-GB" ? "dialect_pair_gb" : "dialect_pair_us");
   let contextTitle = t("sense");
   let rows: CandidateRow[];
+
+  if (section === "equivalents") {
+    const wordsBySense = new Map<number, Map<string, NextAgentEquivalent>>();
+    for (const row of proposals.equivalents) {
+      const words =
+        wordsBySense.get(row.sense) ?? new Map<string, NextAgentEquivalent>();
+      if (!words.has(row.word)) words.set(row.word, row);
+      wordsBySense.set(row.sense, words);
+    }
+    if (!wordsBySense.size) {
+      return (
+        <Empty description={generationText("entry_ai_no_content_proposals")} />
+      );
+    }
+    return (
+      <div aria-labelledby={titleId} role="group">
+        {[...wordsBySense].map(([sense, words]) => {
+          const context = describeSense(sense);
+          return (
+            <section
+              className="lexicon-equivalent-group"
+              key={sense}
+              aria-label={context}
+            >
+              <h3>{context}</h3>
+              <ul className="lexicon-equivalent-candidates">
+                {[...words.values()].map(({ word, suggestion }) => {
+                  const score = suggestedCommonness(suggestion?.commonness);
+                  return (
+                    <li className="lexicon-equivalent-candidate" key={word}>
+                      <strong lang={medium}>{word}</strong>
+                      {score && (
+                        <div className="lexicon-equivalent-candidate-score">
+                          <span>{t("eq_commonness")}</span>
+                          <strong>{score}</strong>
+                        </div>
+                      )}
+                      {suggestion &&
+                        (suggestion.registers.length > 0 ||
+                          suggestion.domains.length > 0) && (
+                          <dl className="lexicon-equivalent-candidate-meta">
+                            {(
+                              [
+                                ["eq_registers", suggestion.registers],
+                                ["eq_domains", suggestion.domains]
+                              ] as const
+                            ).map(
+                              ([label, options]) =>
+                                options.length > 0 && (
+                                  <div key={label}>
+                                    <dt>{t(label)}</dt>
+                                    <dd>
+                                      {options.map(({ id, name }) => (
+                                        <Tag key={id}>{name}</Tag>
+                                      ))}
+                                    </dd>
+                                  </div>
+                                )
+                            )}
+                          </dl>
+                        )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
 
   switch (section) {
     case "senses": {
@@ -97,22 +166,6 @@ export function MeaningCandidateTable({
         }
       );
       break;
-    case "equivalents": {
-      const wordsBySense = new Map<number, Map<string, NextAgentEquivalent>>();
-      for (const row of proposals.equivalents) {
-        const words =
-          wordsBySense.get(row.sense) ?? new Map<string, NextAgentEquivalent>();
-        if (!words.has(row.word)) words.set(row.word, row);
-        wordsBySense.set(row.sense, words);
-      }
-      rows = Array.from(wordsBySense, ([sense, words]) => ({
-        sense,
-        context: describeSense(sense),
-        text: [...words.values()],
-        lang: medium
-      }));
-      break;
-    }
     case "relations":
       rows = RELATION_TYPES.flatMap((kind) =>
         proposals.relations
@@ -174,53 +227,7 @@ export function MeaningCandidateTable({
           <tr key={key}>
             <th scope="row">{context}</th>
             <td>
-              {typeof text === "string" ? (
-                <span lang={lang}>{text}</span>
-              ) : (
-                <div
-                  className={
-                    text.some((row) => row.suggestion)
-                      ? "lexicon-proposal-equivalent-details"
-                      : "lexicon-next-equivalent-tokens"
-                  }
-                >
-                  {text.map(({ word, suggestion }) => {
-                    const score = suggestedCommonness(suggestion?.commonness);
-                    return suggestion ? (
-                      <div key={word}>
-                        <Tag lang={lang}>{word}</Tag>
-                        <div className="lexicon-proposal-secondary">
-                          {score && (
-                            <div>
-                              {t("eq_general")} · {t("eq_commonness")} {score}
-                            </div>
-                          )}
-                          {!!suggestion.registers.length && (
-                            <div>
-                              {t("eq_registers")} ·{" "}
-                              {suggestion.registers
-                                .map(({ name }) => name)
-                                .join("、")}
-                            </div>
-                          )}
-                          {!!suggestion.domains.length && (
-                            <div>
-                              {t("eq_domains")} ·{" "}
-                              {suggestion.domains
-                                .map(({ name }) => name)
-                                .join("、")}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <Tag key={word} lang={lang}>
-                        {word}
-                      </Tag>
-                    );
-                  })}
-                </div>
-              )}
+              <span lang={lang}>{text}</span>
               {note && <div className="lexicon-proposal-secondary">{note}</div>}
             </td>
           </tr>

@@ -238,10 +238,95 @@
   background: var(--ui-color-fill-alter);
 }
 
-.lexicon-proposal-equivalent-details {
-  display: grid;
-  justify-items: start;
+.lexicon-generation-result-equivalents {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.lexicon-equivalent-context,
+.lexicon-equivalent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--ui-space-2);
+}
+
+.lexicon-equivalent-context > strong {
+  font-family: var(--tsz-font-words);
+  font-size: var(--ui-font-size-heading);
+  font-weight: var(--ui-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.lexicon-equivalent-actions {
+  justify-content: flex-end;
+}
+
+.lexicon-equivalent-group h3 {
+  margin: 0;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  color: var(--ui-color-text-secondary);
+  background: var(--ui-color-fill-alter);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.lexicon-equivalent-candidates {
+  margin: 0;
+  padding: 0 var(--ui-space-4);
+  list-style: none;
+}
+
+.lexicon-equivalent-candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding-block: var(--ui-space-3);
+  overflow-wrap: anywhere;
+}
+
+.lexicon-equivalent-candidate + .lexicon-equivalent-candidate {
+  border-block-start: 1px solid var(--ui-color-border-secondary);
+}
+
+.lexicon-equivalent-candidate > strong {
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.lexicon-equivalent-candidate-score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
+
+.lexicon-equivalent-candidate-score strong {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.lexicon-equivalent-candidate-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  margin: 0;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
+
+.lexicon-equivalent-candidate-meta > div,
+.lexicon-equivalent-candidate-meta dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ui-space-1);
+  margin: 0;
 }
 
 .lexicon-proposal-phonetic,
