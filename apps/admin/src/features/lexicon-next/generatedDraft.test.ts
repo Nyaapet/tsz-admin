@@ -28,7 +28,7 @@ describe("智能补全回填", () => {
               text: "My own definition"
             }
           ],
-          no_equivalents: ["zh-Hans"],
+          no_equivalents: ["zh-Hans", "zh-Hant"],
           equivalents: []
         }
       ]
@@ -86,6 +86,25 @@ describe("智能补全回填", () => {
       "明天这一天"
     ]);
     expect(draft.senses[0]?.equivalents).toEqual([]);
+    expect(draft.senses[0]?.no_equivalents).toEqual(["zh-Hans", "zh-Hant"]);
+    const equivalentsOnly = fillGeneratedDraft(
+      original,
+      result,
+      partOfSpeechCatalogFixture,
+      "en-GB",
+      "zh-Hans",
+      "editor",
+      [],
+      {},
+      [],
+      { section: "equivalents", senseId: "noun-id" }
+    );
+    expect(equivalentsOnly.draft.senses[0]?.equivalents).toMatchObject([
+      { locale: "zh-Hans", text: "明天" }
+    ]);
+    expect(equivalentsOnly.draft.senses[0]?.no_equivalents).toEqual([
+      "zh-Hant"
+    ]);
     expect(draft.senses[1]?.sentence_ids).toEqual([resources[0]!.id]);
     const senseOnly = fillGeneratedDraft(
       original,

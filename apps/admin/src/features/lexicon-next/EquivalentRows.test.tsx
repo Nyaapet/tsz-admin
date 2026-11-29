@@ -14,7 +14,7 @@ import {
   parseEquivalentBatch,
   setEquivalentScore
 } from "./equivalents";
-import { draftProblem, previewDraft } from "./model";
+import { draftProblem } from "./model";
 
 function taxonomy(id: string, name: string): LexiconTaxonomy {
   return {
@@ -131,9 +131,7 @@ describe("媒介语译词", () => {
     expect(saved().equivalents.find((row) => row.id === id)?.text).toBe(
       "工作岗位"
     );
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "移除译词 工作岗位" })[0]!
-    );
+    fireEvent.click(screen.getByRole("button", { name: "移除译词 工作岗位" }));
     expect(saved().equivalents.some((row) => row.id === id)).toBe(false);
     expect(saved().equivalents[0]!.locale).toBe("zh-Hant");
   });
@@ -204,25 +202,15 @@ describe("媒介语译词", () => {
     expect(saved().equivalents).toEqual([]);
     rerender(<Editor disabled error remaining={0} retry={retry} />);
     expect(input()).toBeDisabled();
-    expect(
-      screen.getByRole("checkbox", { name: "本词义无合适常见译词" })
-    ).toBeDisabled();
   });
-  it("无译词声明与未填写区分，非法分数和重复编辑不能保存", () => {
+  it("非法分数和重复编辑不能保存", () => {
     render(<Editor />);
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: "本词义无合适常见译词" })
-    );
     const draft = {
       schema_version: 1 as const,
       headword: "job",
       forms: [],
       senses: [saved()]
     };
-    expect(previewDraft(draft, "en-GB", "zh-Hans").senses[0]).toMatchObject({
-      no_equivalents: true,
-      missing_equivalents: false
-    });
     add("工作，职业");
     fireEvent.change(screen.getByRole("textbox", { name: "工作的常见度" }), {
       target: { value: "100" }
@@ -243,6 +231,15 @@ describe("媒介语译词", () => {
       "已有该译词"
     );
   });
+  it.each([[[]], [["zh-Hans"]]])(
+    "空列表只提供录入并保留历史声明（%j）",
+    (locales) => {
+      render(<Editor value={{ ...initial, no_equivalents: locales }} />);
+      expect(input()).toBeEnabled();
+      expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+      expect(saved().no_equivalents).toEqual(locales);
+    }
+  );
   it("独立分与继承值分开，非法文本批量不部分写入", () => {
     const row = { id: "one", locale: "zh-Hans", text: "工作" };
     const general = setEquivalentScore(row, undefined, "99.9");

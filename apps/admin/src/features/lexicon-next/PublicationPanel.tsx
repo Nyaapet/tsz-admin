@@ -222,20 +222,26 @@ export function PublicationPanel({
               title="请补齐以下内容后重新检查"
               description={
                 <ul>
-                  {preview.issues.map((issue, index) => (
-                    <li key={`${issue.node_id}:${issue.field}:${index}`}>
-                      {onLocateIssue ? (
-                        <Button
-                          type="link"
-                          onClick={() => onLocateIssue(issue)}
-                        >
-                          {issue.message}
-                        </Button>
-                      ) : (
-                        issue.message
-                      )}
-                    </li>
-                  ))}
+                  {preview.issues.map((issue, index) => {
+                    const message =
+                      issue.field === "equivalents"
+                        ? "请填写所属媒介语言的解释或常见译词"
+                        : issue.message;
+                    return (
+                      <li key={`${issue.node_id}:${issue.field}:${index}`}>
+                        {onLocateIssue ? (
+                          <Button
+                            type="link"
+                            onClick={() => onLocateIssue(issue)}
+                          >
+                            {message}
+                          </Button>
+                        ) : (
+                          message
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               }
             />
