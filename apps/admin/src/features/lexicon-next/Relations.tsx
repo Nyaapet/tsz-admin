@@ -1,6 +1,7 @@
 import { SectionAI } from "./GenerationActions";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
 import type {
   NextPublication,
   WordRelationWritableV3,
@@ -17,6 +18,7 @@ import { SenseSection } from "@/features/dictionary/word-creation-v3/components/
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { relationLabel } from "@/features/dictionary/word-creation-v3/presentation";
 import { entrySenseChoice } from "./entrySenseChoice";
+import { SenseEmptyState } from "./SenseEmptyState";
 
 function useTargets(
   rows: WordRelationWritableV3[],
@@ -147,6 +149,12 @@ export function Relations({
           currentWordId={entryId}
           relatedSource={relatedSource}
           relationDisplaySnapshots={snapshots}
+          renderEmpty={(type) => (
+            <SenseEmptyState
+              icon={BookOpen}
+              description={t(`relations_empty_${type}`)}
+            />
+          )}
           idFactory={() => crypto.randomUUID()}
           change={(mutation) => {
             if (disabled) return;

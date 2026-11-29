@@ -238,6 +238,12 @@
   background: var(--ui-color-fill-alter);
 }
 
+.lexicon-proposal-equivalent-details {
+  display: grid;
+  justify-items: start;
+  gap: var(--ui-space-2);
+}
+
 .lexicon-proposal-phonetic,
 .lexicon-proposal-secondary {
   display: block;

@@ -222,7 +222,12 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       </App>
     </QueryClientProvider>
   );
+  expect(screen.getByText("暂无派生词")).toBeVisible();
+  expect(screen.getByText("暂无近义词")).toBeVisible();
+  expect(screen.getByText("暂无反义词")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "添加近义词" }));
+  expect(screen.queryByText("暂无近义词")).not.toBeInTheDocument();
+  expect(screen.getByText("暂无反义词")).toBeVisible();
   fireEvent.focus(screen.getByPlaceholderText("搜索关联词"));
   fireEvent.change(screen.getByPlaceholderText("搜索关联词"), {
     target: { value: "work" }

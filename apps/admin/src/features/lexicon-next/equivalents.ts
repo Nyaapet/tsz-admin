@@ -17,6 +17,12 @@ export function commonnessUnits(value: string): number | undefined {
   return units >= 1 && units <= 999 ? units : undefined;
 }
 
+export function suggestedCommonness(score: number | undefined) {
+  if (score === undefined) return undefined;
+  const value = score.toFixed(1);
+  return commonnessUnits(value) === undefined ? undefined : value;
+}
+
 export function equivalentScore(row: NextEquivalent, domainId?: string) {
   const scores = row.metadata?.commonness ?? [];
   const own = scores.find((score) => score.domain_id === domainId);

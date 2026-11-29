@@ -42,9 +42,17 @@ function TaxonomyPicker({
   const [open, setOpen] = useState(false);
   const all =
     options.length > 0 && options.every((option) => values.includes(option.id));
-  const missing = values.some(
-    (id) => !options.some((option) => option.id === id)
+  const namesById = new Map(
+    options.map((option) => [
+      option.id,
+      i18n.language.startsWith("en") ? option.name_en : option.name_zh
+    ])
   );
+  const missing = values.some((id) => !namesById.has(id));
+  const selectedNames = values.map((id) => ({
+    id,
+    name: namesById.get(id) ?? t("eq_unavailable_tag")
+  }));
   return (
     <Popover
       title={label}
@@ -80,7 +88,7 @@ function TaxonomyPicker({
                 )
               }
             >
-              {i18n.language.startsWith("en") ? option.name_en : option.name_zh}
+              {namesById.get(option.id)}
             </Checkbox>
           ))}
           <Button size="small" onClick={() => setOpen(false)}>
@@ -92,18 +100,21 @@ function TaxonomyPicker({
       <Button
         className="lexicon-next-taxonomy-trigger"
         aria-label={label}
+        aria-description={
+          selectedNames.map(({ name }) => name).join(", ") || undefined
+        }
         disabled={disabled || !options.length || missing}
         aria-expanded={open}
       >
-        {all
-          ? t("eq_general")
-          : !values.length
-            ? t("eq_unselected")
-            : values.length === 1
-              ? i18n.language.startsWith("en")
-                ? options.find((option) => option.id === values[0])?.name_en
-                : options.find((option) => option.id === values[0])?.name_zh
-              : t("eq_partial", { count: values.length })}
+        {selectedNames.length ? (
+          <span className="lexicon-next-equivalent-tokens">
+            {selectedNames.map(({ id, name }) => (
+              <Tag key={id}>{name}</Tag>
+            ))}
+          </span>
+        ) : (
+          t("eq_unselected")
+        )}
         <ChevronDown aria-hidden size={14} />
       </Button>
     </Popover>

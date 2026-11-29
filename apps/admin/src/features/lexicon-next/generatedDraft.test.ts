@@ -192,6 +192,101 @@ describe("智能补全回填", () => {
   });
 });
 
+it("采纳常见译词建议时给已有译词补空字段并保留人工评分与标签", () => {
+  const original: NextDraft = {
+    schema_version: 1,
+    headword: "cheap",
+    forms: [],
+    senses: [
+      {
+        id: "adjective-sense",
+        part_of_speech: "adjective",
+        definitions: [
+          {
+            id: "definition",
+            locale: "zh-Hans",
+            style: "definition",
+            text: "价格低"
+          }
+        ],
+        equivalents: [
+          {
+            id: "existing-equivalent",
+            locale: "zh-Hans",
+            text: "便宜",
+            metadata: {
+              register_ids: ["manual-register"],
+              domain_ids: [],
+              commonness: [
+                { score: "93.0", assessed_at: "2026-01-01T00:00:00Z" }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  };
+  const suggestion = {
+    commonness: 80,
+    registers: [{ id: "spoken", name: "口语" }],
+    domains: [{ id: "retail", name: "零售" }]
+  };
+  const result: NextAgentResult = {
+    run_id: "run",
+    snapshot_id: "snapshot",
+    base_revision: 1,
+    done: true,
+    requires_human_review: true,
+    steps: [],
+    sources: [],
+    proposals: {
+      forms: [],
+      groups: [],
+      grammar: [],
+      dialect: [],
+      relations: [],
+      senses: [],
+      definitions: [],
+      examples: [],
+      translations: [],
+      equivalents: [
+        { sense: 0, word: "便宜", suggestion },
+        { sense: 0, word: "低价", suggestion }
+      ]
+    }
+  };
+  const { draft } = fillGeneratedDraft(
+    original,
+    result,
+    partOfSpeechCatalogFixture,
+    "en-GB",
+    "zh-Hans",
+    "editor",
+    [],
+    {},
+    []
+  );
+  expect(draft.senses[0]!.equivalents).toMatchObject([
+    {
+      id: "existing-equivalent",
+      text: "便宜",
+      metadata: {
+        register_ids: ["manual-register"],
+        domain_ids: ["retail"],
+        commonness: [{ score: "93.0", assessed_at: "2026-01-01T00:00:00Z" }]
+      }
+    },
+    {
+      text: "低价",
+      metadata: {
+        register_ids: ["spoken"],
+        domain_ids: ["retail"],
+        commonness: [{ score: "80.0" }]
+      }
+    }
+  ]);
+});
+
 it("按本次送出的词义顺序回填，并只修改点选语言的解释", () => {
   const original: NextDraft = {
     schema_version: 1,

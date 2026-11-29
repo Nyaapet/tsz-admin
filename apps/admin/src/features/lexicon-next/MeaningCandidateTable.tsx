@@ -1,5 +1,9 @@
-import type { NextAgentInput, NextAgentProposals } from "@tsz/types";
-import { Empty } from "@tsz/ui/admin/display";
+import type {
+  NextAgentEquivalent,
+  NextAgentInput,
+  NextAgentProposals
+} from "@tsz/types";
+import { Empty, Tag } from "@tsz/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import {
@@ -9,6 +13,8 @@ import {
 } from "@/features/dictionary/word-creation-v3/presentation";
 import type { MeaningGenerationSection } from "./generationContext";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
+import { suggestedCommonness } from "./equivalents";
+import "./equivalents.css";
 
 export type MeaningCandidates = {
   section: MeaningGenerationSection;
@@ -22,7 +28,8 @@ export type MeaningCandidates = {
 
 type CandidateRow = {
   context: string;
-  text: string;
+  text: string | NextAgentEquivalent[];
+  sense?: number;
   lang?: string;
   note?: string;
 };
@@ -90,13 +97,22 @@ export function MeaningCandidateTable({
         }
       );
       break;
-    case "equivalents":
-      rows = proposals.equivalents.map(({ sense, word }) => ({
+    case "equivalents": {
+      const wordsBySense = new Map<number, Map<string, NextAgentEquivalent>>();
+      for (const row of proposals.equivalents) {
+        const words =
+          wordsBySense.get(row.sense) ?? new Map<string, NextAgentEquivalent>();
+        if (!words.has(row.word)) words.set(row.word, row);
+        wordsBySense.set(row.sense, words);
+      }
+      rows = Array.from(wordsBySense, ([sense, words]) => ({
+        sense,
         context: describeSense(sense),
-        text: word,
+        text: [...words.values()],
         lang: medium
       }));
       break;
+    }
     case "relations":
       rows = RELATION_TYPES.flatMap((kind) =>
         proposals.relations
@@ -158,7 +174,53 @@ export function MeaningCandidateTable({
           <tr key={key}>
             <th scope="row">{context}</th>
             <td>
-              <span lang={lang}>{text}</span>
+              {typeof text === "string" ? (
+                <span lang={lang}>{text}</span>
+              ) : (
+                <div
+                  className={
+                    text.some((row) => row.suggestion)
+                      ? "lexicon-proposal-equivalent-details"
+                      : "lexicon-next-equivalent-tokens"
+                  }
+                >
+                  {text.map(({ word, suggestion }) => {
+                    const score = suggestedCommonness(suggestion?.commonness);
+                    return suggestion ? (
+                      <div key={word}>
+                        <Tag lang={lang}>{word}</Tag>
+                        <div className="lexicon-proposal-secondary">
+                          {score && (
+                            <div>
+                              {t("eq_general")} · {t("eq_commonness")} {score}
+                            </div>
+                          )}
+                          {!!suggestion.registers.length && (
+                            <div>
+                              {t("eq_registers")} ·{" "}
+                              {suggestion.registers
+                                .map(({ name }) => name)
+                                .join("、")}
+                            </div>
+                          )}
+                          {!!suggestion.domains.length && (
+                            <div>
+                              {t("eq_domains")} ·{" "}
+                              {suggestion.domains
+                                .map(({ name }) => name)
+                                .join("、")}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <Tag key={word} lang={lang}>
+                        {word}
+                      </Tag>
+                    );
+                  })}
+                </div>
+              )}
               {note && <div className="lexicon-proposal-secondary">{note}</div>}
             </td>
           </tr>

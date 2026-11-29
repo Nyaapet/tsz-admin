@@ -13,6 +13,7 @@ import type {
   NextDraft,
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
+import { HttpError } from "@tsz/api-client";
 import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
@@ -131,6 +132,8 @@ export function GenerationPanel({
   generate,
   lookup,
   sectionCandidatesAvailable = false,
+  equivalentSuggestionsAvailable = false,
+  loadEquivalentCatalog,
   refreshReference,
   onFill
 }: {
@@ -150,6 +153,8 @@ export function GenerationPanel({
   generate: LexiconNextRequests["generate"];
   lookup?: LexiconNextRequests["generationCandidates"];
   sectionCandidatesAvailable?: boolean;
+  equivalentSuggestionsAvailable?: boolean;
+  loadEquivalentCatalog?: LexiconNextRequests["equivalentCatalog"];
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   onFill: (
     result: NextAgentResult,
@@ -173,6 +178,8 @@ export function GenerationPanel({
   const [error, setError] = useState("");
   const [resume, setResume] = useState<Run>();
   const active = useRef<AbortController | undefined>(undefined);
+  const applying = useRef(false);
+  const [applyingCandidate, setApplyingCandidate] = useState(false);
   const snapshot = JSON.stringify([
     entryId,
     revision,
@@ -261,6 +268,40 @@ export function GenerationPanel({
   async function prepareRun(binding: GenerationTarget, forceRefresh = false) {
     const section = binding.section;
     const senses = generationSenses(draft, medium, binding);
+    const includeEquivalentWords =
+      equivalentSuggestionsAvailable &&
+      (section === "equivalents" ||
+        (section === "all" && sections.includes("equivalents")));
+    const inputSenses = senses.map(({ id, pos, gloss }) => {
+      const equivalentWords = includeEquivalentWords
+        ? draft.senses
+            .find((sense) => sense.id === id)
+            ?.equivalents.filter(
+              (row) =>
+                row.locale === medium &&
+                row.text.trim() &&
+                [...row.text.trim()].length <= 200 &&
+                !/\p{Cc}/u.test(row.text)
+            )
+
+            .map((row) => row.text.trim())
+        : undefined;
+      return {
+        pos,
+        gloss,
+        ...(equivalentWords?.length
+          ? { equivalent_words: equivalentWords }
+          : {})
+      };
+    });
+    if (
+      inputSenses.reduce(
+        (count, sense) => count + (sense.equivalent_words?.length ?? 0),
+        0
+      ) > 24
+    ) {
+      throw new Error("每批最多为 24 条已有译词生成建议，请缩小生成范围。");
+    }
     const scopedPos =
       binding.pos ?? (binding.senseId ? senses[0]?.pos : undefined);
     const requestedExamples =
@@ -322,7 +363,7 @@ export function GenerationPanel({
             : section === "senses" && sections.includes("dialect")
               ? ["senses", "dialect"]
               : [section],
-        senses: senses.map(({ pos, gloss }) => ({ pos, gloss })),
+        senses: inputSenses,
         ...(forceRefresh ? { force_refresh: true } : {})
       }
     } satisfies Run;
@@ -377,7 +418,10 @@ export function GenerationPanel({
     lookupAttempt
   ]);
 
-  function fill({ result, run, sourceRunId = result.run_id }: Generation) {
+  async function fill(
+    { result, run, sourceRunId = result.run_id }: Generation,
+    signal?: AbortSignal
+  ) {
     setError("");
     setFeedback("");
     if (
@@ -389,6 +433,53 @@ export function GenerationPanel({
       return;
     }
     try {
+      if (
+        loadEquivalentCatalog &&
+        result.proposals.equivalents.some(
+          ({ suggestion }) =>
+            suggestion?.registers.length || suggestion?.domains.length
+        )
+      ) {
+        if (applying.current) return;
+        applying.current = true;
+        setApplyingCandidate(true);
+        const catalog = await loadEquivalentCatalog().finally(() => {
+          applying.current = false;
+          setApplyingCandidate(false);
+        });
+        if (signal?.aborted) return;
+        if (
+          latest.current.snapshot !== run.snapshot ||
+          latest.current.disabled
+        ) {
+          setFeedback("草稿或编辑状态已变化，请重新生成。");
+          return;
+        }
+        const registers = new Set(catalog.registers.map(({ id }) => id));
+        const domains = new Set(catalog.domains.map(({ id }) => id));
+        result = {
+          ...result,
+          proposals: {
+            ...result.proposals,
+            equivalents: result.proposals.equivalents.map((row) =>
+              !row.suggestion
+                ? row
+                : {
+                    ...row,
+                    suggestion: {
+                      ...row.suggestion,
+                      registers: row.suggestion.registers.filter(({ id }) =>
+                        registers.has(id)
+                      ),
+                      domains: row.suggestion.domains.filter(({ id }) =>
+                        domains.has(id)
+                      )
+                    }
+                  }
+            )
+          }
+        };
+      }
       const outcome = latest.current.onFill(
         result,
         run.binding,
@@ -405,7 +496,8 @@ export function GenerationPanel({
           : summary
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
+      if (!signal?.aborted)
+        setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
     }
   }
 
@@ -417,6 +509,7 @@ export function GenerationPanel({
     const section = binding.section;
     if (
       active.current ||
+      applying.current ||
       locked ||
       (section !== "all" && !sections.includes(section))
     )
@@ -465,7 +558,8 @@ export function GenerationPanel({
             setFeedback("本次没有可回填的候选。");
             return;
           }
-          if (!requiresCandidateReview(binding)) fill(attempt);
+          if (!requiresCandidateReview(binding))
+            await fill(attempt, controller.signal);
           else if (hasUsableCandidates(attempt)) setLastCandidate(attempt);
           return;
         }
@@ -473,8 +567,16 @@ export function GenerationPanel({
           await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     } catch (e) {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
+        if (
+          e instanceof HttpError &&
+          e.status === 409 &&
+          e.code === "revision_conflict"
+        ) {
+          setResume(undefined);
+        }
         setError(e instanceof Error ? e.message : "生成失败，请重试。");
+      }
     } finally {
       if (active.current === controller) {
         active.current = undefined;
@@ -570,7 +672,9 @@ export function GenerationPanel({
             </Space>
           }
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            if (!applying.current) setOpen(false);
+          }}
           size={previewSection ? "min(880px, 100vw)" : "min(440px, 100vw)"}
           destroyOnHidden
         >
@@ -626,8 +730,9 @@ export function GenerationPanel({
               {canUse && (
                 <Button
                   type="primary"
-                  disabled={locked || pending}
-                  onClick={() => fill(generation)}
+                  disabled={locked || pending || applyingCandidate}
+                  loading={applyingCandidate}
+                  onClick={() => void fill(generation)}
                 >
                   {t("entry_ai_use_candidates")}
                 </Button>

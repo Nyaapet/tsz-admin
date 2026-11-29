@@ -69,6 +69,15 @@
 .lexicon-next-taxonomy-trigger {
   width: 100%;
   justify-content: space-between;
+  text-align: start;
+  white-space: normal;
+}
+.lexicon-next-taxonomy-trigger .lexicon-next-equivalent-tokens {
+  min-width: 0;
+  gap: var(--ui-space-1);
+}
+.lexicon-next-taxonomy-trigger > svg {
+  flex-shrink: 0;
 }
 .lexicon-next-taxonomy-options {
   min-width: 200px;

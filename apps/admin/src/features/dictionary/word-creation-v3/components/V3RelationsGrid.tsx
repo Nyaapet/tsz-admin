@@ -23,7 +23,7 @@ import type {
   WordRelationWritableV3,
   WordSenseWritableV3
 } from "@tsz/types";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   useRelatedSuggestions,
   useRelatedWordSenses,
@@ -83,7 +83,8 @@ export function V3RelationsGrid({
   idFactory,
   currentWordId,
   relationDisplaySnapshots,
-  relatedSource
+  relatedSource,
+  renderEmpty
 }: {
   sense: WordSenseWritableV3;
   posIndex: number;
@@ -94,6 +95,7 @@ export function V3RelationsGrid({
   currentWordId?: string;
   relationDisplaySnapshots?: RelationDisplaySnapshots;
   relatedSource?: RelatedSuggestionsSource;
+  renderEmpty?: (type: RelationType) => ReactNode;
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
@@ -1322,10 +1324,13 @@ export function V3RelationsGrid({
                     )}
                   </RelationSortScope>
                 )}
+                {!relations.length && renderEmpty?.(relationType)}
                 <EmptyState
                   empty={!relations.length}
                   description={
-                    disabled ? t(`relations_empty_${relationType}`) : undefined
+                    disabled && !renderEmpty
+                      ? t(`relations_empty_${relationType}`)
+                      : undefined
                   }
                 >
                   <Button

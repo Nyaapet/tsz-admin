@@ -234,6 +234,10 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               equivalentMetadataAvailable={
                 capability.data?.equivalent_metadata === true
               }
+              equivalentSuggestionsAvailable={
+                capability.data?.equivalent_metadata === true &&
+                capability.data?.equivalent_suggestions === true
+              }
               grammarAvailable={capability.data?.grammar_structures === true}
               grammarAudioAvailable={capability.data?.grammar_audio === true}
               grammarFormLinksAvailable={
@@ -278,6 +282,7 @@ function EntryLoader({
   senseGroupsAvailable,
   senseMetadataAvailable,
   equivalentMetadataAvailable,
+  equivalentSuggestionsAvailable,
   grammarAvailable,
   grammarAudioAvailable,
   grammarFormLinksAvailable,
@@ -295,6 +300,7 @@ function EntryLoader({
   senseGroupsAvailable: boolean;
   senseMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
+  equivalentSuggestionsAvailable: boolean;
   grammarAvailable: boolean;
   grammarAudioAvailable: boolean;
   grammarFormLinksAvailable: boolean;
@@ -437,6 +443,7 @@ function EntryLoader({
       senseGroupsAvailable={senseGroupsAvailable}
       senseMetadataAvailable={senseMetadataAvailable}
       equivalentMetadataAvailable={equivalentMetadataAvailable}
+      equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
       grammarAvailable={grammarAvailable}
       grammarAudioAvailable={grammarAudioAvailable}
       grammarFormLinksAvailable={grammarFormLinksAvailable}
@@ -464,6 +471,7 @@ function EntryEditor({
   senseGroupsAvailable,
   senseMetadataAvailable,
   equivalentMetadataAvailable,
+  equivalentSuggestionsAvailable,
   grammarAvailable,
   grammarAudioAvailable,
   grammarFormLinksAvailable,
@@ -481,6 +489,7 @@ function EntryEditor({
   senseGroupsAvailable: boolean;
   senseMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
+  equivalentSuggestionsAvailable: boolean;
   grammarAvailable: boolean;
   grammarAudioAvailable: boolean;
   grammarFormLinksAvailable: boolean;
@@ -2007,6 +2016,8 @@ function EntryEditor({
             : undefined
         }
         sectionCandidatesAvailable={sectionCandidatesAvailable}
+        equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
+        loadEquivalentCatalog={requests.equivalentCatalog}
         refreshReference={refreshReference}
         onFill={(result, binding, exampleIds, sourceRunId) => {
           if (!grammarCatalog.data)
