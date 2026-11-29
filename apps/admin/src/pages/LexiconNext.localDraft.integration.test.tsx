@@ -108,6 +108,7 @@ function requests() {
       .fn()
       .mockResolvedValue({ registers: [], domains: [] }),
     list: vi.fn(),
+    inboundReferences: vi.fn(),
     workspaceEntry: vi.fn().mockResolvedValue({
       id: entryId,
       headword: "flat",

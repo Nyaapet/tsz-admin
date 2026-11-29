@@ -26,12 +26,84 @@ export const lexiconListMessages = {
     "批次發布尚未開放，請開啟詞條逐條發布",
     "Batch publication is not available yet. Open an entry to publish it."
   ],
-  next_references_unavailable: [
-    "新版尚未接入引用系统，暂不能检查引用",
-    "新版尚未接入引用系統，暫不能檢查引用",
-    "Reference checking is not available in the new lexicon yet"
-  ],
   next_check_references: ["检查引用", "檢查引用", "Check links"],
+  next_check_references_label: [
+    "检查「{{label}}」的引用",
+    "檢查「{{label}}」的引用",
+    "Check links to {{label}}"
+  ],
+  next_reference_title: [
+    "引用 · {{label}}",
+    "引用 · {{label}}",
+    "Links to {{label}}"
+  ],
+  next_reference_count: [
+    "共 {{count}} 处引用",
+    "共 {{count}} 處引用",
+    "{{count}} references"
+  ],
+  next_reference_last_page: [
+    "回到最后一页",
+    "回到最後一頁",
+    "Go to the last page"
+  ],
+  next_reference_empty: ["暂无引用", "暫無引用", "No links"],
+  next_reference_visible_empty: [
+    "暂无可查看的引用",
+    "暫無可查看的引用",
+    "No visible links"
+  ],
+  next_reference_failed: [
+    "引用查询失败",
+    "引用查詢失敗",
+    "Could not load links"
+  ],
+  next_reference_forbidden: [
+    "你没有查看词条引用的权限",
+    "你沒有查看詞條引用的權限",
+    "You do not have permission to view links to this entry"
+  ],
+  next_reference_sentence_permission: [
+    "当前权限无法查看例句引用",
+    "目前權限無法查看例句引用",
+    "Sentence links require sentence access"
+  ],
+  next_reference_kind_sentence: ["例句标注", "例句標註", "Sentence annotation"],
+  next_reference_kind_grammar_form: [
+    "语法词形关联",
+    "語法詞形關聯",
+    "Grammar form link"
+  ],
+  next_reference_kind_relation: ["拓展词", "拓展詞", "Related word"],
+  next_reference_kind_phrase_component: [
+    "短语成分用词",
+    "短語成分用詞",
+    "Phrase component"
+  ],
+  next_reference_kind_dialect_pair: [
+    "方言词义配对",
+    "方言詞義配對",
+    "Dialect sense pair"
+  ],
+  next_reference_draft: ["草稿引用", "草稿引用", "Draft"],
+  next_reference_publication: ["发布版引用", "發布版引用", "Published"],
+  next_reference_archived: ["来源已归档", "來源已歸檔", "Source in trash"],
+  next_reference_target_entry: ["整条词条", "整條詞條", "Whole entry"],
+  next_reference_target_sense: [
+    "词义 {{label}}",
+    "詞義 {{label}}",
+    "Sense {{label}}"
+  ],
+  next_reference_target_form: [
+    "词形 {{label}}",
+    "詞形 {{label}}",
+    "Form {{label}}"
+  ],
+  next_reference_sentence_unavailable: [
+    "例句原文不可查看",
+    "例句原文無法查看",
+    "Sentence text unavailable"
+  ],
 
   next_command_unknown: [
     "操作结果未确认，可重试同一请求；请勿重新创建操作",

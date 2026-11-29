@@ -59,6 +59,7 @@ import { useAuthStore } from "@/lib/auth";
 import { CEFR_LEVELS, cefrColor } from "@/features/dictionary/labels";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useLexiconLanguages } from "./LanguageSelection";
+import { EntryReferencesDrawer } from "./EntryReferencesDrawer";
 import "@/features/dictionary/smart-dictionary.css";
 import "@/features/dictionary/word-list-controls.css";
 
@@ -129,6 +130,14 @@ export function EntryList({
     )
   );
   const advancedPanelId = useId();
+  const [referenceEntry, setReferenceEntry] = useState<{
+    id: string;
+    label: string;
+  }>();
+  function openReferences(row: NextWorkspaceEntry) {
+    setOpenActionRow(undefined);
+    setReferenceEntry({ id: row.id, label: workspaceEntryLabel(row) });
+  }
   const canCreate = hasAdminPermission(actor, "words.create");
   const allowed = (
     row: NextWorkspaceEntry,
@@ -537,17 +546,17 @@ export function EntryList({
       width: 80,
       wideOnly: true,
       defaultVisible: false,
-      render: () => (
-        <Tooltip
-          title={t("next_references_unavailable")}
-          trigger={["hover", "focus"]}
+      render: (row) => (
+        <Button
+          type="link"
+          size="small"
+          aria-label={t("next_check_references_label", {
+            label: workspaceEntryLabel(row)
+          })}
+          onClick={() => openReferences(row)}
         >
-          <span tabIndex={0}>
-            <Button type="link" size="small" disabled>
-              {t("next_check_references")}
-            </Button>
-          </span>
-        </Tooltip>
+          {t("next_check_references")}
+        </Button>
       )
     },
     {
@@ -636,7 +645,12 @@ export function EntryList({
                         onClick: () => begin("delete", [row])
                       }
                     ]
-                  : [])
+                  : []),
+                {
+                  key: "references",
+                  label: t("next_check_references"),
+                  onClick: () => openReferences(row)
+                }
               ]
             }}
           >
@@ -695,6 +709,15 @@ export function EntryList({
     <div
       className={`word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library"}`}
     >
+      {referenceEntry && (
+        <EntryReferencesDrawer
+          key={referenceEntry.id}
+          entry={referenceEntry}
+          languageSearch={languageSearch}
+          load={requests.inboundReferences}
+          onClose={() => setReferenceEntry(undefined)}
+        />
+      )}
       <PageHeader
         className="word-list-heading"
         title={trashMode ? t("status_archived") : shell("nav_lexicon_next")}
