@@ -151,6 +151,8 @@ export function EquivalentRows({
   const pinnedOrder = useRef<string[]>([]);
   const composing = useRef(false);
   const visible = sense.equivalents.filter((row) => row.locale === locale);
+  const noEquivalents = sense.no_equivalents?.includes(locale) ?? false;
+  const inputHint = t("eq_input_hint");
   const sorted = sortedEquivalents(visible, domain || undefined);
   const rows = editing
     ? [...visible].sort(
@@ -252,8 +254,9 @@ export function EquivalentRows({
             <Space.Compact block>
               <Input
                 aria-label={t("eq_input")}
-                aria-description={t("eq_input_hint")}
-                placeholder={t("eq_input_hint")}
+                aria-description={inputHint}
+                placeholder={inputHint}
+                title={inputHint}
                 value={input}
                 disabled={disabled}
                 onChange={(event) => {
@@ -327,7 +330,10 @@ export function EquivalentRows({
           disabled &&
           !loading &&
           !catalogError && (
-            <SenseEmptyState icon={Languages} description={t("eq_empty")} />
+            <SenseEmptyState
+              icon={Languages}
+              description={t(noEquivalents ? "eq_no_suitable" : "eq_empty")}
+            />
           )
         ) : (
           <div className="lexicon-next-equivalent-scroll">

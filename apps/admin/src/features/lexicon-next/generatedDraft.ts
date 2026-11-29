@@ -317,9 +317,15 @@ export function fillGeneratedDraft(
     if (
       !sense ||
       !validGeneratedText(row.word, 200) ||
-      sense.no_equivalents?.includes(medium)
+      (binding?.section !== "equivalents" &&
+        sense.no_equivalents?.includes(medium))
     )
       continue;
+    if (sense.no_equivalents?.includes(medium)) {
+      sense.no_equivalents = sense.no_equivalents.filter(
+        (locale) => locale !== medium
+      );
+    }
     let index = sense.equivalents.findIndex(
       (e) =>
         e.locale === medium && equivalentKey(e.text) === equivalentKey(row.word)
