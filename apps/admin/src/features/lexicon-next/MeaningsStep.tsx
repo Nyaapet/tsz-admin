@@ -6,6 +6,7 @@ import { EquivalentRows } from "./EquivalentRows";
 import {
   dialectHeadword,
   draftNodeCount,
+  remainingComponentUsages,
   ensureMeaningTemplates,
   newSense
 } from "./model";
@@ -138,6 +139,7 @@ export function MeaningsStep({
   });
   const editor = value.form_editor ?? emptyFormEditor();
   const forms = expandFormContents(editor);
+  const remainingNodes = 500 - draftNodeCount(value);
   useEffect(() => {
     if (disabled) return;
     onChange((current) =>
@@ -726,7 +728,7 @@ export function MeaningsStep({
                                         grammarLocale={target}
                                         label={`${localeLabels[locale]}${locale === target ? "释义" : "解释"}`}
                                         disabled={contentDisabled}
-                                        remaining={500 - draftNodeCount(value)}
+                                        remaining={remainingNodes}
                                         grammars={
                                           grammarAvailable
                                             ? (
@@ -832,9 +834,16 @@ export function MeaningsStep({
                                       spelling={dialectHeadword(
                                         value,
                                         sense.id,
-                                        target
+                                        target,
+                                        "group-members"
                                       )}
                                       rows={sense.component_usages ?? []}
+                                      canAdd={
+                                        remainingComponentUsages(
+                                          remainingNodes,
+                                          sense
+                                        ) > 0
+                                      }
                                       entryId={entryId}
                                       target={target}
                                       medium={medium}
@@ -854,7 +863,14 @@ export function MeaningsStep({
                                                 ({ usage }) =>
                                                   usage.literal === literal
                                               );
-                                            if (!choice && index < 0)
+                                            if (
+                                              index < 0 &&
+                                              (!choice ||
+                                                remainingComponentUsages(
+                                                  500 - draftNodeCount(current),
+                                                  row
+                                                ) <= 0)
+                                            )
                                               return row;
                                             const next: NextPhraseComponentUsage[] =
                                               choice
@@ -912,7 +928,7 @@ export function MeaningsStep({
                                     catalog={equivalentCatalog.data}
                                     loading={equivalentCatalog.isPending}
                                     catalogError={equivalentCatalog.isError}
-                                    remaining={500 - draftNodeCount(value)}
+                                    remaining={remainingNodes}
                                     onRetry={() => {
                                       void equivalentCatalog.refetch();
                                     }}

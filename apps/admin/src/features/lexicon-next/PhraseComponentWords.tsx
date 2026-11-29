@@ -13,6 +13,7 @@ import "./phrase-components.css";
 export function PhraseComponentWords({
   spelling,
   rows,
+  canAdd,
   requests,
   entryId,
   target,
@@ -22,6 +23,7 @@ export function PhraseComponentWords({
 }: {
   spelling: string;
   rows: readonly NextPhraseComponentUsage[];
+  canAdd: boolean;
   requests?: LexiconNextRequests;
   entryId?: string;
   target: string;
@@ -50,6 +52,11 @@ export function PhraseComponentWords({
         setCollapsed(!collapsed);
       }}
     >
+      {!canAdd && !disabled && (
+        <Typography.Text type="secondary">
+          {t("next_component_add_limit")}
+        </Typography.Text>
+      )}
       {!literals.length ? (
         <Empty description={t("phrase_spelling_first")} />
       ) : (
@@ -58,6 +65,7 @@ export function PhraseComponentWords({
             const row = rows.find(({ usage }) => usage.literal === literal);
             const selected =
               row?.usage.state === "resolved" ? row.usage : undefined;
+            const atLimit = !row && !canAdd;
             function choose(choice?: ResolvedTarget) {
               onSelect(literal, choice);
               setOpen(undefined);
@@ -68,7 +76,7 @@ export function PhraseComponentWords({
                 trigger="click"
                 placement="bottomLeft"
                 destroyOnHidden
-                open={!disabled && open === index}
+                open={!disabled && !atLimit && open === index}
                 onOpenChange={(visible) => {
                   if (visible) {
                     setOpen(index);
@@ -79,7 +87,7 @@ export function PhraseComponentWords({
                   }
                 }}
                 content={
-                  open === index && !disabled ? (
+                  open === index && !disabled && !atLimit ? (
                     <Flex vertical gap="small">
                       {selected && (
                         <Flex gap="small" wrap align="center">
@@ -141,8 +149,12 @@ export function PhraseComponentWords({
                     token: literal
                   })}
                   aria-pressed={!!selected}
-                  disabled={disabled}
-                  title={selected?.target_gloss}
+                  disabled={disabled || atLimit}
+                  title={
+                    atLimit
+                      ? t("next_component_add_limit")
+                      : selected?.target_gloss
+                  }
                 >
                   {literal}
                 </Button>

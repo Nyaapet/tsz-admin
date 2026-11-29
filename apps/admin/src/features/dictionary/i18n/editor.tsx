@@ -17,6 +17,11 @@ export const lexiconEditorMessages = {
     "發布前請清除 V1 關聯或改選新版詞條",
     "Before publishing, clear the V1 link or choose an entry from the new lexicon"
   ],
+  next_component_add_limit: [
+    "已达容量上限，可改选或清除已有成分关联",
+    "已達容量上限，可改選或清除已有成分關聯",
+    "Limit reached. You can still change or clear existing component links."
+  ],
   next_component_count_unit: ["项", "項", "links"],
   next_component_missing_literal: [
     "当前拼写中没有该用词",

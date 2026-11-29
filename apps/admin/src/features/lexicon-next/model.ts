@@ -253,7 +253,8 @@ export function draftForms(draft: NextDraft): NextForm[] {
 export function dialectHeadword(
   draft: NextDraft,
   senseId: string,
-  locale: string
+  locale: string,
+  order: "forms" | "group-members" = "forms"
 ) {
   const editor = draft.form_editor;
   if (!editor)
@@ -262,8 +263,19 @@ export function dialectHeadword(
       draft.forms.find((f) => f.locale === "en")?.text ||
       draft.headword
     );
-  const pos = draft.senses.find((s) => s.id === senseId)?.part_of_speech;
-  for (const form of editor.pos.find((p) => p.pos === pos)?.forms ?? []) {
+  const code = draft.senses.find((s) => s.id === senseId)?.part_of_speech;
+  const pos = editor.pos.find((p) => p.pos === code);
+  if (!pos) return draft.headword;
+  let forms = pos.forms;
+  if (order === "group-members") {
+    const byId = new Map(forms.map((form) => [form.id, form]));
+    const firstBase = pos.form_groups
+      .flatMap((group) => group.members)
+      .map((member) => byId.get(member.form_id))
+      .find((form) => form?.form_type === "base");
+    if (firstBase) forms = [firstBase];
+  }
+  for (const form of forms) {
     if (form.form_type !== "base") continue;
     const variants = editor.contents.find(
       (v) => v.id === form.content_id
@@ -383,6 +395,13 @@ export function draftNodeCount(draft: NextDraft) {
       0
     )
   );
+}
+
+export function remainingComponentUsages(
+  remainingNodes: number,
+  sense: NextSense
+) {
+  return Math.min(remainingNodes, 100 - (sense.component_usages?.length ?? 0));
 }
 
 export function draftProblem(
