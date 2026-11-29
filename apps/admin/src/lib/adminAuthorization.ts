@@ -30,6 +30,7 @@ const MODULE_QUERY_ROOTS: Record<string, readonly string[]> = {
   words: [
     "admin-words",
     "inbound-references",
+    "admin-lexicon-next-inbound-references",
     "admin-speech-voices",
     "admin-speech-library",
     "admin-dubbing-groups",
@@ -82,6 +83,9 @@ export function bindAdminAuthorizationCache(
       if (hasAdminPermission(before, key) && !hasAdminPermission(after, key)) {
         // 新库读取仅依赖 access；失去写权限时保留已打开的本地草稿。
         if (key === "words.access") roots.add("admin-lexicon-next");
+        if (key === "sentences.access") {
+          roots.add("admin-lexicon-next-inbound-references");
+        }
         for (const root of MODULE_QUERY_ROOTS[key.split(".")[0]!] ?? [])
           roots.add(root);
       }

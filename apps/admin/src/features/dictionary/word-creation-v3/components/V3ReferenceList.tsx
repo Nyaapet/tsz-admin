@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { referenceLink } from "../referenceGuard";
 import { useV3ReferenceGuard } from "../referenceGuardContext";
 import { relationLabel } from "../presentation";
+import { highlightReferenceSegments } from "../../referenceText";
 
 export function referenceKindLabel(
   reference: InboundReferenceV3,
@@ -53,32 +54,6 @@ function targetLabel(
   return t("content");
 }
 
-/** 片段下标是码点：直接 slice 字符串会把代理对切坏。 */
-function highlightSegments(reference: InboundReferenceV3): ReactNode {
-  const text = reference.source.sentence_text ?? "";
-  const points = Array.from(text);
-  const segments = [...(reference.source.segments ?? [])].sort(
-    (left, right) => left.start - right.start
-  );
-  const parts: ReactNode[] = [];
-  let cursor = 0;
-  segments.forEach((segment, index) => {
-    const start = Math.max(cursor, Math.min(segment.start, points.length));
-    const end = Math.max(start, Math.min(segment.end, points.length));
-    if (start > cursor) {
-      parts.push(points.slice(cursor, start).join(""));
-    }
-    parts.push(
-      <mark key={`${segment.start}-${index}`}>
-        {points.slice(start, end).join("") || segment.surface}
-      </mark>
-    );
-    cursor = end;
-  });
-  if (cursor < points.length) parts.push(points.slice(cursor).join(""));
-  return parts.length > 0 ? parts : text;
-}
-
 function sourceSummary(
   reference: InboundReferenceV3,
   t: CreationTranslation
@@ -87,7 +62,10 @@ function sourceSummary(
   if (reference.kind === "shared_sentence") {
     return source.sentence_text ? (
       <Typography.Text className="tsz-entry-en">
-        {highlightSegments(reference)}
+        {highlightReferenceSegments(
+          source.sentence_text,
+          source.segments ?? []
+        )}
       </Typography.Text>
     ) : (
       <Typography.Text type="secondary">

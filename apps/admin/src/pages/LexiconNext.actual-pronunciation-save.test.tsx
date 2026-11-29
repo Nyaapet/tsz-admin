@@ -90,6 +90,7 @@ function requests() {
       revision: input.expected_revision + 1,
       draft: input.draft
     })),
+    inboundReferences: vi.fn(),
     workspaceEntry: vi.fn().mockResolvedValue({
       id: entry.id,
       target_language: entry.target_language,

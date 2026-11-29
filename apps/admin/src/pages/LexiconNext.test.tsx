@@ -111,6 +111,7 @@ function requests() {
       .fn()
       .mockResolvedValue({ registers: [], domains: [] }),
     list: vi.fn(),
+    inboundReferences: vi.fn(),
     workspaceEntry: vi.fn().mockResolvedValue(listRow()),
     stats: vi.fn().mockResolvedValue({ total: 0, today: 0, month: 0 }),
     creators: vi.fn().mockResolvedValue([]),
@@ -2914,6 +2915,82 @@ it("列表入口位于结果工具栏", async () => {
   const trash = screen.getByRole("link", { name: "查看垃圾桶" });
   expect(trash.closest(".admin-table-toolbar-trailing")).not.toBeNull();
   expect(screen.getByRole("button", { name: "列设置" })).toBeVisible();
+});
+
+it("从词条列表按需检查引用，失败可重试，重开读到新结果", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow()],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  const reference = {
+    kind: "grammar_form",
+    source_id: "source",
+    source_node_id: "source-variant",
+    link_id: "link",
+    source_archived: false,
+    source_medium_locale: "zh-Hant",
+    source_name: "city centre",
+    source_text: "🏙 centre",
+    source_segments: [{ start: 2, end: 8, surface: "centre" }],
+    target_form_id: "form",
+    target_form_label: "centre",
+    in_draft: false,
+    in_publication: true
+  };
+  api.inboundReferences
+    .mockRejectedValueOnce(new HttpError(503, "暂不可用"))
+    .mockResolvedValueOnce({
+      entry_id: id,
+      sentence_references_visible: false,
+      total: 1,
+      items: [reference]
+    })
+    .mockResolvedValueOnce({
+      entry_id: id,
+      sentence_references_visible: false,
+      total: 0,
+      items: []
+    });
+  mount(api, "/lexicon-next");
+
+  const more = await screen.findByRole("button", { name: "更多操作：centre" });
+  expect(api.inboundReferences).not.toHaveBeenCalled();
+  async function openReferences() {
+    fireEvent.mouseEnter(more);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "检查引用" }));
+    const drawer = within(await screen.findByRole("dialog"));
+    expect(drawer.getByText("引用 · centre")).toBeVisible();
+    return drawer;
+  }
+  const drawer = await openReferences();
+  await drawer.findByText("引用查询失败");
+  expect(drawer.queryByText(/暂无.*引用/)).toBeNull();
+
+  fireEvent.click(drawer.getByRole("button", { name: "重试" }));
+  expect(await drawer.findByText("发布版引用")).toBeVisible();
+  expect(drawer.queryByText("草稿引用")).toBeNull();
+  expect(drawer.getByText("当前权限无法查看例句引用")).toBeVisible();
+  expect(drawer.getByText("词形 centre")).toBeVisible();
+  expect(drawer.getByText("centre", { selector: "mark" })).toBeVisible();
+  const link = new URL(
+    drawer.getByRole("link", { name: "city centre" }).getAttribute("href")!,
+    "http://localhost"
+  );
+  expect(link.pathname).toBe("/lexicon-next/source");
+  expect(link.searchParams.get("medium_locale")).toBe("zh-Hant");
+  expect(api.inboundReferences).toHaveBeenLastCalledWith(
+    id,
+    { page: 1, page_size: 20 },
+    expect.any(AbortSignal)
+  );
+
+  fireEvent.click(drawer.getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const reopened = await openReferences();
+  expect(await reopened.findByText("暂无可查看的引用")).toBeVisible();
+  expect(reopened.queryByText("发布版引用")).toBeNull();
 });
 
 it("列表请求失败仍保留创建和垃圾桶入口", async () => {
