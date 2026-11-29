@@ -773,9 +773,15 @@ export function GenerationPanel({
           }
           footer={
             equivalentLayout ? (
-              <div className="lexicon-equivalent-actions">
-                {generationActions}
-              </div>
+              <>
+                {error && <Alert type="error" title={error} />}
+                {typeof feedback === "string" && feedback && (
+                  <Typography.Text role="status">{feedback}</Typography.Text>
+                )}
+                <div className="lexicon-equivalent-actions">
+                  {generationActions}
+                </div>
+              </>
             ) : undefined
           }
           destroyOnHidden
@@ -868,8 +874,9 @@ export function GenerationPanel({
                 }
               />
             )}
-            {error && <Alert type="error" title={error} />}
+            {!equivalentLayout && error && <Alert type="error" title={error} />}
             {feedback &&
+              (!equivalentLayout || typeof feedback !== "string") &&
               (typeof feedback === "string" ? (
                 <p role="status">{feedback}</p>
               ) : (

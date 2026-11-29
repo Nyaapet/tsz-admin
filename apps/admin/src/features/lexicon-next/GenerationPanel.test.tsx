@@ -612,6 +612,14 @@ it("同一词义的 49 条译词可分三批生成、回读和采纳", async () 
   expect(
     new Set(generate.mock.calls.map(([, input]) => input.snapshot_id)).size
   ).toBe(3);
+  onFill.mockImplementationOnce(() => {
+    throw new Error("配置失败，请重试");
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "一键配置" }));
+  const footer = dialog
+    .getByRole("button", { name: "一键配置" })
+    .closest(".ui-drawer-footer");
+  expect(footer).toContainElement(await dialog.findByText("配置失败，请重试"));
 });
 
 it("从第二个词义的中文解释发起时，只提交该词义并保留目标语言", async () => {
