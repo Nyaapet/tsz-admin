@@ -406,6 +406,7 @@ it("新版短语找不到新版成分时，不提供同拼写的 V1 候选入口
   render(
     <QueryClientProvider client={new QueryClient()}>
       <PhraseComponentWords
+        canAdd
         spelling="job offer"
         rows={[]}
         requests={requests}

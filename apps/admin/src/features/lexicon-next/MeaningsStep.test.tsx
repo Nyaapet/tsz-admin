@@ -17,6 +17,12 @@ import { App } from "@tsz/ui/admin/overlays";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
+import { isSharedForms } from "@tsz/shared";
+import {
+  commonFormFixture,
+  formsFixture
+} from "@/features/dictionary/word-creation-v3/fixtures";
+import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
 import { MeaningsStep } from "./MeaningsStep";
 import { api } from "@/lib/auth";
 
@@ -582,7 +588,54 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
   }
 });
 
-it("新版短语可以改选新版成分，并清除已有成分关联", async () => {
+it("短语成分按组内原形顺序取词", () => {
+  const forms = formsFixture({
+    pos: "verb",
+    forms: [
+      commonFormFixture({ spelling: "give up" }),
+      commonFormFixture({ id: "second", spelling: "give in" })
+    ]
+  });
+  forms.pos[0]!.form_groups[0]!.members.reverse();
+  const editor = applyFormsStructure(
+    { forms_format: "shared_v1", contents: [], pos: [] },
+    forms
+  );
+  if (!isSharedForms(editor)) throw new Error("expected shared fixture");
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MeaningsStep
+        value={{
+          schema_version: 1,
+          headword: "give up",
+          forms: [],
+          form_editor: editor,
+          senses: [
+            {
+              id: "s",
+              part_of_speech: "verb",
+              definitions: [],
+              equivalents: []
+            }
+          ]
+        }}
+        kind="phrase"
+        componentUsagesAvailable
+        formEditorAvailable={false}
+        target="en-GB"
+        medium="zh-Hans"
+        partOfSpeechCodes={["verb"]}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    </QueryClientProvider>
+  );
+  expect(
+    screen.getByRole("button", { name: "关联第 2 个词 in" })
+  ).toBeVisible();
+});
+
+it.each(["草稿", "词义"])("%s满额可改选和清除", async (limit) => {
   const previous: NextPhraseComponentUsage = {
     target_source: "v3",
     usage: {
@@ -615,6 +668,20 @@ it("新版短语可以改选新版成分，并清除已有成分关联", async (
       }
     ]
   };
+  if (limit === "草稿") {
+    draft.forms = Array.from({ length: 498 }, (_, i) => ({
+      id: String(i),
+      locale: "en",
+      text: "give up"
+    }));
+  } else {
+    for (let i = 1; i < 100; i++) {
+      draft.senses[0]!.component_usages!.push({
+        ...previous,
+        usage: { ...previous.usage, id: String(i), literal: "old" + i }
+      });
+    }
+  }
   const entry: NextEntry = {
     id: "next-word",
     kind: "word",
@@ -728,10 +795,12 @@ it("新版短语可以改选新版成分，并清除已有成分关联", async (
   const usages = () =>
     (JSON.parse(screen.getByLabelText("当前草稿").textContent!) as NextDraft)
       .senses[0]!.component_usages;
+  const unlinked = screen.getByRole("button", { name: "关联第 2 个词 up" });
+  expect(unlinked).toBeDisabled();
   fireEvent.click(token());
   expect(screen.getByText(/发布前请清除 V1 关联/)).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: /给出/ }));
-  expect(usages()).toEqual([
+  expect(usages()?.slice(0, 1)).toEqual([
     {
       target_source: "lexicon_next",
       usage: expect.objectContaining({
@@ -744,5 +813,6 @@ it("新版短语可以改选新版成分，并清除已有成分关联", async (
   ]);
   fireEvent.click(token());
   fireEvent.click(screen.getByRole("button", { name: "清除关联" }));
-  expect(usages()).toEqual([]);
+  expect(usages()).toEqual(draft.senses[0]!.component_usages!.slice(1));
+  expect(unlinked).toBeEnabled();
 });
