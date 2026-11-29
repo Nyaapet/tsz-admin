@@ -158,10 +158,18 @@ describe("新版发布确认", () => {
   });
   it("阻塞项禁止确认；版本冲突清除旧令牌并进入比较流程", async () => {
     const p = props();
+    const equivalentIssue = {
+      node_id: "sense",
+      field: "equivalents",
+      message: "请填写所属媒介语言的解释或译词，或明确无对应译词"
+    };
     p.requests.publicationPreview.mockResolvedValueOnce({
       ...preview,
       can_publish: false,
-      issues: [{ node_id: "sense", field: "level", message: "请选择词义等级" }]
+      issues: [
+        { node_id: "sense", field: "level", message: "请选择词义等级" },
+        equivalentIssue
+      ]
     });
     p.requests.publish.mockRejectedValueOnce(
       new HttpError(409, "expired", [], "revision_conflict")
@@ -177,6 +185,10 @@ describe("新版发布确认", () => {
       field: "level",
       message: "请选择词义等级"
     });
+    fireEvent.click(
+      screen.getByRole("button", { name: "请填写所属媒介语言的解释或常见译词" })
+    );
+    expect(locate).toHaveBeenCalledWith(equivalentIssue);
     expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
     await check();
     fireEvent.click(screen.getByRole("button", { name: "确认发布" }));

@@ -10,14 +10,9 @@ export const equivalentMessages = {
   eq_add: ["添加译词", "新增譯詞", "Add equivalents"],
   eq_input: ["批量录入常见译词", "批次輸入常見譯詞", "Enter equivalents"],
   eq_input_hint: [
-    "输入译词，回车确认；支持批量粘贴",
-    "輸入譯詞，按 Enter 確認；支援批次貼上",
-    "Enter an equivalent; paste multiple items"
-  ],
-  eq_separators: [
-    "逗号、顿号、分号或换行分隔，支持词或短语。",
-    "以逗號、頓號、分號或換行分隔，支援詞或短語。",
-    "Separate words or phrases with commas, semicolons, or new lines."
+    "回车添加；批量粘贴用逗号、顿号、分号或换行",
+    "按 Enter 新增；批次貼上用逗號、頓號、分號或換行",
+    "Enter to add; paste with commas, semicolons or line breaks"
   ],
   eq_word: ["常见译词", "常見譯詞", "Equivalent"],
   eq_commonness: ["常见度", "常見度", "Commonness"],

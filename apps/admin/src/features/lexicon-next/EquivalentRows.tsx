@@ -10,7 +10,7 @@ import { SenseEmptyState } from "./SenseEmptyState";
 import { Alert, Button, Skeleton, Space, Tag } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { ChevronDown, Languages, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, Languages, Plus, Trash2 } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import {
@@ -247,123 +247,93 @@ export function EquivalentRows({
         {catalog && !catalog.registers.length && !catalog.domains.length && (
           <Alert type="info" title={t("eq_catalog_empty")} />
         )}
-        <div className="lexicon-next-equivalent-tokens">
-          {sorted.map((row) => (
-            <Tag key={row.id}>
-              {row.text}
-              <Button
-                type="text"
-                size="small"
-                aria-label={t("eq_remove", { word: row.text })}
+        <div className="lexicon-next-equivalent-toolbar">
+          <div className="lexicon-next-equivalent-add">
+            <Space.Compact block>
+              <Input
+                aria-label={t("eq_input")}
+                aria-description={t("eq_input_hint")}
+                placeholder={t("eq_input_hint")}
+                value={input}
                 disabled={disabled}
-                icon={<X aria-hidden size={12} />}
-                onClick={() => remove(row.id)}
+                onChange={(event) => {
+                  setInput(event.target.value);
+                  setError(undefined);
+                }}
+                onCompositionStart={() => {
+                  composing.current = true;
+                }}
+                onCompositionEnd={() => {
+                  composing.current = false;
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Enter" &&
+                    !composing.current &&
+                    !event.nativeEvent.isComposing &&
+                    event.keyCode !== 229
+                  ) {
+                    event.preventDefault();
+                    add();
+                  }
+                }}
+                onPaste={(event) => {
+                  const text = event.clipboardData.getData("text");
+                  if (/[,，、;；\n\r]/u.test(text) && !input) {
+                    event.preventDefault();
+                    add(text);
+                  }
+                }}
+                onBlur={() => {
+                  if (!composing.current && input.trim()) add();
+                }}
               />
-            </Tag>
-          ))}
-        </div>
-        <Space.Compact block>
-          <Input
-            aria-label={t("eq_input")}
-            placeholder={t("eq_input_hint")}
-            value={input}
-            disabled={disabled}
-            onChange={(event) => {
-              setInput(event.target.value);
-              setError(undefined);
-            }}
-            onCompositionStart={() => {
-              composing.current = true;
-            }}
-            onCompositionEnd={() => {
-              composing.current = false;
-            }}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                !composing.current &&
-                !event.nativeEvent.isComposing &&
-                event.keyCode !== 229
-              ) {
-                event.preventDefault();
-                add();
-              }
-            }}
-            onPaste={(event) => {
-              const text = event.clipboardData.getData("text");
-              if (/[,，、;；\n\r]/u.test(text) && !input) {
-                event.preventDefault();
-                add(text);
-              }
-            }}
-            onBlur={() => {
-              if (!composing.current && input.trim()) add();
-            }}
-          />
-          <Button
-            icon={<Plus aria-hidden size={14} />}
-            disabled={disabled || !input.trim()}
-            onClick={() => add()}
-          >
-            {t("eq_add")}
-          </Button>
-        </Space.Compact>
-        <span className="lexicon-next-muted">{t("eq_separators")}</span>
-        {error && (
-          <Alert
-            type="error"
-            title={t(error === "text" ? "eq_invalid_text" : "eq_too_many")}
-          />
-        )}
-        <div className="lexicon-next-equivalent-domain">
-          <label>
-            {t("eq_domain")}
-            <Select
-              aria-label={t("eq_domain")}
-              value={domain}
-              onChange={setDomain}
-              options={[
-                { value: "", label: t("eq_general") },
-                ...(catalog?.domains ?? []).map((option) => ({
-                  value: option.id,
-                  label: i18n.language.startsWith("en")
-                    ? option.name_en
-                    : option.name_zh
-                }))
-              ]}
-            />
-          </label>
+              <Button
+                icon={<Plus aria-hidden size={14} />}
+                disabled={disabled || !input.trim()}
+                onClick={() => add()}
+              >
+                {t("eq_add")}
+              </Button>
+            </Space.Compact>
+            {error && (
+              <Alert
+                type="error"
+                title={t(error === "text" ? "eq_invalid_text" : "eq_too_many")}
+              />
+            )}
+          </div>
+          <div className="lexicon-next-equivalent-domain">
+            <label>
+              {t("eq_domain")}
+              <Select
+                aria-label={t("eq_domain")}
+                value={domain}
+                onChange={setDomain}
+                options={[
+                  { value: "", label: t("eq_general") },
+                  ...(catalog?.domains ?? []).map((option) => ({
+                    value: option.id,
+                    label: i18n.language.startsWith("en")
+                      ? option.name_en
+                      : option.name_zh
+                  }))
+                ]}
+              />
+            </label>
+          </div>
         </div>
         {!visible.length ? (
-          <>
-            {!loading &&
-              !catalogError &&
-              !missing &&
-              !sense.no_equivalents?.includes(locale) && (
-                <SenseEmptyState icon={Languages} description={t("eq_empty")} />
-              )}
-            <Checkbox
-              disabled={disabled}
-              checked={sense.no_equivalents?.includes(locale) ?? false}
-              onChange={(event) =>
-                onChange({
-                  no_equivalents: [
-                    ...(sense.no_equivalents ?? []).filter(
-                      (item) => item !== locale
-                    ),
-                    ...(event.target.checked ? [locale] : [])
-                  ]
-                })
-              }
-            >
-              {t("eq_no_suitable")}
-            </Checkbox>
-          </>
+          disabled &&
+          !loading &&
+          !catalogError && (
+            <SenseEmptyState icon={Languages} description={t("eq_empty")} />
+          )
         ) : (
           <div className="lexicon-next-equivalent-scroll">
             <table className="lexicon-next-equivalent-table">
               <colgroup>
-                <col className="equivalent-col-word" />
+                <col />
                 <col className="equivalent-col-score" />
                 <col className="equivalent-col-tags" />
                 <col className="equivalent-col-tags" />
@@ -372,7 +342,12 @@ export function EquivalentRows({
               <thead>
                 <tr>
                   <th scope="col">{t("eq_word")}</th>
-                  <th scope="col">{t("eq_score")}</th>
+                  <th scope="col">
+                    {t("eq_commonness")}{" "}
+                    <span className="lexicon-next-equivalent-score-range">
+                      0.1–99.9
+                    </span>
+                  </th>
                   <th scope="col">{t("eq_registers")}</th>
                   <th scope="col">{t("eq_domains")}</th>
                   <th scope="col" aria-label={t("eq_actions")} />
@@ -428,6 +403,7 @@ export function EquivalentRows({
                                 ? t("eq_inherited_hint")
                                 : undefined
                             }
+                            data-inherited={score.inherited || undefined}
                             inputMode="decimal"
                             value={score.value}
                             placeholder={t("eq_unassessed")}
@@ -502,7 +478,8 @@ export function EquivalentRows({
                       )}
                       <td>
                         <Button
-                          type="text"
+                          type="link"
+                          size="small"
                           danger
                           disabled={disabled}
                           aria-label={t("eq_remove", { word: row.text })}
