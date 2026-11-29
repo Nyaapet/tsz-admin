@@ -20,7 +20,12 @@ import {
   newGrammarStructure
 } from "./model";
 import { newSentenceVariant } from "./sentenceDrafts";
-import { equivalentKey } from "./equivalents";
+import {
+  emptyEquivalentMetadata,
+  equivalentKey,
+  setEquivalentScore,
+  suggestedCommonness
+} from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
 
 function validGeneratedText(text: string, limit: number, multiline = false) {
@@ -312,24 +317,52 @@ export function fillGeneratedDraft(
     if (
       !sense ||
       !validGeneratedText(row.word, 200) ||
-      sense.no_equivalents?.includes(medium) ||
-      sense.equivalents.some(
-        (e) =>
-          e.locale === medium &&
-          equivalentKey(e.text) === equivalentKey(row.word)
-      )
+      sense.no_equivalents?.includes(medium)
     )
       continue;
-    const blank = sense.equivalents.find(
-      (e) => e.locale === medium && !e.text.trim()
+    let index = sense.equivalents.findIndex(
+      (e) =>
+        e.locale === medium && equivalentKey(e.text) === equivalentKey(row.word)
     );
-    if (blank) blank.text = row.word;
-    else
-      sense.equivalents.push({
-        id: crypto.randomUUID(),
-        locale: medium,
-        text: row.word
-      });
+    if (index === -1) {
+      index = sense.equivalents.findIndex(
+        (e) => e.locale === medium && !e.text.trim()
+      );
+      if (index === -1) {
+        index = sense.equivalents.length;
+        sense.equivalents.push({
+          id: crypto.randomUUID(),
+          locale: medium,
+          text: row.word
+        });
+      } else {
+        sense.equivalents[index]!.text = row.word;
+      }
+    }
+    if (row.suggestion) {
+      const existing = sense.equivalents[index]!;
+      const metadata = existing.metadata ?? emptyEquivalentMetadata();
+      const score = suggestedCommonness(row.suggestion.commonness);
+      const registerIds = row.suggestion.registers.map(({ id }) => id);
+      const domainIds = row.suggestion.domains.map(({ id }) => id);
+      if (!score && !registerIds.length && !domainIds.length) continue;
+      const updated = {
+        ...existing,
+        metadata: {
+          ...metadata,
+          register_ids: metadata.register_ids.length
+            ? metadata.register_ids
+            : registerIds,
+          domain_ids: metadata.domain_ids.length
+            ? metadata.domain_ids
+            : domainIds
+        }
+      };
+      sense.equivalents[index] =
+        score && !metadata.commonness.some((item) => !item.domain_id)
+          ? setEquivalentScore(updated, undefined, score)
+          : updated;
+    }
   }
   for (const row of generatedRelationCandidates(
     draft,

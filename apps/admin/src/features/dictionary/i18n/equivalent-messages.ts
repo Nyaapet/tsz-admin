@@ -20,6 +20,7 @@ export const equivalentMessages = {
     "Separate words or phrases with commas, semicolons, or new lines."
   ],
   eq_word: ["常见译词", "常見譯詞", "Equivalent"],
+  eq_commonness: ["常见度", "常見度", "Commonness"],
   eq_score: ["常见度 0.1–99.9", "常見度 0.1–99.9", "Commonness 0.1–99.9"],
   eq_score_label: [
     "{{word}}的常见度",
@@ -31,11 +32,6 @@ export const equivalentMessages = {
   eq_domains: ["行业领域", "行業領域", "Industry"],
   eq_general: ["通用", "通用", "General"],
   eq_unselected: ["未选择", "未選擇", "Not selected"],
-  eq_partial: [
-    "部分选择（{{count}}）",
-    "部分選擇（{{count}}）",
-    "Partly selected ({{count}})"
-  ],
   eq_inherited_hint: [
     "当前行业未单独评分，显示通用领域的分数。",
     "目前行業未單獨評分，顯示通用領域的分數。",

@@ -8,6 +8,7 @@ import {
   within
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 import type {
@@ -366,6 +367,49 @@ it("等待期间修改本地草稿会阻止迟到的回填", async () => {
   ).toBeVisible();
   expect(onFill).not.toHaveBeenCalled();
 });
+it("生成途中范围冲突后可开始新批次而不是继续旧批次", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
+    result(input)
+  );
+  generate.mockImplementationOnce(async () => {
+    throw new HttpError(
+      409,
+      "生成范围已变化，请重新生成",
+      [],
+      "revision_conflict"
+    );
+  });
+  render(
+    <GenerationPanel
+      entryId="entry"
+      revision={1}
+      draft={draft}
+      target="en-GB"
+      medium="zh-Hans"
+      sections={["definitions"]}
+      contextVersion="1"
+      examples={[]}
+      disabled={false}
+      generate={generate}
+      onFill={() => true}
+    >
+      <EntryAssistantButton />
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "词条助手" }));
+  fireEvent.click(await screen.findByRole("button", { name: "生成整个词条" }));
+  expect(await screen.findByText("生成范围已变化，请重新生成")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "继续生成" })
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "生成整个词条" }));
+  await waitFor(() => expect(generate).toHaveBeenCalledTimes(2));
+  expect(generate.mock.calls[0]![1].run_id).not.toBe(
+    generate.mock.calls[1]![1].run_id
+  );
+});
+
 it("失败板块的重试使用新批次，并保留该板块的范围", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
@@ -475,6 +519,100 @@ it.each(["single", "all"])(
     ]);
   }
 );
+
+it("同一词义的 49 条译词可分三批生成、回读和采纳", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const words = Array.from({ length: 49 }, (_, index) => `译词 ${index + 1}`);
+  const outside = "批次以外的译词";
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+    const response = result(input);
+    response.steps = [
+      { section: "equivalents", state: "completed", error: "" }
+    ];
+    response.proposals.equivalents = [
+      ...input.senses[0]!.equivalent_words!.map((word) => ({ sense: 0, word })),
+      { sense: 0, word: outside }
+    ];
+    return response;
+  });
+  const lookup = vi.fn(async (_id: string, _input: NextAgentInput) => ({
+    candidate: null
+  }));
+  const onFill = vi.fn(() => true);
+  render(
+    <GenerationPanel
+      entryId="entry"
+      revision={1}
+      medium="zh-Hans"
+      target="en-GB"
+      draft={{
+        ...draft,
+        senses: [
+          {
+            id: "sense",
+            part_of_speech: "noun",
+            definitions: [],
+            equivalents: words.map((text, i) => ({
+              id: `e${i}`,
+              locale: "zh-Hans",
+              text
+            }))
+          }
+        ]
+      }}
+      sections={["equivalents"]}
+      examples={[]}
+      contextVersion="1"
+      disabled={false}
+      equivalentSuggestionsAvailable
+      sectionCandidatesAvailable
+      lookup={lookup}
+      generate={generate}
+      onFill={onFill}
+    >
+      <GenerationSenseScope id="sense" label="词义 1">
+        <SectionAI section="equivalents" label="简体中文常见译词" />
+      </GenerationSenseScope>
+    </GenerationPanel>
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "AI 生成简体中文常见译词" })
+  );
+  const dialog = within(screen.getByRole("dialog"));
+  for (const [batch, range] of [
+    "第 1–24 条译词",
+    "第 25–48 条译词",
+    "第 49–49 条译词"
+  ].entries()) {
+    if (batch > 0) {
+      fireEvent.mouseDown(dialog.getByRole("combobox", { name: "译词批次" }));
+      fireEvent.click(
+        await screen.findByText(range, {
+          selector: ".ui-select-item-option-content"
+        })
+      );
+    }
+    const expected = words.slice(batch * 24, (batch + 1) * 24);
+    await waitFor(() =>
+      expect(lookup.mock.calls.at(-1)?.[1].senses[0]?.equivalent_words).toEqual(
+        expected
+      )
+    );
+    fireEvent.click(
+      dialog.getByRole("button", { name: "AI 生成简体中文常见译词" })
+    );
+    expect(await dialog.findByText(expected.at(-1)!)).toBeVisible();
+    expect(dialog.queryByText(outside)).not.toBeInTheDocument();
+    expect(generate.mock.calls[batch]?.[1].senses[0]?.equivalent_words).toEqual(
+      expected
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "一键配置" }));
+    await waitFor(() => expect(onFill).toHaveBeenCalledTimes(batch + 1));
+  }
+  expect(
+    new Set(generate.mock.calls.map(([, input]) => input.snapshot_id)).size
+  ).toBe(3);
+});
 
 it("从第二个词义的中文解释发起时，只提交该词义并保留目标语言", async () => {
   vi.stubGlobal("crypto", webcrypto);
@@ -960,6 +1098,65 @@ it.each([
     }
   }
 );
+
+it("常见译词预览按词义聚合并保留候选顺序", () => {
+  const input: NextAgentInput = {
+    run_id: "run",
+    base_revision: 1,
+    snapshot_id: "snapshot",
+    headword: "cheap",
+    target: "en-GB",
+    sections: ["equivalents"],
+    existing_pos: ["adjective", "adverb"],
+    examples: [],
+    senses: [
+      { pos: "adjective", gloss: "价格低" },
+      { pos: "adverb", gloss: "以低价" }
+    ]
+  };
+  const { proposals } = result(input);
+  proposals.equivalents = [
+    { sense: 0, word: "便宜" },
+    { sense: 1, word: "低价" },
+    { sense: 0, word: "低价" },
+    { sense: 0, word: "便宜" },
+    {
+      sense: 0,
+      word: "廉价",
+      suggestion: {
+        commonness: 86.5,
+        registers: [{ id: "written", name: "书面语" }],
+        domains: [{ id: "retail", name: "零售" }]
+      }
+    }
+  ];
+  render(
+    <GenerationResult
+      section="equivalents"
+      headword={input.headword}
+      sources={[]}
+      proposals={proposals}
+      input={input}
+      medium="zh-Hans"
+      sectionLabel="简体中文常见译词"
+    />
+  );
+
+  const table = within(
+    screen.getByRole("table", { name: "简体中文常见译词候选" })
+  );
+  expect(
+    table.getAllByRole("rowheader").map((cell) => cell.textContent)
+  ).toEqual(["词义 1 · 价格低", "词义 2 · 以低价"]);
+  const cells = table.getAllByRole("cell");
+  expect(
+    Array.from(cells[0]!.querySelectorAll(".ui-tag"), (tag) => tag.textContent)
+  ).toEqual(["便宜", "低价", "廉价"]);
+  expect(cells[1]).toHaveTextContent("低价");
+  expect(within(cells[0]!).getByText("通用 · 常见度 86.5")).toBeVisible();
+  expect(within(cells[0]!).getByText("语体色彩 · 书面语")).toBeVisible();
+  expect(within(cells[0]!).getByText("行业领域 · 零售")).toBeVisible();
+});
 
 it("已加载旧文案的页面仍按词性显示韦氏变形和候选词形计数", () => {
   const row = (

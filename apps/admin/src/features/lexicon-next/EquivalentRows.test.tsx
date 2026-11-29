@@ -171,15 +171,21 @@ describe("媒介语译词", () => {
   it("全选、半选和清空使用具体 ID，行业选择不创建评分", () => {
     render(<Editor />);
     add("工作");
-    fireEvent.click(screen.getByRole("button", { name: "工作 行业领域" }));
+    const industries = screen.getByRole("button", { name: "工作 行业领域" });
+    expect(industries).toHaveTextContent("未选择");
+    fireEvent.click(industries);
     const general = screen.getByRole("checkbox", {
       name: "工作 行业领域 通用"
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "商业" }));
     expect(general).toBePartiallyChecked();
+    expect(industries).toHaveTextContent("商业");
+    expect(industries).not.toHaveTextContent("医学");
     expect(saved().equivalents[0]!.metadata?.domain_ids).toEqual(["business"]);
     fireEvent.click(general);
     expect(general).toBeChecked();
+    expect(industries).toHaveTextContent("商业");
+    expect(industries).toHaveTextContent("医学");
     expect(saved().equivalents[0]!.metadata?.domain_ids).toEqual([
       "business",
       "medicine"

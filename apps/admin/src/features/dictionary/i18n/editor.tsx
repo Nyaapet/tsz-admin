@@ -143,6 +143,17 @@ export const lexiconEditorMessages = {
     "生成整個詞條",
     "Generate entire entry"
   ],
+  entry_ai_equivalent_batch: ["译词批次", "譯詞批次", "Translation batch"],
+  entry_ai_equivalent_batch_range: [
+    "第 {{from}}–{{to}} 条译词",
+    "第 {{from}}–{{to}} 條譯詞",
+    "Translations {{from}}–{{to}}"
+  ],
+  entry_ai_equivalent_batch_limit: [
+    "每批最多为 24 条已有译词生成建议，请打开具体词义的译词 AI 面板分批生成。",
+    "每批最多為 24 條已有譯詞生成建議，請開啟個別詞義的譯詞 AI 面板分批生成。",
+    "Each batch supports up to 24 existing translations. Open the translation panel for a specific sense to generate in batches."
+  ],
   entry_ai_refresh: ["重新生成", "重新生成", "Regenerate"],
   entry_ai_use_candidates: ["一键配置", "一鍵配置", "Apply candidates"],
   entry_ai_lookup_pending: [

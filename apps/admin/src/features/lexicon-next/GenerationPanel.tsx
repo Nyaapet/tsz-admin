@@ -13,7 +13,9 @@ import type {
   NextDraft,
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
+import { HttpError } from "@tsz/api-client";
 import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
+import { Select } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
 import { Bot, Sparkles } from "lucide-react";
@@ -26,12 +28,27 @@ import {
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { generationSenses } from "./generatedDraft";
+import { equivalentKey } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
 import { GenerationResult } from "./GenerationResult";
 import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import type { CandidateImportRow } from "@/features/dictionary/assistant/formCandidatesModel";
+
+const equivalentBatchSize = 24;
+
+function equivalentWords(draft: NextDraft, senseId: string, medium: string) {
+  return (draft.senses.find(({ id }) => id === senseId)?.equivalents ?? [])
+    .filter(
+      ({ locale, text }) =>
+        locale === medium &&
+        text.trim() &&
+        [...text.trim()].length <= 200 &&
+        !/\p{Cc}/u.test(text)
+    )
+    .map(({ text }) => text.trim());
+}
 
 const entryTarget: GenerationTarget = { section: "all" };
 const statuses: Record<string, string> = {
@@ -85,6 +102,20 @@ function validateCandidates(
   run: Run,
   draft: NextDraft
 ) {
+  if (run.binding.equivalentBatch !== undefined) {
+    const words = new Set(
+      run.input.senses[0]?.equivalent_words?.map(equivalentKey)
+    );
+    return {
+      ...result,
+      proposals: {
+        ...result.proposals,
+        equivalents: result.proposals.equivalents.filter(
+          ({ sense, word }) => sense === 0 && words.has(equivalentKey(word))
+        )
+      }
+    };
+  }
   if (!result.proposals.relations.length) return result;
   return {
     ...result,
@@ -131,6 +162,8 @@ export function GenerationPanel({
   generate,
   lookup,
   sectionCandidatesAvailable = false,
+  equivalentSuggestionsAvailable = false,
+  loadEquivalentCatalog,
   refreshReference,
   onFill
 }: {
@@ -150,6 +183,8 @@ export function GenerationPanel({
   generate: LexiconNextRequests["generate"];
   lookup?: LexiconNextRequests["generationCandidates"];
   sectionCandidatesAvailable?: boolean;
+  equivalentSuggestionsAvailable?: boolean;
+  loadEquivalentCatalog?: LexiconNextRequests["equivalentCatalog"];
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   onFill: (
     result: NextAgentResult,
@@ -173,6 +208,8 @@ export function GenerationPanel({
   const [error, setError] = useState("");
   const [resume, setResume] = useState<Run>();
   const active = useRef<AbortController | undefined>(undefined);
+  const applying = useRef(false);
+  const [applyingCandidate, setApplyingCandidate] = useState(false);
   const snapshot = JSON.stringify([
     entryId,
     revision,
@@ -261,6 +298,33 @@ export function GenerationPanel({
   async function prepareRun(binding: GenerationTarget, forceRefresh = false) {
     const section = binding.section;
     const senses = generationSenses(draft, medium, binding);
+    const includeEquivalentWords =
+      equivalentSuggestionsAvailable &&
+      (section === "equivalents" ||
+        (section === "all" && sections.includes("equivalents")));
+    const inputSenses = senses.map(({ id, pos, gloss }) => {
+      const words = includeEquivalentWords
+        ? equivalentWords(draft, id, medium)
+        : [];
+      const offset = (binding.equivalentBatch ?? 0) * equivalentBatchSize;
+      const selected =
+        section === "equivalents" && binding.senseId
+          ? words.slice(offset, offset + equivalentBatchSize)
+          : words;
+      return {
+        pos,
+        gloss,
+        ...(selected.length ? { equivalent_words: selected } : {})
+      };
+    });
+    if (
+      inputSenses.reduce(
+        (count, sense) => count + (sense.equivalent_words?.length ?? 0),
+        0
+      ) > equivalentBatchSize
+    ) {
+      throw new Error(t("entry_ai_equivalent_batch_limit"));
+    }
     const scopedPos =
       binding.pos ?? (binding.senseId ? senses[0]?.pos : undefined);
     const requestedExamples =
@@ -293,7 +357,10 @@ export function GenerationPanel({
             binding.sentenceId,
             binding.locale,
             senses.map((sense) => sense.id),
-            requestedExamples.map((example) => example.id)
+            requestedExamples.map((example) => example.id),
+            ...(binding.equivalentBatch !== undefined
+              ? [binding.equivalentBatch]
+              : [])
           ];
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -322,7 +389,7 @@ export function GenerationPanel({
             : section === "senses" && sections.includes("dialect")
               ? ["senses", "dialect"]
               : [section],
-        senses: senses.map(({ pos, gloss }) => ({ pos, gloss })),
+        senses: inputSenses,
         ...(forceRefresh ? { force_refresh: true } : {})
       }
     } satisfies Run;
@@ -377,7 +444,10 @@ export function GenerationPanel({
     lookupAttempt
   ]);
 
-  function fill({ result, run, sourceRunId = result.run_id }: Generation) {
+  async function fill(
+    { result, run, sourceRunId = result.run_id }: Generation,
+    signal?: AbortSignal
+  ) {
     setError("");
     setFeedback("");
     if (
@@ -389,6 +459,53 @@ export function GenerationPanel({
       return;
     }
     try {
+      if (
+        loadEquivalentCatalog &&
+        result.proposals.equivalents.some(
+          ({ suggestion }) =>
+            suggestion?.registers.length || suggestion?.domains.length
+        )
+      ) {
+        if (applying.current) return;
+        applying.current = true;
+        setApplyingCandidate(true);
+        const catalog = await loadEquivalentCatalog().finally(() => {
+          applying.current = false;
+          setApplyingCandidate(false);
+        });
+        if (signal?.aborted) return;
+        if (
+          latest.current.snapshot !== run.snapshot ||
+          latest.current.disabled
+        ) {
+          setFeedback("草稿或编辑状态已变化，请重新生成。");
+          return;
+        }
+        const registers = new Set(catalog.registers.map(({ id }) => id));
+        const domains = new Set(catalog.domains.map(({ id }) => id));
+        result = {
+          ...result,
+          proposals: {
+            ...result.proposals,
+            equivalents: result.proposals.equivalents.map((row) =>
+              !row.suggestion
+                ? row
+                : {
+                    ...row,
+                    suggestion: {
+                      ...row.suggestion,
+                      registers: row.suggestion.registers.filter(({ id }) =>
+                        registers.has(id)
+                      ),
+                      domains: row.suggestion.domains.filter(({ id }) =>
+                        domains.has(id)
+                      )
+                    }
+                  }
+            )
+          }
+        };
+      }
       const outcome = latest.current.onFill(
         result,
         run.binding,
@@ -405,7 +522,8 @@ export function GenerationPanel({
           : summary
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
+      if (!signal?.aborted)
+        setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
     }
   }
 
@@ -417,6 +535,7 @@ export function GenerationPanel({
     const section = binding.section;
     if (
       active.current ||
+      applying.current ||
       locked ||
       (section !== "all" && !sections.includes(section))
     )
@@ -465,7 +584,8 @@ export function GenerationPanel({
             setFeedback("本次没有可回填的候选。");
             return;
           }
-          if (!requiresCandidateReview(binding)) fill(attempt);
+          if (!requiresCandidateReview(binding))
+            await fill(attempt, controller.signal);
           else if (hasUsableCandidates(attempt)) setLastCandidate(attempt);
           return;
         }
@@ -473,8 +593,16 @@ export function GenerationPanel({
           await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     } catch (e) {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
+        if (
+          e instanceof HttpError &&
+          e.status === 409 &&
+          e.code === "revision_conflict"
+        ) {
+          setResume(undefined);
+        }
         setError(e instanceof Error ? e.message : "生成失败，请重试。");
+      }
     } finally {
       if (active.current === controller) {
         active.current = undefined;
@@ -499,6 +627,16 @@ export function GenerationPanel({
   }
 
   function openSection(binding: GenerationTarget) {
+    if (
+      binding.section === "equivalents" &&
+      binding.senseId &&
+      equivalentSuggestionsAvailable &&
+      binding.equivalentBatch === undefined &&
+      equivalentWords(draft, binding.senseId, medium).length >
+        equivalentBatchSize
+    ) {
+      binding = { ...binding, equivalentBatch: 0 };
+    }
     if (!requiresCandidateReview(binding)) {
       void start(binding, resumeFor(binding));
       return;
@@ -548,6 +686,16 @@ export function GenerationPanel({
     </Typography.Text>
   );
 
+  const equivalentCount =
+    equivalentSuggestionsAvailable &&
+    selection.section === "equivalents" &&
+    selection.senseId
+      ? equivalentWords(draft, selection.senseId, medium).length
+      : 0;
+  const equivalentBatchCount = Math.ceil(equivalentCount / equivalentBatchSize);
+  const activeEquivalentBatch = selection.equivalentBatch ?? 0;
+  const invalidEquivalentBatch =
+    activeEquivalentBatch > 0 && activeEquivalentBatch >= equivalentBatchCount;
   const resumable = resumeFor(selection);
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const refresh = candidateMode && !!result?.done && !resumable;
@@ -570,7 +718,9 @@ export function GenerationPanel({
             </Space>
           }
           open={open}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            if (!applying.current) setOpen(false);
+          }}
           size={previewSection ? "min(880px, 100vw)" : "min(440px, 100vw)"}
           destroyOnHidden
         >
@@ -583,6 +733,39 @@ export function GenerationPanel({
               {draft.headword}
               {selection.senseLabel && ` · ${selection.senseLabel}`}
             </Typography.Text>
+            {(equivalentBatchCount > 1 || invalidEquivalentBatch) && (
+              <Select
+                aria-label={t("entry_ai_equivalent_batch")}
+                value={
+                  invalidEquivalentBatch ? undefined : activeEquivalentBatch
+                }
+                placeholder={t("entry_ai_equivalent_batch")}
+                disabled={locked || pending || applyingCandidate}
+                options={Array.from(
+                  { length: Math.max(1, equivalentBatchCount) },
+                  (_, batch) => ({
+                    value: batch,
+                    label: !equivalentCount
+                      ? t("eq_empty")
+                      : t("entry_ai_equivalent_batch_range", {
+                          from: batch * equivalentBatchSize + 1,
+                          to: Math.min(
+                            (batch + 1) * equivalentBatchSize,
+                            equivalentCount
+                          )
+                        })
+                  })
+                )}
+                onChange={(batch) => {
+                  const { equivalentBatch: _previous, ...binding } = selection;
+                  openSection(
+                    equivalentBatchCount > 1
+                      ? { ...binding, equivalentBatch: batch }
+                      : binding
+                  );
+                }}
+              />
+            )}
             {selection.section === "all" && !result && (
               <div>
                 <Typography.Text type="secondary">
@@ -608,7 +791,12 @@ export function GenerationPanel({
             <Space wrap>
               <Button
                 loading={pending}
-                disabled={locked || pending || missingGroupSenses}
+                disabled={
+                  locked ||
+                  pending ||
+                  missingGroupSenses ||
+                  invalidEquivalentBatch
+                }
                 onClick={() =>
                   void start(selection, resumable, refresh && lookupMode)
                 }
@@ -626,8 +814,9 @@ export function GenerationPanel({
               {canUse && (
                 <Button
                   type="primary"
-                  disabled={locked || pending}
-                  onClick={() => fill(generation)}
+                  disabled={locked || pending || applyingCandidate}
+                  loading={applyingCandidate}
+                  onClick={() => void fill(generation)}
                 >
                   {t("entry_ai_use_candidates")}
                 </Button>
