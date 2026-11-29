@@ -74,7 +74,7 @@ export function MeaningCandidateTable({
           const context = describeSense(sense);
           return (
             <section
-              className="lexicon-equivalent-group"
+              className="lexicon-meaning-group"
               key={sense}
               aria-label={context}
             >
@@ -126,6 +126,45 @@ export function MeaningCandidateTable({
     );
   }
 
+  if (section === "definitions") {
+    const bySense = new Map<
+      number,
+      Map<string, { text: string; lang: string }>
+    >();
+    for (const { sense, english, explanation } of proposals.definitions) {
+      const definitions = bySense.get(sense) ?? new Map();
+      for (const [lang, text] of [
+        [input.target, english],
+        [medium, explanation]
+      ] as const) {
+        if (!locale || locale === lang)
+          definitions.set(JSON.stringify([lang, text]), { text, lang });
+      }
+      if (definitions.size) bySense.set(sense, definitions);
+    }
+    if (!bySense.size) {
+      return (
+        <Empty description={generationText("entry_ai_no_content_proposals")} />
+      );
+    }
+    return (
+      <div aria-labelledby={titleId} role="group">
+        {[...bySense].map(([sense, definitions]) => (
+          <section className="lexicon-meaning-group" key={sense}>
+            <h3>{describeSense(sense)}</h3>
+            <ul className="lexicon-definition-candidates" role="list">
+              {[...definitions].map(([key, { text, lang }]) => (
+                <li key={key} lang={lang}>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
   switch (section) {
     case "senses": {
       const existingCount = input.senses.length;
@@ -153,19 +192,6 @@ export function MeaningCandidateTable({
       );
       break;
     }
-    case "definitions":
-      rows = proposals.definitions.flatMap(
-        ({ sense, english, explanation }) => {
-          const context = describeSense(sense);
-          const entries: CandidateRow[] = [];
-          if (!locale || locale === input.target)
-            entries.push({ context, text: english, lang: input.target });
-          if (!locale || locale === medium)
-            entries.push({ context, text: explanation, lang: medium });
-          return entries;
-        }
-      );
-      break;
     case "relations":
       rows = RELATION_TYPES.flatMap((kind) =>
         proposals.relations

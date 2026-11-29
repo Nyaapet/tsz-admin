@@ -238,30 +238,38 @@
   background: var(--ui-color-fill-alter);
 }
 
-.lexicon-generation-result-equivalents {
+.lexicon-definition-drawer-body {
+  background: var(--ui-color-bg-layout);
+}
+
+.lexicon-definition-drawer-body .lexicon-generation-drawer {
+  width: 100%;
+}
+
+.lexicon-generation-result-candidates-first {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 
-.lexicon-equivalent-context,
-.lexicon-equivalent-actions {
+.lexicon-meaning-context,
+.lexicon-meaning-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-2);
 }
 
-.lexicon-equivalent-context > strong {
+.lexicon-meaning-context > strong {
   font-family: var(--tsz-font-words);
   font-size: var(--ui-font-size-heading);
   font-weight: var(--ui-font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
-.lexicon-equivalent-actions {
+.lexicon-meaning-actions {
   justify-content: flex-end;
 }
 
-.lexicon-equivalent-group h3 {
+.lexicon-meaning-group h3 {
   margin: 0;
   padding: var(--ui-space-2) var(--ui-space-4);
   color: var(--ui-color-text-secondary);
@@ -271,6 +279,7 @@
   overflow-wrap: anywhere;
 }
 
+.lexicon-definition-candidates,
 .lexicon-equivalent-candidates {
   margin: 0;
   padding: 0 var(--ui-space-4);
@@ -286,6 +295,15 @@
   overflow-wrap: anywhere;
 }
 
+.lexicon-definition-candidates li {
+  padding-block: var(--ui-space-3);
+  font-size: var(--ui-font-size-section);
+  line-height: var(--ui-line-height);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.lexicon-definition-candidates li + li,
 .lexicon-equivalent-candidate + .lexicon-equivalent-candidate {
   border-block-start: 1px solid var(--ui-color-border-secondary);
 }
