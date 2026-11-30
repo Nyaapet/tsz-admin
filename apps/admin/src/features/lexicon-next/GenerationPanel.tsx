@@ -539,6 +539,17 @@ export function GenerationPanel({
     }
   }
 
+  async function retryEntryFill(candidate: Generation) {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    try {
+      await fill(candidate, controller.signal);
+    } finally {
+      if (active.current === controller) active.current = undefined;
+    }
+  }
+
   async function start(
     binding: GenerationTarget,
     old?: Run,
@@ -914,7 +925,7 @@ export function GenerationPanel({
                   retryFill && (
                     <Button
                       disabled={locked || pending || applyingCandidate}
-                      onClick={() => void fill(retryFill)}
+                      onClick={() => void retryEntryFill(retryFill)}
                     >
                       {t("entry_ai_retry_fill")}
                     </Button>

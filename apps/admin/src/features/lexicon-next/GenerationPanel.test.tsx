@@ -1,6 +1,7 @@
 import { webcrypto } from "node:crypto";
 import { useState } from "react";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -367,7 +368,7 @@ it("等待期间修改本地草稿会阻止迟到的回填", async () => {
   ).toBeVisible();
   expect(onFill).not.toHaveBeenCalled();
 });
-it.each(["重试成功", "草稿改变", "权限收回"])(
+it.each(["重试成功", "草稿改变", "权限收回", "生成能力关闭后恢复"])(
   "整词目录加载失败后复用生成结果：%s",
   async (scenario) => {
     vi.stubGlobal("crypto", webcrypto);
@@ -443,7 +444,11 @@ it.each(["重试成功", "草稿改变", "权限收回"])(
       );
     if (scenario === "权限收回")
       ui.rerender(<GenerationPanel {...props} disabled />);
-    releaseCatalog();
+    if (scenario === "生成能力关闭后恢复") {
+      ui.rerender(<GenerationPanel {...props} available={false} />);
+      ui.rerender(<GenerationPanel {...props} />);
+    }
+    await act(async () => releaseCatalog());
     if (scenario === "重试成功") {
       await waitFor(() => expect(apply).toHaveBeenCalledOnce());
       expect(apply.mock.calls[0]![0].run_id).toBe(
@@ -452,6 +457,8 @@ it.each(["重试成功", "草稿改变", "权限收回"])(
       expect(
         apply.mock.results[0]!.value.draft.senses[0]!.equivalents
       ).toMatchObject([{ id: "existing", text: "次日" }, { text: "明天" }]);
+    } else if (scenario === "生成能力关闭后恢复") {
+      expect(apply).not.toHaveBeenCalled();
     } else {
       expect(
         await screen.findByText("草稿或编辑状态已变化，请重新生成。")
