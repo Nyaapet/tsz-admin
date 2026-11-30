@@ -166,6 +166,7 @@ export const lexiconEditorMessages = {
     "未能查詢上次候選",
     "Could not load previous candidates"
   ],
+  entry_ai_retry_fill: ["重试回填", "重試回填", "Retry applying results"],
   entry_ai_fill_failed: [
     "无法回填候选，请重试。",
     "無法回填候選，請重試。",

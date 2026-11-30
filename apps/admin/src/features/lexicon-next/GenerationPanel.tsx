@@ -197,6 +197,7 @@ export function GenerationPanel({
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
   const [generated, setGeneration] = useState<Generation>();
+  const [retryFillRunId, setRetryFillRunId] = useState<string>();
   const [lastCandidate, setLastCandidate] = useState<Generation>();
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupError, setLookupError] = useState(false);
@@ -224,6 +225,9 @@ export function GenerationPanel({
   const latest = useRef({ snapshot, onFill, disabled: locked });
   useLayoutEffect(() => {
     latest.current = { snapshot, onFill, disabled: locked };
+    return () => {
+      latest.current.disabled = true;
+    };
   }, [snapshot, onFill, locked]);
   useEffect(
     () => () => {
@@ -469,10 +473,18 @@ export function GenerationPanel({
         if (applying.current) return;
         applying.current = true;
         setApplyingCandidate(true);
-        const catalog = await loadEquivalentCatalog().finally(() => {
+        let catalog;
+        try {
+          catalog = await loadEquivalentCatalog();
+        } catch (cause) {
+          if (run.binding.section === "all" && !signal?.aborted)
+            setRetryFillRunId(result.run_id);
+          throw cause;
+        } finally {
           applying.current = false;
           setApplyingCandidate(false);
-        });
+        }
+        setRetryFillRunId(undefined);
         if (signal?.aborted) return;
         if (
           latest.current.snapshot !== run.snapshot ||
@@ -524,6 +536,17 @@ export function GenerationPanel({
     } catch (e) {
       if (!signal?.aborted)
         setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
+    }
+  }
+
+  async function retryEntryFill(candidate: Generation) {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    try {
+      await fill(candidate, controller.signal);
+    } finally {
+      if (active.current === controller) active.current = undefined;
     }
   }
 
@@ -697,6 +720,13 @@ export function GenerationPanel({
   const invalidEquivalentBatch =
     activeEquivalentBatch > 0 && activeEquivalentBatch >= equivalentBatchCount;
   const resumable = resumeFor(selection);
+  const retryFill =
+    selection.section === "all" &&
+    generated?.run.binding.section === "all" &&
+    generated.run.snapshot === snapshot &&
+    generated.result.run_id === retryFillRunId
+      ? generated
+      : undefined;
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const refresh = candidateMode && !!result?.done && !resumable;
 
@@ -708,7 +738,11 @@ export function GenerationPanel({
       <Button
         loading={pending}
         disabled={
-          locked || pending || missingGroupSenses || invalidEquivalentBatch
+          locked ||
+          pending ||
+          applyingCandidate ||
+          missingGroupSenses ||
+          invalidEquivalentBatch
         }
         onClick={() => void start(selection, resumable, refresh && lookupMode)}
       >
@@ -883,7 +917,22 @@ export function GenerationPanel({
                 }
               />
             )}
-            {!candidateLayout && error && <Alert type="error" title={error} />}
+            {!candidateLayout && error && (
+              <Alert
+                type="error"
+                title={error}
+                action={
+                  retryFill && (
+                    <Button
+                      disabled={locked || pending || applyingCandidate}
+                      onClick={() => void retryEntryFill(retryFill)}
+                    >
+                      {t("entry_ai_retry_fill")}
+                    </Button>
+                  )
+                }
+              />
+            )}
             {feedback &&
               (!candidateLayout || typeof feedback !== "string") &&
               (typeof feedback === "string" ? (

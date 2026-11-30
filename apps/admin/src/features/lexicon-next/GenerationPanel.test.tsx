@@ -1,6 +1,7 @@
 import { webcrypto } from "node:crypto";
 import { useState } from "react";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -367,6 +368,110 @@ it("等待期间修改本地草稿会阻止迟到的回填", async () => {
   ).toBeVisible();
   expect(onFill).not.toHaveBeenCalled();
 });
+it.each(["重试成功", "草稿改变", "权限收回", "生成能力关闭后恢复"])(
+  "整词目录加载失败后复用生成结果：%s",
+  async (scenario) => {
+    vi.stubGlobal("crypto", webcrypto);
+    const entry: NextDraft = {
+      ...draft,
+      senses: [
+        {
+          id: "sense",
+          part_of_speech: "noun",
+          definitions: [],
+          equivalents: [{ id: "existing", locale: "zh-Hans", text: "次日" }]
+        }
+      ]
+    };
+    const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+      const view = result(input);
+      view.steps = [{ section: "equivalents", state: "completed", error: "" }];
+      view.proposals.definitions = [];
+      view.proposals.equivalents.push({
+        sense: 0,
+        word: "明天",
+        suggestion: { registers: [{ id: "spoken", name: "口语" }], domains: [] }
+      });
+      return view;
+    });
+    let releaseCatalog!: () => void;
+    const loadEquivalentCatalog = vi
+      .fn(async () => {
+        await new Promise<void>((resolve) => {
+          releaseCatalog = resolve;
+        });
+        return { registers: [], domains: [] };
+      })
+      .mockRejectedValueOnce(new Error("译词目录暂不可用"));
+    const apply = vi.fn((view: NextAgentResult) =>
+      fillGeneratedDraft(
+        entry,
+        view,
+        partOfSpeechCatalogFixture,
+        "en-GB",
+        "zh-Hans",
+        "editor"
+      )
+    );
+    const onFill = (view: NextAgentResult) => !!apply(view);
+    const props = {
+      entryId: "entry",
+      revision: 1,
+      draft: entry,
+      medium: "zh-Hans",
+      target: "en-GB",
+      sections: ["equivalents" as const],
+      contextVersion: "1",
+      examples: [],
+      disabled: false,
+      generate,
+      loadEquivalentCatalog,
+      onFill,
+      children: <EntryAssistantButton />
+    };
+    const ui = render(<GenerationPanel {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "词条助手" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "生成整个词条" })
+    );
+    expect(await screen.findByText("译词目录暂不可用")).toBeVisible();
+    expect(apply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "重试回填" }));
+    await waitFor(() => expect(loadEquivalentCatalog).toHaveBeenCalledTimes(2));
+    if (scenario === "草稿改变")
+      ui.rerender(
+        <GenerationPanel {...props} draft={{ ...entry, headword: "today" }} />
+      );
+    if (scenario === "权限收回")
+      ui.rerender(<GenerationPanel {...props} disabled />);
+    if (scenario === "生成能力关闭后恢复") {
+      ui.rerender(<GenerationPanel {...props} available={false} />);
+      ui.rerender(<GenerationPanel {...props} />);
+    }
+    await act(async () => releaseCatalog());
+    if (scenario === "重试成功") {
+      await waitFor(() => expect(apply).toHaveBeenCalledOnce());
+      expect(apply.mock.calls[0]![0].run_id).toBe(
+        generate.mock.calls[0]![1].run_id
+      );
+      expect(
+        apply.mock.results[0]!.value.draft.senses[0]!.equivalents
+      ).toMatchObject([{ id: "existing", text: "次日" }, { text: "明天" }]);
+    } else if (scenario === "生成能力关闭后恢复") {
+      expect(apply).not.toHaveBeenCalled();
+    } else {
+      expect(
+        await screen.findByText("草稿或编辑状态已变化，请重新生成。")
+      ).toBeVisible();
+      expect(apply).not.toHaveBeenCalled();
+    }
+    expect(generate).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByRole("button", { name: "重试回填" })
+    ).not.toBeInTheDocument();
+  }
+);
+
 it("生成途中范围冲突后可开始新批次而不是继续旧批次", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
