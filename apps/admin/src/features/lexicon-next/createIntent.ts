@@ -42,7 +42,8 @@ export function storeCreateIntent(
   try {
     if (intent) writeSnapshot(key, 1, intent, sessionStorage);
     else sessionStorage.removeItem(key);
+    return true;
   } catch {
-    // Keep the in-memory intent available until the form closes.
+    return false;
   }
 }

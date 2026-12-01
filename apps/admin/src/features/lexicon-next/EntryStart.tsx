@@ -223,8 +223,12 @@ export function EntryStart({
     lock.current = true;
     setBusy("create");
     setError(undefined);
+    let recoverableAfterReload = storeCreateIntent(
+      intents.current,
+      intentKey,
+      intent
+    );
     try {
-      storeCreateIntent(intents.current, intentKey, intent);
       if (!intent.entryId) {
         intent.entryId = (
           await requests.create(
@@ -233,7 +237,11 @@ export function EntryStart({
               : input
           )
         ).id;
-        storeCreateIntent(intents.current, intentKey, intent);
+        recoverableAfterReload = storeCreateIntent(
+          intents.current,
+          intentKey,
+          intent
+        );
       }
       const createdId = intent.entryId;
       if (intent.annotation !== undefined) {
@@ -253,7 +261,7 @@ export function EntryStart({
                 setError("词条标注已发生变化，请返回词库核实后再处理。");
               } else {
                 setError(
-                  `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}`
+                  `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}${recoverableAfterReload ? "" : " 浏览器无法保存重试进度，刷新前请先到词库核实。"}`
                 );
               }
               return;
@@ -299,7 +307,9 @@ export function EntryStart({
         setError(
           error instanceof HttpError && error.status < 500
             ? error.message
-            : "创建结果未确认，请重试本次创建。"
+            : recoverableAfterReload
+              ? "创建结果未确认，请重试本次创建。"
+              : "创建结果未确认，可在本表单重试。浏览器无法保存重试进度，刷新前请先到词库核实。"
         );
         return;
       }

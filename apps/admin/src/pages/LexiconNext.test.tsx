@@ -1582,6 +1582,36 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
   expect(next.idempotency_key).not.toBe(first.idempotency_key);
 });
 
+it("浏览器存储已满时仍可创建，丢失响应后提示刷新前核实并在本表单复用原键", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
+  api.create.mockRejectedValueOnce(new Error("连接中断"));
+  const { router } = mount(api, "/lexicon-next/new");
+  fireEvent.change(await screen.findByLabelText("录入词条"), {
+    target: { value: "centre" }
+  });
+  fireEvent.click(button("词典检测"));
+  const confirm = await screen.findByRole("button", { name: "确认创建" });
+  const original = Storage.prototype.setItem;
+  const full = vi
+    .spyOn(Storage.prototype, "setItem")
+    .mockImplementation(function (this: Storage, key, data) {
+      if (this === sessionStorage && key.includes(":lexicon-create:"))
+        throw new DOMException("full", "QuotaExceededError");
+      return original.call(this, key, data);
+    });
+  onTestFinished(() => full.mockRestore());
+  fireEvent.click(confirm);
+  await screen.findByText(/刷新前请先到词库核实/);
+  const first = api.create.mock.calls[0]![0];
+  expect(first.idempotency_key).toEqual(expect.any(String));
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
+  );
+  expect(api.create).toHaveBeenNthCalledWith(2, first);
+});
+
 it("明确放弃原意图后重新检测，同一词面使用新的创建键", async () => {
   const api = requests();
   api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
