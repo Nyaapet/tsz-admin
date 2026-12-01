@@ -6,13 +6,14 @@ import { Form, Input } from "@tsz/ui/admin/forms";
 import { Search, Plus } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
 import type {
+  CreateNextEntry,
   EntryAnnotationGroup,
   NextDetectionResult,
   NextEntryMatches,
   NextWorkspaceEntry
 } from "@tsz/types";
 import { Modal } from "@tsz/ui/admin/overlays";
-import { usePermission } from "@/lib/auth";
+import { useAuthStore, usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { validateEntryInput } from "@/features/dictionary/word-creation/entryClassification";
@@ -31,6 +32,13 @@ export interface LexiconNextCreationNavigationState {
   lexiconNextSuggestedPartOfSpeech?: SuggestedPartOfSpeech[];
 }
 
+interface CreateIntent {
+  input: CreateNextEntry;
+  entryId?: string;
+  annotation?: string;
+  annotationRevision: number;
+}
+
 export function EntryStart({
   requests,
   createIdempotency
@@ -46,6 +54,7 @@ export function EntryStart({
     setLocked
   } = useLexiconLanguages();
   const queryClient = useQueryClient();
+  const adminId = useAuthStore((state) => state.profile?.id);
   const canCreate = usePermission("words.create");
   const canEdit = usePermission("words.edit");
   const { t } = useLexiconEditorTranslation();
@@ -56,32 +65,34 @@ export function EntryStart({
   const [error, setError] = useState<string>();
   const [fieldError, setFieldError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
-  const [annotationEntries, setAnnotationEntries] = useState<
-    NextWorkspaceEntry[]
-  >([]);
-  const [annotationEntryId, setAnnotationEntryId] = useState<string>();
-  const [annotationRevision, setAnnotationRevision] = useState(1);
-  const createIntent = useRef<{ payload: string; key: string } | undefined>(
-    undefined
-  );
+  const [annotationDialog, setAnnotationDialog] = useState<{
+    entries: NextWorkspaceEntry[];
+    initialValue?: string;
+  }>();
+  const annotationEntries = annotationDialog?.entries ?? [];
+  const intents = useRef(new Map<string, CreateIntent>());
+  const input: CreateNextEntry | undefined = detection && {
+    target_language: targetLanguage,
+    medium_locale: medium,
+    kind: detection.kind,
+    headword: detection.surface
+  };
+  const intentKey = input && JSON.stringify([adminId, input]);
   const lock = useRef(false);
   const generation = useRef(0);
   const blocker = useBlocker(() => lock.current);
   useEffect(() => {
-    setLocked(Boolean(busy) || annotationEntries.length > 0);
+    setLocked(Boolean(busy || annotationDialog));
     return () => setLocked(false);
-  }, [annotationEntries.length, busy, setLocked]);
+  }, [annotationDialog, busy, setLocked]);
   useEffect(() => {
     generation.current += 1;
-    createIntent.current = undefined;
     setDetection(undefined);
     setEntryMatches(undefined);
-    setAnnotationEntries([]);
-    setAnnotationEntryId(undefined);
-    setAnnotationRevision(1);
+    setAnnotationDialog(undefined);
     if (!uncertain) setError(undefined);
     setFieldError(undefined);
-  }, [targetLanguage, medium, uncertain]);
+  }, [adminId, targetLanguage, medium, uncertain]);
   useEffect(
     () => () => {
       generation.current += 1;
@@ -104,7 +115,7 @@ export function EntryStart({
     setFieldError(undefined);
     setDetection(undefined);
     setEntryMatches(undefined);
-    setAnnotationEntries([]);
+    setAnnotationDialog(undefined);
     try {
       const query = {
         target_language: targetLanguage,
@@ -182,69 +193,73 @@ export function EntryStart({
   }
 
   async function create(annotation?: string) {
-    if (lock.current || !canCreate || !detection || !entryMatches || uncertain)
+    if (
+      lock.current ||
+      !canCreate ||
+      !detection ||
+      !input ||
+      !intentKey ||
+      !entryMatches ||
+      uncertain
+    )
       return;
     const current = generation.current;
+    let intent = intents.current.get(intentKey);
+    if (!intent) {
+      intent = {
+        input: createIdempotency
+          ? { ...input, idempotency_key: newWordNodeId() }
+          : input,
+        annotationRevision: 1
+      };
+      intents.current.set(intentKey, intent);
+    }
+    if (annotation !== undefined) intent.annotation = annotation;
+    if (intent.annotation !== undefined && !canEdit) {
+      setError(
+        t("creation_this_account_cannot_change_this_entry_s_annotation")
+      );
+      return;
+    }
     lock.current = true;
     setBusy("create");
     setError(undefined);
     try {
-      let createdId = annotationEntryId;
-      if (!createdId) {
-        const input = {
-          target_language: targetLanguage,
-          medium_locale: medium,
-          kind: detection.kind,
-          headword: detection.surface
-        };
-        const payload = JSON.stringify(input);
-        if (createIntent.current?.payload !== payload) {
-          createIntent.current = createIdempotency
-            ? { payload, key: newWordNodeId() }
-            : undefined;
-        }
-        const entry = await requests.create({
-          ...input,
-          ...(createIntent.current
-            ? { idempotency_key: createIntent.current.key }
-            : {})
-        });
-        createdId = entry.id;
-      }
-      if (annotation !== undefined) {
-        setAnnotationEntryId(createdId);
+      if (!intent.entryId)
+        intent.entryId = (await requests.create(intent.input)).id;
+      const createdId = intent.entryId;
+      if (intent.annotation !== undefined) {
+        const requested = intent.annotation || null;
         try {
           await requests.annotation(createdId, {
-            annotation: annotation || null,
-            base_annotation_revision: annotationRevision
+            annotation: requested,
+            base_annotation_revision: intent.annotationRevision
           });
         } catch (annotationError) {
           try {
             const latest = await requests.workspaceEntry(createdId);
-            if (
-              (latest.annotation ?? null) !== (annotation || null) &&
-              latest.annotation_revision !== annotationRevision
-            ) {
-              setUncertain(true);
-              setError("词条标注已发生变化，请返回词库核实后再处理。");
+            if (latest.id !== createdId) throw new Error("词条不匹配");
+            if ((latest.annotation ?? null) !== requested) {
+              if (latest.annotation_revision !== intent.annotationRevision) {
+                setUncertain(true);
+                setError("词条标注已发生变化，请返回词库核实后再处理。");
+              } else {
+                setError(
+                  `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}`
+                );
+              }
               return;
             }
-            setAnnotationRevision(latest.annotation_revision);
           } catch {
             setUncertain(true);
             setError("词条已创建，但无法确认标注状态，请返回词库核实。");
             return;
           }
-          setError(
-            `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}`
-          );
-          return;
         }
       }
       if (current !== generation.current) return;
-      createIntent.current = undefined;
-      setAnnotationEntries([]);
-      setAnnotationEntryId(undefined);
+      intents.current.delete(intentKey);
+      setAnnotationDialog(undefined);
       lock.current = false;
       const suggestedPartOfSpeech =
         detection.part_of_speech_mappings ??
@@ -270,7 +285,7 @@ export function EntryStart({
       ]).catch(() => undefined);
     } catch (error) {
       if (
-        createIntent.current &&
+        intent.input.idempotency_key &&
         !(error instanceof HttpError && error.code === "idempotency_conflict")
       ) {
         setError(
@@ -291,10 +306,18 @@ export function EntryStart({
   }
 
   function requestCreate() {
-    const matches = activeMatches();
-    const annotationMatches = entryMatches?.annotation_items ?? matches;
+    if (!intentKey) return;
+    const intent = intents.current.get(intentKey);
+    if (intent && (!intent.entryId || intent.annotation === undefined)) {
+      void create();
+      return;
+    }
+    const matches = (entryMatches?.annotation_items ?? activeMatches()).filter(
+      (row) => row.id !== intent?.entryId
+    );
     const annotationRequired =
-      entryMatches?.annotation_required ?? annotationMatches.length > 0;
+      intent !== undefined ||
+      (entryMatches?.annotation_required ?? matches.length > 0);
     if (annotationRequired) {
       if (!canEdit) {
         setError(
@@ -302,11 +325,14 @@ export function EntryStart({
         );
         return;
       }
-      if (!annotationMatches.length) {
+      if (!intent && !matches.length) {
         setError("已有词头冲突暂不可用，请重新检测。");
         return;
       }
-      setAnnotationEntries(annotationMatches);
+      setAnnotationDialog({
+        entries: matches,
+        initialValue: intent?.annotation
+      });
       return;
     }
     void create();
@@ -399,9 +425,7 @@ export function EntryStart({
                   setValue(event.target.value);
                   setDetection(undefined);
                   setEntryMatches(undefined);
-                  setAnnotationEntries([]);
-                  setAnnotationEntryId(undefined);
-                  setAnnotationRevision(1);
+                  setAnnotationDialog(undefined);
                   setError(undefined);
                   setFieldError(undefined);
                 }}
@@ -446,7 +470,7 @@ export function EntryStart({
           </>
         )}
       </div>
-      {annotationEntries.length > 0 && (
+      {annotationDialog && (
         <EntryAnnotationModal
           creating
           groups={annotationGroups}
@@ -456,11 +480,11 @@ export function EntryStart({
               key: "incoming",
               incoming: true,
               label: detection?.surface ?? value,
-              annotation: null
+              annotation: annotationDialog.initialValue ?? null
             }
           ]}
           onClose={() => {
-            setAnnotationEntries([]);
+            setAnnotationDialog(undefined);
             setError(undefined);
           }}
           onSave={(values) => {

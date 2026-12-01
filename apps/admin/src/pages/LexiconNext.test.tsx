@@ -1140,7 +1140,7 @@ it("标注弹窗只展示后端返回的精确词头冲突", async () => {
   expect(within(dialog).queryByText("已有词条 2")).toBeNull();
 });
 
-it("标注请求响应丢失后刷新修订号并只重试标注", async () => {
+it("标注响应丢失后读回同值即进入已创建词条", async () => {
   const api = requests();
   const createdId = "00000000-0000-4000-8000-000000000003";
   api.create.mockResolvedValue({ ...entry, id: createdId });
@@ -1151,9 +1151,9 @@ it("标注请求响应丢失后刷新修订号并只重试标注", async () => {
   });
   api.annotation.mockRejectedValueOnce(new Error("响应丢失"));
   api.workspaceEntry.mockResolvedValue(
-    listRow({ annotation: "3", annotation_revision: 2 })
+    listRow({ id: createdId, annotation: "3", annotation_revision: 2 })
   );
-  mount(api, "/lexicon-next/new");
+  const { router } = mount(api, "/lexicon-next/new");
   fireEvent.change(await screen.findByLabelText("录入词条"), {
     target: { value: "center" }
   });
@@ -1164,24 +1164,19 @@ it("标注请求响应丢失后刷新修订号并只重试标注", async () => {
     target: { value: "3" }
   });
   fireEvent.click(within(dialog).getByText("保存标注并创建"));
-  await within(dialog).findByText(/词条已创建，但标注保存失败/);
-  expect(api.create).toHaveBeenCalledOnce();
-  fireEvent.click(within(dialog).getByText("保存标注并创建"));
-  await waitFor(() => expect(api.annotation).toHaveBeenCalledTimes(2));
-  expect(api.annotation).toHaveBeenNthCalledWith(1, createdId, {
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/lexicon-next/${createdId}`)
+  );
+  expect(api.workspaceEntry).toHaveBeenCalledWith(createdId);
+  expect(api.annotation).toHaveBeenCalledExactlyOnceWith(createdId, {
     annotation: "3",
     base_annotation_revision: 1
-  });
-  expect(api.annotation).toHaveBeenNthCalledWith(2, createdId, {
-    annotation: "3",
-    base_annotation_revision: 2
   });
   expect(api.create).toHaveBeenCalledOnce();
 });
 
-it("已创建词条的标注尚未写入时，重新打开弹窗只提交原词条标注", async () => {
+it("旧服务创建成功后重新检测相同输入，排除自己并恢复原标注，只补交标注", async () => {
   const api = requests();
-  api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
   const createdId = "00000000-0000-4000-8000-000000000003";
   api.create.mockResolvedValue({ ...entry, id: createdId });
   api.matchEntries.mockResolvedValue({
@@ -1191,7 +1186,7 @@ it("已创建词条的标注尚未写入时，重新打开弹窗只提交原词�
   });
   api.annotation.mockRejectedValueOnce(new Error("连接中断"));
   api.workspaceEntry.mockResolvedValue(
-    listRow({ annotation: null, annotation_revision: 1 })
+    listRow({ id: createdId, annotation: null, annotation_revision: 1 })
   );
   mount(api, "/lexicon-next/new");
   fireEvent.change(await screen.findByLabelText("录入词条"), {
@@ -1207,8 +1202,24 @@ it("已创建词条的标注尚未写入时，重新打开弹窗只提交原词�
   fireEvent.click(dialog.getByText("保存标注并创建"));
   await dialog.findByText(/词条已创建，但标注保存失败/);
   fireEvent.click(dialog.getByRole("button", { name: "取消" }));
-  fireEvent.click(confirm);
+  api.matchEntries.mockResolvedValueOnce({
+    surface: "center",
+    annotation_required: true,
+    annotation_items: [
+      listRow({ id: createdId, annotation: null }),
+      listRow({ annotation: "2" })
+    ],
+    items: [],
+    pagination: { page: 1, page_size: 20, total: 0, total_pages: 1 }
+  });
+  fireEvent.change(screen.getByLabelText("录入词条"), {
+    target: { value: "center " }
+  });
+  fireEvent.click(button("词典检测"));
+  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
   dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.queryByText("已有词条 2")).toBeNull();
+  expect(dialog.getByLabelText("新建词条标注")).toHaveValue("3");
   fireEvent.change(dialog.getByLabelText("新建词条标注"), {
     target: { value: "4" }
   });
@@ -1232,7 +1243,7 @@ it("标注并发变化后停止重试，避免覆盖最新标注", async () => {
   });
   api.annotation.mockRejectedValueOnce(new Error("revision conflict"));
   api.workspaceEntry.mockResolvedValue(
-    listRow({ annotation: "4", annotation_revision: 2 })
+    listRow({ id: createdId, annotation: "4", annotation_revision: 2 })
   );
   mount(api, "/lexicon-next/new");
   fireEvent.change(await screen.findByLabelText("录入词条"), {
@@ -1518,6 +1529,12 @@ it("Enter 检测 pending 不重复请求，非法输入和不对应的检测结�
 
 it("创建响应丢失时同一表单重试保留操作键，完成后再次新建同形词使用新键", async () => {
   const api = requests();
+  useAuthStore.setState({
+    profile: {
+      ...useAuthStore.getState().profile!,
+      permissions: ["words.access", "words.create"]
+    }
+  });
   api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
   api.create.mockRejectedValueOnce(new Error("连接中断"));
   const { router } = mount(api, "/lexicon-next/new");
@@ -1534,6 +1551,13 @@ it("创建响应丢失时同一表单重试保留操作键，完成后再次新�
   await screen.findByText("创建结果未确认，请重试本次创建。");
   const first = api.create.mock.calls[0]![0];
   expect(first.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
+  api.matchEntries.mockResolvedValueOnce({
+    surface: "centre",
+    annotation_required: true,
+    annotation_items: [listRow({ id })],
+    items: [listRow({ id })],
+    pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+  });
   fireEvent.change(screen.getByLabelText("录入词条"), {
     target: { value: "centre " }
   });
