@@ -4,15 +4,19 @@ import { useBlocker, useNavigate } from "react-router-dom";
 import { Alert, Button, Card, Space, Typography } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { Search, Plus } from "lucide-react";
+import { HttpError } from "@tsz/api-client";
+import { snapshotKey } from "@tsz/shared/recovery";
 import type {
+  CreateNextEntry,
   EntryAnnotationGroup,
   NextDetectionResult,
   NextEntryMatches,
   NextWorkspaceEntry
 } from "@tsz/types";
 import { Modal } from "@tsz/ui/admin/overlays";
-import { usePermission } from "@/lib/auth";
+import { useAuthStore, usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { validateEntryInput } from "@/features/dictionary/word-creation/entryClassification";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
@@ -21,6 +25,11 @@ import {
 } from "@/features/dictionary/EntryAnnotationModal";
 import { useLexiconLanguages } from "./LanguageSelection";
 import { EntryLayout } from "./EntryLayout";
+import {
+  readCreateIntent,
+  storeCreateIntent,
+  type CreateIntent
+} from "./createIntent";
 import { ExistingEntryMatches } from "./ExistingEntryMatches";
 import { DictionaryDetectionCard } from "./DictionaryDetectionCard";
 import type { SuggestedPartOfSpeech } from "./recommendedPosPrefill";
@@ -29,7 +38,13 @@ export interface LexiconNextCreationNavigationState {
   lexiconNextSuggestedPartOfSpeech?: SuggestedPartOfSpeech[];
 }
 
-export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
+export function EntryStart({
+  requests,
+  createIdempotency
+}: {
+  requests: LexiconNextRequests;
+  createIdempotency: boolean;
+}) {
   const navigate = useNavigate();
   const {
     search: languageSearch,
@@ -38,6 +53,7 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
     setLocked
   } = useLexiconLanguages();
   const queryClient = useQueryClient();
+  const adminId = useAuthStore((state) => state.profile?.id);
   const canCreate = usePermission("words.create");
   const canEdit = usePermission("words.edit");
   const { t } = useLexiconEditorTranslation();
@@ -48,28 +64,40 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
   const [error, setError] = useState<string>();
   const [fieldError, setFieldError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
-  const [annotationEntries, setAnnotationEntries] = useState<
-    NextWorkspaceEntry[]
-  >([]);
-  const [annotationEntryId, setAnnotationEntryId] = useState<string>();
-  const [annotationRevision, setAnnotationRevision] = useState(1);
+  const [annotationDialog, setAnnotationDialog] = useState<{
+    entries: NextWorkspaceEntry[];
+    initialValue?: string;
+  }>();
+  const annotationEntries = annotationDialog?.entries ?? [];
+  const intents = useRef(new Map<string, CreateIntent>());
+  const input: CreateNextEntry | undefined = detection && {
+    target_language: targetLanguage,
+    medium_locale: medium,
+    kind: detection.kind,
+    headword: detection.surface
+  };
+  const intentKey =
+    input &&
+    adminId &&
+    snapshotKey(adminId, "lexicon-create:" + JSON.stringify(input));
+  const pendingIntent = intentKey
+    ? readCreateIntent(intents.current, intentKey)
+    : undefined;
   const lock = useRef(false);
   const generation = useRef(0);
   const blocker = useBlocker(() => lock.current);
   useEffect(() => {
-    setLocked(Boolean(busy) || annotationEntries.length > 0);
+    setLocked(Boolean(busy || annotationDialog));
     return () => setLocked(false);
-  }, [annotationEntries.length, busy, setLocked]);
+  }, [annotationDialog, busy, setLocked]);
   useEffect(() => {
     generation.current += 1;
     setDetection(undefined);
     setEntryMatches(undefined);
-    setAnnotationEntries([]);
-    setAnnotationEntryId(undefined);
-    setAnnotationRevision(1);
+    setAnnotationDialog(undefined);
     if (!uncertain) setError(undefined);
     setFieldError(undefined);
-  }, [targetLanguage, medium, uncertain]);
+  }, [adminId, targetLanguage, medium, uncertain]);
   useEffect(
     () => () => {
       generation.current += 1;
@@ -92,9 +120,7 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
     setFieldError(undefined);
     setDetection(undefined);
     setEntryMatches(undefined);
-    setAnnotationEntries([]);
-    setAnnotationEntryId(undefined);
-    setAnnotationRevision(1);
+    setAnnotationDialog(undefined);
     try {
       const query = {
         target_language: targetLanguage,
@@ -172,54 +198,84 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
   }
 
   async function create(annotation?: string) {
-    if (lock.current || !canCreate || !detection || !entryMatches || uncertain)
+    if (
+      lock.current ||
+      !canCreate ||
+      !detection ||
+      !input ||
+      !intentKey ||
+      !entryMatches ||
+      uncertain
+    )
       return;
     const current = generation.current;
+    const intent: CreateIntent = pendingIntent ?? {
+      requestId: createIdempotency ? newWordNodeId() : undefined,
+      annotationRevision: 1
+    };
+    if (annotation !== undefined) intent.annotation = annotation;
+    if (intent.annotation !== undefined && !canEdit) {
+      setError(
+        t("creation_this_account_cannot_change_this_entry_s_annotation")
+      );
+      return;
+    }
     lock.current = true;
     setBusy("create");
     setError(undefined);
+    let recoverableAfterReload = storeCreateIntent(
+      intents.current,
+      intentKey,
+      intent
+    );
     try {
-      const entryId = annotationEntryId;
-      const entry = entryId
-        ? undefined
-        : await requests.create({
-            target_language: targetLanguage,
-            medium_locale: medium,
-            kind: detection.kind,
-            headword: detection.surface
-          });
-      const createdId = entry?.id ?? entryId;
-      if (!createdId) return;
-      if (annotation !== undefined) {
+      if (!intent.entryId) {
+        intent.entryId = (
+          await requests.create(
+            intent.requestId
+              ? { ...input, idempotency_key: intent.requestId }
+              : input
+          )
+        ).id;
+        recoverableAfterReload = storeCreateIntent(
+          intents.current,
+          intentKey,
+          intent
+        );
+      }
+      const createdId = intent.entryId;
+      if (intent.annotation !== undefined) {
+        const requested = intent.annotation || null;
         try {
           await requests.annotation(createdId, {
-            annotation: annotation || null,
-            base_annotation_revision: annotationRevision
+            annotation: requested,
+            base_annotation_revision: intent.annotationRevision
           });
         } catch (annotationError) {
           try {
             const latest = await requests.workspaceEntry(createdId);
-            if ((latest.annotation ?? null) !== (annotation || null)) {
-              setUncertain(true);
-              setError("词条标注已发生变化，请返回词库核实后再处理。");
+            if (latest.id !== createdId) throw new Error("词条不匹配");
+            if ((latest.annotation ?? null) !== requested) {
+              if (latest.annotation_revision !== intent.annotationRevision) {
+                setUncertain(true);
+                setError("词条标注已发生变化，请返回词库核实后再处理。");
+              } else {
+                setError(
+                  `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}${recoverableAfterReload ? "" : " 浏览器无法保存重试进度，刷新前请先到词库核实。"}`
+                );
+              }
               return;
             }
-            setAnnotationRevision(latest.annotation_revision);
           } catch {
             setUncertain(true);
             setError("词条已创建，但无法确认标注状态，请返回词库核实。");
             return;
           }
-          setAnnotationEntryId(createdId);
-          setError(
-            `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}`
-          );
-          return;
         }
       }
       if (current !== generation.current) return;
-      setAnnotationEntries([]);
-      setAnnotationEntryId(undefined);
+      storeCreateIntent(intents.current, intentKey);
+      setAnnotationDialog(undefined);
       lock.current = false;
       const suggestedPartOfSpeech =
         detection.part_of_speech_mappings ??
@@ -244,6 +300,21 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
         })
       ]).catch(() => undefined);
     } catch (error) {
+      if (
+        intent.requestId &&
+        !(error instanceof HttpError && error.code === "idempotency_conflict")
+      ) {
+        const detail =
+          error instanceof HttpError && error.status < 500
+            ? error.message
+            : "创建结果未确认，请重试本次创建。";
+        setError(
+          recoverableAfterReload
+            ? detail
+            : `${detail} 浏览器无法保存重试进度，只能在本表单继续，刷新前请先到词库核实。`
+        );
+        return;
+      }
       setUncertain(true);
       setError(
         `${error instanceof Error ? error.message : "请求失败。"} 创建结果未确认，请返回词库核实，勿重复创建。`
@@ -255,10 +326,22 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
   }
 
   function requestCreate() {
-    const matches = activeMatches();
-    const annotationMatches = entryMatches?.annotation_items ?? matches;
+    if (!intentKey) return;
+    const intent = pendingIntent;
+    if (intent && !intent.entryId && !intent.requestId) {
+      setError("创建结果未确认，请返回词库核实，勿重复创建。");
+      return;
+    }
+    if (intent && (!intent.entryId || intent.annotation === undefined)) {
+      void create();
+      return;
+    }
+    const matches = (entryMatches?.annotation_items ?? activeMatches()).filter(
+      (row) => row.id !== intent?.entryId
+    );
     const annotationRequired =
-      entryMatches?.annotation_required ?? annotationMatches.length > 0;
+      intent !== undefined ||
+      (entryMatches?.annotation_required ?? matches.length > 0);
     if (annotationRequired) {
       if (!canEdit) {
         setError(
@@ -266,12 +349,14 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
         );
         return;
       }
-      if (!annotationMatches.length) {
+      if (!intent && !matches.length) {
         setError("已有词头冲突暂不可用，请重新检测。");
         return;
       }
-      setAnnotationEntries(annotationMatches);
-      setAnnotationRevision(1);
+      setAnnotationDialog({
+        entries: matches,
+        initialValue: intent?.annotation
+      });
       return;
     }
     void create();
@@ -364,9 +449,7 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
                   setValue(event.target.value);
                   setDetection(undefined);
                   setEntryMatches(undefined);
-                  setAnnotationEntries([]);
-                  setAnnotationEntryId(undefined);
-                  setAnnotationRevision(1);
+                  setAnnotationDialog(undefined);
                   setError(undefined);
                   setFieldError(undefined);
                 }}
@@ -407,11 +490,23 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
               >
                 确认创建
               </Button>
+              {pendingIntent && !busy && (
+                <Button
+                  onClick={() => {
+                    if (intentKey)
+                      storeCreateIntent(intents.current, intentKey);
+                    setAnnotationDialog(undefined);
+                    void detect();
+                  }}
+                >
+                  放弃本次重试并重新检测
+                </Button>
+              )}
             </div>
           </>
         )}
       </div>
-      {annotationEntries.length > 0 && (
+      {annotationDialog && (
         <EntryAnnotationModal
           creating
           groups={annotationGroups}
@@ -421,13 +516,11 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
               key: "incoming",
               incoming: true,
               label: detection?.surface ?? value,
-              annotation: null
+              annotation: annotationDialog.initialValue ?? null
             }
           ]}
           onClose={() => {
-            setAnnotationEntries([]);
-            setAnnotationEntryId(undefined);
-            setAnnotationRevision(1);
+            setAnnotationDialog(undefined);
             setError(undefined);
           }}
           onSave={(values) => {
