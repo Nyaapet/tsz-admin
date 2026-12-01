@@ -1175,7 +1175,7 @@ it("标注响应丢失后读回同值即进入已创建词条", async () => {
   expect(api.create).toHaveBeenCalledOnce();
 });
 
-it("旧服务创建成功后重新检测相同输入，排除自己并恢复原标注，只补交标注", async () => {
+it("旧服务创建成功后重载表单再检测相同输入，排除自己并恢复原标注，只补交标注", async () => {
   const api = requests();
   const createdId = "00000000-0000-4000-8000-000000000003";
   api.create.mockResolvedValue({ ...entry, id: createdId });
@@ -1188,7 +1188,7 @@ it("旧服务创建成功后重新检测相同输入，排除自己并恢复原�
   api.workspaceEntry.mockResolvedValue(
     listRow({ id: createdId, annotation: null, annotation_revision: 1 })
   );
-  mount(api, "/lexicon-next/new");
+  const firstForm = mount(api, "/lexicon-next/new");
   fireEvent.change(await screen.findByLabelText("录入词条"), {
     target: { value: "center" }
   });
@@ -1201,7 +1201,8 @@ it("旧服务创建成功后重新检测相同输入，排除自己并恢复原�
   });
   fireEvent.click(dialog.getByText("保存标注并创建"));
   await dialog.findByText(/词条已创建，但标注保存失败/);
-  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  firstForm.unmount();
+  mount(api, "/lexicon-next/new");
   api.matchEntries.mockResolvedValueOnce({
     surface: "center",
     annotation_required: true,
@@ -1212,7 +1213,7 @@ it("旧服务创建成功后重新检测相同输入，排除自己并恢复原�
     items: [],
     pagination: { page: 1, page_size: 20, total: 0, total_pages: 1 }
   });
-  fireEvent.change(screen.getByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("录入词条"), {
     target: { value: "center " }
   });
   fireEvent.click(button("词典检测"));
@@ -1527,7 +1528,7 @@ it("Enter 检测 pending 不重复请求，非法输入和不对应的检测结�
   expect(api.create).not.toHaveBeenCalled();
 });
 
-it("创建响应丢失时同一表单重试保留操作键，完成后再次新建同形词使用新键", async () => {
+it("创建响应丢失时重载表单重试保留操作键，完成后主动新建同形词使用新键", async () => {
   const api = requests();
   useAuthStore.setState({
     profile: {
@@ -1537,7 +1538,7 @@ it("创建响应丢失时同一表单重试保留操作键，完成后再次新�
   });
   api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
   api.create.mockRejectedValueOnce(new Error("连接中断"));
-  const { router } = mount(api, "/lexicon-next/new");
+  const firstForm = mount(api, "/lexicon-next/new");
 
   const detectWord = async () => {
     fireEvent.change(await screen.findByLabelText("录入词条"), {
@@ -1551,6 +1552,8 @@ it("创建响应丢失时同一表单重试保留操作键，完成后再次新�
   await screen.findByText("创建结果未确认，请重试本次创建。");
   const first = api.create.mock.calls[0]![0];
   expect(first.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
+  firstForm.unmount();
+  const { router } = mount(api, "/lexicon-next/new");
   api.matchEntries.mockResolvedValueOnce({
     surface: "centre",
     annotation_required: true,
@@ -1558,7 +1561,7 @@ it("创建响应丢失时同一表单重试保留操作键，完成后再次新�
     items: [listRow({ id })],
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
-  fireEvent.change(screen.getByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("录入词条"), {
     target: { value: "centre " }
   });
   fireEvent.click(button("词典检测"));
@@ -1577,6 +1580,28 @@ it("创建响应丢失时同一表单重试保留操作键，完成后再次新�
   const next = api.create.mock.calls[2]![0];
   expect(next).toEqual({ ...first, idempotency_key: expect.any(String) });
   expect(next.idempotency_key).not.toBe(first.idempotency_key);
+});
+
+it("明确放弃原意图后重新检测，同一词面使用新的创建键", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
+  api.create.mockRejectedValueOnce(new Error("连接中断"));
+  const { router } = mount(api, "/lexicon-next/new");
+  fireEvent.change(await screen.findByLabelText("录入词条"), {
+    target: { value: "centre" }
+  });
+  fireEvent.click(button("词典检测"));
+  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  await screen.findByText("创建结果未确认，请重试本次创建。");
+  const first = api.create.mock.calls[0]![0].idempotency_key;
+  fireEvent.click(button("放弃本次重试并重新检测"));
+  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
+  );
+  const second = api.create.mock.calls[1]![0].idempotency_key;
+  expect(second).toEqual(expect.any(String));
+  expect(second).not.toBe(first);
 });
 
 it("词典归一化仅用于匹配，创建保留输入；未知创建结果阻止重复写入", async () => {
@@ -1625,6 +1650,10 @@ async function edit(label: string, value: string) {
   });
 }
 beforeEach(() => {
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith("tsz:recovery:") && key.includes(":lexicon-create:"))
+      sessionStorage.removeItem(key);
+  }
   const generation = ++preferenceGeneration;
   vi.spyOn(tokens, "getSessionGeneration").mockReturnValue(generation);
   vi.spyOn(profileApi, "profile").mockImplementation(async () =>

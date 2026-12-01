@@ -5,6 +5,7 @@ import { Alert, Button, Card, Space, Typography } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { Search, Plus } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
+import { snapshotKey } from "@tsz/shared/recovery";
 import type {
   CreateNextEntry,
   EntryAnnotationGroup,
@@ -24,19 +25,17 @@ import {
 } from "@/features/dictionary/EntryAnnotationModal";
 import { useLexiconLanguages } from "./LanguageSelection";
 import { EntryLayout } from "./EntryLayout";
+import {
+  readCreateIntent,
+  storeCreateIntent,
+  type CreateIntent
+} from "./createIntent";
 import { ExistingEntryMatches } from "./ExistingEntryMatches";
 import { DictionaryDetectionCard } from "./DictionaryDetectionCard";
 import type { SuggestedPartOfSpeech } from "./recommendedPosPrefill";
 
 export interface LexiconNextCreationNavigationState {
   lexiconNextSuggestedPartOfSpeech?: SuggestedPartOfSpeech[];
-}
-
-interface CreateIntent {
-  input: CreateNextEntry;
-  entryId?: string;
-  annotation?: string;
-  annotationRevision: number;
 }
 
 export function EntryStart({
@@ -77,7 +76,13 @@ export function EntryStart({
     kind: detection.kind,
     headword: detection.surface
   };
-  const intentKey = input && JSON.stringify([adminId, input]);
+  const intentKey =
+    input &&
+    adminId &&
+    snapshotKey(adminId, "lexicon-create:" + JSON.stringify(input));
+  const pendingIntent = intentKey
+    ? readCreateIntent(intents.current, intentKey)
+    : undefined;
   const lock = useRef(false);
   const generation = useRef(0);
   const blocker = useBlocker(() => lock.current);
@@ -204,16 +209,10 @@ export function EntryStart({
     )
       return;
     const current = generation.current;
-    let intent = intents.current.get(intentKey);
-    if (!intent) {
-      intent = {
-        input: createIdempotency
-          ? { ...input, idempotency_key: newWordNodeId() }
-          : input,
-        annotationRevision: 1
-      };
-      intents.current.set(intentKey, intent);
-    }
+    const intent: CreateIntent = pendingIntent ?? {
+      requestId: createIdempotency ? newWordNodeId() : undefined,
+      annotationRevision: 1
+    };
     if (annotation !== undefined) intent.annotation = annotation;
     if (intent.annotation !== undefined && !canEdit) {
       setError(
@@ -225,8 +224,17 @@ export function EntryStart({
     setBusy("create");
     setError(undefined);
     try {
-      if (!intent.entryId)
-        intent.entryId = (await requests.create(intent.input)).id;
+      storeCreateIntent(intents.current, intentKey, intent);
+      if (!intent.entryId) {
+        intent.entryId = (
+          await requests.create(
+            intent.requestId
+              ? { ...input, idempotency_key: intent.requestId }
+              : input
+          )
+        ).id;
+        storeCreateIntent(intents.current, intentKey, intent);
+      }
       const createdId = intent.entryId;
       if (intent.annotation !== undefined) {
         const requested = intent.annotation || null;
@@ -258,7 +266,7 @@ export function EntryStart({
         }
       }
       if (current !== generation.current) return;
-      intents.current.delete(intentKey);
+      storeCreateIntent(intents.current, intentKey);
       setAnnotationDialog(undefined);
       lock.current = false;
       const suggestedPartOfSpeech =
@@ -285,7 +293,7 @@ export function EntryStart({
       ]).catch(() => undefined);
     } catch (error) {
       if (
-        intent.input.idempotency_key &&
+        intent.requestId &&
         !(error instanceof HttpError && error.code === "idempotency_conflict")
       ) {
         setError(
@@ -307,7 +315,11 @@ export function EntryStart({
 
   function requestCreate() {
     if (!intentKey) return;
-    const intent = intents.current.get(intentKey);
+    const intent = pendingIntent;
+    if (intent && !intent.entryId && !intent.requestId) {
+      setError("创建结果未确认，请返回词库核实，勿重复创建。");
+      return;
+    }
     if (intent && (!intent.entryId || intent.annotation === undefined)) {
       void create();
       return;
@@ -466,6 +478,18 @@ export function EntryStart({
               >
                 确认创建
               </Button>
+              {pendingIntent && !busy && (
+                <Button
+                  onClick={() => {
+                    if (intentKey)
+                      storeCreateIntent(intents.current, intentKey);
+                    setAnnotationDialog(undefined);
+                    void detect();
+                  }}
+                >
+                  放弃本次重试并重新检测
+                </Button>
+              )}
             </div>
           </>
         )}
