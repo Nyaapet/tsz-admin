@@ -4,6 +4,7 @@ import { useBlocker, useNavigate } from "react-router-dom";
 import { Alert, Button, Card, Space, Typography } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { Search, Plus } from "lucide-react";
+import { HttpError } from "@tsz/api-client";
 import type {
   EntryAnnotationGroup,
   NextDetectionResult,
@@ -13,6 +14,7 @@ import type {
 import { Modal } from "@tsz/ui/admin/overlays";
 import { usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { validateEntryInput } from "@/features/dictionary/word-creation/entryClassification";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
@@ -29,7 +31,13 @@ export interface LexiconNextCreationNavigationState {
   lexiconNextSuggestedPartOfSpeech?: SuggestedPartOfSpeech[];
 }
 
-export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
+export function EntryStart({
+  requests,
+  createIdempotency
+}: {
+  requests: LexiconNextRequests;
+  createIdempotency: boolean;
+}) {
   const navigate = useNavigate();
   const {
     search: languageSearch,
@@ -53,6 +61,9 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
   >([]);
   const [annotationEntryId, setAnnotationEntryId] = useState<string>();
   const [annotationRevision, setAnnotationRevision] = useState(1);
+  const createIntent = useRef<{ payload: string; key: string } | undefined>(
+    undefined
+  );
   const lock = useRef(false);
   const generation = useRef(0);
   const blocker = useBlocker(() => lock.current);
@@ -62,6 +73,7 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
   }, [annotationEntries.length, busy, setLocked]);
   useEffect(() => {
     generation.current += 1;
+    createIntent.current = undefined;
     setDetection(undefined);
     setEntryMatches(undefined);
     setAnnotationEntries([]);
@@ -93,8 +105,6 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
     setDetection(undefined);
     setEntryMatches(undefined);
     setAnnotationEntries([]);
-    setAnnotationEntryId(undefined);
-    setAnnotationRevision(1);
     try {
       const query = {
         target_language: targetLanguage,
@@ -179,18 +189,30 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
     setBusy("create");
     setError(undefined);
     try {
-      const entryId = annotationEntryId;
-      const entry = entryId
-        ? undefined
-        : await requests.create({
-            target_language: targetLanguage,
-            medium_locale: medium,
-            kind: detection.kind,
-            headword: detection.surface
-          });
-      const createdId = entry?.id ?? entryId;
-      if (!createdId) return;
+      let createdId = annotationEntryId;
+      if (!createdId) {
+        const input = {
+          target_language: targetLanguage,
+          medium_locale: medium,
+          kind: detection.kind,
+          headword: detection.surface
+        };
+        const payload = JSON.stringify(input);
+        if (createIntent.current?.payload !== payload) {
+          createIntent.current = createIdempotency
+            ? { payload, key: newWordNodeId() }
+            : undefined;
+        }
+        const entry = await requests.create({
+          ...input,
+          ...(createIntent.current
+            ? { idempotency_key: createIntent.current.key }
+            : {})
+        });
+        createdId = entry.id;
+      }
       if (annotation !== undefined) {
+        setAnnotationEntryId(createdId);
         try {
           await requests.annotation(createdId, {
             annotation: annotation || null,
@@ -199,7 +221,10 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
         } catch (annotationError) {
           try {
             const latest = await requests.workspaceEntry(createdId);
-            if ((latest.annotation ?? null) !== (annotation || null)) {
+            if (
+              (latest.annotation ?? null) !== (annotation || null) &&
+              latest.annotation_revision !== annotationRevision
+            ) {
               setUncertain(true);
               setError("词条标注已发生变化，请返回词库核实后再处理。");
               return;
@@ -210,7 +235,6 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
             setError("词条已创建，但无法确认标注状态，请返回词库核实。");
             return;
           }
-          setAnnotationEntryId(createdId);
           setError(
             `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}`
           );
@@ -218,6 +242,7 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
         }
       }
       if (current !== generation.current) return;
+      createIntent.current = undefined;
       setAnnotationEntries([]);
       setAnnotationEntryId(undefined);
       lock.current = false;
@@ -244,6 +269,17 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
         })
       ]).catch(() => undefined);
     } catch (error) {
+      if (
+        createIntent.current &&
+        !(error instanceof HttpError && error.code === "idempotency_conflict")
+      ) {
+        setError(
+          error instanceof HttpError && error.status < 500
+            ? error.message
+            : "创建结果未确认，请重试本次创建。"
+        );
+        return;
+      }
       setUncertain(true);
       setError(
         `${error instanceof Error ? error.message : "请求失败。"} 创建结果未确认，请返回词库核实，勿重复创建。`
@@ -271,7 +307,6 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
         return;
       }
       setAnnotationEntries(annotationMatches);
-      setAnnotationRevision(1);
       return;
     }
     void create();
@@ -426,8 +461,6 @@ export function EntryStart({ requests }: { requests: LexiconNextRequests }) {
           ]}
           onClose={() => {
             setAnnotationEntries([]);
-            setAnnotationEntryId(undefined);
-            setAnnotationRevision(1);
             setError(undefined);
           }}
           onSave={(values) => {

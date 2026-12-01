@@ -201,7 +201,10 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               partOfSpeechCodes={language.part_of_speech_codes}
             />
           ) : entryId === "new" ? (
-            <EntryStart requests={requests} />
+            <EntryStart
+              requests={requests}
+              createIdempotency={capability.data?.create_idempotency === true}
+            />
           ) : entryId ? (
             <EntryLoader
               key={entryId}
