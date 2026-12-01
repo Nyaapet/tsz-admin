@@ -304,12 +304,14 @@ export function EntryStart({
         intent.requestId &&
         !(error instanceof HttpError && error.code === "idempotency_conflict")
       ) {
-        setError(
+        const detail =
           error instanceof HttpError && error.status < 500
             ? error.message
-            : recoverableAfterReload
-              ? "创建结果未确认，请重试本次创建。"
-              : "创建结果未确认，可在本表单重试。浏览器无法保存重试进度，刷新前请先到词库核实。"
+            : "创建结果未确认，请重试本次创建。";
+        setError(
+          recoverableAfterReload
+            ? detail
+            : `${detail} 浏览器无法保存重试进度，只能在本表单继续，刷新前请先到词库核实。`
         );
         return;
       }

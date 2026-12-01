@@ -1585,7 +1585,11 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
 it("浏览器存储已满时仍可创建，丢失响应后提示刷新前核实并在本表单复用原键", async () => {
   const api = requests();
   api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
-  api.create.mockRejectedValueOnce(new Error("连接中断"));
+  api.create
+    .mockRejectedValueOnce(new Error("连接中断"))
+    .mockRejectedValueOnce(
+      new HttpError(422, "旧服务拒绝新字段", [], "invalid_request_body")
+    );
   const { router } = mount(api, "/lexicon-next/new");
   fireEvent.change(await screen.findByLabelText("录入词条"), {
     target: { value: "centre" }
@@ -1606,10 +1610,13 @@ it("浏览器存储已满时仍可创建，丢失响应后提示刷新前核实�
   const first = api.create.mock.calls[0]![0];
   expect(first.idempotency_key).toEqual(expect.any(String));
   fireEvent.click(confirm);
+  await screen.findByText(/旧服务拒绝新字段.*刷新前请先到词库核实/);
+  fireEvent.click(confirm);
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
   );
   expect(api.create).toHaveBeenNthCalledWith(2, first);
+  expect(api.create).toHaveBeenNthCalledWith(3, first);
 });
 
 it("明确放弃原意图后重新检测，同一词面使用新的创建键", async () => {
