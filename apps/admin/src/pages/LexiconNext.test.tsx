@@ -2571,6 +2571,19 @@ describe("新版词库手工闭环", () => {
         lifecycle_revision: 2,
         published_by_admin_id: "editor",
         published_at: entry.updated_at,
+        sentence_texts: {
+          by_sense: [{ sense_id: "published-sense", example_indices: [0] }],
+          examples: [
+            [
+              {
+                locale: "en-GB",
+                text: "Frozen example.",
+                translations: [{ locale: "zh-Hans", text: "已发布译文。" }]
+              },
+              { locale: "en-US", text: "US-only example.", translations: [] }
+            ]
+          ]
+        },
         snapshot: {
           draft: {
             ...entry.draft,
@@ -2592,6 +2605,10 @@ describe("新版词库手工闭环", () => {
     mount(api, `/lexicon-next/${id}?published_sense=published-sense`);
     const snapshot = await screen.findByRole("region", { name: "已发布版本" });
     expect(within(snapshot).getByText("published spelling")).toBeVisible();
+    expect(within(snapshot).getByText("Frozen example.")).toBeVisible();
+    expect(within(snapshot).getByText("已发布译文。")).toBeVisible();
+    expect(within(snapshot).queryByText("US-only example.")).toBeNull();
+    expect(api.sentence).not.toHaveBeenCalled();
     expect(
       within(snapshot)
         .getByRole("heading", { name: /词义 1/ })

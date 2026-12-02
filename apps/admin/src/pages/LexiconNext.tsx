@@ -626,8 +626,15 @@ function EntryEditor({
   const [saving, setBusy] = useState(false);
   const [publicationBusy, setPublicationBusy] = useState(false);
   const busy = saving || publicationBusy;
+  const canAccessSentence = usePermission("sentences.access");
   const publication = useQuery({
-    queryKey: ["admin-lexicon-next", "publication", saved.id],
+    queryKey: [
+      "admin-lexicon-next",
+      "publication",
+      saved.id,
+      profile?.id,
+      canAccessSentence
+    ],
     queryFn: () => requests.publication(saved.id),
     enabled: publishingAvailable,
     retry: false,
@@ -728,7 +735,6 @@ function EntryEditor({
   const canPublish = usePermission("words.publish");
   const canCreate = usePermission("words.create");
   const canCreateSentence = usePermission("sentences.create");
-  const canAccessSentence = usePermission("sentences.access");
   // Translate only local or singly referenced sentences this editor can modify.
   const referencedSentenceIds = new Set(
     draft.senses.flatMap((s) => s.sentence_ids ?? [])
@@ -1755,6 +1761,7 @@ function EntryEditor({
               requests={requests}
               sentenceDetailsAvailable={sentenceDetailsAvailable}
               relationTargets={publishedVersion?.snapshot.relation_targets}
+              publishedSentenceTexts={publishedVersion?.sentence_texts}
               sentenceResources={
                 publishedVersion
                   ? Object.fromEntries(

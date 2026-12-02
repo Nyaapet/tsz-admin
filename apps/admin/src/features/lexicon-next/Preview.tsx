@@ -54,6 +54,46 @@ function Lines({
     <p className="lexicon-next-muted">缺少{missing}</p>
   );
 }
+function PublishedExamples({
+  texts,
+  senseId,
+  target,
+  medium,
+  heading
+}: {
+  texts: NonNullable<NextPublication["sentence_texts"]>;
+  senseId: string;
+  target: string;
+  medium: string;
+  heading: string;
+}) {
+  const group = texts.by_sense.find((item) => item.sense_id === senseId);
+  if (!group) return null;
+  const variants = group.example_indices.flatMap(
+    (index) => texts.examples[index]?.filter((v) => v.locale === target) ?? []
+  );
+  if (!variants.length) return null;
+  return (
+    <div>
+      <h3>{heading}</h3>
+      <ul>
+        {variants.map((variant, i) => (
+          <li key={i}>
+            <span lang={variant.locale}>{variant.text}</span>
+            {variant.translations
+              .filter((row) => row.locale === medium)
+              .map((row, j) => (
+                <p key={j} lang={row.locale}>
+                  {row.text}
+                </p>
+              ))}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
   return rows.length ? (
     <dl className="lexicon-review-forms">
@@ -197,6 +237,7 @@ export function Preview({
   requests,
   sentenceDetailsAvailable = false,
   sentenceResources,
+  publishedSentenceTexts,
   heading,
   versionControl,
   catalog,
@@ -215,6 +256,7 @@ export function Preview({
   focusSense?: string | null;
   sentenceDetailsAvailable?: boolean;
   sentenceResources?: Record<string, NextSentence>;
+  publishedSentenceTexts?: NextPublication["sentence_texts"];
   relationTargets?: NextPublication["snapshot"]["relation_targets"];
   requests?: LexiconNextRequests;
 }) {
@@ -460,11 +502,22 @@ export function Preview({
                     <PhraseComponentSummary
                       rows={sense.component_usages ?? []}
                     />
+                    {publishedSentenceTexts && (
+                      <PublishedExamples
+                        texts={publishedSentenceTexts}
+                        senseId={sense.id}
+                        target={view.target_locale}
+                        medium={view.medium_locale}
+                        heading={t("panel_examples_2")}
+                      />
+                    )}
                     {requests && !!sense.sentence_ids?.length && (
                       <div>
                         <h3>{t("panel_examples_2")}</h3>
                         <SentenceExamplesPreview
-                          detailsAvailable={sentenceDetailsAvailable}
+                          detailsAvailable={
+                            published || sentenceDetailsAvailable
+                          }
                           senseLevel={sense.level}
                           resources={
                             sentenceResources ??
