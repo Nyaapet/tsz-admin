@@ -135,12 +135,7 @@ export async function resolveFormCopyProfiles(
       pending.push(request);
     };
     if (synthesis.use_spelling) {
-      const spelling = spellingCopyInput(
-        variant,
-        pronunciation,
-        match.side,
-        synthesis.source === "spelling"
-      );
+      const spelling = spellingCopyInput(variant, match.side);
       add(
         "fallback",
         spelling.profile,

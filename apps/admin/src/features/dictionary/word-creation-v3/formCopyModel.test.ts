@@ -1,4 +1,7 @@
-import { primaryRegionalVariant } from "@tsz/shared";
+import {
+  primaryRegionalVariant,
+  pronunciationPlaybackSource
+} from "@tsz/shared";
 import { describe, expect, it } from "vitest";
 import { synthesisForLocale } from "@tsz/shared";
 import type {
@@ -1919,6 +1922,54 @@ it("旧读法的备用录音不覆盖正在使用的 IPA 参数", () => {
     }
   });
 });
+
+it.each(["ipa", "spelling"] as const)(
+  "复制到显式 %s 来源后仍能播放未标默认的旧拼写录音",
+  (targetSource) => {
+    const { forms, sourceId, targetId } = setup();
+    const from = variant(forms.contents[0]!);
+    const to = variant(forms.contents[1]!);
+    const source = from.pronunciations[0]!;
+    source.synthesis = {
+      alphabet: "ipa",
+      use_spelling: true,
+      ipa: "",
+      ups: "",
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    from.spelling_speech = {
+      ...speech(from.spelling, { voices: [] }),
+      audio_assets: [recording("first-take"), recording("alternate")]
+    };
+    to.pronunciations[0]!.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: targetSource, ipa: "s", ups: "" },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    const copied = variant(
+      applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "voices"))
+        .contents[1]!
+    );
+    const active = pronunciationPlaybackSource(
+      copied.spelling,
+      copied.pronunciations[0]!,
+      copied.spelling_speech,
+      "en-GB",
+      "common"
+    );
+    expect(active.assetId).toBe("first-take");
+    expect(copied.spelling_speech?.audio_assets).toEqual([
+      { ...recording("first-take"), is_default: true },
+      recording("alternate")
+    ]);
+    expect(from.spelling_speech.audio_assets).toEqual([
+      recording("first-take"),
+      recording("alternate")
+    ]);
+  }
+);
 
 it.each([true, false])(
   "复制拼写录音（默认=%s）时只随活动录音切换目标来源",

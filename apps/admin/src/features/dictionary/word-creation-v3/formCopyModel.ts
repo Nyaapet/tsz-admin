@@ -183,12 +183,7 @@ function planSharedSpellingCopies(
       // All spelling readings on this variant resolve the same profile.
       if (spellingVariants.has(variant.id)) return false;
       spellingVariants.add(variant.id);
-      const { profile } = spellingCopyInput(
-        variant,
-        row,
-        side,
-        selected.source === "spelling"
-      );
+      const { profile } = spellingCopyInput(variant, side);
       if (profile?.voices.length || profile?.dubbing?.[side].mode === "inherit")
         configuredSpellings.add(ref);
       return true;
@@ -589,9 +584,7 @@ function voiceCopySynthesisForSide(
 
 export function spellingCopyInput(
   variant: FormContentVariantV3,
-  row: WordPronunciationV3,
-  side: FormCopySide,
-  explicitSpelling: boolean
+  side: FormCopySide
 ) {
   const speech = variant.spelling_speech;
   const content = spellingSpeechContent(speech, side) ?? {
@@ -600,10 +593,9 @@ export function spellingCopyInput(
     annotations: []
   };
   const stored = speech?.voice_profile;
-  const profile =
-    content.text.trim() && (stored || explicitSpelling || !row.voice_profile)
-      ? withDefaultVoiceProfile(stored, "word")
-      : stored;
+  const profile = content.text.trim()
+    ? withDefaultVoiceProfile(stored, "word")
+    : stored;
   const usesDefault = profile !== stored;
   return {
     content,
@@ -1036,22 +1028,23 @@ export function sourceForVoiceCopy(
 
 function replaceAudioAssetsForSide(
   target: { audio_assets?: AudioAssetV3[] },
-  source: { audio_assets?: readonly AudioAssetV3[] } | undefined,
-  side: FormCopySide
+  side: FormCopySide,
+  assets: AudioAssetV3[],
+  activeRecordingId?: string
 ) {
-  const incoming = audioAssetsForSide(source, side);
-  if (!incoming.length) return false;
+  const incoming = structuredClone(assets);
+  const active = incoming.find((asset) => asset.id === activeRecordingId);
+  if (active && active.is_default === undefined) active.is_default = true;
   const current = target.audio_assets ?? [];
   const firstIndex = current.findIndex(
     (asset) => speechAccentGroup(asset.locale) === side
   );
   const next = current.flatMap((asset, index) => {
     if (speechAccentGroup(asset.locale) !== side) return [asset];
-    return index === firstIndex ? structuredClone(incoming) : [];
+    return index === firstIndex ? incoming : [];
   });
-  if (firstIndex < 0) next.push(...structuredClone(incoming));
+  if (firstIndex < 0) next.push(...incoming);
   target.audio_assets = next;
-  return true;
 }
 
 function selectTargetSource(
@@ -1301,7 +1294,9 @@ function copyVoices(
       match.target.region
     );
     if (sourceSelection.source === "upload") {
-      if (replaceAudioAssetsForSide(target, from, match.side)) {
+      const recordings = audioAssetsForSide(from, match.side);
+      if (recordings.length) {
+        replaceAudioAssetsForSide(target, match.side, recordings);
         selectTargetSource(target, match, "upload");
         copied = true;
       }
@@ -1321,29 +1316,28 @@ function copyVoices(
           },
           voice_profile: { voices: [] }
         };
+      const { assetId } = pronunciationPlaybackSource(
+        fromVariant.spelling,
+        from,
+        fromVariant.spelling_speech,
+        pronunciationLocale(match.side, "uk"),
+        match.source.region
+      );
+      replaceAudioAssetsForSide(
+        spellingSpeech,
+        match.side,
+        spellingAudio,
+        assetId
+      );
+      targetVariant.spelling_speech = spellingSpeech;
       if (
-        replaceAudioAssetsForSide(
-          spellingSpeech,
-          fromVariant.spelling_speech,
-          match.side
-        )
+        !targetSpelling &&
+        spellingAudio.some((asset) => asset.id === assetId)
       ) {
-        targetVariant.spelling_speech = spellingSpeech;
-        if (!targetSpelling) {
-          const { assetId } = pronunciationPlaybackSource(
-            fromVariant.spelling,
-            from,
-            fromVariant.spelling_speech,
-            pronunciationLocale(match.side, "uk"),
-            match.source.region
-          );
-          if (spellingAudio.some((asset) => asset.id === assetId)) {
-            selectTargetSource(target, match, "spelling");
-            targetSpelling = true;
-          }
-        }
-        copied = true;
+        selectTargetSource(target, match, "spelling");
+        targetSpelling = true;
       }
+      copied = true;
     }
     if (sourceSelection.source === "none") continue;
     const fromSpelling = sourceSelection.use_spelling;

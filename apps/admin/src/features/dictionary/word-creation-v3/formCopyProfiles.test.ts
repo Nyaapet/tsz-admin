@@ -663,22 +663,50 @@ it.each(["ipa", "ups"] as const)(
 );
 
 describe("复制前解析完整音色配置", () => {
-  it("独立拼写音色未配置时不请求解析残留读法配置", async () => {
+  it("旧拼写来源跳过残留读法参数，复制当前的拼写推荐", async () => {
     const forms = fixture(profile);
     const regions = forms.contents[0]!.regional_variants;
     if (regions.mode !== "common") throw new Error("fixture");
-    regions.common.pronunciations[0]!.synthesis!.use_spelling = true;
+    const synthesis = regions.common.pronunciations[0]!.synthesis!;
+    synthesis.use_spelling = true;
+    synthesis.us = { source: "none", ipa: "", ups: "" };
     const plan = planFormCopy(
       forms,
       forms.pos[0]!.forms[0]!.id,
       forms.pos[0]!.forms[1]!.id,
       "voices"
     );
+    const resolved = await resolveFormCopyProfiles(
+      plan,
+      new AbortController().signal
+    );
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        profile: {
+          voices: [],
+          dubbing: {
+            area: "word",
+            uk: { mode: "inherit" },
+            us: { mode: "inherit" }
+          }
+        },
+        source: {
+          kind: "text",
+          content: {
+            version: 2,
+            text: regions.common.spelling,
+            annotations: []
+          }
+        }
+      }),
+      expect.any(AbortSignal)
+    );
+    const copied = applyFormCopy(forms, plan, resolved).contents[1]!
+      .regional_variants;
+    if (copied.mode !== "common") throw new Error("fixture");
     expect(
-      await resolveFormCopyProfiles(plan, new AbortController().signal)
-    ).toEqual([]);
-    expect(voices).not.toHaveBeenCalled();
-    expect(resolve).not.toHaveBeenCalled();
+      copied.common.spelling_speech?.voice_profile.voices.map((v) => v.voice_id)
+    ).toEqual(["resolved"]);
   });
 
   it.each(["explicit", "explicit-with-stale-row", "implicit"] as const)(
