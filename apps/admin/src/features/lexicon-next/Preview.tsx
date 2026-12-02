@@ -76,7 +76,7 @@ function PublishedExamples({
   return (
     <div>
       <h3>{heading}</h3>
-      <ul>
+      <ul className="lexicon-review-sentence-texts">
         {variants.map((variant, i) => (
           <li key={i}>
             <span lang={variant.locale}>{variant.text}</span>
