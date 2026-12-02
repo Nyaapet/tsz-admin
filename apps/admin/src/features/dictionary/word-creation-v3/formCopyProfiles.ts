@@ -1,12 +1,16 @@
 import { api } from "@/lib/auth";
 import { HttpError } from "@tsz/api-client";
-import { speechAccentGroup } from "@tsz/shared";
-import { normalizeSpeechLiaisons, toRichTextV2 } from "@tsz/voice-editor/core";
+import { pronunciationSynthesisContent, speechAccentGroup } from "@tsz/shared";
+import {
+  normalizeSpeechLiaisons,
+  toRichTextV2,
+  withDefaultVoiceProfile
+} from "@tsz/voice-editor/core";
 import type { GeneratedSpeechSource, VoiceProfileV3 } from "@tsz/types";
 import {
   spellingCopyInput,
   variantForCopyReference,
-  voiceCopySynthesisForSide,
+  sourceForVoiceCopy,
   type FormCopyPlan,
   type ResolvedFormCopyProfile
 } from "./formCopyModel";
@@ -24,47 +28,12 @@ export async function resolveFormCopyProfiles(
     activeOnly: false
   }));
   const sharedSides = plan.sharedSpellings.flatMap(({ sides }) => sides);
-  const copies = [
-    ...rowCopies,
-    ...sharedSides.flatMap(({ side, sources }) =>
-      sources.map((source) => ({ side, source, activeOnly: true }))
-    )
-  ];
-  const hasProfiles = copies.some((match) => {
-    if (!match.source) return false;
-    const variant = variantForCopyReference(
-      plan.source.contentSnapshot,
-      match.source
+  const loadCatalogue = async () =>
+    new Map(
+      (await api.speech.voices(signal)).items.map((item) => [item.alias, item])
     );
-    const row = variant.pronunciations.find(
-      (item) => item.id === match.source!.pronunciationId
-    )!;
-    const selected = voiceCopySynthesisForSide(
-      row,
-      match.side,
-      match.source.region
-    );
-    if (selected.source === "none" || selected.source === "upload")
-      return false;
-    if (selected.use_spelling)
-      return spellingCopyInput(
-        variant,
-        row,
-        match.side,
-        selected.source === "spelling"
-      ).profile;
-    return (
-      row.voice_profile ||
-      selected[`${selected.alphabet}_speech`] ||
-      (!match.activeOnly && (selected.ipa_speech || selected.ups_speech))
-    );
-  });
-  if (!hasProfiles) return [];
-  const catalogue = new Map(
-    (await api.speech.voices(signal)).items.map((item) => [item.alias, item])
-  );
-  signal.throwIfAborted();
-  const resolveCopy = async (match: (typeof copies)[number]) => {
+  let catalogueRequest: ReturnType<typeof loadCatalogue> | undefined;
+  const resolveCopy = async (match: (typeof rowCopies)[number]) => {
     if (!match.source) return [];
     const reference = match.source;
     const variant = variantForCopyReference(
@@ -75,7 +44,8 @@ export async function resolveFormCopyProfiles(
       (row) => row.id === reference.pronunciationId
     )!;
     const locale = match.side === "uk" ? "en-GB" : "en-US";
-    const synthesis = voiceCopySynthesisForSide(
+    const synthesis = sourceForVoiceCopy(
+      variant,
       pronunciation,
       match.side,
       reference.region
@@ -95,9 +65,11 @@ export async function resolveFormCopyProfiles(
         pending.push(cached);
         return;
       }
-      const request = (
-        profile.dubbing
-          ? api.speech
+      catalogueRequest ??= loadCatalogue();
+      const request = catalogueRequest.then(async (catalogue) => {
+        signal.throwIfAborted();
+        const { voices } = profile.dubbing
+          ? await api.speech
               .resolve(
                 { profile, source, accent: match.side === "uk" ? "gb" : "us" },
                 signal
@@ -113,7 +85,7 @@ export async function resolveFormCopyProfiles(
                   return { voices: [] };
                 throw error;
               })
-          : Promise.resolve({
+          : {
               voices: profile.voices.filter((setting) => {
                 const voice = catalogue.get(setting.voice_id);
                 return (
@@ -123,8 +95,7 @@ export async function resolveFormCopyProfiles(
                   ) === match.side
                 );
               })
-            })
-      ).then(({ voices }) => {
+            };
         const voiceKey = (setting: (typeof voices)[number]) =>
           setting.version_id ?? setting.voice_id;
         const resolved = new Map(
@@ -163,50 +134,76 @@ export async function resolveFormCopyProfiles(
       profiles.set(key, request);
       pending.push(request);
     };
-    const spelling = synthesis.use_spelling
-      ? spellingCopyInput(
-          variant,
-          pronunciation,
-          match.side,
-          synthesis.source === "spelling"
-        )
-      : undefined;
-    const spellingContent = spelling?.usesDefault
-      ? normalizeSpeechLiaisons(spelling.content)
-      : spelling?.content;
-    add(
-      "fallback",
-      spelling ? spelling.profile : pronunciation.voice_profile,
-      {
-        kind: "text",
-        content:
-          spellingContent ??
-          toRichTextV2(
-            pronunciation.dict_phonetic_rich ?? {
-              version: 2,
-              text: pronunciation.dict_phonetic || variant.spelling,
-              annotations: []
-            }
-          )
-      },
-      spelling?.usesDefault
-    );
-    if (!synthesis.use_spelling) {
-      for (const alphabet of ["ipa", "ups"] as const) {
-        if (match.activeOnly && alphabet !== synthesis.alphabet) continue;
-        const speech = synthesis[`${alphabet}_speech`];
-        if (!speech) continue;
-        add(alphabet, speech.voice_profile, {
+    if (synthesis.use_spelling) {
+      const spelling = spellingCopyInput(
+        variant,
+        pronunciation,
+        match.side,
+        synthesis.source === "spelling"
+      );
+      add(
+        "fallback",
+        spelling.profile,
+        {
+          kind: "text",
+          content: spelling.usesDefault
+            ? normalizeSpeechLiaisons(spelling.content)
+            : spelling.content
+        },
+        spelling.usesDefault
+      );
+      return Promise.all(pending);
+    }
+
+    let rowFallback = pronunciation.voice_profile;
+    for (const alphabet of ["ipa", "ups"] as const) {
+      const active = alphabet === synthesis.alphabet;
+      if (!active && match.activeOnly) continue;
+      const speech = synthesis[`${alphabet}_speech`];
+      if (
+        !speech &&
+        (!active ||
+          !pronunciationSynthesisContent(variant.spelling, synthesis, locale))
+      )
+        continue;
+      const stored = speech?.voice_profile ?? rowFallback;
+      const profile = active
+        ? withDefaultVoiceProfile(stored, "azure")
+        : stored;
+      // 旧读法提供当前音素的参数，按音素正文解析一次，保留其行级复制语义。
+      const channel = !speech && rowFallback ? "fallback" : alphabet;
+      add(
+        channel,
+        profile,
+        {
           kind: "phoneme",
           phoneme_locale: locale,
-          content: speech.content,
+          content: speech?.content ?? {
+            version: 2,
+            text: variant.spelling,
+            annotations: []
+          },
           alphabet,
           phoneme: synthesis[alphabet],
           ...(alphabet === "ups"
             ? { ups_words: synthesis.ups_words ?? [] }
             : {})
-        });
-      }
+        },
+        profile !== stored
+      );
+      if (channel === "fallback") rowFallback = undefined;
+    }
+    if (rowFallback) {
+      add("fallback", rowFallback, {
+        kind: "text",
+        content: toRichTextV2(
+          pronunciation.dict_phonetic_rich ?? {
+            version: 2,
+            text: pronunciation.dict_phonetic || variant.spelling,
+            annotations: []
+          }
+        )
+      });
     }
     return Promise.all(pending);
   };

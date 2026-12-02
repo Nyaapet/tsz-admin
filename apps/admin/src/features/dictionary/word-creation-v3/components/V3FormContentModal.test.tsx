@@ -658,9 +658,13 @@ describe("词形内容弹窗的草稿边界", () => {
     expect(onConfirm).toHaveBeenCalledWith(initial);
   });
 
-  it.each(["uk", "us"] as const)(
-    "音标文字相同而配音配置不同，选择 %s 后统一发音并保留所选配置",
-    (side) => {
+  it.each([
+    { side: "uk", differing: "phoneme" },
+    { side: "us", differing: "phoneme" },
+    { side: "us", differing: "spellingVoice" }
+  ] as const)(
+    "音标文字相同而 $differing 不同，选择 $side 后统一发音并保留所选配置",
+    ({ side, differing }) => {
       const initial = applyFormsStructure(
         { forms_format: "shared_v1", contents: [], pos: [] },
         formsFixture({
@@ -673,7 +677,23 @@ describe("词形内容弹窗的草稿边界", () => {
       ) as SharedFormsStepContentV3;
       const regions = initial.contents[0]!.regional_variants;
       if (regions.mode !== "uk_us") throw new Error("fixture");
-      for (const dialect of ["uk", "us"] as const)
+      for (const dialect of ["uk", "us"] as const) {
+        if (differing === "spellingVoice") {
+          regions[dialect].spelling_speech = {
+            content: { version: 2, text: "centre", annotations: [] },
+            voice_profile: {
+              voices: [
+                {
+                  voice_id: dialect === "uk" ? "sonia" : "davis",
+                  enabled: true,
+                  rate_percent: -15,
+                  locale: dialect === "uk" ? "en-GB" : "en-US"
+                }
+              ]
+            }
+          };
+          continue;
+        }
         regions[dialect].pronunciations[0]!.synthesis = {
           alphabet: "ipa",
           ipa: "",
@@ -684,6 +704,7 @@ describe("词形内容弹窗的草稿边界", () => {
             ups: ""
           }
         };
+      }
       const before = structuredClone(initial);
       const { onConfirm, unmount } = setup({
         initialForms: initial,
@@ -716,6 +737,9 @@ describe("词形内容弹窗的草稿边界", () => {
       const { id: _sourceId, ...source } = regions[side].pronunciations[0]!;
       expect(value).toEqual(source);
       expect(common.common.spelling).toBe("centre");
+      expect(common.common.spelling_speech).toEqual(
+        regions[side].spelling_speech
+      );
       unmount();
       const reopened = setup({ initialForms: saved, baseOnly: true });
       expect(
