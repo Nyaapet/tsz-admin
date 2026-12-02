@@ -1131,7 +1131,11 @@ export function V3ConcreteFormRow({
                       }
                       spellingSettingsHint={
                         <SpellingSettingsHint
-                          count={spellingReadingCount}
+                          count={
+                            independentSpellingSpeech
+                              ? owner.pronunciations.length
+                              : spellingReadingCount
+                          }
                           labelCount={referenceForms?.length}
                         />
                       }
