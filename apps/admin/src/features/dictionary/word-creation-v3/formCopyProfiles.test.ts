@@ -582,7 +582,7 @@ it.each([
           profile: {
             voices: [],
             dubbing: {
-              area: source === "implicit" ? "azure" : "word",
+              area: "word",
               uk: { mode: "inherit" },
               us: { mode: "inherit" }
             }
@@ -598,23 +598,115 @@ it.each([
   }
 );
 
+it.each(["ipa", "ups"] as const)(
+  "复制未单独保存的 %s 推荐，使用本侧音素并把实际参数写入目标",
+  async (alphabet) => {
+    const forms = fixture(profile);
+    const regions = forms.contents[0]!.regional_variants;
+    const target = forms.contents[1]!.regional_variants;
+    if (regions.mode !== "common" || target.mode !== "common")
+      throw new Error("fixture");
+    const row = regions.common.pronunciations[0]!;
+    delete row.voice_profile;
+    row.synthesis = {
+      alphabet,
+      ipa: "",
+      ups: "",
+      uk: { source: alphabet, ipa: "s", ups: "S" },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    target.common.pronunciations[0]!.synthesis = {
+      alphabet,
+      ipa: "",
+      ups: "",
+      uk: { source: alphabet, ipa: "z", ups: "Z" },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    const [from, to] = forms.pos[0]!.forms;
+    const plan = planFormCopy(forms, from!.id, to!.id, "voices");
+    const resolved = await resolveFormCopyProfiles(
+      plan,
+      new AbortController().signal
+    );
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(
+      {
+        accent: "gb",
+        profile: expect.objectContaining({
+          dubbing: expect.objectContaining({ area: "azure" })
+        }),
+        source: expect.objectContaining({
+          kind: "phoneme",
+          phoneme_locale: "en-GB",
+          alphabet,
+          phoneme: row.synthesis.uk![alphabet],
+          content: {
+            version: 2,
+            text: regions.common.spelling,
+            annotations: []
+          }
+        })
+      },
+      expect.any(AbortSignal)
+    );
+    const copied = applyFormCopy(forms, plan, resolved).contents[1]!
+      .regional_variants;
+    if (copied.mode !== "common") throw new Error("fixture");
+    const candidate = copied.common.pronunciations[0]!.synthesis!.uk!;
+    expect(candidate[alphabet]).toBe(
+      target.common.pronunciations[0]!.synthesis!.uk![alphabet]
+    );
+    expect(candidate[`${alphabet}_speech`]?.voice_profile).toMatchObject({
+      dubbing: { uk: { mode: "local" } },
+      voices: [{ voice_id: "resolved", rate_percent: 20 }]
+    });
+  }
+);
+
 describe("复制前解析完整音色配置", () => {
-  it("独立拼写音色未配置时不请求解析残留读法配置", async () => {
+  it("旧拼写来源跳过残留读法参数，复制当前的拼写推荐", async () => {
     const forms = fixture(profile);
     const regions = forms.contents[0]!.regional_variants;
     if (regions.mode !== "common") throw new Error("fixture");
-    regions.common.pronunciations[0]!.synthesis!.use_spelling = true;
+    const synthesis = regions.common.pronunciations[0]!.synthesis!;
+    synthesis.use_spelling = true;
+    synthesis.us = { source: "none", ipa: "", ups: "" };
     const plan = planFormCopy(
       forms,
       forms.pos[0]!.forms[0]!.id,
       forms.pos[0]!.forms[1]!.id,
       "voices"
     );
+    const resolved = await resolveFormCopyProfiles(
+      plan,
+      new AbortController().signal
+    );
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        profile: {
+          voices: [],
+          dubbing: {
+            area: "word",
+            uk: { mode: "inherit" },
+            us: { mode: "inherit" }
+          }
+        },
+        source: {
+          kind: "text",
+          content: {
+            version: 2,
+            text: regions.common.spelling,
+            annotations: []
+          }
+        }
+      }),
+      expect.any(AbortSignal)
+    );
+    const copied = applyFormCopy(forms, plan, resolved).contents[1]!
+      .regional_variants;
+    if (copied.mode !== "common") throw new Error("fixture");
     expect(
-      await resolveFormCopyProfiles(plan, new AbortController().signal)
-    ).toEqual([]);
-    expect(voices).not.toHaveBeenCalled();
-    expect(resolve).not.toHaveBeenCalled();
+      copied.common.spelling_speech?.voice_profile.voices.map((v) => v.voice_id)
+    ).toEqual(["resolved"]);
   });
 
   it.each(["explicit", "explicit-with-stale-row", "implicit"] as const)(

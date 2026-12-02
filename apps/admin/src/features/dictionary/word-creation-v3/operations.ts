@@ -36,7 +36,8 @@ import {
 import {
   isSpellingSpeechAnnotation,
   spellingEditorValue,
-  spellingSpeechDialectEqual
+  spellingSpeechDialectEqual,
+  spellingSpeechMarksEqual
 } from "./spellingSpeech";
 import { variantRegularity } from "./model";
 import { newWordNodeId } from "../word-model/primitives";
@@ -641,10 +642,11 @@ function variantMappingFrom(
 /** 英美规则按组生效：只转换本组成员词形，同词性其他组的词形与规则原样保留。 */
 export function spellingMarksEqual(
   uk: Pick<VariantMapping, "spelling" | "spelling_rich" | "spelling_speech">,
-  us: Pick<VariantMapping, "spelling" | "spelling_rich" | "spelling_speech">
+  us: Pick<VariantMapping, "spelling" | "spelling_rich" | "spelling_speech">,
+  compareSpeech = spellingSpeechDialectEqual
 ): boolean {
   return (
-    spellingSpeechDialectEqual(uk.spelling_speech, us.spelling_speech) &&
+    compareSpeech(uk.spelling_speech, us.spelling_speech) &&
     spellingAnnotationsEqual(
       uk.spelling_rich ?? { version: 2, text: uk.spelling, annotations: [] },
       us.spelling_rich ?? { version: 2, text: us.spelling, annotations: [] }
@@ -713,7 +715,17 @@ export function normalizeGroupDialectRules(
       form.regional_variants.mode === "uk_us" &&
       !spellingMarksEqual(form.regional_variants.uk, form.regional_variants.us)
     ) {
-      return { ok: false, reason: "spelling_marks_merge_required" };
+      const { uk, us } = form.regional_variants;
+      const mergingReadings =
+        group.dialect_rules.spelling_mode === "unified" &&
+        rules.phonetic_mode === "unified" &&
+        uk.spelling === us.spelling &&
+        spellingMarksEqual(uk, us, spellingSpeechMarksEqual);
+      if (!mergingReadings)
+        return { ok: false, reason: "spelling_marks_merge_required" };
+      // 独立配音会随读法合并到一个所有者，必须明确采用一侧，不能按偏好静默覆盖。
+      if (!pronunciationSource)
+        return { ok: false, reason: "pronunciation_merge_required" };
     }
     if (
       rules.spelling_mode === "unified" &&

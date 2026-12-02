@@ -24,7 +24,12 @@ import type {
   V3DraftValidationIssue
 } from "@tsz/types";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
-import { pronunciationPlaybackSource, synthesisForLocale } from "@tsz/shared";
+import { clearVoiceAudio } from "@tsz/voice-editor/core";
+import {
+  pronunciationPlaybackSource,
+  pronunciationSynthesisOrDefault,
+  synthesisForLocale
+} from "@tsz/shared";
 import { useFormTypeLabel } from "../../part-of-speech/FormTypeLabels";
 import { PronunciationPreviewVoiceList } from "../../word-creation/PronunciationPreview";
 import type { V3DialectSeparatedFormRow } from "./V3ConcreteFormRow";
@@ -134,23 +139,36 @@ function VoiceSettingsCell({
     locale,
     variant.dialect
   );
-  const source = row.synthesis
-    ? synthesisForLocale(row.synthesis, locale, variant.dialect).source
-    : undefined;
-  const profile = source ? activeProfile : (activeProfile ?? row.voice_profile);
-  const recommendationArea =
-    source === "spelling" || (!source && row.synthesis?.use_spelling)
-      ? "word"
-      : "azure";
+  const selected = synthesisForLocale(
+    pronunciationSynthesisOrDefault(row),
+    locale,
+    variant.dialect
+  );
+  const source = selected.source;
+  // 旧读法的参数可用于音素；它的成品音频并不属于新选中的 IPA/UPS。
+  const profile =
+    activeProfile ??
+    (!selected.use_spelling &&
+    source !== "none" &&
+    source !== "upload" &&
+    row.voice_profile
+      ? clearVoiceAudio(row.voice_profile)
+      : undefined);
+  const spellingRecording =
+    selected.use_spelling && assetId
+      ? variant.spelling_speech?.audio_assets?.find(
+          (asset) => asset.id === assetId
+        )
+      : undefined;
   return (
     <div className="v3-overview-settings">
       <PronunciationPreviewVoiceList
-        recommendationArea={recommendationArea}
+        recommendationArea={selected.use_spelling ? "word" : "azure"}
         dialect={dialect}
         voiceProfile={profile}
         content={content}
-        source={source}
-        audioAssets={row.audio_assets}
+        source={spellingRecording ? "upload" : source}
+        audioAssets={spellingRecording ? [spellingRecording] : row.audio_assets}
         audioAssetId={assetId}
         column={column}
         playback={

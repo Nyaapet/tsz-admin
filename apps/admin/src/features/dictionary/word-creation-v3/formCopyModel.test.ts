@@ -1,4 +1,7 @@
-import { primaryRegionalVariant } from "@tsz/shared";
+import {
+  primaryRegionalVariant,
+  pronunciationPlaybackSource
+} from "@tsz/shared";
 import { describe, expect, it } from "vitest";
 import { synthesisForLocale } from "@tsz/shared";
 import type {
@@ -1878,44 +1881,146 @@ it("兼容没有显式 upload source 的旧上传资料", () => {
   expect(copied.synthesis?.uk?.source).toBe("upload");
 });
 
-it("复制词形来源时同步拼写配音的上传音频", () => {
+it("旧读法的备用录音不覆盖正在使用的 IPA 参数", () => {
   const { forms, sourceId, targetId } = setup();
-  const sourceVariant = variant(forms.contents[0]!);
-  const targetVariant = variant(forms.contents[1]!);
-  const source = sourceVariant.pronunciations[0]!;
-  const target = targetVariant.pronunciations[0]!;
+  const from = variant(forms.contents[0]!);
+  const source = from.pronunciations[0]!;
+  source.audio_assets = [{ ...recording("backup"), is_default: false }];
   source.synthesis = {
     alphabet: "ipa",
     ipa: "",
     ups: "",
-    uk: { source: "spelling", ipa: "", ups: "" }
+    uk: {
+      ipa: "s",
+      ups: "",
+      ipa_speech: speech(from.spelling, profile("sonia"))
+    },
+    us: { source: "none", ipa: "", ups: "" }
   };
-  sourceVariant.spelling_speech = {
-    ...speech(sourceVariant.spelling, profile("source-spelling")),
-    audio_assets: [recordingFor("source-spelling-upload", "en-GB")]
-  };
+  const target = variant(forms.contents[1]!).pronunciations[0]!;
   target.synthesis = {
     alphabet: "ipa",
-    ipa: "target",
+    ipa: "",
     ups: "",
-    uk: { source: "ipa", ipa: "target", ups: "" }
+    uk: { source: "ipa", ipa: "z", ups: "" },
+    us: { source: "none", ipa: "", ups: "" }
   };
-  targetVariant.spelling_speech = {
-    ...speech(targetVariant.spelling, profile("target-spelling")),
-    audio_assets: [recordingFor("target-spelling-upload", "en-GB")]
-  };
-
-  const copiedVariant = variant(
+  const copied = variant(
     applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "voices"))
       .contents[1]!
-  );
-  const copied = copiedVariant.pronunciations[0]!;
-
-  expect(
-    copiedVariant.spelling_speech?.audio_assets?.map((asset) => asset.id)
-  ).toEqual(["source-spelling-upload"]);
-  expect(copied.synthesis?.uk?.source).toBe("spelling");
+  ).pronunciations[0]!;
+  expect(copied.audio_assets).toEqual(target.audio_assets);
+  expect(copied.synthesis!.uk).toMatchObject({
+    source: "ipa",
+    ipa: "z",
+    ipa_speech: {
+      voice_profile: {
+        voices: expect.arrayContaining([
+          expect.objectContaining({ voice_id: "sonia", rate_percent: 12 })
+        ])
+      }
+    }
+  });
 });
+
+it.each(["ipa", "spelling"] as const)(
+  "复制到显式 %s 来源后仍能播放未标默认的旧拼写录音",
+  (targetSource) => {
+    const { forms, sourceId, targetId } = setup();
+    const from = variant(forms.contents[0]!);
+    const to = variant(forms.contents[1]!);
+    const source = from.pronunciations[0]!;
+    source.synthesis = {
+      alphabet: "ipa",
+      use_spelling: true,
+      ipa: "",
+      ups: "",
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    from.spelling_speech = {
+      ...speech(from.spelling, { voices: [] }),
+      audio_assets: [recording("first-take"), recording("alternate")]
+    };
+    to.pronunciations[0]!.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: targetSource, ipa: "s", ups: "" },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    const copied = variant(
+      applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "voices"))
+        .contents[1]!
+    );
+    const active = pronunciationPlaybackSource(
+      copied.spelling,
+      copied.pronunciations[0]!,
+      copied.spelling_speech,
+      "en-GB",
+      "common"
+    );
+    expect(active.assetId).toBe("first-take");
+    expect(copied.spelling_speech?.audio_assets).toEqual([
+      { ...recording("first-take"), is_default: true },
+      recording("alternate")
+    ]);
+    expect(from.spelling_speech.audio_assets).toEqual([
+      recording("first-take"),
+      recording("alternate")
+    ]);
+  }
+);
+
+it.each([true, false])(
+  "复制拼写录音（默认=%s）时只随活动录音切换目标来源",
+  (isDefault) => {
+    const { forms, sourceId, targetId } = setup();
+    const sourceVariant = variant(forms.contents[0]!);
+    const targetVariant = variant(forms.contents[1]!);
+    const source = sourceVariant.pronunciations[0]!;
+    const target = targetVariant.pronunciations[0]!;
+    source.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: "spelling", ipa: "", ups: "" }
+    };
+    sourceVariant.spelling_speech = {
+      ...speech(sourceVariant.spelling, profile("source-spelling")),
+      audio_assets: [
+        {
+          ...recordingFor("source-spelling-upload", "en-GB"),
+          is_default: isDefault
+        }
+      ]
+    };
+    target.synthesis = {
+      alphabet: "ipa",
+      ipa: "target",
+      ups: "",
+      uk: { source: "ipa", ipa: "target", ups: "" }
+    };
+    targetVariant.spelling_speech = {
+      ...speech(targetVariant.spelling, profile("target-spelling")),
+      audio_assets: [recordingFor("target-spelling-upload", "en-GB")]
+    };
+
+    const copiedVariant = variant(
+      applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "voices"))
+        .contents[1]!
+    );
+    const copied = copiedVariant.pronunciations[0]!;
+
+    expect(
+      copiedVariant.spelling_speech?.audio_assets?.map((asset) => asset.id)
+    ).toEqual(["source-spelling-upload"]);
+    expect(copied.synthesis?.uk?.source).toBe(isDefault ? "spelling" : "ipa");
+    const active = isDefault
+      ? copiedVariant.spelling_speech
+      : copied.synthesis?.uk?.ipa_speech;
+    expect(active?.voice_profile.voices[0]?.voice_id).toBe("source-spelling");
+  }
+);
 
 it("复制音标保留逐侧UPS和停配，复制上传来源时保留目标选择与录音", () => {
   const { forms, sourceId, targetId } = setup(

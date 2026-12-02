@@ -1362,6 +1362,32 @@ it("compact editable preview may synthesize while asset-only reading never does"
   await waitFor(() => expect(preview.synthesize).toHaveBeenCalledOnce());
 });
 
+function renderFormOverview(form: ReturnType<typeof commonFormFixture>) {
+  const group = formsFixture({ forms: [form] }).pos[0]!.form_groups[0]!;
+  return render(
+    <PronunciationPreviewProvider>
+      <V3FormContentOverview
+        rows={[
+          {
+            membershipId: group.members[0]!.id,
+            form,
+            formLabel: "原形",
+            formTypeAriaLabel: "词形类型",
+            formTypeDisabled: false,
+            formTypeOptions: ["base"],
+            membershipCount: 1
+          }
+        ]}
+        group={group}
+        sharedCounts={new Map()}
+        onEdit={vi.fn()}
+        onFormTypeChange={vi.fn()}
+        issues={[]}
+      />
+    </PronunciationPreviewProvider>
+  );
+}
+
 it("词形总览按配音版本播放各自资产，缺少资产时按当前版本试听", async () => {
   const setting = {
     voice_id: "british-voice",
@@ -1415,33 +1441,11 @@ it("词形总览按配音版本播放各自资产，缺少资产时按当前版�
     spelling: "tomato",
     pronunciations: [pronunciation]
   });
-  const group = formsFixture({ forms: [form] }).pos[0]!.form_groups[0]!;
   vi.stubGlobal("Audio", AudioMock);
   preview.resolveAudio.mockImplementation(async (id: string) =>
     result({ audioUrl: `https://audio.test/${id}.mp3` })
   );
-  render(
-    <PronunciationPreviewProvider>
-      <V3FormContentOverview
-        rows={[
-          {
-            membershipId: group.members[0]!.id,
-            form,
-            formLabel: "原形",
-            formTypeAriaLabel: "词形类型",
-            formTypeDisabled: false,
-            formTypeOptions: ["base"],
-            membershipCount: 1
-          }
-        ]}
-        group={group}
-        sharedCounts={new Map()}
-        onEdit={vi.fn()}
-        onFormTypeChange={vi.fn()}
-        issues={[]}
-      />
-    </PronunciationPreviewProvider>
-  );
+  renderFormOverview(form);
 
   for (const [name, id] of [
     ["慢版", "formal-slow"],
@@ -1474,6 +1478,97 @@ it("词形总览按配音版本播放各自资产，缺少资产时按当前版�
     volumePercent: 85
   });
   expect(preview.resolveAudio).toHaveBeenCalledTimes(2);
+});
+
+it("旧读法的局部参数可用于新选中的音素，试听时不沿用旧资产", async () => {
+  const row = pronunciationFixture({
+    voice_profile: {
+      voices: [
+        {
+          voice_id: "british-voice",
+          locale: "en-GB",
+          enabled: true,
+          rate_percent: -15,
+          audio_asset_id: "old-reading"
+        }
+      ]
+    },
+    synthesis: {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: "ipa", ipa: "kæt", ups: "" },
+      us: { source: "none", ipa: "", ups: "" }
+    }
+  });
+  vi.stubGlobal("Audio", AudioMock);
+  renderFormOverview(
+    commonFormFixture({ spelling: "cat", pronunciations: [row] })
+  );
+  expect(await screen.findByText("0.85×")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /British.*播放语音/ }));
+  await waitFor(() =>
+    expect(preview.synthesize).toHaveBeenCalledWith(
+      expect.objectContaining({ voiceId: "british-voice", ratePercent: -15 }),
+      expect.anything()
+    )
+  );
+  expect(preview.resolveAudio).not.toHaveBeenCalled();
+});
+
+it("显式拼写来源的总览播放默认真人录音", async () => {
+  const form = commonFormFixture({
+    spelling: "cat",
+    pronunciations: [
+      pronunciationFixture({
+        synthesis: {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: { source: "spelling", ipa: "", ups: "" },
+          us: { source: "none", ipa: "", ups: "" }
+        }
+      })
+    ]
+  });
+  form.regional_variants.common.spelling_speech = {
+    content: { version: 2, text: "cat", annotations: [] },
+    voice_profile: {
+      voices: [
+        {
+          voice_id: "british-voice",
+          locale: "en-GB",
+          enabled: true,
+          rate_percent: 0,
+          audio_asset_id: "synthesized"
+        }
+      ]
+    },
+    audio_assets: [
+      {
+        id: "recorded",
+        locale: "en-GB",
+        is_default: true,
+        gender: "female",
+        content_type: "audio/mpeg",
+        size_bytes: 12,
+        original_name: "spelling.mp3",
+        created_at: "2026-11-12T00:00:00Z"
+      }
+    ]
+  };
+  vi.stubGlobal("Audio", AudioMock);
+  renderFormOverview(form);
+  fireEvent.click(
+    await screen.findByRole("button", { name: /spelling.mp3.*播放语音/ })
+  );
+  await waitFor(() =>
+    expect(preview.resolveAudio).toHaveBeenCalledExactlyOnceWith(
+      "recorded",
+      expect.anything()
+    )
+  );
+  expect(preview.synthesize).not.toHaveBeenCalled();
 });
 
 it("关闭试听时，词形音色仍可播放继承设置中的已保存音频", async () => {

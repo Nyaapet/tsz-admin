@@ -238,6 +238,20 @@ export function spellingEditorValue(
   };
 }
 
+export function spellingSpeechMarksEqual(
+  left?: SpellingSpeechV3,
+  right?: SpellingSpeechV3
+): boolean {
+  const empty: RichTextV2 = { version: 2, text: "", annotations: [] };
+  return (
+    spellingAnnotationsEqual(left?.content ?? empty, right?.content ?? empty) &&
+    spellingAccentContentsEqual(
+      left?.content_by_accent,
+      right?.content_by_accent
+    )
+  );
+}
+
 /** 缺省与显式空配置等价；显式配音模式的版本顺序决定默认播放。 */
 export function spellingSpeechEqual(
   left?: SpellingSpeechV3,
@@ -268,13 +282,8 @@ export function spellingSpeechEqual(
       );
     return JSON.stringify(values);
   };
-  const empty: RichTextV2 = { version: 2, text: "", annotations: [] };
   return (
-    spellingAnnotationsEqual(left?.content ?? empty, right?.content ?? empty) &&
-    spellingAccentContentsEqual(
-      left?.content_by_accent,
-      right?.content_by_accent
-    ) &&
+    spellingSpeechMarksEqual(left, right) &&
     voices(left) === voices(right) &&
     JSON.stringify(left?.audio_assets ?? []) ===
       JSON.stringify(right?.audio_assets ?? []) &&
@@ -313,13 +322,8 @@ export function spellingSpeechDialectEqual(
       );
     return values;
   };
-  const empty: RichTextV2 = { version: 2, text: "", annotations: [] };
   return (
-    spellingAnnotationsEqual(left?.content ?? empty, right?.content ?? empty) &&
-    spellingAccentContentsEqual(
-      left?.content_by_accent,
-      right?.content_by_accent
-    ) &&
+    spellingSpeechMarksEqual(left, right) &&
     JSON.stringify(voices(left)) === JSON.stringify(voices(right)) &&
     JSON.stringify(left?.voice_profile.dubbing) ===
       JSON.stringify(right?.voice_profile.dubbing) &&

@@ -12,7 +12,6 @@ import type {
   FormContentV3,
   FormContentVariantV3,
   PronunciationSynthesisCandidateV3,
-  PronunciationSynthesisV3,
   RichTextV2V3,
   SharedFormsStepContentV3,
   SpellingSpeechV3,
@@ -20,9 +19,9 @@ import type {
   WordPronunciationV3
 } from "@tsz/types";
 import {
-  DEFAULT_SPELLING_SYNTHESIS,
-  EMPTY_SYNTHESIS,
+  pronunciationSynthesisOrDefault,
   pronunciationLocale,
+  pronunciationPlaybackSource,
   speechAccentGroup,
   spellingSpeechContent,
   synthesisForLocale
@@ -170,9 +169,8 @@ function planSharedSpellingCopies(
     const sources = from[side].filter((ref) => {
       const variant = variantForCopyReference(source, ref);
       const row = variant.pronunciations[ref.index]!;
-      const selected = voiceCopySynthesisForSide(row, side, ref.region);
-      const hasRecording = audioAssetsForSide(row, side).length > 0;
-      if (hasRecording && usesUploadForCopy(selected, hasRecording))
+      const selected = sourceForVoiceCopy(variant, row, side, ref.region);
+      if (selected.source === "upload" && audioAssetsForSide(row, side).length)
         rowRecordings.add(ref);
       if (
         selected.source === "none" ||
@@ -185,12 +183,7 @@ function planSharedSpellingCopies(
       // All spelling readings on this variant resolve the same profile.
       if (spellingVariants.has(variant.id)) return false;
       spellingVariants.add(variant.id);
-      const { profile } = spellingCopyInput(
-        variant,
-        row,
-        side,
-        selected.source === "spelling"
-      );
+      const { profile } = spellingCopyInput(variant, side);
       if (profile?.voices.length || profile?.dubbing?.[side].mode === "inherit")
         configuredSpellings.add(ref);
       return true;
@@ -363,7 +356,8 @@ export function planFormCopy(
           match.side,
           match.target.region
         );
-        const origin = voiceCopySynthesisForSide(
+        const origin = sourceForVoiceCopy(
+          variantForCopyReference(source, match.source),
           pronunciationAt(source, match.source),
           match.side,
           match.source.region
@@ -563,22 +557,14 @@ function phoneticFields(row: WordPronunciationV3) {
   };
 }
 
-function emptySynthesis(
-  target?: WordPronunciationV3
-): PronunciationSynthesisV3 {
-  return target?.voice_profile || target?.audio_assets?.length
-    ? { ...EMPTY_SYNTHESIS }
-    : { ...DEFAULT_SPELLING_SYNTHESIS };
-}
-
-export function voiceCopySynthesisForSide(
+function voiceCopySynthesisForSide(
   row: WordPronunciationV3,
   side: FormCopySide,
   region: FormCopyPronunciationReference["region"]
 ) {
   const locale = pronunciationLocale(side, "uk");
   const selected = synthesisForLocale(
-    row.synthesis ?? emptySynthesis(row),
+    pronunciationSynthesisOrDefault(row),
     locale,
     region
   );
@@ -598,9 +584,7 @@ export function voiceCopySynthesisForSide(
 
 export function spellingCopyInput(
   variant: FormContentVariantV3,
-  row: WordPronunciationV3,
-  side: FormCopySide,
-  explicitSpelling: boolean
+  side: FormCopySide
 ) {
   const speech = variant.spelling_speech;
   const content = spellingSpeechContent(speech, side) ?? {
@@ -609,11 +593,9 @@ export function spellingCopyInput(
     annotations: []
   };
   const stored = speech?.voice_profile;
-  // 沿用总览的推荐分组：未设置 synthesis 时使用 azure，拼写来源已设置时使用 word。
-  const profile =
-    content.text.trim() && (stored || explicitSpelling || !row.voice_profile)
-      ? withDefaultVoiceProfile(stored, row.synthesis ? "word" : "azure")
-      : stored;
+  const profile = content.text.trim()
+    ? withDefaultVoiceProfile(stored, "word")
+    : stored;
   const usesDefault = profile !== stored;
   return {
     content,
@@ -746,7 +728,7 @@ function copyPhonetics(
         };
       }
     }
-    target.synthesis ??= emptySynthesis(target);
+    target.synthesis ??= { ...pronunciationSynthesisOrDefault(target) };
     target.synthesis[match.side] = next;
   }
   if (target.synthesis && candidates.some(Boolean)) {
@@ -1023,34 +1005,46 @@ function audioAssetsForSide(
   );
 }
 
-function usesUploadForCopy(
-  selected: ReturnType<typeof voiceCopySynthesisForSide>,
-  hasRecording: boolean
+/** 兼容旧读法：只有实际播放的行级录音才能把目标切换到上传来源。 */
+export function sourceForVoiceCopy(
+  variant: FormContentVariantV3,
+  row: WordPronunciationV3,
+  side: FormCopySide,
+  region: FormCopyPronunciationReference["region"]
 ) {
-  return (
-    selected.source === "upload" ||
-    (!selected.source && !selected.use_spelling && hasRecording)
+  const selected = voiceCopySynthesisForSide(row, side, region);
+  if (selected.source || !row.audio_assets?.length) return selected;
+  const { assetId } = pronunciationPlaybackSource(
+    variant.spelling,
+    row,
+    variant.spelling_speech,
+    pronunciationLocale(side, "uk"),
+    region
   );
+  return assetId && row.audio_assets.some((asset) => asset.id === assetId)
+    ? { ...selected, source: "upload" as const, use_spelling: false }
+    : selected;
 }
 
 function replaceAudioAssetsForSide(
   target: { audio_assets?: AudioAssetV3[] },
-  source: { audio_assets?: readonly AudioAssetV3[] } | undefined,
-  side: FormCopySide
+  side: FormCopySide,
+  assets: AudioAssetV3[],
+  activeRecordingId?: string
 ) {
-  const incoming = audioAssetsForSide(source, side);
-  if (!incoming.length) return false;
+  const incoming = structuredClone(assets);
+  const active = incoming.find((asset) => asset.id === activeRecordingId);
+  if (active && active.is_default === undefined) active.is_default = true;
   const current = target.audio_assets ?? [];
   const firstIndex = current.findIndex(
     (asset) => speechAccentGroup(asset.locale) === side
   );
   const next = current.flatMap((asset, index) => {
     if (speechAccentGroup(asset.locale) !== side) return [asset];
-    return index === firstIndex ? structuredClone(incoming) : [];
+    return index === firstIndex ? incoming : [];
   });
-  if (firstIndex < 0) next.push(...structuredClone(incoming));
+  if (firstIndex < 0) next.push(...incoming);
   target.audio_assets = next;
-  return true;
 }
 
 function selectTargetSource(
@@ -1058,7 +1052,7 @@ function selectTargetSource(
   match: FormCopyPlan["matches"][number],
   source: "upload" | "spelling"
 ) {
-  target.synthesis ??= emptySynthesis(target);
+  target.synthesis ??= { ...pronunciationSynthesisOrDefault(target) };
   const candidate = target.synthesis[match.side] ??
     candidateForSide(target, match.target.region, match.side) ?? {
       ipa: "",
@@ -1177,12 +1171,8 @@ function activeProfileForSharedSpelling(
 ) {
   const variant = variantForCopyReference(source, ref);
   const row = pronunciationAt(source, ref);
-  const selected = voiceCopySynthesisForSide(row, side, ref.region);
-  if (
-    selected.source === "none" ||
-    usesUploadForCopy(selected, audioAssetsForSide(row, side).length > 0)
-  )
-    return;
+  const selected = sourceForVoiceCopy(variant, row, side, ref.region);
+  if (selected.source === "none" || selected.source === "upload") return;
   const onSide = (
     profile: VoiceProfileV3 | undefined,
     channel: ResolvedFormCopyProfile["channel"]
@@ -1292,7 +1282,8 @@ function copyVoices(
     if (!match.source) continue;
     const from = pronunciationAt(source, match.source);
     const fromVariant = variantForCopyReference(source, match.source);
-    const sourceSelection = voiceCopySynthesisForSide(
+    const sourceSelection = sourceForVoiceCopy(
+      fromVariant,
       from,
       match.side,
       match.source.region
@@ -1302,14 +1293,16 @@ function copyVoices(
       match.side,
       match.target.region
     );
-    const sourceAudio = audioAssetsForSide(from, match.side);
-    if (usesUploadForCopy(sourceSelection, sourceAudio.length > 0)) {
-      if (replaceAudioAssetsForSide(target, from, match.side)) {
+    if (sourceSelection.source === "upload") {
+      const recordings = audioAssetsForSide(from, match.side);
+      if (recordings.length) {
+        replaceAudioAssetsForSide(target, match.side, recordings);
         selectTargetSource(target, match, "upload");
         copied = true;
       }
       continue;
     }
+    let targetSpelling = targetSelection.use_spelling;
     const spellingAudio = sourceSelection.use_spelling
       ? audioAssetsForSide(fromVariant.spelling_speech, match.side)
       : [];
@@ -1323,22 +1316,31 @@ function copyVoices(
           },
           voice_profile: { voices: [] }
         };
+      const { assetId } = pronunciationPlaybackSource(
+        fromVariant.spelling,
+        from,
+        fromVariant.spelling_speech,
+        pronunciationLocale(match.side, "uk"),
+        match.source.region
+      );
+      replaceAudioAssetsForSide(
+        spellingSpeech,
+        match.side,
+        spellingAudio,
+        assetId
+      );
+      targetVariant.spelling_speech = spellingSpeech;
       if (
-        replaceAudioAssetsForSide(
-          spellingSpeech,
-          fromVariant.spelling_speech,
-          match.side
-        )
+        !targetSpelling &&
+        spellingAudio.some((asset) => asset.id === assetId)
       ) {
-        targetVariant.spelling_speech = spellingSpeech;
-        if (!targetSelection.use_spelling)
-          selectTargetSource(target, match, "spelling");
-        copied = true;
+        selectTargetSource(target, match, "spelling");
+        targetSpelling = true;
       }
+      copied = true;
     }
     if (sourceSelection.source === "none") continue;
     const fromSpelling = sourceSelection.use_spelling;
-    const targetSpelling = targetSelection.use_spelling;
     const fallback = copiedProfile(
       fromSpelling
         ? fromVariant.spelling_speech?.voice_profile
@@ -1405,7 +1407,7 @@ function copyVoices(
       };
       if (content.text !== match.target.spelling)
         throw new FormCopyError("copy_target_text_mismatch");
-      target.synthesis ??= emptySynthesis(target);
+      target.synthesis ??= { ...pronunciationSynthesisOrDefault(target) };
       // 写入首个分侧候选前，保留旧格式在两侧实际可用的内容。
       if (!target.synthesis.uk && !target.synthesis.us) {
         for (const side of SIDES) {
