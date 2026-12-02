@@ -146,7 +146,7 @@ export interface V3VoiceTextFieldProps<
   recommendationArea?: VoiceEditorProps<TLink>["recommendationArea"];
   editingEnabled?: boolean;
   /** 独立正文编辑直接展示可输入文字的编辑器；其他字段仍使用输入框入口。 */
-  presentation?: "field" | "editor";
+  presentation?: "field" | "editor" | "settings";
   /**
    * 这段正文挂在哪一侧。英美分栏的字段传 uk / us，音色和录音归属都只留那一侧；
    * 通用栏传 common 或不传，不做筛选。
@@ -1160,6 +1160,8 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     </RequiredFieldFeedback>
   );
 
+  if (presentation === "settings" && (!env.VOICE_EDITOR || !editingEnabled))
+    return null;
   if (!env.VOICE_EDITOR || !editingEnabled)
     return (
       <>
@@ -1391,7 +1393,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   if (presentation === "editor") return editor;
   return (
     <>
-      {fieldView}
+      {presentation !== "settings" && fieldView}
       {automaticAudio.busy && (
         <span className="sr-only" role="status">
           {t("panel_generating_final_audio")}
