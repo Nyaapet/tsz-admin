@@ -46,7 +46,11 @@ import {
   updateFormRegularity,
   type V3IdFactory
 } from "../operations";
-import { spellingAudioScope, spellingEditorValue } from "../spellingSpeech";
+import {
+  spellingAudioScope,
+  spellingEditorValue,
+  spellingSpeechDialectEqual
+} from "../spellingSpeech";
 import { variantRegularity } from "../model";
 import { dialectLabel } from "../presentation";
 import { spellingConflictReferences } from "../referenceGuard";
@@ -807,6 +811,7 @@ export function V3ConcreteFormRow({
   const spellingInput = spellingInputId(spellingInstanceId);
   const spellingRef = useRef<TextAreaRef>(null);
   const spellingSettingsRef = useRef<SpellingSettingsOpener | null>(null);
+  const usSpellingSettingsRef = useRef<SpellingSettingsOpener | null>(null);
   const [spellingRequired, setSpellingRequired] = useState(false);
   const requireSpelling = () => {
     setSpellingRequired(true);
@@ -835,6 +840,12 @@ export function V3ConcreteFormRow({
   const unifiedSpellingVariantIds = unifiedSpellingVariants
     ? [unifiedSpellingVariants.uk.id, unifiedSpellingVariants.us.id]
     : [];
+  const independentSpellingSpeech =
+    unifiedSpellingVariants &&
+    !spellingSpeechDialectEqual(
+      unifiedSpellingVariants.uk.spelling_speech,
+      unifiedSpellingVariants.us.spelling_speech
+    );
   const unifiedConflictLiterals = unifiedSpellingVariants
     ? conflictLiterals(
         spellingReferences(
@@ -1091,96 +1102,117 @@ export function V3ConcreteFormRow({
                   onChange={onChange}
                 />
               </Flex>
-              <V3VoiceTextField
-                id={spellingInput}
-                mode="spelling"
-                spellingTextOnly
-                spellingAudioScope={spellingAudioScope(variants)}
-                spellingContentByAccent={
-                  unifiedSpellingVariants.uk.spelling_speech?.content_by_accent
-                }
-                spellingSettingsRef={spellingSettingsRef}
-                spellingSettingsHint={
-                  <SpellingSettingsHint
-                    count={spellingReadingCount}
-                    labelCount={referenceForms?.length}
-                  />
-                }
-                inputRef={spellingRef}
-                requiredError={
-                  spellingRequired &&
-                  !unifiedSpellingVariants.uk.spelling.trim()
-                    ? t("panel_enter_the_form_spelling_first")
-                    : undefined
-                }
-                invalid={unifiedSpellingInvalid}
-                ariaLabel={t("common_spelling_label", { label: formLabel })}
-                field="spelling"
-                nodeAliases={unifiedSpellingVariantIds.join(" ")}
-                nodeId={form.id}
-                audioUploadEnabled
-                audioAssets={
-                  unifiedSpellingVariants.uk.spelling_speech?.audio_assets
-                }
-                onAudioAssetsChange={(assets) =>
-                  onChange(
-                    updateSpellingAudioAssets(
-                      content,
-                      unifiedSpellingVariantIds,
-                      assets
-                    )
-                  )
-                }
-                onCommit={(result, side) => {
-                  let updated: typeof content;
-                  if (side) {
-                    updated = updateSpellingAccentContent(
-                      content,
-                      unifiedSpellingVariantIds,
-                      side,
-                      toRichTextV2(result.value)
-                    );
-                  } else {
-                    const unified = unifyUkUsSpelling(
-                      form,
-                      toRichTextV2(result.value)
-                    );
-                    if (!unified.ok)
-                      throw new LocalLexiconError("local_spelling_unmergeable");
-                    updated = replaceForm(content, unified.value);
-                  }
-                  const next = updateSpellingVoiceProfile(
-                    updated,
-                    unifiedSpellingVariantIds,
-                    result.voiceProfile ?? { voices: [] }
+              {[unifiedSpellingVariants.uk, unifiedSpellingVariants.us].map(
+                (owner) => {
+                  // 统一拼写只有一个文本输入；分侧保存过的配音各用自己的编辑器和音频任务。
+                  const primary = owner.dialect === "uk";
+                  const audioOwners = independentSpellingSpeech
+                    ? [owner.id]
+                    : unifiedSpellingVariantIds;
+                  return (
+                    <V3VoiceTextField
+                      key={owner.id}
+                      presentation={primary ? "field" : "settings"}
+                      id={primary ? spellingInput : undefined}
+                      mode="spelling"
+                      spellingTextOnly
+                      spellingAudioScope={spellingAudioScope(
+                        independentSpellingSpeech
+                          ? [owner]
+                          : primary
+                            ? variants
+                            : []
+                      )}
+                      spellingContentByAccent={
+                        owner.spelling_speech?.content_by_accent
+                      }
+                      spellingSettingsRef={
+                        primary ? spellingSettingsRef : usSpellingSettingsRef
+                      }
+                      spellingSettingsHint={
+                        <SpellingSettingsHint
+                          count={spellingReadingCount}
+                          labelCount={referenceForms?.length}
+                        />
+                      }
+                      inputRef={primary ? spellingRef : undefined}
+                      requiredError={
+                        spellingRequired &&
+                        !unifiedSpellingVariants.uk.spelling.trim()
+                          ? t("panel_enter_the_form_spelling_first")
+                          : undefined
+                      }
+                      invalid={unifiedSpellingInvalid}
+                      ariaLabel={t("common_spelling_label", {
+                        label: formLabel
+                      })}
+                      field="spelling"
+                      nodeAliases={unifiedSpellingVariantIds.join(" ")}
+                      nodeId={primary ? form.id : owner.id}
+                      audioUploadEnabled
+                      audioAssets={owner.spelling_speech?.audio_assets}
+                      onAudioAssetsChange={(assets) =>
+                        onChange(
+                          updateSpellingAudioAssets(
+                            content,
+                            audioOwners,
+                            assets
+                          )
+                        )
+                      }
+                      onCommit={(result, side) => {
+                        if (!side) {
+                          const unified = unifyUkUsSpelling(
+                            form,
+                            toRichTextV2(result.value)
+                          );
+                          if (!unified.ok)
+                            throw new LocalLexiconError(
+                              "local_spelling_unmergeable"
+                            );
+                          onChange(replaceForm(content, unified.value));
+                          return;
+                        }
+                        const updated = updateSpellingAccentContent(
+                          content,
+                          unifiedSpellingVariantIds,
+                          side,
+                          toRichTextV2(result.value)
+                        );
+                        const next = updateSpellingVoiceProfile(
+                          updated,
+                          audioOwners,
+                          result.voiceProfile ?? { voices: [] }
+                        );
+                        onChange(
+                          updateSpellingAudioAssets(
+                            next,
+                            audioOwners,
+                            result.audioAssets ?? []
+                          )
+                        );
+                      }}
+                      voiceProfile={owner.spelling_speech?.voice_profile}
+                      onVoiceProfileChange={(profile) =>
+                        onChange(
+                          updateSpellingVoiceProfile(
+                            content,
+                            audioOwners,
+                            profile
+                          )
+                        )
+                      }
+                      onChange={(next) => {
+                        const result = unifyUkUsSpelling(form, next);
+                        if (result.ok)
+                          onChange(replaceForm(content, result.value));
+                      }}
+                      placeholder={t("spelling")}
+                      value={spellingEditorValue(owner)}
+                    />
                   );
-                  onChange(
-                    updateSpellingAudioAssets(
-                      next,
-                      unifiedSpellingVariantIds,
-                      result.audioAssets ?? []
-                    )
-                  );
-                }}
-                voiceProfile={
-                  unifiedSpellingVariants.uk.spelling_speech?.voice_profile
                 }
-                onVoiceProfileChange={(profile) =>
-                  onChange(
-                    updateSpellingVoiceProfile(
-                      content,
-                      unifiedSpellingVariantIds,
-                      profile
-                    )
-                  )
-                }
-                onChange={(next) => {
-                  const result = unifyUkUsSpelling(form, next);
-                  if (result.ok) onChange(replaceForm(content, result.value));
-                }}
-                placeholder={t("spelling")}
-                value={spellingEditorValue(unifiedSpellingVariants.uk)}
-              />
+              )}
               <SpellingConflictNote literals={unifiedConflictLiterals} />
             </div>
             <div className="word-shared-pronunciation-grid">
@@ -1193,7 +1225,10 @@ export function V3ConcreteFormRow({
                   >
                     <V3PronunciationList
                       onSpellingSettings={(request) =>
-                        spellingSettingsRef.current?.(request)
+                        (independentSpellingSpeech && variant.dialect === "us"
+                          ? usSpellingSettingsRef
+                          : spellingSettingsRef
+                        ).current?.(request)
                       }
                       content={content}
                       idFactory={idFactory}

@@ -492,3 +492,55 @@ it("拼写编辑器展开后，标题不会把焦点抢回折叠输入框", asyn
   fireEvent.mouseDown(label!);
   expect(input).not.toHaveFocus();
 });
+
+it("统一拼写中的美式设置读取美式变体自己的音色并保留英式池", async () => {
+  const form = setupForm("unified");
+  if (form.regional_variants.mode !== "uk_us") throw new Error("fixture");
+  const { uk, us } = form.regional_variants;
+  uk.spelling_speech!.voice_profile.voices = [
+    structuredClone(profile.voices[0]!)
+  ];
+  us.spelling_speech!.voice_profile.voices = [
+    structuredClone(profile.voices[1]!)
+  ];
+  render(<Host form={form} mode="unified" />);
+  const open = () =>
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "美式词形拼写配音设置"
+      })
+    );
+  open();
+  expect(await screen.findByTestId("settings-profile")).toHaveTextContent(
+    "original-us"
+  );
+  fireEvent.click(screen.getByText("更换当前音色"));
+  fireEvent.click(screen.getByRole("button", { name: /^保存.*修改$/ }));
+  await waitFor(() =>
+    expect(screen.queryByTestId("settings-editor")).not.toBeInTheDocument()
+  );
+  expect(owners()[0]!.spelling_speech!.voice_profile).toEqual(
+    uk.spelling_speech!.voice_profile
+  );
+  expect(owners()[1]!.spelling_speech!.voice_profile.voices).toContainEqual(
+    expect.objectContaining({ voice_id: "new-us" })
+  );
+  const storedProfiles = owners().map(
+    (owner) => owner.spelling_speech!.voice_profile
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /打开词形英美通用拼写编辑器/ })
+  );
+  await screen.findByTestId("settings-editor");
+  fireEvent.click(screen.getByRole("button", { name: /^保存.*修改$/ }));
+  await waitFor(() =>
+    expect(screen.queryByTestId("settings-editor")).not.toBeInTheDocument()
+  );
+  expect(owners().map((owner) => owner.spelling_speech!.voice_profile)).toEqual(
+    storedProfiles
+  );
+  open();
+  expect(await screen.findByTestId("settings-profile")).toHaveTextContent(
+    "new-us"
+  );
+});
