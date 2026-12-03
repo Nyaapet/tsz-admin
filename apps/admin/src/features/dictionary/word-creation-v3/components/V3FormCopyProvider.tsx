@@ -576,7 +576,12 @@ export function V3FormCopyProvider({
                   const sourcePronunciations = regionalVariants(
                     regions,
                     match.side
-                  ).flatMap((variant) => variant.pronunciations);
+                  ).flatMap((variant) =>
+                    variant.pronunciations.map((row) => ({
+                      row,
+                      spelling: variant.spelling
+                    }))
+                  );
                   const targetRegions =
                     pending.target.contentSnapshot.regional_variants;
                   const targetVariant = regionalVariants(
@@ -594,6 +599,9 @@ export function V3FormCopyProvider({
                     p1: match.target.index + 1,
                     p2: row.style
                       ? ` · ${pronunciationStyleLabel(row.style, t)}`
+                      : "",
+                    p3: targetVariant.spelling
+                      ? ` · ${targetVariant.spelling}`
                       : ""
                   });
                   return (
@@ -615,37 +623,41 @@ export function V3FormCopyProvider({
                             value: "",
                             label: t("panel_skip_and_keep_target_content")
                           },
-                          ...sourcePronunciations.map((item, index) => ({
-                            value: item.id,
-                            title: t("panel_source_reading", {
-                              p0: index + 1,
-                              p1: item.style
-                                ? ` · ${pronunciationStyleLabel(item.style, t)}`
-                                : "",
-                              p2: item.actual_pron
-                                ? ` · ${item.actual_pron}`
-                                : ""
-                            }),
-                            label: (
-                              <>
-                                {t("panel_source_reading", {
-                                  p0: index + 1,
-                                  p1: item.style
-                                    ? ` · ${pronunciationStyleLabel(item.style, t)}`
-                                    : "",
-                                  p2: ""
-                                })}
-                                {item.actual_pron && (
-                                  <>
-                                    {" · "}
-                                    <span className="tsz-phonetics">
-                                      {item.actual_pron}
-                                    </span>
-                                  </>
-                                )}
-                              </>
-                            )
-                          }))
+                          ...sourcePronunciations.map(
+                            ({ row: item, spelling }, index) => ({
+                              value: item.id,
+                              title: t("panel_source_reading", {
+                                p0: index + 1,
+                                p1: item.style
+                                  ? ` · ${pronunciationStyleLabel(item.style, t)}`
+                                  : "",
+                                p2: item.actual_pron
+                                  ? ` · ${item.actual_pron}`
+                                  : "",
+                                p3: spelling ? `${spelling} · ` : ""
+                              }),
+                              label: (
+                                <>
+                                  {t("panel_source_reading", {
+                                    p0: index + 1,
+                                    p1: item.style
+                                      ? ` · ${pronunciationStyleLabel(item.style, t)}`
+                                      : "",
+                                    p2: "",
+                                    p3: spelling ? `${spelling} · ` : ""
+                                  })}
+                                  {item.actual_pron && (
+                                    <>
+                                      {" · "}
+                                      <span className="tsz-phonetics">
+                                        {item.actual_pron}
+                                      </span>
+                                    </>
+                                  )}
+                                </>
+                              )
+                            })
+                          )
                         ]}
                         onChange={(id) =>
                           setMapping((current) => ({

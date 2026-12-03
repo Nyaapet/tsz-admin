@@ -123,6 +123,207 @@ function speech(text: string, voice: VoiceProfileV3) {
   };
 }
 
+it.each(["phonetics", "voices"] as const)(
+  "同侧总读法数相同，但各拼写读法数不同时要求确认（%s）",
+  (kind) => {
+    const form = (id: number, counts: number[]): WordConcreteFormV3 => {
+      const base = ukUsFormFixture({ id: uuidFromInt(id) });
+      return {
+        ...base,
+        regional_variants: {
+          mode: "uk_us_many",
+          uk: counts.map((count, index) => ({
+            ...base.regional_variants.uk,
+            id: uuidFromInt(id + 10 + index),
+            spelling: `spelling-${index}`,
+            pronunciations: Array.from({ length: count }, (_, row) =>
+              pronunciationFixture({
+                id: uuidFromInt(id + 20 + index * 3 + row),
+                style: "citation",
+                synthesis: { alphabet: "ipa", ipa: "s", ups: "" }
+              })
+            )
+          })),
+          us: [base.regional_variants.us]
+        }
+      };
+    };
+    const { forms, sourceId, targetId } = setup(
+      form(500, [1, 2]),
+      form(700, [2, 1])
+    );
+    const plan = planFormCopy(forms, sourceId, targetId, kind);
+    expect(plan.needsMapping).toBe(true);
+    expect(plan.matches.filter((match) => match.side === "uk")).toEqual(
+      Array.from({ length: 3 }, () =>
+        expect.objectContaining({ source: null, requiresMapping: true })
+      )
+    );
+  }
+);
+
+it("复制英式上传录音时保留目标旧格式的美式 IPA 和 UPS", () => {
+  const { forms, sourceId, targetId } = setup();
+  const source = variant(forms.contents[0]!).pronunciations[0]!;
+  source.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: { source: "upload", ipa: "", ups: "" },
+    us: { source: "none", ipa: "", ups: "" }
+  };
+  source.audio_assets = [recordingFor("source-uk", "en-GB")];
+  variant(forms.contents[1]!).pronunciations[0]!.synthesis = {
+    alphabet: "ipa",
+    ipa: "ˈtɑɹɡət",
+    ups: "T AA R G AH T"
+  };
+  const copied = variant(
+    applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "voices"))
+      .contents[1]!
+  ).pronunciations[0]!;
+  expect(copied.synthesis?.uk?.source).toBe("upload");
+  expect(copied.audio_assets?.map((asset) => asset.id)).toEqual(["source-uk"]);
+  expect(synthesisForLocale(copied.synthesis!, "en-US")).toMatchObject({
+    ipa: "ˈtɑɹɡət",
+    ups: "T AA R G AH T"
+  });
+});
+
+it("复制音标将目标的默认拼写音色迁入新活动 IPA", () => {
+  const { forms, sourceId, targetId } = setup();
+  const from = variant(forms.contents[0]!).pronunciations[0]!;
+  from.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: { source: "ipa", ipa: "s", ups: "" }
+  };
+  const target = variant(forms.contents[1]!);
+  target.spelling_speech = speech(target.spelling, profile("target-uk"));
+  const next = applyFormCopy(
+    forms,
+    planFormCopy(forms, sourceId, targetId, "phonetics")
+  );
+  const copied = variant(next.contents[1]!).pronunciations[0]!;
+  expect(
+    copied.synthesis?.uk?.ipa_speech?.voice_profile.voices[0]
+  ).toMatchObject({
+    voice_id: "target-uk",
+    rate_percent: 12,
+    enabled: true
+  });
+  expect(synthesisForLocale(copied.synthesis!, "en-US").use_spelling).toBe(
+    true
+  );
+});
+
+it.each([true, false])(
+  "英美共用拼写时逐侧核对迁入的音色（分别使用拼写来源=%s）",
+  (differentSides) => {
+    const { forms, sourceId, targetId } = setup();
+    const from = variant(forms.contents[0]!);
+    const target = variant(forms.contents[1]!);
+    from.pronunciations = [0, 1].map((index) =>
+      pronunciationFixture({
+        id: uuidFromInt(500 + index),
+        synthesis: {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: {
+            source: index === 0 || !differentSides ? "spelling" : "ipa",
+            ipa: "s",
+            ups: ""
+          },
+          us: {
+            source: index === 1 && differentSides ? "spelling" : "ipa",
+            ipa: "s",
+            ups: ""
+          }
+        }
+      })
+    );
+    target.pronunciations = [0, 1].map((index) => {
+      const voicesFor = (side: "uk" | "us") => ({
+        voices: [
+          {
+            ...profile(`${side}-${index}`).voices[0]!,
+            locale: side === "uk" ? ("en-GB" as const) : ("en-US" as const),
+            version_id: uuidFromInt(610 + index * 2 + (side === "us" ? 1 : 0))
+          }
+        ]
+      });
+      return pronunciationFixture({
+        id: uuidFromInt(600 + index),
+        synthesis: {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: {
+            source: "ipa",
+            ipa: "t",
+            ups: "",
+            ipa_speech: speech(target.spelling, voicesFor("uk"))
+          },
+          us: {
+            source: "ipa",
+            ipa: "t",
+            ups: "",
+            ipa_speech: speech(target.spelling, voicesFor("us"))
+          }
+        }
+      });
+    });
+
+    const plan = planFormCopy(forms, sourceId, targetId, "phonetics");
+    if (!differentSides) {
+      expect(() => applyFormCopy(forms, plan)).toThrow(
+        "所选映射或跳过项无法同时保留"
+      );
+      expect(target.spelling_speech).toBeUndefined();
+      return;
+    }
+    const copied = variant(applyFormCopy(forms, plan).contents[1]!);
+    expect(
+      copied.spelling_speech?.voice_profile.voices.map(
+        (voice) => voice.voice_id
+      )
+    ).toEqual(["uk-0", "us-1"]);
+    expect(
+      copied.pronunciations.map((row) => [
+        row.synthesis?.uk?.source,
+        row.synthesis?.us?.source
+      ])
+    ).toEqual([
+      ["spelling", "ipa"],
+      ["ipa", "spelling"]
+    ]);
+  }
+);
+
+it("重复复制同一套命名音色保留目标版本和已生成的资产引用", () => {
+  const { forms, sourceId, targetId } = setup();
+  const from = variant(forms.contents[0]!).pronunciations[0]!;
+  const to = variant(forms.contents[1]!).pronunciations[0]!;
+  from.voice_profile = { voices: [profile("donor").voices[0]!] };
+  to.voice_profile = { voices: [] };
+  const copied = applyFormCopy(
+    forms,
+    planFormCopy(forms, sourceId, targetId, "voices")
+  );
+  const target = variant(copied.contents[1]!).pronunciations[0]!;
+  target.voice_profile!.voices[0]!.audio_asset_id = "target-generated";
+  const repeated = applyFormCopy(
+    copied,
+    planFormCopy(copied, sourceId, targetId, "voices")
+  );
+  expect(repeated).toBe(copied);
+  expect(target.voice_profile!.voices[0]!.audio_asset_id).toBe(
+    "target-generated"
+  );
+});
+
 describe("词形内容定向复制", () => {
   it("拼写来源缺少独立音色时不复制残留读法profile", () => {
     const { forms, sourceId, targetId } = setup();
@@ -895,6 +1096,88 @@ describe("词形内容定向复制", () => {
     ).toBe("target");
     expect(JSON.stringify(copied)).not.toContain("audio_asset_id");
     expect(forms).toEqual(before);
+  });
+
+  it("英美读法分开时可整体复制拼写和 IPA 混用的音标", () => {
+    const base = ukUsFormFixture();
+    const plural = ukUsFormFixture({
+      id: uuidFromInt(700),
+      form_type: "plural",
+      uk: { id: uuidFromInt(710) },
+      us: { id: uuidFromInt(720) }
+    });
+    const sides = [
+      {
+        side: "uk",
+        locale: "en-GB",
+        id: 500,
+        dict: ["ˈfɔːhed", "ˈfɒrɪd"],
+        actual: ["ˈfɔː.hed", "ˈfɒr(h)ɪd"]
+      },
+      {
+        side: "us",
+        locale: "en-US",
+        id: 600,
+        dict: ["ˈfɔrhed", "ˈfɔrəd"],
+        actual: ["ˈfɔr.hed", "ˈfɔr(h)əd"]
+      }
+    ] as const;
+    for (const { side, id, dict, actual } of sides) {
+      const from = base.regional_variants[side];
+      from.spelling = "forehead";
+      from.pronunciations = (["spelling", "ipa"] as const).map(
+        (source, index) =>
+          pronunciationFixture({
+            id: uuidFromInt(id + index),
+            style: source === "spelling" ? "citation" : "normal",
+            dict_phonetic: dict[index],
+            actual_pron: actual[index],
+            synthesis: {
+              alphabet: "ipa",
+              use_spelling: true,
+              ipa: "",
+              ups: "",
+              [side]: { source, ipa: dict[index], ups: "" }
+            }
+          })
+      );
+      const to = plural.regional_variants[side];
+      to.spelling = "foreheads";
+      to.pronunciations = [0, 1].map((index) =>
+        pronunciationFixture({
+          id: uuidFromInt(id + 10 + index),
+          style: "citation",
+          dict_phonetic: "",
+          actual_pron: ""
+        })
+      );
+    }
+    const { forms, sourceId, targetId } = setup(base, plural);
+
+    const next = applyFormCopy(
+      forms,
+      planFormCopy(forms, sourceId, targetId, "phonetics")
+    );
+
+    for (const { side, locale, dict, actual } of sides) {
+      const copied = variant(next.contents[1]!, side);
+      expect(copied.spelling).toBe("foreheads");
+      expect(copied.pronunciations.map((row) => row.style)).toEqual([
+        "citation",
+        "normal"
+      ]);
+      expect(copied.pronunciations.map((row) => row.dict_phonetic)).toEqual(
+        dict
+      );
+      expect(copied.pronunciations.map((row) => row.actual_pron)).toEqual(
+        actual
+      );
+      expect(
+        copied.pronunciations.map(
+          (row) => synthesisForLocale(row.synthesis!, locale, side).source
+        )
+      ).toEqual(["spelling", "ipa"]);
+    }
   });
 
   it("复制音标时来源缺少读法会清除目标读法", () => {

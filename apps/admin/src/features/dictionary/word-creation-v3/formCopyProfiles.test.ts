@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import type { SharedFormsStepContentV3, VoiceProfileV3 } from "@tsz/types";
-import { pronunciationPlaybackSource } from "@tsz/shared";
+import {
+  primaryRegionalVariant,
+  pronunciationPlaybackSource
+} from "@tsz/shared";
 import {
   commonFormFixture,
   formsFixture,
@@ -87,6 +90,75 @@ beforeEach(() => {
       }
     ]
   });
+});
+
+it("连续复制音色时跳过未启用、音素为空的配音缓存", async () => {
+  const forms = fixture(profile);
+  const sourceId = forms.pos[0]!.forms[0]!.id;
+  const targetId = forms.pos[0]!.forms[1]!.id;
+  const source = primaryRegionalVariant(
+    forms.contents[0]!.regional_variants,
+    "uk"
+  ).pronunciations[0]!;
+  const target = primaryRegionalVariant(
+    forms.contents[1]!.regional_variants,
+    "uk"
+  ).pronunciations[0]!;
+  source.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: { source: "ipa", ipa: "s", ups: "" },
+    us: { source: "none", ipa: "", ups: "" }
+  };
+  target.synthesis = structuredClone(source.synthesis);
+  resolve.mockImplementation(async ({ source }) => {
+    if (source.kind === "phoneme" && !source.phoneme.trim())
+      throw new Error("配音内容或参数无效");
+    return { voices: profile.voices };
+  });
+  const signal = new AbortController().signal;
+  const first = planFormCopy(forms, sourceId, targetId, "voices");
+  const copied = applyFormCopy(
+    forms,
+    first,
+    await resolveFormCopyProfiles(first, signal)
+  );
+  const intermediate = primaryRegionalVariant(
+    copied.contents[1]!.regional_variants,
+    "uk"
+  ).pronunciations[0]!;
+  expect(intermediate.synthesis?.uk?.ups_speech).toBeDefined();
+  expect(intermediate.synthesis?.uk?.ups).toBe("");
+
+  resolve.mockClear();
+  const second = planFormCopy(copied, targetId, sourceId, "voices");
+  const next = applyFormCopy(
+    copied,
+    second,
+    await resolveFormCopyProfiles(second, signal)
+  );
+  expect(resolve).toHaveBeenCalledWith(
+    expect.objectContaining({
+      source: expect.objectContaining({ alphabet: "ipa", phoneme: "s" })
+    }),
+    signal
+  );
+  expect(resolve.mock.calls).not.toEqual(
+    expect.arrayContaining([
+      [
+        expect.objectContaining({
+          source: expect.objectContaining({ alphabet: "ups" })
+        }),
+        signal
+      ]
+    ])
+  );
+  expect(
+    primaryRegionalVariant(next.contents[0]!.regional_variants, "uk")
+      .pronunciations[0]!.synthesis?.uk?.ipa_speech?.voice_profile.voices[0]
+      ?.voice_id
+  ).toBe("stored");
 });
 
 it("共用同一拼写的多条来源读法只解析一次，复制解析后的英式配音", async () => {

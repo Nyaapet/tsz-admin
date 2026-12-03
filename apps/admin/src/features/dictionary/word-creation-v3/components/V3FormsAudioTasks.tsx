@@ -36,17 +36,24 @@ import { useV3FormCopy } from "./V3FormCopyProvider";
 function variants(forms: SharedFormsStepContentV3) {
   return forms.contents
     .flatMap<{
+      contentId: string;
       variant: FormContentVariantV3;
       dialect: Dialect;
     }>((content) => {
       const regions = content.regional_variants;
       if (regions.mode === "common")
-        return [{ variant: regions.common, dialect: "common" as const }];
+        return [
+          {
+            contentId: content.id,
+            variant: regions.common,
+            dialect: "common" as const
+          }
+        ];
       return (["uk", "us"] as const).flatMap((dialect) =>
         (regions.mode === "uk_us_many"
           ? regions[dialect]
           : [regions[dialect]]
-        ).map((variant) => ({ variant, dialect }))
+        ).map((variant) => ({ contentId: content.id, variant, dialect }))
       );
     })
     .map((item) => ({
@@ -90,6 +97,7 @@ export function V3FormsAudioTasks({
   onChange,
   rowOnly = false,
   loadCatalogOnMount = true,
+  autoGenerateCopiedAudio = true,
   onAudioTaskRetry
 }: {
   forms: SharedFormsStepContentV3;
@@ -97,6 +105,7 @@ export function V3FormsAudioTasks({
   onChange: (forms: SharedFormsStepContentV3) => void;
   rowOnly?: boolean;
   loadCatalogOnMount?: boolean;
+  autoGenerateCopiedAudio?: boolean;
   onAudioTaskRetry?: () => void;
 }) {
   const { edit } = useContentEditPermissions();
@@ -115,7 +124,12 @@ export function V3FormsAudioTasks({
   const voiceSave = useVoiceSave();
   const copy = useV3FormCopy();
   const catalogReady = useRef<Promise<boolean>>(Promise.resolve(false));
-  const formVariants = variants(forms);
+  const formVariants = variants(forms).map((item) => ({
+    ...item,
+    background:
+      autoGenerateCopiedAudio &&
+      Boolean(copy?.backgroundContentIds.has(item.contentId))
+  }));
   const catalogSettings = formVariants.flatMap(({ variant, dialect }) =>
     variant.pronunciations.flatMap((row) => {
       const profile = row.voice_profile;
@@ -228,7 +242,7 @@ export function V3FormsAudioTasks({
           }
         />
       )}
-      {formVariants.map(({ variant, dialect, spellingScope }) => (
+      {formVariants.map(({ variant, dialect, spellingScope, background }) => (
         <div key={variant.id}>
           {!rowOnly &&
             (!spellingScope.activeLocales ||
@@ -265,7 +279,7 @@ export function V3FormsAudioTasks({
                         : "en-US"
                 }
                 enabled={ready}
-                background={copy?.backgroundContentIds.has(variant.id) ?? false}
+                background={background}
                 onRetry={onAudioTaskRetry}
                 onChange={(voice_profile) =>
                   patch(
@@ -281,7 +295,7 @@ export function V3FormsAudioTasks({
                         voice_profile
                       };
                     },
-                    copy?.backgroundContentIds.has(variant.id) ?? false
+                    background
                   )
                 }
               />
@@ -370,9 +384,7 @@ export function V3FormsAudioTasks({
                   profile={profile}
                   recommendationArea="word"
                   enabled={ready}
-                  background={
-                    copy?.backgroundContentIds.has(variant.id) ?? false
-                  }
+                  background={background}
                   onRetry={onAudioTaskRetry}
                   refreshCatalog={
                     catalogError && !catalogRequired
@@ -394,7 +406,7 @@ export function V3FormsAudioTasks({
                         if (!row?.voice_profile) return;
                         row.voice_profile = voice_profile;
                       },
-                      copy?.backgroundContentIds.has(variant.id) ?? false
+                      background
                     )
                   }
                 />
@@ -431,9 +443,7 @@ export function V3FormsAudioTasks({
                     locale={locale}
                     label={variant.spelling}
                     spelling={variant.spelling}
-                    background={
-                      copy?.backgroundContentIds.has(variant.id) ?? false
-                    }
+                    background={background}
                     fallbackVoiceProfile={profile}
                     fallbackVoiceCatalog={catalog}
                     onAudioTaskRetry={onAudioTaskRetry}
@@ -445,9 +455,12 @@ export function V3FormsAudioTasks({
                             (item) => item.id === pronunciation.id
                           );
                           if (row?.synthesis)
-                            row.synthesis = { ...row.synthesis, [side]: next };
+                            row.synthesis = {
+                              ...row.synthesis,
+                              [side]: next
+                            };
                         },
-                        copy?.backgroundContentIds.has(variant.id) ?? false
+                        background
                       )
                     }
                   />
