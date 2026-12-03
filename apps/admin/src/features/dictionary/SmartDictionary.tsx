@@ -1306,7 +1306,7 @@ export function SmartDictionary({
               <Button
                 type="primary"
                 icon={<PlusIcon />}
-                onClick={() => navigate("/words/new")}
+                onClick={() => navigate("/lexicon-next/new")}
               >
                 {t("create")}
               </Button>
