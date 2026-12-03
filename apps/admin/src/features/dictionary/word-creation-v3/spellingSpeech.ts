@@ -6,8 +6,7 @@ import {
   withDefaultVoiceProfile
 } from "@tsz/voice-editor/core";
 import {
-  DEFAULT_SPELLING_SYNTHESIS,
-  EMPTY_SYNTHESIS,
+  pronunciationSynthesisOrDefault,
   speechAccentGroup,
   spellingSpeechContent,
   synthesisForLocale
@@ -51,10 +50,7 @@ export function spellingAudioScope(
         if (variant.dialect !== "common" && variant.dialect !== side) continue;
         const locale = side === "uk" ? "en-GB" : "en-US";
         const current = synthesisForLocale(
-          row.synthesis ??
-            (row.voice_profile || row.audio_assets?.length
-              ? EMPTY_SYNTHESIS
-              : DEFAULT_SPELLING_SYNTHESIS),
+          pronunciationSynthesisOrDefault(row),
           locale,
           variant.dialect
         );
