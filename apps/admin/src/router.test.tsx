@@ -10,9 +10,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/pages/Words", () => ({
   WordsPage: () => <div>words-page</div>
 }));
-vi.mock("@/pages/WordCreate", () => ({
-  WordCreatePage: () => <div>unified-create-page</div>
-}));
 vi.mock("@/pages/WordWizardV3", () => ({
   WordWizardV3Page: () => <div>v3-wizard-page</div>
 }));
@@ -43,7 +40,11 @@ function renderRoute(initialEntry: string) {
     [
       {
         path: "/",
-        children: [...wordRoutes, { path: "*", element: <div>not-found</div> }],
+        children: [
+          ...wordRoutes,
+          { path: "lexicon-next/new", element: <div>new-lexicon-create</div> },
+          { path: "*", element: <div>not-found</div> }
+        ],
         element: <TestShell />
       }
     ],
@@ -59,19 +60,17 @@ describe("word route parsing", () => {
     async (entry) => {
       const router = renderRoute(entry);
 
-      expect(
-        await screen.findByText("unified-create-page")
-      ).toBeInTheDocument();
-      expect(router.state.location.pathname).toBe("/words/new");
+      expect(await screen.findByText("new-lexicon-create")).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/lexicon-next/new");
     }
   );
 
   it("redirects the old V3 creation deep link to the unified page", async () => {
     const router = renderRoute("/words/new/v3");
 
-    expect(await screen.findByText("unified-create-page")).toBeInTheDocument();
+    expect(await screen.findByText("new-lexicon-create")).toBeInTheDocument();
     await waitFor(() =>
-      expect(router.state.location.pathname).toBe("/words/new")
+      expect(router.state.location.pathname).toBe("/lexicon-next/new")
     );
   });
 

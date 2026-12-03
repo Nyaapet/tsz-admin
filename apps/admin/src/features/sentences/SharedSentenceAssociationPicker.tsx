@@ -52,47 +52,15 @@ export function SharedSentenceAssociationPicker({
 }) {
   const { t } = useLexiconEditorTranslation();
   const literal = segments.map((segment) => segment.surface).join(" ");
-  const [mode, setMode] = useState<"linked" | "pending">("linked");
+  const [mode, setMode] = useState<"linked" | "pending">(
+    selected?.target.state === "pending" ? "pending" : "linked"
+  );
   const [choice, setChoice] = useState<ResolvedTarget>();
-  const [gloss, setGloss] = useState("");
-  const [source, setSource] = useState<"v3" | "lexicon_next">("v3");
-  if (nextRequests && source === "lexicon_next") {
-    return (
-      <Flex vertical gap="small">
-        <Button size="small" onClick={() => setSource("v3")}>
-          选择 V3 词条
-        </Button>
-        <NextTargetPicker
-          literal={literal}
-          targetLocale={
-            nextTargetLocale ?? (dialect === "uk" ? "en-GB" : "en-US")
-          }
-          mediumLocale={nextMediumLocale ?? "zh-Hans"}
-          requests={nextRequests}
-          onSelect={(next) =>
-            onSelect({
-              id: selected?.id ?? crypto.randomUUID(),
-              source_dialect: dialect,
-              source_segments: segments,
-              target: {
-                state: "linked",
-                target_source: "lexicon_next",
-                target_entry_id: next.target_word_id,
-                target_pos_id: next.target_pos_id,
-                target_base_form_id: next.target_base_form_id,
-                target_form_id: next.target_form_id,
-                target_variant_id: next.target_variant_id,
-                target_sense_id: next.target_sense_id,
-                target_dialect: next.target_dialect
-              }
-            })
-          }
-          onCancel={onCancel}
-        />
-      </Flex>
-    );
-  }
+  const [gloss, setGloss] = useState(
+    selected?.target.state === "pending" ? (selected.target.gloss ?? "") : ""
+  );
   if (
+    !nextRequests &&
     selected?.target.state === "linked" &&
     selected.target.target_source === "lexicon_next"
   ) {
@@ -117,7 +85,7 @@ export function SharedSentenceAssociationPicker({
       </Flex>
     );
   }
-  if (selected && selected.target.state !== "entry_only") {
+  if (!nextRequests && selected && selected.target.state !== "entry_only") {
     const target = selected.target;
     const label =
       target.state === "linked"
@@ -203,11 +171,6 @@ export function SharedSentenceAssociationPicker({
       <Typography.Text className="tsz-words" strong>
         {segments.map((segment) => segment.surface).join(" … ")}
       </Typography.Text>
-      {nextRequests && (
-        <Button size="small" onClick={() => setSource("lexicon_next")}>
-          选择新版词条
-        </Button>
-      )}
       {selected?.target.state === "entry_only" && (
         <Alert
           type="warning"
@@ -227,7 +190,34 @@ export function SharedSentenceAssociationPicker({
           }
         ]}
       />
-      {mode === "linked" ? (
+      {mode === "linked" && nextRequests ? (
+        <NextTargetPicker
+          literal={literal}
+          targetLocale={
+            nextTargetLocale ?? (dialect === "uk" ? "en-GB" : "en-US")
+          }
+          mediumLocale={nextMediumLocale ?? "zh-Hans"}
+          requests={nextRequests}
+          onSelect={(next) =>
+            onSelect({
+              id: selected?.id ?? crypto.randomUUID(),
+              source_dialect: dialect,
+              source_segments: segments,
+              target: {
+                state: "linked",
+                target_source: "lexicon_next",
+                target_entry_id: next.target_word_id,
+                target_pos_id: next.target_pos_id,
+                target_base_form_id: next.target_base_form_id,
+                target_form_id: next.target_form_id,
+                target_variant_id: next.target_variant_id,
+                target_sense_id: next.target_sense_id,
+                target_dialect: next.target_dialect
+              }
+            })
+          }
+        />
+      ) : mode === "linked" ? (
         <V3TargetCascader
           literal={literal}
           targetKind={kind}
@@ -263,43 +253,45 @@ export function SharedSentenceAssociationPicker({
         <Button size="small" onClick={() => onSelect(undefined)}>
           {selected ? t("panel_clear_link") : t("panel_cancel_selection")}
         </Button>
-        <Button
-          size="small"
-          type="primary"
-          disabled={mode === "linked" ? !choice : !literal.trim()}
-          onClick={() => {
-            if (mode === "linked" && choice)
-              onTargetLabel(
-                `${choice.target_word_id}:${choice.target_sense_id}`,
-                {
-                  headword: choice.target_headword,
-                  gloss: choice.target_gloss
-                }
-              );
-            onSelect(
-              mode === "linked" && choice
-                ? linkedSentenceAnnotation(
-                    dialect,
-                    segments,
-                    choice,
-                    selected?.id
-                  )
-                : {
-                    id: selected?.id ?? crypto.randomUUID(),
-                    source_dialect: dialect,
-                    source_segments: segments,
-                    target: {
-                      state: "pending",
-                      kind,
-                      headword: literal.trim(),
-                      gloss: gloss.trim() || null
-                    }
+        {(!nextRequests || mode === "pending") && (
+          <Button
+            size="small"
+            type="primary"
+            disabled={mode === "linked" ? !choice : !literal.trim()}
+            onClick={() => {
+              if (mode === "linked" && choice)
+                onTargetLabel(
+                  `${choice.target_word_id}:${choice.target_sense_id}`,
+                  {
+                    headword: choice.target_headword,
+                    gloss: choice.target_gloss
                   }
-            );
-          }}
-        >
-          {t("panel_confirm_link")}
-        </Button>
+                );
+              onSelect(
+                mode === "linked" && choice
+                  ? linkedSentenceAnnotation(
+                      dialect,
+                      segments,
+                      choice,
+                      selected?.id
+                    )
+                  : {
+                      id: selected?.id ?? crypto.randomUUID(),
+                      source_dialect: dialect,
+                      source_segments: segments,
+                      target: {
+                        state: "pending",
+                        kind,
+                        headword: literal.trim(),
+                        gloss: gloss.trim() || null
+                      }
+                    }
+              );
+            }}
+          >
+            {t("panel_confirm_link")}
+          </Button>
+        )}
       </Flex>
     </Flex>
   );

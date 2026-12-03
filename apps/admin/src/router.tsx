@@ -24,13 +24,11 @@ export const wordRoutes: RouteObject[] = [
   },
   {
     ...ADMIN_PAGE_ROUTES.wordsNewV3,
-    loader: () => redirect("/words/new")
+    loader: () => redirect("/lexicon-next/new")
   },
   {
     ...ADMIN_PAGE_ROUTES.wordsNew,
-    lazy: async () => ({
-      Component: (await import("@/pages/WordCreate")).WordCreatePage
-    })
+    loader: () => redirect("/lexicon-next/new")
   },
   {
     ...ADMIN_PAGE_ROUTES.wordWizard,
