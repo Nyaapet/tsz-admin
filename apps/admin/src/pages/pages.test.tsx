@@ -357,7 +357,9 @@ describe("admin 页面烟雾测试", () => {
     expect(screen.getAllByText("智能词库V1").length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText("创建词条"));
-    expect(screen.getByTestId("location")).toHaveTextContent("/words/new");
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/lexicon-next/new"
+    );
   });
 
   it("个人设置页保留改密入口，不再显示全局英美偏好", () => {

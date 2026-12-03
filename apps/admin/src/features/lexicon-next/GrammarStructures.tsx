@@ -30,13 +30,12 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2, withDefaultVoiceProfile } from "@tsz/voice-editor/core";
 import { VoiceEditorModal } from "@/features/dictionary/word-creation-v3/components/VoiceEditorModal";
-import { V3GrammarFormPicker } from "@/features/dictionary/word-creation-v3/components/V3GrammarFormPicker";
 import type { AssociationPickerProps } from "@tsz/voice-editor/types";
 import type { VoiceEditorProps } from "@tsz/voice-editor/types";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { NextTargetPicker } from "./NextTargetPicker";
 import { useSelectedVoiceAudio } from "@/features/dictionary/word-creation-v3/useSelectedVoiceAudio";
-import { usePermission } from "@/lib/auth";
+import { api, usePermission } from "@/lib/auth";
 import { env } from "@/lib/env";
 import {
   adminAudioUploadAdapter,
@@ -67,73 +66,45 @@ const GrammarVoiceEditor = VoiceEditor as unknown as ComponentType<
   VoiceEditorProps<GrammarFormLinkV3>
 >;
 
-function CombinedGrammarFormPicker({
+function NextGrammarFormPicker({
   pickerProps,
   requests,
   target,
   medium
 }: {
   pickerProps: AssociationPickerProps<GrammarFormLinkV3>;
-  requests?: LexiconNextRequests;
+  requests: LexiconNextRequests;
   target: string;
   medium?: string;
 }) {
-  const [source, setSource] = useState<"v3" | "lexicon_next">("v3");
-  if (pickerProps.selected?.target_source === "lexicon_next") {
-    return (
-      <Flex vertical gap="small">
-        <Typography.Text type="secondary">
-          已关联新版词条的具体词形。
-        </Typography.Text>
+  return (
+    <Flex vertical gap="small">
+      {pickerProps.selected && (
         <Button size="small" onClick={() => pickerProps.onSelect(undefined)}>
           清除关联
         </Button>
-        {pickerProps.onCancel && (
-          <Button size="small" onClick={pickerProps.onCancel}>
-            关闭
-          </Button>
-        )}
-      </Flex>
-    );
-  }
-  if (source === "lexicon_next" && requests) {
-    return (
-      <Flex vertical gap="small">
-        <Button size="small" onClick={() => setSource("v3")}>
-          选择 V3 词条
-        </Button>
-        <NextTargetPicker
-          literal={pickerProps.segments
-            .map((segment) => segment.surface)
-            .join(" ")}
-          targetLocale={target}
-          mediumLocale={medium ?? "zh-Hans"}
-          requests={requests}
-          onSelect={(choice) => {
-            pickerProps.onSelect({
-              id: pickerProps.selected?.id ?? crypto.randomUUID(),
-              source_segments: pickerProps.segments,
-              target_source: "lexicon_next",
-              target_word_id: choice.target_word_id,
-              target_pos_id: choice.target_pos_id,
-              target_form_id: choice.target_form_id,
-              target_variant_id: choice.target_variant_id,
-              target_dialect: choice.target_dialect
-            });
-          }}
-          onCancel={pickerProps.onCancel}
-        />
-      </Flex>
-    );
-  }
-  return (
-    <Flex vertical gap="small">
-      {requests && (
-        <Button size="small" onClick={() => setSource("lexicon_next")}>
-          选择新版词条
-        </Button>
       )}
-      <V3GrammarFormPicker {...pickerProps} />
+      <NextTargetPicker
+        literal={pickerProps.segments
+          .map((segment) => segment.surface)
+          .join(" ")}
+        targetLocale={target}
+        mediumLocale={medium ?? "zh-Hans"}
+        requests={requests}
+        onSelect={(choice) => {
+          pickerProps.onSelect({
+            id: pickerProps.selected?.id ?? crypto.randomUUID(),
+            source_segments: pickerProps.segments,
+            target_source: "lexicon_next",
+            target_word_id: choice.target_word_id,
+            target_pos_id: choice.target_pos_id,
+            target_form_id: choice.target_form_id,
+            target_variant_id: choice.target_variant_id,
+            target_dialect: choice.target_dialect
+          });
+        }}
+        onCancel={pickerProps.onCancel}
+      />
     </Flex>
   );
 }
@@ -155,7 +126,7 @@ function GrammarText({
   disabled: boolean;
   audioAvailable: boolean;
   formLinksAvailable: boolean;
-  requests?: LexiconNextRequests;
+  requests: LexiconNextRequests;
   target: string;
   medium?: string;
   onChange: (value: NextGrammarVariant) => void;
@@ -341,7 +312,7 @@ function GrammarText({
                   ? (
                       pickerProps: AssociationPickerProps<GrammarFormLinkV3>
                     ) => (
-                      <CombinedGrammarFormPicker
+                      <NextGrammarFormPicker
                         pickerProps={pickerProps}
                         requests={requests}
                         target={target}
@@ -455,7 +426,7 @@ export function GrammarStructures({
   referenceCount,
   audioAvailable = false,
   formLinksAvailable = false,
-  requests,
+  requests = api.lexiconNext,
   medium = "zh-Hans",
   registerLeaveGuard,
   onChange

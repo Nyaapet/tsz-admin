@@ -1079,6 +1079,45 @@ describe("当前词条关联与离开保护", () => {
       content: { annotations: [{ ...old, target: sentenceTarget("source") }] }
     });
   });
+  it("新版例句只从新版查找关联目标，并允许保存待关联文本", async () => {
+    const select = vi.fn();
+    const matchEntries = vi
+      .fn()
+      .mockResolvedValue({ items: [], pagination: { total_pages: 0 } });
+    show(
+      <SharedSentenceAssociationPicker
+        kind="word"
+        dialect="uk"
+        segments={[{ start: 0, end: 4, surface: "make" }]}
+        labels={{}}
+        onSelect={select}
+        onTargetLabel={vi.fn()}
+        nextRequests={{ ...api.lexiconNext, matchEntries }}
+      />
+    );
+    await waitFor(() =>
+      expect(matchEntries).toHaveBeenCalledWith(
+        expect.objectContaining({ surface: "make" }),
+        undefined,
+        false
+      )
+    );
+    expect(api.sentences.targets).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("radio", { name: "词条未创建，记为待关联" })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "确认关联" }));
+    expect(select).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: {
+          state: "pending",
+          kind: "word",
+          headword: "make",
+          gloss: null
+        }
+      })
+    );
+  });
   it("关联层级为词条、匹配词形、词义，不能只选择词条就提交", async () => {
     const select = vi.fn();
     // 等异步候选和 Cascader 的初始化 effect 完成，再点击展开路径。
