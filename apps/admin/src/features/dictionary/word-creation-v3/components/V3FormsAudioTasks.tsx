@@ -386,7 +386,7 @@ export function V3FormsAudioTasks({
                   }
                 />
               ) : null;
-            if (rowOnly || hasLegacyAudio) return rowAudio;
+            if (hasLegacyAudio) return rowAudio;
             if (!synthesis) return [];
             const phonemes = (["uk", "us"] as const)
               .filter((side) => dialect === "common" || dialect === side)
@@ -396,7 +396,49 @@ export function V3FormsAudioTasks({
                 const source =
                   resolved.source ??
                   (resolved.use_spelling ? "spelling" : resolved.alphabet);
-                if (source !== "ipa" && source !== "ups") return null;
+                if (source === "spelling") {
+                  const speech = synthesis[side]?.spelling_speech;
+                  if (
+                    !speech ||
+                    speech.audio_assets?.some((asset) => asset.is_default)
+                  )
+                    return null;
+                  return (
+                    <TextAudioTask
+                      key={`${pronunciation.id}:${side}:spelling`}
+                      target={JSON.stringify([
+                        pronunciation.id,
+                        `synthesis.${side}.spelling_speech`
+                      ])}
+                      content={speech.content}
+                      profile={speech.voice_profile}
+                      recommendationArea="word"
+                      locale={locale}
+                      activeLocales={[locale]}
+                      requiredLocales={[locale]}
+                      enabled={ready}
+                      onRetry={onAudioTaskRetry}
+                      onChange={(voice_profile) =>
+                        patch(variant.id, (current) => {
+                          const row = current.pronunciations.find(
+                            (item) => item.id === pronunciation.id
+                          );
+                          const candidate = row?.synthesis?.[side];
+                          if (
+                            candidate?.source === "spelling" &&
+                            candidate.spelling_speech?.content.text ===
+                              current.spelling
+                          ) {
+                            candidate.spelling_speech.voice_profile =
+                              voice_profile;
+                          }
+                        })
+                      }
+                    />
+                  );
+                }
+                if (rowOnly || (source !== "ipa" && source !== "ups"))
+                  return null;
                 const alphabet = source;
                 const candidate = synthesis[side] ?? {
                   ipa: resolved.ipa,

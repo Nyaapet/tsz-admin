@@ -1316,3 +1316,53 @@ it("智能词库 Step 2 不因词性变化注册自动音频任务并保留原�
   expect(unassigned).toEqual(original);
   view.unmount();
 });
+
+it("弹窗并行获取两条英式读法的拼写音频并分别保存引用", async () => {
+  const forms = fixture();
+  const variant = primaryRegionalVariant(
+    forms.contents[0]!.regional_variants,
+    "uk"
+  );
+  const reading = variant.pronunciations[0]!;
+  variant.pronunciations = [-10, 20].map((rate, index) => ({
+    ...reading,
+    id: `reading-${index}`,
+    synthesis: {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: {
+        source: "spelling",
+        ipa: "",
+        ups: "",
+        spelling_speech: {
+          content: { version: 2, text: "hello", annotations: [] },
+          voice_profile: { voices: [{ ...voices[0]!, rate_percent: rate }] }
+        }
+      },
+      us: { source: "none", ipa: "", ups: "" }
+    }
+  }));
+  speech.generate.mockImplementation(
+    async (input: GenerateVoiceAudioRequest) => ({
+      asset: { id: `rate-${input.setting.rate_percent}` }
+    })
+  );
+  render(<Host initial={forms} rowOnly />);
+  await waitFor(() => expect(tasks.size).toBe(2));
+  await act(async () => {
+    expect(
+      await Promise.all([...tasks.values()].map((task) => task()))
+    ).toEqual([true, true]);
+  });
+  const saved = JSON.parse(screen.getByTestId("saved-forms").textContent!)
+    .contents[0].regional_variants.common.pronunciations;
+  expect(
+    saved.map(
+      (row: typeof reading) =>
+        row.synthesis?.uk?.spelling_speech?.voice_profile.voices[0]
+          ?.audio_asset_id
+    )
+  ).toEqual(["rate--10", "rate-20"]);
+  expect(speech.generate).toHaveBeenCalledTimes(2);
+});

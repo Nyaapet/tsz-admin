@@ -1,5 +1,10 @@
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { regionalVariants } from "@tsz/shared";
+import {
+  DEFAULT_SPELLING_SYNTHESIS,
+  regionalVariants,
+  spellingSpeechContent
+} from "@tsz/shared";
+import { clearVoiceAudio } from "@tsz/voice-editor/core";
 import { env } from "@/lib/env";
 import { V3SynthesisInputs } from "./V3SynthesisInputs";
 import { V3ActualPronunciationCopy } from "./V3ActualPronunciationCopy";
@@ -20,9 +25,20 @@ import type {
   WordUkFormVariantV3,
   WordUsFormVariantV3
 } from "@tsz/types";
-import { useEffect, useId, useRef, useState, type DragEvent } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent
+} from "react";
+import { ReadingSpellingSpeechContext } from "../speechSettingsContext";
 import type { SpellingSettingsOpener } from "./V3VoiceTextField";
-import { spellingEditorValue } from "../spellingSpeech";
+import {
+  spellingEditorValue,
+  spellingVoiceProfileForSide
+} from "../spellingSpeech";
 import { issuesForPronunciation } from "../model";
 import {
   reorderPronunciations,
@@ -83,6 +99,42 @@ export function V3PronunciationList({
   onChange
 }: V3PronunciationListProps) {
   const { t } = useLexiconEditorTranslation();
+  const readingSpellingSpeech = useContext(ReadingSpellingSpeechContext);
+  const newReading = (): WordPronunciationV3 => {
+    const reading: WordPronunciationV3 = {
+      id: idFactory(),
+      dict_phonetic: "",
+      actual_pron: "",
+      style: "citation"
+    };
+    if (!readingSpellingSpeech) return reading;
+    const shared = variant.spelling_speech;
+    const synthesis: NonNullable<WordPronunciationV3["synthesis"]> = {
+      ...DEFAULT_SPELLING_SYNTHESIS
+    };
+    for (const side of ["uk", "us"] as const) {
+      if (variant.dialect !== "common" && variant.dialect !== side) continue;
+      synthesis[side] = {
+        source: "spelling",
+        ipa: "",
+        ups: "",
+        spelling_speech: {
+          content: spellingSpeechContent(shared, side) ?? {
+            version: 2,
+            text: variant.spelling,
+            annotations: []
+          },
+          voice_profile: shared
+            ? clearVoiceAudio(
+                spellingVoiceProfileForSide(shared.voice_profile, side)
+              )
+            : { voices: [] }
+        }
+      };
+    }
+    reading.synthesis = synthesis;
+    return reading;
+  };
   const [form] = Form.useForm();
   const inputPrefix = useId();
   const [missingDictionary, setMissingDictionary] = useState<
@@ -348,12 +400,7 @@ export function V3PronunciationList({
                         })}
                         icon={<CirclePlusIcon />}
                         onClick={() => {
-                          const next: WordPronunciationV3 = {
-                            id: idFactory(),
-                            dict_phonetic: "",
-                            actual_pron: "",
-                            style: "citation"
-                          };
+                          const next = newReading();
                           add(next, index + 1);
                           onChange(
                             updateVariantPronunciations(
@@ -638,12 +685,7 @@ export function V3PronunciationList({
                     aria-label={t("add_pronunciation")}
                     icon={<CirclePlusIcon />}
                     onClick={() => {
-                      const pronunciation: WordPronunciationV3 = {
-                        id: idFactory(),
-                        dict_phonetic: "",
-                        actual_pron: "",
-                        style: "citation"
-                      };
+                      const pronunciation = newReading();
                       add(pronunciation);
                       onChange(
                         updateVariantPronunciations(

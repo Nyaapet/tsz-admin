@@ -65,7 +65,8 @@ export function spellingAudioScope(
             : current.use_spelling
               ? "spelling"
               : current.alphabet);
-        if (source !== "spelling") continue;
+        if (source !== "spelling" || row.synthesis?.[side]?.spelling_speech)
+          continue;
         active.add(locale);
         if (explicit) required.add(locale);
       }
@@ -79,6 +80,18 @@ export function spellingAudioScope(
       active.has(locale)
     ),
     requiredLocales
+  };
+}
+
+export function spellingVoiceProfileForSide(
+  profile: VoiceProfileV3,
+  side: "uk" | "us"
+): VoiceProfileV3 {
+  return {
+    ...profile,
+    voices: profile.voices.filter(
+      (voice) => speechAccentGroup(voice.locale, voice.accent) === side
+    )
   };
 }
 

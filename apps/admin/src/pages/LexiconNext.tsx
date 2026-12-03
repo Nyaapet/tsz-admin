@@ -1,3 +1,4 @@
+import { ReadingSpellingSpeechContext } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import { FormQuestionContext } from "@/features/dictionary/word-creation-v3/components/formQuestionContext";
 
 import {
@@ -175,7 +176,7 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
     ["zh-Hans", "zh-Hant"].every((locale) =>
       language.medium_locales.includes(locale)
     );
-  return (
+  const workspace = (
     <div className="lexicon-next-workspace">
       {capability.isPending ? (
         <Spin aria-label="正在读取智能词库能力" />
@@ -272,6 +273,13 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
         </LexiconLanguages>
       )}
     </div>
+  );
+  return (
+    <ReadingSpellingSpeechContext.Provider
+      value={capability.data?.reading_spelling_speech === true}
+    >
+      {workspace}
+    </ReadingSpellingSpeechContext.Provider>
   );
 }
 function EntryLoader({

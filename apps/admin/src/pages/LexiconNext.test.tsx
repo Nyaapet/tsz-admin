@@ -6041,3 +6041,35 @@ it("发布缺项可切到缺失方言并聚焦对应语法编辑入口", async (
     ).toHaveFocus()
   );
 });
+
+it("智能词库按接口能力为新增读法保存独立拼写配音", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    form_editor: true,
+    reading_spelling_speech: true
+  });
+  const form_editor = applyFormsStructure(emptyFormEditor(), formsFixture());
+  api.get.mockResolvedValue({
+    ...entry,
+    draft: { ...entry.draft, form_editor }
+  });
+  mount(api, `/lexicon-next/${id}?step=forms`);
+  fireEvent.click(await screen.findByRole("button", { name: "编辑原形内容" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "在第 1 条后新增发音" })
+  );
+  fireEvent.click(textAction("确认，应用到草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalled());
+  const sent = api.save.mock.calls.at(-1)![1].draft.form_editor;
+  const region = sent!.contents[0]!.regional_variants;
+  if (region.mode !== "common") throw new Error("expected common fixture");
+  expect(region.common.pronunciations).toHaveLength(2);
+  expect(
+    region.common.pronunciations[0]!.synthesis?.uk?.spelling_speech
+  ).toBeUndefined();
+  expect(
+    region.common.pronunciations[1]!.synthesis?.uk?.spelling_speech?.content
+      .text
+  ).toBe(region.common.spelling);
+});

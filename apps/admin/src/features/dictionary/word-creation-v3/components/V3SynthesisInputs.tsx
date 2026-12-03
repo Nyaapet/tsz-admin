@@ -19,7 +19,16 @@ import type { SpellingSettingsOpener } from "./V3VoiceTextField";
 import { Alert, Button, Flex, Space, Typography } from "@tsz/ui/admin/display";
 import { Input, Radio } from "@tsz/ui/admin/forms";
 import { Modal } from "@tsz/ui/admin/overlays";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState
+} from "react";
+import { ReadingSpellingSpeechContext } from "../speechSettingsContext";
+import { V3ReadingSpellingSettings } from "./V3ReadingSpellingSettings";
 import type {
   AudioAssetV3,
   Dialect,
@@ -34,6 +43,7 @@ import {
   convertDictionaryToAzureIpa,
   convertAzureIpaToUps,
   pronunciationSynthesisOrDefault,
+  pronunciationPlaybackSource,
   editSynthesisUpsWords,
   pronunciationSynthesisContent,
   savedVoiceAudioAsset,
@@ -91,6 +101,7 @@ export function V3SynthesisInputs({
   onChange: (patch: Partial<WordPronunciationV3>) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const readingSpellingSpeech = useContext(ReadingSpellingSpeechContext);
   const { edit: canEdit } = useContentEditPermissions();
   const synthesis = pronunciationSynthesisOrDefault(pronunciation);
   const inputPrefix = useId();
@@ -195,7 +206,9 @@ export function V3SynthesisInputs({
     const source = hasDefault
       ? "upload"
       : candidate.source === "upload"
-        ? undefined
+        ? candidate.spelling_speech
+          ? "spelling"
+          : undefined
         : candidate.source;
     writeCandidate(
       side,
@@ -583,13 +596,16 @@ export function V3SynthesisInputs({
                     (asset) => asset.is_default
                   );
                   const uploadRecording = recording ?? recordings[0];
-                  const spellingRecording = spellingSpeech?.audio_assets?.find(
-                    (asset) =>
-                      asset.is_default &&
-                      speechAccentGroup(asset.locale) === side
-                  );
+                  const effectiveSpellingSpeech =
+                    candidate.spelling_speech ?? spellingSpeech;
+                  const spellingRecording =
+                    effectiveSpellingSpeech?.audio_assets?.find(
+                      (asset) =>
+                        asset.is_default &&
+                        speechAccentGroup(asset.locale) === side
+                    );
                   const spellingPreviewContent = spellingSpeechContent(
-                    spellingSpeech,
+                    effectiveSpellingSpeech,
                     side
                   ) ??
                     spellingContent ?? {
@@ -704,7 +720,7 @@ export function V3SynthesisInputs({
                             : undefined;
                           const savedProfile =
                             option.value === "spelling"
-                              ? spellingSpeech?.voice_profile
+                              ? effectiveSpellingSpeech?.voice_profile
                               : phonemeSpeech?.voice_profile;
                           const voiceProfile =
                             savedProfile ??
@@ -844,7 +860,33 @@ export function V3SynthesisInputs({
                                   voiceProfile={voiceProfile}
                                 />
                                 {option.value === "spelling" &&
-                                  onSpellingSettings && (
+                                  onSpellingSettings &&
+                                  (readingSpellingSpeech ? (
+                                    <V3ReadingSpellingSettings
+                                      nodeId={pronunciation.id}
+                                      side={side}
+                                      spelling={spelling}
+                                      inheritedSpeech={spellingSpeech}
+                                      inheritedAudioAssetId={
+                                        !candidate.spelling_speech &&
+                                        currentSource === "spelling" &&
+                                        spellingSpeech?.audio_assets?.length
+                                          ? pronunciationPlaybackSource(
+                                              spelling,
+                                              pronunciation,
+                                              spellingSpeech,
+                                              sideLocale,
+                                              dialect
+                                            ).assetId
+                                          : undefined
+                                      }
+                                      candidate={candidate}
+                                      source={currentSource}
+                                      onChange={(next) =>
+                                        writeCandidate(side, next)
+                                      }
+                                    />
+                                  ) : (
                                     <Button
                                       className="word-synthesis-source-settings"
                                       type="text"
@@ -865,7 +907,7 @@ export function V3SynthesisInputs({
                                         });
                                       }}
                                     />
-                                  )}
+                                  ))}
                                 {(option.value === "ipa" ||
                                   option.value === "ups") && (
                                   <V3PhonemeSpeechSettings

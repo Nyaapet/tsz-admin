@@ -154,11 +154,11 @@ function VoiceSettingsCell({
     row.voice_profile
       ? clearVoiceAudio(row.voice_profile)
       : undefined);
+  const spellingSpeech =
+    row.synthesis?.[dialect]?.spelling_speech ?? variant.spelling_speech;
   const spellingRecording =
     selected.use_spelling && assetId
-      ? variant.spelling_speech?.audio_assets?.find(
-          (asset) => asset.id === assetId
-        )
+      ? spellingSpeech?.audio_assets?.find((asset) => asset.id === assetId)
       : undefined;
   return (
     <div className="v3-overview-settings">

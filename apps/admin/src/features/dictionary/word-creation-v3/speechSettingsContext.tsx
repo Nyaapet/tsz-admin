@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 const SpeechSettingsContext = createContext(false);
+export const ReadingSpellingSpeechContext = createContext(false);
 
 export function SpeechSettingsProvider({
   children,

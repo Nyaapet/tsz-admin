@@ -21,7 +21,10 @@ import {
 import { updatePronunciation, updateSpellingVoiceProfile } from "../operations";
 import { VoiceSaveContext } from "../voiceSaveContext";
 import { V3ConcreteFormRow } from "./V3ConcreteFormRow";
-import { SpeechSettingsProvider } from "../speechSettingsContext";
+import {
+  ReadingSpellingSpeechContext,
+  SpeechSettingsProvider
+} from "../speechSettingsContext";
 
 const save = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/env", () => ({
@@ -251,8 +254,21 @@ it("智能词库拼写设置弹窗显示只读文本编辑区", async () => {
   expect(editor).toHaveAttribute("data-text-readonly", "true");
 });
 
-it("非活动拼写入口不切来源，取消不写回；多个读法打开同一所有者并保留并发更新", async () => {
-  render(<Host form={setupForm("common")} />);
+it("非活动拼写入口不切来源，取消不写回；第二条读法的拼写配音独立保存并保留并发更新", async () => {
+  const form = setupForm("common");
+  const shared = regionalVariants(form.regional_variants)[0]!.spelling_speech!;
+  shared.voice_profile.voices.push({
+    voice_id: "supplementary",
+    locale: "en-ZA",
+    accent: "none",
+    enabled: true,
+    rate_percent: 0
+  });
+  render(
+    <ReadingSpellingSpeechContext.Provider value>
+      <Host form={form} />
+    </ReadingSpellingSpeechContext.Provider>
+  );
   const before = draft();
   const entries = screen.getAllByRole("button", {
     name: "英式词形拼写配音设置"
@@ -261,7 +277,6 @@ it("非活动拼写入口不切来源，取消不写回；多个读法打开同�
   const editor = await screen.findByTestId("settings-editor");
   expect(editor).toHaveAttribute("data-locale", "en-GB");
   expect(editor).toHaveAttribute("data-text-readonly", "true");
-  expect(screen.getByText("此拼写的配音设置由 2 个读法共用。")).toBeVisible();
   fireEvent.click(screen.getByText("更换当前音色"));
   fireEvent.click(screen.getByRole("button", { name: /^取消.*编辑$/ }));
   expect(draft()).toEqual(before);
@@ -279,22 +294,77 @@ it("非活动拼写入口不切来源，取消不写回；多个读法打开同�
   );
   expect(save).toHaveBeenCalledWith("word");
   const [owner] = owners();
-  expect(owner!.spelling_speech!.voice_profile.voices).toEqual([
-    expect.objectContaining({
-      voice_id: "original-us",
-      rate_percent: 35,
-      audio_asset_id: "concurrent-us"
-    }),
-    expect.objectContaining({ voice_id: "new-uk", rate_percent: -20 })
-  ]);
+  expect(owner!.spelling_speech!.voice_profile.voices).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        voice_id: "original-us",
+        rate_percent: 35,
+        audio_asset_id: "concurrent-us"
+      }),
+      expect.objectContaining({
+        voice_id: "original-uk",
+        audio_asset_id: "old-uk"
+      })
+    ])
+  );
   expect(owner!.pronunciations[0]!.synthesis!.uk!.source).toBe("none");
   expect(owner!.pronunciations[1]!.actual_pron).toBe("concurrent-reading");
+  expect(
+    owner!.pronunciations[1]!.synthesis?.uk?.spelling_speech?.voice_profile
+      .voices
+  ).toContainEqual(
+    expect.objectContaining({ voice_id: "new-uk", rate_percent: -20 })
+  );
+  const saved = owner!.pronunciations[1]!.synthesis?.uk?.spelling_speech;
+  expect(saved?.voice_profile.voices.map((voice) => voice.voice_id)).toEqual([
+    "new-uk"
+  ]);
   expect(owner!.pronunciations.every((row) => !row.voice_profile)).toBe(true);
   fireEvent.click(
     screen.getAllByRole("button", { name: "英式词形拼写配音设置" })[0]!
   );
   await screen.findByTestId("settings-editor");
-  expect(screen.getByTestId("settings-profile")).toHaveTextContent("new-uk");
+  expect(screen.getByTestId("settings-profile")).toHaveTextContent(
+    "original-uk"
+  );
+});
+
+it("专属设置保留旧共享拼写实际播放的未标默认录音", async () => {
+  const form = setupForm("common");
+  const shared = regionalVariants(form.regional_variants)[0]!.spelling_speech!;
+  shared.voice_profile = { voices: [] };
+  shared.audio_assets = [
+    {
+      id: "legacy-recording",
+      locale: "en-GB",
+      gender: "female",
+      content_type: "audio/mpeg",
+      size_bytes: 42,
+      original_name: "recording.mp3",
+      created_at: "2026-11-01T00:00:00Z"
+    }
+  ];
+  render(
+    <ReadingSpellingSpeechContext.Provider value>
+      <Host form={form} />
+    </ReadingSpellingSpeechContext.Provider>
+  );
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "英式词形拼写配音设置" })[1]!
+  );
+  await screen.findByTestId("settings-editor");
+  fireEvent.click(screen.getByText("更换当前音色"));
+  fireEvent.click(screen.getByRole("button", { name: /^保存.*修改$/ }));
+  await waitFor(() =>
+    expect(screen.queryByTestId("settings-editor")).not.toBeInTheDocument()
+  );
+  const [owner] = owners();
+  const saved = owner!.pronunciations[1]!.synthesis?.uk?.spelling_speech;
+  expect(saved?.audio_assets?.[0]).toMatchObject({
+    id: "legacy-recording",
+    is_default: true
+  });
+  expect(owner!.spelling_speech?.audio_assets?.[0]?.is_default).toBeUndefined();
 });
 
 it.each(["unified", "distinguish"] as const)(
