@@ -333,7 +333,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       } finally {
         vi.useRealTimers();
       }
-      await screen.findByRole("button", { name: "创建词条" });
+      await screen.findByText("智能词库", { selector: "h1" });
       if (timing === "等待写入") expect(write).not.toHaveBeenCalled();
       read.mockClear();
       await act(() => router.navigate(-1));
@@ -388,7 +388,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "放弃修改并离开" })
     );
-    await a.findByRole("button", { name: "创建词条" });
+    await a.findByText("智能词库", { selector: "h1" });
     second.unmount();
     await expect(localDraftStore.readNextLocalDraft(key)).resolves.toEqual(
       secondSnapshot
@@ -414,14 +414,11 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     });
     const write = vi.spyOn(localDraftStore, "writeNextLocalDraft");
     mount(requests());
-    fireEvent.click(
-      await screen.findByRole("button", { name: "恢复本地草稿" })
-    );
+    await screen.findByText("发现未提交的本地草稿");
+    fireEvent.click(screen.getByRole("button", { name: "恢复本地草稿" }));
     fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "放弃修改并离开" })
-    );
-    await screen.findByRole("button", { name: "创建词条" });
+    fireEvent.click(screen.getByRole("button", { name: "放弃修改并离开" }));
+    await screen.findByText("智能词库", { selector: "h1" });
     expect(write).not.toHaveBeenCalled();
     await expect(
       localDraftStore.readNextLocalDraft(key)
@@ -462,7 +459,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         ?.paired
     ).toBe(false);
     fireEvent.click(discard);
-    await screen.findByRole("button", { name: "创建词条" });
+    await screen.findByText("智能词库", { selector: "h1" });
     await expect(
       localDraftStore.readNextLocalDraft(key)
     ).resolves.toBeUndefined();
