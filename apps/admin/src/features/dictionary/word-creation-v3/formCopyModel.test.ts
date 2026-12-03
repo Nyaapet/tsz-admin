@@ -2295,9 +2295,14 @@ it("旧读法的备用录音不覆盖正在使用的 IPA 参数", () => {
   });
 });
 
-it.each(["ipa", "spelling"] as const)(
-  "复制到显式 %s 来源后仍能播放未标默认的旧拼写录音",
-  (targetSource) => {
+it.each([
+  { targetSource: "ipa", dedicated: false },
+  { targetSource: "spelling", dedicated: false },
+  { targetSource: "ipa", dedicated: true },
+  { targetSource: "spelling", dedicated: true }
+] as const)(
+  "复制到显式 $targetSource 来源后仍能播放未标默认的旧拼写录音（专属=$dedicated）",
+  ({ targetSource, dedicated }) => {
     const { forms, sourceId, targetId } = setup();
     const from = variant(forms.contents[0]!);
     const to = variant(forms.contents[1]!);
@@ -2317,7 +2322,14 @@ it.each(["ipa", "spelling"] as const)(
       alphabet: "ipa",
       ipa: "",
       ups: "",
-      uk: { source: targetSource, ipa: "s", ups: "" },
+      uk: {
+        source: targetSource,
+        ipa: "s",
+        ups: "",
+        ...(dedicated
+          ? { spelling_speech: speech(to.spelling, { voices: [] }) }
+          : {})
+      },
       us: { source: "none", ipa: "", ups: "" }
     };
     const copied = variant(
@@ -2332,7 +2344,10 @@ it.each(["ipa", "spelling"] as const)(
       "common"
     );
     expect(active.assetId).toBe("first-take");
-    expect(copied.spelling_speech?.audio_assets).toEqual([
+    const copiedSpeech = dedicated
+      ? copied.pronunciations[0]!.synthesis?.uk?.spelling_speech
+      : copied.spelling_speech;
+    expect(copiedSpeech?.audio_assets).toEqual([
       { ...recording("first-take"), is_default: true },
       recording("alternate")
     ]);
@@ -2844,4 +2859,55 @@ it("复制音色到旧行级音频目标时保留 Azure 默认来源", () => {
   ).pronunciations[0]!;
 
   expect(copied.synthesis?.use_spelling).toBe(false);
+});
+
+it("分别复制两个读法的拼写配音参数，并为目标重新获取音频", () => {
+  const form = (id: number, spelling: string) =>
+    commonFormFixture({
+      id: uuidFromInt(id),
+      spelling,
+      pronunciations: [0, 1].map((index) =>
+        pronunciationFixture({
+          id: uuidFromInt(id + index + 10),
+          synthesis: {
+            alphabet: "ipa",
+            ipa: "",
+            ups: "",
+            uk: {
+              source: "spelling",
+              ipa: "",
+              ups: "",
+              spelling_speech: {
+                content: { version: 2, text: spelling, annotations: [] },
+                voice_profile: profile(`voice-${id}-${index}`)
+              }
+            },
+            us: { source: "none", ipa: "", ups: "" }
+          }
+        })
+      )
+    });
+  const { forms, sourceId, targetId } = setup(
+    form(800, "washroom"),
+    form(900, "restroom")
+  );
+  const copied = applyFormCopy(
+    forms,
+    planFormCopy(forms, sourceId, targetId, "voices")
+  );
+  const target = variant(copied.contents[1]!);
+  expect(
+    target.pronunciations.map(
+      (reading) =>
+        reading.synthesis?.uk?.spelling_speech?.voice_profile.voices[0]
+          ?.voice_id
+    )
+  ).toEqual(["voice-800-0", "voice-800-1"]);
+  for (const reading of target.pronunciations) {
+    const speech = reading.synthesis?.uk?.spelling_speech;
+    expect(speech?.content.text).toBe("restroom");
+    expect(
+      speech?.voice_profile.voices.every((voice) => !voice.audio_asset_id)
+    ).toBe(true);
+  }
 });

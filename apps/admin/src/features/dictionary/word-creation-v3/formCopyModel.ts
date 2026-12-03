@@ -1,3 +1,4 @@
+import { spellingVoiceProfileForSide } from "./spellingSpeech";
 import { lexiconEditorPanelMessages } from "../i18n/editor-panel-messages";
 
 export class FormCopyError extends Error {
@@ -170,6 +171,8 @@ function planSharedSpellingCopies(
       const variant = variantForCopyReference(source, ref);
       const row = variant.pronunciations[ref.index]!;
       const selected = sourceForVoiceCopy(variant, row, side, ref.region);
+      if (selected.use_spelling && row.synthesis?.[side]?.spelling_speech)
+        return true;
       if (selected.source === "upload" && audioAssetsForSide(row, side).length)
         rowRecordings.add(ref);
       if (
@@ -227,6 +230,15 @@ function planSharedSpellingCopies(
       const targetVariants = regionalVariants(target.regional_variants, side);
       if (sourceVariants.length !== targetVariants.length) return [];
       const corresponding = sourceVariants[targetVariants.indexOf(variant)];
+      if (
+        variant.pronunciations.some(
+          (row) => row.synthesis?.[side]?.spelling_speech
+        ) ||
+        corresponding?.pronunciations.some(
+          (row) => row.synthesis?.[side]?.spelling_speech
+        )
+      )
+        return [];
       const sources = sourcesBySide
         .get(side)!
         .filter((ref) => ref.variantId === corresponding?.id);
@@ -588,9 +600,11 @@ function voiceCopySynthesisForSide(
 
 export function spellingCopyInput(
   variant: FormContentVariantV3,
-  side: FormCopySide
+  side: FormCopySide,
+  reading?: WordPronunciationV3
 ) {
-  const speech = variant.spelling_speech;
+  const speech =
+    reading?.synthesis?.[side]?.spelling_speech ?? variant.spelling_speech;
   const content = spellingSpeechContent(speech, side) ?? {
     version: 2 as const,
     text: variant.spelling,
@@ -715,6 +729,12 @@ function copyPhonetics(
         : {})
     };
     if (!upsWords.compatible) next.source = "spelling";
+    if (previous?.spelling_speech) {
+      next.spelling_speech = previous.spelling_speech;
+      next.source ??= selected?.use_spelling
+        ? "spelling"
+        : (selected?.alphabet ?? "spelling");
+    }
     for (const alphabet of ALPHABETS) {
       const key = `${alphabet}_speech` as const;
       const voice = previous?.[key]?.voice_profile ?? target.voice_profile;
@@ -1450,10 +1470,71 @@ function copyVoices(
       continue;
     }
     let targetSpelling = targetSelection.use_spelling;
+    const fromDedicated = from.synthesis?.[match.side]?.spelling_speech;
+    const targetDedicated = before.synthesis?.[match.side]?.spelling_speech;
+    const sourceSpelling = fromDedicated ?? fromVariant.spelling_speech;
     const spellingAudio = sourceSelection.use_spelling
-      ? audioAssetsForSide(fromVariant.spelling_speech, match.side)
+      ? audioAssetsForSide(sourceSpelling, match.side)
       : [];
-    if (spellingAudio.length) {
+    const activeSpellingAsset = spellingAudio.length
+      ? pronunciationPlaybackSource(
+          fromVariant.spelling,
+          from,
+          fromVariant.spelling_speech,
+          pronunciationLocale(match.side, "uk"),
+          match.source.region
+        ).assetId
+      : undefined;
+    const activeSpellingRecording = spellingAudio.some(
+      (asset) => asset.id === activeSpellingAsset
+    );
+    if (
+      sourceSelection.use_spelling &&
+      (fromDedicated || targetDedicated) &&
+      (targetSpelling || activeSpellingRecording)
+    ) {
+      const profile = copiedProfile(
+        sourceSpelling?.voice_profile,
+        match,
+        "fallback",
+        resolved,
+        versions
+      );
+      const scopedProfile =
+        profile && spellingVoiceProfileForSide(profile, match.side);
+      if (scopedProfile?.voices.length || spellingAudio.length) {
+        selectTargetSource(target, before, match, "spelling");
+        const spellingSpeech: SpellingSpeechV3 = {
+          content: targetDedicated?.content ??
+            spellingSpeechContent(
+              targetVariant.spelling_speech,
+              match.side
+            ) ?? {
+              version: 2,
+              text: targetVariant.spelling,
+              annotations: []
+            },
+          voice_profile: scopedProfile?.voices.length
+            ? scopedProfile
+            : (targetDedicated?.voice_profile ?? { voices: [] }),
+          ...(targetDedicated?.audio_assets
+            ? { audio_assets: targetDedicated.audio_assets }
+            : {})
+        };
+        if (spellingAudio.length) {
+          replaceAudioAssetsForSide(
+            spellingSpeech,
+            match.side,
+            spellingAudio,
+            activeSpellingAsset
+          );
+        }
+        target.synthesis![match.side]!.spelling_speech = spellingSpeech;
+        copied = true;
+      }
+      continue;
+    }
+    if (spellingAudio.length && !fromDedicated && !targetDedicated) {
       const spellingSpeech: SpellingSpeechV3 =
         targetVariant.spelling_speech ?? {
           content: {
@@ -1463,24 +1544,14 @@ function copyVoices(
           },
           voice_profile: { voices: [] }
         };
-      const { assetId } = pronunciationPlaybackSource(
-        fromVariant.spelling,
-        from,
-        fromVariant.spelling_speech,
-        pronunciationLocale(match.side, "uk"),
-        match.source.region
-      );
       replaceAudioAssetsForSide(
         spellingSpeech,
         match.side,
         spellingAudio,
-        assetId
+        activeSpellingAsset
       );
       targetVariant.spelling_speech = spellingSpeech;
-      if (
-        !targetSpelling &&
-        spellingAudio.some((asset) => asset.id === assetId)
-      ) {
+      if (!targetSpelling && activeSpellingRecording) {
         selectTargetSource(target, before, match, "spelling");
         targetSpelling = true;
       }
@@ -1489,9 +1560,7 @@ function copyVoices(
     if (sourceSelection.source === "none") continue;
     const fromSpelling = sourceSelection.use_spelling;
     const fallback = copiedProfile(
-      fromSpelling
-        ? fromVariant.spelling_speech?.voice_profile
-        : from.voice_profile,
+      fromSpelling ? sourceSpelling?.voice_profile : from.voice_profile,
       match,
       "fallback",
       resolved,
@@ -1514,6 +1583,23 @@ function copyVoices(
     if (effectiveFallback) {
       const channel =
         targetSpelling && selectedProfile ? sourceAlphabet : "fallback";
+      if (targetSpelling && targetDedicated) {
+        const profile = spellingVoiceProfileForSide(
+          effectiveFallback,
+          match.side
+        );
+        if (profile.voices.length) {
+          selectTargetSource(target, before, match, "spelling");
+          target.synthesis![match.side]!.spelling_speech = {
+            ...targetDedicated,
+            voice_profile: profile.dubbing
+              ? { ...profile, dubbing: { ...profile.dubbing, area: "word" } }
+              : profile
+          };
+          copied = true;
+        }
+        continue;
+      }
       (targetSpelling ? spellingFallbacks : fallbacks).push({
         side: match.side,
         profile: effectiveFallback,

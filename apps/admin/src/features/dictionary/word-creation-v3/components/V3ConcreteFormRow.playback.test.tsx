@@ -417,63 +417,82 @@ it("打开总览即按当前读法显示继承的音色、语速和音量", asyn
   expect(row.queryByText("American")).not.toBeInTheDocument();
 });
 
-it("总览上传音频行显示来源文件，语速和音量不伪造合成值", async () => {
-  const form = ukUsFormFixture({
-    uk: {
-      spelling: "dignity",
-      pronunciations: [
-        pronunciationFixture({
-          synthesis: {
-            alphabet: "ipa",
-            ipa: "",
-            ups: "",
-            uk: { source: "upload", ipa: "", ups: "" }
-          },
-          audio_assets: [
-            {
-              id: "recording-uk",
-              locale: "en-GB",
-              gender: "male",
-              content_type: "audio/mpeg",
-              size_bytes: 1024,
-              original_name: "dignity-andrew.mp3",
-              created_at: "2026-11-11T07:00:00Z",
-              is_default: true
-            }
-          ]
-        })
-      ]
-    }
-  });
-  const pos = formsFixture({ forms: [form] }).pos[0]!;
-  render(
-    <App>
-      <PronunciationPreviewProvider loadVoicesOnMount resolveVoicesOnMount>
-        <V3FormContentOverview
-          rows={[
-            {
-              membershipId: pos.form_groups[0]!.members[0]!.id,
-              form,
-              formLabel: "原形",
-              formTypeAriaLabel: "词形类型",
-              formTypeDisabled: false,
-              formTypeOptions: ["base"],
-              membershipCount: 1
-            }
-          ]}
-          group={pos.form_groups[0]!}
-          sharedCounts={new Map()}
-          onEdit={() => undefined}
-          onFormTypeChange={() => undefined}
-          issues={[]}
-        />
-      </PronunciationPreviewProvider>
-    </App>
-  );
-  expect(await screen.findByText("上传音频")).toBeVisible();
-  expect(screen.getByText("dignity-andrew.mp3")).toBeVisible();
-  expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
-});
+it.each(["upload", "spelling"] as const)(
+  "总览显示 %s 来源的录音，语速和音量不伪造合成值",
+  async (source) => {
+    const recording = {
+      id: "recording-uk",
+      locale: "en-GB",
+      gender: "male",
+      content_type: "audio/mpeg",
+      size_bytes: 1024,
+      original_name: "dignity-andrew.mp3",
+      created_at: "2026-11-11T07:00:00Z",
+      is_default: true
+    } as const;
+    const form = ukUsFormFixture({
+      uk: {
+        spelling: "dignity",
+        pronunciations: [
+          pronunciationFixture({
+            synthesis: {
+              alphabet: "ipa",
+              ipa: "",
+              ups: "",
+              uk: {
+                source,
+                ipa: "",
+                ups: "",
+                ...(source === "spelling"
+                  ? {
+                      spelling_speech: {
+                        content: {
+                          version: 2,
+                          text: "dignity",
+                          annotations: []
+                        },
+                        voice_profile: { voices: [] },
+                        audio_assets: [recording]
+                      }
+                    }
+                  : {})
+              }
+            },
+            ...(source === "upload" ? { audio_assets: [recording] } : {})
+          })
+        ]
+      }
+    });
+    const pos = formsFixture({ forms: [form] }).pos[0]!;
+    render(
+      <App>
+        <PronunciationPreviewProvider loadVoicesOnMount resolveVoicesOnMount>
+          <V3FormContentOverview
+            rows={[
+              {
+                membershipId: pos.form_groups[0]!.members[0]!.id,
+                form,
+                formLabel: "原形",
+                formTypeAriaLabel: "词形类型",
+                formTypeDisabled: false,
+                formTypeOptions: ["base"],
+                membershipCount: 1
+              }
+            ]}
+            group={pos.form_groups[0]!}
+            sharedCounts={new Map()}
+            onEdit={() => undefined}
+            onFormTypeChange={() => undefined}
+            issues={[]}
+          />
+        </PronunciationPreviewProvider>
+      </App>
+    );
+    expect(await screen.findByText("上传音频")).toBeVisible();
+    expect(screen.getByText("dignity-andrew.mp3")).toBeVisible();
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+  }
+);
 
 it.each(["common", "uk_us"] as const)("%s 拼写行不显示独立试听入口", (mode) => {
   const form =

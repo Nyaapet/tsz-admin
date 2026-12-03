@@ -523,6 +523,16 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       settingsLocale === "en-GB" || settingsLocale === "en-US"
         ? [settingsLocale]
         : undefined,
+    recordedAccents:
+      presentation === "settings" &&
+      spellingSettings &&
+      draftState.audioAssets?.some(
+        (asset) =>
+          asset.is_default &&
+          speechAccentGroup(asset.locale) === spellingSettings.dialect
+      )
+        ? [spellingSettings.dialect]
+        : undefined,
     profile: draftSpeechProfile,
     adapter: sessionPreviewAdapter ?? adminVoicePreviewAdapter,
     locale: settingsLocale ?? locale,

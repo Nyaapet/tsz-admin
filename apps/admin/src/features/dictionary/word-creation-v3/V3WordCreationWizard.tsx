@@ -3,6 +3,7 @@ import { useLexiconEditorTranslation } from "../i18n/editor";
 import { assistantFieldTarget } from "../assistant/fieldNavigation";
 import { LexiconAssistant } from "../assistant/LexiconAssistant";
 import { VoiceSaveContext, type VoiceSaveOptions } from "./voiceSaveContext";
+import { ReadingSpellingSpeechContext } from "./speechSettingsContext";
 import {
   canAcknowledgeSurfaceSnapshot,
   createEmptySurfaceSnapshotState,
@@ -2508,7 +2509,11 @@ function V3WordCreationSession({
           }
         }}
       >
-        {renderStep(context)}
+        <ReadingSpellingSpeechContext.Provider
+          value={word.capabilities.reading_spelling_speech === true}
+        >
+          {renderStep(context)}
+        </ReadingSpellingSpeechContext.Provider>
       </VoiceSaveContext.Provider>
     </>
   );

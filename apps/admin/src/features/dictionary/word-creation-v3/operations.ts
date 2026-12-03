@@ -250,6 +250,16 @@ function sanitizePronunciation(
     pronunciation.synthesis?.us
   ]) {
     if (!candidate) continue;
+    const spellingSpeech = candidate.spelling_speech;
+    if (
+      spellingSpeech &&
+      !isSpeechRichText(spellingSpeech.content, variant.spelling)
+    ) {
+      spellingSpeech.content = emptyRichText(variant.spelling);
+      spellingSpeech.voice_profile = clearVoiceAudio(
+        spellingSpeech.voice_profile
+      );
+    }
     for (const speech of [candidate.ipa_speech, candidate.ups_speech]) {
       if (
         speech &&
@@ -843,7 +853,11 @@ export function applyVariantSpelling(
       pronunciation.synthesis?.us
     ]) {
       if (!candidate) continue;
-      for (const speech of [candidate.ipa_speech, candidate.ups_speech]) {
+      for (const speech of [
+        candidate.spelling_speech,
+        candidate.ipa_speech,
+        candidate.ups_speech
+      ]) {
         if (speech) {
           if (speech.content.text !== rich.text)
             speech.voice_profile = clearVoiceAudio(speech.voice_profile);
