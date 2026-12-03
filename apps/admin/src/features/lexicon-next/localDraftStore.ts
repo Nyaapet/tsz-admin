@@ -5,6 +5,7 @@ export const NEXT_LOCAL_DRAFT_SCHEMA_VERSION = 1;
 
 export interface NextLocalDraftSnapshot {
   snapshot_version: 1;
+  writer_id?: string;
   account_id: string;
   entry_id: string;
   target_locale: string;
@@ -250,4 +251,27 @@ export async function clearNextLocalDraft(key: NextLocalDraftKey) {
   await withStore<undefined>("readwrite", (store) =>
     store.delete(storageKey(key))
   );
+}
+
+export async function discardEditedLocalDraft(
+  key: NextLocalDraftKey,
+  writerId: string,
+  restored: NextLocalDraftSnapshot | undefined
+) {
+  const id = storageKey(key);
+  await withStore("readwrite", (store) => {
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const current: NextLocalDraftSnapshot | undefined = request.result;
+      if (
+        current?.writer_id === writerId ||
+        (restored &&
+          current?.updated_at === restored.updated_at &&
+          JSON.stringify(current) === JSON.stringify(restored))
+      ) {
+        store.delete(id);
+      }
+    };
+    return request;
+  });
 }

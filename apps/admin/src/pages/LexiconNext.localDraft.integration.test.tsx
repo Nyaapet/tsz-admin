@@ -4,7 +4,8 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor
+  waitFor,
+  within
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -355,6 +356,77 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       expect(api.save).not.toHaveBeenCalled();
     }
   );
+
+  it("一个标签页放弃后，另一个标签页后来写入的同词条备份仍可恢复", async () => {
+    const api = requests();
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans"
+    };
+    const first = mount(api);
+    const second = mount(api);
+    const a = within(first.container);
+    const b = within(second.container);
+    await a.findByRole("button", { name: "解除配对" });
+    await b.findByRole("button", { name: "解除配对" });
+    fireEvent.click(a.getByRole("button", { name: "解除配对" }));
+    const firstSnapshot = await waitFor(async () => {
+      const snapshot = await localDraftStore.readNextLocalDraft(key);
+      expect(snapshot?.edited_pairs[senseId]?.paired).toBe(false);
+      return snapshot!;
+    });
+    fireEvent.click(b.getByRole("button", { name: "解除配对" }));
+    const secondSnapshot = await waitFor(async () => {
+      const snapshot = await localDraftStore.readNextLocalDraft(key);
+      expect(snapshot?.updated_at).toBeDefined();
+      expect(snapshot?.updated_at).not.toBe(firstSnapshot.updated_at);
+      return snapshot!;
+    });
+    fireEvent.click(a.getByRole("link", { name: "智能词库" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "放弃修改并离开" })
+    );
+    await a.findByRole("button", { name: "创建词条" });
+    second.unmount();
+    await expect(localDraftStore.readNextLocalDraft(key)).resolves.toEqual(
+      secondSnapshot
+    );
+  });
+
+  it("恢复旧格式备份后立即放弃会删除已恢复的快照", async () => {
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans"
+    };
+    await localDraftStore.writeNextLocalDraft(key, {
+      ...key,
+      snapshot_version: 1,
+      draft_schema_version: 1,
+      base_revision: 1,
+      draft: { ...entry.draft, headword: "restored-flat" },
+      edited_pairs: {},
+      sentence_resources: [],
+      updated_at: entry.updated_at
+    });
+    const write = vi.spyOn(localDraftStore, "writeNextLocalDraft");
+    mount(requests());
+    fireEvent.click(
+      await screen.findByRole("button", { name: "恢复本地草稿" })
+    );
+    fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "放弃修改并离开" })
+    );
+    await screen.findByRole("button", { name: "创建词条" });
+    expect(write).not.toHaveBeenCalled();
+    await expect(
+      localDraftStore.readNextLocalDraft(key)
+    ).resolves.toBeUndefined();
+  });
 
   it("清除事务中止时留在编辑器，允许重试放弃", async () => {
     const api = requests();

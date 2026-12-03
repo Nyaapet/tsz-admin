@@ -98,10 +98,12 @@ import {
   seedRecommendedPartOfSpeech,
   type SuggestedPartOfSpeech
 } from "@/features/lexicon-next/recommendedPosPrefill";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { sanitizeFormsRichText } from "@/features/dictionary/word-creation-v3/operations";
 import { v3IssueMessage } from "@/features/dictionary/word-creation-v3/presentationErrors";
 import {
   clearNextLocalDraft,
+  discardEditedLocalDraft,
   NEXT_LOCAL_DRAFT_SCHEMA_VERSION,
   readNextLocalDraft,
   type NextLocalDraftKey,
@@ -660,6 +662,8 @@ function EntryEditor({
         : undefined,
     [initial.id, medium, profile?.id, target]
   );
+  const [localWriterId] = useState(newWordNodeId);
+  const restoredLocalSnapshot = useRef<NextLocalDraftSnapshot>(undefined);
   const localWriteTimer = useRef<number>(undefined);
   const [discarding, setDiscarding] = useState(false);
   const [localSnapshot, setLocalSnapshot] = useState<NextLocalDraftSnapshot>();
@@ -776,6 +780,7 @@ function EntryEditor({
     (sentenceDraftsAvailable && sentenceWorkspace.dirty);
   useEffect(() => {
     let active = true;
+    restoredLocalSnapshot.current = undefined;
     setLocalSnapshot(undefined);
     setLocalSnapshotKey(undefined);
     setLocalSnapshotLoadedKey(undefined);
@@ -816,6 +821,7 @@ function EntryEditor({
     const timer = window.setTimeout(() => {
       const snapshot: NextLocalDraftSnapshot = {
         snapshot_version: 1,
+        writer_id: localWriterId,
         account_id: localDraftKey.account_id,
         entry_id: localDraftKey.entry_id,
         target_locale: localDraftKey.target_locale,
@@ -834,6 +840,7 @@ function EntryEditor({
   }, [
     dirty,
     discarding,
+    localWriterId,
     conflict,
     editedPairs,
     localDraftKey,
@@ -856,6 +863,7 @@ function EntryEditor({
     }
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
+    restoredLocalSnapshot.current = snapshot;
     replaceDraft(snapshot.draft);
     setEditedPairs(snapshot.edited_pairs);
     for (const resource of snapshot.sentence_resources) {
@@ -959,11 +967,20 @@ function EntryEditor({
     if (blocker.state !== "blocked") return;
     if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
       return;
-    if (dirty && localDraftKey && localSnapshotLoadedKey === localKeyIdentity) {
+    if (
+      dirty &&
+      !currentLocalSnapshot &&
+      localDraftKey &&
+      localSnapshotLoadedKey === localKeyIdentity
+    ) {
       window.clearTimeout(localWriteTimer.current);
       setDiscarding(true);
       try {
-        await clearNextLocalDraft(localDraftKey);
+        await discardEditedLocalDraft(
+          localDraftKey,
+          localWriterId,
+          restoredLocalSnapshot.current
+        );
       } catch {
         setDiscarding(false);
         message.error("无法清除本地草稿，请重试。");
