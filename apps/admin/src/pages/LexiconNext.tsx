@@ -660,6 +660,8 @@ function EntryEditor({
         : undefined,
     [initial.id, medium, profile?.id, target]
   );
+  const localWriteTimer = useRef<number>(undefined);
+  const [discarding, setDiscarding] = useState(false);
   const [localSnapshot, setLocalSnapshot] = useState<NextLocalDraftSnapshot>();
   const [localSnapshotKey, setLocalSnapshotKey] = useState<string>();
   const [localSnapshotLoadedKey, setLocalSnapshotLoadedKey] =
@@ -806,6 +808,7 @@ function EntryEditor({
       !localSnapshotChecked ||
       localSnapshotLoadedKey !== localKeyIdentity ||
       !dirty ||
+      discarding ||
       conflict ||
       currentLocalSnapshot
     )
@@ -826,9 +829,11 @@ function EntryEditor({
       };
       void writeNextLocalDraft(localDraftKey, snapshot).catch(() => undefined);
     }, 500);
+    localWriteTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [
     dirty,
+    discarding,
     conflict,
     editedPairs,
     localDraftKey,
@@ -945,10 +950,28 @@ function EntryEditor({
     );
   });
   useEffect(() => {
+    if (blocker.state === "unblocked") setDiscarding(false);
     if (blocker.state === "blocked" && !dirty && !busy && !formContentOpen) {
       blocker.proceed();
     }
   }, [blocker, busy, dirty, formContentOpen]);
+  async function discardAndLeave() {
+    if (blocker.state !== "blocked") return;
+    if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
+      return;
+    if (dirty && localDraftKey && localSnapshotLoadedKey === localKeyIdentity) {
+      window.clearTimeout(localWriteTimer.current);
+      setDiscarding(true);
+      try {
+        await clearNextLocalDraft(localDraftKey);
+      } catch {
+        setDiscarding(false);
+        message.error("无法清除本地草稿，请重试。");
+        return;
+      }
+    }
+    blocker.proceed();
+  }
   useBeforeUnload((event) => {
     if (dirty || busy || formContentOpen) {
       event.preventDefault();
@@ -1935,6 +1958,7 @@ function EntryEditor({
           footer={
             <Space>
               <Button
+                disabled={discarding}
                 onClick={() => {
                   if (blocker.state === "blocked") {
                     blocker.reset();
@@ -1946,17 +1970,8 @@ function EntryEditor({
               </Button>
               <Button
                 danger
-                disabled={busy}
-                onClick={() => {
-                  void (async () => {
-                    if (
-                      contentLeaveGuard.current &&
-                      !(await contentLeaveGuard.current())
-                    )
-                      return;
-                    if (blocker.state === "blocked") blocker.proceed();
-                  })();
-                }}
+                disabled={busy || discarding}
+                onClick={() => void discardAndLeave()}
               >
                 放弃修改并离开
               </Button>

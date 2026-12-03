@@ -177,14 +177,18 @@ async function withStore<T>(
 ) {
   const database = await openDatabase();
   try {
-    return await withTimeout(
+    // close() blocks new transactions and lets this one finish.
+    return withTimeout(
       new Promise<T>((resolve, reject) => {
-        const request = operation(
-          database.transaction(STORE_NAME, mode).objectStore(STORE_NAME)
-        );
+        const transaction = database.transaction(STORE_NAME, mode);
+        const request = operation(transaction.objectStore(STORE_NAME));
         request.onerror = () =>
           reject(request.error ?? new Error("indexedDB request failed"));
-        request.onsuccess = () => resolve(request.result);
+        transaction.onabort = () =>
+          reject(
+            transaction.error ?? new Error("indexedDB transaction aborted")
+          );
+        transaction.oncomplete = () => resolve(request.result);
       }),
       "indexedDB operation timed out"
     );
