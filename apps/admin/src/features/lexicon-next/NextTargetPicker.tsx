@@ -61,7 +61,7 @@ export function NextTargetPicker({
           page_size: 20
         },
         undefined,
-        componentWords
+        true
       ),
     retry: false
   });
@@ -153,7 +153,7 @@ export function NextTargetPicker({
             selection?.status === "draft" && <Tag>{t("panel_draft")}</Tag>}
         </Button>
       ))}
-      {componentWords && (matches.data?.pagination.total_pages ?? 0) > 1 && (
+      {(matches.data?.pagination.total_pages ?? 0) > 1 && (
         <Flex gap="small">
           <Button disabled={page === 1} onClick={() => movePage(page - 1)}>
             {t("next_component_previous_page")}

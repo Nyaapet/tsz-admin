@@ -1083,7 +1083,7 @@ describe("当前词条关联与离开保护", () => {
     const select = vi.fn();
     const matchEntries = vi
       .fn()
-      .mockResolvedValue({ items: [], pagination: { total_pages: 0 } });
+      .mockResolvedValue({ items: [], pagination: { total_pages: 2 } });
     show(
       <SharedSentenceAssociationPicker
         kind="word"
@@ -1099,7 +1099,15 @@ describe("当前词条关联与离开保护", () => {
       expect(matchEntries).toHaveBeenCalledWith(
         expect.objectContaining({ surface: "make" }),
         undefined,
-        false
+        true
+      )
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "下一页" }));
+    await waitFor(() =>
+      expect(matchEntries).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2, surface: "make" }),
+        undefined,
+        true
       )
     );
     expect(api.sentences.targets).not.toHaveBeenCalled();
