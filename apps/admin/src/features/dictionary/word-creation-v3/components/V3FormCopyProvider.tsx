@@ -49,7 +49,6 @@ type Selection = {
 };
 type CopyContextValue = {
   source?: Selection;
-  backgroundContentIds: ReadonlySet<string>;
   busy: boolean;
   begin: (formId: string, kind: FormCopyKind, clicked: boolean) => void;
   pointerDown: (
@@ -142,9 +141,6 @@ export function V3FormCopyProvider({
   >(undefined);
   const suppressClick = useRef(false);
   const [source, setSource] = useState<Selection>();
-  const [backgroundContentIds, setBackgroundContentIds] = useState<Set<string>>(
-    () => new Set()
-  );
   const [hovered, setHovered] = useState<{
     formId: string;
     kind: FormCopyKind;
@@ -236,12 +232,6 @@ export function V3FormCopyProvider({
         return;
       }
       latest.current.onChange(next);
-      if (plan.kind === "voices")
-        setBackgroundContentIds((current) => {
-          const nextIds = new Set(current);
-          nextIds.add(plan.target.contentId);
-          return nextIds;
-        });
     } catch (cause) {
       if (!controller.signal.aborted)
         setError(
@@ -308,7 +298,6 @@ export function V3FormCopyProvider({
     : [];
   const value: CopyContextValue = {
     source,
-    backgroundContentIds,
     busy,
     begin,
     pointerDown(event, formId, kind) {

@@ -1151,7 +1151,9 @@ function reconcileSpellingProfiles(
         voices: voices.filter(
           (voice) => profileSide(voice.locale, voice.accent) === side
         ),
-        mode: profile?.dubbing?.[side].mode ?? (profile ? "local" : "inherit")
+        selection: profile?.dubbing?.[side] ?? {
+          mode: profile ? ("local" as const) : ("inherit" as const)
+        }
       };
     });
     const next = settings[0]!;
@@ -1165,11 +1167,11 @@ function reconcileSpellingProfiles(
     throw new FormCopyError("copy_shared_spelling_mapping_conflict");
 
   const replaced = new Set(changes.map(({ side }) => side));
-  const defaultMode = previous ? "local" : "inherit";
-  const mode = (side: FormCopySide) =>
-    changes.find((change) => change.side === side)?.mode ??
-    previous?.dubbing?.[side].mode ??
-    defaultMode;
+  const selection = (side: FormCopySide) =>
+    changes.find((change) => change.side === side)?.selection ??
+    previous?.dubbing?.[side] ?? {
+      mode: previous ? ("local" as const) : ("inherit" as const)
+    };
   return {
     ...previous,
     voices: [
@@ -1181,8 +1183,8 @@ function reconcileSpellingProfiles(
     ],
     dubbing: {
       area: "word" as const,
-      uk: { mode: mode("uk") },
-      us: { mode: mode("us") }
+      uk: selection("uk"),
+      us: selection("us")
     }
   };
 }

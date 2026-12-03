@@ -218,9 +218,10 @@ it("复制音标将目标的默认拼写音色迁入新活动 IPA", () => {
   );
 });
 
-it.each([true, false])(
-  "英美共用拼写时逐侧核对迁入的音色（分别使用拼写来源=%s）",
-  (differentSides) => {
+it.each(["split", "conflict", "keep-recommendation"] as const)(
+  "英美共用拼写时逐侧核对迁入的音色（%s）",
+  (scenario) => {
+    const differentSides = scenario !== "conflict";
     const { forms, sourceId, targetId } = setup();
     const from = variant(forms.contents[0]!);
     const target = variant(forms.contents[1]!);
@@ -275,6 +276,28 @@ it.each([true, false])(
         }
       });
     });
+    const usRecommendation = {
+      mode: "inherit" as const,
+      recommendations: [
+        {
+          group_id: uuidFromInt(801),
+          recommendation_id: uuidFromInt(802),
+          contribution_id: uuidFromInt(803),
+          voice_id: "old-us"
+        }
+      ]
+    };
+    if (scenario === "keep-recommendation") {
+      target.pronunciations[1]!.synthesis!.us!.source = "spelling";
+      target.spelling_speech = speech(target.spelling, {
+        voices: [],
+        dubbing: {
+          area: "word",
+          uk: { mode: "inherit" },
+          us: usRecommendation
+        }
+      });
+    }
 
     const plan = planFormCopy(forms, sourceId, targetId, "phonetics");
     if (!differentSides) {
@@ -289,7 +312,11 @@ it.each([true, false])(
       copied.spelling_speech?.voice_profile.voices.map(
         (voice) => voice.voice_id
       )
-    ).toEqual(["uk-0", "us-1"]);
+    ).toEqual(scenario === "keep-recommendation" ? ["uk-0"] : ["uk-0", "us-1"]);
+    if (scenario === "keep-recommendation")
+      expect(copied.spelling_speech?.voice_profile.dubbing?.us).toEqual(
+        usRecommendation
+      );
     expect(
       copied.pronunciations.map((row) => [
         row.synthesis?.uk?.source,

@@ -30,13 +30,11 @@ import { V3PhonemeSpeechSettings } from "./V3PhonemeSpeechSettings";
 import { spellingAudioScope } from "../spellingSpeech";
 import type { VoiceOption } from "@tsz/voice-editor/types";
 import { flushSync } from "react-dom";
-import { useVoiceAudioTasks, useVoiceSave } from "../voiceSaveContext";
-import { useV3FormCopy } from "./V3FormCopyProvider";
+import { useVoiceAudioTasks } from "../voiceSaveContext";
 
 function variants(forms: SharedFormsStepContentV3) {
   return forms.contents
     .flatMap<{
-      contentId: string;
       variant: FormContentVariantV3;
       dialect: Dialect;
     }>((content) => {
@@ -44,7 +42,6 @@ function variants(forms: SharedFormsStepContentV3) {
       if (regions.mode === "common")
         return [
           {
-            contentId: content.id,
             variant: regions.common,
             dialect: "common" as const
           }
@@ -53,7 +50,7 @@ function variants(forms: SharedFormsStepContentV3) {
         (regions.mode === "uk_us_many"
           ? regions[dialect]
           : [regions[dialect]]
-        ).map((variant) => ({ contentId: content.id, variant, dialect }))
+        ).map((variant) => ({ variant, dialect }))
       );
     })
     .map((item) => ({
@@ -97,7 +94,6 @@ export function V3FormsAudioTasks({
   onChange,
   rowOnly = false,
   loadCatalogOnMount = true,
-  autoGenerateCopiedAudio = true,
   onAudioTaskRetry
 }: {
   forms: SharedFormsStepContentV3;
@@ -105,7 +101,6 @@ export function V3FormsAudioTasks({
   onChange: (forms: SharedFormsStepContentV3) => void;
   rowOnly?: boolean;
   loadCatalogOnMount?: boolean;
-  autoGenerateCopiedAudio?: boolean;
   onAudioTaskRetry?: () => void;
 }) {
   const { edit } = useContentEditPermissions();
@@ -121,15 +116,8 @@ export function V3FormsAudioTasks({
   const [catalogError, setCatalogError] = useState<{ reason: unknown }>();
   const [catalogAttempt, retryCatalog] = useState(0);
   const audioTasks = useVoiceAudioTasks();
-  const voiceSave = useVoiceSave();
-  const copy = useV3FormCopy();
   const catalogReady = useRef<Promise<boolean>>(Promise.resolve(false));
-  const formVariants = variants(forms).map((item) => ({
-    ...item,
-    background:
-      autoGenerateCopiedAudio &&
-      Boolean(copy?.backgroundContentIds.has(item.contentId))
-  }));
+  const formVariants = variants(forms);
   const catalogSettings = formVariants.flatMap(({ variant, dialect }) =>
     variant.pronunciations.flatMap((row) => {
       const profile = row.voice_profile;
@@ -203,8 +191,7 @@ export function V3FormsAudioTasks({
   });
   const patch = (
     id: string,
-    update: (variant: FormContentVariantV3) => void,
-    background = false
+    update: (variant: FormContentVariantV3) => void
   ) => {
     const next = structuredClone(latest.current.forms);
     const variant = variants(next).find(
@@ -212,9 +199,7 @@ export function V3FormsAudioTasks({
     )?.variant;
     if (!variant) return;
     update(variant);
-    if (background) flushSync(() => latest.current.onChange(next));
-    else latest.current.onChange(next);
-    if (background) void voiceSave?.saveAudio?.();
+    latest.current.onChange(next);
   };
   return (
     <>
@@ -242,7 +227,7 @@ export function V3FormsAudioTasks({
           }
         />
       )}
-      {formVariants.map(({ variant, dialect, spellingScope, background }) => (
+      {formVariants.map(({ variant, dialect, spellingScope }) => (
         <div key={variant.id}>
           {!rowOnly &&
             (!spellingScope.activeLocales ||
@@ -279,24 +264,19 @@ export function V3FormsAudioTasks({
                         : "en-US"
                 }
                 enabled={ready}
-                background={background}
                 onRetry={onAudioTaskRetry}
                 onChange={(voice_profile) =>
-                  patch(
-                    variant.id,
-                    (current) => {
-                      current.spelling_speech = {
-                        content: {
-                          version: 2,
-                          text: current.spelling,
-                          annotations: []
-                        },
-                        ...current.spelling_speech,
-                        voice_profile
-                      };
-                    },
-                    background
-                  )
+                  patch(variant.id, (current) => {
+                    current.spelling_speech = {
+                      content: {
+                        version: 2,
+                        text: current.spelling,
+                        annotations: []
+                      },
+                      ...current.spelling_speech,
+                      voice_profile
+                    };
+                  })
                 }
               />
             )}
@@ -384,7 +364,6 @@ export function V3FormsAudioTasks({
                   profile={profile}
                   recommendationArea="word"
                   enabled={ready}
-                  background={background}
                   onRetry={onAudioTaskRetry}
                   refreshCatalog={
                     catalogError && !catalogRequired
@@ -397,17 +376,13 @@ export function V3FormsAudioTasks({
                       : undefined
                   }
                   onChange={(voice_profile) =>
-                    patch(
-                      variant.id,
-                      (current) => {
-                        const row = current.pronunciations.find(
-                          (item) => item.id === pronunciation.id
-                        );
-                        if (!row?.voice_profile) return;
-                        row.voice_profile = voice_profile;
-                      },
-                      background
-                    )
+                    patch(variant.id, (current) => {
+                      const row = current.pronunciations.find(
+                        (item) => item.id === pronunciation.id
+                      );
+                      if (!row?.voice_profile) return;
+                      row.voice_profile = voice_profile;
+                    })
                   }
                 />
               ) : null;
@@ -443,25 +418,20 @@ export function V3FormsAudioTasks({
                     locale={locale}
                     label={variant.spelling}
                     spelling={variant.spelling}
-                    background={background}
                     fallbackVoiceProfile={profile}
                     fallbackVoiceCatalog={catalog}
                     onAudioTaskRetry={onAudioTaskRetry}
                     onChange={(next) =>
-                      patch(
-                        variant.id,
-                        (current) => {
-                          const row = current.pronunciations.find(
-                            (item) => item.id === pronunciation.id
-                          );
-                          if (row?.synthesis)
-                            row.synthesis = {
-                              ...row.synthesis,
-                              [side]: next
-                            };
-                        },
-                        background
-                      )
+                      patch(variant.id, (current) => {
+                        const row = current.pronunciations.find(
+                          (item) => item.id === pronunciation.id
+                        );
+                        if (row?.synthesis)
+                          row.synthesis = {
+                            ...row.synthesis,
+                            [side]: next
+                          };
+                      })
                     }
                   />
                 );
@@ -486,7 +456,6 @@ function TextAudioTask({
   activeLocales,
   requiredLocales,
   recordedAccents,
-  background = false,
   onRetry,
   refreshCatalog
 }: {
@@ -499,7 +468,6 @@ function TextAudioTask({
   activeLocales?: readonly PhonemeLocaleV3[];
   requiredLocales?: readonly PhonemeLocaleV3[];
   recordedAccents?: readonly SpeechAccentGroup[];
-  background?: boolean;
   onRetry?: () => void;
   refreshCatalog?: () => Promise<boolean>;
   enabled: boolean;
@@ -520,8 +488,8 @@ function TextAudioTask({
     requiredLocales,
     recordedAccents,
     enabled,
-    defer: !background,
-    waitForSave: !background,
+    defer: true,
+    waitForSave: true,
     onChange
   });
   const retryAudio = useRef(task.retry);

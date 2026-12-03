@@ -529,7 +529,6 @@ export function V3FormsAndPronunciationStep({
           paused={!!editingFormId || value.pos.length === 0}
           onChange={onSharedFormsChange}
           onAudioTaskRetry={notifyAudioTaskRetry}
-          autoGenerateCopiedAudio={loadVoiceCatalogOnMount}
           loadCatalogOnMount={
             loadVoiceCatalogOnMount || audioGenerationRequested
           }
