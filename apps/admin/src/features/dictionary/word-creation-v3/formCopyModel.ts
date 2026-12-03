@@ -1136,7 +1136,7 @@ function reconcileSpellingProfiles(
       profile && allMapped
         ? {
             ...profile,
-            voices: comparableVoiceSettings(profile.voices)
+            voices: spellingVoiceParameters(profile.voices)
           }
         : profile
     );
@@ -1178,7 +1178,7 @@ function reconcileSpellingProfiles(
     const signatureForSide = (value: typeof next) =>
       JSON.stringify(
         allMappedOnSide
-          ? { ...value, voices: comparableVoiceSettings(value.voices) }
+          ? { ...value, voices: spellingVoiceParameters(value.voices) }
           : value
       );
     const nextSignature = signatureForSide(next);
@@ -1347,6 +1347,14 @@ function activeProfileForSharedSpelling(
   );
 }
 
+function spellingVoiceParameters(voices: VoiceProfileV3["voices"]) {
+  return voices.map((voice) => [
+    voiceEffectKey(voice),
+    voice.enabled,
+    voice.version_name
+  ]);
+}
+
 function copySharedSpelling(
   variant: FormContentVariantV3,
   sides: SharedSpellingCopy["sides"],
@@ -1373,13 +1381,7 @@ function copySharedSpelling(
       : readProfiles(sources);
     let candidate: { profile: VoiceProfileV3; signature: string } | undefined;
     for (const profile of profiles) {
-      const signature = JSON.stringify(
-        profile.voices.map((voice) => [
-          voiceEffectKey(voice),
-          voice.enabled,
-          voice.version_name
-        ])
-      );
+      const signature = JSON.stringify(spellingVoiceParameters(profile.voices));
       if (candidate && candidate.signature !== signature)
         throw new FormCopyError(
           side === "uk"

@@ -368,7 +368,8 @@ it("显式映射到同一拼写来源的等效音色可以共用一套目标版�
               voices: [
                 {
                   ...profile("source").voices[0]!,
-                  version_id: uuidFromInt(530 + index)
+                  version_id: uuidFromInt(530 + index),
+                  volume_percent: index === 0 ? 100 : undefined
                 }
               ]
             }
