@@ -99,16 +99,19 @@ vi.mock("@tsz/voice-editor/editor", () => ({
   )
 }));
 
-function initialForms(): SharedFormsStepContentV3 {
+function initialForms(
+  spelling = "fictions",
+  dictionary = "ˈfɪkʃnz"
+): SharedFormsStepContentV3 {
   return applyFormsStructure(
     { forms_format: "shared_v1", contents: [], pos: [] },
     formsFixture({
       forms: [
         commonFormFixture({
-          spelling: "fictions",
+          spelling,
           pronunciations: [
             pronunciationFixture({
-              dict_phonetic: "ˈfɪkʃnz",
+              dict_phonetic: dictionary,
               actual_pron: "ˈfɪkʃənz",
               synthesis: {
                 alphabet: "ipa",
@@ -198,25 +201,59 @@ beforeEach(() => {
   speech.recommendations.mockReset().mockResolvedValue([]);
 });
 
-it("真实词形抽屉保存实际发音使用最新 editor 快照", async () => {
-  const forms = initialForms();
+it("删除候选滑音后保存并重开词形，只有主动转换才恢复上标", async () => {
+  const dictionary = "ˈpreɪɪŋ";
+  const suggested = "ˈpreɪʲɪŋ";
   let saved!: SharedFormsStepContentV3;
-  render(
-    <Host
-      forms={forms}
-      saved={(next) => {
-        saved = next;
-      }}
-      saveOptions={() => undefined}
-    />
-  );
+  const open = (forms: SharedFormsStepContentV3) =>
+    render(
+      <Host
+        forms={forms}
+        saved={(next) => {
+          saved = structuredClone(next);
+        }}
+        saveOptions={() => undefined}
+      />
+    );
+  const view = open(initialForms("praying", dictionary));
+  fireEvent.click(screen.getByLabelText("从字典音标填入实际发音"));
   fireEvent.click(screen.getByLabelText("打开第 1 条发音的实际发音编辑器"));
   const input = await screen.findByLabelText("第 1 条发音的实际发音");
-  fireEvent.change(input, { target: { value: "ˈfɪkʃənz changed" } });
+  expect(input).toHaveValue(suggested);
+  fireEvent.change(input, { target: { value: dictionary } });
   fireEvent.click(screen.getByLabelText("保存第 1 条发音的实际发音修改"));
   await waitFor(() => expect(saved).toBeDefined());
-  const content = saved.contents[0]!;
-  expect(JSON.stringify(content)).toContain("ˈfɪkʃənz changed");
+  expect(saved.contents[0]?.regional_variants).toMatchObject({
+    common: {
+      pronunciations: [
+        {
+          dict_phonetic: dictionary,
+          actual_pron: dictionary,
+          actual_pron_rich: { text: dictionary }
+        }
+      ]
+    }
+  });
+  view.unmount();
+  open(saved);
+  fireEvent.change(screen.getByLabelText("第 1 条发音的英式 Azure IPA"), {
+    target: { value: "ˈpreɪ.ɪŋ" }
+  });
+  fireEvent.click(screen.getByLabelText("打开第 1 条发音的实际发音编辑器"));
+  expect(await screen.findByLabelText("第 1 条发音的实际发音")).toHaveValue(
+    dictionary
+  );
+  fireEvent.click(screen.getByLabelText("保存第 1 条发音的实际发音修改"));
+  await waitFor(() =>
+    expect(
+      screen.queryByLabelText("保存第 1 条发音的实际发音修改")
+    ).not.toBeInTheDocument()
+  );
+  fireEvent.click(screen.getByLabelText("从字典音标填入实际发音"));
+  fireEvent.click(screen.getByLabelText("打开第 1 条发音的实际发音编辑器"));
+  expect(await screen.findByLabelText("第 1 条发音的实际发音")).toHaveValue(
+    suggested
+  );
 });
 
 it("真实 Azure IPA 设置保存先回写音频资产再提交最新 editor", async () => {
