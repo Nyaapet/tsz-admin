@@ -225,13 +225,11 @@ function planSharedSpellingCopies(
       if (!targets.length) return [];
       const sourceVariants = regionalVariants(source.regional_variants, side);
       const targetVariants = regionalVariants(target.regional_variants, side);
-      const corresponding =
-        sourceVariants.length === targetVariants.length
-          ? sourceVariants[targetVariants.indexOf(variant)]
-          : undefined;
+      if (sourceVariants.length !== targetVariants.length) return [];
+      const corresponding = sourceVariants[targetVariants.indexOf(variant)];
       const sources = sourcesBySide
         .get(side)!
-        .filter((ref) => !corresponding || ref.variantId === corresponding.id);
+        .filter((ref) => ref.variantId === corresponding?.id);
       const hasIndependentReading = readings.some(
         ({ selected }) =>
           selected.source === "upload" ||
@@ -285,40 +283,46 @@ export function planFormCopy(
   const readingMatches: FormCopyPlan["matches"] = [];
   let sourceCount = 0;
   for (const side of SIDES) {
-    const from = sourceBySide[side];
+    const sourceRows = sourceBySide[side];
     const to = targetBySide[side];
-    sourceCount += from.length;
-    const sourceStyleCounts = styleCounts(from);
-    const targetStyleCounts = styleCounts(to);
-    for (const [index, pronunciation] of to.entries()) {
-      const explicit = mapping[side]?.[pronunciation.pronunciationId];
-      const needsChoice = from.length > 0 && from.length !== to.length;
-      const styleKey = pronunciation.style ?? "__missing__";
-      const autoMatch =
-        needsChoice &&
-        pronunciation.style !== undefined &&
-        sourceStyleCounts.get(styleKey) === 1 &&
-        targetStyleCounts.get(styleKey) === 1
-          ? from.findIndex((row) => row.style === pronunciation.style)
-          : -1;
-      const sourceIndex =
-        explicit === null
-          ? -1
-          : explicit !== undefined
-            ? from.findIndex((row) => row.pronunciationId === explicit)
-            : autoMatch >= 0
-              ? autoMatch
-              : needsChoice
-                ? -1
-                : index;
-      if (explicit != null && sourceIndex < 0)
-        throw new FormCopyError("copy_source_pronunciation_missing");
-      readingMatches.push({
-        side,
-        source: from[sourceIndex] ?? null,
-        target: pronunciation,
-        requiresMapping: needsChoice && explicit === undefined && autoMatch < 0
-      });
+    const sourceVariants = regionalVariants(source.regional_variants, side);
+    const targetVariants = regionalVariants(target.regional_variants, side);
+    const alignSpellings = sourceVariants.length === targetVariants.length;
+    sourceCount += sourceRows.length;
+    for (const [index, targetVariant] of targetVariants.entries()) {
+      const targets = to.filter((row) => row.variantId === targetVariant.id);
+      const from = alignSpellings
+        ? sourceRows.filter(
+            (row) => row.variantId === sourceVariants[index]!.id
+          )
+        : sourceRows;
+      const needsChoice =
+        from.length > 0 && (!alignSpellings || from.length !== targets.length);
+      const sourceStyleCounts = styleCounts(from);
+      const targetStyleCounts = styleCounts(targets);
+      for (const pronunciation of targets) {
+        const explicit = mapping[side]?.[pronunciation.pronunciationId];
+        const styleKey = pronunciation.style ?? "__missing__";
+        const automatic = !needsChoice
+          ? from[pronunciation.index]
+          : alignSpellings &&
+              pronunciation.style !== undefined &&
+              sourceStyleCounts.get(styleKey) === 1 &&
+              targetStyleCounts.get(styleKey) === 1
+            ? from.find((row) => row.style === pronunciation.style)
+            : undefined;
+        const chosen = explicit
+          ? sourceRows.find((row) => row.pronunciationId === explicit)
+          : undefined;
+        if (explicit != null && !chosen)
+          throw new FormCopyError("copy_source_pronunciation_missing");
+        readingMatches.push({
+          side,
+          source: (explicit === undefined ? automatic : chosen) ?? null,
+          target: pronunciation,
+          requiresMapping: needsChoice && explicit === undefined && !automatic
+        });
+      }
     }
   }
   const sharedSpellings =
@@ -609,7 +613,7 @@ function copyPhonetics(
   matches: FormCopyPlan["matches"],
   source: FormContentV3,
   targetVariant: FormContentVariantV3,
-  spellingCopies: Map<string, VoiceProfileV3>
+  spellingCopies: Map<string, SpellingProfileCopy>
 ) {
   const before = structuredClone(target);
   const previousCandidates = Object.fromEntries(
@@ -743,21 +747,24 @@ function copyPhonetics(
     for (const match of matches) {
       if (!match.source) continue;
       const locale = match.side === "uk" ? "en-GB" : "en-US";
-      const previous =
-        before.synthesis &&
-        synthesisForLocale(before.synthesis, locale, match.target.region);
+      const previous = voiceCopySynthesisForSide(
+        before,
+        match.side,
+        match.target.region
+      );
       const next = synthesisForLocale(
         target.synthesis,
         locale,
         match.target.region
       );
       const previousSource =
-        previous?.source ??
-        (previous?.use_spelling ? "spelling" : previous?.alphabet);
+        previous.source ??
+        (previous.use_spelling ? "spelling" : previous.alphabet);
       const nextSource =
         next.source ?? (next.use_spelling ? "spelling" : next.alphabet);
       if (
-        previousSource === nextSource ||
+        (previousSource === nextSource &&
+          (before.synthesis || previousSource === "spelling")) ||
         nextSource === "none" ||
         nextSource === "upload"
       )
@@ -807,9 +814,7 @@ function copyPhonetics(
     }
     if (spellingChanges.length) {
       // 迁移自己的配置保留继承模式；音色复制的局部快照规则不适用于此处。
-      const previousProfile =
-        spellingCopies.get(target.id) ??
-        targetVariant.spelling_speech?.voice_profile;
+      const previousProfile = targetVariant.spelling_speech?.voice_profile;
       let profile: VoiceProfileV3 = structuredClone(
         previousProfile ?? { voices: [] }
       );
@@ -860,7 +865,10 @@ function copyPhonetics(
             }
           };
         }
-      spellingCopies.set(target.id, profile);
+      spellingCopies.set(target.id, {
+        profile,
+        sides: spellingChanges.map(({ match }) => match.side)
+      });
       if (
         matches.every(
           (match) =>
@@ -1026,6 +1034,18 @@ export function sourceForVoiceCopy(
     : selected;
 }
 
+export function voiceCopySpeech(
+  selection: ReturnType<typeof sourceForVoiceCopy>,
+  alphabet: (typeof ALPHABETS)[number]
+) {
+  if (
+    selection.use_spelling ||
+    (alphabet !== selection.alphabet && !selection[alphabet].trim())
+  )
+    return undefined;
+  return selection[`${alphabet}_speech`];
+}
+
 function replaceAudioAssetsForSide(
   target: { audio_assets?: AudioAssetV3[] },
   side: FormCopySide,
@@ -1049,16 +1069,34 @@ function replaceAudioAssetsForSide(
 
 function selectTargetSource(
   target: WordPronunciationV3,
+  before: WordPronunciationV3,
   match: FormCopyPlan["matches"][number],
   source: "upload" | "spelling"
 ) {
-  target.synthesis ??= { ...pronunciationSynthesisOrDefault(target) };
-  const candidate = target.synthesis[match.side] ??
+  const synthesis = prepareSideCandidates(target, before, match.target.region);
+  const candidate = synthesis[match.side] ??
     candidateForSide(target, match.target.region, match.side) ?? {
       ipa: "",
       ups: ""
     };
-  target.synthesis[match.side] = { ...candidate, source };
+  synthesis[match.side] = { ...candidate, source };
+}
+
+function prepareSideCandidates(
+  target: WordPronunciationV3,
+  before: WordPronunciationV3,
+  region: FormCopyPronunciationReference["region"]
+) {
+  const synthesis = (target.synthesis ??= {
+    ...pronunciationSynthesisOrDefault(before)
+  });
+  if (!synthesis.uk && !synthesis.us) {
+    for (const side of region === "common" ? SIDES : [region]) {
+      const candidate = candidateForSide(before, region, side);
+      if (candidate) synthesis[side] = candidate;
+    }
+  }
+  return synthesis;
 }
 
 type SideVoiceCopy = {
@@ -1066,6 +1104,113 @@ type SideVoiceCopy = {
   profile: VoiceProfileV3;
   sideScoped?: boolean;
 };
+
+type SpellingProfileCopy = {
+  profile: VoiceProfileV3;
+  sides: FormCopySide[];
+};
+
+function reconcileSpellingProfiles(
+  variant: FormContentVariantV3,
+  region: FormCopyPronunciationReference["region"],
+  sides: readonly FormCopySide[],
+  copies: ReadonlyMap<string, SpellingProfileCopy>,
+  kind: FormCopyKind
+): VoiceProfileV3 {
+  const previous = variant.spelling_speech?.voice_profile;
+  const active = (row: WordPronunciationV3, side: FormCopySide) =>
+    voiceCopySynthesisForSide(row, side, region).use_spelling;
+  const rows = variant.pronunciations.filter((row) =>
+    sides.some((side) => active(row, side))
+  );
+  const profiles = rows.map((row) => copies.get(row.id)?.profile ?? previous);
+  const allMapped =
+    kind === "voices" &&
+    rows.every((row) =>
+      sides.every(
+        (side) => !active(row, side) || copies.get(row.id)?.sides.includes(side)
+      )
+    );
+  const signature = (profile: VoiceProfileV3 | undefined) =>
+    JSON.stringify(
+      profile && allMapped
+        ? {
+            ...profile,
+            voices: spellingVoiceParameters(profile.voices)
+          }
+        : profile
+    );
+  const first = profiles[0];
+  const firstSignature = signature(first);
+  if (
+    first &&
+    profiles.every((profile) => signature(profile) === firstSignature)
+  )
+    return first;
+
+  if (region !== "common")
+    throw new FormCopyError("copy_shared_spelling_mapping_conflict");
+
+  const changes = sides.flatMap((side) => {
+    const requests = variant.pronunciations
+      .filter((row) => active(row, side))
+      .map((row) => {
+        const copy = copies.get(row.id);
+        return copy?.sides.includes(side) ? copy : undefined;
+      });
+    if (!requests.some(Boolean)) return [];
+    const settings = requests.map((copy) => {
+      const profile = copy?.profile ?? previous;
+      const voices = profile?.voices ?? [];
+      if (voices.some((voice) => !profileSide(voice.locale, voice.accent)))
+        throw new FormCopyError("copy_voice_accent_unknown");
+      return {
+        voices: voices.filter(
+          (voice) => profileSide(voice.locale, voice.accent) === side
+        ),
+        selection: profile?.dubbing?.[side] ?? {
+          mode: profile ? ("local" as const) : ("inherit" as const)
+        }
+      };
+    });
+    const next = settings[0]!;
+    const allMappedOnSide = kind === "voices" && requests.every(Boolean);
+    const signatureForSide = (value: typeof next) =>
+      JSON.stringify(
+        allMappedOnSide
+          ? { ...value, voices: spellingVoiceParameters(value.voices) }
+          : value
+      );
+    const nextSignature = signatureForSide(next);
+    if (settings.some((value) => signatureForSide(value) !== nextSignature))
+      throw new FormCopyError("copy_shared_spelling_mapping_conflict");
+    return [{ side, ...next }];
+  });
+  if (!changes.length)
+    throw new FormCopyError("copy_shared_spelling_mapping_conflict");
+
+  const replaced = new Set(changes.map(({ side }) => side));
+  const selection = (side: FormCopySide) =>
+    changes.find((change) => change.side === side)?.selection ??
+    previous?.dubbing?.[side] ?? {
+      mode: previous ? ("local" as const) : ("inherit" as const)
+    };
+  return {
+    ...previous,
+    voices: [
+      ...(previous?.voices ?? []).filter((voice) => {
+        const side = profileSide(voice.locale, voice.accent);
+        return !side || !replaced.has(side);
+      }),
+      ...changes.flatMap((change) => change.voices)
+    ],
+    dubbing: {
+      area: "word" as const,
+      uk: selection("uk"),
+      us: selection("us")
+    }
+  };
+}
 
 function mergeFallbacks(
   target: VoiceProfileV3 | undefined,
@@ -1202,6 +1347,14 @@ function activeProfileForSharedSpelling(
   );
 }
 
+function spellingVoiceParameters(voices: VoiceProfileV3["voices"]) {
+  return voices.map((voice) => [
+    voiceEffectKey(voice),
+    voice.enabled,
+    voice.version_name
+  ]);
+}
+
 function copySharedSpelling(
   variant: FormContentVariantV3,
   sides: SharedSpellingCopy["sides"],
@@ -1228,13 +1381,7 @@ function copySharedSpelling(
       : readProfiles(sources);
     let candidate: { profile: VoiceProfileV3; signature: string } | undefined;
     for (const profile of profiles) {
-      const signature = JSON.stringify(
-        profile.voices.map((voice) => [
-          voiceEffectKey(voice),
-          voice.enabled,
-          voice.version_name
-        ])
-      );
+      const signature = JSON.stringify(spellingVoiceParameters(profile.voices));
       if (candidate && candidate.signature !== signature)
         throw new FormCopyError(
           side === "uk"
@@ -1272,7 +1419,7 @@ function copyVoices(
   source: FormContentV3,
   resolved: readonly ResolvedFormCopyProfile[],
   versions: Map<string, string>,
-  spellingCopies: Map<string, VoiceProfileV3>
+  spellingCopies: Map<string, SpellingProfileCopy>
 ): boolean {
   let copied = false;
   const before = structuredClone(target);
@@ -1297,7 +1444,7 @@ function copyVoices(
       const recordings = audioAssetsForSide(from, match.side);
       if (recordings.length) {
         replaceAudioAssetsForSide(target, match.side, recordings);
-        selectTargetSource(target, match, "upload");
+        selectTargetSource(target, before, match, "upload");
         copied = true;
       }
       continue;
@@ -1334,7 +1481,7 @@ function copyVoices(
         !targetSpelling &&
         spellingAudio.some((asset) => asset.id === assetId)
       ) {
-        selectTargetSource(target, match, "spelling");
+        selectTargetSource(target, before, match, "spelling");
         targetSpelling = true;
       }
       copied = true;
@@ -1352,7 +1499,7 @@ function copyVoices(
     );
     const sourceAlphabet = sourceSelection.alphabet;
     const sourceSpeech = (alphabet: (typeof ALPHABETS)[number]) =>
-      fromSpelling ? undefined : sourceSelection[`${alphabet}_speech`];
+      voiceCopySpeech(sourceSelection, alphabet);
     const copyCandidateProfile = (alphabet: (typeof ALPHABETS)[number]) =>
       copiedProfile(
         sourceSpeech(alphabet)?.voice_profile,
@@ -1407,15 +1554,12 @@ function copyVoices(
       };
       if (content.text !== match.target.spelling)
         throw new FormCopyError("copy_target_text_mismatch");
-      target.synthesis ??= { ...pronunciationSynthesisOrDefault(target) };
-      // 写入首个分侧候选前，保留旧格式在两侧实际可用的内容。
-      if (!target.synthesis.uk && !target.synthesis.us) {
-        for (const side of SIDES) {
-          const candidate = candidateForSide(before, match.target.region, side);
-          if (candidate) target.synthesis[side] = candidate;
-        }
-      }
-      target.synthesis[match.side] = {
+      const synthesis = prepareSideCandidates(
+        target,
+        before,
+        match.target.region
+      );
+      synthesis[match.side] = {
         ...candidate,
         [key]: {
           content: structuredClone(content),
@@ -1444,7 +1588,10 @@ function copyVoices(
       resolved,
       versions
     );
-    spellingCopies.set(target.id, spelling);
+    spellingCopies.set(target.id, {
+      profile: spelling,
+      sides: spellingFallbacks.map(({ side }) => side)
+    });
     if (
       !fallbacks.length &&
       target.synthesis &&
@@ -1492,7 +1639,7 @@ export function applyFormCopy(
   }
   let copiedVoices = false;
   const versions = new Map<string, string>();
-  const spellingCopies = new Map<string, VoiceProfileV3>();
+  const spellingCopies = new Map<string, SpellingProfileCopy>();
   const regions = target.regional_variants;
   for (const { variantId, sides } of plan.sharedSpellings) {
     const variant = regionalVariants(regions).find(
@@ -1537,7 +1684,7 @@ export function applyFormCopy(
     if (!variant.pronunciations.some((row) => spellingCopies.has(row.id)))
       continue;
     const region =
-      plan.kind === "phonetics" || regions.mode === "common"
+      regions.mode === "common"
         ? "common"
         : regionalVariants(regions, "uk").includes(variant)
           ? "uk"
@@ -1550,26 +1697,25 @@ export function applyFormCopy(
     const sides = availableSides.filter(
       (side) => !automaticSides?.some((copy) => copy.side === side)
     );
-    const profiles = variant.pronunciations
-      .filter((row) =>
-        sides.some(
-          (side) =>
-            (plan.kind === "voices" || row.synthesis) &&
-            voiceCopySynthesisForSide(row, side, region).use_spelling
+    let profile = reconcileSpellingProfiles(
+      variant,
+      region,
+      sides,
+      spellingCopies,
+      plan.kind
+    );
+    const legacy = new Set(profile.voices.filter((voice) => !voice.version_id));
+    if (profile.dubbing && legacy.size) {
+      profile = {
+        ...profile,
+        voices: materializeLegacyPoolVoices(
+          profile.voices,
+          legacy,
+          resolvedProfiles.find((item) => item.catalogue)?.catalogue,
+          versions
         )
-      )
-      .map(
-        (row) =>
-          spellingCopies.get(row.id) ?? variant.spelling_speech?.voice_profile
-      );
-    const profile = profiles[0];
-    if (
-      !profile ||
-      profiles.some(
-        (value) => JSON.stringify(value) !== JSON.stringify(profile)
-      )
-    )
-      throw new FormCopyError("copy_shared_spelling_mapping_conflict");
+      };
+    }
     const content = variant.spelling_speech?.content;
     variant.spelling_speech = {
       ...variant.spelling_speech,
@@ -1580,10 +1726,42 @@ export function applyFormCopy(
       voice_profile: structuredClone(profile)
     };
   }
+  if (
+    plan.kind === "voices" &&
+    voiceCopySignature(target) ===
+      voiceCopySignature(plan.target.contentSnapshot)
+  )
+    return forms;
   return {
     ...forms,
     contents: forms.contents.map((content) =>
       content.id === target.id ? target : content
     )
   };
+}
+
+function comparableVoiceSettings(voices: VoiceProfileV3["voices"]) {
+  return voices.map(({ version_id, audio_asset_id: _asset, ...voice }) => ({
+    ...voice,
+    version_id: version_id ? "versioned" : undefined
+  }));
+}
+
+function voiceCopySignature(content: FormContentV3) {
+  return JSON.stringify(content, (key, value: unknown) => {
+    if (key === "voice_profile") {
+      const profile = value as VoiceProfileV3;
+      return {
+        ...profile,
+        voices: comparableVoiceSettings(profile.voices)
+      };
+    }
+    if (value && typeof value === "object" && !Array.isArray(value))
+      return Object.fromEntries(
+        Object.keys(value)
+          .sort()
+          .map((name) => [name, (value as Record<string, unknown>)[name]])
+      );
+    return value;
+  });
 }

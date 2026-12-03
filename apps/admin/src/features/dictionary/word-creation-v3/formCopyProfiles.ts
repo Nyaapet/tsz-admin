@@ -11,6 +11,7 @@ import {
   spellingCopyInput,
   variantForCopyReference,
   sourceForVoiceCopy,
+  voiceCopySpeech,
   type FormCopyPlan,
   type ResolvedFormCopyProfile
 } from "./formCopyModel";
@@ -154,7 +155,7 @@ export async function resolveFormCopyProfiles(
     for (const alphabet of ["ipa", "ups"] as const) {
       const active = alphabet === synthesis.alphabet;
       if (!active && match.activeOnly) continue;
-      const speech = synthesis[`${alphabet}_speech`];
+      const speech = voiceCopySpeech(synthesis, alphabet);
       if (
         !speech &&
         (!active ||

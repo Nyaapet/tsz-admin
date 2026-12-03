@@ -604,9 +604,9 @@ export const lexiconEditorPanelMessages = {
   panel_copy_from: ["从“", "從“", "Copy from ‘"],
   panel_to: ["”复制到“", "”複製到“", "’ to ‘"],
   panel_target_spellings_and_reading_labels_stay_unchanged: [
-    "”。目标的拼写和读法标签保持原样。",
-    "”。目標的拼寫和讀法標籤保持原樣。",
-    "’. Target spellings and reading labels stay unchanged."
+    "”。目标的拼写保持原样。",
+    "”。目標的拼寫保持原樣。",
+    "’. Target spellings stay unchanged."
   ],
   panel_these_labels_share_the_target_content_and_will_update_together: [
     "这些标签共用目标内容，将一起更新",
@@ -615,14 +615,14 @@ export const lexiconEditorPanelMessages = {
   ],
   panel_the_numbers_of_readings_differ_select_a_source_for_each_target_reading_or_s:
     [
-      "两侧读法数量不同，请为每条目标读法选择来源，或选择跳过。英式与美式分别对应。",
-      "兩側讀法數量不同，請為每條目標讀法選擇來源，或選擇跳過。英式與美式分別對應。",
-      "The numbers of readings differ. Select a source for each target reading, or skip it. British and American sides are mapped separately."
+      "请核对拼写，分别为英式和美式读法选择来源，或选择跳过。",
+      "請核對拼寫，分別為英式和美式讀法選擇來源，或選擇跳過。",
+      "Check the spellings and select a source for each British and American reading, or skip it."
     ],
   panel_target_reading: [
-    "{{p0}} · 目标读法 {{p1}}{{p2}}",
-    "{{p0}} · 目標讀法 {{p1}}{{p2}}",
-    "{{p0}} · target reading {{p1}}{{p2}}"
+    "{{p0}}{{p3}} · 目标读法 {{p1}}{{p2}}",
+    "{{p0}}{{p3}} · 目標讀法 {{p1}}{{p2}}",
+    "{{p0}}{{p3}} · target reading {{p1}}{{p2}}"
   ],
   panel_skip_and_keep_target_content: [
     "跳过，保留目标内容",
@@ -630,9 +630,9 @@ export const lexiconEditorPanelMessages = {
     "Skip and keep target content"
   ],
   panel_source_reading: [
-    "来源读法 {{p0}}{{p1}}{{p2}}",
-    "來源讀法 {{p0}}{{p1}}{{p2}}",
-    "Source reading {{p0}}{{p1}}{{p2}}"
+    "{{p3}}来源读法 {{p0}}{{p1}}{{p2}}",
+    "{{p3}}來源讀法 {{p0}}{{p1}}{{p2}}",
+    "{{p3}}Source reading {{p0}}{{p1}}{{p2}}"
   ],
   panel_transcriptions_and_voice_parameters_are_copied_separately_including_both_br:
     [
