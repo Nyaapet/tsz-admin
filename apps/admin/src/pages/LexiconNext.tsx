@@ -98,10 +98,12 @@ import {
   seedRecommendedPartOfSpeech,
   type SuggestedPartOfSpeech
 } from "@/features/lexicon-next/recommendedPosPrefill";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { sanitizeFormsRichText } from "@/features/dictionary/word-creation-v3/operations";
 import { v3IssueMessage } from "@/features/dictionary/word-creation-v3/presentationErrors";
 import {
   clearNextLocalDraft,
+  discardEditedLocalDraft,
   NEXT_LOCAL_DRAFT_SCHEMA_VERSION,
   readNextLocalDraft,
   type NextLocalDraftKey,
@@ -660,6 +662,10 @@ function EntryEditor({
         : undefined,
     [initial.id, medium, profile?.id, target]
   );
+  const [localWriterId] = useState(newWordNodeId);
+  const restoredLocalSnapshot = useRef<NextLocalDraftSnapshot>(undefined);
+  const localWriteTimer = useRef<number>(undefined);
+  const [discarding, setDiscarding] = useState(false);
   const [localSnapshot, setLocalSnapshot] = useState<NextLocalDraftSnapshot>();
   const [localSnapshotKey, setLocalSnapshotKey] = useState<string>();
   const [localSnapshotLoadedKey, setLocalSnapshotLoadedKey] =
@@ -774,6 +780,7 @@ function EntryEditor({
     (sentenceDraftsAvailable && sentenceWorkspace.dirty);
   useEffect(() => {
     let active = true;
+    restoredLocalSnapshot.current = undefined;
     setLocalSnapshot(undefined);
     setLocalSnapshotKey(undefined);
     setLocalSnapshotLoadedKey(undefined);
@@ -806,6 +813,7 @@ function EntryEditor({
       !localSnapshotChecked ||
       localSnapshotLoadedKey !== localKeyIdentity ||
       !dirty ||
+      discarding ||
       conflict ||
       currentLocalSnapshot
     )
@@ -813,6 +821,7 @@ function EntryEditor({
     const timer = window.setTimeout(() => {
       const snapshot: NextLocalDraftSnapshot = {
         snapshot_version: 1,
+        writer_id: localWriterId,
         account_id: localDraftKey.account_id,
         entry_id: localDraftKey.entry_id,
         target_locale: localDraftKey.target_locale,
@@ -826,9 +835,12 @@ function EntryEditor({
       };
       void writeNextLocalDraft(localDraftKey, snapshot).catch(() => undefined);
     }, 500);
+    localWriteTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [
     dirty,
+    discarding,
+    localWriterId,
     conflict,
     editedPairs,
     localDraftKey,
@@ -851,6 +863,7 @@ function EntryEditor({
     }
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
+    restoredLocalSnapshot.current = snapshot;
     replaceDraft(snapshot.draft);
     setEditedPairs(snapshot.edited_pairs);
     for (const resource of snapshot.sentence_resources) {
@@ -945,10 +958,37 @@ function EntryEditor({
     );
   });
   useEffect(() => {
+    if (blocker.state === "unblocked") setDiscarding(false);
     if (blocker.state === "blocked" && !dirty && !busy && !formContentOpen) {
       blocker.proceed();
     }
   }, [blocker, busy, dirty, formContentOpen]);
+  async function discardAndLeave() {
+    if (blocker.state !== "blocked") return;
+    if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
+      return;
+    if (
+      dirty &&
+      !currentLocalSnapshot &&
+      localDraftKey &&
+      localSnapshotLoadedKey === localKeyIdentity
+    ) {
+      window.clearTimeout(localWriteTimer.current);
+      setDiscarding(true);
+      try {
+        await discardEditedLocalDraft(
+          localDraftKey,
+          localWriterId,
+          restoredLocalSnapshot.current
+        );
+      } catch {
+        setDiscarding(false);
+        message.error("无法清除本地草稿，请重试。");
+        return;
+      }
+    }
+    blocker.proceed();
+  }
   useBeforeUnload((event) => {
     if (dirty || busy || formContentOpen) {
       event.preventDefault();
@@ -1935,6 +1975,7 @@ function EntryEditor({
           footer={
             <Space>
               <Button
+                disabled={discarding}
                 onClick={() => {
                   if (blocker.state === "blocked") {
                     blocker.reset();
@@ -1946,17 +1987,8 @@ function EntryEditor({
               </Button>
               <Button
                 danger
-                disabled={busy}
-                onClick={() => {
-                  void (async () => {
-                    if (
-                      contentLeaveGuard.current &&
-                      !(await contentLeaveGuard.current())
-                    )
-                      return;
-                    if (blocker.state === "blocked") blocker.proceed();
-                  })();
-                }}
+                disabled={busy || discarding}
+                onClick={() => void discardAndLeave()}
               >
                 放弃修改并离开
               </Button>

@@ -131,18 +131,27 @@ describe("localDraftStore", () => {
     await expect(readNextLocalDraft(key(editorId))).resolves.toEqual(value);
   });
 
-  it("deletes one account snapshot while preserving another account", async () => {
-    const editorKey = key(editorId);
-    const otherKey = key(otherEditorId);
-    const editorSnapshot = snapshot(editorKey.account_id);
-    const otherSnapshot = snapshot(otherKey.account_id);
-    await writeNextLocalDraft(editorKey, editorSnapshot);
-    await writeNextLocalDraft(otherKey, otherSnapshot);
+  it("clears only the selected account, entry and locale pair", async () => {
+    const draftKey = key(editorId);
+    const value = snapshot(editorId);
+    const neighbors = [
+      { ...draftKey, account_id: otherEditorId },
+      { ...draftKey, entry_id: crypto.randomUUID() },
+      { ...draftKey, target_locale: "en-US" },
+      { ...draftKey, medium_locale: "zh-Hant" }
+    ];
+    await writeNextLocalDraft(draftKey, value);
+    for (const neighbor of neighbors)
+      await writeNextLocalDraft(neighbor, { ...value, ...neighbor });
 
-    await clearNextLocalDraft(editorKey);
+    await clearNextLocalDraft(draftKey);
 
-    await expect(readNextLocalDraft(editorKey)).resolves.toBeUndefined();
-    await expect(readNextLocalDraft(otherKey)).resolves.toEqual(otherSnapshot);
+    await expect(readNextLocalDraft(draftKey)).resolves.toBeUndefined();
+    for (const neighbor of neighbors)
+      await expect(readNextLocalDraft(neighbor)).resolves.toEqual({
+        ...value,
+        ...neighbor
+      });
   });
 
   it("removes an invalid snapshot after reading it", async () => {

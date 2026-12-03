@@ -1,5 +1,12 @@
 import "fake-indexeddb/auto";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +17,13 @@ import { adminShellResources } from "@/i18n";
 import { bindAdminAuthorizationCache } from "@/lib/adminAuthorization";
 import { api as profileApi, useAuthStore } from "@/lib/auth";
 import * as localDraftStore from "@/features/lexicon-next/localDraftStore";
+import { isSharedForms } from "@tsz/shared";
+import {
+  formsFixture,
+  commonFormFixture
+} from "@/features/dictionary/word-creation-v3/fixtures";
+import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
+import { emptyFormEditor } from "@/features/lexicon-next/FormsStep";
 import { LexiconNextPage, type LexiconNextRequests } from "./LexiconNext";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 
@@ -157,7 +171,8 @@ function requests() {
 
 function mount(
   requests: LexiconNextRequests,
-  targetLocale: "en-GB" | "en-US" = "en-GB"
+  targetLocale: "en-GB" | "en-US" = "en-GB",
+  step = "meanings"
 ) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -169,23 +184,24 @@ function mount(
   const router = createMemoryRouter(
     [
       {
-        path: "/lexicon-next/:entryId",
+        path: "/lexicon-next/:entryId?",
         element: <LexiconNextPage requests={requests} />
       }
     ],
     {
       initialEntries: [
-        `/lexicon-next/${entryId}?target_locale=${targetLocale}&medium_locale=zh-Hans&step=meanings`
+        `/lexicon-next/${entryId}?target_locale=${targetLocale}&medium_locale=zh-Hans&step=${step}`
       ]
     }
   );
-  return render(
+  const view = render(
     <InterfaceI18nProvider resources={adminShellResources}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
     </InterfaceI18nProvider>
   );
+  return { ...view, router };
 }
 
 async function resetDraftStore() {
@@ -223,7 +239,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     vi.restoreAllMocks();
   });
 
-  it("把方言配对修改写入 IndexedDB，重新挂载后恢复本地草稿", async () => {
+  it("选择继续编辑后保留方言配对修改，意外离开后仍可恢复", async () => {
     const api = requests();
     const first = mount(api);
     await screen.findByRole("button", { name: "解除配对" });
@@ -242,6 +258,9 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         target: null
       });
     });
+    fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+    fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
+    expect(screen.getByRole("button", { name: "选择对应词义" })).toBeEnabled();
     first.unmount();
 
     const second = mount(api);
@@ -256,6 +275,194 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       ).not.toBeInTheDocument();
     });
     second.unmount();
+  });
+
+  it.each(["已落盘", "等待写入"] as const)(
+    "本地草稿%s时放弃空变化组并离开，重开直接使用服务端版本",
+    async (timing) => {
+      const key = {
+        account_id: accountId,
+        entry_id: entryId,
+        target_locale: "en-GB",
+        medium_locale: "zh-Hans"
+      };
+      const api = requests();
+      const formEditor = applyFormsStructure(
+        emptyFormEditor(),
+        formsFixture({ forms: [commonFormFixture({ spelling: "flat" })] })
+      );
+      if (!isSharedForms(formEditor))
+        throw new Error("Expected shared fixture");
+      api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+      api.get.mockResolvedValue({
+        ...entry,
+        draft: { ...entry.draft, form_editor: formEditor }
+      });
+      const read = vi.spyOn(localDraftStore, "readNextLocalDraft");
+      const write = vi.spyOn(localDraftStore, "writeNextLocalDraft");
+      const { router } = mount(api, "en-GB", "forms");
+      const addGroup = await screen.findByRole("button", {
+        name: "新增名词变化组"
+      });
+      await act(async () => {
+        await read.mock.results[0]!.value;
+      });
+      try {
+        if (timing === "等待写入")
+          vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        fireEvent.click(addGroup);
+        expect(
+          screen.getByRole("button", { name: "为第 2 组增加词形" })
+        ).toBeEnabled();
+        if (timing === "已落盘") {
+          await waitFor(async () => {
+            const stored = await localDraftStore.readNextLocalDraft(key);
+            expect(
+              stored?.draft.form_editor?.pos[0]?.form_groups[1]?.members
+            ).toEqual([]);
+          });
+        }
+        fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+        if (timing === "等待写入") expect(write).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "放弃修改并离开" }));
+        if (timing === "等待写入") {
+          await act(async () => {
+            await vi.advanceTimersByTimeAsync(600);
+          });
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+      await screen.findByText("智能词库", { selector: "h1" });
+      if (timing === "等待写入") expect(write).not.toHaveBeenCalled();
+      read.mockClear();
+      await act(() => router.navigate(-1));
+      await screen.findByRole("button", { name: "新增名词变化组" });
+      await act(async () => {
+        await read.mock.results[0]!.value;
+      });
+      expect(
+        screen.queryByText("发现未提交的本地草稿")
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "新增名词变化组" })
+      ).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "为第 2 组增加词形" })
+      ).toBeNull();
+      await expect(
+        localDraftStore.readNextLocalDraft(key)
+      ).resolves.toBeUndefined();
+      expect(api.save).not.toHaveBeenCalled();
+    }
+  );
+
+  it("一个标签页放弃后，另一个标签页后来写入的同词条备份仍可恢复", async () => {
+    const api = requests();
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans"
+    };
+    const first = mount(api);
+    const second = mount(api);
+    const a = within(first.container);
+    const b = within(second.container);
+    await a.findByRole("button", { name: "解除配对" });
+    await b.findByRole("button", { name: "解除配对" });
+    fireEvent.click(a.getByRole("button", { name: "解除配对" }));
+    const firstSnapshot = await waitFor(async () => {
+      const snapshot = await localDraftStore.readNextLocalDraft(key);
+      expect(snapshot?.edited_pairs[senseId]?.paired).toBe(false);
+      return snapshot!;
+    });
+    fireEvent.click(b.getByRole("button", { name: "解除配对" }));
+    const secondSnapshot = await waitFor(async () => {
+      const snapshot = await localDraftStore.readNextLocalDraft(key);
+      expect(snapshot?.updated_at).toBeDefined();
+      expect(snapshot?.updated_at).not.toBe(firstSnapshot.updated_at);
+      return snapshot!;
+    });
+    fireEvent.click(a.getByRole("link", { name: "智能词库" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "放弃修改并离开" })
+    );
+    await a.findByText("智能词库", { selector: "h1" });
+    second.unmount();
+    await expect(localDraftStore.readNextLocalDraft(key)).resolves.toEqual(
+      secondSnapshot
+    );
+  });
+
+  it("恢复旧格式备份后立即放弃会删除已恢复的快照", async () => {
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans"
+    };
+    await localDraftStore.writeNextLocalDraft(key, {
+      ...key,
+      snapshot_version: 1,
+      draft_schema_version: 1,
+      base_revision: 1,
+      draft: { ...entry.draft, headword: "restored-flat" },
+      edited_pairs: {},
+      sentence_resources: [],
+      updated_at: entry.updated_at
+    });
+    const write = vi.spyOn(localDraftStore, "writeNextLocalDraft");
+    mount(requests());
+    await screen.findByText("发现未提交的本地草稿");
+    fireEvent.click(screen.getByRole("button", { name: "恢复本地草稿" }));
+    fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+    fireEvent.click(screen.getByRole("button", { name: "放弃修改并离开" }));
+    await screen.findByText("智能词库", { selector: "h1" });
+    expect(write).not.toHaveBeenCalled();
+    await expect(
+      localDraftStore.readNextLocalDraft(key)
+    ).resolves.toBeUndefined();
+  });
+
+  it("清除事务中止时留在编辑器，允许重试放弃", async () => {
+    const api = requests();
+    const { router } = mount(api);
+    fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans"
+    };
+    await waitFor(async () =>
+      expect(
+        (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[senseId]
+          ?.paired
+      ).toBe(false)
+    );
+    const remove = IDBObjectStore.prototype.delete;
+    vi.spyOn(IDBObjectStore.prototype, "delete").mockImplementationOnce(
+      function (this: IDBObjectStore, key) {
+        const request = remove.call(this, key);
+        request.addEventListener("success", () => this.transaction.abort());
+        return request;
+      }
+    );
+    fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+    const discard = screen.getByRole("button", { name: "放弃修改并离开" });
+    fireEvent.click(discard);
+    await screen.findByText("无法清除本地草稿，请重试。");
+    expect(router.state.location.pathname).toBe(`/lexicon-next/${entryId}`);
+    expect(
+      (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[senseId]
+        ?.paired
+    ).toBe(false);
+    fireEvent.click(discard);
+    await screen.findByText("智能词库", { selector: "h1" });
+    await expect(
+      localDraftStore.readNextLocalDraft(key)
+    ).resolves.toBeUndefined();
   });
 
   it("读取本地草稿失败时仍可继续编辑", async () => {
