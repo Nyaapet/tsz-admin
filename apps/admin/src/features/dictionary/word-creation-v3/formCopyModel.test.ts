@@ -351,6 +351,67 @@ it("重复复制同一套命名音色保留目标版本和已生成的资产引�
   );
 });
 
+it("显式映射到同一拼写来源的等效音色可以共用一套目标版本", () => {
+  const base = ukUsFormFixture();
+  const source: WordConcreteFormV3 = {
+    ...base,
+    regional_variants: {
+      mode: "uk_us_many",
+      uk: [0, 1].map((index) => ({
+        ...base.regional_variants.uk,
+        id: uuidFromInt(510 + index),
+        spelling: `source-${index}`,
+        pronunciations: [
+          pronunciationFixture({
+            id: uuidFromInt(520 + index),
+            voice_profile: {
+              voices: [
+                {
+                  ...profile("source").voices[0]!,
+                  version_id: uuidFromInt(530 + index)
+                }
+              ]
+            }
+          })
+        ]
+      })),
+      us: [{ ...base.regional_variants.us, pronunciations: [] }]
+    }
+  };
+  const { forms, sourceId, targetId } = setup(
+    source,
+    commonFormFixture({
+      id: uuidFromInt(700),
+      pronunciations: [0, 1].map((index) =>
+        pronunciationFixture({
+          id: uuidFromInt(710 + index),
+          synthesis: { alphabet: "ipa", ipa: "", ups: "", use_spelling: true }
+        })
+      )
+    })
+  );
+  const from = forms.contents[0]!.regional_variants;
+  if (from.mode !== "uk_us_many")
+    throw new Error("expected multiple spellings");
+  const to = variant(forms.contents[1]!);
+  const plan = planFormCopy(forms, sourceId, targetId, "voices", {
+    uk: Object.fromEntries(
+      to.pronunciations.map((row, index) => [
+        row.id,
+        from.uk[index]!.pronunciations[0]!.id
+      ])
+    )
+  });
+  const copied = variant(applyFormCopy(forms, plan).contents[1]!);
+  expect(copied.spelling_speech?.voice_profile.voices).toEqual([
+    expect.objectContaining({
+      voice_id: "source",
+      rate_percent: 12,
+      version_id: expect.any(String)
+    })
+  ]);
+});
+
 describe("词形内容定向复制", () => {
   it("拼写来源缺少独立音色时不复制残留读法profile", () => {
     const { forms, sourceId, targetId } = setup();

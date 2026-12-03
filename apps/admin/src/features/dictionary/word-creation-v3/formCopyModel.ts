@@ -1114,20 +1114,37 @@ function reconcileSpellingProfiles(
   variant: FormContentVariantV3,
   region: FormCopyPronunciationReference["region"],
   sides: readonly FormCopySide[],
-  copies: ReadonlyMap<string, SpellingProfileCopy>
+  copies: ReadonlyMap<string, SpellingProfileCopy>,
+  kind: FormCopyKind
 ): VoiceProfileV3 {
   const previous = variant.spelling_speech?.voice_profile;
   const active = (row: WordPronunciationV3, side: FormCopySide) =>
     voiceCopySynthesisForSide(row, side, region).use_spelling;
-  const profiles = variant.pronunciations
-    .filter((row) => sides.some((side) => active(row, side)))
-    .map((row) => copies.get(row.id)?.profile ?? previous);
+  const rows = variant.pronunciations.filter((row) =>
+    sides.some((side) => active(row, side))
+  );
+  const profiles = rows.map((row) => copies.get(row.id)?.profile ?? previous);
+  const allMapped =
+    kind === "voices" &&
+    rows.every((row) =>
+      sides.every(
+        (side) => !active(row, side) || copies.get(row.id)?.sides.includes(side)
+      )
+    );
+  const signature = (profile: VoiceProfileV3 | undefined) =>
+    JSON.stringify(
+      profile && allMapped
+        ? {
+            ...profile,
+            voices: comparableVoiceSettings(profile.voices)
+          }
+        : profile
+    );
   const first = profiles[0];
+  const firstSignature = signature(first);
   if (
     first &&
-    profiles.every(
-      (profile) => JSON.stringify(profile) === JSON.stringify(first)
-    )
+    profiles.every((profile) => signature(profile) === firstSignature)
   )
     return first;
 
@@ -1157,9 +1174,15 @@ function reconcileSpellingProfiles(
       };
     });
     const next = settings[0]!;
-    if (
-      settings.some((value) => JSON.stringify(value) !== JSON.stringify(next))
-    )
+    const allMappedOnSide = kind === "voices" && requests.every(Boolean);
+    const signatureForSide = (value: typeof next) =>
+      JSON.stringify(
+        allMappedOnSide
+          ? { ...value, voices: comparableVoiceSettings(value.voices) }
+          : value
+      );
+    const nextSignature = signatureForSide(next);
+    if (settings.some((value) => signatureForSide(value) !== nextSignature))
       throw new FormCopyError("copy_shared_spelling_mapping_conflict");
     return [{ side, ...next }];
   });
@@ -1676,7 +1699,8 @@ export function applyFormCopy(
       variant,
       region,
       sides,
-      spellingCopies
+      spellingCopies,
+      plan.kind
     );
     const legacy = new Set(profile.voices.filter((voice) => !voice.version_id));
     if (profile.dubbing && legacy.size) {
@@ -1714,18 +1738,20 @@ export function applyFormCopy(
   };
 }
 
+function comparableVoiceSettings(voices: VoiceProfileV3["voices"]) {
+  return voices.map(({ version_id, audio_asset_id: _asset, ...voice }) => ({
+    ...voice,
+    version_id: version_id ? "versioned" : undefined
+  }));
+}
+
 function voiceCopySignature(content: FormContentV3) {
   return JSON.stringify(content, (key, value: unknown) => {
     if (key === "voice_profile") {
       const profile = value as VoiceProfileV3;
       return {
         ...profile,
-        voices: profile.voices.map(
-          ({ version_id, audio_asset_id: _asset, ...voice }) => ({
-            ...voice,
-            version_id: version_id ? "versioned" : undefined
-          })
-        )
+        voices: comparableVoiceSettings(profile.voices)
       };
     }
     if (value && typeof value === "object" && !Array.isArray(value))
