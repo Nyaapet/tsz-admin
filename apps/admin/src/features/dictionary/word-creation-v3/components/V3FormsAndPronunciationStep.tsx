@@ -515,7 +515,7 @@ export function V3FormsAndPronunciationStep({
               loadCatalogOnMount={loadVoiceCatalogOnMount}
               onCancel={() => setEditingFormId(undefined)}
               onConfirm={(next) => {
-                onSharedFormsChange(next);
+                if (next) onSharedFormsChange(next);
                 setEditingFormId(undefined);
               }}
             />

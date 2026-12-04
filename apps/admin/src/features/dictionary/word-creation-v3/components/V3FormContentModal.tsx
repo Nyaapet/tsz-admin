@@ -124,7 +124,7 @@ export function V3FormContentModal({
   retiredStableNodes?: readonly RetiredStableNodeV3[];
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
   onCancel: () => void;
-  onConfirm: (forms: SharedFormsStepContentV3) => void;
+  onConfirm: (forms?: SharedFormsStepContentV3) => void;
   onApply?: (forms: SharedFormsStepContentV3) => void;
   loadCatalogOnMount?: boolean;
 }) {
@@ -379,7 +379,8 @@ export function V3FormContentModal({
           skipAudioTasks: true
         });
         if (!accepted) return false;
-        onConfirm(next);
+        // The save response already installed the canonical draft in the parent.
+        onConfirm();
         if (leave) finishLeave(true);
         return true;
       }

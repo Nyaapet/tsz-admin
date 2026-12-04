@@ -6552,3 +6552,66 @@ it("智能词库按接口能力为新增读法保存独立拼写配音", async (
       .text
   ).toBe(region.common.spelling);
 });
+
+it("旧词形弹窗保存后采用服务端结果，立即可以检查发布", async () => {
+  useAuthStore.setState({
+    profile: {
+      ...useAuthStore.getState().profile!,
+      permissions: ["words.access", "words.edit", "words.publish"]
+    }
+  });
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    form_editor: true,
+    publishing: true
+  });
+  api.publication.mockResolvedValue({
+    entry_id: id,
+    status: "draft",
+    lifecycle_revision: 1,
+    has_unpublished_changes: true,
+    current: null
+  });
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({
+      forms: [
+        commonFormFixture({
+          pronunciations: [
+            pronunciationFixture({
+              voice_profile: {
+                voices: [
+                  {
+                    voice_id: "sonia",
+                    enabled: true,
+                    rate_percent: 0,
+                    locale: "en-GB",
+                    audio_asset_id: crypto.randomUUID()
+                  }
+                ]
+              }
+            })
+          ]
+        })
+      ]
+    })
+  );
+  api.get.mockResolvedValue({
+    ...entry,
+    draft: { ...entry.draft, form_editor }
+  });
+  api.save.mockImplementation(async (_id, input) => ({
+    ...entry,
+    revision: entry.revision + 1,
+    draft: input.draft
+  }));
+  mount(api, `/lexicon-next/${id}?step=forms`);
+  fireEvent.click(await screen.findByRole("button", { name: "编辑原形内容" }));
+  fireEvent.click(textAction("确认，应用到草稿"));
+  await screen.findByText("草稿已保存");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.save).toHaveBeenCalledOnce();
+  fireEvent.click(stepButton(/^预览/));
+  await waitFor(() => expect(button("检查发布")).toBeEnabled());
+});
