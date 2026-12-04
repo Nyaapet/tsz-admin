@@ -795,7 +795,8 @@ function copyPhonetics(
           : next.alphabet;
       const retained =
         previousSource === "spelling"
-          ? (targetVariant.spelling_speech?.voice_profile ??
+          ? (previousCandidates[match.side]?.spelling_speech?.voice_profile ??
+            targetVariant.spelling_speech?.voice_profile ??
             before.voice_profile)
           : (previousCandidates[match.side]?.[`${previousAlphabet}_speech`]
               ?.voice_profile ?? before.voice_profile);

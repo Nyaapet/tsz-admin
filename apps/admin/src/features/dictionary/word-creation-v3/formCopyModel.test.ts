@@ -1412,6 +1412,51 @@ describe("词形内容定向复制", () => {
     expect(copied.voice_profile!.voices[0]!.voice_id).toBe("target");
   });
 
+  it.each([true, false])(
+    "复制音标从拼写切到 IPA 时沿用目标读法的专属音色（共享配置 %s）",
+    (hasSharedProfile) => {
+      const { forms, sourceId, targetId } = setup(
+        commonFormFixture({ spelling: "test" }),
+        commonFormFixture({ id: uuidFromInt(700), spelling: "check" })
+      );
+      const source = variant(forms.contents[0]!).pronunciations[0]!;
+      source.synthesis = {
+        alphabet: "ipa",
+        ipa: "t",
+        ups: "T",
+        uk: { source: "ipa", ipa: "t", ups: "T" }
+      };
+      const target = variant(forms.contents[1]!);
+      if (hasSharedProfile)
+        target.spelling_speech = speech(target.spelling, profile("shared"));
+      target.pronunciations[0]!.synthesis = {
+        alphabet: "ipa",
+        ipa: "k",
+        ups: "K",
+        uk: {
+          source: "spelling",
+          ipa: "k",
+          ups: "K",
+          spelling_speech: speech(target.spelling, profile("dedicated"))
+        }
+      };
+
+      const result = applyFormCopy(
+        forms,
+        planFormCopy(forms, sourceId, targetId, "phonetics")
+      );
+      const uk = variant(result.contents[1]!).pronunciations[0]!.synthesis!.uk!;
+      expect(uk.source).toBe("ipa");
+      expect(uk.ipa_speech?.voice_profile.voices[0]).toMatchObject({
+        voice_id: "dedicated",
+        enabled: true
+      });
+      expect(uk.ipa_speech?.voice_profile.voices[0]).not.toHaveProperty(
+        "audio_asset_id"
+      );
+    }
+  );
+
   it.each(["spelling", "ups"] as const)(
     "音标切换 IPA→%s 保留目标原来有效的音色",
     (selection) => {
