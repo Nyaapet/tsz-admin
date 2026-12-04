@@ -26,5 +26,5 @@ RUN --mount=type=cache,id=turbo,target=/app/.turbo \
 # 无需 root 即可绑定。静态文件与 conf 由 COPY 以 root 写入、对 nginx 用户只读，足够。
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
 COPY apps/admin/deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/apps/admin/dist /usr/share/nginx/html
+COPY --from=build /app/apps/admin/dist /srv/tsz-admin/
 EXPOSE 3001
