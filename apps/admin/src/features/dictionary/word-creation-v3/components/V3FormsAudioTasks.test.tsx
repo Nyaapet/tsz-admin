@@ -1317,7 +1317,7 @@ it("智能词库 Step 2 不因词性变化注册自动音频任务并保留原�
   view.unmount();
 });
 
-it("弹窗并行获取两条英式读法的拼写音频并分别保存引用", async () => {
+it("弹窗并行获取两条读法的拼写音频，失败重试仅补写原读法", async () => {
   const forms = fixture();
   const variant = primaryRegionalVariant(
     forms.contents[0]!.regional_variants,
@@ -1343,26 +1343,35 @@ it("弹窗并行获取两条英式读法的拼写音频并分别保存引用", a
       us: { source: "none", ipa: "", ups: "" }
     }
   }));
+  let failFirstReading = true;
   speech.generate.mockImplementation(
-    async (input: GenerateVoiceAudioRequest) => ({
-      asset: { id: `rate-${input.setting.rate_percent}` }
-    })
+    async (input: GenerateVoiceAudioRequest) => {
+      const rate = input.setting.rate_percent;
+      if (rate === -10 && failFirstReading) {
+        failFirstReading = false;
+        throw new Error("配音暂时不可用");
+      }
+      return { asset: { id: `rate-${rate}` } };
+    }
   );
   render(<Host initial={forms} rowOnly />);
   await waitFor(() => expect(tasks.size).toBe(2));
   await act(async () => {
     expect(
       await Promise.all([...tasks.values()].map((task) => task()))
-    ).toEqual([true, true]);
+    ).toEqual([false, true]);
   });
-  const saved = JSON.parse(screen.getByTestId("saved-forms").textContent!)
-    .contents[0].regional_variants.common.pronunciations;
-  expect(
-    saved.map(
+  const savedAssetIds = () => {
+    const saved = JSON.parse(screen.getByTestId("saved-forms").textContent!)
+      .contents[0].regional_variants.common.pronunciations;
+    return saved.map(
       (row: typeof reading) =>
         row.synthesis?.uk?.spelling_speech?.voice_profile.voices[0]
           ?.audio_asset_id
-    )
-  ).toEqual(["rate--10", "rate-20"]);
-  expect(speech.generate).toHaveBeenCalledTimes(2);
+    );
+  };
+  expect(savedAssetIds()).toEqual([undefined, "rate-20"]);
+  fireEvent.click(screen.getByRole("button", { name: "重试生成音频" }));
+  await waitFor(() => expect(savedAssetIds()).toEqual(["rate--10", "rate-20"]));
+  expect(speech.generate).toHaveBeenCalledTimes(3);
 });

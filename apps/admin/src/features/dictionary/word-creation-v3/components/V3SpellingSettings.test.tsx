@@ -73,6 +73,12 @@ vi.mock("@tsz/voice-editor/editor", () => ({
           onClick={() =>
             onVoiceProfileChange?.({
               ...voiceProfile,
+              ...(voiceProfile?.dubbing && {
+                dubbing: {
+                  ...voiceProfile.dubbing,
+                  [locale === "en-GB" ? "uk" : "us"]: { mode: "local" }
+                }
+              }),
               voices: [
                 ...(voiceProfile?.voices ?? []).filter(
                   (item) => item.locale !== locale
@@ -81,6 +87,8 @@ vi.mock("@tsz/voice-editor/editor", () => ({
                   voice_id: locale === "en-GB" ? "new-uk" : "new-us",
                   locale,
                   enabled: true,
+                  version_id: crypto.randomUUID(),
+                  version_name: "新音色",
                   rate_percent: -20
                 }
               ]
@@ -328,6 +336,125 @@ it("非活动拼写入口不切来源，取消不写回；第二条读法的拼�
     "original-uk"
   );
 });
+
+it.each([
+  {
+    side: "uk",
+    other: "us",
+    locale: "en-GB",
+    label: "英式首次保存",
+    existing: false
+  },
+  {
+    side: "us",
+    other: "uk",
+    locale: "en-US",
+    label: "美式首次保存",
+    existing: false
+  },
+  {
+    side: "uk",
+    other: "us",
+    locale: "en-GB",
+    label: "英式重开后换音色",
+    existing: true
+  }
+] as const)(
+  "$label时只保存本条读法的当前口音",
+  async ({ side, other, locale, existing }) => {
+    const form = setupForm("common");
+    const [variant] = regionalVariants(form.regional_variants);
+    const shared = variant!.spelling_speech!;
+    const voices = profile.voices.map((voice) => ({
+      ...voice,
+      version_id: crypto.randomUUID(),
+      version_name: voice.voice_id
+    }));
+    const localRecommendation = (voice: (typeof voices)[number]) => ({
+      mode: "local" as const,
+      recommendations: [
+        {
+          group_id: crypto.randomUUID(),
+          recommendation_id: crypto.randomUUID(),
+          voice_id: voice.voice_id,
+          contribution_id: voice.version_id
+        }
+      ]
+    });
+    shared.voice_profile = {
+      voices,
+      dubbing: {
+        area: "word",
+        uk: localRecommendation(voices[0]!),
+        us: localRecommendation(voices[1]!)
+      }
+    };
+    const savedCandidate = (savedSide: "uk" | "us") => ({
+      source: "spelling" as const,
+      ipa: "",
+      ups: "",
+      spelling_speech: {
+        content: shared.content,
+        voice_profile: {
+          voices: [voices[savedSide === "uk" ? 0 : 1]!],
+          dubbing: {
+            ...shared.voice_profile.dubbing!,
+            [savedSide === "uk" ? "us" : "uk"]: { mode: "inherit" as const }
+          }
+        }
+      }
+    });
+    variant!.pronunciations[1]!.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      [other]: savedCandidate(other),
+      ...(existing ? { [side]: savedCandidate(side) } : {})
+    };
+    render(
+      <ReadingSpellingSpeechContext.Provider value>
+        <Host form={form} />
+      </ReadingSpellingSpeechContext.Provider>
+    );
+    const before = owners()[0]!;
+    const label = side === "uk" ? "英式" : "美式";
+    fireEvent.click(
+      screen.getAllByRole("button", { name: `${label}词形拼写配音设置` })[1]!
+    );
+    await screen.findByTestId("settings-editor");
+    const opened = JSON.parse(
+      screen.getByTestId("settings-profile").textContent!
+    ) as VoiceProfileV3;
+    fireEvent.click(screen.getByText("更换当前音色"));
+    fireEvent.click(screen.getByRole("button", { name: /^保存.*修改$/ }));
+    await waitFor(() =>
+      expect(screen.queryByTestId("settings-editor")).not.toBeInTheDocument()
+    );
+
+    const [owner] = owners();
+    const saved =
+      owner!.pronunciations[1]!.synthesis?.[side]?.spelling_speech
+        ?.voice_profile;
+    expect(saved?.voices).toEqual([
+      expect.objectContaining({ voice_id: `new-${side}`, locale })
+    ]);
+    expect(saved?.voices[0]?.audio_asset_id).toBeUndefined();
+    expect(saved?.dubbing?.[side]).toEqual({ mode: "local" });
+    expect(saved?.dubbing?.[other]).toEqual({ mode: "inherit" });
+    expect(opened.dubbing?.[other]).toEqual({ mode: "inherit" });
+    expect(opened.dubbing?.[side]).toEqual(
+      shared.voice_profile.dubbing?.[side]
+    );
+    expect(opened.voices[0]?.audio_asset_id).toBe(
+      existing ? `old-${side}` : undefined
+    );
+    expect(owner!.spelling_speech).toEqual(before.spelling_speech);
+    expect(owner!.pronunciations[0]).toEqual(before.pronunciations[0]);
+    expect(owner!.pronunciations[1]!.synthesis?.[other]).toEqual(
+      before.pronunciations[1]!.synthesis?.[other]
+    );
+  }
+);
 
 it("专属设置保留旧共享拼写实际播放的未标默认录音", async () => {
   const form = setupForm("common");

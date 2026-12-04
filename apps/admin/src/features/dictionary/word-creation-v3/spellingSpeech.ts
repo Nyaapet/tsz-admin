@@ -83,15 +83,43 @@ export function spellingAudioScope(
   };
 }
 
+/** 读法专属配置只保留同口音的音色及其推荐引用。 */
 export function spellingVoiceProfileForSide(
   profile: VoiceProfileV3,
   side: "uk" | "us"
 ): VoiceProfileV3 {
+  const voices = profile.voices.filter(
+    (voice) => speechAccentGroup(voice.locale, voice.accent) === side
+  );
+  const dubbing = profile.dubbing;
+  if (!dubbing) return { ...profile, voices };
+
+  const { mode, recommendations } = dubbing[side];
+  const retainedRecommendations =
+    mode === "local"
+      ? recommendations?.filter(({ voice_id, contribution_id }) =>
+          voices.some(
+            (voice) =>
+              voice.voice_id === voice_id &&
+              (contribution_id === undefined ||
+                voice.version_id === contribution_id)
+          )
+        )
+      : undefined;
   return {
     ...profile,
-    voices: profile.voices.filter(
-      (voice) => speechAccentGroup(voice.locale, voice.accent) === side
-    )
+    voices,
+    dubbing: {
+      area: dubbing.area,
+      uk: { mode: "inherit" },
+      us: { mode: "inherit" },
+      [side]: {
+        mode,
+        ...(retainedRecommendations?.length
+          ? { recommendations: retainedRecommendations }
+          : {})
+      }
+    }
   };
 }
 
