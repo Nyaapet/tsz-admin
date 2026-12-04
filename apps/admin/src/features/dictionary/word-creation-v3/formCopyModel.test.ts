@@ -5,6 +5,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { synthesisForLocale } from "@tsz/shared";
 import type {
+  AdminSpeechVoice,
   AudioAssetV3,
   FormContentV3,
   FormContentVariantV3,
@@ -20,7 +21,11 @@ import {
   ukUsFormFixture,
   uuidFromInt
 } from "./fixtures";
-import { applyFormCopy, planFormCopy } from "./formCopyModel";
+import {
+  applyFormCopy,
+  FormCopyVoiceCatalogueRequired,
+  planFormCopy
+} from "./formCopyModel";
 
 function profile(id: string, inherited = false): VoiceProfileV3 {
   return {
@@ -218,7 +223,118 @@ it("复制音标将目标的默认拼写音色迁入新活动 IPA", () => {
   );
 });
 
-it.each(["split", "conflict", "keep-recommendation"] as const)(
+it.each(["current", "legacy", "versioned-legacy"] as const)(
+  "复制音标保留被跳过的读法和迁入音色（旧音色：%s）",
+  (format) => {
+    const legacy = format !== "current";
+    const { forms, sourceId, targetId } = setup();
+    const from = variant(forms.contents[0]!);
+    const to = variant(forms.contents[1]!);
+    from.pronunciations[0]!.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: "spelling", ipa: "s", ups: "" },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    to.pronunciations[0]!.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: {
+        source: "ipa",
+        ipa: "t",
+        ups: "",
+        ipa_speech: speech(to.spelling, profile("own-uk"))
+      },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+    if (legacy)
+      to.pronunciations[0]!.synthesis!.uk!.ipa_speech!.voice_profile = {
+        voices: [
+          {
+            voice_id: "own-uk",
+            enabled: true,
+            rate_percent: 12,
+            ...(format === "versioned-legacy"
+              ? { version_id: uuidFromInt(990), version_name: "Keep version" }
+              : {})
+          }
+        ]
+      };
+    from.pronunciations.push(pronunciationFixture({ id: uuidFromInt(711) }));
+    const empty = pronunciationFixture({ id: uuidFromInt(712) });
+    to.pronunciations.push(empty);
+    const plan = planFormCopy(forms, sourceId, targetId, "phonetics", {
+      uk: { [empty.id]: null },
+      us: { [empty.id]: null }
+    });
+    const voice: AdminSpeechVoice = {
+      alias: "own-uk",
+      display_name: "Legacy UK",
+      locale: "en-GB",
+      accent: "gb",
+      gender: "female",
+      is_common: true,
+      capabilities: {
+        styles: [],
+        min_rate_percent: -50,
+        max_rate_percent: 50,
+        min_pitch_semitones: -12,
+        max_pitch_semitones: 12
+      }
+    };
+    if (legacy) {
+      expect(() => applyFormCopy(forms, plan)).toThrow(
+        FormCopyVoiceCatalogueRequired
+      );
+      expect(() => applyFormCopy(forms, plan, [], new Map())).toThrow(/口音/);
+    }
+    const next = applyFormCopy(
+      forms,
+      plan,
+      [],
+      new Map([[voice.alias, voice]])
+    );
+    const copied = variant(next.contents[1]!);
+    expect(copied.spelling_speech).toBeUndefined();
+    expect(
+      copied.pronunciations[0]?.synthesis?.uk?.spelling_speech?.voice_profile
+        .voices[0]?.voice_id
+    ).toBe("own-uk");
+    expect(copied.pronunciations[1]).toEqual(empty);
+  }
+);
+
+it("复制音标切回已有的专属拼写配音时不改共享配置", () => {
+  const { forms, sourceId, targetId } = setup();
+  const from = variant(forms.contents[0]!).pronunciations[0]!;
+  const to = variant(forms.contents[1]!);
+  const dedicated = speech(to.spelling, profile("dedicated"));
+  from.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: { source: "spelling", ipa: "s", ups: "" }
+  };
+  to.pronunciations[0]!.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: { source: "ipa", ipa: "t", ups: "", spelling_speech: dedicated }
+  };
+  const copied = variant(
+    applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "phonetics"))
+      .contents[1]!
+  );
+  expect(copied.spelling_speech).toBeUndefined();
+  expect(copied.pronunciations[0]?.synthesis?.uk).toMatchObject({
+    source: "spelling",
+    spelling_speech: dedicated
+  });
+});
+
+it.each(["split", "conflict", "keep-recommendation", "keep-legacy"] as const)(
   "英美共用拼写时逐侧核对迁入的音色（%s）",
   (scenario) => {
     const differentSides = scenario !== "conflict";
@@ -287,10 +403,18 @@ it.each(["split", "conflict", "keep-recommendation"] as const)(
         }
       ]
     };
-    if (scenario === "keep-recommendation") {
+    const keepOtherSide =
+      scenario === "keep-recommendation" || scenario === "keep-legacy";
+    const legacy = {
+      voice_id: "legacy-us",
+      rate_percent: 0,
+      accent: "us" as const,
+      enabled: true
+    };
+    if (keepOtherSide) {
       target.pronunciations[1]!.synthesis!.us!.source = "spelling";
       target.spelling_speech = speech(target.spelling, {
-        voices: [],
+        voices: scenario === "keep-legacy" ? [legacy] : [],
         dubbing: {
           area: "word",
           uk: { mode: "inherit" },
@@ -307,13 +431,50 @@ it.each(["split", "conflict", "keep-recommendation"] as const)(
       expect(target.spelling_speech).toBeUndefined();
       return;
     }
-    const copied = variant(applyFormCopy(forms, plan).contents[1]!);
+    const voice: AdminSpeechVoice = {
+      alias: legacy.voice_id,
+      locale: "en-US",
+      accent: "us",
+      display_name: "Legacy US",
+      gender: "female",
+      is_common: true,
+      capabilities: {
+        styles: [],
+        min_rate_percent: -50,
+        max_rate_percent: 50,
+        min_pitch_semitones: -12,
+        max_pitch_semitones: 12
+      }
+    };
+    if (scenario === "keep-legacy")
+      expect(() => applyFormCopy(forms, plan)).toThrow(
+        FormCopyVoiceCatalogueRequired
+      );
+    const copied = variant(
+      applyFormCopy(forms, plan, [], new Map([[voice.alias, voice]]))
+        .contents[1]!
+    );
     expect(
       copied.spelling_speech?.voice_profile.voices.map(
         (voice) => voice.voice_id
       )
-    ).toEqual(scenario === "keep-recommendation" ? ["uk-0"] : ["uk-0", "us-1"]);
-    if (scenario === "keep-recommendation")
+    ).toEqual(
+      scenario === "keep-legacy"
+        ? ["legacy-us", "uk-0"]
+        : keepOtherSide
+          ? ["uk-0"]
+          : ["uk-0", "us-1"]
+    );
+    if (scenario === "keep-legacy")
+      expect(copied.spelling_speech?.voice_profile.voices).toContainEqual(
+        expect.objectContaining({
+          ...legacy,
+          locale: "en-US",
+          version_id: expect.any(String),
+          version_name: "Legacy US"
+        })
+      );
+    if (keepOtherSide)
       expect(copied.spelling_speech?.voice_profile.dubbing?.us).toEqual(
         usRecommendation
       );
@@ -724,52 +885,73 @@ describe("词形内容定向复制", () => {
     }
   );
 
-  it("同口音的多拼写各自采用对应拼写的配音配置", () => {
-    const form = (id: number, prefix: string): WordConcreteFormV3 => {
-      const base = ukUsFormFixture({ id: uuidFromInt(id) });
-      return {
-        ...base,
-        regional_variants: {
-          mode: "uk_us_many",
-          uk: [0, 1].map((index) => {
-            const name = `${prefix}-${index}`;
-            return {
-              ...base.regional_variants.uk,
-              id: uuidFromInt(id + 10 + index),
-              spelling: name,
-              pronunciations: ["citation", "normal"].map((style, row) =>
-                pronunciationFixture({
-                  id: uuidFromInt(id + 20 + index * 2 + row),
-                  style: style === "citation" ? "citation" : "normal"
-                })
-              ),
-              spelling_speech: speech(name, profile(name))
-            };
-          }),
-          us: [{ ...base.regional_variants.us, pronunciations: [] }]
-        }
+  it.each(["voices", "phonetics"] as const)(
+    "多拼写换序时仍按拼写配对（%s）",
+    (kind) => {
+      const form = (id: number, spellings: string[]): WordConcreteFormV3 => {
+        const base = ukUsFormFixture({ id: uuidFromInt(id) });
+        return {
+          ...base,
+          regional_variants: {
+            mode: "uk_us_many",
+            uk: spellings.map((name, index) => {
+              return {
+                ...base.regional_variants.uk,
+                id: uuidFromInt(id + 10 + index),
+                spelling: name,
+                pronunciations: ["citation", "normal"].map((style, row) =>
+                  pronunciationFixture({
+                    id: uuidFromInt(id + 20 + index * 2 + row),
+                    style: style === "citation" ? "citation" : "normal",
+                    actual_pron: `${id}-${name}`
+                  })
+                ),
+                spelling_speech: speech(name, profile(name))
+              };
+            }),
+            us: [{ ...base.regional_variants.us, pronunciations: [] }]
+          }
+        };
       };
-    };
-    const { forms, sourceId, targetId } = setup(
-      form(500, "source"),
-      form(700, "target")
-    );
-    const next = applyFormCopy(
-      forms,
-      planFormCopy(forms, sourceId, targetId, "voices")
-    );
-    const regions = next.contents[1]!.regional_variants;
-    if (regions.mode !== "uk_us_many") throw new Error("fixture");
-    expect(
-      regions.uk.map((variant) => [
-        variant.spelling,
-        variant.spelling_speech?.voice_profile.voices[0]?.voice_id
-      ])
-    ).toEqual([
-      ["target-0", "source-0"],
-      ["target-1", "source-1"]
-    ]);
-  });
+      const { forms, sourceId, targetId } = setup(
+        form(500, ["color", "colour"]),
+        form(700, ["colour", "color"])
+      );
+      const ambiguous = setup(
+        form(500, ["color", "colour"]),
+        form(700, ["shade", "hue"])
+      );
+      const ambiguousPlan = planFormCopy(
+        ambiguous.forms,
+        ambiguous.sourceId,
+        ambiguous.targetId,
+        kind
+      );
+      expect(ambiguousPlan.needsMapping).toBe(true);
+      expect(
+        ambiguousPlan.matches
+          .filter((match) => match.side === "uk")
+          .every((match) => match.source === null)
+      ).toBe(true);
+      const next = applyFormCopy(
+        forms,
+        planFormCopy(forms, sourceId, targetId, kind)
+      );
+      const regions = next.contents[1]!.regional_variants;
+      if (regions.mode !== "uk_us_many") throw new Error("fixture");
+      expect(
+        regions.uk.map((variant) => [
+          variant.spelling,
+          kind === "voices"
+            ? variant.spelling_speech?.voice_profile.voices[0]?.voice_id
+            : variant.pronunciations[0]?.actual_pron
+        ])
+      ).toEqual([
+        ["colour", kind === "voices" ? "colour" : "500-colour"],
+        ["color", kind === "voices" ? "color" : "500-color"]
+      ]);
+    }
+  );
 
   it("来源拼写只有对侧音色时，保留仍需复制到共享读法的独立录音", () => {
     const { forms, sourceId, targetId } = setup(
@@ -2906,6 +3088,56 @@ it("复制音色到旧行级音频目标时保留 Azure 默认来源", () => {
   expect(copied.synthesis?.use_spelling).toBe(false);
 });
 
+it.each([false, true])(
+  "整体复制同时更新共享和专属拼写音色（目标已有专属配置：%s）",
+  (hasDedicated) => {
+    const { forms, sourceId, targetId } = setup();
+    const from = variant(forms.contents[0]!);
+    const to = variant(forms.contents[1]!);
+    from.spelling_speech = speech(from.spelling, profile("shared-source"));
+    to.spelling_speech = speech(to.spelling, profile("shared-target"));
+    for (const [form, id, dedicated] of [
+      [from, 810, "dedicated-source"],
+      [to, 910, hasDedicated ? "dedicated-target" : undefined]
+    ] as const) {
+      form.pronunciations = [0, 1].map((index) =>
+        pronunciationFixture({
+          id: uuidFromInt(id + index),
+          synthesis: {
+            alphabet: "ipa",
+            ipa: "",
+            ups: "",
+            uk: {
+              source: "spelling",
+              ipa: "",
+              ups: "",
+              ...(index === 1 && dedicated
+                ? { spelling_speech: speech(form.spelling, profile(dedicated)) }
+                : {})
+            },
+            us: { source: "none", ipa: "", ups: "" }
+          }
+        })
+      );
+    }
+    const copied = variant(
+      applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "voices"))
+        .contents[1]!
+    );
+    expect(copied.spelling_speech?.voice_profile.voices[0]?.voice_id).toBe(
+      "shared-source"
+    );
+    expect(
+      copied.pronunciations[0]?.synthesis?.uk?.spelling_speech
+    ).toBeUndefined();
+    const dedicated = copied.pronunciations[1]?.synthesis?.uk?.spelling_speech;
+    expect(dedicated?.voice_profile.voices[0]?.voice_id).toBe(
+      "dedicated-source"
+    );
+    expect(dedicated?.content.text).toBe(to.spelling);
+  }
+);
+
 it("分别复制两个读法的拼写配音参数，并为目标重新获取音频", () => {
   const form = (id: number, spelling: string) =>
     commonFormFixture({
@@ -2955,4 +3187,451 @@ it("分别复制两个读法的拼写配音参数，并为目标重新获取音�
       speech?.voice_profile.voices.every((voice) => !voice.audio_asset_id)
     ).toBe(true);
   }
+});
+
+it.each(["same", "different", "reordered", "generated-cache"] as const)(
+  "共享拼写比较实际录音而非排序或合成缓存（%s）",
+  (scenario) => {
+    const form = ukUsFormFixture({ id: uuidFromInt(800) });
+    const { forms, sourceId, targetId } = setup(
+      {
+        ...form,
+        regional_variants: {
+          mode: "uk_us_many",
+          uk: [0, 1].map((index) => ({
+            ...form.regional_variants.uk,
+            id: uuidFromInt(810 + index),
+            spelling: `source-${index}`,
+            pronunciations: [
+              pronunciationFixture({ id: uuidFromInt(820 + index) })
+            ],
+            spelling_speech: {
+              ...speech(`source-${index}`, profile("same-voice")),
+              audio_assets:
+                scenario === "reordered"
+                  ? index
+                    ? [
+                        recordingFor("B", "en-GB", false),
+                        recordingFor("A", "en-GB")
+                      ]
+                    : [
+                        recordingFor("A", "en-GB"),
+                        recordingFor("B", "en-GB", false)
+                      ]
+                  : [recording(`take-${scenario === "different" ? index : 0}`)]
+            }
+          })),
+          us: [{ ...form.regional_variants.us, pronunciations: [] }]
+        }
+      },
+      commonFormFixture({
+        id: uuidFromInt(900),
+        pronunciations: [
+          pronunciationFixture({ id: uuidFromInt(901) }),
+          pronunciationFixture({ id: uuidFromInt(902) })
+        ]
+      })
+    );
+    const source = forms.contents[0]!.regional_variants;
+    if (source.mode !== "uk_us_many") throw new Error("fixture");
+    if (scenario === "generated-cache") {
+      for (const [index, from] of source.uk.entries()) {
+        from.spelling_speech!.audio_assets![0]!.is_default = false;
+        from.spelling_speech!.voice_profile.voices[0]!.audio_asset_id = `cache-${index}`;
+      }
+    }
+    const target = variant(forms.contents[1]!);
+    const original = structuredClone(forms);
+    const plan = planFormCopy(forms, sourceId, targetId, "voices", {
+      uk: Object.fromEntries(
+        target.pronunciations.map((row, index) => [
+          row.id,
+          source.uk[index]!.pronunciations[0]!.id
+        ])
+      )
+    });
+    if (scenario !== "different") {
+      const copied = variant(applyFormCopy(forms, plan).contents[1]!);
+      expect(
+        copied.spelling_speech?.audio_assets?.map((asset) => asset.id)
+      ).toEqual(
+        scenario === "reordered"
+          ? expect.arrayContaining(["A", "B"])
+          : ["take-0"]
+      );
+      if (scenario === "reordered")
+        expect(
+          copied.spelling_speech?.audio_assets?.find((item) => item.is_default)
+            ?.id
+        ).toBe("A");
+    } else {
+      expect(() => applyFormCopy(forms, plan)).toThrow(/录音/);
+      const sharedPlan = planFormCopy(
+        forms,
+        sourceId,
+        targetId,
+        "voices",
+        {},
+        { uk: { [target.id]: source.uk[1]!.pronunciations[0]!.id } }
+      );
+      const copied = variant(applyFormCopy(forms, sharedPlan).contents[1]!);
+      expect(
+        copied.spelling_speech?.audio_assets?.map((asset) => asset.id)
+      ).toEqual(["take-1"]);
+      expect(copied.pronunciations).toEqual(target.pronunciations);
+    }
+    expect(forms).toEqual(original);
+    if (scenario === "different") {
+      for (const from of source.uk)
+        from.spelling_speech!.audio_assets![0]!.is_default = true;
+      for (const row of target.pronunciations)
+        row.synthesis = {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: { source: "ipa", ipa: "s", ups: "" }
+        };
+      const mapping = {
+        uk: Object.fromEntries(
+          target.pronunciations.map((row, index) => [
+            row.id,
+            source.uk[index]!.pronunciations[0]!.id
+          ])
+        )
+      };
+      expect(() =>
+        applyFormCopy(
+          forms,
+          planFormCopy(forms, sourceId, targetId, "voices", mapping)
+        )
+      ).toThrow(/录音/);
+      const retry = (id: string | null) =>
+        planFormCopy(forms, sourceId, targetId, "voices", mapping, {
+          uk: { [target.id]: id }
+        });
+      expect(applyFormCopy(forms, retry(null))).toBe(forms);
+      const copied = variant(
+        applyFormCopy(forms, retry(source.uk[1]!.pronunciations[0]!.id))
+          .contents[1]!
+      );
+      expect(
+        copied.spelling_speech?.audio_assets?.map((asset) => asset.id)
+      ).toEqual(["take-1"]);
+      expect(
+        copied.pronunciations.map((row) => row.synthesis?.uk?.source)
+      ).toEqual(["spelling", "spelling"]);
+    }
+  }
+);
+
+it.each(["phonetics", "voices"] as const)(
+  "同名来源没有读法时允许映射同侧其他拼写（%s）",
+  (kind) => {
+    const source = ukUsFormFixture({
+      uk: { spelling: "alpha", pronunciations: [] }
+    });
+    const target = ukUsFormFixture({
+      id: uuidFromInt(920),
+      uk: {
+        spelling: "alpha",
+        id: uuidFromInt(921),
+        pronunciations: [pronunciationFixture({ id: uuidFromInt(922) })]
+      }
+    });
+    const { forms, sourceId, targetId } = setup(
+      {
+        ...source,
+        regional_variants: {
+          mode: "uk_us_many",
+          uk: [
+            source.regional_variants.uk,
+            {
+              ...source.regional_variants.uk,
+              id: uuidFromInt(930),
+              spelling: "beta",
+              pronunciations: [pronunciationFixture({ id: uuidFromInt(931) })]
+            }
+          ],
+          us: [source.regional_variants.us]
+        }
+      },
+      target
+    );
+    const plan = planFormCopy(forms, sourceId, targetId, kind);
+    expect(plan.needsMapping).toBe(true);
+    expect(plan.matches.find((item) => item.side === "uk")).toMatchObject({
+      source: null,
+      requiresMapping: true
+    });
+  }
+);
+
+it("跳过唯一有配音的共享组时不报另一侧停配", () => {
+  const { forms, sourceId, targetId } = setup();
+  const from = variant(forms.contents[0]!);
+  const to = variant(forms.contents[1]!);
+  for (const [index, current] of [from, to].entries()) {
+    current.pronunciations = [0, 1].map((row) =>
+      pronunciationFixture({
+        id: uuidFromInt(940 + index * 10 + row),
+        synthesis: {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: { source: index ? "spelling" : "ipa", ipa: "s", ups: "" },
+          us: { source: index ? "spelling" : "none", ipa: "", ups: "" }
+        },
+        ...(index ? {} : { voice_profile: profile(`source-${row}`) })
+      })
+    );
+  }
+  const plan = planFormCopy(
+    forms,
+    sourceId,
+    targetId,
+    "voices",
+    {},
+    { uk: { [to.id]: null } }
+  );
+  expect(applyFormCopy(forms, plan)).toBe(forms);
+  const selectedStopped = planFormCopy(
+    forms,
+    sourceId,
+    targetId,
+    "voices",
+    {
+      us: { [to.pronunciations[0]!.id]: from.pronunciations[0]!.id }
+    },
+    { uk: { [to.id]: null } }
+  );
+  expect(() => applyFormCopy(forms, selectedStopped)).toThrow(/未配置可复制/);
+  for (const row of from.pronunciations)
+    row.synthesis!.us = { source: "ipa", ipa: "t", ups: "" };
+  const emptyAutomatic = planFormCopy(
+    forms,
+    sourceId,
+    targetId,
+    "voices",
+    {},
+    { uk: { [to.id]: null } }
+  );
+  expect(applyFormCopy(forms, emptyAutomatic)).toBe(forms);
+});
+
+function recordingConflictFixture() {
+  const source = ukUsFormFixture({ id: uuidFromInt(1200) });
+  const { forms, sourceId, targetId } = setup(
+    {
+      ...source,
+      regional_variants: {
+        mode: "uk_us_many",
+        uk: [0, 1, 2, 3].map((i) => ({
+          ...source.regional_variants.uk,
+          id: uuidFromInt(1210 + i),
+          spelling: `source-${i}`,
+          pronunciations: [
+            pronunciationFixture({
+              id: uuidFromInt(1220 + i),
+              ...(i === 3
+                ? {
+                    synthesis: {
+                      alphabet: "ipa",
+                      ipa: "",
+                      ups: "",
+                      uk: { source: "upload", ipa: "", ups: "" }
+                    },
+                    audio_assets: [recordingFor("independent", "en-GB")]
+                  }
+                : {})
+            })
+          ],
+          ...(i === 3
+            ? {}
+            : {
+                spelling_speech: {
+                  ...speech(`source-${i}`, { voices: [] }),
+                  audio_assets: [recordingFor(`take-${i}`, "en-GB")]
+                }
+              })
+        })),
+        us: [{ ...source.regional_variants.us, pronunciations: [] }]
+      }
+    },
+    commonFormFixture({
+      id: uuidFromInt(1300),
+      pronunciations: [0, 1, 2, 3, 4].map((i) =>
+        pronunciationFixture({ id: uuidFromInt(1310 + i) })
+      )
+    })
+  );
+  const from = forms.contents[0]!.regional_variants;
+  if (from.mode !== "uk_us_many") throw new Error("fixture");
+  const to = variant(forms.contents[1]!);
+  to.spelling_speech = {
+    ...speech(to.spelling, { voices: [] }),
+    audio_assets: [recordingFor("original", "en-GB")]
+  };
+  const ids = from.uk.map((v) => v.pronunciations[0]!.id);
+  const mapping = {
+    uk: Object.fromEntries(
+      to.pronunciations.map((row, i) => [row.id, ids[i] ?? null])
+    )
+  };
+  return { forms, sourceId, targetId, to, ids, mapping };
+}
+
+it("录音冲突列出所有参与者，不丢失第三个候选", () => {
+  const { forms, sourceId, targetId, ids, mapping } =
+    recordingConflictFixture();
+  expect(() =>
+    applyFormCopy(
+      forms,
+      planFormCopy(forms, sourceId, targetId, "voices", mapping)
+    )
+  ).toThrow(
+    expect.objectContaining({
+      sharedSpellingConflict: expect.objectContaining({
+        sourceIds: ids.slice(0, 3)
+      })
+    })
+  );
+});
+
+it.each(["choose", "skip"] as const)(
+  "共享录音重试保留跳过读法与已选上传录音（%s）",
+  (choice) => {
+    const { forms, sourceId, targetId, to, ids, mapping } =
+      recordingConflictFixture();
+    const original = structuredClone(forms);
+    const plan = planFormCopy(forms, sourceId, targetId, "voices", mapping, {
+      uk: { [to.id]: choice === "choose" ? ids[2]! : null }
+    });
+    const copied = variant(applyFormCopy(forms, plan).contents[1]!);
+    expect(copied.spelling_speech).toEqual(to.spelling_speech);
+    expect(copied.pronunciations[4]).toEqual(to.pronunciations[4]);
+    expect(copied.pronunciations[3]?.synthesis?.uk?.source).toBe("upload");
+    expect(
+      copied.pronunciations[3]?.audio_assets?.map((asset) => asset.id)
+    ).toEqual(["independent"]);
+    for (const row of copied.pronunciations.slice(0, 3)) {
+      expect(
+        row.synthesis?.uk?.spelling_speech?.audio_assets?.map(
+          (asset) => asset.id
+        )
+      ).toEqual(choice === "choose" ? ["take-2"] : undefined);
+    }
+    expect(forms).toEqual(original);
+  }
+);
+
+it("重选录音时，同组余下读法仍可更新共享配音", () => {
+  const { forms, sourceId, targetId, to, ids, mapping } =
+    recordingConflictFixture();
+  const from = forms.contents[0]!.regional_variants;
+  if (from.mode !== "uk_us_many") throw new Error("fixture");
+  from.uk[2]!.spelling_speech = speech(
+    from.uk[2]!.spelling,
+    profile("voice-only")
+  );
+  to.pronunciations.splice(3);
+  for (const row of to.pronunciations)
+    row.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: "spelling", ipa: "", ups: "" },
+      us: { source: "none", ipa: "", ups: "" }
+    };
+  const plan = planFormCopy(forms, sourceId, targetId, "voices", mapping, {
+    uk: { [to.id]: ids[1]! }
+  });
+  const next = variant(applyFormCopy(forms, plan).contents[1]!);
+  expect(next.spelling_speech?.voice_profile.voices[0]?.voice_id).toBe(
+    "voice-only"
+  );
+  expect(next.spelling_speech?.audio_assets?.map((a) => a.id)).toEqual([
+    "original"
+  ]);
+  expect(
+    next.pronunciations
+      .slice(0, 2)
+      .map((row) => row.synthesis?.uk?.spelling_speech?.audio_assets?.[0]?.id)
+  ).toEqual(["take-1", "take-1"]);
+});
+
+it.each([true, false])(
+  "保留跳过读法及英式拼写标注，只为默认录音切换播放来源（%s）",
+  (isDefault) => {
+    const { forms, sourceId, targetId, to, ids, mapping } =
+      recordingConflictFixture();
+    const from = forms.contents[0]!.regional_variants;
+    if (from.mode !== "uk_us_many") throw new Error("fixture");
+    from.uk[2]!.spelling_speech!.audio_assets![0]!.is_default = isDefault;
+    to.pronunciations[0]!.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      uk: { source: "ipa", ipa: "t", ups: "" }
+    };
+    const annotated = {
+      version: 2 as const,
+      text: to.spelling,
+      annotations: [
+        { type: "pause" as const, at: 3, duration_ms: 250 },
+        { type: "sub" as const, start: 4, end: 8, alias: "word" }
+      ]
+    };
+    to.spelling_speech!.content_by_accent = { uk: annotated };
+    const plan = planFormCopy(forms, sourceId, targetId, "voices", mapping, {
+      uk: { [to.id]: ids[2]! }
+    });
+    const next = variant(applyFormCopy(forms, plan).contents[1]!);
+    expect(next.pronunciations[0]?.synthesis?.uk?.source).toBe(
+      isDefault ? "spelling" : "ipa"
+    );
+    expect(
+      next.pronunciations[0]?.synthesis?.uk?.spelling_speech?.audio_assets?.[0]
+        ?.id
+    ).toBe("take-2");
+    expect(
+      next.pronunciations[1]?.synthesis?.uk?.spelling_speech?.content
+    ).toEqual(annotated);
+  }
+);
+
+it("复制音标不能改写同词形另一条隐式默认拼写的音色", () => {
+  const { forms, sourceId, targetId } = setup();
+  const from = variant(forms.contents[0]!);
+  const to = variant(forms.contents[1]!);
+  from.pronunciations[0]!.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: { source: "spelling", ipa: "s", ups: "" },
+    us: { source: "none", ipa: "", ups: "" }
+  };
+  to.pronunciations[0]!.synthesis = {
+    alphabet: "ipa",
+    ipa: "",
+    ups: "",
+    uk: {
+      source: "ipa",
+      ipa: "t",
+      ups: "",
+      ipa_speech: speech(to.spelling, profile("own-uk"))
+    },
+    us: { source: "none", ipa: "", ups: "" }
+  };
+  from.pronunciations.push(pronunciationFixture({ id: uuidFromInt(1710) }));
+  to.pronunciations.push(pronunciationFixture({ id: uuidFromInt(1711) }));
+  const next = variant(
+    applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "phonetics"))
+      .contents[1]!
+  );
+  expect(
+    next.pronunciations[0]?.synthesis?.uk?.spelling_speech?.voice_profile
+      .voices[0]?.voice_id
+  ).toBe("own-uk");
+  expect(next.pronunciations[1]?.synthesis).toBeUndefined();
+  expect(next.spelling_speech).toBeUndefined();
 });

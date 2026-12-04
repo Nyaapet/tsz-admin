@@ -25,13 +25,20 @@ import {
 import { useFormTypeLabel } from "../../part-of-speech/FormTypeLabels";
 import {
   FormCopyError,
+  FormCopyVoiceCatalogueRequired,
   applyFormCopy,
   planFormCopy,
+  usesSharedSpelling,
+  writesSharedSpellingRecording,
+  variantForCopyReference,
   type FormCopyKind,
   type FormCopyMapping,
   type FormCopyPlan
 } from "../formCopyModel";
-import { resolveFormCopyProfiles } from "../formCopyProfiles";
+import {
+  loadFormCopyVoiceCatalogue,
+  resolveFormCopyProfiles
+} from "../formCopyProfiles";
 import { pronunciationStyleLabel } from "../presentation";
 
 const copyName = (
@@ -149,6 +156,12 @@ export function V3FormCopyProvider({
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<FormCopyPlan>();
   const [mapping, setMapping] = useState<FormCopyMapping>({});
+  const [sharedMapping, setSharedMapping] = useState<FormCopyMapping>({});
+  const [sharedConflicts, setSharedConflicts] = useState<
+    (NonNullable<FormCopyError["sharedSpellingConflict"]> & {
+      recordingTargetIds: string[];
+    })[]
+  >([]);
   const [error, setError] = useLexiconEditorMessageState();
   const disabled = busy || Boolean(componentDisabled);
   const latest = useRef({ forms, onChange, disabled });
@@ -221,8 +234,20 @@ export function V3FormCopyProvider({
       const profiles = await resolveFormCopyProfiles(plan, controller.signal);
       if (controller.signal.aborted) return;
       assertCurrent(plan);
-      const current = latest.current.forms;
-      const next = applyFormCopy(current, plan, profiles);
+      let next: SharedFormsStepContentV3;
+      try {
+        next = applyFormCopy(latest.current.forms, plan, profiles);
+      } catch (cause) {
+        if (
+          plan.kind !== "phonetics" ||
+          !(cause instanceof FormCopyVoiceCatalogueRequired)
+        )
+          throw cause;
+        const catalogue = await loadFormCopyVoiceCatalogue(controller.signal);
+        if (controller.signal.aborted) return;
+        assertCurrent(plan);
+        next = applyFormCopy(latest.current.forms, plan, profiles, catalogue);
+      }
       const after = contentFor(next, plan.target.formId)!;
       setPending(undefined);
       if (same(after, plan.target.contentSnapshot)) {
@@ -233,7 +258,35 @@ export function V3FormCopyProvider({
       }
       latest.current.onChange(next);
     } catch (cause) {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
+        const conflict =
+          cause instanceof FormCopyError && cause.sharedSpellingConflict;
+        if (conflict) {
+          const recordingTargetIds = conflict.target
+            ? plan.matches
+                .filter(
+                  (match) =>
+                    match.side === conflict.side &&
+                    match.target.variantId === conflict.variantId &&
+                    writesSharedSpellingRecording(
+                      plan.source.contentSnapshot,
+                      plan.target.contentSnapshot,
+                      match
+                    )
+                )
+                .map(({ target }) => target.pronunciationId)
+            : [];
+          setPending((current) => current ?? plan);
+          setSharedConflicts((current) =>
+            current.some(
+              (item) =>
+                item.variantId === conflict.variantId &&
+                item.side === conflict.side
+            )
+              ? current
+              : [...current, { ...conflict, recordingTargetIds }]
+          );
+        }
         setError(
           cause instanceof FormCopyError
             ? createLexiconEditorMessage(cause.messageKey)
@@ -241,6 +294,7 @@ export function V3FormCopyProvider({
               ? cause.message
               : createLexiconEditorMessage("panel_copy_failed_try_again")
         );
+      }
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
@@ -270,13 +324,15 @@ export function V3FormCopyProvider({
       const sharedCount = current.pos
         .flatMap((pos) => pos.forms)
         .filter((form) => form.content_id === plan.target.contentId).length;
+      const initial: FormCopyMapping = {};
+      for (const match of plan.matches) {
+        if (!match.source)
+          (initial[match.side] ??= {})[match.target.pronunciationId] = null;
+      }
+      setMapping(initial);
+      setSharedMapping({});
+      setSharedConflicts([]);
       if (plan.needsMapping || sharedCount > 1) {
-        const initial: FormCopyMapping = {};
-        for (const match of plan.matches) {
-          (initial[match.side] ??= {})[match.target.pronunciationId] =
-            match.source?.pronunciationId ?? null;
-        }
-        setMapping(initial);
         setPending(plan);
         setError(undefined);
       } else void apply(plan);
@@ -505,8 +561,10 @@ export function V3FormCopyProvider({
           cancelText={t("panel_cancel")}
           mask={{ closable: !busy }}
           closable={!busy}
+          keyboard={!busy}
           cancelButtonProps={{ disabled: busy }}
           onCancel={() => {
+            if (busy) return;
             setPending(undefined);
             setError(undefined);
           }}
@@ -520,7 +578,8 @@ export function V3FormCopyProvider({
                   pending.source.formId,
                   pending.target.formId,
                   pending.kind,
-                  mapping
+                  mapping,
+                  sharedMapping
                 )
               );
             } catch (cause) {
@@ -552,117 +611,206 @@ export function V3FormCopyProvider({
                 description={sharedLabels.join("、")}
               />
             )}
-            {pending?.needsMapping && (
-              <>
-                <Typography.Paragraph>
-                  {t(
-                    "panel_the_numbers_of_readings_differ_select_a_source_for_each_target_reading_or_s"
+            {pending &&
+              (pending.needsMapping || sharedConflicts.length > 0) && (
+                <>
+                  {pending.needsMapping && (
+                    <Typography.Paragraph>
+                      {t(
+                        "panel_the_numbers_of_readings_differ_select_a_source_for_each_target_reading_or_s"
+                      )}
+                    </Typography.Paragraph>
                   )}
-                </Typography.Paragraph>
-                {pending.matches.map((match) => {
-                  const regions =
-                    pending.source.contentSnapshot.regional_variants;
-                  const sourcePronunciations = regionalVariants(
-                    regions,
-                    match.side
-                  ).flatMap((variant) =>
-                    variant.pronunciations.map((row) => ({
-                      row,
-                      spelling: variant.spelling
-                    }))
-                  );
-                  const targetRegions =
-                    pending.target.contentSnapshot.regional_variants;
-                  const targetVariant = regionalVariants(
-                    targetRegions,
-                    match.side
-                  ).find((variant) => variant.id === match.target.variantId)!;
-                  const row = targetVariant.pronunciations.find(
-                    (item) => item.id === match.target.pronunciationId
-                  )!;
-                  const label = t("panel_target_reading", {
-                    p0:
+                  {[
+                    ...sharedConflicts.flatMap(
+                      ({ variantId, side, sourceIds, target }) => {
+                        const group = pending.sharedSpellings
+                          .find((item) => item.variantId === variantId)
+                          ?.sides.find((item) => item.side === side);
+                        const representative = target ?? group?.targets[0];
+                        return representative
+                          ? [
+                              {
+                                side,
+                                target: representative,
+                                group: { variantId, sourceIds },
+                                defaultSource: undefined
+                              }
+                            ]
+                          : [];
+                      }
+                    ),
+                    ...(pending.needsMapping
+                      ? pending.matches
+                          .filter((match) => {
+                            const conflict = sharedConflicts.find(
+                              ({ side, variantId }) =>
+                                side === match.side &&
+                                variantId === match.target.variantId
+                            );
+                            if (!conflict) return true;
+                            if (
+                              conflict.recordingTargetIds.includes(
+                                match.target.pronunciationId
+                              )
+                            )
+                              return false;
+                            if (conflict.target) return true;
+                            const variant = variantForCopyReference(
+                              pending.target.contentSnapshot,
+                              match.target
+                            );
+                            return !usesSharedSpelling(
+                              variant,
+                              variant.pronunciations[match.target.index]!,
+                              match.side,
+                              match.target.region
+                            );
+                          })
+                          .map((match) => ({
+                            ...match,
+                            group: undefined,
+                            defaultSource: match.source?.pronunciationId
+                          }))
+                      : [])
+                  ].map((match) => {
+                    const regions =
+                      pending.source.contentSnapshot.regional_variants;
+                    const sourcePronunciations = regionalVariants(
+                      regions,
+                      match.side
+                    ).flatMap((variant) =>
+                      variant.pronunciations.map((row) => ({
+                        row,
+                        spelling: variant.spelling
+                      }))
+                    );
+                    const numberedSources = sourcePronunciations.map(
+                      (source, index) => ({ ...source, number: index + 1 })
+                    );
+                    const sourceIds = match.group?.sourceIds;
+                    const availableSources = sourceIds
+                      ? numberedSources.filter(({ row }) =>
+                          sourceIds.includes(row.id)
+                        )
+                      : numberedSources;
+                    const targetRegions =
+                      pending.target.contentSnapshot.regional_variants;
+                    const targetVariant = regionalVariants(
+                      targetRegions,
+                      match.side
+                    ).find((variant) => variant.id === match.target.variantId)!;
+                    const row = targetVariant.pronunciations.find(
+                      (item) => item.id === match.target.pronunciationId
+                    )!;
+                    const sideLabel =
                       match.side === "uk"
                         ? t("panel_british")
-                        : t("panel_american"),
-                    p1: match.target.index + 1,
-                    p2: row.style
-                      ? ` · ${pronunciationStyleLabel(row.style, t)}`
-                      : "",
-                    p3: targetVariant.spelling
-                      ? ` · ${targetVariant.spelling}`
-                      : ""
-                  });
-                  return (
-                    <Flex
-                      key={`${match.side}:${match.target.pronunciationId}`}
-                      vertical
-                      gap={4}
-                    >
-                      <Typography.Text>{label}</Typography.Text>
-                      <Select
-                        aria-label={label}
-                        disabled={busy}
-                        value={
-                          mapping[match.side]?.[match.target.pronunciationId] ??
-                          ""
-                        }
-                        options={[
-                          {
-                            value: "",
-                            label: t("panel_skip_and_keep_target_content")
-                          },
-                          ...sourcePronunciations.map(
-                            ({ row: item, spelling }, index) => ({
-                              value: item.id,
-                              title: t("panel_source_reading", {
-                                p0: index + 1,
-                                p1: item.style
-                                  ? ` · ${pronunciationStyleLabel(item.style, t)}`
-                                  : "",
-                                p2: item.actual_pron
-                                  ? ` · ${item.actual_pron}`
-                                  : "",
-                                p3: spelling ? `${spelling} · ` : ""
-                              }),
-                              label: (
-                                <>
-                                  {t("panel_source_reading", {
-                                    p0: index + 1,
-                                    p1: item.style
-                                      ? ` · ${pronunciationStyleLabel(item.style, t)}`
-                                      : "",
-                                    p2: "",
-                                    p3: spelling ? `${spelling} · ` : ""
-                                  })}
-                                  {item.actual_pron && (
-                                    <>
-                                      {" · "}
-                                      <span className="tsz-phonetics">
-                                        {item.actual_pron}
-                                      </span>
-                                    </>
-                                  )}
-                                </>
-                              )
-                            })
-                          )
-                        ]}
-                        onChange={(id) =>
-                          setMapping((current) => ({
-                            ...current,
-                            [match.side]: {
-                              ...current[match.side],
-                              [match.target.pronunciationId]: id || null
-                            }
-                          }))
-                        }
-                      />
-                    </Flex>
-                  );
-                })}
-              </>
-            )}
+                        : t("panel_american");
+                    const label = match.group
+                      ? t("panel_shared_spelling_source", {
+                          p0: sideLabel,
+                          p1: targetVariant.spelling
+                        })
+                      : t("panel_target_reading", {
+                          p0: sideLabel,
+                          p1: match.target.index + 1,
+                          p2: row.style
+                            ? ` · ${pronunciationStyleLabel(row.style, t)}`
+                            : "",
+                          p3: targetVariant.spelling
+                            ? ` · ${targetVariant.spelling}`
+                            : ""
+                        });
+                    return (
+                      <Flex
+                        key={`${match.side}:${match.group?.variantId ?? match.target.pronunciationId}`}
+                        vertical
+                        gap={4}
+                      >
+                        <Typography.Text>{label}</Typography.Text>
+                        <Select
+                          aria-label={label}
+                          disabled={busy}
+                          value={
+                            match.group
+                              ? sharedMapping[match.side]?.[
+                                  match.group.variantId
+                                ] === undefined
+                                ? undefined
+                                : (sharedMapping[match.side]?.[
+                                    match.group.variantId
+                                  ] ?? "")
+                              : mapping[match.side]?.[
+                                    match.target.pronunciationId
+                                  ] === undefined
+                                ? (match.defaultSource ?? "")
+                                : (mapping[match.side]?.[
+                                    match.target.pronunciationId
+                                  ] ?? "")
+                          }
+                          options={[
+                            {
+                              value: "",
+                              label: t("panel_skip_and_keep_target_content")
+                            },
+                            ...availableSources.map(
+                              ({ row: item, spelling, number }) => ({
+                                value: item.id,
+                                title: t("panel_source_reading", {
+                                  p0: number,
+                                  p1: item.style
+                                    ? ` · ${pronunciationStyleLabel(item.style, t)}`
+                                    : "",
+                                  p2: item.actual_pron
+                                    ? ` · ${item.actual_pron}`
+                                    : "",
+                                  p3: spelling ? `${spelling} · ` : ""
+                                }),
+                                label: (
+                                  <>
+                                    {t("panel_source_reading", {
+                                      p0: number,
+                                      p1: item.style
+                                        ? ` · ${pronunciationStyleLabel(item.style, t)}`
+                                        : "",
+                                      p2: "",
+                                      p3: spelling ? `${spelling} · ` : ""
+                                    })}
+                                    {item.actual_pron && (
+                                      <>
+                                        {" · "}
+                                        <span className="tsz-phonetics">
+                                          {item.actual_pron}
+                                        </span>
+                                      </>
+                                    )}
+                                  </>
+                                )
+                              })
+                            )
+                          ]}
+                          onChange={(id) => {
+                            const set = match.group
+                              ? setSharedMapping
+                              : setMapping;
+                            const key =
+                              match.group?.variantId ??
+                              match.target.pronunciationId;
+                            set((current) => ({
+                              ...current,
+                              [match.side]: {
+                                ...current[match.side],
+                                [key]: id || null
+                              }
+                            }));
+                          }}
+                        />
+                      </Flex>
+                    );
+                  })}
+                </>
+              )}
             {error && <Alert type="error" showIcon title={error} />}
           </Space>
         </Modal>

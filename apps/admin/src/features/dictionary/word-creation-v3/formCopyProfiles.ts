@@ -16,6 +16,12 @@ import {
   type ResolvedFormCopyProfile
 } from "./formCopyModel";
 
+export async function loadFormCopyVoiceCatalogue(signal: AbortSignal) {
+  return new Map(
+    (await api.speech.voices(signal)).items.map((item) => [item.alias, item])
+  );
+}
+
 /** 将当前有效配音取成局部快照；不生成音频，也不沿用来源的音频引用。 */
 export async function resolveFormCopyProfiles(
   plan: FormCopyPlan,
@@ -29,11 +35,8 @@ export async function resolveFormCopyProfiles(
     activeOnly: false
   }));
   const sharedSides = plan.sharedSpellings.flatMap(({ sides }) => sides);
-  const loadCatalogue = async () =>
-    new Map(
-      (await api.speech.voices(signal)).items.map((item) => [item.alias, item])
-    );
-  let catalogueRequest: ReturnType<typeof loadCatalogue> | undefined;
+  let catalogueRequest:
+    ReturnType<typeof loadFormCopyVoiceCatalogue> | undefined;
   const resolveCopy = async (match: (typeof rowCopies)[number]) => {
     if (!match.source) return [];
     const reference = match.source;
@@ -66,7 +69,7 @@ export async function resolveFormCopyProfiles(
         pending.push(cached);
         return;
       }
-      catalogueRequest ??= loadCatalogue();
+      catalogueRequest ??= loadFormCopyVoiceCatalogue(signal);
       const request = catalogueRequest.then(async (catalogue) => {
         signal.throwIfAborted();
         const { voices } = profile.dubbing

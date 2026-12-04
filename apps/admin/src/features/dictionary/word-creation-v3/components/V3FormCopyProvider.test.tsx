@@ -405,6 +405,71 @@ describe("词形复制交互", () => {
     expect(current().pos).toEqual(initial.pos);
   });
 
+  it("映射确认提交后，Escape 不关闭等待结果的弹窗", async () => {
+    const initial = fixture(2);
+    let finish!: (value: []) => void;
+    resolveProfiles.mockImplementationOnce(
+      () =>
+        new Promise<[]>((resolve) => {
+          finish = resolve;
+        })
+    );
+    render(<Harness initial={initial} />);
+    begin();
+    fireEvent.click(screen.getByTestId("phonetics-1"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "复制到草稿" }));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(dialog).toBeVisible();
+    await act(async () => finish([]));
+  });
+
+  it("共享录音冲突后打开可重选来源的弹窗", async () => {
+    const initial = fixture(2);
+    const source = initial.contents[0]!.regional_variants;
+    if (source.mode !== "common") throw new Error("fixture");
+    source.common.pronunciations.push(
+      pronunciationFixture({
+        id: uuidFromInt(985),
+        actual_pron: "second",
+        synthesis: {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: { source: "spelling", ipa: "", ups: "" },
+          us: { source: "none", ipa: "", ups: "" }
+        }
+      })
+    );
+    source.common.spelling_speech = {
+      content: { version: 2, text: source.common.spelling, annotations: [] },
+      voice_profile: { voices: [] },
+      audio_assets: [
+        {
+          id: "legacy-recording",
+          locale: "en-GB",
+          gender: "female",
+          content_type: "audio/mpeg",
+          size_bytes: 12,
+          original_name: "take.mp3",
+          created_at: "2026-01-01T00:00:00Z"
+        }
+      ]
+    };
+    render(<Harness initial={initial} />);
+    fireEvent.click(
+      within(screen.getByTestId("form-0")).getByRole("button", {
+        name: "复制英美音色参数"
+      })
+    );
+    fireEvent.click(screen.getByTestId("voices-1"));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("combobox", { name: /英式.*共用拼写/ })
+    ).toBeVisible();
+    expect(current()).toEqual(initial);
+  });
+
   it("共用目标标签的拼写配音无需映射读法，确认后写入草稿", async () => {
     const initial = fixture(2);
     const source = initial.contents[0]!.regional_variants;
@@ -468,6 +533,143 @@ describe("词形复制交互", () => {
     });
     expect(current().pos).toEqual(initial.pos);
   });
+
+  it.each([false, true])(
+    "共享拼写音色冲突后可以选一个来源（已有映射弹窗：%s）",
+    async (needsMapping) => {
+      const initial = fixture(2);
+      const source = initial.contents[0]!.regional_variants;
+      if (source.mode !== "common") throw new Error("fixture");
+      source.common.pronunciations = [0, 1].map((index) =>
+        pronunciationFixture({
+          id: uuidFromInt(810 + index),
+          actual_pron: `source-${index}`,
+          synthesis: {
+            alphabet: "ipa",
+            ipa: "",
+            ups: "",
+            uk: { source: "ipa", ipa: "s", ups: "" },
+            us: { source: "none", ipa: "", ups: "" }
+          },
+          voice_profile: {
+            voices: [
+              {
+                voice_id: `voice-${index}`,
+                locale: "en-GB",
+                rate_percent: 0,
+                enabled: true
+              }
+            ]
+          }
+        })
+      );
+      const destination = initial.contents[1]!.regional_variants;
+      if (destination.mode !== "common") throw new Error("fixture");
+      for (const row of destination.common.pronunciations) {
+        row.synthesis = {
+          alphabet: "ipa",
+          ipa: "",
+          ups: "",
+          uk: {
+            source: "spelling",
+            ipa: "",
+            ups: "T",
+            ups_speech: {
+              content: {
+                version: 2,
+                text: destination.common.spelling,
+                annotations: []
+              },
+              voice_profile: {
+                voices: [
+                  {
+                    voice_id: "target-ups",
+                    locale: "en-GB",
+                    rate_percent: 0,
+                    enabled: true
+                  }
+                ]
+              }
+            }
+          }
+        };
+      }
+      source.common.pronunciations[1]!.synthesis!.uk!.ups = "S";
+      source.common.pronunciations[1]!.synthesis!.uk!.ups_speech = {
+        content: { version: 2, text: source.common.spelling, annotations: [] },
+        voice_profile: {
+          voices: [
+            {
+              voice_id: "source-ups",
+              locale: "en-GB",
+              rate_percent: 0,
+              enabled: true
+            }
+          ]
+        }
+      };
+      if (needsMapping) {
+        const target = initial.contents[1]!.regional_variants;
+        if (target.mode !== "common") throw new Error("fixture");
+        for (const row of target.common.pronunciations) {
+          row.synthesis!.us = { source: "ipa", ipa: "t", ups: "" };
+        }
+        source.common.pronunciations.push(
+          pronunciationFixture({
+            id: uuidFromInt(812),
+            actual_pron: "us-only",
+            synthesis: {
+              alphabet: "ipa",
+              ipa: "",
+              ups: "",
+              uk: { source: "none", ipa: "", ups: "" },
+              us: { source: "ipa", ipa: "s", ups: "" }
+            }
+          })
+        );
+      }
+      render(<Harness initial={initial} />);
+      fireEvent.click(
+        within(screen.getByTestId("form-0")).getByRole("button", {
+          name: "复制英美音色参数"
+        })
+      );
+      fireEvent.click(screen.getByTestId("voices-1"));
+      const dialog = await screen.findByRole("dialog");
+      if (needsMapping) {
+        expect(
+          within(dialog).getAllByRole("combobox", { name: /美式/ })
+        ).toHaveLength(2);
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "复制到草稿" })
+        );
+      }
+      const shared = await within(dialog).findByRole("combobox", {
+        name: /英式.*共用拼写/
+      });
+      fireEvent.mouseDown(shared);
+      fireEvent.click(await screen.findByText("source-1"));
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "复制到草稿" })
+      );
+      await waitFor(() =>
+        expect(current().contents[1]!.regional_variants).toMatchObject({
+          common: {
+            spelling_speech: {
+              voice_profile: {
+                voices: [expect.objectContaining({ voice_id: "voice-1" })]
+              }
+            }
+          }
+        })
+      );
+      const updated = current().contents[1]!.regional_variants;
+      if (updated.mode !== "common") throw new Error("fixture");
+      expect(updated.common.pronunciations).toEqual(
+        destination.common.pronunciations
+      );
+    }
+  );
 
   it("同名目标用序号区分并完成复制", async () => {
     const initial = fixture();
