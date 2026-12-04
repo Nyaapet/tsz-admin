@@ -10,6 +10,7 @@ import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
 import { partOfSpeechKeys } from "@/features/dictionary/part-of-speech/api";
 import {
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -63,6 +64,8 @@ import type {
   WordCreationStep
 } from "@tsz/types";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { voicePreviewIsMock } from "@/features/dictionary/voice-editor/dataSource";
 import { ContentRows } from "@/features/lexicon-next/ContentRows";
 import { DialectEditor } from "@/features/lexicon-next/DialectPairs";
 import type { NextDialectSense } from "@tsz/types";
@@ -113,6 +116,7 @@ import {
   type NextLocalDraftSnapshot,
   writeNextLocalDraft
 } from "@/features/lexicon-next/localDraftStore";
+import { useReadingSpellingSaveAudio } from "@/features/lexicon-next/readingSpellingSaveAudio";
 import "./lexicon-next.css";
 
 export type LexiconNextRequests = typeof api.lexiconNext;
@@ -776,6 +780,16 @@ function EntryEditor({
   const editOthers = usePermission("words.edit_others");
   const writable =
     !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
+  const canGenerateSpeech = usePermission("speech.generate");
+  const readingSpellingAvailable = useContext(ReadingSpellingSpeechContext);
+  const spellingAudio = useReadingSpellingSaveAudio(
+    writable &&
+      formEditorAvailable &&
+      readingSpellingAvailable &&
+      canGenerateSpeech &&
+      env.VOICE_PREVIEW &&
+      !voicePreviewIsMock
+  );
   const readOnlyReason = archived
     ? "此词条已归档，请先从垃圾桶恢复后再编辑。"
     : !canEdit
@@ -1078,7 +1092,43 @@ function EntryEditor({
       setBusy(false);
     }
   }
-  async function save(options?: VoiceSaveOptions) {
+  async function completeSpellingAudio(base: NextEntry, before: NextDraft) {
+    await spellingAudio.complete(base.draft, before, async (withAudio) => {
+      if (
+        useAuthStore.getState().profile?.id !== profile?.id ||
+        JSON.stringify(draftRef.current) !== JSON.stringify(base.draft)
+      )
+        throw new Error("草稿已变化，请保存后重试词形拼写配音。");
+      const result = await requests.save(base.id, {
+        expected_revision: base.revision,
+        draft: withAudio
+      });
+      setSaved(result);
+      setDraft(result.draft);
+      if (publishingAvailable)
+        await publication.refetch().catch(() => undefined);
+    });
+  }
+
+  function retrySpellingAudio() {
+    if (
+      busy ||
+      !writable ||
+      dirty ||
+      conflict ||
+      formContentOpen ||
+      currentLocalSnapshot
+    )
+      return;
+    void run(() => completeSpellingAudio(saved, saved.draft), {
+      preserveDraft: true
+    });
+  }
+
+  async function save(
+    options?: VoiceSaveOptions,
+    completeReadingAudio = false
+  ) {
     if (
       !writable ||
       conflict ||
@@ -1164,6 +1214,8 @@ function EntryEditor({
         void queryClient.invalidateQueries({
           queryKey: ["admin-lexicon-next", "publication", saved.id]
         });
+        if (completeReadingAudio)
+          await completeSpellingAudio(result, saved.draft);
         if (pendingAudio?.length)
           void message.warning("草稿已保存，例句配音待补。");
         else void message.success("草稿已保存");
@@ -1171,6 +1223,7 @@ function EntryEditor({
       { preserveDraft: true }
     );
   }
+  const saveDraft = () => void save(undefined, true);
 
   function changeStep(next: WordCreationStep) {
     const nextStep = next;
@@ -1288,7 +1341,7 @@ function EntryEditor({
       icon={<Save aria-hidden="true" />}
       loading={saving}
       disabled={busy || !writable || !dirty || conflict || formContentOpen}
-      onClick={() => void save()}
+      onClick={saveDraft}
     >
       保存完整草稿
     </Button>
@@ -1410,6 +1463,29 @@ function EntryEditor({
               }
             />
           )}
+        {spellingAudio.workers}
+        {spellingAudio.status && !viewingSnapshot && (
+          <Alert
+            type={spellingAudio.status === "running" ? "info" : "warning"}
+            title={
+              spellingAudio.status === "running"
+                ? "草稿已保存，正在生成并保存词形拼写音频"
+                : spellingAudio.status === "writeFailed"
+                  ? "草稿已保存，词形拼写音频引用写回失败"
+                  : "草稿已保存，部分词形拼写音频生成失败"
+            }
+            action={
+              spellingAudio.status !== "running" && (
+                <Button
+                  disabled={disabled || dirty || conflict || formContentOpen}
+                  onClick={retrySpellingAudio}
+                >
+                  重试词形拼写配音
+                </Button>
+              )
+            }
+          />
+        )}
         {richTextRepairNotice && (
           <Alert
             type="warning"
@@ -1537,7 +1613,7 @@ function EntryEditor({
                     disabled={
                       !writable || !dirty || conflict || formContentOpen
                     }
-                    onClick={() => void save()}
+                    onClick={saveDraft}
                   >
                     保存草稿
                   </Button>
@@ -1661,7 +1737,7 @@ function EntryEditor({
               <Button
                 loading={busy}
                 disabled={!writable || !dirty || conflict || formContentOpen}
-                onClick={() => void save()}
+                onClick={saveDraft}
               >
                 保存完整草稿
               </Button>
@@ -1928,6 +2004,7 @@ function EntryEditor({
                         setEditedPairs({});
                         setSaved(remote);
                         replaceDraft(remote.draft);
+                        spellingAudio.clear();
                         sentenceWorkspace.reset();
                         setRemote(undefined);
                         setConflict(false);
