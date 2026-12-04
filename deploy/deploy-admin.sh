@@ -48,10 +48,12 @@ prepare_deploy_artifact admin "$deploy_tmp"
 echo "==> package ready after $((SECONDS - started))s"
 # Verify the exported candidate's contract before any server write.
 deploy_phase api-contract
-cmp -s pnpm-lock.yaml "$DEPLOY_BUILD_ROOT/pnpm-lock.yaml" || {
-  deploy_source_error 'checkout dependencies must match the candidate lockfile'
+candidate_lock="$DEPLOY_BUILD_ROOT/pnpm-lock.yaml"
+if ! cmp -s pnpm-lock.yaml "$candidate_lock" ||
+  ! cmp -s node_modules/.pnpm/lock.yaml "$candidate_lock"; then
+  deploy_source_error 'run pnpm install --frozen-lockfile for the exact candidate before deployment'
   exit 1
-}
+fi
 ln -s "$PWD/node_modules" "$DEPLOY_BUILD_ROOT/node_modules"
 api_sha="$(cd "$DEPLOY_BUILD_ROOT" && node deploy/check-api-contract.mjs)"
 [[ -z "${DEPLOY_EXPECTED_API_SHA:-}" || "$DEPLOY_EXPECTED_API_SHA" = "$api_sha" ]] || {
