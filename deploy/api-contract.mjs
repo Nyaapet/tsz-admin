@@ -12,6 +12,9 @@ assertExpectedNodeVersion(process.version);
 
 export const API_REPOSITORY = "Nyaapet/tsz-rust";
 export const MAX_SPEC_BYTES = 30 * 1024 * 1024;
+export const DEPLOYMENT_BUSY_EXIT = 75;
+
+export class ApiDeploymentBusyError extends Error {}
 
 export function validateApiSha(sha) {
   assert.ok(
@@ -22,25 +25,35 @@ export function validateApiSha(sha) {
 }
 
 export function deployedApiSha() {
-  const remote = spawnSync(
-    "ssh",
-    [
-      "-o",
-      "BatchMode=yes",
-      "tshb-test",
-      "exec 8</opt/tsz-cross-deploy.lock && flock -s -n 8 && test ! -e /opt/tsz-rust/deploy.lock && /usr/bin/node --input-type=module -"
-    ],
-    {
-      encoding: "utf8",
-      timeout: 15000,
-      input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
-    }
-  );
-  assert.equal(
-    remote.status,
-    0,
-    "cannot verify the deployed API or API deployment is active"
-  );
+  const probe = `set -e
+exec 8</opt/tsz-cross-deploy.lock
+flock -s -n -E ${DEPLOYMENT_BUSY_EXIT} 8
+if test -e /opt/tsz-rust/deploy.lock; then
+  echo 'Backend deployment is active' >&2
+  exit ${DEPLOYMENT_BUSY_EXIT}
+fi
+/usr/bin/node --input-type=module - || exit 1`;
+  const remote = spawnSync("ssh", ["-o", "BatchMode=yes", "tshb-test", probe], {
+    encoding: "utf8",
+    timeout: 15000,
+    input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
+  });
+  if (remote.error) {
+    throw new Error("cannot run the deployed API probe over SSH", {
+      cause: remote.error
+    });
+  }
+  const diagnostic = remote.stderr.trim();
+  if (remote.status === DEPLOYMENT_BUSY_EXIT) {
+    throw new ApiDeploymentBusyError(
+      diagnostic || "Cross-component deployment lock is busy"
+    );
+  }
+  if (remote.status !== 0) {
+    throw new Error(
+      `cannot verify the deployed API (SSH status ${remote.status ?? remote.signal}): ${diagnostic || "no diagnostic"}`
+    );
+  }
   const manifest = JSON.parse(remote.stdout);
   assert.equal(manifest.component, "api");
   assert.ok(

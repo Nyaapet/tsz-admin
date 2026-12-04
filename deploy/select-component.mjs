@@ -143,14 +143,20 @@ export async function remoteStateScript(component, expectedApiSha = "") {
     new URL("./active-api.mjs", import.meta.url),
     "utf8"
   );
-  return `import assert from 'node:assert/strict';
-try {
-const {readAcceptedRelease,probeAcceptedRelease}=await import(${JSON.stringify(dataUrl(reader))});
+  return `try {
 const apiSha=${JSON.stringify(expectedApiSha)};
-if(apiSha){const {readActiveApi}=await import(${JSON.stringify(dataUrl(activeApi))});assert.equal(readActiveApi().source.git_sha,apiSha);}
-const state=await readAcceptedRelease({component:${JSON.stringify(component)}});
-if(state.receipt)probeAcceptedRelease(${JSON.stringify(component)},state.receipt.release_id);
-console.log(JSON.stringify(state));
+const actualApiSha=apiSha
+  ? (await import(${JSON.stringify(dataUrl(activeApi))})).readActiveApi().source.git_sha
+  : apiSha;
+if(actualApiSha!==apiSha) {
+  console.error('Active API changed before component selection: expected '+apiSha+', got '+actualApiSha);
+  process.exitCode=76;
+} else {
+  const {readAcceptedRelease,probeAcceptedRelease}=await import(${JSON.stringify(dataUrl(reader))});
+  const state=await readAcceptedRelease({component:${JSON.stringify(component)}});
+  if(state.receipt)probeAcceptedRelease(${JSON.stringify(component)},state.receipt.release_id);
+  console.log(JSON.stringify(state));
+}
 } catch(error) { console.error(error.message); process.exitCode=1; }\n`;
 }
 
