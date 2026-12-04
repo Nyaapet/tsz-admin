@@ -1,3 +1,4 @@
+import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
 import { App } from "@tsz/ui/admin/overlays";
 import {
   act,
@@ -95,7 +96,7 @@ function setup(
     loadCatalogOnMount?: boolean;
     save?: () => Promise<boolean>;
     saveAudio?: () => Promise<boolean>;
-    onRequestAudioGeneration?: () => void;
+    onlineDraft?: boolean;
     pronunciation?: Partial<WordPronunciationV3>;
   } = {}
 ) {
@@ -148,7 +149,6 @@ function setup(
         []
       )}
       loadCatalogOnMount={options.loadCatalogOnMount}
-      onRequestAudioGeneration={options.onRequestAudioGeneration}
       onApply={options.save ? applied : undefined}
       onCancel={vi.fn()}
       onConfirm={confirmed}
@@ -156,37 +156,34 @@ function setup(
   );
   render(
     <App>
-      <PronunciationPreviewProvider>
-        {options.save ? (
-          <VoiceSaveContext.Provider
-            value={{
-              save: options.save,
-              saveAudio: options.saveAudio
-            }}
-          >
-            {modal}
-          </VoiceSaveContext.Provider>
-        ) : (
-          modal
-        )}
-      </PronunciationPreviewProvider>
+      <OnlineVoiceDraftContext.Provider value={options.onlineDraft ?? false}>
+        <PronunciationPreviewProvider>
+          {options.save ? (
+            <VoiceSaveContext.Provider
+              value={{
+                save: options.save,
+                saveAudio: options.saveAudio
+              }}
+            >
+              {modal}
+            </VoiceSaveContext.Provider>
+          ) : (
+            modal
+          )}
+        </PronunciationPreviewProvider>
+      </OnlineVoiceDraftContext.Provider>
     </App>
   );
   return { applied, confirmed, forms };
 }
 
-it("智能词库应用草稿先保存文本，再请求异步正式音频", async () => {
-  const order: string[] = [];
-  const save = vi.fn(async () => {
-    order.push("text");
-    return true;
-  });
-  const requestAudio = vi.fn(() => order.push("audio-requested"));
+it("智能词库应用草稿仅保存编辑结果", async () => {
+  const save = vi.fn(async () => true);
   const { applied, confirmed } = setup("ipa", [], false, {
     loadCatalogOnMount: false,
     save,
     saveAudio: vi.fn(async () => true),
-    onRequestAudioGeneration: requestAudio
+    onlineDraft: true
   });
   fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
   await waitFor(() => expect(confirmed).toHaveBeenCalledOnce());
@@ -195,8 +192,7 @@ it("智能词库应用草稿先保存文本，再请求异步正式音频", asyn
     skipAudioTasks: true
   });
   expect(applied).toHaveBeenCalledOnce();
-  expect(requestAudio).toHaveBeenCalledOnce();
-  expect(order).toEqual(["text", "audio-requested"]);
+  expect(save).toHaveBeenCalledOnce();
   expect(speech.generate).not.toHaveBeenCalled();
 });
 it.each([

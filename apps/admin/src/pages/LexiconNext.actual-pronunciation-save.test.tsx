@@ -25,11 +25,9 @@ vi.mock("@/features/lexicon-next/FormsStep", async () => {
     }) => {
       const save = useVoiceSave();
       useEffect(() => {
-        if (!save?.audioTasks) return;
-        save.audioTasks.set("blocked-audio", async () => false);
+        if (!save) return;
         registerLeaveGuard(async () => false);
         return () => {
-          save.audioTasks?.delete("blocked-audio");
           registerLeaveGuard(undefined);
         };
       }, [registerLeaveGuard, save]);
@@ -150,7 +148,7 @@ beforeEach(() => {
   });
 });
 
-it("实际发音保存跳过 LexiconNext 的音频任务等待", async () => {
+it("实际发音可从已打开的词形弹窗保存草稿", async () => {
   const api = requests();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } }

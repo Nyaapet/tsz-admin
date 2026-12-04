@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.0/nyaapet-tsz-frontend-core-0.3.0.tgz",
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.1/nyaapet-tsz-frontend-core-0.3.1.tgz",
     "@radix-ui/react-dialog": "^1.3.1",
     "@tanstack/react-query": "^5.101.4",
     "@tsz/api-client": "workspace:*",
@@ -23,12 +23,12 @@
     "@tsz/voice-editor": "workspace:*",
     "dayjs": "^1.11.23",
     "lucide-react": "^1.52.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
     "recharts": "^3.10.1",
-    "i18next": "^27.0.1",
-    "react-i18next": "^18.0.0"
+    "i18next": "^27.2.10",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
@@ -38,8 +38,8 @@
     "@tsz/config": "workspace:*",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.2",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9.39.0",
     "fake-indexeddb": "^6.2.8",

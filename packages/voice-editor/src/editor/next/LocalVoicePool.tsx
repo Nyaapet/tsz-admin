@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "../onlineVoiceDraft";
 import {
   useVoiceEditorTranslation,
   defaultVoiceEditorTranslation,
@@ -192,6 +193,7 @@ export function LocalVoicePool({
   previousAudio?: VoiceSetting[];
   audioAssets?: AudioAsset[];
 }) {
+  const onlineDraft = useOnlineVoiceDraft();
   const { t } = useVoiceEditorTranslation();
   const grammarParameters = area === "grammar";
   const sides = voiceSides(t).filter(
@@ -477,7 +479,7 @@ export function LocalVoicePool({
     const catalogVoice = voices.find((v) => v.id === item.voice_id);
     const voice =
       catalogVoice ??
-      (item.audio_asset_id && item.locale
+      (!onlineDraft && item.audio_asset_id && item.locale
         ? {
             id: item.voice_id,
             label: item.version_name ?? item.voice_id,
@@ -513,7 +515,7 @@ export function LocalVoicePool({
         nativeAuditionLocale &&
         voice.locale.toLowerCase() !== nativeAuditionLocale.toLowerCase()
       ) ||
-      (!item.audio_asset_id && !available);
+      ((onlineDraft || !item.audio_asset_id) && !available);
     return (
       <Button
         size="small"

@@ -1,3 +1,4 @@
+import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
 import { VoiceAudioTasksContext, VoiceSaveContext } from "../voiceSaveContext";
 import { PronunciationPreviewProvider } from "../../word-creation/PronunciationPreview";
 import { readFileSync } from "node:fs";
@@ -3157,7 +3158,7 @@ it("来源设置复用拼写字段，打开不生成音频或物化继承，取�
   expect(onProfile).not.toHaveBeenCalled();
 });
 
-it("内容弹窗延迟正式音频时，拼写设置保存不提前生成", async () => {
+it("词形草稿拼写设置只保存参数，保持正式生成队列为空", async () => {
   state.flags.VOICE_PREVIEW = true;
   const generateAudio = vi.fn().mockResolvedValue({ id: "deferred-spelling" });
   const audioTasks = new Map<string, () => Promise<boolean>>();
@@ -3165,57 +3166,58 @@ it("内容弹窗延迟正式音频时，拼写设置保存不提前生成", asyn
   function Host() {
     const opener = useRef<SpellingSettingsOpener | null>(null);
     return (
-      <VoiceAudioTasksContext.Provider value={audioTasks}>
-        <VoiceSaveContext.Provider
-          value={{
-            audioTasks,
-            save: persisted,
-            deferAudioGeneration: true
-          }}
-        >
-          <button onClick={() => opener.current?.({ dialect: "uk" })}>
-            延迟拼写设置
-          </button>
-          <V3VoiceTextField
-            mode="spelling"
+      <OnlineVoiceDraftContext.Provider value>
+        <VoiceAudioTasksContext.Provider value={audioTasks}>
+          <VoiceSaveContext.Provider
             value={{
-              version: 2,
-              text: VALUE.text,
-              annotations: [{ type: "pause", at: 5, duration_ms: 500 }]
+              audioTasks,
+              save: persisted
             }}
-            nodeId="deferred-spelling-owner"
-            field="spelling"
-            ariaLabel="延迟拼写"
-            spellingSettingsRef={opener}
-            spellingAudioScope={{
-              activeLocales: ["en-GB"],
-              requiredLocales: ["en-GB"]
-            }}
-            voiceProfile={{
-              dubbing: {
-                area: "word",
-                uk: { mode: "local" },
-                us: { mode: "local" }
-              },
-              voices: [
-                {
-                  voice_id: "sonia",
-                  locale: "en-GB",
-                  enabled: true,
-                  rate_percent: 0
-                }
-              ]
-            }}
-            onVoiceProfileChange={vi.fn()}
-            onChange={vi.fn()}
-            previewAdapter={{
-              listVoices: state.listVoices,
-              synthesize: state.synthesize,
-              generateAudio
-            }}
-          />
-        </VoiceSaveContext.Provider>
-      </VoiceAudioTasksContext.Provider>
+          >
+            <button onClick={() => opener.current?.({ dialect: "uk" })}>
+              延迟拼写设置
+            </button>
+            <V3VoiceTextField
+              mode="spelling"
+              value={{
+                version: 2,
+                text: VALUE.text,
+                annotations: [{ type: "pause", at: 5, duration_ms: 500 }]
+              }}
+              nodeId="deferred-spelling-owner"
+              field="spelling"
+              ariaLabel="延迟拼写"
+              spellingSettingsRef={opener}
+              spellingAudioScope={{
+                activeLocales: ["en-GB"],
+                requiredLocales: ["en-GB"]
+              }}
+              voiceProfile={{
+                dubbing: {
+                  area: "word",
+                  uk: { mode: "local" },
+                  us: { mode: "local" }
+                },
+                voices: [
+                  {
+                    voice_id: "sonia",
+                    locale: "en-GB",
+                    enabled: true,
+                    rate_percent: 0
+                  }
+                ]
+              }}
+              onVoiceProfileChange={vi.fn()}
+              onChange={vi.fn()}
+              previewAdapter={{
+                listVoices: state.listVoices,
+                synthesize: state.synthesize,
+                generateAudio
+              }}
+            />
+          </VoiceSaveContext.Provider>
+        </VoiceAudioTasksContext.Provider>
+      </OnlineVoiceDraftContext.Provider>
     );
   }
   render(<Host />);
@@ -3226,6 +3228,7 @@ it("内容弹窗延迟正式音频时，拼写设置保存不提前生成", asyn
   fireEvent.click(screen.getByRole("button", { name: "保存延迟拼写修改" }));
   await waitFor(() => expect(persisted).toHaveBeenCalledOnce());
   expect(generateAudio).not.toHaveBeenCalled();
+  expect(audioTasks.size).toBe(0);
 });
 
 it("口音设置修改停顿后，宿主保存等待当前口音生成并保留另一口音音频和文本标注", async () => {

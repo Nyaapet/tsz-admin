@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "../onlineVoiceDraft";
 import { useVoiceEditorTranslation } from "../i18n";
 import { PoolVoiceName } from "./VoiceDisplay";
 import {
@@ -61,6 +62,7 @@ export function VoiceVersions({
   unavailableVersions?: ReadonlySet<string>;
   multiple?: boolean;
 }) {
+  const onlineDraft = useOnlineVoiceDraft();
   const { t } = useVoiceEditorTranslation();
   const [name, setName] = useState("");
   const [sourceId, setSourceId] = useState<string>();
@@ -116,7 +118,7 @@ export function VoiceVersions({
         const accent = voiceLocale(setting, voices);
         const playbackVoice: VoiceOption | undefined =
           voice ??
-          (setting.audio_asset_id && setting.locale
+          (!onlineDraft && setting.audio_asset_id && setting.locale
             ? {
                 id: setting.voice_id,
                 label: setting.version_name ?? setting.voice_id,
@@ -253,13 +255,14 @@ export function VoiceVersions({
               <Button
                 size="small"
                 disabled={
-                  (!setting.audio_asset_id && !available) || !canAudition
+                  ((onlineDraft || !setting.audio_asset_id) && !available) ||
+                  !canAudition
                 }
                 onClick={() =>
                   playbackVoice && onAudition(playbackVoice, setting)
                 }
               >
-                {setting.audio_asset_id
+                {!onlineDraft && setting.audio_asset_id
                   ? t("play_final_audio")
                   : t("audition_this_version")}
               </Button>

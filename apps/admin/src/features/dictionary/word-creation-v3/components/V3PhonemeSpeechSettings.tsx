@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { VoiceEditorDisplayError } from "@tsz/voice-editor/types";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
@@ -110,9 +111,10 @@ export function V3PhonemeSpeechSettings({
   const { t, i18n } = useLexiconEditorTranslation();
   const currentT = useRef(t);
   currentT.current = t;
+  const onlineDraft = useOnlineVoiceDraft();
   const businessSave = useVoiceSave();
   const businessSaveRef = useRef(businessSave);
-  const validateVoiceOnSave = Boolean(businessSave && active);
+  const validateVoiceOnSave = Boolean(businessSave && active && !onlineDraft);
   useLayoutEffect(() => {
     businessSaveRef.current = businessSave;
   });
@@ -133,7 +135,7 @@ export function V3PhonemeSpeechSettings({
   const { edit: canEdit } = useContentEditPermissions();
   const gateEmptySpeechSettings = useGateEmptySpeechSettings();
   const loadVoiceCatalogOnMount = useLoadVoiceCatalogOnMount();
-  const canGenerateAudio = usePermission("speech.generate");
+  const canGenerateAudio = usePermission("speech.generate") && !onlineDraft;
   const [open, setOpen] = useState(false);
   const audioTasks = useVoiceAudioTasks();
   const speech = candidate[`${alphabet}_speech`];
@@ -254,10 +256,14 @@ export function V3PhonemeSpeechSettings({
     fallbackPending,
     needsFallbackCatalog
   ]);
-  const scopedFallback = fallbackVoiceProfile
+  const inheritedProfile =
+    onlineDraft && fallbackVoiceProfile
+      ? clearVoiceAudio(fallbackVoiceProfile)
+      : fallbackVoiceProfile;
+  const scopedFallback = inheritedProfile
     ? {
-        ...fallbackVoiceProfile,
-        voices: fallbackVoiceProfile.voices.flatMap((setting) => {
+        ...inheritedProfile,
+        voices: inheritedProfile.voices.flatMap((setting) => {
           if (!setting.enabled) return [setting];
           const voice = (fallbackVoiceCatalog ?? currentFallback?.voices)?.find(
             (voice) => voice.id === setting.voice_id
@@ -773,6 +779,7 @@ export function V3PhonemeSpeechSettings({
               mode="phoneme-settings"
               textReadOnly
               autoRecommend={defaultProfile !== storedProfile}
+              deferContentVoiceResolution={onlineDraft}
               waitForInitialVoiceProfileOnSave={validateVoiceOnSave}
               loadRecommendations={loadAdminVoiceRecommendations}
               recommendationArea="azure"

@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "../onlineVoiceDraft";
 import {
   useVoiceEditorTranslation,
   useVoiceEditorMessageState,
@@ -67,6 +68,7 @@ export function VoiceDetail({
   onCancel: () => void;
   stopExternalAudio: () => void;
 }) {
+  const onlineDraft = useOnlineVoiceDraft();
   const { t } = useVoiceEditorTranslation();
   const [draft, setDraft] = useState(() => structuredClone(setting));
   const [error, setError] = useVoiceEditorMessageState("");
@@ -80,9 +82,10 @@ export function VoiceDetail({
   const latest = useRef({ sourceKey, readOnly });
   latest.current = { sourceKey, readOnly };
   const catalog = useMemo(() => [voice], [voice]);
-  const playbackSetting = defaultAudioAssetId
-    ? { ...draft, audio_asset_id: defaultAudioAssetId }
-    : draft;
+  const playbackSetting =
+    !onlineDraft && defaultAudioAssetId
+      ? { ...draft, audio_asset_id: defaultAudioAssetId }
+      : draft;
   const preview = useVoiceAudition({
     open: true,
     language: "en",
@@ -276,7 +279,8 @@ export function VoiceDetail({
                 disabled={
                   !parametersValid ||
                   !canAudition ||
-                  (!available && !playbackSetting.audio_asset_id)
+                  (!available &&
+                    (onlineDraft || !playbackSetting.audio_asset_id))
                 }
                 loading={!!preview.pendingVoiceId}
                 onClick={() => {
@@ -286,7 +290,7 @@ export function VoiceDetail({
                   preview.audition(voice, playbackSetting);
                 }}
               >
-                {playbackSetting.audio_asset_id
+                {!onlineDraft && playbackSetting.audio_asset_id
                   ? t("play_final_audio")
                   : t("audition_current_voice")}
               </Button>
@@ -333,7 +337,7 @@ export function VoiceDetail({
                 onClick={() => {
                   stopExternalAudio();
                   ssmlStop.current?.();
-                  preview.audition(voice, item);
+                  preview.audition(voice, item, undefined, true);
                 }}
               >
                 {t("play_previous_audio")} {item.version_name ?? item.voice_id}

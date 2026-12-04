@@ -10,7 +10,6 @@ import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
 import { partOfSpeechKeys } from "@/features/dictionary/part-of-speech/api";
 import {
   useCallback,
-  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -40,6 +39,8 @@ import {
 import { Input, Segmented } from "@tsz/ui/admin/forms";
 import { App, Modal } from "@tsz/ui/admin/overlays";
 import { AdminControls } from "@tsz/ui/admin/context";
+import { regionalVariants } from "@tsz/shared";
+import { clearVoiceAudio } from "@tsz/voice-editor/core";
 import { canAdminResourceAction } from "@tsz/shared/auth";
 import { ContentEditPermissions } from "@/features/dictionary/contentEditPermissions";
 import { FormsStep, emptyFormEditor } from "@/features/lexicon-next/FormsStep";
@@ -61,11 +62,10 @@ import type {
   NextWorkspaceEntry,
   NextLanguageCapability,
   V3DraftValidationIssue,
+  VoiceProfileV3,
   WordCreationStep
 } from "@tsz/types";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
-import { env } from "@/lib/env";
-import { voicePreviewIsMock } from "@/features/dictionary/voice-editor/dataSource";
 import { ContentRows } from "@/features/lexicon-next/ContentRows";
 import { DialectEditor } from "@/features/lexicon-next/DialectPairs";
 import type { NextDialectSense } from "@tsz/types";
@@ -116,7 +116,6 @@ import {
   type NextLocalDraftSnapshot,
   writeNextLocalDraft
 } from "@/features/lexicon-next/localDraftStore";
-import { useReadingSpellingSaveAudio } from "@/features/lexicon-next/readingSpellingSaveAudio";
 import "./lexicon-next.css";
 
 export type LexiconNextRequests = typeof api.lexiconNext;
@@ -138,10 +137,25 @@ function sanitizeNextDraft(draft: NextDraft) {
   >;
   const repaired =
     JSON.stringify(form_editor) !== JSON.stringify(draft.form_editor);
-  return {
-    draft: repaired ? { ...draft, form_editor } : draft,
-    repaired
+  // sanitizeFormsRichText 返回独立副本；只清理本次提交的词形语音配置，保留录音列表。
+  const clearBindings = (field?: { voice_profile?: VoiceProfileV3 }) => {
+    if (field?.voice_profile)
+      field.voice_profile = clearVoiceAudio(field.voice_profile);
   };
+  for (const content of form_editor.contents) {
+    for (const variant of regionalVariants(content.regional_variants)) {
+      clearBindings(variant.spelling_speech);
+      for (const reading of variant.pronunciations) {
+        clearBindings(reading);
+        for (const side of [reading.synthesis?.uk, reading.synthesis?.us]) {
+          clearBindings(side?.spelling_speech);
+          clearBindings(side?.ipa_speech);
+          clearBindings(side?.ups_speech);
+        }
+      }
+    }
+  }
+  return { draft: { ...draft, form_editor }, repaired };
 }
 function editorStepFromSearch(search: string): WordCreationStep {
   const value = new URLSearchParams(search).get("step");
@@ -613,7 +627,6 @@ function EntryEditor({
   const contentLeaveGuard = useRef<(() => Promise<boolean>) | undefined>(
     undefined
   );
-  const audioTasks = useRef(new Map<string, () => Promise<boolean>>());
   const [emptyEditor] = useState(emptyFormEditor);
   const registerContentLeaveGuard = useCallback(
     (guard?: () => Promise<boolean>) => {
@@ -662,6 +675,7 @@ function EntryEditor({
   const [richTextRepairNotice, setRichTextRepairNotice] = useState(false);
   const [formIssues, setFormIssues] = useState<V3DraftValidationIssue[]>([]);
   const [conflict, setConflict] = useState(false);
+  const onPublicationConflict = useCallback(() => setConflict(true), []);
   const [peerConflict, setPeerConflict] = useState(false);
   const [remote, setRemote] = useState<NextEntry>();
   const localDraftKey = useMemo<NextLocalDraftKey | undefined>(
@@ -780,16 +794,6 @@ function EntryEditor({
   const editOthers = usePermission("words.edit_others");
   const writable =
     !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
-  const canGenerateSpeech = usePermission("speech.generate");
-  const readingSpellingAvailable = useContext(ReadingSpellingSpeechContext);
-  const spellingAudio = useReadingSpellingSaveAudio(
-    writable &&
-      formEditorAvailable &&
-      readingSpellingAvailable &&
-      canGenerateSpeech &&
-      env.VOICE_PREVIEW &&
-      !voicePreviewIsMock
-  );
   const readOnlyReason = archived
     ? "此词条已归档，请先从垃圾桶恢复后再编辑。"
     : !canEdit
@@ -1092,43 +1096,7 @@ function EntryEditor({
       setBusy(false);
     }
   }
-  async function completeSpellingAudio(base: NextEntry, before: NextDraft) {
-    await spellingAudio.complete(base.draft, before, async (withAudio) => {
-      if (
-        useAuthStore.getState().profile?.id !== profile?.id ||
-        JSON.stringify(draftRef.current) !== JSON.stringify(base.draft)
-      )
-        throw new Error("草稿已变化，请保存后重试词形拼写配音。");
-      const result = await requests.save(base.id, {
-        expected_revision: base.revision,
-        draft: withAudio
-      });
-      setSaved(result);
-      setDraft(result.draft);
-      if (publishingAvailable)
-        await publication.refetch().catch(() => undefined);
-    });
-  }
-
-  function retrySpellingAudio() {
-    if (
-      busy ||
-      !writable ||
-      dirty ||
-      conflict ||
-      formContentOpen ||
-      currentLocalSnapshot
-    )
-      return;
-    void run(() => completeSpellingAudio(saved, saved.draft), {
-      preserveDraft: true
-    });
-  }
-
-  async function save(
-    options?: VoiceSaveOptions,
-    completeReadingAudio = false
-  ) {
+  async function save(options?: VoiceSaveOptions) {
     if (
       !writable ||
       conflict ||
@@ -1142,7 +1110,6 @@ function EntryEditor({
       async () => {
         const repaired = repairReadingSpellingDraft(draftRef.current);
         if (repaired !== draftRef.current) {
-          // Registered audio tasks must see the repaired draft before they run.
           flushSync(() => setDraft(repaired));
         }
         const validation =
@@ -1157,12 +1124,6 @@ function EntryEditor({
               ?.focus()
           );
           throw new Error(validation);
-        }
-        if (!options?.skipAudioTasks) {
-          for (const wait of [...audioTasks.current.values()]) {
-            if (!(await wait()))
-              throw new Error("发音处理尚未完成，请重试保存。");
-          }
         }
         const current = draftRef.current;
         const sanitized = sanitizeNextDraft(current);
@@ -1214,8 +1175,6 @@ function EntryEditor({
         void queryClient.invalidateQueries({
           queryKey: ["admin-lexicon-next", "publication", saved.id]
         });
-        if (completeReadingAudio)
-          await completeSpellingAudio(result, saved.draft);
         if (pendingAudio?.length)
           void message.warning("草稿已保存，例句配音待补。");
         else void message.success("草稿已保存");
@@ -1223,7 +1182,7 @@ function EntryEditor({
       { preserveDraft: true }
     );
   }
-  const saveDraft = () => void save(undefined, true);
+  const saveDraft = () => void save();
 
   function changeStep(next: WordCreationStep) {
     const nextStep = next;
@@ -1463,29 +1422,6 @@ function EntryEditor({
               }
             />
           )}
-        {spellingAudio.workers}
-        {spellingAudio.status && !viewingSnapshot && (
-          <Alert
-            type={spellingAudio.status === "running" ? "info" : "warning"}
-            title={
-              spellingAudio.status === "running"
-                ? "草稿已保存，正在生成并保存词形拼写音频"
-                : spellingAudio.status === "writeFailed"
-                  ? "草稿已保存，词形拼写音频引用写回失败"
-                  : "草稿已保存，部分词形拼写音频生成失败"
-            }
-            action={
-              spellingAudio.status !== "running" && (
-                <Button
-                  disabled={disabled || dirty || conflict || formContentOpen}
-                  onClick={retrySpellingAudio}
-                >
-                  重试词形拼写配音
-                </Button>
-              )
-            }
-          />
-        )}
         {richTextRepairNotice && (
           <Alert
             type="warning"
@@ -1546,10 +1482,7 @@ function EntryEditor({
               <VoiceSaveContext.Provider
                 value={{
                   save: (_area, options) => save(options),
-                  saveAudio: () =>
-                    save({ allowContentSave: true, skipAudioTasks: true }),
-                  failure: error,
-                  audioTasks: audioTasks.current
+                  failure: error
                 }}
               >
                 <ContentEditPermissions.Provider
@@ -1759,6 +1692,8 @@ function EntryEditor({
         >
           {publishingAvailable ? (
             <PublicationPanel
+              accountId={profile?.id}
+              active={step === "preview"}
               saveAction={saveAction}
               viewingSnapshot={viewingSnapshot}
               entryId={saved.id}
@@ -1777,7 +1712,7 @@ function EntryEditor({
               onBusyChange={setPublicationBusy}
               onRefresh={publication.refetch}
               onLocateIssue={locateIssue}
-              onConflict={() => setConflict(true)}
+              onConflict={onPublicationConflict}
               onPublished={async (result) => {
                 const refreshed = await publication.refetch();
                 if (refreshed.error) throw refreshed.error;
@@ -2004,7 +1939,6 @@ function EntryEditor({
                         setEditedPairs({});
                         setSaved(remote);
                         replaceDraft(remote.draft);
-                        spellingAudio.clear();
                         sentenceWorkspace.reset();
                         setRemote(undefined);
                         setConflict(false);

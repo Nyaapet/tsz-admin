@@ -10,6 +10,7 @@
     "./core": "./src/core/index.ts",
     "./types": "./src/types.ts",
     "./reader": "./src/reader/index.ts",
+    "./online-draft": "./src/editor/onlineVoiceDraft.ts",
     "./editor": "./src/editor/index.ts",
     "./styles.css": "./src/styles.css",
     "./fonts.css": "./src/fonts.css",
@@ -25,23 +26,23 @@
     "@tsz/types": "workspace:*",
     "@tsz/ui": "workspace:*",
     "lucide-react": "^1.52.0",
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.0/nyaapet-tsz-frontend-core-0.3.0.tgz"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.1/nyaapet-tsz-frontend-core-0.3.1.tgz"
   },
   "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@tsz/config": "workspace:*",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9.39.0",
     "jsdom": "^30.0.1",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^6.0.3",
     "vite": "^8.2.4",
     "vitest": "^4.1.12"

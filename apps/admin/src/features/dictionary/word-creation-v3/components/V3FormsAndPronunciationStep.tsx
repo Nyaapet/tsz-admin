@@ -26,13 +26,7 @@ import type {
   RetiredContentSlotV3,
   RetiredStableNodeV3
 } from "@tsz/types";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { partOfSpeechDataSource } from "../../dataSource";
 import { newWordNodeId } from "../../word-model/primitives";
 import {
@@ -72,7 +66,7 @@ import {
 } from "../sharedFormsModel";
 import { applyDefaultFormSharing } from "../defaultFormSharing";
 import { v3IssueMessages } from "../presentationErrors";
-import { useVoiceAudioTasks, useVoiceSave } from "../voiceSaveContext";
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 
 /** 只接受本编辑器发出的词性拖动，避免把外部拖入的内容当成排序。 */
 const POS_DRAG_TYPE = "application/x-tsz-v3-pos";
@@ -180,40 +174,7 @@ export function V3FormsAndPronunciationStep({
   const { t, i18n } = useLexiconEditorTranslation();
   const componentDisabled = useAdminDisabled();
   const [editingFormId, setEditingFormId] = useState<string>();
-  const [audioGenerationRequested, setAudioGenerationRequested] =
-    useState(false);
-  const [audioTaskVersion, setAudioTaskVersion] = useState(0);
-  const notifyAudioTaskRetry = useCallback(
-    () => setAudioTaskVersion((version) => version + 1),
-    []
-  );
-  const voiceAudioTasks = useVoiceAudioTasks();
-  const voiceSave = useVoiceSave();
-  const voiceAudioTasksRef = useRef(voiceAudioTasks);
-  const voiceSaveRef = useRef(voiceSave);
-  voiceAudioTasksRef.current = voiceAudioTasks;
-  voiceSaveRef.current = voiceSave;
-  useEffect(() => {
-    if (!audioGenerationRequested) return;
-    let cancelled = false;
-    void (async () => {
-      await Promise.resolve();
-      const tasks = [...(voiceAudioTasksRef.current?.values() ?? [])];
-      if (!tasks.length) {
-        setAudioGenerationRequested(false);
-        return;
-      }
-      for (const wait of tasks) {
-        if (!(await wait())) return;
-      }
-      if (cancelled) return;
-      await voiceSaveRef.current?.saveAudio?.();
-      if (!cancelled) setAudioGenerationRequested(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [audioGenerationRequested, audioTaskVersion]);
+  const onlineDraft = useOnlineVoiceDraft();
   const editingTrigger = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (editingFormId) return;
@@ -523,15 +484,12 @@ export function V3FormsAndPronunciationStep({
 
   const editor = (
     <>
-      {sharedForms && onSharedFormsChange && (
+      {!onlineDraft && sharedForms && onSharedFormsChange && (
         <V3FormsAudioTasks
           forms={sharedForms}
           paused={!!editingFormId || value.pos.length === 0}
           onChange={onSharedFormsChange}
-          onAudioTaskRetry={notifyAudioTaskRetry}
-          loadCatalogOnMount={
-            loadVoiceCatalogOnMount || audioGenerationRequested
-          }
+          loadCatalogOnMount={loadVoiceCatalogOnMount}
         />
       )}
       {editingFormId &&
@@ -555,10 +513,9 @@ export function V3FormsAndPronunciationStep({
               registerLeaveGuard={registerLeaveGuard}
               onApply={onSharedFormsChange}
               loadCatalogOnMount={loadVoiceCatalogOnMount}
-              onRequestAudioGeneration={() => setAudioGenerationRequested(true)}
               onCancel={() => setEditingFormId(undefined)}
               onConfirm={(next) => {
-                onSharedFormsChange(next);
+                if (next) onSharedFormsChange(next);
                 setEditingFormId(undefined);
               }}
             />

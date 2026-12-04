@@ -1261,6 +1261,11 @@ export const creationResidualMessages = {
     "第 {{index}} 條發音",
     "Pronunciation {{index}}"
   ],
+  creation_audition_reading_label: [
+    "{{label}} {{side}} {{name}} 试读",
+    "{{label}} {{side}} {{name}} 試讀",
+    "Audition for {{label}} · {{side}} · {{name}}"
+  ],
   creation_final_reading_label: [
     "{{label}} {{side}} {{name}} 最终读音",
     "{{label}} {{side}} {{name}} 最終讀音",

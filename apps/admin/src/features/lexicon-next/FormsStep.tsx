@@ -69,7 +69,7 @@ export function FormsStep({
   return (
     <EntryDialectContext.Provider value={locale}>
       <FormTypeLabelsProvider items={partOfSpeechCatalog.data?.form_types}>
-        <SpeechSettingsProvider loadVoiceCatalogOnMount={false}>
+        <SpeechSettingsProvider onlineDraft loadVoiceCatalogOnMount={false}>
           <V3FormsAndPronunciationStep
             value={expandFormContents(value)}
             issues={issues}

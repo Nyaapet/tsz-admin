@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LocalLexiconError } from "../../i18n/local-error-messages";
 import { V3FormsAudioTasks } from "./V3FormsAudioTasks";
 import {
@@ -106,8 +107,7 @@ export function V3FormContentModal({
   onCancel,
   onConfirm,
   onApply,
-  loadCatalogOnMount = true,
-  onRequestAudioGeneration
+  loadCatalogOnMount = true
 }: {
   forms: SharedFormsStepContentV3;
   catalog?: PartOfSpeechCatalogResponse;
@@ -124,10 +124,9 @@ export function V3FormContentModal({
   retiredStableNodes?: readonly RetiredStableNodeV3[];
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
   onCancel: () => void;
-  onConfirm: (forms: SharedFormsStepContentV3) => void;
+  onConfirm: (forms?: SharedFormsStepContentV3) => void;
   onApply?: (forms: SharedFormsStepContentV3) => void;
   loadCatalogOnMount?: boolean;
-  onRequestAudioGeneration?: () => void;
 }) {
   const fallbackPartOfSpeechLabel = usePartOfSpeechLabel();
   const { t, i18n } = useLexiconEditorTranslation();
@@ -147,6 +146,7 @@ export function V3FormContentModal({
   outerSaveRef.current = outerSave;
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const onlineDraft = useOnlineVoiceDraft();
   const audioTasks = useRef(new Map<string, () => Promise<boolean>>());
   const waitForAudio = async () => {
     for (const wait of [...audioTasks.current.values()])
@@ -371,7 +371,7 @@ export function V3FormContentModal({
     savingRef.current = true;
     setSaving(true);
     try {
-      if (!loadCatalogOnMount && outerSave && onApply) {
+      if (onlineDraft && outerSave && onApply) {
         const next = completeForms();
         flushSync(() => onApply(next));
         const accepted = await outerSaveRef.current!.save(undefined, {
@@ -379,8 +379,8 @@ export function V3FormContentModal({
           skipAudioTasks: true
         });
         if (!accepted) return false;
-        onRequestAudioGeneration?.();
-        onConfirm(next);
+        // The save response already installed the canonical draft in the parent.
+        onConfirm();
         if (leave) finishLeave(true);
         return true;
       }
@@ -732,10 +732,9 @@ export function V3FormContentModal({
     outerSave && onApply
       ? {
           audioTasks: audioTasks.current,
-          deferAudioGeneration: !loadCatalogOnMount,
           failure: outerSave.failure,
           save: async (area, options?: VoiceSaveOptions) => {
-            if (!loadCatalogOnMount && !options?.allowContentSave) return true;
+            if (onlineDraft && !options?.allowContentSave) return true;
             if (savingRef.current) return false;
             savingRef.current = true;
             setSaving(true);
@@ -806,18 +805,20 @@ export function V3FormContentModal({
       }
     >
       <div className="v3-content-modal">
-        <V3FormsAudioTasks
-          forms={{ ...labels, contents: [current] }}
-          paused={false}
-          rowOnly
-          loadCatalogOnMount={loadCatalogOnMount}
-          onChange={(next) => {
-            const updated = next.contents.find(
-              (item) => item.id === content.id
-            );
-            if (updated) applyEditor(contentEditorForms(updated));
-          }}
-        />
+        {!onlineDraft && (
+          <V3FormsAudioTasks
+            forms={{ ...labels, contents: [current] }}
+            paused={false}
+            rowOnly
+            loadCatalogOnMount={loadCatalogOnMount}
+            onChange={(next) => {
+              const updated = next.contents.find(
+                (item) => item.id === content.id
+              );
+              if (updated) applyEditor(contentEditorForms(updated));
+            }}
+          />
+        )}
         {rows.length > 0 && (
           <div className="v3-content-rules">
             <div className="v3-content-rule-row">

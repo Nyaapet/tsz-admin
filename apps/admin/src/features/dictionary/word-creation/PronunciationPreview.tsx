@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import {
   useLexiconEditorTranslation,
   lexiconEditorMessageText,
@@ -805,6 +806,7 @@ export function PronunciationPreviewVoiceList({
               pronunciationId={playback.pronunciationId}
               dialect={dialect}
               audioAssetId={recordingId}
+              assetOnly
               ariaLabelPrefix={`${playback.label} · ${recording?.original_name ?? recordingLabel}`}
               size="small"
               playbackOnly
@@ -986,14 +988,17 @@ export function PronunciationPreviewControls({
   const context = useContext(PreviewContext);
   if (!context) throw new Error("PronunciationPreviewProvider is required");
   const targetLocale = localeForDialect(dialect, context.dialectPreference);
-  const selectedAssetId =
-    audioAssetId ??
-    voiceSetting?.audio_asset_id ??
-    audioAssets?.find(
-      (asset) =>
-        asset.is_default &&
-        speechAccentGroup(asset.locale) === speechAccentGroup(targetLocale)
-    )?.id;
+  const onlineDraft =
+    useOnlineVoiceDraft() && !context.readOnly && !assetOnlyProp;
+  const selectedAssetId = onlineDraft
+    ? undefined
+    : (audioAssetId ??
+      voiceSetting?.audio_asset_id ??
+      audioAssets?.find(
+        (asset) =>
+          asset.is_default &&
+          speechAccentGroup(asset.locale) === speechAccentGroup(targetLocale)
+      )?.id);
   const assetOnly = assetOnlyProp || context.readOnly || !!selectedAssetId;
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
@@ -1059,11 +1064,12 @@ export function PronunciationPreviewControls({
               speechAccentGroup(setting.locale) ===
                 speechAccentGroup(targetLocale))
         ));
-  const savedAssetId =
-    selectedAssetId ??
-    (assetOnly
-      ? savedVoiceAudioAsset(playbackProfile, targetLocale)
-      : selectedSetting?.audio_asset_id);
+  const savedAssetId = onlineDraft
+    ? undefined
+    : (selectedAssetId ??
+      (assetOnly
+        ? savedVoiceAudioAsset(playbackProfile, targetLocale)
+        : selectedSetting?.audio_asset_id));
   const canReadSavedAudio =
     !!savedAssetId && !!(previewAdapter ?? context.adapter).resolveAudio;
   // 音色就绪会更新播放状态，但只有用户请求的内容变化才取消等待。

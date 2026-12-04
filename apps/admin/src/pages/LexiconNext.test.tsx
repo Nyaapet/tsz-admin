@@ -2669,6 +2669,7 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(button("检查发布"));
     await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledOnce());
     expect(api.publicationPreview).toHaveBeenCalledWith(id, {
+      poll_only: false,
       base_revision: 2,
       base_lifecycle_revision: 1
     });
@@ -5896,6 +5897,7 @@ it("其他标签页只改变发布生命周期时，比较重载后使用新版�
   fireEvent.click(button("检查发布"));
   await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledTimes(2));
   expect(api.publicationPreview).toHaveBeenLastCalledWith(id, {
+    poll_only: false,
     base_revision: 1,
     base_lifecycle_revision: 2
   });
@@ -6066,7 +6068,7 @@ it.each([
     other: "uk"
   }
 ] as const)(
-  "$label只修复专属拼写的异侧失效推荐引用",
+  "$label保留词形配置和录音，清除各层正式音频绑定并修复失效推荐",
   async ({ restore, revision, side, other }) => {
     const api = requests();
     api.capabilities.mockResolvedValue({
@@ -6088,7 +6090,7 @@ it.each([
       formsFixture({ forms: [form] })
     );
     if (!isSharedForms(form_editor)) throw new Error("expected shared fixture");
-    const baseDraft = {
+    const baseDraft: NextDraft & { form_editor: typeof form_editor } = {
       ...entry.draft,
       form_editor,
       senses: [
@@ -6145,11 +6147,32 @@ it.each([
       text: regional.common.spelling,
       annotations: []
     };
+    const recording = {
+      id: crypto.randomUUID(),
+      locale: "en-GB" as const,
+      gender: "female" as const,
+      original_name: "editor-recording.mp3",
+      content_type: "audio/mpeg",
+      size_bytes: 1024,
+      created_at: "2026-12-04T00:00:00Z",
+      is_default: true
+    };
+    draft.senses[0]!.definitions.push({
+      id: crypto.randomUUID(),
+      locale: "en-GB",
+      style: "definition",
+      text: "a public building",
+      voice_profile: { voices: [voice] },
+      audio_assets: [recording]
+    });
     regional.common.spelling_speech = {
       content,
+      audio_assets: [recording],
       voice_profile: { voices: [voice, oppositeVoice], dubbing: sharedDubbing }
     };
     const target = regional.common.pronunciations[0]!;
+    target.voice_profile = { voices: [voice] };
+    target.audio_assets = [recording];
     target.synthesis = {
       alphabet: "ipa",
       ipa: "",
@@ -6159,8 +6182,10 @@ it.each([
         ipa: "sɛntə",
         ups: "",
         ipa_speech: { content, voice_profile: { voices: [voice] } },
+        ups_speech: { content, voice_profile: { voices: [voice] } },
         spelling_speech: {
           content,
+          audio_assets: [recording],
           voice_profile: { voices: [voice], dubbing: sharedDubbing }
         }
       },
@@ -6181,6 +6206,26 @@ it.each([
     const expectedRegion = expected.form_editor.contents[0]!.regional_variants;
     if (expectedRegion.mode !== "common")
       throw new Error("expected common fixture");
+    const { audio_asset_id: _savedVoiceAudio, ...voiceConfig } = voice;
+    const { audio_asset_id: _oppositeAudio, ...oppositeConfig } = oppositeVoice;
+    const expectedRow = expectedRegion.common.pronunciations[0]!;
+    expectedRegion.common.spelling_speech!.voice_profile.voices = [
+      voiceConfig,
+      oppositeConfig
+    ];
+    expectedRow.voice_profile = { voices: [voiceConfig] };
+    expectedRow.synthesis![side]!.ipa_speech!.voice_profile.voices = [
+      voiceConfig
+    ];
+    expectedRow.synthesis![side]!.ups_speech!.voice_profile.voices = [
+      voiceConfig
+    ];
+    expectedRow.synthesis![side]!.spelling_speech!.voice_profile.voices = [
+      voiceConfig
+    ];
+    expectedRow.synthesis![other]!.spelling_speech!.voice_profile.voices = [
+      oppositeConfig
+    ];
     const expectedProfile =
       expectedRegion.common.pronunciations[0]!.synthesis![side]!
         .spelling_speech!.voice_profile;
@@ -6260,285 +6305,221 @@ it.each([
   }
 );
 
-it.each([
-  "成功",
-  "生成失败",
-  "回写失败",
-  "并发更新",
-  "推荐变化",
-  "默认继承"
-] as const)("恢复 washroom 后一次保存触发配音（%s）", async (outcome) => {
-  const recommendationsChanged = outcome === "推荐变化";
-  const defaultInherited = outcome === "默认继承";
-  const { env } = await import("@/lib/env");
-  const previous = env.VOICE_PREVIEW;
-  env.VOICE_PREVIEW = true;
-  onTestFinished(() => {
-    env.VOICE_PREVIEW = previous;
-  });
-  const profile = useAuthStore.getState().profile!;
-  useAuthStore.setState({
-    profile: {
-      ...profile,
-      permissions: [...profile.permissions, "speech.generate"]
-    }
-  });
-  const api = requests();
-  api.capabilities.mockResolvedValue({
-    ...caps,
-    form_editor: true,
-    reading_spelling_speech: true
-  });
-  const form_editor = applyFormsStructure(
-    emptyFormEditor(),
-    formsFixture({
-      forms: [
-        commonFormFixture({
-          spelling: "washroom",
-          pronunciations: [
-            pronunciationFixture(),
-            pronunciationFixture({ id: UUIDS.pronunciation_2 })
-          ]
-        })
-      ]
-    })
-  );
-  if (!isSharedForms(form_editor)) throw new Error("expected shared forms");
-  const content = { version: 2 as const, text: "washroom", annotations: [] };
-  const voice = {
-    voice_id: "en-gb-libbyneural",
-    locale: "en-GB" as const,
-    version_id: crypto.randomUUID(),
-    version_name: "Libby",
-    enabled: true,
-    rate_percent: -17
-  };
-  const opposite = {
-    ...voice,
-    voice_id: "en-us-andrewneural",
-    locale: "en-US" as const,
-    version_id: crypto.randomUUID(),
-    audio_asset_id: crypto.randomUUID()
-  };
-  const region = form_editor.contents[0]!.regional_variants;
-  if (region.mode !== "common") throw new Error("expected common variant");
-  region.common.pronunciations[0]!.synthesis = {
-    alphabet: "ipa",
-    ipa: "",
-    ups: "",
-    uk: {
-      source: "spelling",
+it.each([false, true])(
+  "恢复 washroom 后只保存配置与人工录音（默认继承=%s）",
+  async (defaultInherited) => {
+    const { env } = await import("@/lib/env");
+    const previous = env.VOICE_PREVIEW;
+    env.VOICE_PREVIEW = true;
+    onTestFinished(() => {
+      env.VOICE_PREVIEW = previous;
+    });
+    const profile = useAuthStore.getState().profile!;
+    useAuthStore.setState({
+      profile: {
+        ...profile,
+        permissions: [...profile.permissions, "speech.generate"]
+      }
+    });
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      form_editor: true,
+      reading_spelling_speech: true
+    });
+    const form_editor = applyFormsStructure(
+      emptyFormEditor(),
+      formsFixture({
+        forms: [
+          commonFormFixture({
+            spelling: "washroom",
+            pronunciations: [
+              pronunciationFixture(),
+              pronunciationFixture({ id: UUIDS.pronunciation_2 })
+            ]
+          })
+        ]
+      })
+    );
+    if (!isSharedForms(form_editor)) throw new Error("expected shared forms");
+    const content = { version: 2 as const, text: "washroom", annotations: [] };
+    const voice = {
+      voice_id: "en-gb-libbyneural",
+      locale: "en-GB" as const,
+      version_id: crypto.randomUUID(),
+      version_name: "Libby",
+      enabled: true,
+      rate_percent: -17
+    };
+    const opposite = {
+      ...voice,
+      voice_id: "en-us-andrewneural",
+      locale: "en-US" as const,
+      version_id: crypto.randomUUID(),
+      audio_asset_id: crypto.randomUUID()
+    };
+    const recording = {
+      id: crypto.randomUUID(),
+      locale: "en-US" as const,
+      gender: "male" as const,
+      original_name: "washroom.mp3",
+      content_type: "audio/mpeg",
+      size_bytes: 512,
+      created_at: entry.updated_at,
+      is_default: true
+    };
+    const region = form_editor.contents[0]!.regional_variants;
+    if (region.mode !== "common") throw new Error("expected common variant");
+    region.common.pronunciations[0]!.synthesis = {
+      alphabet: "ipa",
       ipa: "",
       ups: "",
-      spelling_speech: {
-        content,
-        voice_profile: {
-          voices: [{ ...voice, version_id: crypto.randomUUID() }]
+      uk: {
+        source: "spelling",
+        ipa: "",
+        ups: "",
+        spelling_speech: {
+          content,
+          voice_profile: {
+            voices: [{ ...voice, version_id: crypto.randomUUID() }]
+          }
         }
       }
-    }
-  };
-  const draft = {
-    ...entry.draft,
-    headword: "washroom",
-    form_editor,
-    senses: [
-      {
-        id: crypto.randomUUID(),
-        part_of_speech: "noun",
-        definitions: [],
-        equivalents: []
-      }
-    ]
-  };
-  const old = structuredClone(draft);
-  const oldRegion = old.form_editor.contents[0]!.regional_variants;
-  if (oldRegion.mode !== "common") throw new Error("expected common variant");
-  oldRegion.common.pronunciations[1]!.synthesis = {
-    alphabet: "ipa",
-    ipa: "",
-    ups: "",
-    uk: {
-      source: "spelling",
+    };
+    const draft = {
+      ...entry.draft,
+      headword: "washroom",
+      form_editor,
+      senses: [
+        {
+          id: crypto.randomUUID(),
+          part_of_speech: "noun",
+          definitions: [],
+          equivalents: []
+        }
+      ]
+    };
+    const old = structuredClone(draft);
+    const oldRegion = old.form_editor.contents[0]!.regional_variants;
+    if (oldRegion.mode !== "common") throw new Error("expected common variant");
+    oldRegion.common.pronunciations[1]!.synthesis = {
+      alphabet: "ipa",
       ipa: "",
       ups: "",
-      spelling_speech: {
-        content,
-        voice_profile: defaultInherited
-          ? { voices: [] }
-          : {
-              voices: [voice],
-              dubbing: {
-                area: "word",
-                uk: { mode: recommendationsChanged ? "inherit" : "local" },
-                us: {
-                  mode: "local",
-                  recommendations: [
-                    {
-                      group_id: crypto.randomUUID(),
-                      recommendation_id: crypto.randomUUID(),
-                      voice_id: opposite.voice_id,
-                      contribution_id: opposite.version_id
-                    }
-                  ]
+      uk: {
+        source: "spelling",
+        ipa: "",
+        ups: "",
+        spelling_speech: {
+          content,
+          voice_profile: defaultInherited
+            ? { voices: [] }
+            : {
+                voices: [voice],
+                dubbing: {
+                  area: "word",
+                  uk: { mode: "local" },
+                  us: {
+                    mode: "local",
+                    recommendations: [
+                      {
+                        group_id: crypto.randomUUID(),
+                        recommendation_id: crypto.randomUUID(),
+                        voice_id: opposite.voice_id,
+                        contribution_id: opposite.version_id
+                      }
+                    ]
+                  }
                 }
               }
-            }
+        }
+      },
+      us: {
+        source: "spelling",
+        ipa: "",
+        ups: "",
+        spelling_speech: {
+          content,
+          voice_profile: { voices: [opposite] },
+          audio_assets: [recording]
+        }
       }
-    },
-    us: {
-      source: "spelling",
-      ipa: "",
-      ups: "",
-      spelling_speech: { content, voice_profile: { voices: [opposite] } }
-    }
-  };
-  api.get.mockResolvedValue({ ...entry, draft });
-  const readLocal = vi
-    .spyOn(localDraftStore, "readNextLocalDraft")
-    .mockResolvedValue({
-      snapshot_version: 1,
-      account_id: "editor",
-      entry_id: id,
-      target_locale: "en-GB",
-      medium_locale: "zh-Hans",
-      base_revision: 1,
-      draft_schema_version: 1,
-      draft: old,
-      edited_pairs: {},
-      sentence_resources: [],
-      updated_at: "2026-12-04T00:00:00Z"
-    });
-  const resolve = vi
-    .spyOn(voiceEditorSource.adminVoicePreviewAdapter, "resolveVoices")
-    .mockImplementation(async ({ profile, accent }) => ({
+    };
+    api.get.mockResolvedValue({ ...entry, draft });
+    const readLocal = vi
+      .spyOn(localDraftStore, "readNextLocalDraft")
+      .mockResolvedValue({
+        snapshot_version: 1,
+        account_id: "editor",
+        entry_id: id,
+        target_locale: "en-GB",
+        medium_locale: "zh-Hans",
+        base_revision: 1,
+        draft_schema_version: 1,
+        draft: old,
+        edited_pairs: {},
+        sentence_resources: [],
+        updated_at: "2026-12-04T00:00:00Z"
+      });
+    vi.spyOn(
+      voiceEditorSource.adminVoicePreviewAdapter,
+      "resolveVoices"
+    ).mockImplementation(async ({ profile, accent }) => ({
       voices:
         defaultInherited && accent === "gb" && !profile.voices.length
           ? [voice]
           : profile.voices,
       source: { kind: "local" }
     }));
-  const asset = {
-    id: crypto.randomUUID(),
-    locale: voice.locale,
-    gender: "female" as const,
-    content_type: "audio/mpeg",
-    size_bytes: 100,
-    original_name: "washroom.mp3",
-    created_at: "2026-12-04T00:00:00Z"
-  };
-  const generate = vi
-    .spyOn(voiceEditorSource.adminVoicePreviewAdapter, "generateAudio")
-    .mockResolvedValue(asset);
-  if (outcome === "生成失败")
-    generate.mockRejectedValueOnce(new Error("配音暂时不可用"));
-  const replacementAsset = { ...asset, id: crypto.randomUUID() };
-  if (recommendationsChanged)
-    generate.mockResolvedValueOnce(asset).mockResolvedValue(replacementAsset);
-  if (
-    outcome === "回写失败" ||
-    outcome === "并发更新" ||
-    recommendationsChanged
-  ) {
-    const save = api.save.getMockImplementation()!;
-    api.save.mockImplementationOnce(save).mockRejectedValueOnce(
-      outcome === "回写失败"
-        ? new Error("网络错误")
-        : recommendationsChanged
-          ? new HttpError(409, "配音推荐已变化", [], "revision_conflict", [], {
-              code: "speech_recommendation_changed"
-            })
-          : new HttpError(409, "修订冲突")
-    );
-  }
-  const route =
-    "/lexicon-next/" +
-    id +
-    "?target_locale=en-GB&medium_locale=zh-Hans&step=forms";
-  const mounted = mount(api, route);
-  fireEvent.click(await screen.findByRole("button", { name: "恢复本地草稿" }));
-  expect(generate).not.toHaveBeenCalled();
-  const saveButton = button("保存草稿");
-  fireEvent.click(saveButton);
-  fireEvent.click(saveButton);
-  await waitFor(() => expect(generate).toHaveBeenCalledOnce());
-  expect(api.save.mock.invocationCallOrder[0]).toBeLessThan(
-    generate.mock.invocationCallOrder[0]!
-  );
-  const first = api.save.mock.calls[0]![1];
-  const binding = (input: NextDraft) => {
-    const rv = input.form_editor!.contents[0]!.regional_variants;
-    if (rv.mode !== "common") throw new Error("expected common variant");
-    return rv.common.pronunciations;
-  };
-  const firstVoice = binding(first.draft)[1]!.synthesis!.uk!.spelling_speech!
-    .voice_profile;
-  if (defaultInherited) expect(firstVoice).toEqual({ voices: [] });
-  else expect(firstVoice.dubbing?.us).toEqual({ mode: "inherit" });
-  expect(firstVoice.voices[0]?.audio_asset_id).toBeUndefined();
-  if (outcome === "并发更新") {
-    await screen.findByText(/服务器版本已更新/);
-    expect(
-      await screen.findByRole("button", { name: "重试词形拼写配音" })
-    ).toBeDisabled();
-    expect(api.save).toHaveBeenCalledTimes(2);
-    return;
-  }
-  if (outcome !== "成功" && !defaultInherited)
+    const generate = vi
+      .spyOn(voiceEditorSource.adminVoicePreviewAdapter, "generateAudio")
+      .mockRejectedValue(new Error("普通保存不应生成正式音频"));
+    const route =
+      "/lexicon-next/" +
+      id +
+      "?target_locale=en-GB&medium_locale=zh-Hans&step=forms";
+    const mounted = mount(api, route);
     fireEvent.click(
-      await screen.findByRole("button", { name: "重试词形拼写配音" })
+      await screen.findByRole("button", { name: "恢复本地草稿" })
     );
-  await waitFor(() =>
-    expect(api.save).toHaveBeenCalledTimes(
-      outcome === "回写失败" || recommendationsChanged ? 3 : 2
-    )
-  );
-  const last = api.save.mock.calls.at(-1)![1];
-  expect(last.expected_revision).toBe(2);
-  expect(
-    binding(last.draft)[1]!.synthesis!.uk!.spelling_speech!.voice_profile
-      .voices[0]?.audio_asset_id
-  ).toBe(recommendationsChanged ? replacementAsset.id : asset.id);
-  expect(binding(last.draft)[1]!.synthesis!.us).toEqual(
-    binding(first.draft)[1]!.synthesis!.us
-  );
-  expect(binding(last.draft)[0]).toEqual(binding(first.draft)[0]);
-  expect(generate).toHaveBeenCalledTimes(
-    outcome === "生成失败" || recommendationsChanged ? 2 : 1
-  );
-  if (outcome === "生成失败")
-    expect(generate.mock.calls[0]![0].requestId).toBe(
-      generate.mock.calls[1]![0].requestId
+    expect(generate).not.toHaveBeenCalled();
+    const saveButton = button("保存草稿");
+    fireEvent.click(saveButton);
+    fireEvent.click(saveButton);
+    await screen.findByText("草稿已保存");
+    expect(generate).not.toHaveBeenCalled();
+    expect(api.save).toHaveBeenCalledOnce();
+    const first = api.save.mock.calls[0]![1];
+    const binding = (input: NextDraft) => {
+      const rv = input.form_editor!.contents[0]!.regional_variants;
+      if (rv.mode !== "common") throw new Error("expected common variant");
+      return rv.common.pronunciations;
+    };
+    const firstVoice = binding(first.draft)[1]!.synthesis!.uk!.spelling_speech!
+      .voice_profile;
+    if (defaultInherited) expect(firstVoice).toEqual({ voices: [] });
+    else expect(firstVoice.dubbing?.us).toEqual({ mode: "inherit" });
+    expect(firstVoice.voices[0]?.audio_asset_id).toBeUndefined();
+    const { audio_asset_id: _historical, ...oppositeConfig } = opposite;
+    const savedSpeech = binding(first.draft)[1]!.synthesis!.us!
+      .spelling_speech!;
+    expect(savedSpeech.voice_profile.voices).toEqual([oppositeConfig]);
+    expect(savedSpeech.audio_assets).toEqual([recording]);
+    expect(binding(first.draft)[0]).toEqual(binding(old)[0]);
+    api.get.mockResolvedValue(await api.save.mock.results.at(-1)!.value);
+    readLocal.mockResolvedValue(undefined);
+    mounted.unmount();
+    mount(api, route);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "编辑原形内容" })
     );
-  if (outcome === "回写失败") expect(last).toEqual(api.save.mock.calls[1]![1]);
-  if (recommendationsChanged)
-    expect(generate.mock.calls[0]![0].requestId).not.toBe(
-      generate.mock.calls[1]![0].requestId
-    );
-  expect(
-    resolve.mock.calls.filter(
-      ([input]) =>
-        input.content.text === "washroom" &&
-        (defaultInherited
-          ? input.profile.dubbing?.uk.mode === "inherit" &&
-            !input.profile.voices.length
-          : input.profile.voices.some((v) => v.version_id === voice.version_id))
-    )
-  ).not.toHaveLength(0);
-  await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: "重试词形拼写配音" })
-    ).not.toBeInTheDocument()
-  );
-  api.get.mockResolvedValue(await api.save.mock.results.at(-1)!.value);
-  readLocal.mockResolvedValue(undefined);
-  mounted.unmount();
-  mount(api, route);
-  await screen.findByRole("button", { name: "编辑原形内容" });
-  expect(generate).toHaveBeenCalledTimes(
-    outcome === "生成失败" || recommendationsChanged ? 2 : 1
-  );
-});
+      await within(await screen.findByRole("dialog")).findByText("washroom.mp3")
+    ).toBeVisible();
+    expect(generate).not.toHaveBeenCalled();
+    expect(api.save).toHaveBeenCalledOnce();
+  }
+);
 
 it("智能词库按接口能力为新增读法保存独立拼写配音", async () => {
   const api = requests();
@@ -6570,4 +6551,67 @@ it("智能词库按接口能力为新增读法保存独立拼写配音", async (
     region.common.pronunciations[1]!.synthesis?.uk?.spelling_speech?.content
       .text
   ).toBe(region.common.spelling);
+});
+
+it("旧词形弹窗保存后采用服务端结果，立即可以检查发布", async () => {
+  useAuthStore.setState({
+    profile: {
+      ...useAuthStore.getState().profile!,
+      permissions: ["words.access", "words.edit", "words.publish"]
+    }
+  });
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    form_editor: true,
+    publishing: true
+  });
+  api.publication.mockResolvedValue({
+    entry_id: id,
+    status: "draft",
+    lifecycle_revision: 1,
+    has_unpublished_changes: true,
+    current: null
+  });
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({
+      forms: [
+        commonFormFixture({
+          pronunciations: [
+            pronunciationFixture({
+              voice_profile: {
+                voices: [
+                  {
+                    voice_id: "sonia",
+                    enabled: true,
+                    rate_percent: 0,
+                    locale: "en-GB",
+                    audio_asset_id: crypto.randomUUID()
+                  }
+                ]
+              }
+            })
+          ]
+        })
+      ]
+    })
+  );
+  api.get.mockResolvedValue({
+    ...entry,
+    draft: { ...entry.draft, form_editor }
+  });
+  api.save.mockImplementation(async (_id, input) => ({
+    ...entry,
+    revision: entry.revision + 1,
+    draft: input.draft
+  }));
+  mount(api, `/lexicon-next/${id}?step=forms`);
+  fireEvent.click(await screen.findByRole("button", { name: "编辑原形内容" }));
+  fireEvent.click(textAction("确认，应用到草稿"));
+  await screen.findByText("草稿已保存");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.save).toHaveBeenCalledOnce();
+  fireEvent.click(stepButton(/^预览/));
+  await waitFor(() => expect(button("检查发布")).toBeEnabled());
 });
