@@ -154,9 +154,23 @@ function Harness({
     </>
   );
 }
-function RegionalHarness({ multipleReadings = false } = {}) {
+function RegionalHarness({
+  multipleReadings = false,
+  sources
+}: {
+  multipleReadings?: boolean;
+  sources?: { uk: string; us: string };
+} = {}) {
   const [content, setContent] = useState(() => {
     const form = ukUsFormFixture();
+    if (sources) {
+      for (const side of ["uk", "us"] as const) {
+        const variant = form.regional_variants[side];
+        variant.spelling = "photosynthetic";
+        variant.pronunciations[0]!.dict_phonetic = sources[side];
+        variant.pronunciations[0]!.actual_pron = "";
+      }
+    }
     if (multipleReadings) {
       for (const dialect of ["uk", "us"] as const) {
         const pronunciations = form.regional_variants[dialect].pronunciations;
@@ -185,6 +199,31 @@ function RegionalHarness({ multipleReadings = false } = {}) {
     </>
   );
 }
+
+it.each([
+  ["foʊtoʊsɪnˈθetɪk", "fəʊtəʊsɪnˈθɛtɪk", "foʊtoʊsɪn.ˈθɛtɪk"],
+  ["foʊtoʊzɪnˈθetɪk", "fəʊtəʊzɪnˈθɛtɪk", "foʊtoʊzɪn.ˈθɛtɪk"]
+])("英美分栏分别转换字典音标：%s", (usSource, usActual, usIpa) => {
+  renderWithUps(
+    <RegionalHarness sources={{ uk: "fəʊtəʊsɪnˈθetɪk", us: usSource }} />
+  );
+  for (const side of ["uk", "us"] as const) {
+    const region = within(screen.getByRole("region", { name: side }));
+    fireEvent.click(region.getByRole("button", { name: "全部转换" }));
+  }
+  const content = JSON.parse(screen.getByTestId("regional-state").textContent!);
+  const variants = content.pos[0].forms[0].regional_variants;
+  expect(variants.uk.pronunciations[0]).toMatchObject({
+    dict_phonetic: "fəʊtəʊsɪnˈθetɪk",
+    actual_pron: "fəʊtəʊsɪnˈθɛtɪk",
+    synthesis: { uk: { ipa: "fəʊtəʊsɪn.ˈθɛtɪk" } }
+  });
+  expect(variants.us.pronunciations[0]).toMatchObject({
+    dict_phonetic: usSource,
+    actual_pron: usActual,
+    synthesis: { us: { ipa: usIpa } }
+  });
+});
 
 it("发音拖动只在同一拼写列表显示可放提示", () => {
   renderWithUps(<RegionalHarness multipleReadings />);
