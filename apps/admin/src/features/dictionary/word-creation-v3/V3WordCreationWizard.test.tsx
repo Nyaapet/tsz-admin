@@ -6783,7 +6783,7 @@ it("未保存页面时跨两次内容弹窗地区往返保留完整引用身份"
             retiredContentSlots={[]}
             onCancel={() => setOpen(false)}
             onConfirm={(next) => {
-              context.setFormContents(next);
+              if (next) context.setFormContents(next);
               setOpen(false);
             }}
           />
