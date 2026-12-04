@@ -38,6 +38,11 @@ jobs:
         run: >-
           GITHUB_RUN_NUMBER="$SOURCE_CI_NUMBER"
           node deploy/release-artifact.mjs build admin "$PWD" "$RUNNER_TEMP/production-admin"
+      - name: Set up production-compatible Docker
+        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          version: v29.1.3
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
       - name: Package and verify runtime image
         run: bash deploy/production-image.sh "$RUNNER_TEMP/production-admin"
       - uses: actions/upload-artifact@v7

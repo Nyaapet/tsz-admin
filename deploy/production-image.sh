@@ -33,6 +33,9 @@ await verifyRelease(bundle, {
 }, output);
 NODE
 cp "$repo_root/apps/admin/deploy/nginx.conf" "$work/nginx.conf"
+# Image IDs must survive loading on the production containerd image store.
+docker info --format '{{json .DriverStatus}}' |
+  jq -e 'any(.[]; . == ["driver-type", "io.containerd.snapshotter.v1"])' >/dev/null
 release_id="$(jq -er .release_id "$bundle/release.json")"
 artifact_sha="$(jq -er .artifact_sha256 "$bundle/release.json")"
 image="tsz-production-$component:$release_id"
