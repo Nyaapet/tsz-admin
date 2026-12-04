@@ -2,11 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { compareApiContract } from "./compare-api-contract.mjs";
+import { readFile } from "node:fs/promises";
+import { verifyConsumerContract } from "@nyaapet/tsz-frontend-core/contracts/consumer-contract.mjs";
 import { assertExpectedNodeVersion } from "../scripts/check-node-runtime.mjs";
 
 // import.meta.main is part of the pinned runtime. Older runtimes must fail,
@@ -71,54 +68,27 @@ export function deployedApiSpec(sha) {
   return response.stdout;
 }
 
-// Use the contract and generator shipped with the locked API client.
-const contracts = "@nyaapet/tsz-frontend-core/contracts/";
+// The candidate lock supplies the Admin verifier and its snapshot together.
 export async function verifyApiContract({ sha, spec }) {
   validateApiSha(sha);
   assert.ok(
     typeof spec === "string" && Buffer.byteLength(spec) <= MAX_SPEC_BYTES,
     "API contract exceeds the maximum size"
   );
-  const temp = await mkdtemp(resolve(tmpdir(), "tsz-admin-api-compat-"));
-  try {
-    const specPath = resolve(temp, "openapi.json");
-    await writeFile(specPath, spec);
-    const generated = spawnSync(
-      process.execPath,
-      [fileURLToPath(import.meta.resolve(contracts + "sync-openapi.mjs"))],
-      {
-        env: {
-          ...process.env,
-          OPENAPI_SOURCE: specPath,
-          OPENAPI_OUTPUT_DIR: temp,
-          SYNC_OPENAPI_RUNTIME_ONLY: "0"
-        },
-        encoding: "utf8",
-        timeout: 60000
-      }
-    );
-    assert.equal(
-      generated.status,
-      0,
-      `cannot derive frontend contract: ${generated.stderr}`
-    );
-    const files = [
-      "openapi.snapshot.json",
-      "admin-word-v3.runtime-schema.json"
-    ];
-    for (const name of files) {
-      const actual = JSON.parse(await readFile(resolve(temp, name), "utf8"));
-      const expected = JSON.parse(
-        await readFile(new URL(import.meta.resolve(contracts + name)), "utf8")
-      );
-      compareApiContract(actual, expected, name);
-    }
-    return {
-      api_sha: sha,
-      spec_sha256: createHash("sha256").update(spec).digest("hex"),
-      checked_files: files
-    };
-  } finally {
-    await rm(temp, { recursive: true, force: true });
-  }
+  const expected = JSON.parse(
+    await readFile(
+      new URL(
+        import.meta
+          .resolve("@nyaapet/tsz-frontend-core/contracts/admin.contract.json")
+      ),
+      "utf8"
+    )
+  );
+  verifyConsumerContract(JSON.parse(spec), expected, "admin");
+  return {
+    api_sha: sha,
+    spec_sha256: createHash("sha256").update(spec).digest("hex"),
+    consumer: "admin",
+    checked_files: ["admin.contract.json"]
+  };
 }
