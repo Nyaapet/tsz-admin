@@ -1,15 +1,15 @@
 import {
   RichTextValidationError,
   type RichTextValidationIssue
-} from "../core/normalize";
+} from "@nyaapet/tsz-frontend-core/voice/core/normalize";
 import {
   MAX_RICH_TEXT_CODE_POINTS,
   MAX_RICH_TEXT_ANNOTATIONS,
   MIN_PAUSE_MS,
   MAX_PAUSE_MS,
   phonemeCodePointLimit
-} from "../core/limits";
-import { VoiceEditorDisplayError } from "../types";
+} from "@nyaapet/tsz-frontend-core/voice/core/limits";
+import { VoiceEditorDisplayError } from "@nyaapet/tsz-frontend-core/voice/types";
 import { useState, useMemo } from "react";
 import { useInterfaceInstance, useTranslation } from "@tsz/shared/i18n/react";
 import { voiceEditorMessages } from "./messages";
@@ -37,12 +37,14 @@ export const voiceEditorResources = {
   "zh-Hant": { voiceEditor: bundle(1) },
   en: { voiceEditor: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     voiceEditor: Record<VoiceEditorKey, string>;
   }
 }
-export function useVoiceEditorTranslation() {
+export function useVoiceEditorTranslation(): ReturnType<
+  typeof useTranslation<"voiceEditor">
+> {
   const instance = useInterfaceInstance();
   useMemo(() => {
     for (const [language, namespaces] of Object.entries(voiceEditorResources)) {

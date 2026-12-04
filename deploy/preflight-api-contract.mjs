@@ -59,7 +59,6 @@ export async function downloadPinnedApiSpec(sha, fetchSpec = globalThis.fetch) {
 
 export async function preflightApiContract({
   targetFile = resolve("deploy/api-target.json"),
-  packageRoot,
   fetchSpec
 } = {}) {
   const target = validateApiTarget(
@@ -69,8 +68,7 @@ export async function preflightApiContract({
     const spec = await downloadPinnedApiSpec(target.sha, fetchSpec);
     const result = await verifyApiContract({
       sha: target.sha,
-      spec,
-      packageRoot
+      spec
     });
     return {
       status: "compatible",

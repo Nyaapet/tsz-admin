@@ -4,8 +4,11 @@ import type { GrammarFormLinkV3, RichTextV2 } from "@tsz/types";
 import { VoiceEditor } from "./VoiceEditor";
 
 // jsdom 不测量文字墨迹；只替换弧线几何，点击仍走实际 SVG 命中区。
-vi.mock("../../marks", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../../marks")>();
+vi.mock("@nyaapet/tsz-frontend-core/voice/marks", async (importOriginal) => {
+  const original =
+    await importOriginal<
+      typeof import("@nyaapet/tsz-frontend-core/voice/marks")
+    >();
   return {
     ...original,
     useLiaisonArcs: (_container: unknown, collectLinks: () => unknown[]) => ({

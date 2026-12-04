@@ -1,6 +1,6 @@
 import type { LiaisonBowl } from "@tsz/types";
-import type { BowlTarget } from "../../marks/liaisonBowl";
-import type { LiaisonArc } from "../../marks/liaisonGeometry";
+import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
+import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
 import {
   useVoiceEditorTranslation,
   defaultVoiceEditorTranslation,
@@ -13,7 +13,7 @@ import type {
 } from "react";
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import { SelectionPanel } from "./SelectionPanel";
-import { associationWords } from "../../core/text-links";
+import { associationWords } from "@nyaapet/tsz-frontend-core/voice/core/text-links";
 import {
   Fragment,
   useCallback,
@@ -27,12 +27,12 @@ import {
   collectLiaisonGlyphs,
   useLiaisonArcs,
   type LiaisonLinkElements
-} from "../../marks";
+} from "@nyaapet/tsz-frontend-core/voice/marks";
 import { brushTarget, formatPauseLabel, type Brush } from "./roles";
 import {
   pauseMarkerLabel,
   pauseMarkerWidth
-} from "../../marks/pausePresentation";
+} from "@nyaapet/tsz-frontend-core/voice/marks/pausePresentation";
 import {
   graphemes,
   tokenize,

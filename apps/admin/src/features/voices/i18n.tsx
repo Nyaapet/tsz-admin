@@ -15,7 +15,7 @@ export const voiceResources = {
   "zh-Hant": { adminVoices: bundle(1) },
   en: { adminVoices: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminVoices: Record<VoiceKey, string>;
   }

@@ -8,7 +8,8 @@ import {
 import { beforeEach, expect, it, vi } from "vitest";
 import type {
   AdminWordV3,
-  PublishedSentenceTargetCandidateV3
+  PublishedSentenceTargetCandidateV3,
+  WordPosFormsV3
 } from "@tsz/types";
 import { V3TargetCascader } from "./V3TargetCascader";
 
@@ -135,7 +136,7 @@ it("未传置顶目标时保持后端候选顺序", async () => {
 });
 
 const step2: AdminWordV3["forms"] = {
-  pos: ["adverb", "pronoun", "noun"].map((pos) => ({
+  pos: ["adverb", "pronoun", "noun"].map<WordPosFormsV3>((pos) => ({
     pos_id: pos,
     pos,
     forms: [1, 2].map((n) => ({

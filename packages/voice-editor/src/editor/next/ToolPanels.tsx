@@ -33,7 +33,10 @@ import {
   type VoiceParameterValues,
   type ParameterVoice
 } from "./VoiceParameterFields";
-import { voiceSettingFor, voiceSettingKey } from "../../core";
+import {
+  voiceSettingFor,
+  voiceSettingKey
+} from "@nyaapet/tsz-frontend-core/voice/core";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type {
@@ -42,7 +45,7 @@ import type {
   AudioAssetLocale,
   VoiceOption,
   VoiceSetting
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   AUDIO_UPLOAD_ACCEPT,
   audioUploadHint,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { VoiceOption } from "../../types";
+import type { VoiceOption } from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   formatPauseLabel,
   normalizeGrammarLevel,

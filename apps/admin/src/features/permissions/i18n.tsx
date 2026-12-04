@@ -18,7 +18,7 @@ export const accessResources = {
   "zh-Hant": { adminAccess: bundle(1) },
   en: { adminAccess: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminAccess: Record<AccessKey, string>;
   }

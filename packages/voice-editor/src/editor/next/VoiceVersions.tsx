@@ -9,14 +9,18 @@ import { Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { Popconfirm } from "@tsz/ui/admin/overlays";
 import { useState } from "react";
-import type { AudioAssetLocale, VoiceOption, VoiceSetting } from "../../types";
+import type {
+  AudioAssetLocale,
+  VoiceOption,
+  VoiceSetting
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   newVoiceVersionId,
   isVoiceRecommendationAvailable,
   voiceLocale,
   voiceSettingFor,
   voiceSettingKey
-} from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/core";
 
 export function VoiceVersions({
   settings,

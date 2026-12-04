@@ -13,7 +13,7 @@ const render = (element: ReactElement) =>
 import { describe, expect, it, vi } from "vitest";
 import type { RichTextV2 } from "@tsz/types";
 import { VoiceEditor } from "./VoiceEditor";
-import type { VoiceEditorProps } from "../../types";
+import type { VoiceEditorProps } from "@nyaapet/tsz-frontend-core/voice/types";
 
 const initial: RichTextV2 = {
   version: 2,

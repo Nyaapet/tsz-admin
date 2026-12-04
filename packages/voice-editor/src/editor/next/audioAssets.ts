@@ -14,7 +14,7 @@ import {
   type AudioAssetGender,
   type AudioUploadErrorCode,
   type AudioAssetLocale
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 
 /** 一条还没落成资产的上传：排队 / 进行中 / 失败待重试。 */
 export interface PendingUpload {

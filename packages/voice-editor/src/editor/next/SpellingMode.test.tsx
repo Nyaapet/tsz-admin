@@ -3,8 +3,10 @@ import { expect, it, vi } from "vitest";
 import type { RichTextV2 } from "@tsz/types";
 import { VoiceEditor } from "./VoiceEditor";
 
-vi.mock("../../marks", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../marks")>()),
+vi.mock("@nyaapet/tsz-frontend-core/voice/marks", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@nyaapet/tsz-frontend-core/voice/marks")
+  >()),
   useLiaisonArcs: (_container: unknown, collect: () => unknown[]) => ({
     arcs: collect().map((_, index) => ({
       key: String(index),

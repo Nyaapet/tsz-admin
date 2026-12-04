@@ -11,14 +11,14 @@ import {
   voiceSettingFor,
   voiceSettingKey,
   effectiveVoiceSetting
-} from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/core";
 import type {
   VoiceOption,
   VoicePreviewAdapter,
   VoicePreviewResult,
   VoiceSettings,
   VoiceSetting
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 
 /** 试听使用该音色自己的语速，并按供应商能力夹取。 */
 function settingsForVoice(

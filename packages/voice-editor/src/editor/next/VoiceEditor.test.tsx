@@ -14,8 +14,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RichTextV2 } from "@tsz/types";
-import { prepareBowl } from "../../marks/liaisonBowl";
-import * as liaisonArcMeasurement from "../../marks/useLiaisonArcs";
+import { prepareBowl } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
+import * as liaisonArcMeasurement from "@nyaapet/tsz-frontend-core/voice/marks/useLiaisonArcs";
 import {
   AudioUploadError,
   type AudioAsset,
@@ -24,7 +24,7 @@ import {
   type VoicePreviewAdapter,
   type VoicePreviewResult,
   type VoiceSetting
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import { VoiceEditor } from "./VoiceEditor";
 
 const TEXT = "a centre of the city";
@@ -4833,7 +4833,9 @@ it("单侧自动生成不被另一侧待生成缓存阻塞且保留另一侧草�
     }
   ]);
   function Harness() {
-    const [profile, setProfile] = useState<import("../../types").VoiceProfile>({
+    const [profile, setProfile] = useState<
+      import("@nyaapet/tsz-frontend-core/voice/types").VoiceProfile
+    >({
       voices: [us, uk],
       dubbing: {
         area: "grammar",

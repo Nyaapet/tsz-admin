@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import type { LiaisonBowl } from "@tsz/types";
-import { prepareBowl } from "../../marks/liaisonBowl";
+import { prepareBowl } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
 import { LiaisonBowlControls } from "./LiaisonBowlControls";
 
 function renderControls(initialBowl: LiaisonBowl = {}, em = 18, gap = 3) {

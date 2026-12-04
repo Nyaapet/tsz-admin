@@ -2,15 +2,10 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile
-} from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { compareApiContract } from "./compare-api-contract.mjs";
 import { assertExpectedNodeVersion } from "../scripts/check-node-runtime.mjs";
 
@@ -76,35 +71,26 @@ export function deployedApiSpec(sha) {
   return response.stdout;
 }
 
-// Execute only this checkout's generator. The downloaded contract is data and
-// generated files live next to package dependencies, never in the tracked src.
-export async function verifyApiContract({
-  sha,
-  spec,
-  packageRoot = resolve("packages/api-client")
-}) {
+// Use the contract and generator shipped with the locked API client.
+const contracts = "@nyaapet/tsz-frontend-core/contracts/";
+export async function verifyApiContract({ sha, spec }) {
   validateApiSha(sha);
   assert.ok(
     typeof spec === "string" && Buffer.byteLength(spec) <= MAX_SPEC_BYTES,
     "API contract exceeds the maximum size"
   );
-  const temp = await mkdtemp(resolve(packageRoot, ".api-compat-"));
+  const temp = await mkdtemp(resolve(tmpdir(), "tsz-admin-api-compat-"));
   try {
     const specPath = resolve(temp, "openapi.json");
     await writeFile(specPath, spec);
-    await mkdir(resolve(temp, "scripts"));
-    await mkdir(resolve(temp, "src"));
-    await copyFile(
-      resolve(packageRoot, "scripts/sync-openapi.mjs"),
-      resolve(temp, "scripts/sync-openapi.mjs")
-    );
     const generated = spawnSync(
       process.execPath,
-      [resolve(temp, "scripts/sync-openapi.mjs")],
+      [fileURLToPath(import.meta.resolve(contracts + "sync-openapi.mjs"))],
       {
         env: {
           ...process.env,
           OPENAPI_SOURCE: specPath,
+          OPENAPI_OUTPUT_DIR: temp,
           SYNC_OPENAPI_RUNTIME_ONLY: "0"
         },
         encoding: "utf8",
@@ -121,11 +107,9 @@ export async function verifyApiContract({
       "admin-word-v3.runtime-schema.json"
     ];
     for (const name of files) {
-      const actual = JSON.parse(
-        await readFile(resolve(temp, "src", name), "utf8")
-      );
+      const actual = JSON.parse(await readFile(resolve(temp, name), "utf8"));
       const expected = JSON.parse(
-        await readFile(resolve(packageRoot, "src", name), "utf8")
+        await readFile(new URL(import.meta.resolve(contracts + name)), "utf8")
       );
       compareApiContract(actual, expected, name);
     }

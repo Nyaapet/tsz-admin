@@ -4,7 +4,7 @@ import { Button } from "@tsz/ui/admin/display";
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import { useId, useState, type ReactNode } from "react";
 import { AnnotationStrip, type AnnotationStripProps } from "./AnnotationStrip";
-import type { VoiceEditorProps } from "../../types";
+import type { VoiceEditorProps } from "@nyaapet/tsz-frontend-core/voice/types";
 import type { Brush } from "./roles";
 import type { LiaisonAnchor, LiaisonDraft, MarkState } from "./tokens";
 import { SelectionPanel } from "./SelectionPanel";

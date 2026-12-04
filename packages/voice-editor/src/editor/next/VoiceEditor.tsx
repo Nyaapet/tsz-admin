@@ -1,8 +1,11 @@
 import { LiaisonBowlControls } from "./LiaisonBowlControls";
-import type { BowlTarget } from "../../marks/liaisonBowl";
-import type { LiaisonArc } from "../../marks/liaisonGeometry";
+import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
+import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
 import type { LiaisonBowl } from "@tsz/types";
-import { AudioUploadError, VoiceEditorDisplayError } from "../../types";
+import {
+  AudioUploadError,
+  VoiceEditorDisplayError
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   localVoiceEditorErrorText,
   richTextIssueMessage,
@@ -40,7 +43,7 @@ import {
   liaisonAdjustment,
   normalizeSpeechLiaisons,
   type LiaisonAdjustment
-} from "../../core/liaison";
+} from "@nyaapet/tsz-frontend-core/voice/core/liaison";
 import type {
   GrammarFormLinkV3,
   RichText,
@@ -69,14 +72,14 @@ import {
   normalizeSpellingRich,
   toRichTextV2,
   validateRichTextV2
-} from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/core";
 import {
   rangesOverlap,
   remapTextLinks,
   remapTextLinksWithRecovery,
   wordSegments,
   type RecoverableTextLink
-} from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/core";
 import type {
   AudioAsset,
   VoiceOption,
@@ -85,7 +88,7 @@ import type {
   VoiceSetting,
   VoiceProfile,
   VoiceRecommendation
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   describeUploadError,
   isSignedUrlFresh,

@@ -14,7 +14,10 @@ import {
 import { Checkbox, InputNumber, Select, Slider } from "@tsz/ui/admin/forms";
 import { Popover } from "@tsz/ui/admin/overlays";
 import { useEffect, useRef, useState } from "react";
-import type { VoiceOption, VoicePreviewResult } from "../../types";
+import type {
+  VoiceOption,
+  VoicePreviewResult
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import { PoolVoiceName } from "./VoiceDisplay";
 
 export function waveformPeaks(

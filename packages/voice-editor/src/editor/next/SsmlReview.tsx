@@ -13,8 +13,8 @@ import type {
   VoicePreviewResult,
   VoiceSetting,
   SsmlDraft
-} from "../../types";
-import { voiceSettingKey } from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/types";
+import { voiceSettingKey } from "@nyaapet/tsz-frontend-core/voice/core";
 import { AudioReview, downloadBlob, type ReviewAudio } from "./AudioReview";
 
 export function SsmlReview({

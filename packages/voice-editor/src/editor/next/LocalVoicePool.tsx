@@ -44,7 +44,7 @@ import type {
   VoiceRecommendation,
   VoiceRecommendationArea,
   VoiceSetting
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   localVoicePool,
   clearVoiceAudio,
@@ -59,7 +59,7 @@ import {
   voicePoolProbabilities,
   voiceSettingKey,
   voiceSettingAccent
-} from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/core";
 import { PoolVoiceName, PoolVoiceRate, PoolVoiceVolume } from "./VoiceDisplay";
 import { VoiceDetail } from "./VoiceDetail";
 

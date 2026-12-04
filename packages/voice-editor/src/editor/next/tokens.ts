@@ -1,1 +1,1 @@
-export * from "../../core/tokens";
+export * from "@nyaapet/tsz-frontend-core/voice/core/tokens";
