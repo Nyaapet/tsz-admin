@@ -8,7 +8,7 @@ import {
 import { useState, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { GrammarFormLinkV3, RichTextV2, TextLinkV3 } from "@tsz/types";
-import type { AssociationPickerProps } from "../../types";
+import type { AssociationPickerProps } from "@nyaapet/tsz-frontend-core/voice/types";
 import { VoiceEditor } from "./VoiceEditor";
 
 function render(ui: ReactElement) {

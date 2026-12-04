@@ -1,4 +1,3 @@
-import readerStyles from "./reader.css?raw";
 import { describe, expect, it } from "vitest";
 import stylesSource from "./styles.css?raw";
 
@@ -15,42 +14,6 @@ function productionSourcesOf(all: Record<string, string>) {
 }
 
 describe("package boundaries", () => {
-  it("keeps reader imports and styles independent of the editor UI runtime", () => {
-    const production = new Map(productionSourcesOf(sources));
-    const visited = new Set<string>();
-    const visit = (path: string) => {
-      if (visited.has(path)) return;
-      const source = production.get(path);
-      if (!source) throw new Error(`missing reader dependency: ${path}`);
-      visited.add(path);
-      for (const match of source.matchAll(
-        /(?:from\s+|import\s*\()(["'])([^"']+)\1/g
-      )) {
-        const target = match[2]!;
-        expect(target).not.toMatch(
-          /^(?:@mui\/|@emotion\/|antd(?:\/|$)|@ant-design\/|@tsz\/ui\/admin\/|@rc-component\/|react-hook-form)/
-        );
-        if (!target.startsWith(".")) continue;
-        const base = new URL(
-          target,
-          new URL(path, "file:///voice-editor/")
-        ).pathname.replace(/^\/voice-editor\//u, "./");
-        const resolved = [
-          base,
-          `${base}.ts`,
-          `${base}.tsx`,
-          `${base}/index.ts`
-        ].find((candidate) => production.has(candidate));
-        if (!resolved)
-          throw new Error(`unresolved reader dependency: ${target}`);
-        visit(resolved);
-      }
-    };
-    visit("./reader/index.ts");
-    expect(visited.size).toBeGreaterThan(1);
-    expect(readerStyles).not.toMatch(/\.Mui|--(?:ant|ui)-/);
-  });
-
   it("does not import app, request, routing, query, auth, or business DTO layers", () => {
     const productionSources = productionSourcesOf(sources);
     const forbidden = [

@@ -192,7 +192,7 @@ export const sentenceResources = {
   "zh-Hant": { adminSentences: bundle(1) },
   en: { adminSentences: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminSentences: Record<SentenceKey, string>;
   }

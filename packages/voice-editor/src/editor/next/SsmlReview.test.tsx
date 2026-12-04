@@ -1,5 +1,5 @@
 import { InterfaceI18nProvider, useTranslation } from "@tsz/shared/i18n/react";
-import { VoiceEditorDisplayError } from "../../types";
+import { VoiceEditorDisplayError } from "@nyaapet/tsz-frontend-core/voice/types";
 import { useRef } from "react";
 import {
   act,
@@ -14,10 +14,10 @@ import type {
   VoicePreviewAdapter,
   VoicePreviewResult,
   VoiceSetting
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import { SsmlReview } from "./SsmlReview";
 import { useState } from "react";
-import type { SsmlDraft } from "../../types";
+import type { SsmlDraft } from "@nyaapet/tsz-frontend-core/voice/types";
 
 const settings: VoiceSetting[] = [
   {

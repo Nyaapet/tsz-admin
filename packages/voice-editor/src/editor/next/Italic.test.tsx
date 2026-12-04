@@ -1,11 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { RichTextV2 } from "@tsz/types";
-import { normalizeRichTextV2, validateRichTextV2 } from "../../core";
-import { RichTextReadOnly } from "../../reader/RichTextReadOnly";
+import {
+  normalizeRichTextV2,
+  validateRichTextV2
+} from "@nyaapet/tsz-frontend-core/voice/core";
+import { RichTextReadOnly } from "@nyaapet/tsz-frontend-core/voice/reader";
 import { annotationsToMarks, marksToAnnotations, remapMarks } from "./tokens";
 import { VoiceEditor } from "./VoiceEditor";
-import { editRichText } from "../../core";
+import { editRichText } from "@nyaapet/tsz-frontend-core/voice/core";
 
 function select(start: number, end: number) {
   const input = screen.getByLabelText("语音编辑器") as HTMLTextAreaElement;

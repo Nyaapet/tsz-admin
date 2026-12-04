@@ -13,14 +13,14 @@ import type {
   VoicePreviewAdapter,
   VoiceProfile,
   VoiceSetting
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   effectiveVoiceSetting,
   isVoiceRecommendationAvailable,
   newVoiceVersionId,
   voiceEffectKey,
   voiceSettingKey
-} from "../../core";
+} from "@nyaapet/tsz-frontend-core/voice/core";
 import { VoiceParameters } from "./ToolPanels";
 import { VoiceConfigurationPanel } from "./VoiceConfigurationPanel";
 import { PoolVoiceName } from "./VoiceDisplay";

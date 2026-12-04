@@ -21,7 +21,7 @@ import type {
   VoiceRecommendation,
   VoiceSetting,
   VoiceEditorProps
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import { VoiceEditor } from "./VoiceEditor";
 
 const options: VoiceOption[] = [

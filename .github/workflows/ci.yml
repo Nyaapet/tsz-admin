@@ -47,6 +47,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm format:check
       - run: pnpm test:node-runtime
+      - run: pnpm test:shared-package
       - run: pnpm ci:api-preflight
       - name: Lint commit messages
         if: github.event_name == 'pull_request'

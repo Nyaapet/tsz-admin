@@ -234,7 +234,7 @@ export const dashboardResources = {
   "zh-Hant": { adminDashboard: bundle(1) },
   en: { adminDashboard: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminDashboard: Record<DashboardMessage, string>;
   }

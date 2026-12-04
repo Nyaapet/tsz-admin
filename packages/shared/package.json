@@ -18,26 +18,14 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nyaapet/tsz-frontend-core": "workspace:*",
-    "@tsz/api-client": "workspace:*",
-    "@tsz/types": "workspace:*",
-    "i18next": "^27.0.1",
-    "react-i18next": "^18.0.0",
-    "zustand": "^5.0.16"
-  },
-  "peerDependencies": {
-    "react": "^19.2.8"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.2.0/nyaapet-tsz-frontend-core-0.2.0.tgz"
   },
   "devDependencies": {
     "@tsz/config": "workspace:*",
-    "@types/react": "^19.2.18",
     "eslint": "^9.39.0",
-    "react": "^19.2.8",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.12"
+    "typescript": "^6.0.3"
   }
 }

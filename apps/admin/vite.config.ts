@@ -40,6 +40,8 @@ function nodeModulePath(moduleId: string): string[] | null {
 function packageName(moduleId: string): string | null {
   const [first, second = ""] = nodeModulePath(moduleId) ?? [];
   if (!first) return null;
+  // Keep the published TSZ modules split by their consumers, as in the workspace.
+  if (first === "@nyaapet" && second === "tsz-frontend-core") return null;
   const pkg = first.startsWith("@") ? `${first.slice(1)}-${second}` : first;
   return pkg.replace(/[^\w-]/g, "-");
 }

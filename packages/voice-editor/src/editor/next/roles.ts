@@ -6,7 +6,7 @@ import type {
   AudioAssetGender,
   AudioAssetLocale,
   VoiceOption
-} from "../../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 
 /** 界面术语标识与现有 wire 等级分离，保存格式保持兼容。 */
 export function grammarRoleDefinitions(
@@ -58,7 +58,7 @@ export function brushTarget(
   return "none";
 }
 
-export { normalizeGrammarLevel } from "../../core/grammar-level";
+export { normalizeGrammarLevel } from "@nyaapet/tsz-frontend-core/voice/core/grammar-level";
 
 /** 语速按倍数呈现，底层仍是 SSML 的相对百分比：1.25× ↔ rate="+25%"。 */
 export const RATE_PRESETS: ReadonlyArray<{

@@ -1,6 +1,9 @@
 import { useVoiceEditorTranslation } from "../i18n";
 import { VoiceDisplayName } from "@tsz/ui/admin/display";
-import type { VoiceOption, VoiceSetting } from "../../types";
+import type {
+  VoiceOption,
+  VoiceSetting
+} from "@nyaapet/tsz-frontend-core/voice/types";
 import { voiceShortName } from "./roles";
 
 export function PoolVoiceName({

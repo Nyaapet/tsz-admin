@@ -3,8 +3,8 @@ import type { LiaisonBowl } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
 import { Input, Segmented, Slider } from "@tsz/ui/admin/forms";
 import { useVoiceEditorTranslation } from "../i18n";
-import type { LiaisonArc } from "../../marks/liaisonGeometry";
-import type { BowlTarget } from "../../marks/liaisonBowl";
+import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
+import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
 
 const ADJUSTMENT_LIMIT = 100;
 

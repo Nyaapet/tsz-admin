@@ -66,7 +66,7 @@ export const tableResources = {
   "zh-Hant": { adminTables: bundle(1) },
   en: { adminTables: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminTables: Record<TableMessage, string>;
   }

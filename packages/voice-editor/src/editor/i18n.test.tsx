@@ -84,7 +84,8 @@ it("适配器已显示错误随界面语言更新，错误码与重试属性保�
     await import("@testing-library/react");
   const { InterfaceI18nProvider } = await import("@tsz/shared/i18n/react");
   const { useVoiceEditorMessageState } = await import("./i18n");
-  const { VoicePreviewError, AudioUploadError } = await import("../types");
+  const { VoicePreviewError, AudioUploadError } =
+    await import("@nyaapet/tsz-frontend-core/voice/types");
   const { describeUploadError } = await import("./next/audioAssets");
   let calls = 0;
   const failure = new VoicePreviewError(

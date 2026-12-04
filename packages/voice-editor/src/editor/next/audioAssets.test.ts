@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { audioAssetContentTypeOf } from "@tsz/types";
-import { AudioUploadError } from "../../types";
+import { AudioUploadError } from "@nyaapet/tsz-frontend-core/voice/types";
 import {
   AUDIO_UPLOAD_ACCEPT,
   audioUploadHint,

@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:node-runtime": "node --test scripts/node-runtime-version.test.mjs",
+    "test:shared-package": "node --test scripts/shared-package.test.mjs",
     "ci:api-preflight": "node deploy/preflight-api-contract.mjs",
     "prepare": "lefthook install || true",
     "dev": "pnpm --filter @tsz/admin dev",
@@ -49,5 +50,8 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.2.0/nyaapet-tsz-frontend-core-0.2.0.tgz"
+  }
 }

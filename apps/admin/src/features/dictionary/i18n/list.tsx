@@ -708,7 +708,7 @@ export const lexiconListResources = {
   "zh-Hant": { adminLexiconList: bundle(1) },
   en: { adminLexiconList: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminLexiconList: Record<LexiconListKey, string>;
   }

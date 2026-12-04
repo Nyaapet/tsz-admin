@@ -1,6 +1,6 @@
 export { VoiceEditor as default } from "./next";
 export { VoiceEditor } from "./next";
-export { AudioUploadError } from "../types";
+export { AudioUploadError } from "@nyaapet/tsz-frontend-core/voice/types";
 export { AudioReview } from "./next/AudioReview";
 export type { ReviewAudio } from "./next/AudioReview";
 export { SsmlReview } from "./next/SsmlReview";
@@ -12,7 +12,7 @@ export type {
   VoiceEditorProps,
   VoicePreviewAdapter,
   VoiceSettings
-} from "../types";
+} from "@nyaapet/tsz-frontend-core/voice/types";
 
 export {
   VoiceParameterFields,

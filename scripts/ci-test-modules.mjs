@@ -4,18 +4,12 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildCoverageVitestArgs } from "./coverage-runner-args.mjs";
 
-export const vitestProjectNames = [
-  "shared",
-  "ui",
-  "api-client",
-  "voice-editor",
-  "admin"
-];
+export const vitestProjectNames = ["ui", "voice-editor", "admin"];
 
 export const ciTestModules = [
   {
     name: "packages",
-    projects: ["shared", "ui", "api-client", "voice-editor"],
+    projects: ["ui", "voice-editor"],
     filters: ["packages"],
     shard: null
   },

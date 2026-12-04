@@ -36,7 +36,7 @@ const messages = {
 
 type ReferenceMessages = Record<keyof typeof messages, string>;
 
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminLexiconDictionaryReference: ReferenceMessages;
   }

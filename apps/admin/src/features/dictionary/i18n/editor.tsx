@@ -1542,7 +1542,7 @@ export const lexiconEditorResources = {
   "zh-Hant": { adminLexiconEditor: bundle(1) },
   en: { adminLexiconEditor: bundle(2) }
 };
-declare module "@tsz/shared/i18n" {
+declare module "@nyaapet/tsz-frontend-core/shared/i18n" {
   interface InterfaceNamespaces {
     adminLexiconEditor: Record<LexiconEditorKey, string>;
   }
