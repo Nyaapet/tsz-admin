@@ -1,0 +1,96 @@
+name: Deploy Admin to tshb-test
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: admin-deploy-tshb-test
+  queue: max
+
+jobs:
+  deploy:
+    if: >-
+      github.repository_id == '1482917669' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    environment: tshb-test
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEPLOY_EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+      DEPLOY_EXPECTED_CI_RUN_ID: ${{ github.event.workflow_run.id }}
+      DEPLOY_EXPECTED_CI_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      DEPLOY_AUTO_SKIP_STALE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check deployment candidate
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          source deploy/deploy-source.sh
+          deploy_candidate_checkpoint before-setup
+          [[ "$(git rev-parse HEAD)" = "$DEPLOY_EXPECTED_SHA" ]]
+          echo 'current=true' >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node and pnpm
+        if: steps.candidate.outputs.current == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install contract verifier dependencies
+        if: steps.candidate.outputs.current == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Publish verified Admin package
+        if: steps.candidate.outputs.current == 'true'
+        shell: bash
+        env:
+          DEPLOY_TARGET: test
+          DEPLOY_SELECT_COMPONENTS: "1"
+          DEPLOY_SSH_HOST: ${{ secrets.TSHB_TEST_SSH_HOST }}
+          DEPLOY_SSH_USER: ${{ secrets.TSHB_TEST_SSH_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.TSHB_TEST_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.TSHB_TEST_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          source deploy/deploy-source.sh
+          deploy_candidate_checkpoint before-ssh
+          [[ "$DEPLOY_SSH_HOST" =~ ^[a-zA-Z0-9.:-]+$ && "$DEPLOY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ -n "$DEPLOY_SSH_KEY" && -n "$DEPLOY_SSH_KNOWN_HOSTS" ]]
+
+          umask 077
+          install -d -m 700 "$HOME/.ssh"
+          ssh_dir="$(mktemp -d "$HOME/.ssh/tsz-admin.XXXXXX")"
+          config="$HOME/.ssh/config"
+          if [[ -e "$config" ]]; then cp -p -- "$config" "$ssh_dir/previous-config"; fi
+          cleanup() {
+            if [[ -f "$ssh_dir/previous-config" ]]; then
+              mv -- "$ssh_dir/previous-config" "$config"
+            else
+              rm -f -- "$config"
+            fi
+            rm -f -- "$ssh_dir/key" "$ssh_dir/known_hosts"
+            rmdir -- "$ssh_dir"
+          }
+          trap cleanup EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          unset DEPLOY_SSH_KEY
+          printf 'Host tshb-test\n  HostName %s\n  User %s\n  IdentityFile "%s/key"\n  UserKnownHostsFile "%s/known_hosts"\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  BatchMode yes\n' \
+            "$DEPLOY_SSH_HOST" "$DEPLOY_SSH_USER" "$ssh_dir" "$ssh_dir" > "$config"
+          ./deploy/deploy-admin.sh
