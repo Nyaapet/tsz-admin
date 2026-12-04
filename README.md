@@ -12,3 +12,5 @@ pnpm build
 本地开发代理默认指向 `http://localhost:8383/api/v1`。可在 `apps/admin/.env.local` 通过 `BACKEND_API_URL` 指定实际环境。
 
 本仓 CI 校验 Admin 及其依赖。可信主线和版本标签构建 Admin 发布包。前端拆分、依赖升级和发布来源切换统一记录在 [拆仓方案](https://github.com/Nyaapet/tsz/blob/main/docs/features/split-frontend-repositories/plan.md)。
+
+推送到 `main` 的 CI 全部通过后，[Deploy Admin to tshb-test](.github/workflows/deploy-tshb-test.yml) 会校验该提交的发布包与测试机当前 API，然后发布 Admin。发布只消费对应的 CI 包。凭据由 GitHub 的 `tshb-test` 环境提供，PR、标签和手动打包不会执行发布任务。
