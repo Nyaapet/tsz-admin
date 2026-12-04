@@ -70,8 +70,14 @@ jobs:
           set -euo pipefail
           source deploy/deploy-source.sh
           deploy_candidate_checkpoint before-ssh
-          [[ "$DEPLOY_SSH_HOST" =~ ^[a-zA-Z0-9.:-]+$ && "$DEPLOY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
-          [[ -n "$DEPLOY_SSH_KEY" && -n "$DEPLOY_SSH_KNOWN_HOSTS" ]]
+          if [[ -z "$DEPLOY_SSH_HOST" || -z "$DEPLOY_SSH_USER" || -z "$DEPLOY_SSH_KEY" || -z "$DEPLOY_SSH_KNOWN_HOSTS" ]]; then
+            echo '::error::The tshb-test environment is missing one or more TSHB_TEST_SSH_* secrets.'
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_SSH_HOST" =~ ^[a-zA-Z0-9.:-]+$ || ! "$DEPLOY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+            echo '::error::The tshb-test SSH host or user is invalid.'
+            exit 1
+          fi
 
           umask 077
           install -d -m 700 "$HOME/.ssh"
