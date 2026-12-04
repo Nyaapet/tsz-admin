@@ -10,6 +10,7 @@ import type {
   PhonemeLocaleV3,
   FormContentVariantV3,
   SharedFormsStepContentV3,
+  SpellingSpeechV3,
   VoiceProfileV3,
   VoiceSettingV3,
   RichTextV2,
@@ -404,18 +405,14 @@ export function V3FormsAudioTasks({
                   )
                     return null;
                   return (
-                    <TextAudioTask
+                    <ReadingSpellingAudioTask
                       key={`${pronunciation.id}:${side}:spelling`}
                       target={JSON.stringify([
                         pronunciation.id,
                         `synthesis.${side}.spelling_speech`
                       ])}
-                      content={speech.content}
-                      profile={speech.voice_profile}
-                      recommendationArea="word"
-                      locale={locale}
-                      activeLocales={[locale]}
-                      requiredLocales={[locale]}
+                      speech={speech}
+                      side={side}
                       enabled={ready}
                       onRetry={onAudioTaskRetry}
                       onChange={(voice_profile) =>
@@ -486,6 +483,31 @@ export function V3FormsAudioTasks({
   );
 }
 
+export function ReadingSpellingAudioTask({
+  side,
+  speech,
+  ...options
+}: {
+  side: "uk" | "us";
+  speech: SpellingSpeechV3;
+} & Pick<
+  Parameters<typeof TextAudioTask>[0],
+  "target" | "enabled" | "onChange" | "onRetry" | "showError"
+>) {
+  const locale = side === "uk" ? "en-GB" : "en-US";
+  return (
+    <TextAudioTask
+      {...options}
+      content={speech.content}
+      profile={speech.voice_profile}
+      recommendationArea="word"
+      locale={locale}
+      activeLocales={[locale]}
+      requiredLocales={[locale]}
+    />
+  );
+}
+
 function TextAudioTask({
   target,
   content,
@@ -499,7 +521,8 @@ function TextAudioTask({
   requiredLocales,
   recordedAccents,
   onRetry,
-  refreshCatalog
+  refreshCatalog,
+  showError = true
 }: {
   target: string;
   content: RichTextV2;
@@ -512,6 +535,7 @@ function TextAudioTask({
   recordedAccents?: readonly SpeechAccentGroup[];
   onRetry?: () => void;
   refreshCatalog?: () => Promise<boolean>;
+  showError?: boolean;
   enabled: boolean;
   onChange: (profile: VoiceProfileV3) => void;
 }) {
@@ -542,7 +566,7 @@ function TextAudioTask({
     if (refreshCatalog && !(await refreshCatalog())) return;
     if (await retryAudio.current()) onRetry?.();
   };
-  return task.error == null ? null : (
+  return !showError || task.error == null ? null : (
     <Alert
       type="error"
       showIcon
