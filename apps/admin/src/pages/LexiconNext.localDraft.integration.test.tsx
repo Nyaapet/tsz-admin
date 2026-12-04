@@ -300,6 +300,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       });
       const read = vi.spyOn(localDraftStore, "readNextLocalDraft");
       const write = vi.spyOn(localDraftStore, "writeNextLocalDraft");
+      const discard = vi.spyOn(localDraftStore, "discardEditedLocalDraft");
       const { router } = mount(api, "en-GB", "forms");
       const addGroup = await screen.findByRole("button", {
         name: "新增名词变化组"
@@ -324,12 +325,17 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         }
         fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
         if (timing === "等待写入") expect(write).not.toHaveBeenCalled();
-        fireEvent.click(screen.getByRole("button", { name: "放弃修改并离开" }));
-        if (timing === "等待写入") {
-          await act(async () => {
+        await act(async () => {
+          fireEvent.click(
+            screen.getByRole("button", { name: "放弃修改并离开" })
+          );
+          if (timing === "等待写入") {
             await vi.advanceTimersByTimeAsync(600);
-          });
-        }
+          } else {
+            expect(discard).toHaveBeenCalledOnce();
+            await discard.mock.results[0]!.value;
+          }
+        });
       } finally {
         vi.useRealTimers();
       }
