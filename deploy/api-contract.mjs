@@ -18,7 +18,7 @@ import { assertExpectedNodeVersion } from "../scripts/check-node-runtime.mjs";
 // rather than treating an unsupported entrypoint flag as a successful no-op.
 assertExpectedNodeVersion(process.version);
 
-export const API_REPOSITORY = "LonelyFellas/tsz-rust";
+export const API_REPOSITORY = "Nyaapet/tsz-rust";
 export const MAX_SPEC_BYTES = 30 * 1024 * 1024;
 
 export function validateApiSha(sha) {
@@ -51,7 +51,11 @@ export function deployedApiSha() {
   );
   const manifest = JSON.parse(remote.stdout);
   assert.equal(manifest.component, "api");
-  assert.equal(manifest.source.repository, API_REPOSITORY);
+  assert.ok(
+    [API_REPOSITORY, "LonelyFellas/tsz-rust"].includes(
+      manifest.source.repository
+    )
+  );
   assert.equal(manifest.source.remote_ref, "refs/heads/main");
   return validateApiSha(manifest.source.git_sha);
 }

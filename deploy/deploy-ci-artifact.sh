@@ -85,10 +85,9 @@ NODE
   cp "$destination/bundle/release.json" "$upload/ci-release.json"
   printf '%s\n' "$DEPLOY_RELEASE_ID-$(node -e 'console.log(require("crypto").randomUUID())')" > "$upload/release-id"
   local file
-  for file in releases.mjs active-api.mjs provenance.mjs publish-release.sh publish-compatible.sh install-nginx-local.sh deploy-metrics.sh deploy-metrics.mjs; do
+  for file in releases.mjs active-api.mjs provenance.mjs publish-release.sh publish-compatible.sh deploy-metrics.sh deploy-metrics.mjs; do
     cp "$DEPLOY_BUILD_ROOT/deploy/$file" "$upload/$file"
   done
-  cp -a "$DEPLOY_BUILD_ROOT/deploy/nginx" "$DEPLOY_BUILD_ROOT/deploy/systemd" "$upload/"
   deploy_phase remote-stage
   remote_stage="$(deploy_ssh tshb-test 'mktemp -d /opt/tsz-release-stage.XXXXXX')"
   [[ "$remote_stage" =~ ^/opt/tsz-release-stage\.[a-zA-Z0-9]{6}$ ]] || {
@@ -100,16 +99,6 @@ NODE
   deploy_phase upload
   rsync -az --no-o --no-g --timeout=180 --stats -e "$DEPLOY_RSYNC_RSH" \
     "$upload/" "tshb-test:$remote_stage/"
-  if [[ "$component" = web && -n "${DEPLOY_COMPONENT_RESULT_MARKER:-}" ]]; then
-    # The composition can bind Web to a new compatible API before publication.
-    # Admin still uses the API accepted by Web.
-    deploy_phase api-contract-after-upload
-    DEPLOY_EXPECTED_API_SHA="$(node "$DEPLOY_BUILD_ROOT/deploy/check-api-contract.mjs")"
-    [[ "$DEPLOY_EXPECTED_API_SHA" =~ ^[0-9a-f]{40}$ ]] || {
-      deploy_source_error "cannot bind the published Web to a verified API"
-      return 1
-    }
-  fi
   deploy_phase source-recheck-publish
   recheck_deploy_source "$component"
   local expected_api_sha="${DEPLOY_EXPECTED_API_SHA:-}"

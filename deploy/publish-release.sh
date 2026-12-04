@@ -3,7 +3,7 @@
 set -euo pipefail
 stage="$1"
 component="$2"
-[[ "$component" = admin || "$component" = web ]]
+[[ "$component" = admin ]]
 node_bin=/usr/bin/node
 source "$stage/deploy-metrics.sh"
 deploy_metrics_init "$component" remote
@@ -17,92 +17,48 @@ id="$(cat release-id)"
 [[ "$id" =~ ^[a-zA-Z0-9-]+$ ]]
 release="$root/releases/$id"
 manifest="/opt/tsz-deploy-manifests/$component.json"
-mkdir -p /opt/tsz-deploy-manifests
-# 上次发布若被 SIGKILL/断电打断，保留现场，禁止下一次发布掩盖它。
 [[ ! -e /opt/tsz-frontend-transaction ]] || { echo '存在未完成发布，请先按事务记录恢复' >&2; exit 1; }
 deploy_phase verify-candidate
-"$node_bin" releases.mjs bootstrap /opt/tsz-releases/admin /opt/tsz-admin/dist admin
-"$node_bin" releases.mjs bootstrap /opt/tsz-releases/web /opt/tsz-web web
 "$node_bin" provenance.mjs verify-candidate --manifest candidate.json --artifact-root artifact
-package_id="$("$node_bin" -e 'console.log(JSON.parse(require("fs").readFileSync("artifact/version.json")).release_id)')"
+"$node_bin" -e '
+  const assert = require("node:assert/strict");
+  const candidate = require("./candidate.json");
+  assert.equal(candidate.component, "admin");
+  assert.equal(candidate.source.repository, "Nyaapet/tsz-admin");
+'
+package_id="$("$node_bin" -e 'console.log(require("./artifact/version.json").release_id)')"
 [[ "$package_id" =~ ^[a-zA-Z0-9-]+$ ]]
-if [[ "$component" = web ]]; then
-  # 页面可启动不代表 Sharp 可用；Next 缩图失败会静默回传原图。
-  (
-    cd artifact/apps/web
-    "$node_bin" <<'NODE'
-const assert = require('node:assert/strict');
-const sharp = require('next/dist/server/image-optimizer/transform').getSharp();
-sharp({ create: { width: 2, height: 2, channels: 3, background: '#ff0000' } })
-  .resize(1, 1)
-  .webp()
-  .toBuffer({ resolveWithObject: true })
-  .then(({ info }) => {
-    assert.equal(info.width, 1);
-    assert.equal(info.height, 1);
-    assert.equal(info.format, 'webp');
-    console.log('standalone image resize: 2x2 -> 1x1 WebP');
-  })
-  .catch((error) => { console.error(error); process.exitCode = 1; });
-NODE
-  )
-fi
-mkdir -p "$root/releases" backup
-[[ ! -e "$release" ]]
+[[ ! -e "$release" && -L "$root/current" && -f "$manifest" ]]
 old="$(readlink "$root/current")"
 deploy_phase verify-current
-if [[ -f "$manifest" ]]; then
-  "$node_bin" provenance.mjs verify --manifest "$manifest" --artifact-root "$old"
-fi
+"$node_bin" provenance.mjs verify --manifest "$manifest" --artifact-root "$old"
+
 deploy_phase backup
-cp -a /etc/nginx/conf.d/tsz.conf backup/tsz.conf
-cp -a /etc/nginx/conf.d/tsz-test-domains.conf backup/tsz-test-domains.conf
-# 现有裸 IP 的禅道入口也转发 web；只迁移其前端上游，保留禅道配置。
-if [[ -f /etc/nginx/conf.d/zentao-ip.conf ]]; then
-  cp -a /etc/nginx/conf.d/zentao-ip.conf backup/zentao-ip.conf
-fi
-[[ ! -f "$manifest" ]] || cp -a "$manifest" backup/manifest.json
-had_upstream=false
-if [[ -e /etc/nginx/tsz-web-upstream.inc ]]; then
-  cp -a /etc/nginx/tsz-web-upstream.inc backup/upstream
-  had_upstream=true
-fi
-had_api_upstream=false
-[[ ! -e /etc/nginx/tsz-api-upstream.inc ]] || had_api_upstream=true
-[[ ! -f "$root/previous" ]] || cp "$root/previous" backup/previous
-[[ ! -f /opt/tsz-releases/web/port ]] || cp /opt/tsz-releases/web/port backup/port
-old_port="$(cat /opt/tsz-releases/web/port 2>/dev/null || echo 3000)"
-new_port=3100
-[[ "$old_port" != 3100 ]] || new_port=3101
-started=false
+mkdir backup
+cp -a "$manifest" backup/manifest.json
+tool=/opt/tsz-deploy-tools/frontend-provenance.mjs
+[[ ! -f "$tool" ]] || cp -a "$tool" backup/provenance.mjs
+[[ ! -f "$root/previous" ]] || cp -a "$root/previous" backup/previous
 accepted=false
 rollback() {
-  local code=$?
+  local code=$? failed=0
   trap - EXIT INT TERM
   if [[ "$accepted" = true ]]; then deploy_metrics_finish "$code"; exit "$code"; fi
   deploy_phase rollback failure
-  local failed=0
   "$node_bin" releases.mjs point "$root" "$old" || failed=1
-  cp -a backup/tsz.conf /etc/nginx/conf.d/tsz.conf || failed=1
-  cp -a backup/tsz-test-domains.conf /etc/nginx/conf.d/tsz-test-domains.conf || failed=1
-  if [[ -f backup/zentao-ip.conf ]]; then cp -a backup/zentao-ip.conf /etc/nginx/conf.d/zentao-ip.conf || failed=1; fi
-  if [[ "$had_upstream" = true ]]; then cp -a backup/upstream /etc/nginx/tsz-web-upstream.inc || failed=1
-  else rm -f /etc/nginx/tsz-web-upstream.inc || failed=1; fi
-  if [[ "$had_api_upstream" = false ]]; then
-    rm -f /etc/nginx/tsz-api-upstream.inc || failed=1
-  fi
-  if [[ -f backup/manifest.json ]]; then cp -a backup/manifest.json "$manifest" || failed=1
-  else rm -f "$manifest" || failed=1; fi
-  if [[ -f backup/previous ]]; then cp backup/previous "$root/previous" || failed=1
+  cp -a backup/manifest.json "$manifest" || failed=1
+  if [[ -f backup/previous ]]; then cp -a backup/previous "$root/previous" || failed=1
   else rm -f "$root/previous" || failed=1; fi
-  if [[ -f backup/port ]]; then cp backup/port /opt/tsz-releases/web/port || failed=1
-  else rm -f /opt/tsz-releases/web/port || failed=1; fi
-  nginx -t && systemctl reload nginx || failed=1
-  if [[ "$started" = true ]]; then systemctl disable --now "tsz-web@$new_port.service" || failed=1; fi
-  if [[ "$failed" = 0 ]]; then rm -f /opt/tsz-frontend-transaction
-  else echo "回滚失败，保留事务及备份：$stage" >&2; fi
-  if [[ "$failed" = 0 ]]; then deploy_phase_end success
-  else deploy_phase_end failure; fi
+  if [[ -f backup/provenance.mjs ]]; then cp -a backup/provenance.mjs "$tool" || failed=1
+  else rm -f "$tool" || failed=1; fi
+  rm -f "$tool.partial" "$root/manifests/$id.json" "$root/manifests/$id.ci.json" || failed=1
+  if [[ "$failed" = 0 ]]; then
+    rm -f /opt/tsz-frontend-transaction
+    deploy_phase_end success
+  else
+    echo "回滚失败，保留事务及备份：$stage" >&2
+    deploy_phase_end failure
+  fi
   deploy_metrics_finish 1
   exit 1
 }
@@ -110,45 +66,16 @@ printf '%s\n%s\n%s\n' "$stage" "$component" "$old" > /opt/tsz-frontend-transacti
 trap rollback EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
 deploy_phase prepare-release
-# 按退役时间保留，而不是构建文件的 mtime。
 "$node_bin" releases.mjs archive "$root" "$old" "$component" "$(basename "$old")"
 "$node_bin" releases.mjs archive "$root" artifact "$component" "$id"
 mv artifact "$release"
-if [[ "$component" = web ]]; then
-  deploy_phase start-candidate
-  mkdir -p "$root/slots"
-  cp systemd/tsz-web@.service /etc/systemd/system/tsz-web@.service
-  systemctl daemon-reload
-  # 上次发布排空中断可能留下仍 active 的备用实例；enable --now 不会重启它。
-  # 先停备用端口，再换链接，确保启动的是本次已校验的 release。
-  systemctl stop "tsz-web@$new_port.service"
-  ln -sfn "$release" "$root/slots/$new_port"
-  started=true
-  systemctl enable --now "tsz-web@$new_port.service"
-  ready=false
-  for attempt in {1..15}; do
-    if curl --noproxy '*' -fsS -m 2 "http://127.0.0.1:$new_port/" -o /dev/null; then ready=true; break; fi
-    sleep 1
-  done
-  [[ "$ready" = true ]]
-fi
 deploy_phase switch-traffic
-# 初次迁移时保留旧 web 上游，admin 部署不改变 web 运行版本。
-if [[ "$component" = web ]]; then target_port="$new_port"; else target_port="$old_port"; fi
-printf 'proxy_pass http://127.0.0.1:%s;\n' "$target_port" > /etc/nginx/tsz-web-upstream.inc.partial
-mv /etc/nginx/tsz-web-upstream.inc.partial /etc/nginx/tsz-web-upstream.inc
-if [[ -f backup/zentao-ip.conf ]]; then
-  sed 's@proxy_pass http://127.0.0.1:3000;@include /etc/nginx/tsz-web-upstream.inc;@g' backup/zentao-ip.conf > /etc/nginx/conf.d/zentao-ip.conf.partial
-  mv /etc/nginx/conf.d/zentao-ip.conf.partial /etc/nginx/conf.d/zentao-ip.conf
-fi
 "$node_bin" releases.mjs point "$root" "$release"
-nginx_stage="$(mktemp -d /etc/nginx/.tsz-deploy-nginx.XXXXXX)"
-cp nginx/tshb-test.conf "$nginx_stage/tsz.conf"
-cp nginx/tshb-test-domains.conf "$nginx_stage/tsz-test-domains.conf"
-bash install-nginx-local.sh "$nginx_stage" /etc/nginx/conf.d tsz.conf tsz-test-domains.conf
-if [[ "$component" = admin ]]; then host=admin-test.tianshengzhi.com; api_path=admin/profile
-else host=test.tianshengzhi.com; api_path=auth/me; fi
+
+host=admin-test.tianshengzhi.com
+api_path=admin/profile
 deploy_phase smoke
 case "$(cat /etc/nginx/tsz-api-upstream.inc)" in
   'proxy_pass http://127.0.0.1:8383;') api_slot=8383 ;;
@@ -162,15 +89,13 @@ probe_slot() {
     [[ "$code" = "$expected_status" ]] &&
     tr -d '\r' < smoke-slot.headers | grep -Fxi "$header: $slot" >/dev/null
 }
-# 新回环已监听时，旧 worker 的 HTTPS 路由可能仍短暂可用。一起重试到实际槽位生效。
+# 等待 HTTPS 入口读取到新版本，并核对实际 API 槽位。
 ready=false
 for attempt in {1..10}; do
   if curl --noproxy '*' -fsS -m 3 --resolve "$host:443:127.0.0.1" "https://$host/version.json" > served-version.json &&
     "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id" &&
     probe_slot http://127.0.0.1:18382/api/v1/auth/me 401 X-TSZ-API-Slot "$api_slot" &&
-    probe_slot "https://$host/api/v1/$api_path" 401 X-TSZ-API-Slot "$api_slot" --resolve "$host:443:127.0.0.1" &&
-    { [[ "$component" = admin ]] ||
-      probe_slot "https://$host/" 200 X-TSZ-Web-Slot "$target_port" --resolve "$host:443:127.0.0.1"; }; then
+    probe_slot "https://$host/api/v1/$api_path" 401 X-TSZ-API-Slot "$api_slot" --resolve "$host:443:127.0.0.1"; then
     ready=true
     break
   fi
@@ -196,10 +121,9 @@ deploy_phase accept
 "$node_bin" provenance.mjs accept --manifest candidate.json --artifact-root "$release" --output "$manifest"
 "$node_bin" provenance.mjs verify --manifest "$manifest" --artifact-root "$release"
 printf '%s\n' "$(basename "$old")" > "$root/previous"
-if [[ "$component" = web ]]; then printf '%s\n' "$new_port" > "$root/port"; fi
 mkdir -p /opt/tsz-deploy-tools
-cp provenance.mjs /opt/tsz-deploy-tools/frontend-provenance.mjs.partial
-mv /opt/tsz-deploy-tools/frontend-provenance.mjs.partial /opt/tsz-deploy-tools/frontend-provenance.mjs
+cp provenance.mjs "$tool.partial"
+mv "$tool.partial" "$tool"
 mkdir -p "$root/manifests"
 cp "$manifest" "$root/manifests/$id.json"
 if [[ -f ci-release.json ]]; then
@@ -216,11 +140,4 @@ deploy_phase prune
   deploy_phase_end failure
   echo '历史资源清理失败，当前版本已发布' >&2
 }
-if [[ "$component" = web ]]; then
-  deploy_phase old-instance-drain
-  # 给旧 nginx worker 的在途请求留出排空时间。
-  sleep 30
-  if [[ "$old_port" = 3000 ]]; then systemctl disable --now tsz-web.service
-  else systemctl disable --now "tsz-web@$old_port.service"; fi
-fi
 echo "发布完成：$component $id"

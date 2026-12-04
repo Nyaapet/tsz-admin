@@ -22,7 +22,7 @@
     "prepare": "lefthook install || true",
     "dev": "pnpm --filter @tsz/admin dev",
     "dev:test": "pnpm --filter @tsz/admin dev:test",
-    "test:cov": "vitest run --coverage --maxWorkers=2",
+    "test:cov": "pnpm check:node && vitest run --coverage --maxWorkers=2",
     "ci:test-module": "node scripts/ci-test-modules.mjs run",
     "ci:validate-test-inventories": "node scripts/ci-test-modules.mjs validate-inventories",
     "ci:collect-test-artifacts": "node scripts/ci-test-modules.mjs collect-artifacts"

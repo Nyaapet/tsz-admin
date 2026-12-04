@@ -21,7 +21,11 @@ export function readActiveApi() {
   const manifestBytes = readFileSync(manifestPath, "utf8");
   const manifest = JSON.parse(manifestBytes);
   assert.equal(manifest.component, "api");
-  assert.equal(manifest.source.repository, "LonelyFellas/tsz-rust");
+  assert.ok(
+    ["Nyaapet/tsz-rust", "LonelyFellas/tsz-rust"].includes(
+      manifest.source.repository
+    )
+  );
   assert.equal(manifest.source.remote_ref, "refs/heads/main");
   assert.match(manifest.source.git_sha, /^[0-9a-f]{40}$/);
 

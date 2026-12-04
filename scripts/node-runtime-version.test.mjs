@@ -52,11 +52,7 @@ test("package manager and install guards stay aligned", async () => {
 
 test("tooling and application Node types stay on the pinned runtime major", async () => {
   const runtimeMajor = EXPECTED_NODE_VERSION.split(".")[0];
-  for (const manifest of [
-    "package.json",
-    "apps/admin/package.json",
-    "apps/web/package.json"
-  ]) {
+  for (const manifest of ["package.json", "apps/admin/package.json"]) {
     const packageJson = JSON.parse(await readRepositoryFile(manifest));
     assert.match(
       packageJson.devDependencies["@types/node"],
@@ -70,25 +66,19 @@ test("CI, Docker, and native deployment use the same pinned Node runtime", async
     ci,
     setupNodePnpmAction,
     adminDockerfile,
-    webDockerfile,
-    deployWeb,
-    webService,
-    claudeInstructions,
+    deployAdmin,
     agentInstructions
   ] = await Promise.all([
     readRepositoryFile(".github/workflows/ci.yml"),
     readRepositoryFile(".github/actions/setup-node-pnpm/action.yml"),
     readRepositoryFile("apps/admin/Dockerfile"),
-    readRepositoryFile("apps/web/Dockerfile"),
-    readRepositoryFile("deploy/deploy-web.sh"),
-    readRepositoryFile("deploy/systemd/tsz-web.service"),
-    readRepositoryFile("CLAUDE.md"),
+    readRepositoryFile("deploy/deploy-admin.sh"),
     readRepositoryFile("AGENTS.md")
   ]);
   const setupActionSteps = (
     ci.match(/uses: \.\/\.github\/actions\/setup-node-pnpm/g) ?? []
   ).length;
-  assert.equal(setupActionSteps, 5);
+  assert.equal(setupActionSteps, 3);
   assert.equal((ci.match(/uses: actions\/setup-node@v7/g) ?? []).length, 0);
   assert.equal(
     (setupNodePnpmAction.match(/uses: actions\/setup-node@v7/g) ?? []).length,
@@ -98,14 +88,21 @@ test("CI, Docker, and native deployment use the same pinned Node runtime", async
   assert.doesNotMatch(ci, /node-version:\s*\d+/);
   assert.doesNotMatch(setupNodePnpmAction, /node-version:\s*\d+/);
   assert.match(adminDockerfile, /^FROM node:24\.19\.0-alpine AS base/m);
-  assert.match(webDockerfile, /^FROM node:24\.19\.0-alpine AS base/m);
   // 版本必须由 .node-version 推导出来（现在读的是目标 commit 里的那份），不许写死。
-  assert.match(deployWeb, /required_node_version="v\$\(.*\.node-version.*\)"/);
-  assert.doesNotMatch(deployWeb, /required_node_version="v24\./);
-  assert.match(deployWeb, /deploy_ssh tshb-test '\/usr\/bin\/node --version'/);
-  const packagePreparation = deployWeb.indexOf("prepare_deploy_artifact web");
+  assert.match(
+    deployAdmin,
+    /required_node_version="v\$\(.*\.node-version.*\)"/
+  );
+  assert.doesNotMatch(deployAdmin, /required_node_version="v24\./);
+  assert.match(
+    deployAdmin,
+    /deploy_ssh tshb-test '\/usr\/bin\/node --version'/
+  );
+  const packagePreparation = deployAdmin.indexOf(
+    "prepare_deploy_artifact admin"
+  );
   assert.ok(packagePreparation >= 0, "deployment must consume the CI package");
-  const serverVersionCheck = deployWeb.indexOf(
+  const serverVersionCheck = deployAdmin.indexOf(
     '[[ "$(deploy_ssh tshb-test \'/usr/bin/node --version\')" = "$required_node_version" ]]'
   );
   assert.ok(
@@ -113,10 +110,5 @@ test("CI, Docker, and native deployment use the same pinned Node runtime", async
     "server Node must match the pinned version"
   );
   assert.ok(serverVersionCheck < packagePreparation);
-  assert.match(
-    webService,
-    /^ExecStart=\/usr\/bin\/node apps\/web\/server\.js/m
-  );
-  assert.match(claudeInstructions, /^@AGENTS\.md$/m);
-  assert.match(agentInstructions, /Node = 24\.19\.0/);
+  assert.match(agentInstructions, /Node 24\.19\.0/);
 });
