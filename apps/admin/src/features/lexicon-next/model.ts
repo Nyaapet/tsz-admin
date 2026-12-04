@@ -1,4 +1,4 @@
-import { regionalVariants } from "@tsz/shared";
+import { regionalVariants, speechAccentGroup } from "@tsz/shared";
 import { commonnessUnits, equivalentKey } from "./equivalents";
 import type {
   NextDraft,
@@ -7,9 +7,11 @@ import type {
   NextSense,
   NextGrammarIssue,
   PartOfSpeechCatalogResponse,
+  FormContentV3,
   NextEntryView,
   NextForm,
-  SharedFormsStepContentV3
+  SharedFormsStepContentV3,
+  VoiceProfileV3
 } from "@tsz/types";
 
 export const localeLabels: Record<string, string> = {
@@ -62,6 +64,77 @@ export function normalizeGrammarVariants(draft: NextDraft): NextDraft {
     };
   });
   return changed ? { ...draft, grammar_structures } : draft;
+}
+
+function* readingSpellingSettings(content: FormContentV3) {
+  for (const variant of regionalVariants(content.regional_variants)) {
+    for (const row of variant.pronunciations) {
+      for (const side of ["uk", "us"] as const) {
+        const speech = row.synthesis?.[side]?.spelling_speech;
+        if (speech) yield { speech, side };
+      }
+    }
+  }
+}
+
+function repairReadingSpellingProfile(
+  profile: VoiceProfileV3,
+  side: "uk" | "us"
+): VoiceProfileV3 {
+  const other = side === "uk" ? "us" : "uk";
+  const dubbing = profile.dubbing;
+  const opposite = dubbing?.[other];
+  if (
+    !dubbing ||
+    opposite?.mode !== "local" ||
+    !opposite.recommendations?.some((entry) => entry.contribution_id) ||
+    profile.voices.some(
+      (voice) => speechAccentGroup(voice.locale, voice.accent) !== side
+    )
+  )
+    return profile;
+
+  // Older Admin builds could keep the opposite pool's recommendations after
+  // discarding its voices. A versioned reference there cannot resolve.
+  const recommendations = opposite.recommendations.filter(
+    (entry) => !entry.contribution_id
+  );
+  return {
+    ...profile,
+    dubbing: {
+      ...dubbing,
+      [other]: recommendations.length
+        ? { ...opposite, recommendations }
+        : { mode: "inherit" }
+    }
+  };
+}
+
+export function repairReadingSpellingDraft(draft: NextDraft): NextDraft {
+  const editor = draft.form_editor;
+  if (!editor) return draft;
+  let changed = false;
+  const contents = editor.contents.map((content) => {
+    for (const { speech, side } of readingSpellingSettings(content)) {
+      if (
+        repairReadingSpellingProfile(speech.voice_profile, side) ===
+        speech.voice_profile
+      )
+        continue;
+      const next = structuredClone(content);
+      for (const settings of readingSpellingSettings(next)) {
+        const profile = settings.speech.voice_profile;
+        settings.speech.voice_profile = repairReadingSpellingProfile(
+          profile,
+          settings.side
+        );
+      }
+      changed = true;
+      return next;
+    }
+    return content;
+  });
+  return changed ? { ...draft, form_editor: { ...editor, contents } } : draft;
 }
 
 export function newSense(

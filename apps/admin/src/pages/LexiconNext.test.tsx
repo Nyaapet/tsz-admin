@@ -44,6 +44,7 @@ import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/
 import {
   commonFormFixture,
   formsFixture,
+  pronunciationFixture,
   UUIDS
 } from "@/features/dictionary/word-creation-v3/fixtures";
 import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
@@ -6041,6 +6042,223 @@ it("发布缺项可切到缺失方言并聚焦对应语法编辑入口", async (
     ).toHaveFocus()
   );
 });
+
+it.each([
+  {
+    label: "恢复旧本地草稿后重试",
+    restore: true,
+    revision: 1,
+    side: "uk",
+    other: "us"
+  },
+  {
+    label: "恢复旧草稿后显式解决版本冲突",
+    restore: true,
+    revision: 2,
+    side: "us",
+    other: "uk"
+  },
+  {
+    label: "当前草稿直接保存",
+    restore: false,
+    revision: 1,
+    side: "us",
+    other: "uk"
+  }
+] as const)(
+  "$label只修复专属拼写的异侧失效推荐引用",
+  async ({ restore, revision, side, other }) => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      form_editor: true,
+      reading_spelling_speech: true
+    });
+    const form = commonFormFixture({
+      pronunciations: [
+        pronunciationFixture(),
+        pronunciationFixture({
+          id: UUIDS.pronunciation_2,
+          actual_pron: "sɛntə"
+        })
+      ]
+    });
+    const form_editor = applyFormsStructure(
+      emptyFormEditor(),
+      formsFixture({ forms: [form] })
+    );
+    if (!isSharedForms(form_editor)) throw new Error("expected shared fixture");
+    const baseDraft = {
+      ...entry.draft,
+      form_editor,
+      senses: [
+        {
+          id: crypto.randomUUID(),
+          part_of_speech: "noun",
+          definitions: [],
+          equivalents: []
+        }
+      ]
+    };
+    const draft = structuredClone(baseDraft);
+    const regional = draft.form_editor.contents[0]!.regional_variants;
+    if (regional.mode !== "common") throw new Error("expected common fixture");
+
+    const voices = {
+      uk: { voice_id: "sonia", locale: "en-GB" },
+      us: { voice_id: "andrew", locale: "en-US" }
+    } as const;
+    const voice = {
+      ...voices[side],
+      version_id: crypto.randomUUID(),
+      version_name: "配音",
+      rate_percent: -15,
+      enabled: true,
+      audio_asset_id: crypto.randomUUID()
+    };
+    const oppositeVoice = {
+      ...voice,
+      ...voices[other],
+      version_id: crypto.randomUUID(),
+      audio_asset_id: crypto.randomUUID()
+    };
+    const recommendationSide = (
+      setting: typeof voice | typeof oppositeVoice
+    ) => ({
+      mode: "local" as const,
+      recommendations: [
+        {
+          group_id: crypto.randomUUID(),
+          recommendation_id: crypto.randomUUID(),
+          voice_id: setting.voice_id,
+          contribution_id: setting.version_id
+        }
+      ]
+    });
+    const sharedDubbing = {
+      area: "word" as const,
+      uk: recommendationSide(side === "uk" ? voice : oppositeVoice),
+      us: recommendationSide(side === "us" ? voice : oppositeVoice)
+    };
+    const content = {
+      version: 2 as const,
+      text: regional.common.spelling,
+      annotations: []
+    };
+    regional.common.spelling_speech = {
+      content,
+      voice_profile: { voices: [voice, oppositeVoice], dubbing: sharedDubbing }
+    };
+    const target = regional.common.pronunciations[0]!;
+    target.synthesis = {
+      alphabet: "ipa",
+      ipa: "",
+      ups: "",
+      [side]: {
+        source: "spelling",
+        ipa: "sɛntə",
+        ups: "",
+        ipa_speech: { content, voice_profile: { voices: [voice] } },
+        spelling_speech: {
+          content,
+          voice_profile: { voices: [voice], dubbing: sharedDubbing }
+        }
+      },
+      [other]: {
+        source: "spelling",
+        ipa: "",
+        ups: "",
+        spelling_speech: {
+          content,
+          voice_profile: {
+            voices: [oppositeVoice],
+            dubbing: { ...sharedDubbing, [side]: { mode: "inherit" } }
+          }
+        }
+      }
+    };
+    const expected = structuredClone(draft);
+    const expectedRegion = expected.form_editor.contents[0]!.regional_variants;
+    if (expectedRegion.mode !== "common")
+      throw new Error("expected common fixture");
+    const expectedProfile =
+      expectedRegion.common.pronunciations[0]!.synthesis![side]!
+        .spelling_speech!.voice_profile;
+    expectedProfile.dubbing = {
+      ...expectedProfile.dubbing!,
+      [other]: { mode: "inherit" }
+    };
+    api.get.mockResolvedValue({
+      ...entry,
+      revision,
+      draft: restore ? baseDraft : draft
+    });
+    const shouldRetry = restore && revision === entry.revision;
+    if (restore) {
+      vi.spyOn(localDraftStore, "readNextLocalDraft").mockResolvedValue({
+        snapshot_version: 1,
+        account_id: "editor",
+        entry_id: id,
+        target_locale: "en-GB",
+        medium_locale: "zh-Hans",
+        base_revision: entry.revision,
+        draft_schema_version: 1,
+        draft,
+        edited_pairs: {},
+        sentence_resources: [],
+        updated_at: "2026-12-04T00:00:00Z"
+      });
+      if (shouldRetry)
+        api.save.mockRejectedValueOnce(new Error("测试保存失败"));
+    }
+    mount(
+      api,
+      `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans&step=forms`
+    );
+    if (restore) {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "恢复本地草稿" })
+      );
+      if (revision !== entry.revision) {
+        await screen.findByText(/本地草稿基于版本 1，服务器当前为版本 2/);
+        expect(button("保存草稿")).toBeDisabled();
+        expect(api.save).not.toHaveBeenCalled();
+        fireEvent.click(button("比较服务器版本"));
+        fireEvent.click(
+          await screen.findByRole("button", { name: "保留本地草稿并继续保存" })
+        );
+        fireEvent.click(
+          await screen.findByRole("button", { name: "保留本地并继续" })
+        );
+      }
+    } else {
+      // A normal edit also runs through the save guard.
+      await screen.findByRole("button", { name: "编辑原形内容" });
+      fireEvent.click(stepButton(/^预览/));
+      fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+        target: { value: "centre edited" }
+      });
+      expected.headword = "centre edited";
+    }
+    const save = restore ? "保存草稿" : "保存完整草稿";
+    await waitFor(() => expect(button(save)).toBeEnabled());
+    fireEvent.click(button(save));
+    await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+    expect(api.save.mock.calls[0]![1]).toEqual({
+      expected_revision: revision,
+      draft: expected
+    });
+    if (shouldRetry) {
+      await screen.findByText("测试保存失败");
+      fireEvent.click(button("保存草稿"));
+      await screen.findByText("草稿已保存");
+      expect(api.save.mock.calls[1]![1]).toEqual(api.save.mock.calls[0]![1]);
+    }
+    expect(
+      target.synthesis[side]?.spelling_speech?.voice_profile.dubbing
+    ).toEqual(sharedDubbing);
+  }
+);
 
 it("智能词库按接口能力为新增读法保存独立拼写配音", async () => {
   const api = requests();

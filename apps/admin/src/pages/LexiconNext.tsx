@@ -16,6 +16,7 @@ import {
   useRef,
   useState
 } from "react";
+import { flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useBeforeUnload,
@@ -74,6 +75,7 @@ import {
   localeLabels,
   normalizeGrammarVariants,
   previewDraft,
+  repairReadingSpellingDraft,
   replaceFormEditor,
   withFormQuestionSettings
 } from "@/features/lexicon-next/model";
@@ -872,7 +874,7 @@ function EntryEditor({
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
     restoredLocalSnapshot.current = snapshot;
-    replaceDraft(snapshot.draft);
+    replaceDraft(repairReadingSpellingDraft(snapshot.draft));
     setEditedPairs(snapshot.edited_pairs);
     for (const resource of snapshot.sentence_resources) {
       const base = sentenceWorkspace.base.find(
@@ -1088,6 +1090,11 @@ function EntryEditor({
       return false;
     return run(
       async () => {
+        const repaired = repairReadingSpellingDraft(draftRef.current);
+        if (repaired !== draftRef.current) {
+          // Registered audio tasks must see the repaired draft before they run.
+          flushSync(() => setDraft(repaired));
+        }
         const validation =
           draftProblem(draftRef.current, equivalentMetadataAvailable) ||
           (sentenceDraftsAvailable && sentenceWorkspace.validate());
