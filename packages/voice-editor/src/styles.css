@@ -1,0 +1,1427 @@
+/* 连读弧按字形度量，输入层和标注层必须使用同一字体。 */
+@import "./fonts.css";
+
+.tsz-ve-field {
+  border: 1px solid var(--ui-color-border, #d9d9d9);
+  border-radius: var(--ui-border-radius, 6px);
+  background: var(--ui-color-bg-container, #fff);
+  padding: 8px 11px;
+}
+
+.tsz-ve-field-content,
+.tsz-ve-readonly {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tsz-ve-field-content {
+  min-height: 44px;
+  padding-top: 6px;
+}
+
+.tsz-ve-readonly.is-invalid {
+  text-decoration: underline wavy var(--ui-color-error, #ff4d4f);
+}
+
+/* 语法结构三分类的配色单一来源：按钮与正文标记共用。 */
+:root {
+  --tsz-ve-role-function: #000000;
+  --tsz-ve-role-core: #2f54ff;
+  --tsz-ve-role-grammar: #b4b4b4;
+  /* 同一档灰用作字色时要更深：#b4b4b4 在白底上仅约 1.9:1，读不出来。 */
+  --tsz-ve-role-grammar-text: #9b9b9b;
+}
+
+/* 语法结构标记。data-level 为三分类之一；"strong" 是历史数据，按核心词呈现。 */
+.tsz-ve-emphasis {
+  /* 兜底取核心词字色：万一某处漏传 data-level，也不会渲染成无色纯文本。 */
+  color: var(--tsz-ve-role-core);
+  font-weight: 600;
+}
+
+.tsz-ve-emphasis[data-level="function"] {
+  color: var(--tsz-ve-role-function);
+  background: none;
+}
+
+.tsz-ve-emphasis[data-level="core"],
+.tsz-ve-emphasis[data-level="strong"] {
+  color: var(--tsz-ve-role-core);
+  background: none;
+}
+
+.tsz-ve-emphasis[data-level="grammar"] {
+  font-weight: 400;
+  color: var(--tsz-ve-role-grammar-text);
+  background: none;
+}
+
+.tsz-ve-toolbar-label {
+  min-width: 56px;
+}
+
+/*
+ * 六个工具的触发按钮长得一模一样，只有「当前用的是哪支笔」用同一套激活样式区分。
+ * 颜色只留给语法结构按钮上那颗色点——三分类靠颜色识别，其余工具不必各自一色；
+ * 一排彩色按钮反而让人分不清哪个是当前状态、哪个只是它本来的颜色。
+ */
+.tsz-ve-tool-toggle[aria-pressed="true"],
+.tsz-ve-tool-toggle[aria-pressed="true"]:not(:disabled):hover,
+.tsz-ve-tool-toggle[aria-pressed="true"]:not(:disabled):focus-visible {
+  border-color: var(--tsz-ve-role-core);
+  background: #eef2ff;
+  color: var(--tsz-ve-role-core);
+  font-weight: 600;
+}
+
+.tsz-ve-tool-toggle:disabled {
+  opacity: 0.45;
+}
+
+/* 时长写在按钮上，档位在 500ms↔5s 之间变时按钮宽度不要跟着跳。 */
+.tsz-ve-pause-button {
+  min-width: 78px;
+}
+
+.tsz-ve-custom-input {
+  width: 160px;
+}
+
+/* ── 新版编辑器（editor/next） ──────────────────────────────────────── */
+
+.tsz-ve-row-label {
+  min-width: 72px;
+}
+
+.tsz-ve-audition-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--tsz-ve-pop-accent, var(--ui-color-text-secondary, #8c8c8c));
+}
+
+.tsz-ve-audition-button:not(:disabled):hover {
+  color: var(--tsz-ve-pop-accent, var(--tsz-ve-role-core));
+}
+
+/* 正在播放的那一条持续高亮，便于在整片音色里认出声音来源。 */
+.tsz-ve-audition-button[data-playing="true"] {
+  color: var(--tsz-ve-pop-accent, var(--tsz-ve-role-core));
+}
+
+.tsz-ve-text-input {
+  font-size: 16px;
+}
+
+/* ── 标注带：词 + 词缝 ─────────────────────────────────────────────── */
+
+/*
+ * 画布：显色层与透明 textarea 严格同域叠放。
+ * 边框与底色画在外层，两个内层各自带**完全相同**的内边距与字体度量——
+ * 任何一项对不上，光标就会和字错位。
+ */
+.tsz-ve-canvas {
+  position: relative;
+  border: 1px solid var(--ui-color-border, #d9d9d9);
+  border-radius: 10px;
+  background: var(--ui-color-bg-layout, #fafafa);
+}
+
+.tsz-ve-strip,
+.tsz-ve-canvas-input {
+  /* 为连读弧与正文编辑保留上下留白。 */
+  padding: 34px 14px 46px;
+  font-family: var(--tsz-font-text);
+  font-weight: 400;
+  font-size: 26px;
+  /* 行高必须写死数值：textarea 的 normal 与 div 的 normal 不一定同值。 */
+  line-height: 1.6;
+  letter-spacing: 0;
+  /* 正文逐字绘制，禁用跨字形排版，保持常规正文与 textarea 的字距一致。 */
+  font-kerning: none;
+  font-variant-ligatures: none;
+  /* 换行规则也要一致，否则长词的折行位置两层会不同。 */
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  word-break: normal;
+}
+
+.tsz-ve-editor[data-mode="grammar"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="grammar"] .tsz-ve-canvas-input,
+.tsz-ve-editor[data-mode="spelling"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="spelling"] .tsz-ve-canvas-input {
+  font-family: var(--tsz-font-words);
+  font-size: 14pt;
+}
+
+.tsz-ve-editor[data-mode="spelling"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="spelling"] .tsz-ve-canvas-input,
+.tsz-ve-editor[data-mode="spelling"] .tsz-ve-letter {
+  font-weight: 700;
+}
+
+.tsz-ve-editor[data-mode="dict-phonetic"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="dict-phonetic"] .tsz-ve-canvas-input,
+.tsz-ve-editor[data-mode="actual-pron"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="actual-pron"] .tsz-ve-canvas-input,
+.tsz-ve-editor[data-mode="phoneme-settings"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="phoneme-settings"] .tsz-ve-canvas-input {
+  font-family: var(--tsz-font-phonetics);
+}
+
+.tsz-ve-editor[data-mode="actual-pron"] .tsz-ve-strip,
+.tsz-ve-editor[data-mode="actual-pron"] .tsz-ve-canvas-input {
+  font-size: 14pt;
+}
+
+.tsz-ve-strip {
+  position: relative;
+  min-height: 1.6em;
+}
+
+/*
+ * 上层只留光标和选区：字是透明的，看到的字来自下层——逐词上色、跨词画弧
+ * 是 textarea 做不到的，而光标、选区、输入法、粘贴又是它做得最好的。
+ */
+.tsz-ve-canvas-input {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ui-color-text, #1a1a1a);
+  overflow: hidden;
+  resize: none;
+}
+
+/* 原生选区叠在标注层上，背景半透明，选中文字仍由标注层绘制。 */
+.tsz-ve-canvas-input::selection {
+  background-color: color-mix(
+    in srgb,
+    var(--ui-color-primary) 15%,
+    transparent
+  );
+  color: transparent;
+}
+
+.tsz-ve-canvas-input::placeholder {
+  color: var(--ui-color-text-quaternary, #bfbfbf);
+  font-weight: 400;
+}
+
+/* 拿起笔时鼠标归标注层；空手时归 textarea，好放光标、拉选区。 */
+.tsz-ve-canvas[data-target="none"] .tsz-ve-strip {
+  pointer-events: none;
+}
+
+.tsz-ve-canvas:not([data-target="none"]) .tsz-ve-canvas-input {
+  pointer-events: none;
+}
+
+/* 连读弧独立一层：要跨越任意距离并压在字上方，CSS 伪元素画不出这种形状。 */
+.tsz-ve-arc-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 连读弧跟随正文默认字色，编辑器、只读预览和导出保持一致。 */
+.tsz-ve-arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 加粗的透明副本只用来接点击，让「点弧线删除」不必瞄准 1px 的线。 */
+.tsz-ve-arc-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+/*
+ * 连读模式下词只是字母的容器，同样必须是**零内边距的纯 inline**。
+ * 早先这里留着 inline-flex + 1px 2px 的内边距：每个词横向多 4px、逐词累计，
+ * 三四个词就和上层 textarea 错开一个字宽；而 inline-flex 是原子行内盒，
+ * overflow-wrap 进不去，超长单词还会出现「上层断行、下层不断行」。
+ */
+.tsz-ve-token.is-letters {
+  border-radius: 5px;
+}
+
+.tsz-ve-letter {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+.tsz-ve-strip[data-target="letter"] .tsz-ve-letter {
+  cursor: pointer;
+}
+
+/* 悬停反馈随画笔走：连读用连读粉，语法结构用中性灰。 */
+.tsz-ve-canvas[data-brush="liaison"] .tsz-ve-letter:hover {
+  background: rgba(219, 39, 119, 0.22);
+}
+
+.tsz-ve-canvas[data-brush="role"] .tsz-ve-letter:hover {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* 起点/终点分色，避免两段选区看成一段（沿用参考件的蓝/橙）。 */
+.tsz-ve-letter.is-anchor-start {
+  border-radius: 3px;
+  background: #1677ff;
+  color: #fff;
+}
+
+.tsz-ve-letter.is-anchor-end {
+  border-radius: 3px;
+  background: #fa8c16;
+  color: #fff;
+}
+
+.tsz-ve-letter:focus-visible {
+  outline: 2px solid #db2777;
+  outline-offset: 1px;
+}
+
+/*
+ * 连读画笔下词渲染成 inline-flex 容器、其余画笔下是 button，盒模型必须一致，
+ * 否则每次切画笔整行都会上下跳几像素。
+ */
+/*
+ * 词必须是**零内边距的纯 inline**：横向内边距会逐词累计，一个词偏 4px，
+ * 一行下来就和上层 textarea 错开半个字。同理不能用 inline-flex。
+ */
+.tsz-ve-token {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.tsz-ve-token.is-linked,
+.tsz-ve-letter.is-linked {
+  background: #e6f4ea;
+  box-shadow: inset 0 -2px #389e0d;
+}
+.tsz-ve-token.is-link-selected,
+.tsz-ve-letter.is-link-selected {
+  background: #bae0ff;
+}
+.tsz-ve-strip[data-target="word"] .tsz-ve-token {
+  cursor: pointer;
+}
+
+/*
+ * 字母与词缝是 <span aria-disabled>，不是 <button>——`:disabled` 在它们身上永不
+ * 匹配，`:not(:disabled)` 恒真。可用/禁用一律挂 aria-disabled 判定，否则「不该
+ * 有反馈的时候给了反馈」这类错会静默发生：停顿画笔下字母不可点，就不能给手形。
+ */
+.tsz-ve-letter[aria-disabled="true"] {
+  cursor: default;
+}
+
+/*
+ * 语法结构按**字母**着色，只改字色、不填背景：整句仍读作一段正常文本，标记是
+ * 「这几个字母是什么」而不是「被高亮了」。粒度到字母——可以只是 "working" 的
+ * "ing"，也可以拖过几个词。
+ */
+.tsz-ve-letter.is-function {
+  font-weight: 700;
+  color: var(--tsz-ve-role-function);
+}
+.tsz-ve-letter.is-core {
+  font-weight: 700;
+  color: var(--tsz-ve-role-core);
+}
+
+.tsz-ve-letter.is-italic {
+  font-style: italic;
+}
+.tsz-ve-letter:not([data-level]),
+.tsz-ve-letter.is-grammar {
+  position: relative;
+  font-weight: 400;
+}
+.tsz-ve-letter.is-grammar {
+  color: var(--tsz-ve-role-grammar-text);
+}
+
+/* 字形直接参与排版，不用隐藏粗体占位撑开常规文字。 */
+.tsz-ve-letter.is-bold > .tsz-ve-letter-text,
+.tsz-ve-bold {
+  font-weight: var(--tsz-text-bold-weight, 700);
+}
+.tsz-ve-letter.is-underline > .tsz-ve-letter-text,
+.tsz-ve-underline {
+  text-decoration: underline solid;
+  text-underline-offset: 0.12em;
+}
+
+/* 上一次单击上色的字母：点一下虚线，提示同词里再点一个字母会把中间接上。 */
+.tsz-ve-letter.is-role-anchor {
+  text-decoration: underline dotted currentColor;
+  text-underline-offset: 0.14em;
+}
+
+/* 拖选中的那一段：松手前先描出将要上色的范围，松手即消失，不是标记本身。 */
+.tsz-ve-letter.is-selecting,
+.tsz-ve-gap.is-selecting {
+  background: color-mix(in srgb, var(--tsz-ve-role-core) 22%, transparent);
+}
+
+/*
+ * 词缝常态只占一个空格的宽度，让整句读起来是正常字距；只有切到停顿画笔、
+ * 这条缝真的可点时，才撑开到 26px 的命中区（不小于可用性建议的 24px）。
+ * 早先无条件用 26px，结果每个词之间都被撑出一道大缝。
+ */
+/*
+ * 词缝里装的是原文里那个**真正的空格字符**，所以不能有固定宽高——
+ * 它的宽度就该是一个空格的宽度，两层才对得上。
+ */
+.tsz-ve-gap {
+  position: relative;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/*
+ * 停顿画笔生效时把命中区向两侧各外扩 11px，实测可点宽度 3+22=25px，够到可用性
+ * 建议的 24px。布局宽度保持 3px 不变：改布局宽度会让整行随切画笔横向重排，还会
+ * 让连读弧的测量赶不上。此时词本就禁用，外扩区不抢点击。
+ *
+ * 注意这块只能在真浏览器里用 elementFromPoint 验：伪元素不进 getBoundingClientRect，
+ * 按盒子量会误判成 3px；jsdom 更是不做布局，单测覆盖不到。
+ */
+.tsz-ve-strip[data-target="gap"] .tsz-ve-gap::after {
+  content: "";
+  position: absolute;
+  inset: 0 -11px;
+}
+
+.tsz-ve-gap[aria-disabled="true"] {
+  cursor: default;
+}
+
+/* 只有切到停顿画笔、这条缝真的可点时才画竖线。 */
+.tsz-ve-gap[aria-disabled="false"]::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 50%;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.tsz-ve-gap[aria-disabled="false"]:focus-visible {
+  outline: 2px solid var(--tsz-ve-role-core);
+  outline-offset: 1px;
+}
+
+.tsz-ve-gap[aria-disabled="false"]:hover::before {
+  background: var(--tsz-ve-role-core);
+}
+
+/* 有停顿片时不再画那条细提示，两个记号叠在一起会糊。 */
+.tsz-ve-gap.has-pause[aria-disabled="false"]::before {
+  content: none;
+}
+
+/* 连读弧走文字上方，停顿记号走下方，两条通道互不遮挡。 */
+.tsz-ve-gap-pause {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  color: #b45309;
+  pointer-events: none;
+}
+
+/* 竖线是语音学里表示停顿的记号，比色块更贴合这个语义。 */
+.tsz-ve-gap-pause-bar {
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+/*
+ * 下排的竖线拉长到第二行，标签始终贴在自己那根线的末端——
+ * 否则错开后看不出哪个标签属于哪条缝。
+ */
+.tsz-ve-gap-pause[data-row="1"] .tsz-ve-gap-pause-bar {
+  height: 28px;
+}
+
+.tsz-ve-gap-pause-value {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tsz-ve-phoneme {
+  background: rgba(109, 40, 217, 0.08);
+  border-radius: 3px;
+  text-decoration: underline dotted #6d28d9 2px;
+  text-underline-offset: 4px;
+}
+
+/*
+ * 只读视图的连读弧与编辑器共用同一层 SVG（.tsz-ve-arc-layer），不再用伪元素
+ * 画半框：伪元素只能沿整段选区描一个圆角框，画不出从起点字母到终点字母的弧。
+ * 容器要成为定位与块级上下文，弧线层才能铺满整段文字。
+ */
+.tsz-ve-readonly {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* 弧线画在首行文字上方，行距盛不下的部分要预留出来，否则会压到上一行或被裁掉。 */
+.tsz-ve-readonly.has-liaison {
+  padding-top: 0.5em;
+}
+
+.tsz-ve-highlight {
+  border-radius: 0.55em;
+  padding: 0.06em 0.25em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.tsz-ve-highlight[data-color="yellow"] {
+  background: rgba(253, 224, 71, 0.62);
+}
+.tsz-ve-highlight[data-color="green"] {
+  background: rgba(134, 239, 172, 0.62);
+}
+.tsz-ve-highlight[data-color="pink"] {
+  background: rgba(249, 168, 212, 0.62);
+}
+.tsz-ve-highlight[data-color="blue"] {
+  background: rgba(147, 197, 253, 0.62);
+}
+.tsz-ve-highlight[data-color="orange"] {
+  background: rgba(253, 186, 116, 0.62);
+}
+
+.tsz-ve-pause {
+  display: inline-block;
+  margin: 0 3px;
+}
+
+.tsz-ve-pause,
+.tsz-ve-editor .tsz-ve-pause-chip {
+  box-sizing: border-box;
+  min-width: max-content;
+  height: 16px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 4px;
+  background: #648cff;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.tsz-ve-color-button {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 4px;
+}
+
+.tsz-ve-preview-mock-tag {
+  cursor: help;
+}
+
+.tsz-ve-print-root {
+  display: none;
+}
+
+@media print {
+  body.tsz-ve-printing * {
+    visibility: hidden !important;
+  }
+  body.tsz-ve-printing .tsz-ve-print-root,
+  body.tsz-ve-printing .tsz-ve-print-root * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.tsz-ve-printing .tsz-ve-print-root {
+    display: block;
+    position: absolute;
+    inset: 0;
+    padding: 0;
+  }
+  body.tsz-ve-printing .tsz-ve-pause {
+    display: none !important;
+  }
+  @page {
+    margin: 1.6cm;
+  }
+}
+
+/* ── 已上传音频列表 ─────────────────────────────────────────────── */
+
+.tsz-ve-upload-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 用网格对齐：名字长短不一时，标签和「移除」仍各自成列，不参差。 */
+.tsz-ve-upload-item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  gap: 0 10px;
+  align-items: center;
+  min-height: 30px;
+}
+
+.tsz-ve-upload-name {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tsz-ve-upload-tag {
+  padding: 0 7px;
+  border: 1px solid var(--ui-color-border, #d9d9d9);
+  border-radius: 999px;
+  color: var(--ui-color-text-secondary, #8c8c8c);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.tsz-ve-upload-list {
+  min-width: 0;
+}
+
+.tsz-ve-upload-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 还在路上的那几条：名字压淡，进度条 / 失败原因占第三列。 */
+.tsz-ve-upload-item.is-pending .tsz-ve-upload-name {
+  color: var(--ui-color-text-secondary, #8c8c8c);
+}
+
+.tsz-ve-upload-progress {
+  min-width: 96px;
+  margin: 0;
+}
+
+.tsz-ve-upload-error {
+  color: var(--ui-color-error, #ff4d4f);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.tsz-ve-upload-actions {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/*
+ * 移除是次要动作，常态用弱化的文字色；只在悬停/聚焦时转红，
+ * 避免一列红字比文件名本身还抢眼。
+ */
+.tsz-ve-upload-remove.tsz-ve-upload-remove {
+  color: var(--ui-color-text-secondary, #8c8c8c);
+}
+
+.tsz-ve-upload-remove.tsz-ve-upload-remove:not(:disabled):hover,
+.tsz-ve-upload-remove.tsz-ve-upload-remove:not(:disabled):focus-visible {
+  color: var(--ui-color-error, #ff4d4f);
+}
+
+/* ── 标注器：工具栏 + 编辑区连成一体（富文本头部的形态） ──────────── */
+
+.tsz-ve-markup {
+  width: 100%;
+  container: tsz-voice-editor / inline-size;
+}
+
+.tsz-ve-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  /* 编辑器常嵌在字段列里，只有三百来像素宽：这排工具每省下十几像素就少折一行。 */
+  gap: 4px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-color-border, #d9d9d9);
+  border-radius: 10px 10px 0 0;
+  background: var(--ui-color-bg-container, #fff);
+}
+
+/*
+ * 文字按钮收一点左右内边距。antd 的按钮样式是运行时注入的，特异性要够才压得住，
+ * 所以类名写两遍。
+ */
+.tsz-ve-toolbar .ui-btn.ui-btn {
+  padding-inline: 6px;
+}
+
+.tsz-ve-toolbar-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 1px;
+  background: var(--ui-color-border, #d9d9d9);
+}
+
+/* 与工具栏共用一条边：视觉上是同一个控件，而不是上下两块。 */
+.tsz-ve-markup .tsz-ve-canvas {
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+
+.tsz-ve-toolbar .tsz-ve-custom-input {
+  width: 132px;
+}
+
+/* 按编辑器自身宽度收起文案，兼容宽屏内的窄字段列；不改变工具点击行为。 */
+@container tsz-voice-editor (max-width: 520px) {
+  .tsz-ve-toolbar {
+    gap: 1px;
+    padding-inline: 4px;
+  }
+
+  .tsz-ve-toolbar .tsz-ve-icon-tool .tsz-ve-tool-label,
+  .tsz-ve-toolbar .tsz-ve-icon-tool .tsz-ve-tool-summary,
+  .tsz-ve-toolbar-divider {
+    display: none;
+  }
+
+  .tsz-ve-toolbar .tsz-ve-icon-tool.ui-btn,
+  .tsz-ve-toolbar .tsz-ve-icon-button.ui-btn {
+    width: 24px;
+    min-width: 24px;
+    padding-inline: 0;
+    gap: 0;
+  }
+}
+
+/* 每枚工具连同它前面的分隔线占一格，工具栏因此是恒定宽度的一排。 */
+.tsz-ve-toolbar-slot {
+  display: contents;
+}
+
+/* 纯图标按钮做成等宽方块，图标居中；文案走 Tooltip 与 aria-label。 */
+.tsz-ve-icon-button.tsz-ve-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  padding: 0;
+  font-size: 15px;
+}
+
+/* ── 下拉工具（音色 / 语速 / 音频）───────────────────────────────────── */
+
+/*
+ * 触发按钮：名字后面跟一枚当前值徽章，工具栏顺带成了状态条——
+ * 不点开也能看到「启用了几个音色、现在多少倍速、传了几条音频」。
+ */
+.tsz-ve-tool-summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ui-color-fill-tertiary, #f0f0f0);
+  color: var(--ui-color-text-secondary, #8c8c8c);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.tsz-ve-tool-toggle[aria-pressed="true"] .tsz-ve-tool-summary {
+  background: var(--tsz-ve-role-core);
+  color: #fff;
+}
+
+/*
+ * 面板宽度定在自己的容器上，不去改 antd 的内部类名：v6 里
+ * .ui-popover-inner-content 根本不存在，按那个类名写会静默失效。
+ */
+.tsz-ve-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 208px;
+  max-width: min(360px, 80vw);
+  padding: 2px;
+}
+
+.tsz-ve-pop-voices {
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+}
+
+.tsz-ve-more-voices > summary {
+  cursor: pointer;
+  padding: 10px 6px;
+  color: var(--ui-color-primary, #0071e3);
+  border-top: 1px solid #eaecf0;
+  margin-top: 8px;
+}
+
+.tsz-ve-voice-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tsz-ve-voice-column-title {
+  color: #667085;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #eaecf0;
+  margin-bottom: 4px;
+}
+
+.tsz-ve-pop-upload {
+  box-sizing: border-box;
+  gap: var(--ui-space-3, 12px);
+  width: 360px;
+  min-width: 0;
+  max-width: min(100%, calc(100vw - 48px));
+  padding: var(--ui-space-1, 4px);
+}
+
+.tsz-ve-upload-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3, 12px);
+  padding-bottom: var(--ui-space-3, 12px);
+  border-bottom: 1px solid var(--ui-color-border-secondary, #e4e7ec);
+}
+
+.tsz-ve-upload-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2, 8px);
+  font-size: var(--ui-font-size, 14px);
+  font-weight: 600;
+}
+
+.tsz-ve-upload-title .lucide {
+  width: 18px;
+  height: 18px;
+  color: var(--ui-color-primary, #2053ff);
+}
+
+.tsz-ve-upload-usage {
+  font-size: var(--ui-font-size-sm, 12px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tsz-ve-upload-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-3, 12px) var(--ui-space-4, 16px);
+  padding-block: var(--ui-space-1, 4px);
+}
+
+.tsz-ve-upload-field-label {
+  color: var(--ui-color-text-secondary, #667085);
+  font-size: var(--ui-font-size, 14px);
+}
+
+.tsz-ve-upload-fields .ui-radio-group {
+  display: flex;
+  width: 100%;
+}
+
+.tsz-ve-upload-fields .ui-radio-button-wrapper {
+  flex: 1;
+  justify-content: center;
+}
+
+.tsz-ve-upload-accent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2, 8px);
+}
+
+.tsz-ve-upload-accent-code {
+  font-size: var(--ui-font-size-sm, 12px);
+}
+
+.tsz-ve-pop-upload > .tsz-ve-upload-hint {
+  margin-top: 0;
+  line-height: 1.6;
+}
+
+.tsz-ve-pop-upload .tsz-ve-upload-item {
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: var(--ui-space-1, 4px) var(--ui-space-2, 8px);
+  padding-block: var(--ui-space-2, 8px);
+}
+
+.tsz-ve-pop-upload .tsz-ve-upload-item + .tsz-ve-upload-item {
+  border-top: 1px solid var(--ui-color-border-secondary, #e4e7ec);
+}
+
+.tsz-ve-pop-upload :is(.tsz-ve-audition-button, .tsz-ve-upload-status) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.tsz-ve-pop-upload .tsz-ve-upload-name {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.tsz-ve-pop-upload
+  :is(.tsz-ve-upload-tag, .tsz-ve-upload-progress, .tsz-ve-upload-error) {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.tsz-ve-pop-upload .tsz-ve-upload-progress {
+  width: 100%;
+  min-width: 0;
+}
+
+.tsz-ve-pop-upload .tsz-ve-upload-actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 96px;
+}
+
+.tsz-ve-pop-section + .tsz-ve-pop-section {
+  margin-top: 6px;
+}
+
+/* 语种用一行小标题带色，而不是浮在卡角外的徽标——浮层里那种徽标必被切边。 */
+.tsz-ve-pop-section-head {
+  padding: 2px 8px 4px;
+  color: var(--tsz-ve-pop-accent, var(--ui-color-text-secondary, #8c8c8c));
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.tsz-ve-pop-section[data-locale="en-GB"] {
+  --tsz-ve-pop-accent: #2053ff;
+}
+
+.tsz-ve-pop-section[data-locale="en-US"] {
+  --tsz-ve-pop-accent: #fc007a;
+}
+
+.tsz-ve-pop-row {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.tsz-ve-pop-row:hover {
+  background: var(--ui-color-fill-quaternary, #f5f5f5);
+}
+
+.tsz-ve-pop-hit {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.tsz-ve-pop-hit:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.tsz-ve-pop-hit:focus-visible {
+  outline: 2px solid var(--tsz-ve-role-core);
+  outline-offset: -2px;
+}
+
+/* 勾选位常驻占宽，勾上勾下时行内文字不会左右跳。 */
+.tsz-ve-pop-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  color: var(--tsz-ve-pop-accent, var(--tsz-ve-role-core));
+  font-size: 12px;
+  visibility: hidden;
+}
+
+.tsz-ve-pop-hit[aria-checked="true"] .tsz-ve-pop-check {
+  visibility: visible;
+}
+
+.tsz-ve-pop-voices .tsz-ve-pop-check {
+  height: 14px;
+  border: 1px solid var(--ui-color-border, #d9d9d9);
+  border-radius: 3px;
+  visibility: visible;
+}
+
+.tsz-ve-pop-voices
+  .tsz-ve-pop-hit[aria-checked="false"]
+  .tsz-ve-pop-check
+  .lucide {
+  visibility: hidden;
+}
+
+.tsz-ve-pop-voices .tsz-ve-pop-hit[aria-checked="true"] .tsz-ve-pop-check {
+  border-color: currentColor;
+}
+
+.tsz-ve-pop-name {
+  overflow: hidden;
+  flex: 1;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tsz-ve-pop-hit[aria-checked="true"] .tsz-ve-pop-name {
+  font-weight: 600;
+}
+
+.tsz-ve-pop-meta {
+  flex: none;
+  color: var(--ui-color-text-secondary, #8c8c8c);
+  font-size: 12px;
+}
+
+.tsz-ve-pop-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--ui-color-split, #f0f0f0);
+}
+
+.tsz-ve-pop-foot,
+.tsz-ve-pop-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.tsz-ve-pop-field {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tsz-ve-pop-loading,
+.tsz-ve-pop-status {
+  padding: 6px 8px;
+  color: var(--ui-color-text-secondary, #8c8c8c);
+  font-size: 12px;
+}
+
+.tsz-ve-pop-status {
+  border-top: 1px solid var(--ui-color-split, #f0f0f0);
+  margin-top: 4px;
+}
+
+/* 分类底栏接入编辑框边界，不侵占正文及连读、停顿标记的布局区域。 */
+.tsz-ve-markup:has(> .tsz-ve-role-inline) > .tsz-ve-canvas {
+  border-bottom: 0;
+  border-radius: 0;
+}
+
+.tsz-ve-role-inline {
+  padding: 8px 12px;
+  border: 1px solid var(--ui-color-border, #d9d9d9);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: var(--ui-color-bg-layout, #fafafa);
+}
+
+.tsz-ve-grammar-panel,
+.tsz-ve-grammar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: var(--ui-color-text-secondary, #666);
+  font-size: 12px;
+}
+
+.tsz-ve-grammar-hint {
+  min-width: 0;
+  flex: 1 1 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tsz-ve-grammar-actions {
+  margin-left: auto;
+  gap: 4px;
+}
+
+.tsz-ve-grammar-hint strong {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+  color: var(--ui-color-text, #262626);
+}
+
+.tsz-ve-grammar-option .tsz-ve-pop-swatch {
+  width: 8px;
+  height: 8px;
+  margin-right: 0;
+}
+
+.tsz-ve-grammar-option:hover:not(:disabled),
+.tsz-ve-grammar-option[aria-pressed="true"] {
+  border-color: var(--tsz-ve-role-core);
+  background: var(--ui-color-primary-bg, #f0f5ff);
+}
+
+.tsz-ve-grammar-option:focus-visible {
+  outline: 2px solid var(--tsz-ve-role-core);
+  outline-offset: 2px;
+}
+
+/* 语法结构分类色块与原有标注字色一致。 */
+.tsz-ve-pop-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.tsz-ve-pop-swatch.is-function {
+  background: var(--tsz-ve-role-function);
+}
+
+.tsz-ve-pop-swatch.is-core {
+  background: var(--tsz-ve-role-core);
+}
+
+.tsz-ve-pop-swatch.is-grammar {
+  background: var(--tsz-ve-role-grammar);
+}
+
+.tsz-ve-pop-hint {
+  padding: 2px 6px 4px;
+  color: var(--ui-color-text-secondary, #8c8c8c);
+  font-size: 12px;
+}
+
+/* 浮层里的自定义输入框不收窄的话，会把几个很短的档位撑出一片空白。 */
+.tsz-ve-pop .tsz-ve-custom-input {
+  width: 112px;
+}
+
+/* 工具栏色块与其他前置图标一样，由按钮统一控制图文间距。 */
+.tsz-ve-role-dot {
+  margin: 0;
+}
+
+/* ── 内联外壳：编辑器直接落在宿主表单里，不再有抽屉 ─────────────────── */
+
+.tsz-ve-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+/* 「模拟」标记贴在文本框右上角，不占一行。 */
+.tsz-ve-text-row {
+  position: relative;
+}
+
+.tsz-ve-text-row .tsz-ve-preview-mock-tag {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  margin: 0;
+}
+
+.tsz-ve-speech-panel {
+  width: min(720px, calc(100vw - 48px));
+}
+
+.tsz-ve-speech-panel .tsz-ve-pop {
+  min-width: 0;
+  max-width: none;
+}
+
+.tsz-ve-speech-panel-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* 发音入口用一行主次信息，避免状态徽章挤成第二个按钮。 */
+.tsz-ve-tool-toggle.tsz-ve-speech-tool {
+  gap: 6px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.tsz-ve-speech-tool .tsz-ve-tool-summary {
+  margin-left: 2px;
+  padding: 0;
+  background: transparent;
+  color: var(--ui-color-text-tertiary, #8c8c8c);
+  font-weight: 400;
+}
+
+.tsz-ve-speech-tool[aria-expanded="true"] .tsz-ve-tool-summary {
+  background: transparent;
+  color: var(--ui-color-primary, #0071e3);
+}
+
+.tsz-ve-speech-tool::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin-left: 2px;
+  margin-top: -2px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.5;
+}
+
+.tsz-ve-speech-tool[aria-expanded="true"]::after {
+  margin-top: 2px;
+  transform: rotate(225deg);
+}
+
+.tsz-ve-audio-review,
+.tsz-ve-ssml-review,
+.tsz-ve-reference-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-color-border-secondary, #f0f0f0);
+}
+
+.tsz-ve-reference-audio > input[type="file"][hidden] {
+  display: none;
+}
+
+.tsz-ve-waveform-frame {
+  position: relative;
+  min-height: 100px;
+}
+
+.tsz-ve-waveform-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--ui-space-2, 8px);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.tsz-ve-waveform-status, .tsz-ve-pool-catalog-toggle) .ui-spinner {
+    animation: none;
+  }
+}
+
+.tsz-ve-waveform {
+  display: block;
+  width: 100%;
+  height: 100px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.tsz-ve-wave-baseline {
+  stroke: var(--ui-color-border, #d9d9d9);
+  stroke-width: 1;
+}
+.tsz-ve-wave-samples {
+  stroke: #2053ff;
+  stroke-width: 2;
+  fill: none;
+}
+.tsz-ve-wave-selection {
+  fill: #2053ff;
+  opacity: 0.1;
+}
+.tsz-ve-wave-cursor {
+  stroke: var(--ui-color-text, #141414);
+  stroke-width: 1;
+}
+.tsz-ve-wave-scale {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ui-color-text-secondary, #666);
+  font-size: 12px;
+}
+.tsz-ve-wave-scale[aria-hidden="true"] {
+  visibility: hidden;
+}
+.tsz-ve-audio-review .ui-input-number {
+  width: 100px;
+}
+
+.tsz-ve-review-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2, 8px);
+}
+
+.tsz-ve-review-playback,
+.tsz-ve-review-range {
+  display: contents;
+}
+
+.tsz-ve-audio-review-compact {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tsz-ve-audio-review-compact .tsz-ve-waveform {
+  height: 64px;
+  border-radius: var(--ui-border-radius, 7px);
+}
+
+.tsz-ve-audio-review-compact .tsz-ve-waveform-frame {
+  min-height: 64px;
+}
+
+.tsz-ve-audio-review-compact .tsz-ve-review-playback,
+.tsz-ve-audio-review-compact .tsz-ve-review-range {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2, 8px);
+}
+
+.tsz-ve-audio-review-compact .tsz-ve-review-range {
+  margin-inline-start: auto;
+}
+
+.tsz-ve-review-time {
+  color: var(--ui-color-text-secondary, #666);
+  font-size: var(--ui-font-size-sm, 12px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tsz-ve-review-volume {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2, 8px);
+}
+
+.tsz-ve-review-volume .ui-slider {
+  width: 120px;
+}
+
+.tsz-ve-audio-review-compact .ui-select {
+  width: 76px;
+}
+
+.tsz-ve-audio-review-compact .ui-input-number {
+  width: 80px;
+}
+
+.tsz-ve-audio-review-compact .ui-checkbox-wrapper {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .tsz-ve-voice-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tsz-ve-editor[data-mode="voice-trial"]
+  .tsz-ve-letter.is-speech-mark
+  .tsz-ve-letter-text {
+  text-decoration: underline dotted var(--ui-color-primary, #2053ff);
+  text-underline-offset: 3px;
+}
+
+.tsz-ve-editor .lucide {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}

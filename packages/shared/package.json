@@ -1,0 +1,43 @@
+{
+  "name": "@tsz/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./format": "./src/format.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./i18n/react": "./src/i18n/react.tsx",
+    "./i18n/preferences": "./src/i18n/preferences.ts",
+    "./auth": "./src/auth/index.ts",
+    "./auth/tokenManager": "./src/auth/tokenManager.ts",
+    "./recovery": "./src/recovery/index.ts",
+    "./fonts.css": "./src/fonts.css"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nyaapet/tsz-frontend-core": "workspace:*",
+    "@tsz/api-client": "workspace:*",
+    "@tsz/types": "workspace:*",
+    "i18next": "^27.0.1",
+    "react-i18next": "^18.0.0",
+    "zustand": "^5.0.16"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8"
+  },
+  "devDependencies": {
+    "@tsz/config": "workspace:*",
+    "@types/react": "^19.2.18",
+    "eslint": "^9.39.0",
+    "react": "^19.2.8",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  }
+}
