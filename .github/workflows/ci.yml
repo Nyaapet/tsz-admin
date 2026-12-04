@@ -48,7 +48,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test:node-runtime
       - run: pnpm test:shared-package
-      - run: node --test deploy/api-deployment-wait.test.mjs
+      - name: Verify Admin deployment
+        run: node --test deploy/api-deployment-wait.test.mjs deploy/deploy-admin.test.mjs deploy/publish-release.test.mjs
       - run: pnpm ci:api-preflight
       - name: Lint commit messages
         if: github.event_name == 'pull_request'
