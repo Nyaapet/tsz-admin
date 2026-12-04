@@ -101,7 +101,10 @@ for attempt in {1..10}; do
   fi
   sleep 1
 done
-[[ "$ready" = true ]]
+if [[ "$ready" != true ]]; then
+  echo 'Admin 版本或 API 槽位未通过冒烟检查' >&2
+  exit 1
+fi
 curl --noproxy '*' -fsS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 --resolve "$host:443:127.0.0.1" "https://$host/" -o smoke-page.body
 code="$(curl --noproxy '*' -sS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 -o smoke-api.body -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/api/v1/$api_path")"
 [[ "$code" = 401 ]]
