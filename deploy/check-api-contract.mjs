@@ -1,4 +1,6 @@
 import {
+  ApiDeploymentBusyError,
+  DEPLOYMENT_BUSY_EXIT,
   deployedApiSha,
   deployedApiSpec,
   verifyApiContract
@@ -17,5 +19,11 @@ if (import.meta.main) {
     throw new Error(
       "deployed API verification does not accept a target override"
     );
-  console.log(await checkDeployedApiContract());
+  try {
+    console.log(await checkDeployedApiContract());
+  } catch (error) {
+    if (!(error instanceof ApiDeploymentBusyError)) throw error;
+    console.error(`[api-contract] ${error.message}`);
+    process.exitCode = DEPLOYMENT_BUSY_EXIT;
+  }
 }

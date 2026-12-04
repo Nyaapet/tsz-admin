@@ -40,28 +40,85 @@ assert.equal('v' + JSON.parse(fs.readFileSync(process.argv[2])).node, process.ar
 NODE
 }
 
-select_deploy_component() {
-  local component="$1" destination="$2"
-  DEPLOY_COMPONENT_ACTION=deploy
-  [[ "${DEPLOY_SELECT_COMPONENTS:-}" = 1 ]] || return 0
-  deploy_phase component-selection
-  node "$DEPLOY_BUILD_ROOT/deploy/select-component.mjs" remote-script "$component" "${DEPLOY_EXPECTED_API_SHA:-}" > "$destination/read-accepted.mjs"
-  # Shared locks are opened read-only: observing/skipping never creates remote
-  # state. Fresh installations without lock/history files require publication.
-  local command="if test ! -e /opt/tsz-frontend-deploy.lock || test ! -e /opt/tsz-cross-deploy.lock; then printf '%s\\n' '{\"schema_version\":1,\"manifest\":null,\"receipt\":null}'; else exec 8</opt/tsz-cross-deploy.lock && flock -s -n 8 && test ! -e /opt/tsz-rust/deploy.lock && exec 9</opt/tsz-frontend-deploy.lock && flock -s -n 9 && test ! -e /opt/tsz-frontend-transaction && timeout --kill-after=3s 45s /usr/bin/node --input-type=module -; fi"
+verify_and_select_deploy_component() {
+  local component="$1" destination="$2" lock_deadline=$((SECONDS + 300))
+  local pinned_api_sha="${DEPLOY_EXPECTED_API_SHA:-}" api_sha status
+  while true; do
+    deploy_phase api-contract
+    api_sha="$(cd "$DEPLOY_BUILD_ROOT" && deploy_wait_for_unlock "$lock_deadline" api-contract node deploy/check-api-contract.mjs)" || return
+    [[ -z "$pinned_api_sha" || "$pinned_api_sha" = "$api_sha" ]] || {
+      deploy_source_error 'verified API SHA does not match the expected API SHA'; return 1;
+    }
+    export DEPLOY_EXPECTED_API_SHA="$api_sha"
+    deploy_candidate_checkpoint after-api-contract || return
+    status=0
+    select_deploy_component "$component" "$destination" "$lock_deadline" || status=$?
+    [[ "$status" = 0 ]] && return 0
+    [[ "$status" = 76 && -z "$pinned_api_sha" ]] || return "$status"
+    if ((SECONDS >= lock_deadline)); then
+      deploy_source_error 'timed out rechecking the API version before remote staging'
+      return "$status"
+    fi
+    deploy_phase_end failure
+    echo '[api-contract] API changed during preflight; checking compatibility again' >&2
+  done
+}
+
+read_deployed_component_state() {
+  local destination="$1" command="$2"
   python3 -I "$DEPLOY_BUILD_ROOT/deploy/run-with-progress.py" \
     --log-file "$destination/accepted-state.json" 60 component-state \
-    ssh "${DEPLOY_SSH_OPTIONS[@]}" tshb-test "$command" < "$destination/read-accepted.mjs" > /dev/null || {
+    ssh "${DEPLOY_SSH_OPTIONS[@]}" tshb-test "$command" < "$destination/read-accepted.mjs" > /dev/null
+}
+
+select_deploy_component() {
+  local component="$1" destination="$2" lock_deadline="$3" command
+  DEPLOY_COMPONENT_ACTION=deploy
+  [[ "${DEPLOY_SELECT_COMPONENTS:-}" = 1 ]] || return 0
+  deploy_phase component-selection || return
+  node "$DEPLOY_BUILD_ROOT/deploy/select-component.mjs" remote-script "$component" "${DEPLOY_EXPECTED_API_SHA:-}" > "$destination/read-accepted.mjs" || return
+  # Shared locks are opened read-only: observing/skipping never creates remote
+  # state. Fresh installations without lock/history files require publication.
+  command="$(cat <<'SH'
+set -e
+if test ! -e /opt/tsz-frontend-deploy.lock || test ! -e /opt/tsz-cross-deploy.lock; then
+  printf '%s\n' '{"schema_version":1,"manifest":null,"receipt":null}'
+  exit 0
+fi
+exec 8</opt/tsz-cross-deploy.lock
+flock -s -n -E 75 8
+if test -e /opt/tsz-rust/deploy.lock; then
+  echo 'Backend deployment is active' >&2
+  exit 75
+fi
+exec 9</opt/tsz-frontend-deploy.lock
+flock -s -n -E 75 9
+if test -e /opt/tsz-frontend-transaction; then
+  echo 'Frontend deployment is active' >&2
+  exit 75
+fi
+status=0
+timeout --kill-after=3s 45s /usr/bin/node --input-type=module - || status=$?
+# The trusted state probe uses 76 for a verified live API version change.
+# Only the shell lock checks above can request a lock retry (75).
+case "$status" in
+  0|76) exit "$status" ;;
+  *) exit 1 ;;
+esac
+SH
+)" || return
+  deploy_wait_for_unlock "$lock_deadline" component-state \
+    read_deployed_component_state "$destination" "$command" || {
       local status=$?
       cat "$destination/accepted-state.json" >&2
       return "$status"
     }
   node "$DEPLOY_BUILD_ROOT/deploy/select-component.mjs" select "$component" \
-    "$destination/bundle" "$destination/accepted-state.json" "$destination/selection.json"
-  DEPLOY_COMPONENT_ACTION="$(node -e 'const s=require(process.argv[1]); if(!["deploy","skip"].includes(s.action))process.exit(1);process.stdout.write(s.action)' "$destination/selection.json")"
+    "$destination/bundle" "$destination/accepted-state.json" "$destination/selection.json" || return
+  DEPLOY_COMPONENT_ACTION="$(node -e 'const s=require(process.argv[1]); if(!["deploy","skip"].includes(s.action))process.exit(1);process.stdout.write(s.action)' "$destination/selection.json")" || return
   # A skip is a completed observation of the existing release, never acceptance
   # of the candidate. Bind it to the same fresh source/CI checks as publication.
-  deploy_candidate_checkpoint before-component-result
+  deploy_candidate_checkpoint before-component-result || return
   recheck_deploy_source "$component"
 }
 
