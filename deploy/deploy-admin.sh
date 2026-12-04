@@ -46,12 +46,19 @@ started="$SECONDS"
 echo '==> download and verify admin CI package'
 prepare_deploy_artifact admin "$deploy_tmp"
 echo "==> package ready after $((SECONDS - started))s"
-# Bind this exact checkout's contract to the deployed API before any server write.
-if [[ -z "${DEPLOY_EXPECTED_API_SHA:-}" ]]; then
-  deploy_phase api-contract
-  DEPLOY_EXPECTED_API_SHA="$(node deploy/check-api-contract.mjs)"
-  export DEPLOY_EXPECTED_API_SHA
-fi
+# Verify the exported candidate's contract before any server write.
+deploy_phase api-contract
+cmp -s pnpm-lock.yaml "$DEPLOY_BUILD_ROOT/pnpm-lock.yaml" || {
+  deploy_source_error 'checkout dependencies must match the candidate lockfile'
+  exit 1
+}
+ln -s "$PWD/packages/api-client/node_modules" "$DEPLOY_BUILD_ROOT/packages/api-client/node_modules"
+api_sha="$(cd "$DEPLOY_BUILD_ROOT" && node deploy/check-api-contract.mjs)"
+[[ -z "${DEPLOY_EXPECTED_API_SHA:-}" || "$DEPLOY_EXPECTED_API_SHA" = "$api_sha" ]] || {
+  deploy_source_error 'verified API SHA does not match the expected API SHA'
+  exit 1
+}
+export DEPLOY_EXPECTED_API_SHA="$api_sha"
 select_deploy_component admin "$deploy_tmp"
 if [[ "$DEPLOY_COMPONENT_ACTION" = skip ]]; then
   accepted_sha="$(node -e 'const s=require(process.argv[1]); if(s.action!=="skip" || !s.accepted_sha) process.exit(1); process.stdout.write(s.accepted_sha)' "$deploy_tmp/selection.json")"
