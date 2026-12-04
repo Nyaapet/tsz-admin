@@ -1,0 +1,49 @@
+name: Production Admin image
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ci_run:
+        description: Successful main push CI run for the selected commit
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package:
+    if: github.repository_id == '1482917669' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      DEPLOY_TARGET: production
+      SOURCE_CI_RUN: ${{ inputs.source_ci_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact main CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_ci="$(bash deploy/production-ci.sh "$SOURCE_CI_RUN")"
+          read -r attempt number <<< "$source_ci"
+          printf 'SOURCE_CI_ATTEMPT=%s\nSOURCE_CI_NUMBER=%s\n' "$attempt" "$number" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build verified production package
+        run: >-
+          GITHUB_RUN_NUMBER="$SOURCE_CI_NUMBER"
+          node deploy/release-artifact.mjs build admin "$PWD" "$RUNNER_TEMP/production-admin"
+      - name: Package and verify runtime image
+        run: bash deploy/production-image.sh "$RUNNER_TEMP/production-admin"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: production-admin-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-admin/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
