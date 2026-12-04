@@ -1,0 +1,53 @@
+{
+  "name": "tsz-admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "天生会背平台后台",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "check:node": "node scripts/check-node-runtime.mjs",
+    "check:admin-ui": "node scripts/check-admin-ui.mjs && node --test scripts/check-admin-ui.test.mjs",
+    "check:admin-ui:tighten": "node scripts/check-admin-ui.mjs --tighten",
+    "preinstall": "node scripts/check-node-runtime.mjs",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:node-runtime": "node --test scripts/node-runtime-version.test.mjs",
+    "ci:api-preflight": "node deploy/preflight-api-contract.mjs",
+    "prepare": "lefthook install || true",
+    "dev": "pnpm --filter @tsz/admin dev",
+    "dev:test": "pnpm --filter @tsz/admin dev:test",
+    "test:cov": "pnpm check:node && vitest run --coverage --maxWorkers=2",
+    "ci:test-module": "node scripts/ci-test-modules.mjs run",
+    "ci:validate-test-inventories": "node scripts/ci-test-modules.mjs validate-inventories",
+    "ci:collect-test-artifacts": "node scripts/ci-test-modules.mjs collect-artifacts"
+  },
+  "engines": {
+    "node": "24.19.0",
+    "pnpm": "10.33.0"
+  },
+  "volta": {
+    "node": "24.19.0",
+    "pnpm": "10.33.0"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@tsz/config": "workspace:*",
+    "@types/node": "^24.19.2",
+    "@vitest/coverage-v8": "^4.1.12",
+    "lefthook": "^2.1.10",
+    "prettier": "^3.9.10",
+    "turbo": "^2.10.11",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

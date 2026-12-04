@@ -38,6 +38,7 @@ vi.mock("@/lib/auth", async () => {
 
 import { AdminHeader } from "./AdminHeader";
 import { api, tokens, useAuthStore } from "@/lib/auth";
+import { adminVersion } from "@/lib/release";
 
 const mockLogout = vi.mocked(api.auth.logout);
 const mockLogoutAll = vi.mocked(api.auth.logoutAll);
@@ -97,7 +98,7 @@ describe("AdminHeader", () => {
     await openAccountMenu();
     expect(screen.getByText("审核员小王")).toBeInTheDocument();
     expect(screen.getByText("普通管理员")).toBeInTheDocument();
-    expect(screen.getByText("版本：1.0.0")).toBeInTheDocument();
+    expect(screen.getByText(`版本：${adminVersion}`)).toBeInTheDocument();
   });
 
   it("超级管理员展示超管角色文案", async () => {

@@ -1,0 +1,29 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+.DS_Store
+*.log
+.env
+.env.local
+.env*.local
+apps/admin/.env.test
+.turbo/
+coverage/
+.coverage-lock/
+*.tsbuildinfo
+
+# Next.js auto-generated
+next-env.d.ts
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# 本地编辑器 / 工具配置
+.claude/
+
+# 设计稿过程产物：一次性 HTML/PNG，决策已留档到 docs/
+/design-demos/

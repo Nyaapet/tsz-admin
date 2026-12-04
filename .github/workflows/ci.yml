@@ -1,0 +1,220 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      deploy_target:
+        type: choice
+        options: [test, production]
+        default: test
+      voice_editor:
+        type: boolean
+        default: true
+      azure_pronunciation_inputs:
+        type: boolean
+        default: true
+      form_spelling_regularity:
+        type: boolean
+        default: true
+      sentence_formatting:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+        id: node-pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm test:node-runtime
+      - run: pnpm ci:api-preflight
+      - name: Lint commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+      - name: Build Admin
+        if: >-
+          github.repository_id != '1482917669' ||
+          (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v'))
+        run: pnpm build
+      - name: Build verified Admin package
+        if: >-
+          github.repository_id == '1482917669' &&
+          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        env:
+          DEPLOY_TARGET: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || github.event_name == 'workflow_dispatch' && inputs.deploy_target || 'test' }}
+          DEPLOY_VOICE_EDITOR: ${{ github.event_name != 'workflow_dispatch' || inputs.voice_editor }}
+          DEPLOY_AZURE_PRONUNCIATION_INPUTS: ${{ github.event_name != 'workflow_dispatch' || inputs.azure_pronunciation_inputs }}
+          DEPLOY_FORM_SPELLING_REGULARITY: ${{ github.event_name != 'workflow_dispatch' || inputs.form_spelling_regularity }}
+          DEPLOY_SENTENCE_FORMATTING: ${{ github.event_name != 'workflow_dispatch' || inputs.sentence_formatting }}
+        run: node deploy/release-artifact.mjs build admin "$PWD" "$RUNNER_TEMP/admin-release"
+      - name: Upload Admin release
+        if: >-
+          github.repository_id == '1482917669' &&
+          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        uses: actions/upload-artifact@v7
+        with:
+          name: tsz-admin-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/admin-release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Save pnpm cache from trusted main
+        if: >-
+          success() && github.repository_id == '1482917669' &&
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          steps.node-pnpm.outputs.restore-outcome == 'success' &&
+          steps.node-pnpm.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.node-pnpm.outputs.store-path }}
+          key: ${{ steps.node-pnpm.outputs.cache-key }}
+
+  unit-coverage:
+    name: unit-coverage (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - module: packages
+          - module: admin-1
+          - module: admin-2
+          - module: admin-3
+          - module: admin-4
+          - module: admin-5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node and restore pnpm cache
+        id: node-pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install
+        run: >-
+          node scripts/ci-metrics.mjs run install --
+          pnpm install --frozen-lockfile
+
+      # PR 与 main 使用相同的覆盖率模式，避免合并后才暴露测试超时。
+      - name: Run test module
+        run: >-
+          node scripts/ci-metrics.mjs run tests-${{ matrix.module }} --
+          pnpm ci:test-module ${{ matrix.module }}
+          .ci-artifacts/${{ matrix.module }}
+          coverage
+
+      - name: Measure coverage module artifact
+        if: ${{ !cancelled() }}
+        run: >-
+          node scripts/ci-metrics.mjs artifact
+          coverage-${{ matrix.module }} required
+          .ci-artifacts/${{ matrix.module }}/.vitest-reports
+          .ci-artifacts/${{ matrix.module }}/.ci-inventories
+
+      # 名字带 run_attempt：同一 run 重跑后旧 attempt 的同名产物仍在，download-artifact
+      # 按名去重时挑 artifact ID 最大的一份，而 ID 不随时间递增，会拿到旧结果。
+      - name: Upload blob and actual-run inventory
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitest-blob-${{ matrix.module }}-attempt-${{ github.run_attempt }}
+          path: |
+            .ci-artifacts/${{ matrix.module }}/.vitest-reports/
+            .ci-artifacts/${{ matrix.module }}/.ci-inventories/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  coverage-merge:
+    needs: unit-coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node and restore pnpm cache
+        id: node-pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install
+        run: >-
+          node scripts/ci-metrics.mjs run install --
+          pnpm install --frozen-lockfile
+
+      # 不合并下载，每份产物各占一个目录，再由脚本给每个模块挑最近一次 attempt。
+      # 不能只收当前 attempt：只重跑失败任务时，没重跑的模块用的仍是之前 attempt 的产物。
+      - name: Download coverage modules
+        uses: actions/download-artifact@v8
+        with:
+          pattern: vitest-blob-*
+          path: .ci-downloads
+
+      - name: Select latest attempt of each coverage module
+        run: >-
+          node scripts/ci-metrics.mjs run collect-test-artifacts --
+          pnpm ci:collect-test-artifacts .ci-downloads .ci-artifacts
+
+      - name: Generate full test inventory
+        run: >-
+          node scripts/ci-metrics.mjs run full-test-inventory --
+          sh -c 'pnpm exec vitest list --filesOnly --json > .ci-full-inventory.json'
+
+      - name: Verify every test file ran exactly once
+        run: >-
+          node scripts/ci-metrics.mjs run validate-test-inventories --
+          pnpm ci:validate-test-inventories .ci-full-inventory.json
+          .ci-artifacts/.ci-inventories .ci-artifacts/.vitest-reports
+
+      - name: Merge coverage report
+        if: github.event_name != 'pull_request' || github.base_ref == 'main'
+        run: >-
+          node scripts/ci-metrics.mjs run merge-coverage --
+          pnpm exec vitest --config=vitest.config.ts
+          --merge-reports=.ci-artifacts/.vitest-reports --coverage
+
+      - name: Measure failed coverage report
+        if: ${{ !cancelled() && failure() }}
+        run: >-
+          node scripts/ci-metrics.mjs artifact coverage-report optional coverage/
+
+      - name: Upload failed coverage report
+        if: ${{ !cancelled() && failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 7
+  verify:
+    needs: [quality, unit-coverage, coverage-merge]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all verification results
+        env:
+          QUALITY_RESULT: ${{ needs.quality.result }}
+          TEST_RESULT: ${{ needs.unit-coverage.result }}
+          COVERAGE_RESULT: ${{ needs.coverage-merge.result }}
+        run: test "$QUALITY_RESULT" = success && test "$TEST_RESULT" = success && test "$COVERAGE_RESULT" = success

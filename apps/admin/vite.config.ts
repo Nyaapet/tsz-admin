@@ -1,4 +1,4 @@
-import { resourceRecoveryScript } from "../../packages/shared/src/recovery/bootstrap.ts";
+import { resourceRecoveryScript } from "@nyaapet/tsz-frontend-core/resource-recovery";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";

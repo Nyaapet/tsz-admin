@@ -19,9 +19,6 @@ export function grammarRoleDefinitions(
   } as const;
 }
 
-/** 历史数据里的 emphasis 等级，视作「核心词」。 */
-export const LEGACY_GRAMMAR_LEVEL = "strong";
-
 /**
  * 当前画笔。选中一支笔后直接点靶子落笔，免去「先拖选、再去远处点按钮」的往返。
  *
@@ -61,12 +58,7 @@ export function brushTarget(
   return "none";
 }
 
-/** 把任意来源的 level 归一到三分类之一，历史 "strong" 落到核心词。 */
-export function normalizeGrammarLevel(raw: unknown): string | undefined {
-  const level = String(raw ?? "");
-  if (!level) return undefined;
-  return level === LEGACY_GRAMMAR_LEVEL ? "core" : level;
-}
+export { normalizeGrammarLevel } from "../../core/grammar-level";
 
 /** 语速按倍数呈现，底层仍是 SSML 的相对百分比：1.25× ↔ rate="+25%"。 */
 export const RATE_PRESETS: ReadonlyArray<{

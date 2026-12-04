@@ -1,0 +1,19 @@
+{
+  "name": "@tsz/config",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.nextjs.json",
+    "eslint.base.js",
+    "eslint.lib.js",
+    "eslint.react.js",
+    "prettier.config.js"
+  ],
+  "dependencies": {
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript-eslint": "^8.67.0"
+  }
+}

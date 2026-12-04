@@ -1,0 +1,153 @@
+/* 仅数字与指定标点使用 Inter Display，普通文本使用系统字体。 */
+@font-face {
+  font-family: "TSZ Text";
+  src: url("./fonts/InterDisplay-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 500;
+  font-feature-settings: "cv01", "cv06", "ss01", "ss03";
+  unicode-range:
+    U+0027, U+002C-002E, U+0030-0039, U+003C-003E, U+2018-2019, U+201C-201D;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Text";
+  src: url("./fonts/InterDisplay-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 501 700;
+  font-feature-settings: "cv01", "cv06", "ss01", "ss03";
+  unicode-range:
+    U+0027, U+002C-002E, U+0030-0039, U+003C-003E, U+2018-2019, U+201C-201D;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Text";
+  src: url("./fonts/InterDisplay-ExtraBold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 701 900;
+  font-feature-settings: "cv01", "cv06", "ss01", "ss03";
+  unicode-range:
+    U+0027, U+002C-002E, U+0030-0039, U+003C-003E, U+2018-2019, U+201C-201D;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Text";
+  src: url("./fonts/InterDisplay-RegularItalic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 500;
+  font-feature-settings: "cv01", "cv06", "ss01", "ss03";
+  unicode-range:
+    U+0027, U+002C-002E, U+0030-0039, U+003C-003E, U+2018-2019, U+201C-201D;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Text";
+  src: url("./fonts/InterDisplay-BoldItalic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 501 700;
+  font-feature-settings: "cv01", "cv06", "ss01", "ss03";
+  unicode-range:
+    U+0027, U+002C-002E, U+0030-0039, U+003C-003E, U+2018-2019, U+201C-201D;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Text";
+  src: url("./fonts/InterDisplay-ExtraBoldItalic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 701 900;
+  font-feature-settings: "cv01", "cv06", "ss01", "ss03";
+  unicode-range:
+    U+0027, U+002C-002E, U+0030-0039, U+003C-003E, U+2018-2019, U+201C-201D;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Words";
+  src: url("./fonts/Andika-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-feature-settings: "cv01", "cv04", "cv06", "cv09", "cv39", "cv52", "ss05";
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Words";
+  src: url("./fonts/Andika-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-feature-settings: "cv01", "cv04", "cv06", "cv09", "cv39", "cv52", "ss05";
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Words";
+  src: url("./fonts/Andika-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-feature-settings: "cv01", "cv04", "cv06", "cv09", "cv39", "cv52", "ss05";
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Words";
+  src: url("./fonts/Andika-BoldItalic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 700;
+  font-feature-settings: "cv01", "cv04", "cv06", "cv09", "cv39", "cv52", "ss05";
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TSZ Phonetics";
+  src: url("./fonts/Andika-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-feature-settings:
+    "cv01",
+    "cv04",
+    "cv06",
+    "cv09",
+    "liga" 0,
+    "ss05",
+    "ss13";
+  font-display: swap;
+}
+
+:root {
+  --tsz-font-fallback:
+    system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --tsz-font-text: "TSZ Text", var(--tsz-font-fallback);
+  --tsz-font-words: "TSZ Words", var(--tsz-font-fallback);
+  --tsz-font-phonetics: "TSZ Phonetics", var(--tsz-font-fallback);
+}
+
+.tsz-entry-en,
+.tsz-entry-en input,
+.tsz-entry-en textarea {
+  font-family: var(--tsz-font-text);
+}
+
+.tsz-words,
+.tsz-words input,
+.tsz-words textarea {
+  font-family: var(--tsz-font-words);
+  font-size: 14pt;
+}
+
+.tsz-phonetics,
+.tsz-phonetics input,
+.tsz-phonetics textarea {
+  font-family: var(--tsz-font-phonetics);
+  font-style: normal;
+}
+
+.tsz-actual-pronunciation,
+.tsz-actual-pronunciation input,
+.tsz-actual-pronunciation textarea {
+  font-size: 14pt;
+}
