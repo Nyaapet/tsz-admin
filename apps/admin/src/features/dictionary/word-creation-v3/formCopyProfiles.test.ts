@@ -1056,3 +1056,48 @@ it("逐侧拼写选择覆盖旧全局开关，复制前解析实际拼写配置"
   );
   expect(resolved.some((item) => item.side === "us")).toBe(false);
 });
+
+it("共享拼写显式选择只解析所选读法的活动音色", async () => {
+  const forms = fixture(profile);
+  const from = forms.contents[0]!.regional_variants;
+  const to = forms.contents[1]!.regional_variants;
+  if (from.mode !== "common" || to.mode !== "common")
+    throw new Error("fixture");
+  const row = from.common.pronunciations[0]!;
+  row.synthesis!.uk!.source = "ipa";
+  row.synthesis!.uk!.ups = "S T";
+  row.synthesis!.uk!.ups_speech = {
+    content: { version: 2, text: "two words", annotations: [] },
+    voice_profile: profile
+  };
+  row.synthesis!.us = { source: "none", ipa: "", ups: "" };
+  const plan = planFormCopy(
+    forms,
+    forms.pos[0]!.forms[0]!.id,
+    forms.pos[0]!.forms[1]!.id,
+    "voices",
+    {},
+    {
+      uk: { [to.common.id]: row.id },
+      us: { [to.common.id]: null }
+    }
+  );
+  const responses = await resolveFormCopyProfiles(
+    plan,
+    new AbortController().signal
+  );
+  expect(responses.some((item) => item.channel === "ipa")).toBe(true);
+  expect(resolve).not.toHaveBeenCalledWith(
+    expect.objectContaining({
+      source: expect.objectContaining({ alphabet: "ups" })
+    }),
+    expect.anything()
+  );
+  const result = applyFormCopy(forms, plan, responses).contents[1]!
+    .regional_variants;
+  if (result.mode !== "common") throw new Error("fixture");
+  expect(result.common.spelling_speech?.voice_profile.voices).toEqual(
+    expect.arrayContaining([expect.objectContaining({ voice_id: "resolved" })])
+  );
+  expect(result.common.pronunciations).toEqual(to.common.pronunciations);
+});

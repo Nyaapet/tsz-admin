@@ -2050,20 +2050,30 @@ export const lexiconEditorPanelMessages = {
     "來源未配置可複製的音色，請先配置來源音色",
     "The source has no copyable voices. Configure source voices first."
   ],
+  copy_shared_spelling_recording_conflict: [
+    "目标读法共用拼写录音，不能复制不同的录音。请选择同一个来源。",
+    "目標讀法共用拼寫錄音，不能複製不同的錄音。請選擇同一個來源。",
+    "These readings share one spelling recording. Select the same source for them."
+  ],
+  panel_shared_spelling_source: [
+    "{{p0}}共用拼写 · {{p1}}",
+    "{{p0}}共用拼寫 · {{p1}}",
+    "{{p0}} shared spelling · {{p1}}"
+  ],
   copy_shared_spelling_mapping_conflict: [
     "同一词形的拼写音色由多个读法共用，所选映射或跳过项无法同时保留，请统一选择后再复制",
     "同一詞形的拼寫音色由多個讀法共用，所選對映或跳過項無法同時保留，請統一選擇後再複製",
     "Multiple readings share the same spelling voice. Selected mappings or skipped items cannot all be retained. Align the selections before copying."
   ],
   copy_shared_spelling_voice_conflict_uk: [
-    "来源有多套英式配音参数，目标共用一套拼写配音。请单独编辑目标的英式拼写配音。",
-    "來源有多套英式配音參數，目標共用一套拼寫配音。請單獨編輯目標的英式拼寫配音。",
-    "The source has multiple British voice configurations and the target shares one spelling voice configuration. Edit the target's British spelling voices separately."
+    "来源有多套英式配音参数，目标共用一套拼写配音。请选择一套来源或跳过。",
+    "來源有多套英式配音參數，目標共用一套拼寫配音。請選擇一套來源或略過。",
+    "The source has multiple British voice configurations and the target shares one spelling voice configuration. Select one source or skip."
   ],
   copy_shared_spelling_voice_conflict_us: [
-    "来源有多套美式配音参数，目标共用一套拼写配音。请单独编辑目标的美式拼写配音。",
-    "來源有多套美式配音參數，目標共用一套拼寫配音。請單獨編輯目標的美式拼寫配音。",
-    "The source has multiple American voice configurations and the target shares one spelling voice configuration. Edit the target's American spelling voices separately."
+    "来源有多套美式配音参数，目标共用一套拼写配音。请选择一套来源或跳过。",
+    "來源有多套美式配音參數，目標共用一套拼寫配音。請選擇一套來源或略過。",
+    "The source has multiple American voice configurations and the target shares one spelling voice configuration. Select one source or skip."
   ],
   copy_recordings_retained: [
     "目标真人录音将保留；复制音标后请重新审听，确认录音与新音标一致。",
