@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import {
   useLexiconEditorTranslation,
   createLexiconEditorMessage,
@@ -253,8 +254,8 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   const spellingAudioLocales = spellingAudioScope?.activeLocales;
   const requiredErrorId = useId();
   const defaultVoiceStatusId = useId();
+  const onlineDraft = useOnlineVoiceDraft();
   const businessSave = useVoiceSave();
-  const deferAudioGeneration = businessSave?.deferAudioGeneration ?? false;
   const saveRef = useRef({ onSave, businessSave });
   useLayoutEffect(() => {
     saveRef.current = { onSave, businessSave };
@@ -279,7 +280,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     };
   }, [nodeId]);
   const canUploadAudio = usePermission("speech.upload_audio");
-  const canGenerateAudio = usePermission("speech.generate");
+  const canGenerateAudio = usePermission("speech.generate") && !onlineDraft;
   const permissions = useContentEditPermissions();
   const contentReadOnly = requestedContentReadOnly ?? !permissions.edit;
   const associationsReadOnly =
@@ -489,7 +490,6 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   const settingsLocale = voiceLocale(spellingSettings?.dialect);
   const draftSpeechEnabled =
     expanded &&
-    !deferAudioGeneration &&
     canGenerateAudio &&
     env.VOICE_PREVIEW &&
     !voicePreviewIsMock &&
@@ -610,7 +610,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     setSaveError("");
     try {
       let captured = (onCommit || onSave || businessSave
-        ? capture?.(!textOnly && !!(onSave || businessSave))
+        ? capture?.(!onlineDraft && !textOnly && !!(onSave || businessSave))
         : undefined) ?? {
         ...draftState,
         value:
@@ -716,7 +716,6 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       }
       const next = { ...draftState, ...result, nodeId: target };
       const commitSourceAudio =
-        !deferAudioGeneration &&
         !draftSpeechEnabled &&
         (spellingSettings || textOnly) &&
         canGenerateAudio &&
@@ -1352,6 +1351,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
             }}
             previewAdapter={textOnly ? undefined : editorPreviewAdapter}
             deferAudioGeneration
+            deferContentVoiceResolution={onlineDraft}
             previewEnabled={!textOnly && env.VOICE_PREVIEW}
             previewIsMock={voicePreviewIsMock}
             onVoiceProfileChange={(next) => {

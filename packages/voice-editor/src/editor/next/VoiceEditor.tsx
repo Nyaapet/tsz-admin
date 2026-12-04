@@ -3746,7 +3746,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                     stopAssetPlayback();
                     stopSsmlRef.current?.();
                     stopReferenceRef.current?.();
-                    audition(voice, setting);
+                    audition(voice, setting, undefined, true);
                   }}
                 >
                   {t("play_previous_audio")}{" "}

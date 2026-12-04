@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
 import {
   candidateForSide,
@@ -101,6 +102,7 @@ export function V3SynthesisInputs({
   onChange: (patch: Partial<WordPronunciationV3>) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const onlineDraft = useOnlineVoiceDraft();
   const readingSpellingSpeech = useContext(ReadingSpellingSpeechContext);
   const { edit: canEdit } = useContentEditPermissions();
   const synthesis = pronunciationSynthesisOrDefault(pronunciation);
@@ -727,10 +729,9 @@ export function V3SynthesisInputs({
                             (isPhoneme
                               ? pronunciation.voice_profile
                               : undefined);
-                          const savedAssetId = savedVoiceAudioAsset(
-                            savedProfile,
-                            sideLocale
-                          );
+                          const savedAssetId = onlineDraft
+                            ? undefined
+                            : savedVoiceAudioAsset(savedProfile, sideLocale);
                           const savedVoice = savedAssetId
                             ? savedProfile?.voices.find(
                                 (voice) =>
@@ -840,14 +841,21 @@ export function V3SynthesisInputs({
                                 <PronunciationPreviewControls
                                   recommendationArea={recommendationArea}
                                   playbackOnly
-                                  assetOnly={option.value === "upload"}
+                                  assetOnly={
+                                    option.value === "upload" ||
+                                    !!sourceRecording
+                                  }
                                   audioAssetId={
                                     sourceRecording?.id ?? savedAssetId
                                   }
                                   pronunciationId={pronunciation.id}
                                   dialect={side}
                                   ariaLabelPrefix={t(
-                                    "creation_final_reading_label",
+                                    onlineDraft &&
+                                      !sourceRecording &&
+                                      option.value !== "upload"
+                                      ? "creation_audition_reading_label"
+                                      : "creation_final_reading_label",
                                     {
                                       label,
                                       side: sideLabel,

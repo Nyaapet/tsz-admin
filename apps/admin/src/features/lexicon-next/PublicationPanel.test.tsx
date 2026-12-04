@@ -80,10 +80,11 @@ describe("新版发布确认", () => {
     render(<PublicationPanel {...p} />);
     await check();
     expect(p.requests.publicationPreview).toHaveBeenCalledWith("entry", {
+      poll_only: false,
       base_revision: 2,
       base_lifecycle_revision: 1
     });
-    expect(screen.getByText("音频未就绪，将按文本发布")).toBeVisible();
+    expect(screen.getByText("发布提醒")).toBeVisible();
     expect(screen.getByText("缺少音频，本次仅发布文本内容")).toBeVisible();
     const result = screen.getByRole("region", { name: "发布检查结果" });
     expect(result).toContainElement(
@@ -104,6 +105,103 @@ describe("新版发布确认", () => {
       })
     );
     await waitFor(() => expect(p.onBusyChange).toHaveBeenLastCalledWith(false));
+  });
+  it("用户检查后轮询准备状态，失败停止轮询，显式重试通过后才能确认", async () => {
+    const p = props();
+    const response = (field: string, message: string) => ({
+      ...preview,
+      can_publish: false,
+      issues: [{ field, node_id: "form", message }],
+      warnings: []
+    });
+    p.requests.publicationPreview
+      .mockResolvedValueOnce(
+        response("form_audio_preparing", "正在准备词形音频")
+      )
+      .mockResolvedValueOnce(response("form_audio_failed", "服务暂不可用"))
+      .mockResolvedValueOnce(preview);
+    const locate = vi.fn();
+    render(<PublicationPanel {...p} onLocateIssue={locate} />);
+    expect(p.requests.publicationPreview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    await screen.findByText("正在准备词形音频");
+    expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
+    const retry = await screen.findByRole(
+      "button",
+      { name: "重试准备词形音频" },
+      { timeout: 5500 }
+    );
+    expect(p.requests.publicationPreview).toHaveBeenNthCalledWith(2, "entry", {
+      base_revision: 2,
+      base_lifecycle_revision: 1,
+      poll_only: true
+    });
+    fireEvent.click(screen.getByRole("button", { name: "服务暂不可用" }));
+    expect(locate).toHaveBeenCalledWith({
+      field: "form_audio_failed",
+      node_id: "form",
+      message: "服务暂不可用"
+    });
+    expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
+    fireEvent.click(retry);
+    await screen.findByRole("button", { name: "确认发布" });
+    expect(p.requests.publicationPreview).toHaveBeenNthCalledWith(3, "entry", {
+      poll_only: false,
+      base_revision: 2,
+      base_lifecycle_revision: 1
+    });
+    expect(p.requests.publish).not.toHaveBeenCalled();
+  });
+  it("刷新只查询同账户同版本已发起的准备，切换账户或修订不启动任务", async () => {
+    const p = props();
+    p.requests.publicationPreview.mockResolvedValueOnce({
+      ...preview,
+      can_publish: false,
+      issues: [
+        {
+          field: "form_audio_preparing",
+          node_id: "form",
+          message: "正在准备词形音频"
+        }
+      ]
+    });
+    const first = render(<PublicationPanel {...p} accountId="author" />);
+    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    await screen.findByText("正在准备词形音频");
+    first.unmount();
+    const other = render(<PublicationPanel {...p} accountId="another" />);
+    other.rerender(<PublicationPanel {...p} accountId="author" revision={3} />);
+    expect(p.requests.publicationPreview).toHaveBeenCalledTimes(1);
+    other.rerender(<PublicationPanel {...p} accountId="author" />);
+    await screen.findByRole("button", { name: "确认发布" });
+    expect(p.requests.publicationPreview).toHaveBeenCalledTimes(2);
+    expect(p.requests.publicationPreview).toHaveBeenLastCalledWith("entry", {
+      base_revision: 2,
+      base_lifecycle_revision: 1,
+      poll_only: true
+    });
+  });
+  it("后台准备记录失效时引导重新检查，避免将整词条定位到无关内容", async () => {
+    const p = props();
+    p.requests.publicationPreview.mockResolvedValueOnce({
+      ...preview,
+      can_publish: false,
+      issues: [
+        {
+          field: "form_audio_unprepared",
+          node_id: "entry",
+          message: "请检查发布以准备词形配音"
+        }
+      ]
+    });
+    render(<PublicationPanel {...p} onLocateIssue={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    expect(await screen.findByText("请检查发布以准备词形配音")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "请检查发布以准备词形配音" })
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
+    expect(screen.getByRole("button", { name: "检查发布" })).toBeEnabled();
   });
   it("请求未结束时拒绝重复点击，未知结果按原请求重试，回读失败也保持同一身份", async () => {
     const p = props();

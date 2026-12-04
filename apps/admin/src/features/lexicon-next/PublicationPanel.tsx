@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { HttpError } from "@tsz/api-client";
 import type {
@@ -23,8 +29,13 @@ function publicationStateFromRefresh(
     : undefined;
 }
 
+const hasPreparationReceipt = (issue: NextPublicationIssue) =>
+  issue.field === "form_audio_preparing" || issue.field === "form_audio_failed";
+
 export function PublicationPanel({
   entryId,
+  accountId,
+  active = true,
   revision,
   state,
   loading,
@@ -44,6 +55,8 @@ export function PublicationPanel({
   saveAction?: ReactNode;
   viewingSnapshot?: boolean;
   entryId: string;
+  accountId?: string;
+  active?: boolean;
   revision: number;
   state?: NextPublicationState;
   loading: boolean;
@@ -59,23 +72,139 @@ export function PublicationPanel({
   onLocateIssue?: (issue: NextPublicationIssue) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const [resuming, setResuming] = useState(false);
+  const [pollError, setPollError] = useState<string>();
   const [preview, setPreview] = useState<NextPublicationPreview>();
   const [command, setCommand] = useState<NextPublishInput>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const lock = useRef(false);
+  const checkVersion = useRef(0);
   const base: NextPublicationBase | undefined = state && {
     base_revision: revision,
     base_lifecycle_revision: state.lifecycle_revision
   };
+  const lifecycleRevision = state?.lifecycle_revision;
+  const storageKey = accountId
+    ? `tsz:admin:form-audio-pending:v1:${accountId}:${entryId}`
+    : undefined;
+  const versionKey = `${revision}:${lifecycleRevision}`;
+  const remember = useCallback(
+    (pending: boolean) => {
+      if (!storageKey) return;
+      try {
+        if (pending) sessionStorage.setItem(storageKey, versionKey);
+        else if (sessionStorage.getItem(storageKey) === versionKey)
+          sessionStorage.removeItem(storageKey);
+      } catch {
+        // 浏览器禁用会话存储时，当前页面依然可以检查和重试。
+      }
+    },
+    [storageKey, versionKey]
+  );
+  const acceptPreview = useCallback(
+    (next: NextPublicationPreview) => {
+      remember(next.issues.some(hasPreparationReceipt));
+      setPreview(next);
+      setResuming(false);
+    },
+    [remember]
+  );
   useEffect(() => {
+    checkVersion.current++;
     setPreview(undefined);
-  }, [dirty, revision, state?.lifecycle_revision]);
+    setPollError(undefined);
+    setError(undefined);
+    try {
+      setResuming(
+        !!storageKey &&
+          !dirty &&
+          sessionStorage.getItem(storageKey) === versionKey
+      );
+    } catch {
+      setResuming(false);
+    }
+  }, [entryId, dirty, storageKey, versionKey]);
   useEffect(() => {
     onBusyChange(pending || !!command);
   }, [pending, command, onBusyChange]);
   const ready =
     canPublish && !disabled && !dirty && !loading && !stateError && !!base;
+
+  const preparationIssues = preview?.issues.filter(hasPreparationReceipt);
+  const failed = preparationIssues?.some(
+    (issue) => issue.field === "form_audio_failed"
+  );
+  const preparing =
+    resuming ||
+    (!failed &&
+      preparationIssues?.some(
+        (issue) => issue.field === "form_audio_preparing"
+      ));
+  const unprepared = preview?.issues.find(
+    (issue) => issue.field === "form_audio_unprepared"
+  );
+  const contentIssues = preview?.issues.filter(
+    (issue) =>
+      !hasPreparationReceipt(issue) && issue.field !== "form_audio_unprepared"
+  );
+  const checked =
+    !!preview?.can_publish &&
+    !preview.issues.length &&
+    preview.entry_id === entryId &&
+    preview.revision === revision &&
+    preview.lifecycle_revision === lifecycleRevision;
+  useEffect(() => {
+    if (
+      !active ||
+      !ready ||
+      !preparing ||
+      pollError ||
+      lifecycleRevision == null ||
+      viewingSnapshot
+    )
+      return;
+    let current = true;
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          const input = {
+            base_revision: revision,
+            base_lifecycle_revision: lifecycleRevision,
+            poll_only: true
+          };
+          const next = await requests.publicationPreview(entryId, input);
+          if (current) acceptPreview(next);
+        } catch (failure) {
+          if (!current) return;
+          setPollError(
+            failure instanceof Error ? failure.message : "无法查询音频准备状态"
+          );
+          if (failure instanceof HttpError && failure.status === 409)
+            onConflict();
+        }
+      },
+      resuming ? 0 : 1500
+    );
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, [
+    acceptPreview,
+    active,
+    entryId,
+    lifecycleRevision,
+    resuming,
+    onConflict,
+    pollError,
+    preparing,
+    preview,
+    ready,
+    requests,
+    revision,
+    viewingSnapshot
+  ]);
 
   async function check() {
     if (lock.current || !ready || !base) return;
@@ -83,9 +212,17 @@ export function PublicationPanel({
     setPending(true);
     setError(undefined);
     setPreview(undefined);
+    const version = checkVersion.current;
+    setResuming(false);
+    remember(true);
+    setPollError(undefined);
     try {
-      setPreview(await requests.publicationPreview(entryId, base));
+      const input = { ...base, poll_only: false };
+      const result = await requests.publicationPreview(entryId, input);
+      if (version === checkVersion.current) acceptPreview(result);
     } catch (failure) {
+      if (version !== checkVersion.current) return;
+      if (failure instanceof HttpError && failure.status < 500) remember(false);
       setError(
         failure instanceof Error ? failure.message : "发布检查失败，请重试。"
       );
@@ -97,7 +234,7 @@ export function PublicationPanel({
   }
   async function publish() {
     if (lock.current || (!canPublish && !command)) return;
-    if (!command && (!ready || !preview?.can_publish || !base)) return;
+    if (!command && (!ready || !checked || !base)) return;
     const input = command ?? {
       ...base!,
       request_id: crypto.randomUUID(),
@@ -159,16 +296,12 @@ export function PublicationPanel({
             <>
               {!dirty && saveAction}
               <Button
-                type={
-                  dirty || preview?.can_publish || command
-                    ? "default"
-                    : "primary"
-                }
-                disabled={!ready || pending || !!command}
+                type={dirty || checked || command ? "default" : "primary"}
+                disabled={!ready || pending || !!command || preparing}
                 loading={pending && !command}
                 onClick={() => void check()}
               >
-                检查发布
+                {failed ? "重试准备词形音频" : "检查发布"}
               </Button>
               {dirty && saveAction}
             </>
@@ -214,15 +347,56 @@ export function PublicationPanel({
         />
       )}
       {!viewingSnapshot && error && <Alert type="error" title={error} />}
-      {!viewingSnapshot && (preview || command) && (
+      {!viewingSnapshot && (preview || command || resuming) && (
         <div role="region" aria-label="发布检查结果">
-          {!!preview?.issues.length && (
+          {resuming && !pollError && (
+            <p role="status">正在查询已发起的词形音频准备</p>
+          )}
+          {unprepared && <Alert type="info" title={unprepared.message} />}
+          {!!preparationIssues?.length && (
+            <Alert
+              type={failed ? "error" : "info"}
+              title={failed ? "词形音频准备失败" : "词形音频准备中"}
+              description={
+                <ul>
+                  {preparationIssues.map((issue, index) => (
+                    <li key={index}>
+                      {issue.field === "form_audio_failed" &&
+                      issue.node_id !== entryId &&
+                      onLocateIssue ? (
+                        <Button
+                          type="link"
+                          onClick={() => onLocateIssue(issue)}
+                        >
+                          {issue.message}
+                        </Button>
+                      ) : (
+                        issue.message
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              }
+            />
+          )}
+          {pollError && (
+            <Alert
+              type="warning"
+              title={pollError}
+              action={
+                <Button onClick={() => setPollError(undefined)}>
+                  重新查询准备状态
+                </Button>
+              }
+            />
+          )}
+          {!!contentIssues?.length && (
             <Alert
               type="error"
               title="请补齐以下内容后重新检查"
               description={
                 <ul>
-                  {preview.issues.map((issue, index) => {
+                  {contentIssues.map((issue, index) => {
                     const message =
                       issue.field === "equivalents"
                         ? "请填写所属媒介语言的解释或常见译词"
@@ -249,15 +423,7 @@ export function PublicationPanel({
           {!!preview?.warnings.length && (
             <Alert
               type="warning"
-              title={
-                preview.warnings.some(
-                  (issue) =>
-                    issue.field === "audio_assets" ||
-                    issue.message.includes("音频")
-                )
-                  ? "音频未就绪，将按文本发布"
-                  : "发布提醒"
-              }
+              title="发布提醒"
               description={
                 <ul>
                   {[
@@ -269,7 +435,7 @@ export function PublicationPanel({
               }
             />
           )}
-          {preview?.can_publish && (
+          {checked && preview && (
             <Alert
               type="success"
               showIcon
@@ -277,7 +443,7 @@ export function PublicationPanel({
             />
           )}
           {/* 确认操作放在检查结果之后，避免检查返回时承接同一位置的第二次点击。 */}
-          {(preview?.can_publish || command) && (
+          {(checked || command) && (
             <Button
               className="lexicon-review-confirm"
               loading={pending && !!command}

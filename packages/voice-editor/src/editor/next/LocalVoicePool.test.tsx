@@ -1,3 +1,4 @@
+import { OnlineVoiceDraftContext } from "../onlineVoiceDraft";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { LocalVoicePool } from "./LocalVoicePool";
 import { App } from "@tsz/ui/admin/overlays";
@@ -728,6 +729,50 @@ describe("新版局部主页和唯一声音草稿", () => {
       });
     }
   );
+  it("词形设置的音色详情用当前文本和参数在线试读，旧绑定仍可保存", async () => {
+    const preview = {
+      ...adapter(),
+      resolveAudio: vi.fn().mockResolvedValue({
+        audioUrl: "blob:previous",
+        expiresAt: "2099-01-01",
+        cached: false
+      })
+    };
+    const saved = vi.fn();
+    render(
+      <OnlineVoiceDraftContext.Provider value>
+        <Harness
+          initial={pool([
+            { ...version("a", -12), audio_asset_id: "previous" },
+            version("us")
+          ])}
+          preview={preview}
+          onProfile={saved}
+        />
+      </OnlineVoiceDraftContext.Provider>
+    );
+    const dialog = await detail();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /试听当前音色|播放正式音频/ })
+    );
+    await waitFor(() =>
+      expect(preview.synthesize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          voiceId: "a",
+          ratePercent: -12,
+          content: { version: 2, text: "hello", annotations: [] }
+        }),
+        expect.anything()
+      )
+    );
+    expect(preview.resolveAudio).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "保存配音设置" })
+    );
+    expect(saved.mock.calls.at(-1)![0].voices[0].audio_asset_id).toBe(
+      "previous"
+    );
+  });
   it("详情正式播放采用默认录音，取消默认后恢复原合成音频且不改写配音绑定", async () => {
     const recorded: AudioAsset = {
       id: "recording",

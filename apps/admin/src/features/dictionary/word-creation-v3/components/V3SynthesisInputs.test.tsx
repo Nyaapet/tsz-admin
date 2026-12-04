@@ -1,3 +1,4 @@
+import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
 import { HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
@@ -156,6 +157,7 @@ function Harness({
   empty = false,
   profiled = false,
   bothVoices = false,
+  rowAudio,
   legacyPhrase = false,
   settingsPhrase = false,
   generated = false,
@@ -175,6 +177,7 @@ function Harness({
   empty?: boolean;
   profiled?: boolean;
   bothVoices?: boolean;
+  rowAudio?: string;
   legacyPhrase?: boolean;
   settingsPhrase?: boolean;
   generated?: boolean;
@@ -307,6 +310,7 @@ function Harness({
                 voice_id: "en-gb-sonia",
                 enabled: true,
                 rate_percent: -10,
+                ...(rowAudio ? { audio_asset_id: rowAudio } : {}),
                 ...(bothVoices ? { locale: "en-GB" as const } : {})
               },
               ...(bothVoices
@@ -1054,6 +1058,84 @@ describe("双口音真实试听控件", () => {
     );
     expect(screen.getByTestId("pronunciation-wire").textContent).toBe(before);
   });
+  it("从旧读法继承音素参数时，历史成品只留在原读法", async () => {
+    renderWithUps(
+      <OnlineVoiceDraftContext.Provider value>
+        <Harness dialect="uk" profiled bothVoices rowAudio="row-audio" />
+      </OnlineVoiceDraftContext.Provider>
+    );
+    const label = "第 1 条发音 英式 Azure IPA";
+    fireEvent.click(screen.getByLabelText(`打开${label} TTS 设置器`));
+    const editor = await phonemeDialog(label);
+    const done = within(editor).getByLabelText(`完成${label}设置`);
+    await waitFor(() => expect(done).toBeEnabled());
+    fireEvent.click(done);
+    await waitFor(() => expect(editor).not.toBeInTheDocument());
+    const saved = JSON.parse(
+      screen.getByTestId("pronunciation-wire").textContent!
+    );
+    expect(saved.voice_profile.voices[0].audio_asset_id).toBe("row-audio");
+    const setting = saved.synthesis.uk.ipa_speech.voice_profile.voices[0];
+    expect(setting).toMatchObject({
+      voice_id: "en-gb-sonia",
+      rate_percent: -10
+    });
+    expect(setting.audio_asset_id).toBeUndefined();
+    expect(speech.generateAudio).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["ipa", "fɑːɹ"],
+    ["ups", "F AA R"]
+  ] as const)(
+    "智能词库完成 %s 设置只保存参数，然后按本次英式音素试读",
+    async (alphabet, phoneme) => {
+      renderWithUps(
+        <OnlineVoiceDraftContext.Provider value>
+          <Harness dialect="uk" generated generatedLocale="en-GB" recording />
+        </OnlineVoiceDraftContext.Provider>
+      );
+      const label = `第 1 条发音 英式 Azure ${alphabet.toUpperCase()}`;
+      fireEvent.click(sourceRadio(`Azure ${alphabet.toUpperCase()}`, "英式"));
+      fireEvent.change(
+        screen.getByLabelText(
+          `第 1 条发音的英式 Azure ${alphabet.toUpperCase()}`
+        ),
+        { target: { value: phoneme } }
+      );
+      fireEvent.click(screen.getByLabelText(`打开${label} TTS 设置器`));
+      const editor = await phonemeDialog(label);
+      const done = within(editor).getByLabelText(`完成${label}设置`);
+      await waitFor(() => expect(done).toBeEnabled());
+      fireEvent.click(done);
+      await waitFor(() => expect(editor).not.toBeInTheDocument());
+      const saved = JSON.parse(
+        screen.getByTestId("pronunciation-wire").textContent!
+      );
+      expect(saved.synthesis.uk[alphabet]).toEqual(phoneme);
+      expect(saved.audio_assets[0].id).toBe("old-recording");
+      expect(speech.generateAudio).not.toHaveBeenCalled();
+      const play = screen.getByLabelText(`${label} 试读 播放语音`);
+      await waitFor(() => expect(play).toBeEnabled());
+      fireEvent.click(play);
+      await waitFor(() =>
+        expect(speech.synthesize).toHaveBeenCalledWith(
+          expect.objectContaining({
+            voiceId: "en-gb-sonia",
+            content: {
+              version: 2,
+              text: "far",
+              annotations: expect.arrayContaining([
+                expect.objectContaining({ type: "phoneme", alphabet, phoneme })
+              ])
+            }
+          }),
+          expect.anything()
+        )
+      );
+      expect(speech.resolveAudio).not.toHaveBeenCalled();
+      expect(speech.generateAudio).not.toHaveBeenCalled();
+    }
+  );
   it.each(["ipa", "ups"] as const)(
     "%s 外部改音素后配置配音并完成，字段播放新配音而非整条发音的默认录音",
     async (alphabet) => {

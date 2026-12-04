@@ -1,3 +1,4 @@
+import { SpeechSettingsProvider } from "../word-creation-v3/speechSettingsContext";
 import {
   act,
   fireEvent,
@@ -146,6 +147,7 @@ function result(
 
 function PreviewHarness({
   spelling = "tomato",
+  onlineDraft = false,
   content,
   voiceProfile,
   recommendationArea,
@@ -157,6 +159,7 @@ function PreviewHarness({
   loadVoicesOnMount = true,
   resolveVoicesOnMount = true
 }: {
+  onlineDraft?: boolean;
   spelling?: string;
   content?: RichTextV2;
   voiceProfile?: VoiceProfileV3;
@@ -170,27 +173,29 @@ function PreviewHarness({
   resolveVoicesOnMount?: boolean;
 }) {
   return (
-    <PronunciationPreviewProvider
-      readOnly={readOnly}
-      loadVoicesOnMount={loadVoicesOnMount}
-      resolveVoicesOnMount={resolveVoicesOnMount}
-    >
-      <PronunciationPreviewControls
-        pronunciationId="pronunciation-stable-id"
-        spelling={spelling}
-        content={content}
-        voiceProfile={voiceProfile}
-        recommendationArea={recommendationArea}
-        playbackOnly={playbackOnly}
-        assetOnly={assetOnly}
-        audioAssetId={audioAssetId}
-        dialect={dialect}
-        disabled={readOnly}
-        audioFactory={(src) =>
-          new AudioMock(src) as unknown as HTMLAudioElement
-        }
-      />
-    </PronunciationPreviewProvider>
+    <SpeechSettingsProvider onlineDraft={onlineDraft}>
+      <PronunciationPreviewProvider
+        readOnly={readOnly}
+        loadVoicesOnMount={loadVoicesOnMount}
+        resolveVoicesOnMount={resolveVoicesOnMount}
+      >
+        <PronunciationPreviewControls
+          pronunciationId="pronunciation-stable-id"
+          spelling={spelling}
+          content={content}
+          voiceProfile={voiceProfile}
+          recommendationArea={recommendationArea}
+          playbackOnly={playbackOnly}
+          assetOnly={assetOnly}
+          audioAssetId={audioAssetId}
+          dialect={dialect}
+          disabled={readOnly}
+          audioFactory={(src) =>
+            new AudioMock(src) as unknown as HTMLAudioElement
+          }
+        />
+      </PronunciationPreviewProvider>
+    </SpeechSettingsProvider>
   );
 }
 
@@ -380,6 +385,41 @@ it("默认音色摘要与播放合并解析，保存推荐后同步新参数", a
 });
 
 describe("PronunciationPreview", () => {
+  it("智能词库总览用本次英式输入和参数试读，保留历史绑定也不覆盖试听", async () => {
+    const voiceProfile = {
+      voices: [
+        {
+          voice_id: "british-voice",
+          enabled: true,
+          rate_percent: -12,
+          audio_asset_id: "previous-asset"
+        }
+      ]
+    };
+    render(
+      <PreviewHarness
+        onlineDraft
+        dialect="uk"
+        spelling="current spelling"
+        voiceProfile={voiceProfile}
+        playbackOnly
+      />
+    );
+    const play = screen.getByLabelText("播放语音");
+    await waitFor(() => expect(play).toBeEnabled());
+    fireEvent.click(play);
+    await waitFor(() =>
+      expect(preview.synthesize).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: { version: 2, text: "current spelling", annotations: [] },
+          voiceId: "british-voice",
+          ratePercent: -12
+        }),
+        expect.anything()
+      )
+    );
+    expect(preview.resolveAudio).not.toHaveBeenCalled();
+  });
   it("局部合成回写后可直接播放，参数变更清除绑定后禁止复用旧音频", async () => {
     const setting = {
       voice_id: "british-voice",

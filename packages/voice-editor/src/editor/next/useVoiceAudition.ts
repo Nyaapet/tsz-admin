@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "../onlineVoiceDraft";
 import {
   useVoiceEditorMessageState,
   createVoiceEditorMessage,
@@ -81,7 +82,8 @@ export interface VoiceAudition {
   audition: (
     voice: VoiceOption,
     setting?: VoiceSetting,
-    fallback?: RichTextV2
+    fallback?: RichTextV2,
+    previousAudio?: boolean
   ) => void;
   stop: () => void;
 }
@@ -105,6 +107,7 @@ export function useVoiceAudition({
   previewAdapter,
   catalog
 }: VoiceAuditionInput): VoiceAudition {
+  const onlineDraft = useOnlineVoiceDraft();
   const [voices, setVoices] = useState<VoiceOption[]>([]);
   const [voicesLoading, setVoicesLoading] = useState(false);
   const [status, setStatus] = useVoiceEditorMessageState("");
@@ -210,7 +213,12 @@ export function useVoiceAudition({
   }, [language, open, previewAdapter, catalog]);
 
   const audition = useCallback(
-    (voice: VoiceOption, setting?: VoiceSetting, fallback?: RichTextV2) => {
+    (
+      voice: VoiceOption,
+      setting?: VoiceSetting,
+      fallback?: RichTextV2,
+      previousAudio = false
+    ) => {
       const previewContent = content.text.trim()
         ? content
         : (fallback ?? content);
@@ -219,8 +227,10 @@ export function useVoiceAudition({
       fallbackRef.current = content.text.trim() ? undefined : fallback;
 
       const existing = setting ?? voiceSettingFor(settings, voice.id);
+      const assetId =
+        !onlineDraft || previousAudio ? existing?.audio_asset_id : undefined;
       if (
-        !existing?.audio_asset_id &&
+        !assetId &&
         previewContent.annotations.some(
           (mark) =>
             (mark.type === "pause" && voice.supportsPause === false) ||
@@ -248,16 +258,15 @@ export function useVoiceAudition({
       const requestHash = canonicalVoiceHash(previewContent, voiceSettings);
       requestHashRef.current = requestHash;
       setPendingVoiceId(voice.id);
-      const stored = setting ?? voiceSettingFor(settings, voice.id);
-      activeAssetRef.current = stored?.audio_asset_id;
+      activeAssetRef.current = existing?.audio_asset_id;
       setStatus(
-        stored?.audio_asset_id
+        assetId
           ? createVoiceEditorMessage("loading_final_audio", { p0: voice.label })
           : createVoiceEditorMessage("synthesising", { p0: voice.label })
       );
       const result =
-        stored?.audio_asset_id && previewAdapter.resolveAudio
-          ? previewAdapter.resolveAudio(stored.audio_asset_id, {
+        assetId && previewAdapter.resolveAudio
+          ? previewAdapter.resolveAudio(assetId, {
               signal: controller.signal
             })
           : (!content.text.trim() && fallback && previewAdapter.synthesizeSample
@@ -350,7 +359,7 @@ export function useVoiceAudition({
           }
         });
     },
-    [content, language, previewAdapter, settings, stop, stopMedia]
+    [content, language, onlineDraft, previewAdapter, settings, stop, stopMedia]
   );
 
   return {

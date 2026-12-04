@@ -10,6 +10,7 @@
     "./core": "./src/core/index.ts",
     "./types": "./src/types.ts",
     "./reader": "./src/reader/index.ts",
+    "./online-draft": "./src/editor/onlineVoiceDraft.ts",
     "./editor": "./src/editor/index.ts",
     "./styles.css": "./src/styles.css",
     "./fonts.css": "./src/fonts.css",
@@ -25,7 +26,7 @@
     "@tsz/types": "workspace:*",
     "@tsz/ui": "workspace:*",
     "lucide-react": "^1.52.0",
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.0/nyaapet-tsz-frontend-core-0.3.0.tgz"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.1/nyaapet-tsz-frontend-core-0.3.1.tgz"
   },
   "peerDependencies": {
     "react": "^19.0.0",
