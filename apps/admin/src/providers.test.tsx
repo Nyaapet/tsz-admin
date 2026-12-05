@@ -95,19 +95,7 @@ beforeEach(() => {
 
 describe("授权变化与未保存词条表单", () => {
   it("需要手动重登时保留编辑器实例和输入", () => {
-    const prototype = HTMLDialogElement.prototype;
-    const originalShowModal = Object.getOwnPropertyDescriptor(
-      prototype,
-      "showModal"
-    );
-    if (!originalShowModal) {
-      Object.defineProperty(prototype, "showModal", {
-        configurable: true,
-        value(this: HTMLDialogElement) {
-          this.open = true;
-        }
-      });
-    }
+    vi.stubGlobal("HTMLDialogElement", undefined);
     try {
       show();
       const original = input();
@@ -117,16 +105,18 @@ describe("授权变化与未保存词条表单", () => {
       localeBoot.ready = false;
       act(() => useAuthStore.setState({ reauthenticationRequired: true }));
       const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveAttribute("open");
       expect(within(dialog).getByText("登录已过期，请重新登录")).toBeVisible();
       expect(within(dialog).getByLabelText("手机号")).toHaveAttribute(
         "readonly"
       );
       act(() => useAuthStore.setState({ reauthenticationRequired: false }));
       expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.querySelector("._dialog_overlay")).toBeNull();
       expect(input()).toBe(original);
       expect(input()).toHaveValue("unsaved beyond midnight");
     } finally {
-      if (!originalShowModal) Reflect.deleteProperty(prototype, "showModal");
+      vi.unstubAllGlobals();
     }
   });
   it("不相关增权和撤权不重挂当前仍有权的真实词条表单，也不借保存备份恢复", () => {

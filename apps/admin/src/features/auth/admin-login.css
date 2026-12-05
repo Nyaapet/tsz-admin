@@ -11,6 +11,16 @@
   pointer-events: auto;
 }
 
+.admin-login__reauthentication[data-dialog-polyfill]:not([open]) {
+  display: none;
+}
+
+._dialog_overlay,
+.admin-login__reauthentication[data-dialog-polyfill] + .backdrop {
+  position: fixed;
+  inset: 0;
+}
+
 .admin-login {
   /* 品牌插画专用配色，只在本页插画中使用。 */
   --login-paper-back: #5676bc;
@@ -21,6 +31,7 @@
   --login-paper-accent: #ec9465;
   --login-paper-shadow: 0 24px 60px rgb(11 29 75 / 22%);
   --login-selection: #dce5ff;
+  min-height: 100vh;
   min-height: 100svh;
   background: var(--ui-color-brand-deep);
   color: var(--ui-color-text);
@@ -45,6 +56,7 @@
   grid-template-columns: minmax(0, 1fr) 440px;
   gap: 70px;
   max-width: 1680px;
+  min-height: 100vh;
   min-height: 100svh;
   margin: auto;
   padding: 44px 7vw;
@@ -324,6 +336,7 @@
   }
   .admin-login__panel {
     max-width: 440px;
+    min-height: calc(100vh - 52px);
     min-height: calc(100svh - 52px);
     margin: auto;
   }

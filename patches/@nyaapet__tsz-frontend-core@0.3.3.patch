@@ -1,0 +1,38 @@
+diff --git a/dist/shared/unified-phonetic.js b/dist/shared/unified-phonetic.js
+--- a/dist/shared/unified-phonetic.js
++++ b/dist/shared/unified-phonetic.js
+@@ -190,7 +190,7 @@
+             ? value
+             : dictionaryWord(phone, dialect, "actual", word);
+         if (!/[aɑæʌɔəɛɪɒʊuiɜɚɝ]/u.test(value) ||
+-            /(^\.|\.$|\.\.|[ˈˌ](?:[.ˈˌ]|$)|͡|(?<![lnm])̩)/u.test(value) ||
++            /(^\.|\.$|\.\.|[ˈˌ](?:[.ˈˌ]|$)|͡|(?:^|[^lnm])̩)/u.test(value) ||
+             /(^|[^ɑɔɜiu])ː/u.test(value))
+             return {
+                 ok: false,
+diff --git a/dist/resource-recovery.js b/dist/resource-recovery.js
+--- a/dist/resource-recovery.js
++++ b/dist/resource-recovery.js
+@@ -238,11 +238,13 @@
+         if (!force && Date.now() - lastCheck < 30_000)
+             return Promise.resolve();
+         lastCheck = Date.now();
++        const controller = new AbortController();
++        const timer = setTimeout(() => controller.abort(), 5000);
+         pending = (async () => {
+             try {
+                 const response = await fetch("/version.json", {
+                     cache: "no-store",
+-                    signal: AbortSignal.timeout(5000)
++                    signal: controller.signal
+                 });
+                 if (!response.ok)
+                     throw new Error("version unavailable");
+@@ -276,6 +278,7 @@
+                     show(failureNotice("暂时无法连接到服务器", "请检查网络后重试，并保留未保存的输入。"));
+             }
+             finally {
++                clearTimeout(timer);
+                 pending = undefined;
+             }
+         })();
