@@ -11,9 +11,11 @@ import {
   adminAccountIdentity,
   bindAdminAuthorizationCache
 } from "@/lib/adminAuthorization";
-import { useEffect, type ReactNode } from "react";
-import { Outlet, useMatch } from "react-router-dom";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { Outlet, useLocation, useMatch } from "react-router-dom";
 import { useAdminSessionRestore } from "@/features/auth/hooks/useAdminSessionRestore";
+import { useAdminSessionActivity } from "@/features/auth/hooks/useAdminSessionActivity";
+import { rememberAdminSessionReturn } from "@/features/auth/sessionReturn";
 import { AdminConnectionStatus } from "@/features/auth/AdminConnectionStatus";
 import { AdminBootConnection } from "@/features/auth/AdminBootConnection";
 
@@ -33,6 +35,7 @@ export function RootProviders({ children }: { children?: ReactNode }) {
   const { t } = useAdminTranslation();
   const isLoginPage = useMatch("/login") !== null;
   const isChangePasswordPage = useMatch("/change-password") !== null;
+  const { pathname, search, hash } = useLocation();
   const permissionModelIncompatible = useAuthStore(
     (s) => s.permissionModelIncompatible
   );
@@ -54,7 +57,15 @@ export function RootProviders({ children }: { children?: ReactNode }) {
   const refreshUnconfirmed = useAuthStore((s) => s.refreshUnconfirmed);
   const connectionError = useAuthStore((s) => s.connectionError);
   const hydrated = useAuthStore((s) => s.hydrated);
-  const hasProfile = useAuthStore((s) => !!s.profile);
+  const accountId = useAuthStore((s) => s.profile?.id);
+  const hasProfile = !!accountId;
+  const isConsoleRoute = !isLoginPage && !isChangePasswordPage;
+  useAdminSessionActivity(isConsoleRoute ? accountId : undefined);
+  useLayoutEffect(() => {
+    if (isConsoleRoute && (!hydrated || accountId)) {
+      rememberAdminSessionReturn(`${pathname}${search}${hash}`, accountId);
+    }
+  }, [isConsoleRoute, hydrated, accountId, pathname, search, hash]);
   const localeReady = useAdminLocaleReady();
   const bootConnection =
     !isLoginPage && !permissionModelIncompatible && !hydrated && !hasProfile;

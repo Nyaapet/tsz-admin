@@ -207,7 +207,12 @@
 }
 
 .admin-login__connection.ui-alert {
+  align-items: center;
   margin-bottom: var(--ui-space-6);
+}
+
+.admin-login__connection > .ui-alert-icon {
+  padding-block-start: 0;
 }
 
 .admin-login__form .ui-form-item {

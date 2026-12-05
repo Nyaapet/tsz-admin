@@ -1,5 +1,6 @@
 import { clearOtherSnapshots } from "@tsz/shared/recovery";
 import { api, clearSession } from "@/lib/auth";
+import { clearAdminSessionReturn } from "./sessionReturn";
 
 /**
  * 本地登出收尾：清 token、清 profile、整页跳回登录页。两条登出路径（当前会话 / 全部会话）
@@ -14,6 +15,7 @@ function finishLocalLogout() {
   // 仅明确登出清全部草稿；会话恢复/续期失败保留备份供重新登录后恢复。
   try {
     clearOtherSnapshots(null, sessionStorage);
+    clearAdminSessionReturn();
   } catch {
     // 存储不可用不能阻断本地退出登录。
   }

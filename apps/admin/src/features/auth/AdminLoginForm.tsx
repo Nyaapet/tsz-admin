@@ -10,6 +10,7 @@ import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";
+import { readAdminSessionReturn } from "./sessionReturn";
 import "./admin-login.css";
 
 // redirect 参数来自 URL、用户可控。只接受站内绝对路径（单个 "/" 开头），拒绝
@@ -65,15 +66,34 @@ export function AdminLoginForm({
   );
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [sessionReturn] = useState(readAdminSessionReturn);
+  const explicitRedirect = searchParams.get("redirect");
+  const sessionReturnPath = sessionReturn?.path;
+  const sessionReturnAccount = sessionReturn?.accountId;
 
   // 已登录的管理员访问登录页：直接进后台。
   useEffect(() => {
     // 登录和强制改密都可能在首次业务请求前跳转，先保留显式测试批次。
     readTestResourceRun();
     if (profile) {
-      navigate(safeRedirect(searchParams.get("redirect")), { replace: true });
+      const canReturn =
+        sessionReturnAccount === null || sessionReturnAccount === profile.id;
+      navigate(
+        safeRedirect(
+          explicitRedirect ?? (canReturn ? (sessionReturnPath ?? null) : null)
+        ),
+        {
+          replace: true
+        }
+      );
     }
-  }, [profile, navigate, searchParams]);
+  }, [
+    profile,
+    navigate,
+    explicitRedirect,
+    sessionReturnPath,
+    sessionReturnAccount
+  ]);
 
   // 验证码倒计时（与 web 端一致：发码后 60→0 递减）。
   useEffect(() => {
@@ -114,7 +134,6 @@ export function AdminLoginForm({
   // 避免「后退」回登录页。
   async function enterConsole() {
     setProfile(await api.profile());
-    navigate(safeRedirect(searchParams.get("redirect")), { replace: true });
   }
 
   // 2FA 第一步：发码。后端恒 202（查无此号/冷却也 202），前端只据成功与否起倒计时。
@@ -222,6 +241,9 @@ export function AdminLoginForm({
           <div className="admin-login__card">
             <h1 id="admin-login-heading">{t("login_title")}</h1>
             {connectionNotice}
+            {!connectionNotice && !profile && sessionReturnAccount && (
+              <Alert type="info" showIcon title={t("auth_expired")} />
+            )}
             <Form
               className="admin-login__form"
               layout="vertical"
