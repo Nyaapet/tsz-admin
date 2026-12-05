@@ -17,6 +17,7 @@ import type {
 import {
   convertDictionaryToUnified,
   convertDictionaryToAzureIpa,
+  DEFAULT_SPELLING_SYNTHESIS,
   expandFormContents,
   isSharedForms
 } from "@tsz/shared";
@@ -80,12 +81,18 @@ export function candidatePronunciation(
     actual_pron: actual.ok ? actual.value : "",
     style,
     synthesis: {
-      alphabet: "ipa",
-      ipa: "",
-      ups: "",
-      use_spelling: false,
-      uk: { ipa: uk.ok ? uk.value : "", ups: "" },
-      us: { ipa: us.ok ? us.value : "", ups: "" }
+      ...DEFAULT_SPELLING_SYNTHESIS,
+      // Candidate IPA stays available for review. Use the same source as a new manual reading.
+      uk: {
+        ipa: uk.ok ? uk.value : "",
+        ups: "",
+        ...(dialect !== "us" && { source: "spelling" })
+      },
+      us: {
+        ipa: us.ok ? us.value : "",
+        ups: "",
+        ...(dialect !== "uk" && { source: "spelling" })
+      }
     }
   };
 }

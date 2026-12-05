@@ -317,6 +317,7 @@ export function DialectEditor({
             size="small"
             disabled={disabled}
             aria-expanded={choosing}
+            data-v3-field="dialect_pairs"
             onClick={() => setChoosing(true)}
           >
             {row.paired ? t("dialect_pair_replace") : t("dialect_pair_choose")}

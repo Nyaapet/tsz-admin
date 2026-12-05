@@ -34,7 +34,7 @@ export function newSentenceVariant(locale: string): NextSentenceVariant {
   return {
     id: crypto.randomUUID(),
     locale,
-    level: "A1",
+    level: "",
     content: { version: 2, text: "", annotations: [] },
     translations: [],
     metadata: { register_ids: [], domain_ids: [], sources: [] }

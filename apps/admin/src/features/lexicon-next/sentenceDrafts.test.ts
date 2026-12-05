@@ -3,6 +3,7 @@ import type { NextDraft, NextSentence } from "@tsz/types";
 import {
   cleanSentenceVariant,
   draftSentenceError,
+  newSentenceVariant,
   sentenceChanges,
   useSentenceDrafts
 } from "./sentenceDrafts";
@@ -74,6 +75,23 @@ it("只提交变更的语言，保留共同修订并排除其他媒介语与已�
       "zh-Hans"
     )
   ).toEqual([]);
+});
+it("已有例句添加另一方言时，原文填写后仍须选择该方言的等级", () => {
+  const current = structuredClone(source);
+  current.draft.variants = [current.draft.variants[0]!];
+  const draft = structuredClone(current);
+  const american = newSentenceVariant("en-US");
+  american.content.text = "We took the subway downtown.";
+  draft.draft.variants.push(american);
+  const buildChanges = () =>
+    sentenceChanges([current], { sentence: draft }, ["sentence"], "zh-Hans");
+
+  expect(draftSentenceError(buildChanges())).toBe("请选择例句等级。");
+  american.level = "B1";
+  const changes = buildChanges();
+  expect(draftSentenceError(changes)).toBeUndefined();
+  expect(changes).toHaveLength(1);
+  expect(changes[0]?.variant).toMatchObject({ locale: "en-US", level: "B1" });
 });
 it("默认零分的空白译文不提交，非零评分的半填行须补齐正文", () => {
   const value = structuredClone(source.draft.variants[1]!);

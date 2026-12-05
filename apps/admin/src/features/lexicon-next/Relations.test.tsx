@@ -7,7 +7,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import type { NextDraft, NextEntry } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
 import { api } from "@/lib/auth";
@@ -15,6 +15,84 @@ import { MeaningsStep } from "./MeaningsStep";
 import { Preview } from "./Preview";
 import { previewDraft } from "./model";
 import { Relations } from "./Relations";
+
+import {
+  focusPublicationIssue,
+  publicationIssueLocation
+} from "./publicationIssueFocus";
+
+it("发布提醒展开已折叠的派生词分组并定位到对应词义", async () => {
+  const scroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => {
+    HTMLElement.prototype.scrollIntoView = scroll;
+  });
+  const rows = [
+    {
+      id: "first",
+      relation: "derivative",
+      pending_target_headword: "worker",
+      pending_target_gloss: "工人",
+      score: "80"
+    },
+    {
+      id: "second",
+      relation: "derivative",
+      pending_target_headword: "worker",
+      pending_target_gloss: "工作者",
+      score: "80"
+    }
+  ];
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "work",
+    forms: [],
+    senses: [
+      {
+        id: "sense",
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: [],
+        relations: rows
+      }
+    ]
+  };
+  const onChange = vi.fn();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Relations
+        rows={rows}
+        entryId="source"
+        senseId="sense"
+        target="en-GB"
+        medium="zh-Hans"
+        requests={api.lexiconNext}
+        disabled={false}
+        onChange={onChange}
+      />
+    </QueryClientProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "收起派生词" }));
+  fireEvent.click(screen.getByRole("button", { name: "收起拓展词" }));
+  const location = publicationIssueLocation(
+    draft,
+    {
+      node_id: "second",
+      field: "relations",
+      message: "拓展词尚未关联，将仅显示已填写的文本"
+    },
+    "en-GB"
+  );
+  const controller = new AbortController();
+  onTestFinished(() => controller.abort());
+  focusPublicationIssue(location, controller.signal, () => undefined);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("textbox", { name: "派生词待关联词义 2" })
+    ).toHaveFocus()
+  );
+  expect(onChange).not.toHaveBeenCalled();
+});
 
 const targetEntry: NextEntry = {
   id: "target",

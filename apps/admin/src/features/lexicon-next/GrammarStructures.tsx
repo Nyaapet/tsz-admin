@@ -16,14 +16,7 @@ import type {
   NextGrammarVariant,
   PartOfSpeechCatalogItem
 } from "@tsz/types";
-import {
-  Alert,
-  Button,
-  Card,
-  Flex,
-  Space,
-  Typography
-} from "@tsz/ui/admin/display";
+import { Alert, Button, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import { App } from "@tsz/ui/admin/overlays";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -231,6 +224,7 @@ function GrammarText({
           iconPlacement="end"
           aria-label={`编辑${label}`}
           data-v3-field="variants"
+          data-v3-node-id={variant.id}
           disabled={disabled}
           onClick={() => {
             setAudioFailed(false);

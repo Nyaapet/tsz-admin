@@ -187,6 +187,11 @@ export const lexiconEditorMessages = {
   entry_ai_forms: ["词形与发音", "詞形與發音", "Forms and pronunciation"],
   entry_ai_senses: ["词义目录", "詞義目錄", "Sense index"],
   entry_ai_groups: ["语义区间", "語義區間", "Sense groups"],
+  entry_ai_definition_needs_gloss: [
+    "先填写当前词义的释义、解释或译词，再生成这一义项的内容。",
+    "先填寫目前詞義的釋義、解釋或譯詞，再生成這一義項的內容。",
+    "Add a definition, explanation, or equivalent for this sense before generating content."
+  ],
   entry_ai_groups_need_senses: [
     "请先添加词性和词义。",
     "請先新增詞性和詞義。",

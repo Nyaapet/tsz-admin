@@ -247,8 +247,15 @@ export function GenerationPanel({
       setError("");
     }
   }, [visible, available]);
+  function missingDefinitionGloss(binding: GenerationTarget) {
+    return (
+      binding.section === "definitions" &&
+      !!binding.senseId &&
+      !generationSenses(draft, medium, binding)[0]?.gloss.trim()
+    );
+  }
   function supportsCandidateLookup(binding: GenerationTarget) {
-    if (!lookup) return false;
+    if (!lookup || missingDefinitionGloss(binding)) return false;
     if (
       binding.section === "groups" ||
       isMeaningGenerationSection(binding.section)
@@ -280,6 +287,7 @@ export function GenerationPanel({
   }
   const candidateMode = requiresCandidateReview(selection);
   const lookupMode = supportsCandidateLookup(selection);
+  const missingGloss = missingDefinitionGloss(selection);
   const missingGroupSenses =
     selection.section === "groups" &&
     !generationSenses(draft, medium, selection).length;
@@ -301,6 +309,8 @@ export function GenerationPanel({
 
   async function prepareRun(binding: GenerationTarget, forceRefresh = false) {
     const section = binding.section;
+    if (missingDefinitionGloss(binding))
+      throw new Error(t("entry_ai_definition_needs_gloss"));
     const senses = generationSenses(draft, medium, binding);
     const includeEquivalentWords =
       equivalentSuggestionsAvailable &&
@@ -742,6 +752,7 @@ export function GenerationPanel({
           pending ||
           applyingCandidate ||
           missingGroupSenses ||
+          missingGloss ||
           invalidEquivalentBatch
         }
         onClick={() => void start(selection, resumable, refresh && lookupMode)}
@@ -899,6 +910,9 @@ export function GenerationPanel({
             )}
             {missingGroupSenses && (
               <Alert type="info" title={t("entry_ai_groups_need_senses")} />
+            )}
+            {missingGloss && (
+              <Alert type="info" title={t("entry_ai_definition_needs_gloss")} />
             )}
             {!candidateLayout && generationActions}
             {lookupMode && !pending && !currentGeneration && lookingUp && (
