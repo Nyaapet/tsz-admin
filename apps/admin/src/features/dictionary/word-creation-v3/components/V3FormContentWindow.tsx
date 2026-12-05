@@ -61,6 +61,10 @@ export function V3FormContentWindow({
     const top = (viewport?.offsetTop ?? 0) + GAP;
     const width = viewport?.width ?? window.innerWidth;
     const height = viewport?.height ?? window.innerHeight;
+    node.style.setProperty(
+      "--v3-content-window-viewport-height",
+      `${height}px`
+    );
     const rect = node.getBoundingClientRect();
     const requested = next ??
       point.current ?? {
