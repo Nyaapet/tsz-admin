@@ -384,6 +384,38 @@ describe("词形复制交互", () => {
     expect(current()).toEqual(initial);
   });
 
+  it("数量不同时跳过自动匹配到空音标的读法", async () => {
+    const initial = fixture(3);
+    const source = initial.contents[0]!.regional_variants;
+    const target = initial.contents[1]!.regional_variants;
+    if (source.mode !== "common" || target.mode !== "common")
+      throw new Error("fixture");
+    source.common.pronunciations[0]!.style = "citation";
+    source.common.pronunciations[0]!.actual_pron = "";
+    source.common.pronunciations[0]!.dict_phonetic = "";
+    source.common.pronunciations.push(
+      pronunciationFixture({
+        id: uuidFromInt(920),
+        style: "strong",
+        actual_pron: "copy-this",
+        dict_phonetic: "copy-this"
+      })
+    );
+    target.common.pronunciations[0]!.style = "citation";
+    target.common.pronunciations[1]!.style = "strong";
+    const expected = structuredClone(target.common.pronunciations[0]);
+    render(<Harness initial={initial} />);
+    begin();
+    fireEvent.click(screen.getByTestId("phonetics-1"));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "复制到草稿" }));
+    await waitFor(() => expect(dialog).not.toBeVisible());
+    const result = current().contents[1]!.regional_variants;
+    if (result.mode !== "common") throw new Error("fixture");
+    expect(result.common.pronunciations[0]).toEqual(expected);
+    expect(result.common.pronunciations[1]?.actual_pron).toBe("copy-this");
+  });
+
   it("共享目标在应用前提示所有受影响标签", async () => {
     const initial = fixture();
     const alias = structuredClone(initial.pos[0]!.forms[1]!);

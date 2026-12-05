@@ -1975,6 +1975,11 @@ export const lexiconEditorPanelMessages = {
     "所選來源發音已不存在，請重新選擇",
     "The selected source pronunciation no longer exists. Select again."
   ],
+  copy_source_phonetics_empty: [
+    "来源读法没有音标。请先填写音标，或在映射中跳过该读法。",
+    "來源讀法沒有音標。請先填寫音標，或在對映中略過該讀法。",
+    "The source reading has no phonetics. Enter phonetics first, or skip that reading when mapping."
+  ],
   copy_pronunciation_changed: [
     "发音版本已变化，请重新发起复制",
     "發音版本已變化，請重新發起復制",

@@ -609,6 +609,22 @@ function candidateForSide(
     : undefined;
 }
 
+export function hasCopyablePhonetics(
+  row: WordPronunciationV3,
+  region: FormCopyPronunciationReference["region"],
+  side: FormCopySide
+): boolean {
+  if (hasDictionaryPhonetics(row) || hasActualPronunciation(row)) return true;
+
+  const candidate = candidateForSide(row, region, side);
+  return Boolean(
+    candidate?.ipa.trim() ||
+    candidate?.ups.trim() ||
+    candidate?.ipa_speech?.content.annotations.length ||
+    candidate?.ups_speech?.content.annotations.length
+  );
+}
+
 /** Offsets are Unicode code points; only explicit word boundaries are transferable. */
 function rebindSpeechContent(
   content: RichTextV2V3,
@@ -678,15 +694,32 @@ function rebindUpsWords(
   };
 }
 
-function phoneticFields(row: WordPronunciationV3) {
+function hasDictionaryPhonetics(row: WordPronunciationV3) {
+  return Boolean(
+    row.dict_phonetic.trim() || row.dict_phonetic_rich?.text.trim()
+  );
+}
+
+function hasActualPronunciation(row: WordPronunciationV3) {
+  return Boolean(row.actual_pron.trim() || row.actual_pron_rich?.text.trim());
+}
+
+function phoneticFields(
+  row: WordPronunciationV3,
+  previous: WordPronunciationV3
+) {
+  const dictionary = hasDictionaryPhonetics(row) ? row : previous;
+  const actual = hasActualPronunciation(row) ? row : previous;
   return {
     ...(row.style === undefined ? {} : { style: row.style }),
-    dict_phonetic: row.dict_phonetic,
-    ...(row.dict_phonetic_rich
-      ? { dict_phonetic_rich: row.dict_phonetic_rich }
+    dict_phonetic: dictionary.dict_phonetic,
+    ...(dictionary.dict_phonetic_rich
+      ? { dict_phonetic_rich: dictionary.dict_phonetic_rich }
       : {}),
-    actual_pron: row.actual_pron,
-    ...(row.actual_pron_rich ? { actual_pron_rich: row.actual_pron_rich } : {})
+    actual_pron: actual.actual_pron,
+    ...(actual.actual_pron_rich
+      ? { actual_pron_rich: actual.actual_pron_rich }
+      : {})
   };
 }
 
@@ -759,7 +792,7 @@ function copyPhonetics(
   const rows = matches.map((match) =>
     match.source ? pronunciationAt(source, match.source) : before
   );
-  const fields = rows.map(phoneticFields);
+  const fields = rows.map((row) => phoneticFields(row, before));
   if (
     fields.some((value) => JSON.stringify(value) !== JSON.stringify(fields[0]))
   )
@@ -2095,6 +2128,19 @@ export function applyFormCopy(
   }
   if (plan.sameContent) return forms;
   if (plan.needsMapping) throw new FormCopyError("copy_mapping_required");
+  if (
+    plan.kind === "phonetics" &&
+    plan.matches.some(
+      ({ side, source }) =>
+        source &&
+        !hasCopyablePhonetics(
+          pronunciationAt(plan.source.contentSnapshot, source),
+          source.region,
+          side
+        )
+    )
+  )
+    throw new FormCopyError("copy_source_phonetics_empty");
   if (
     !plan.matches.some((match) => match.source) &&
     !plan.sharedSpellings.some(({ sides }) =>

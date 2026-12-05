@@ -128,6 +128,56 @@ function speech(text: string, voice: VoiceProfileV3) {
   };
 }
 
+it.each(["automatic", "manual"] as const)(
+  "空音标不能覆盖已有音标（%s）",
+  (mode) => {
+    const { forms, sourceId, targetId } = setup();
+    const source = variant(forms.contents[0]!).pronunciations[0]!;
+    const target = variant(forms.contents[1]!).pronunciations[0]!;
+    source.dict_phonetic = "";
+    source.actual_pron = "  ";
+    const mapping =
+      mode === "manual"
+        ? { uk: { [target.id]: source.id }, us: { [target.id]: source.id } }
+        : undefined;
+
+    expect(() =>
+      applyFormCopy(
+        forms,
+        planFormCopy(forms, sourceId, targetId, "phonetics", mapping)
+      )
+    ).toThrow(
+      expect.objectContaining({ messageKey: "copy_source_phonetics_empty" })
+    );
+    expect(target.actual_pron).toBe("centre");
+  }
+);
+
+it.each(["dictionary", "azure"] as const)(
+  "部分来源保留目标已有的实际发音和富文本（%s）",
+  (mode) => {
+    const { forms, sourceId, targetId } = setup();
+    const source = variant(forms.contents[0]!).pronunciations[0]!;
+    const target = variant(forms.contents[1]!).pronunciations[0]!;
+    source.actual_pron = "";
+    source.dict_phonetic = mode === "dictionary" ? "ˈsɔːs" : "";
+    if (mode === "azure")
+      source.synthesis = { alphabet: "ipa", ipa: "ˈsɔːs", ups: "" };
+    target.actual_pron_rich = rich("centre");
+
+    const copied = variant(
+      applyFormCopy(forms, planFormCopy(forms, sourceId, targetId, "phonetics"))
+        .contents[1]!
+    ).pronunciations[0]!;
+    expect(copied.actual_pron).toBe("centre");
+    expect(copied.actual_pron_rich).toEqual(rich("centre"));
+    expect(copied.dict_phonetic).toBe(
+      mode === "dictionary" ? "ˈsɔːs" : "sen-tre"
+    );
+    if (mode === "azure") expect(copied.synthesis?.uk?.ipa).toBe("ˈsɔːs");
+  }
+);
+
 it.each(["phonetics", "voices"] as const)(
   "同侧总读法数相同，但各拼写读法数不同时要求确认（%s）",
   (kind) => {

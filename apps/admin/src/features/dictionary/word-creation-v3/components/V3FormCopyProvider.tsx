@@ -27,6 +27,7 @@ import {
   FormCopyError,
   FormCopyVoiceCatalogueRequired,
   applyFormCopy,
+  hasCopyablePhonetics,
   planFormCopy,
   usesSharedSpelling,
   writesSharedSpellingRecording,
@@ -326,7 +327,17 @@ export function V3FormCopyProvider({
         .filter((form) => form.content_id === plan.target.contentId).length;
       const initial: FormCopyMapping = {};
       for (const match of plan.matches) {
-        if (!match.source)
+        const ref = match.source;
+        if (
+          !ref ||
+          (kind === "phonetics" &&
+            !hasCopyablePhonetics(
+              variantForCopyReference(plan.source.contentSnapshot, ref)
+                .pronunciations[ref.index]!,
+              ref.region,
+              match.side
+            ))
+        )
           (initial[match.side] ??= {})[match.target.pronunciationId] = null;
       }
       setMapping(initial);
@@ -682,7 +693,14 @@ export function V3FormCopyProvider({
                     ).flatMap((variant) =>
                       variant.pronunciations.map((row) => ({
                         row,
-                        spelling: variant.spelling
+                        spelling: variant.spelling,
+                        emptyPhonetics:
+                          pending.kind === "phonetics" &&
+                          !hasCopyablePhonetics(
+                            row,
+                            regions.mode === "common" ? "common" : match.side,
+                            match.side
+                          )
                       }))
                     );
                     const numberedSources = sourcePronunciations.map(
@@ -755,8 +773,14 @@ export function V3FormCopyProvider({
                               label: t("panel_skip_and_keep_target_content")
                             },
                             ...availableSources.map(
-                              ({ row: item, spelling, number }) => ({
+                              ({
+                                row: item,
+                                spelling,
+                                number,
+                                emptyPhonetics
+                              }) => ({
                                 value: item.id,
+                                disabled: emptyPhonetics,
                                 title: t("panel_source_reading", {
                                   p0: number,
                                   p1: item.style
@@ -777,7 +801,13 @@ export function V3FormCopyProvider({
                                       p2: "",
                                       p3: spelling ? `${spelling} · ` : ""
                                     })}
-                                    {item.actual_pron && (
+                                    {emptyPhonetics && (
+                                      <>
+                                        {" · "}
+                                        {t("review_not_entered")}
+                                      </>
+                                    )}
+                                    {!emptyPhonetics && item.actual_pron && (
                                       <>
                                         {" · "}
                                         <span className="tsz-phonetics">
