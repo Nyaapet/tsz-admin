@@ -112,6 +112,7 @@ export default defineConfig(({ mode, command }) => {
     },
     server,
     build: {
+      target: ["chrome111", "edge111", "firefox114", "safari15.2", "ios15.2"],
       rolldownOptions: {
         output: {
           codeSplitting: {

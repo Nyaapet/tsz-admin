@@ -2,6 +2,8 @@
 
 `apps/admin` 是独立的 Vite 应用。使用 Node 24.19.0 和 pnpm 10.33.0。
 
+iPad Safari 的构建目标覆盖 iPadOS 15.2.1，包括 11 英寸 iPad Pro 第一代。修改浏览器目标、前置脚本或 PostCSS 插件后，检查生产构建的登录页与后台入口。
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
