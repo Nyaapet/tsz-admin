@@ -22,6 +22,6 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.1/nyaapet-tsz-frontend-core-0.3.1.tgz"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz"
   }
 }
