@@ -11,13 +11,14 @@ import {
   adminAccountIdentity,
   bindAdminAuthorizationCache
 } from "@/lib/adminAuthorization";
-import { useEffect, useLayoutEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
 import { useAdminSessionRestore } from "@/features/auth/hooks/useAdminSessionRestore";
 import { useAdminSessionActivity } from "@/features/auth/hooks/useAdminSessionActivity";
 import { rememberAdminSessionReturn } from "@/features/auth/sessionReturn";
 import { AdminConnectionStatus } from "@/features/auth/AdminConnectionStatus";
 import { AdminBootConnection } from "@/features/auth/AdminBootConnection";
+import { AdminReauthentication } from "@/features/auth/AdminReauthentication";
 
 export type RootOutletContext = {
   connectionNotice: ReactNode;
@@ -58,15 +59,24 @@ export function RootProviders({ children }: { children?: ReactNode }) {
   const connectionError = useAuthStore((s) => s.connectionError);
   const hydrated = useAuthStore((s) => s.hydrated);
   const accountId = useAuthStore((s) => s.profile?.id);
+  const expiredProfile = useAuthStore((s) =>
+    s.reauthenticationRequired ? s.profile : null
+  );
   const hasProfile = !!accountId;
   const isConsoleRoute = !isLoginPage && !isChangePasswordPage;
-  useAdminSessionActivity(isConsoleRoute ? accountId : undefined);
+  useAdminSessionActivity(
+    isConsoleRoute && !expiredProfile ? accountId : undefined
+  );
   useLayoutEffect(() => {
     if (isConsoleRoute && (!hydrated || accountId)) {
       rememberAdminSessionReturn(`${pathname}${search}${hash}`, accountId);
     }
   }, [isConsoleRoute, hydrated, accountId, pathname, search, hash]);
   const localeReady = useAdminLocaleReady();
+  const lastReadyAccount = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (localeReady && isConsoleRoute) lastReadyAccount.current = accountId;
+  }, [accountId, isConsoleRoute, localeReady]);
   const bootConnection =
     !isLoginPage && !permissionModelIncompatible && !hydrated && !hasProfile;
   const connectionNotice = !permissionModelIncompatible &&
@@ -111,7 +121,11 @@ export function RootProviders({ children }: { children?: ReactNode }) {
         }
       />
     );
-  if (!localeReady) return <AdminBootFallback />;
+  if (
+    !localeReady &&
+    !(isConsoleRoute && accountId && lastReadyAccount.current === accountId)
+  )
+    return <AdminBootFallback />;
   return (
     <QueryClientProvider client={queryClient}>
       <>
@@ -153,6 +167,9 @@ export function RootProviders({ children }: { children?: ReactNode }) {
                 />
               )}
             </>
+          )}
+          {isConsoleRoute && expiredProfile && (
+            <AdminReauthentication profile={expiredProfile} />
           )}
         </FeedbackApp>
       </>

@@ -20,7 +20,10 @@ const authOptions = {
   getInterfaceLocale: () => interfacePreferences.getRequestLocale()
 };
 
-export const authRuntime = createAdminAuthRuntime(authOptions);
+export const authRuntime = createAdminAuthRuntime({
+  ...authOptions,
+  reauthenticateInPlace: true
+});
 
 export const { api, tokens, persistSession, clearSession } = authRuntime;
 

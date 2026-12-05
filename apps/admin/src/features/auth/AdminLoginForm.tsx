@@ -10,6 +10,7 @@ import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";
+import type { AdminProfile } from "@tsz/types";
 import { readAdminSessionReturn } from "./sessionReturn";
 import "./admin-login.css";
 
@@ -38,10 +39,11 @@ function safeRedirect(raw: string | null): string {
 // 2) Form.useWatch 在 antd v6 + React 19 的 jsdom 测试环境下不触发重渲染，
 //    受控 useState 是能被测试覆盖的可靠写法。
 export function AdminLoginForm({
-  connectionNotice
-}: { connectionNotice?: ReactNode } = {}) {
+  connectionNotice,
+  reauthenticateAs
+}: { connectionNotice?: ReactNode; reauthenticateAs?: AdminProfile } = {}) {
   const { t } = useAdminTranslation();
-  const [account, setAccount] = useState("");
+  const [account, setAccount] = useState(reauthenticateAs?.phone ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,7 +77,7 @@ export function AdminLoginForm({
   useEffect(() => {
     // 登录和强制改密都可能在首次业务请求前跳转，先保留显式测试批次。
     readTestResourceRun();
-    if (profile) {
+    if (profile && !reauthenticateAs) {
       const canReturn =
         sessionReturnAccount === null || sessionReturnAccount === profile.id;
       navigate(
@@ -92,7 +94,8 @@ export function AdminLoginForm({
     navigate,
     explicitRedirect,
     sessionReturnPath,
-    sessionReturnAccount
+    sessionReturnAccount,
+    reauthenticateAs
   ]);
 
   // 验证码倒计时（与 web 端一致：发码后 60→0 递减）。
@@ -132,10 +135,6 @@ export function AdminLoginForm({
   // 登录态落地：登录响应不含菜单权限（permissions），故拉一次 /profile 作为其唯一事实来源
   // （与会话恢复走同一探针），写入用户态 store 后跳转进后台。用 replace：不把 /login 留在历史，
   // 避免「后退」回登录页。
-  async function enterConsole() {
-    setProfile(await api.profile());
-  }
-
   // 2FA 第一步：发码。后端恒 202（查无此号/冷却也 202），前端只据成功与否起倒计时。
   async function handleSendCode() {
     if (!canSendCode) return;
@@ -160,8 +159,18 @@ export function AdminLoginForm({
     try {
       // 后台是独立账号体系：登录成功即为有效 admin，无需再判角色。
       const auth = await api.auth.login(account, password, code);
+      if (reauthenticateAs && auth.admin_profile.id !== reauthenticateAs.id) {
+        await api.auth.logout();
+        setError("auth_credentials");
+        return;
+      }
       // change-password 是 must_change 期间少数可达端点之一、需 Bearer——故先建立 access token。
-      persistSession(auth);
+      if (reauthenticateAs && !auth.must_change_password) {
+        tokens.setAccessToken(auth.access_token);
+        tokens.scheduleRefresh(auth.expires_in);
+      } else {
+        persistSession(auth);
+      }
       if (auth.must_change_password) {
         // 挂起登录态：不 setProfile（不放行进后台），跳独立改密页（profile 空 → 该页判定为强制改密）；
         // 刚输入的临时密码经路由 state 预填当前密码，省一次重输。
@@ -169,7 +178,18 @@ export function AdminLoginForm({
         return;
       }
       try {
-        await enterConsole();
+        const authenticated = await api.profile();
+        if (reauthenticateAs && authenticated.id !== reauthenticateAs.id) {
+          tokens.setAccessToken(null);
+          await api.auth.logout();
+          setError("auth_credentials");
+          return;
+        }
+        setProfile(authenticated);
+        if (reauthenticateAs) {
+          useAuthStore.setState({ reauthenticationRequired: false });
+          window.dispatchEvent(new Event("tsz:session-recovered"));
+        }
       } catch (profileError) {
         // 登录本身已成功、persistSession 已建立 access token + 刷新定时器，但拉 /profile 失败。
         // 撤销刚建立的会话（setAccessToken(null) 连带 clearTimeout 清定时器），避免留下
@@ -241,7 +261,8 @@ export function AdminLoginForm({
           <div className="admin-login__card">
             <h1 id="admin-login-heading">{t("login_title")}</h1>
             {connectionNotice}
-            {!connectionNotice && !profile && sessionReturnAccount && (
+            {(reauthenticateAs ||
+              (!connectionNotice && !profile && sessionReturnAccount)) && (
               <Alert type="info" showIcon title={t("auth_expired")} />
             )}
             <Form
@@ -257,6 +278,7 @@ export function AdminLoginForm({
                   placeholder={t("login_phone_placeholder")}
                   autoComplete="username"
                   inputMode="tel"
+                  readOnly={Boolean(reauthenticateAs)}
                   value={account}
                   onChange={(e) => onAccountChange(e.target.value)}
                 />

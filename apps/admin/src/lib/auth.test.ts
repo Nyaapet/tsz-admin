@@ -28,6 +28,7 @@ function stateWith(level: AdminProfile["role"] | null): AdminAuthState {
     hydrated: true,
     connectionError: false,
     refreshUnconfirmed: false,
+    reauthenticationRequired: false,
     permissionModelIncompatible: false,
     setProfile: () => {},
     setHydrated: () => {}
