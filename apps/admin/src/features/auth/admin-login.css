@@ -1,3 +1,16 @@
+.admin-login__reauthentication {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  pointer-events: auto;
+}
+
 .admin-login {
   /* 品牌插画专用配色，只在本页插画中使用。 */
   --login-paper-back: #5676bc;
@@ -207,7 +220,12 @@
 }
 
 .admin-login__connection.ui-alert {
+  align-items: center;
   margin-bottom: var(--ui-space-6);
+}
+
+.admin-login__connection > .ui-alert-icon {
+  padding-block-start: 0;
 }
 
 .admin-login__form .ui-form-item {

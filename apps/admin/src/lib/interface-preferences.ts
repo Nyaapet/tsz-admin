@@ -32,6 +32,12 @@ export const interfacePreferences = createInterfacePreferences({
 });
 
 export function refreshAdminProfileAndInterfacePreferences() {
+  const state = useAuthStore.getState();
+  if (state.reauthenticationRequired) {
+    return interfacePreferences.refresh(
+      Promise.resolve(state.profile?.preferences?.interface_locale)
+    );
+  }
   if (!authRuntime.tokens.getToken()) return interfacePreferences.refresh();
   const accountPreference = authRuntime
     .refreshProfile()

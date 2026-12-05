@@ -10,16 +10,39 @@ import {
 import type { AdminAuthState } from "@tsz/shared/auth";
 import { env } from "./env";
 import { readTestResourceRun } from "@tsz/shared";
+import { createHttpClient } from "@tsz/api-client/http";
 import { interfacePreferences } from "./interface-preferences";
 
-export const authRuntime = createAdminAuthRuntime({
+const authOptions = {
   // 拼出后台前缀：login/refresh/profile 均落到 /api/v1/admin/*，refresh cookie path 天然匹配。
   baseUrl: `${env.API_BASE_URL}/admin`,
   getTestResourceRun: readTestResourceRun,
   getInterfaceLocale: () => interfacePreferences.getRequestLocale()
+};
+
+export const authRuntime = createAdminAuthRuntime({
+  ...authOptions,
+  reauthenticateInPlace: true
 });
 
 export const { api, tokens, persistSession, clearSession } = authRuntime;
+
+const activityClient = createHttpClient({
+  ...authOptions,
+  getToken: tokens.getToken,
+  getTokenForRequest: tokens.getTokenForRequest,
+  getSessionGeneration: tokens.getSessionGeneration,
+  onRefresh: tokens.refreshTokens,
+  onSessionExpired: tokens.redirectToLogin
+});
+
+export async function recordAdminSessionActivity(): Promise<void> {
+  try {
+    await activityClient.post<void>("/auth/activity");
+  } catch {
+    // 活动上报随下一次交互重试。请求层已接管会话过期，旧后端也可能尚无此端点。
+  }
+}
 
 /** 后台用户态 store（含 profile / role，门禁据 profile 是否存在判定）。 */
 export const useAuthStore = authRuntime.store;

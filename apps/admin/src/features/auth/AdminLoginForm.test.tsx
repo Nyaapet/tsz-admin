@@ -564,6 +564,23 @@ const initialLoginTestUrl = window.location.href;
 afterEach(() => {
   window.history.replaceState({}, "", initialLoginTestUrl);
   window.sessionStorage.removeItem("tsz:test-resource-run");
+  window.sessionStorage.removeItem("tsz:admin:return-to");
+});
+
+it("会话过期后使用同一账号重新登录，返回原路径及筛选和锚点", async () => {
+  window.history.replaceState({}, "", "/login");
+  window.sessionStorage.setItem(
+    "tsz:admin:return-to",
+    JSON.stringify({ accountId: "a1", path: "/words?view=drafts#forms" })
+  );
+  mockLogin.mockResolvedValueOnce(authResponse());
+  render(<AdminLoginForm />);
+  fillAndSubmit();
+  await waitFor(() =>
+    expect(mockNavigate).toHaveBeenCalledWith("/words?view=drafts#forms", {
+      replace: true
+    })
+  );
 });
 
 it("已有会话跳离登录页前保留显式测试批次", async () => {
