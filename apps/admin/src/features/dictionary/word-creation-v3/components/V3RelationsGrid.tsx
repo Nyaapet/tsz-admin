@@ -365,7 +365,10 @@ export function V3RelationsGrid({
                               suffix="%"
                               value={Number(relation.score)}
                             />
-                            <div className="word-relation-search">
+                            <div
+                              className="word-relation-search"
+                              data-v3-field="relations"
+                            >
                               <AutoComplete
                                 className="word-relation-autocomplete"
                                 filterOption={false}

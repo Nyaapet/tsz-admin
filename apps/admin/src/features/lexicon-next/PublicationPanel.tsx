@@ -49,6 +49,7 @@ export function PublicationPanel({
   onPublished,
   onConflict,
   onLocateIssue,
+  describeWarning,
   saveAction,
   viewingSnapshot = false
 }: {
@@ -70,6 +71,9 @@ export function PublicationPanel({
   onPublished: (result: NextPublication) => Promise<void>;
   onConflict: () => void;
   onLocateIssue?: (issue: NextPublicationIssue) => void;
+  describeWarning?: (
+    issue: NextPublicationIssue
+  ) => { label: string; canLocate: boolean } | undefined;
 }) {
   const { t } = useLexiconEditorTranslation();
   const [resuming, setResuming] = useState(false);
@@ -426,11 +430,27 @@ export function PublicationPanel({
               title="发布提醒"
               description={
                 <ul>
-                  {[
-                    ...new Set(preview.warnings.map((issue) => issue.message))
-                  ].map((message) => (
-                    <li key={message}>{message}</li>
-                  ))}
+                  {preview.warnings.map((issue, index) => {
+                    const warning = describeWarning?.(issue);
+                    const label = warning?.label;
+                    return (
+                      <li key={`${issue.node_id}:${issue.field}:${index}`}>
+                        {warning?.canLocate && onLocateIssue ? (
+                          <Button
+                            type="link"
+                            size="small"
+                            onClick={() => onLocateIssue(issue)}
+                          >
+                            {label}
+                          </Button>
+                        ) : (
+                          label
+                        )}
+                        {label && "："}
+                        {issue.message}
+                      </li>
+                    );
+                  })}
                 </ul>
               }
             />

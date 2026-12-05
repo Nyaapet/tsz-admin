@@ -284,6 +284,7 @@ function InlineSentenceCard({
       size="small"
       className="next-sentence-inline-card"
       data-sentence-id={source.id}
+      data-v3-node-id={source.id}
     >
       <div className="next-sentence-entry-content">
         <div className="next-sentence-field-heading">
@@ -319,6 +320,7 @@ function InlineSentenceCard({
           )}
           <Button
             id={`${fieldId}-original`}
+            data-v3-field="audio_assets"
             className={`next-sentence-original-trigger${workspace.attempted && !value.content.text.trim() ? " is-invalid" : ""}`}
             block
             icon={<Pencil />}
@@ -354,7 +356,10 @@ function InlineSentenceCard({
             <span>难度级别</span>
             <Select
               aria-label="例句等级"
-              value={value.level}
+              value={value.level || undefined}
+              placeholder="请选择等级"
+              aria-invalid={workspace.attempted && !value.level}
+              status={workspace.attempted && !value.level ? "error" : undefined}
               disabled={!editable}
               options={sentenceLevels.map((value) => ({
                 value,

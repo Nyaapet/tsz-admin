@@ -42,6 +42,7 @@ const SentenceVoiceEditor = VoiceEditor as unknown as ComponentType<
 >;
 import {
   sentenceError,
+  sentenceLevels,
   normalizeTranslationFreedom,
   sentenceStyles,
   freedomCategory,
@@ -59,7 +60,7 @@ function newVariant(locale: string): NextSentenceVariant {
   return {
     id: crypto.randomUUID(),
     locale,
-    level: "A1",
+    level: "",
     content: blank(),
     translations: []
   };
@@ -320,8 +321,9 @@ export function NextSentenceEditor({
           <Select
             aria-label="例句等级"
             disabled={applying}
-            value={draft.level}
-            options={["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => ({
+            value={draft.level || undefined}
+            placeholder="请选择等级"
+            options={sentenceLevels.map((value) => ({
               value,
               label: value
             }))}
@@ -421,8 +423,10 @@ export function NextSentenceEditor({
                             audio_assets: result.audioAssets ?? []
                           }))
                         );
-                      const invalid =
-                        detailsAvailable && sentenceError(latest.current.draft);
+                      const variant = latest.current.draft;
+                      const invalid = !sentenceLevels.includes(variant.level)
+                        ? "请选择例句等级。"
+                        : detailsAvailable && sentenceError(variant);
                       if (invalid) throw new Error(invalid);
                       if (
                         generationAvailable &&
@@ -431,11 +435,10 @@ export function NextSentenceEditor({
                         throw new Error(
                           "配音生成未完成，请重试或取消对应音色后完成。"
                         );
-                      const variant = latest.current.draft;
                       const scope = {
                         target_locale: target,
                         medium_locale: medium,
-                        variant
+                        variant: latest.current.draft
                       };
                       const saved = base
                         ? await requests.saveSentence(id, {

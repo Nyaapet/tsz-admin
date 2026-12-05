@@ -34,6 +34,7 @@ export function normalizeTranslationFreedom(
   };
 }
 export function sentenceError(variant: NextSentenceVariant) {
+  if (!sentenceLevels.includes(variant.level)) return "请选择例句等级。";
   for (const row of variant.translations) {
     if (!row.content.text.trim()) return "译文不能为空；不需要的译文请移除";
     if (row.metadata?.freedom != null && !freedomCategory(row.metadata.freedom))

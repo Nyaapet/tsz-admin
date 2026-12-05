@@ -75,6 +75,37 @@ async function check() {
 }
 
 describe("新版发布确认", () => {
+  it("同一条音频提醒按位置展示并分别定位，未知节点仍允许确认发布", async () => {
+    const p = props();
+    const uk = { ...preview.warnings[0]!, node_id: "uk" };
+    const us = { ...uk, node_id: "us" };
+    const unknown = { ...uk, node_id: "unknown", message: "其他发布提醒" };
+    p.requests.publicationPreview.mockResolvedValueOnce({
+      ...preview,
+      warnings: [uk, us, unknown]
+    });
+    const locate = vi.fn();
+    render(
+      <PublicationPanel
+        {...p}
+        onLocateIssue={locate}
+        describeWarning={(issue) =>
+          issue.node_id === "uk"
+            ? { label: "词义 1 · 英式英语释义", canLocate: true }
+            : issue.node_id === "us"
+              ? { label: "词义 1 · 美式英语释义", canLocate: true }
+              : undefined
+        }
+      />
+    );
+    await check();
+    fireEvent.click(screen.getByRole("button", { name: /英式英语释义/ }));
+    fireEvent.click(screen.getByRole("button", { name: /美式英语释义/ }));
+    expect(locate.mock.calls).toEqual([[uk], [us]]);
+    expect(screen.getByText(unknown.message)).toBeVisible();
+    expect(screen.getByRole("button", { name: "确认发布" })).toBeEnabled();
+  });
+
   it("先检查已保存版本，展示音频提醒，显式确认才发布并回读", async () => {
     const p = props();
     render(<PublicationPanel {...p} />);

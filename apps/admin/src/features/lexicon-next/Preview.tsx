@@ -121,11 +121,13 @@ function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
 function Definitions({
   rows,
   missing,
-  issues
+  issues,
+  grammarCatalogStatus
 }: {
   rows: NextDefinition[];
   missing: string;
   issues?: NextGrammarIssue[];
+  grammarCatalogStatus?: "loading" | "error";
 }) {
   return rows.length ? (
     <ul className="lexicon-review-definitions">
@@ -180,7 +182,11 @@ function Definitions({
                         issue.field === "grammar_structure_id"
                     )
                     ? "语法引用失效"
-                    : "已关联语法"
+                    : grammarCatalogStatus === "loading"
+                      ? "正在校验语法引用"
+                      : grammarCatalogStatus === "error"
+                        ? "语法引用未校验"
+                        : "已关联语法"
                   : "未选择语法"}
             </span>
           </li>
@@ -241,12 +247,16 @@ export function Preview({
   heading,
   versionControl,
   catalog,
+  grammarCatalogStatus,
+  retryGrammarCatalog,
   headwordField,
   onEditSense
 }: {
   heading?: string;
   versionControl?: ReactNode;
   catalog?: PartOfSpeechCatalogResponse;
+  grammarCatalogStatus?: "loading" | "error";
+  retryGrammarCatalog?: () => void;
   headwordField?: ReactNode;
   onEditSense?: (id: string) => void;
   view: NextEntryView;
@@ -322,6 +332,13 @@ export function Preview({
               </div>
             </div>
           </Card>
+          {view.grammar_structures && grammarCatalogStatus === "error" && (
+            <Alert
+              type="error"
+              title="语法目录读取失败"
+              action={<Button onClick={retryGrammarCatalog}>重试</Button>}
+            />
+          )}
           {warnings.length > 0 && (
             <Alert
               type="warning"
@@ -475,6 +492,7 @@ export function Preview({
                               rows={sense.target_definitions}
                               missing="英文释义"
                               issues={view.grammar_issues}
+                              grammarCatalogStatus={grammarCatalogStatus}
                             />
                           </div>
                           <div>
@@ -483,6 +501,7 @@ export function Preview({
                               rows={sense.medium_definitions}
                               missing="中文解释"
                               issues={view.grammar_issues}
+                              grammarCatalogStatus={grammarCatalogStatus}
                             />
                           </div>
                         </div>

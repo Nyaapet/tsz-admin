@@ -786,6 +786,71 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
   );
 });
 
+it("无内容锚点的第二义项不调用生成，补上译词后才提交该义项", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
+    result(input)
+  );
+  function TestPanel({ gloss }: { gloss?: string }) {
+    return (
+      <GenerationPanel
+        entryId="entry"
+        revision={1}
+        draft={{
+          ...draft,
+          senses: [
+            {
+              id: "first",
+              part_of_speech: "noun",
+              definitions: [],
+              equivalents: [{ id: "e1", locale: "zh-Hans", text: "求知欲" }]
+            },
+            {
+              id: "second",
+              part_of_speech: "noun",
+              definitions: [],
+              equivalents: gloss
+                ? [{ id: "e2", locale: "zh-Hans", text: gloss }]
+                : []
+            }
+          ]
+        }}
+        medium="zh-Hans"
+        target="en-US"
+        sections={["definitions"]}
+        contextVersion="1"
+        examples={[]}
+        disabled={false}
+        generate={generate}
+        onFill={() => true}
+      >
+        <GenerationSenseScope id="second" label="词义 2">
+          <SectionAI
+            section="definitions"
+            locale="en-US"
+            label="美式英语释义"
+          />
+        </GenerationSenseScope>
+      </GenerationPanel>
+    );
+  }
+  const view = render(<TestPanel />);
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成美式英语释义" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const generateButton = dialog.getByRole("button", {
+    name: "AI 生成美式英语释义"
+  });
+  expect(generateButton).toBeDisabled();
+  expect(dialog.getByText(/先填写当前词义的释义、解释或译词/)).toBeVisible();
+  expect(generate).not.toHaveBeenCalled();
+  view.rerender(<TestPanel gloss="奇物" />);
+  fireEvent.click(generateButton);
+  await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
+  expect(generate.mock.calls[0]![1].senses).toEqual([
+    { pos: "noun", gloss: "奇物" }
+  ]);
+});
+
 it("重开同一例句时读回候选，编辑界面变化不改变候选范围", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const lookup = vi.fn(async (_id: string, input: NextAgentInput) => {

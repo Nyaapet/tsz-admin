@@ -148,6 +148,7 @@ export function DefinitionText({
           icon={<Pencil />}
           iconPlacement="end"
           aria-label={`编辑${label}`}
+          data-v3-field="audio_assets"
           disabled={disabled}
           onClick={() => {
             setAudioFailed(false);

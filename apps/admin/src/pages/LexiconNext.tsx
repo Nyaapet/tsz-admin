@@ -1206,7 +1206,12 @@ function EntryEditor({
     });
   }
   function locateIssue(issue: NextPublicationIssue) {
-    const issueLocation = publicationIssueLocation(draft, issue, target);
+    const issueLocation = publicationIssueLocation(
+      draft,
+      issue,
+      target,
+      sentenceWorkspace.resources
+    );
     const nextStep =
       issueLocation.step === "basics" ? "forms" : issueLocation.step;
     setStep(nextStep);
@@ -1294,6 +1299,13 @@ function EntryEditor({
     />
   );
   const reviewDraft = publishedVersion?.snapshot.draft ?? draft;
+  const grammarCatalogStatus =
+    grammarAvailable && !grammarCatalog.data
+      ? grammarCatalog.isError
+        ? "error"
+        : "loading"
+      : undefined;
+  const retryGrammarCatalog = () => void grammarCatalog.refetch();
   const saveAction = (
     <Button
       type={dirty || !publishingAvailable ? "primary" : "default"}
@@ -1712,6 +1724,21 @@ function EntryEditor({
               onBusyChange={setPublicationBusy}
               onRefresh={publication.refetch}
               onLocateIssue={locateIssue}
+              describeWarning={(issue) =>
+                publicationIssueLocation(
+                  draft,
+                  issue,
+                  target,
+                  sentenceWorkspace.resources,
+                  {
+                    definitions: definitionDetailsAvailable,
+                    grammar: grammarAvailable && grammarAudioAvailable,
+                    sentences: sentenceDraftsAvailable,
+                    forms: formEditorAvailable,
+                    relations: relationsAvailable
+                  }
+                ).warning
+              }
               onConflict={onPublicationConflict}
               onPublished={async (result) => {
                 const refreshed = await publication.refetch();
@@ -1784,6 +1811,8 @@ function EntryEditor({
           ) : (
             <Preview
               catalog={grammarCatalog.data}
+              grammarCatalogStatus={grammarCatalogStatus}
+              retryGrammarCatalog={retryGrammarCatalog}
               heading={t(
                 publishedVersion ? "review_published" : "review_draft"
               )}
@@ -1864,6 +1893,8 @@ function EntryEditor({
                 children: (
                   <Preview
                     catalog={grammarCatalog.data}
+                    grammarCatalogStatus={grammarCatalogStatus}
+                    retryGrammarCatalog={retryGrammarCatalog}
                     requests={requests}
                     sentenceDetailsAvailable={sentenceDetailsAvailable}
                     sentenceResources={

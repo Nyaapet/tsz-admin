@@ -387,12 +387,14 @@ export function previewDraft(
     ...(draft.grammar_structures !== undefined
       ? {
           grammar_structures: draft.grammar_structures
-            .filter((grammar) =>
-              grammarSubPosValid(
-                grammar.part_of_speech,
-                grammar.sub_pos,
-                catalog
-              )
+            .filter(
+              (grammar) =>
+                !catalog ||
+                grammarSubPosValid(
+                  grammar.part_of_speech,
+                  grammar.sub_pos,
+                  catalog
+                )
             )
             .map((grammar) => ({
               ...grammar,
@@ -618,7 +620,10 @@ export function grammarBindingIssues(
   if (draft.grammar_structures === undefined) return [];
   const issues: NextGrammarIssue[] = [];
   for (const grammar of draft.grammar_structures) {
-    if (!grammarSubPosValid(grammar.part_of_speech, grammar.sub_pos, catalog))
+    if (
+      catalog &&
+      !grammarSubPosValid(grammar.part_of_speech, grammar.sub_pos, catalog)
+    )
       issues.push({
         node_id: grammar.id,
         field: "sub_pos",
@@ -641,7 +646,10 @@ export function grammarBindingIssues(
       });
   }
   for (const sense of draft.senses) {
-    if (!grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog))
+    if (
+      catalog &&
+      !grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog)
+    )
       issues.push({
         node_id: sense.id,
         field: "sub_pos",
@@ -652,7 +660,11 @@ export function grammarBindingIssues(
       const grammar = draft.grammar_structures.find(
         (row) => row.id === definition.grammar_structure_id
       );
-      if (!grammar || !grammarMatchesSense(grammar, sense, catalog))
+      if (
+        !grammar ||
+        !grammarSelectMatchesSense(grammar, sense) ||
+        (catalog && !grammarMatchesSense(grammar, sense, catalog))
+      )
         issues.push({
           node_id: definition.id,
           field: "grammar_structure_id",

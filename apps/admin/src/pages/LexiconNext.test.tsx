@@ -2630,6 +2630,124 @@ describe("新版词库手工闭环", () => {
     expect(api.save).not.toHaveBeenCalled();
     expect(api.publish).not.toHaveBeenCalled();
   });
+  it("发布提醒定位另一方言的释义，保留不可编辑节点的位置", async () => {
+    const scroll = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    onTestFinished(() => {
+      HTMLElement.prototype.scrollIntoView = scroll;
+    });
+    useAuthStore.setState({
+      profile: {
+        ...useAuthStore.getState().profile!,
+        permissions: ["words.access", "words.edit", "words.publish"]
+      }
+    });
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      grammar_structures: true,
+      definition_details: true
+    });
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: {
+        ...entry.draft,
+        grammar_structures: [
+          {
+            id: "grammar",
+            part_of_speech: "noun",
+            variants: [
+              {
+                id: "common-grammar",
+                locale: "en",
+                content: { version: 2, text: "common grammar", annotations: [] }
+              }
+            ]
+          }
+        ],
+        forms: [{ id: "legacy-form", locale: "en", text: "centre" }],
+        senses: [
+          {
+            id: "sense",
+            part_of_speech: "noun",
+            definitions: [
+              {
+                id: "common-definition",
+                locale: "en",
+                style: "definition",
+                text: "common definition"
+              },
+              {
+                id: "us-definition",
+                locale: "en-US",
+                style: "definition",
+                text: "US definition"
+              },
+              {
+                id: "uk-definition",
+                locale: "en-GB",
+                style: "definition",
+                text: "UK definition"
+              }
+            ],
+            equivalents: []
+          }
+        ]
+      }
+    });
+    api.publication.mockResolvedValue({
+      entry_id: id,
+      status: "draft",
+      lifecycle_revision: 1,
+      has_unpublished_changes: true,
+      current: null
+    });
+    api.publicationPreview.mockResolvedValue({
+      entry_id: id,
+      revision: entry.revision,
+      lifecycle_revision: 1,
+      preview_token: "a".repeat(64),
+      issues: [],
+      warnings: [
+        "us-definition",
+        "uk-definition",
+        "common-definition",
+        "common-grammar",
+        "legacy-form"
+      ].map((node_id) => ({
+        node_id,
+        field: "audio_assets",
+        message: "部分内容缺少音频，将按文本发布。"
+      })),
+      can_publish: true
+    });
+    const { router } = mount(
+      api,
+      `/lexicon-next/${id}?step=preview&target_language=en&target_locale=en-US&medium_locale=zh-Hans`
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    const warningList = within(
+      await screen.findByRole("region", { name: "发布检查结果" })
+    );
+    for (const location of [
+      /通用英语释义/,
+      /通用英语语法结构/,
+      /通用英语词形/
+    ]) {
+      expect(warningList.getByText(location)).toBeVisible();
+      expect(warningList.queryByRole("button", { name: location })).toBeNull();
+    }
+    fireEvent.click(warningList.getByRole("button", { name: /英式英语释义/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "编辑英式英语释义 1" })
+      ).toHaveFocus()
+    );
+    expect(router.state.location.search).toContain("target_locale=en-GB");
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.publish).not.toHaveBeenCalled();
+  });
   it("完整草稿保存后先刷新发布状态，再按最新修订执行检查", async () => {
     useAuthStore.setState({
       profile: {

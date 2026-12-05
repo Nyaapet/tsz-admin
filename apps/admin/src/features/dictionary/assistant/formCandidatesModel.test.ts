@@ -144,6 +144,15 @@ describe("AI 候选本地导入", () => {
         expect(variant.pronunciations[0]!.style).toBe("citation");
       }
     }
+    const reloaded = expandFormContents(JSON.parse(JSON.stringify(result)));
+    for (const form of reloaded.pos[0]!.forms) {
+      const regional = form.regional_variants;
+      if (regional.mode !== "common") throw new Error("expected common form");
+      expect(regional.common.pronunciations[0]!.synthesis).toMatchObject({
+        uk: { source: "spelling", ipa: expect.any(String) },
+        us: { source: "spelling", ipa: expect.any(String) }
+      });
+    }
     const base = forms[0]!.regional_variants;
     if (base.mode !== "common") throw new Error("expected common form");
     expect(base.common.pronunciations[0]!.dict_phonetic).toBe("/bæŋk/");

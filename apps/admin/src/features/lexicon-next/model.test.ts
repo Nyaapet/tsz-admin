@@ -238,6 +238,16 @@ it("新语法预览按当前方言显示，失效引用保留 ID 并提示问题
       }
     ]
   };
+  const loading = previewDraft(draft, "en-US", "zh-Hans");
+  expect(loading.grammar_issues).toEqual([]);
+  expect(loading.grammar_structures![0]!.variants[0]!.content.text).toBe(
+    "a role"
+  );
+  expect(loading.senses[0]!.target_definitions[0]).toMatchObject({
+    grammar_structure_id: "g",
+    text: "role"
+  });
+
   const good = previewDraft(
     draft,
     "en-US",
