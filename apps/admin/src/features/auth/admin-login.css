@@ -11,6 +11,16 @@
   pointer-events: auto;
 }
 
+.admin-login__reauthentication[data-dialog-polyfill]:not([open]) {
+  display: none;
+}
+
+._dialog_overlay,
+.admin-login__reauthentication[data-dialog-polyfill] + .backdrop {
+  position: fixed;
+  inset: 0;
+}
+
 .admin-login {
   /* 品牌插画专用配色，只在本页插画中使用。 */
   --login-paper-back: #5676bc;
