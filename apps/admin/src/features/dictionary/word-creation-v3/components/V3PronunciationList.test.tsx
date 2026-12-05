@@ -156,17 +156,19 @@ function Harness({
 }
 function RegionalHarness({
   multipleReadings = false,
-  sources
+  sources,
+  word = "photosynthetic"
 }: {
   multipleReadings?: boolean;
   sources?: { uk: string; us: string };
+  word?: string;
 } = {}) {
   const [content, setContent] = useState(() => {
     const form = ukUsFormFixture();
     if (sources) {
       for (const side of ["uk", "us"] as const) {
         const variant = form.regional_variants[side];
-        variant.spelling = "photosynthetic";
+        variant.spelling = word;
         variant.pronunciations[0]!.dict_phonetic = sources[side];
         variant.pronunciations[0]!.actual_pron = "";
       }
@@ -222,6 +224,31 @@ it.each([
     dict_phonetic: usSource,
     actual_pron: usActual,
     synthesis: { us: { ipa: usIpa } }
+  });
+});
+
+it("cottoning 英美两侧的全部转换仅在实际发音中给 tn 补 ə", () => {
+  const uk = "ˈkɒtnɪŋ";
+  const us = "ˈkɑːtnɪŋ";
+  renderWithUps(<RegionalHarness word="cottoning" sources={{ uk, us }} />);
+
+  for (const side of ["uk", "us"] as const) {
+    const region = within(screen.getByRole("region", { name: side }));
+    fireEvent.click(region.getByRole("button", { name: "全部转换" }));
+  }
+
+  const { uk: british, us: american } = JSON.parse(
+    screen.getByTestId("regional-state").textContent!
+  ).pos[0].forms[0].regional_variants;
+  expect(british.pronunciations[0]).toMatchObject({
+    dict_phonetic: uk,
+    actual_pron: "ˈkɒtənɪŋ",
+    synthesis: { uk: { ipa: uk } }
+  });
+  expect(american.pronunciations[0]).toMatchObject({
+    dict_phonetic: us,
+    actual_pron: "ˈkɑːtənɪŋ",
+    synthesis: { us: { ipa: "ˈkɑtnɪŋ" } }
   });
 });
 
