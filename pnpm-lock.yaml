@@ -18,8 +18,8 @@ importers:
   .:
     dependencies:
       '@nyaapet/tsz-frontend-core':
-        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz
-        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz
+        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@commitlint/cli':
         specifier: ^21.2.4
@@ -55,8 +55,8 @@ importers:
   apps/admin:
     dependencies:
       '@nyaapet/tsz-frontend-core':
-        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz
-        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz
+        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
       '@radix-ui/react-dialog':
         specifier: ^1.3.1
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -158,8 +158,8 @@ importers:
   packages/api-client:
     dependencies:
       '@nyaapet/tsz-frontend-core':
-        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz
-        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz
+        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@tsz/config':
         specifier: workspace:*
@@ -186,8 +186,8 @@ importers:
   packages/shared:
     dependencies:
       '@nyaapet/tsz-frontend-core':
-        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz
-        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz
+        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@tsz/config':
         specifier: workspace:*
@@ -202,8 +202,8 @@ importers:
   packages/types:
     dependencies:
       '@nyaapet/tsz-frontend-core':
-        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz
-        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz
+        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@tsz/config':
         specifier: workspace:*
@@ -354,8 +354,8 @@ importers:
   packages/voice-editor:
     dependencies:
       '@nyaapet/tsz-frontend-core':
-        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz
-        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+        specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz
+        version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
       '@tsz/shared':
         specifier: workspace:*
         version: link:../shared
@@ -746,9 +746,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@nyaapet/tsz-frontend-core@https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz':
-    resolution: {integrity: sha512-2zagMf/dNynolJ7Nto4Rg7nHrt9JtqfTOJ6WzcE2HyWp/ueLhHt7I4rj4eFhX02RbAM+UL4mqBhq+qeEKKCvLQ==, tarball: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz}
-    version: 0.3.2
+  '@nyaapet/tsz-frontend-core@https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz':
+    resolution: {integrity: sha512-rsvVi6T6XTJzUuoPjVKiWpyAC1+vvGkrAynKo59TeSnKFIoT9cVwavQWZPImNzeh8pgiSnFTgks39zq2fCWC5w==, tarball: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz}
+    version: 0.3.3
     peerDependencies:
       react: ^19.3.1
 
@@ -3809,7 +3809,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@nyaapet/tsz-frontend-core@https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.2/nyaapet-tsz-frontend-core-0.3.2.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))':
+  '@nyaapet/tsz-frontend-core@https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.3/nyaapet-tsz-frontend-core-0.3.3.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))':
     dependencies:
       i18next: 27.2.11(typescript@6.0.3)
       js-yaml: 5.5.0
