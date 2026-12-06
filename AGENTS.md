@@ -1,11 +1,20 @@
 # AGENTS.md
 
-天生会背平台后台。使用 Node 24.19.0、pnpm 10.33.0、Vite、React Router 和 TanStack Query。
+天生会背平台后台。主应用在 `apps/admin`，使用 Vite、React Router 和 TanStack Query。环境、共享包和发布入口见 [README](README.md)。
 
-- 从最新 `origin/main` 开任务分支和 worktree，提交走原生 hooks，通过 PR 进入 main。
-- 后台界面遵循 [Admin 界面规范](apps/admin/style.md)，样式修改须通过 `pnpm check:admin-ui`。
-- 业务请求用 `@tsz/api-client`。wire 类型以 `Nyaapet/tsz-rust` 的 OpenAPI 和实际实现为准，保留 snake_case。
-- 后台使用 `@tsz/ui/admin/*` 和 `@tsz/voice-editor/editor`。鉴权与共用请求逻辑沿用共享实现。
-- 日常使用 `pnpm dev`、`pnpm lint`、`pnpm typecheck` 和 `pnpm test`。CI 生成本仓覆盖率报告和 Admin 发布包。
-- 真实测试环境的临时对象、数据与资源按 [真实后端验收](.agents/skills/test/references/real-backend-acceptance.md) 隔离并清理，OSS 使用任务唯一批次前缀并保留清理凭证。
-- 拆仓主记录在 [Web 仓方案](https://github.com/Nyaapet/tsz/blob/main/docs/features/split-frontend-repositories/plan.md)。鉴权、请求、wire 类型和语音只读由锁定版本的 `@nyaapet/tsz-frontend-core` 提供。沿用 `@tsz/*` 入口，更新时同步更新本仓锁文件。
+## 开发与交付
+
+- 先 `git fetch origin`，从最新 `origin/main` 建任务分支和独立 worktree，默认 `codex/<slug>`。复用同一任务已有的 worktree 和 PR，保留用户改动。通过 PR 进入 `main`。
+- 提交和推送使用 [原生 hooks](lefthook.yml)。提交前按文件运行格式化和 lint，提交信息用 commitlint，推送前运行 `pnpm typecheck`。禁止绕过 hooks。按授权范围提交、推送、合并和发布。
+- 按改动风险运行受影响检查，CI 汇总为 `verify`。纯文档改动校验格式、引用和规则与实现的一致性。
+
+## 界面与接口
+
+- 修改页面、样式或后台共享控件前，读 [Admin 界面规范](apps/admin/style.md) 和最接近的样板。复用 `@tsz/ui/admin/*` 与 `@tsz/voice-editor/editor`，遵守组件、可访问性和界面文案规则。样式改动通过 `pnpm check:admin-ui`，修复后按规范收紧偏差基线，交付前执行第 8 节自查。
+- 业务请求用 `@tsz/api-client`，鉴权和请求内核沿用 `@tsz/shared/auth` 与共享客户端，页面使用现有门禁。wire 类型保留 snake_case，按本任务选定的 `tsz-rust` OpenAPI 和实现核对。共用实现由 `tsz` 维护，通过锁定版本的共享包消费。
+
+## tshb-test 临时测试数据
+
+- 真实页面使用 Codex 内置浏览器，按 [真实后端验收](.agents/skills/test/references/real-backend-acceptance.md) 核实实际前后端版本、代理、mock 和保存后回读。联调与部署冒烟使用独占批次，创建前记录 fixture 的归属、精确 ID、依赖和清理方式。
+- OSS 语音和图片使用 `tshb-test-assets/temporary-tests/<run-id>/`。按 [OSS 清理流程](.agents/skills/test/references/oss-test-resources.md) 先验证列举、版本读取和永久删除权限，确认目标端点支持隔离后再创建对象。
+- 验收结束、失败或中断恢复时，自动清理本次批次的全部对象版本、删除标记和专属登记，并独立复查。仅按已核实的归属与引用、以精确 ID 和依赖顺序清理，保护共享账号、正常数据和发布记录。同一已授权范围直接清理，正常结果合并进验收报告。归属不明、有正常业务引用或实际清理失败时报告具体残留。

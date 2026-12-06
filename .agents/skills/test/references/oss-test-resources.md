@@ -4,7 +4,7 @@
 
 ## 固定范围与一次配置
 
-测试 bucket 固定为 `tshb-test-assets`，根前缀固定为 `temporary-tests/`。每批使用独占的 `run-id`，建议 `YYYYMMDD-任务名-随机标识`，只允许 8–80 位小写字母、数字、下划线及连字符：
+测试 bucket 固定为 `tshb-test-assets`，根前缀固定为 `temporary-tests/`。每批使用独占的 `run-id`，建议 `YYYYMMDD-任务名-随机标识`，使用 8–80 个字符，首位为小写字母或数字，其余可用小写字母、数字、下划线或连字符。
 
 ```text
 temporary-tests/<run-id>/audio/...
@@ -68,4 +68,4 @@ uv run scripts/cleanup-test-oss.py --help
 
 ## 真实页面的批次接入
 
-已支持的后端版本可通过白名单账号和 `X-TSZ-Test-Run` 将新资源写入固定测试前缀。Web/Admin 专用标签页用 `?tsz_test_run=<run-id>` 开启，`?tsz_test_run=off` 退出；在操作前确认线上实际后端已部署该能力，旧后端会忽略未知请求头。先权限预检，再创建资源，最后在 finally/trap 中执行清理；不能仅设置 URL 参数就把清理视为完成。配置、覆盖端点和读取/回滚约束见 [临时资源接入](../../../../docs/features/test-resource-isolation/README.md)。
+Admin 专用标签页用 `?tsz_test_run=<run-id>` 开启批次，请求层会向适用的请求附加 `X-TSZ-Test-Run`。用 `?tsz_test_run=off` 退出。创建前核实实际后端版本已支持目标端点的隔离、账号在白名单内且权限预检通过。验证浏览器实际请求头和资源归属，旧后端可能忽略未知请求头。验证结束在 finally/trap 中按本流程清理。 [Web 仓接入设计](https://github.com/Nyaapet/tsz/blob/main/docs/features/test-resource-isolation/README.md)
