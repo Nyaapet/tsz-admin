@@ -1,6 +1,6 @@
 # AGENTS.md
 
-天生会背平台后台。主应用在 `apps/admin`，使用 Vite、React Router 和 TanStack Query。环境、共享包和发布入口见 [README](README.md)。
+天生会背平台后台。主应用在 `apps/admin`，使用 Vite、React Router 和 TanStack Query。开发环境使用 Node 24.19.0、pnpm 10.33.0。 [环境、共享包和发布入口](README.md)
 
 ## 开发与交付
 
