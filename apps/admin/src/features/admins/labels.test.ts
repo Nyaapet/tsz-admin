@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "@tsz/api-client";
-import {
-  ADMIN_LEVEL_LABEL,
-  ADMIN_LEVEL_OPTIONS,
-  adminActionError
-} from "./labels";
+import { ADMIN_LEVEL_OPTIONS, adminActionError } from "./labels";
 
 describe("admins labels", () => {
-  it("ADMIN_LEVEL_LABEL 映射两档", () => {
-    expect(ADMIN_LEVEL_LABEL.admin).toBe("普通管理员");
-    expect(ADMIN_LEVEL_LABEL.super_admin).toBe("超级管理员");
-  });
-
   it("ADMIN_LEVEL_OPTIONS 与 label 一致、value 为 level", () => {
     expect(ADMIN_LEVEL_OPTIONS).toEqual([
       { label: "普通管理员", value: "admin" },
