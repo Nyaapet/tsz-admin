@@ -2559,7 +2559,27 @@ describe("新版词库手工闭环", () => {
       HTMLElement.prototype.scrollIntoView = scroll;
     });
     const api = requests();
-    api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      form_question_eligibility: true
+    });
+    const formEditor = applyFormsStructure(emptyFormEditor(), {
+      pos: ["noun", "verb"].flatMap(
+        (pos) =>
+          formsFixture({
+            pos,
+            pos_id: pos,
+            forms: [
+              commonFormFixture({ id: `published-${pos}`, spelling: "fish" })
+            ]
+          }).pos
+      )
+    });
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: { ...entry.draft, form_editor: formEditor }
+    });
     api.publication.mockResolvedValue({
       entry_id: id,
       status: "published",
@@ -2589,6 +2609,14 @@ describe("新版词库手工闭环", () => {
           draft: {
             ...entry.draft,
             headword: "published spelling",
+            forms: [
+              { id: "legacy-uk", locale: "en-GB", text: "older spelling" },
+              { id: "legacy-us", locale: "en-US", text: "US-only spelling" }
+            ],
+            form_editor: formEditor,
+            form_question_eligibility: [
+              { form_id: "published-verb", eligible: false }
+            ],
             senses: [
               {
                 id: "published-sense",
@@ -2606,10 +2634,25 @@ describe("新版词库手工闭环", () => {
     mount(api, `/lexicon-next/${id}?published_sense=published-sense`);
     const snapshot = await screen.findByRole("region", { name: "已发布版本" });
     expect(within(snapshot).getByText("published spelling")).toBeVisible();
+    expect(within(snapshot).getByText("older spelling")).toBeVisible();
+    expect(within(snapshot).queryByText("US-only spelling")).toBeNull();
+    fireEvent.click(
+      within(snapshot).getByText("词形出题设置", { selector: "summary" })
+    );
+    for (const [label, status] of [
+      ["名词", "参与出题"],
+      ["动词", "不参与出题"]
+    ] as const) {
+      const pos = within(snapshot).getByRole("region", { name: label });
+      const group = within(pos).getByRole("region", { name: /第 1 组/ });
+      expect(within(group).getByText("fish")).toBeVisible();
+      expect(within(group).getByText(status, { exact: true })).toBeVisible();
+    }
     expect(within(snapshot).getByText("Frozen example.")).toBeVisible();
     expect(within(snapshot).getByText("已发布译文。")).toBeVisible();
     expect(within(snapshot).queryByText("US-only example.")).toBeNull();
     expect(api.sentence).not.toHaveBeenCalled();
+    expect(api.assessment).not.toHaveBeenCalled();
     expect(
       within(snapshot)
         .getByRole("heading", { name: /词义 1/ })
