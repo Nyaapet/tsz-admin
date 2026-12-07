@@ -83,12 +83,12 @@ import {
 import type {
   AudioAsset,
   VoiceOption,
-  VoiceEditorProps,
   VoiceAssociation,
   VoiceSetting,
   VoiceProfile,
   VoiceRecommendation
 } from "@nyaapet/tsz-frontend-core/voice/types";
+import type { VoiceEditorProps } from "../../types";
 import {
   describeUploadError,
   isSignedUrlFresh,
@@ -220,6 +220,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   deferAudioGeneration = false,
   deferContentVoiceResolution = false,
   waitForInitialVoiceProfileOnSave = false,
+  requireLocalVoiceSelection = false,
   previewEnabled = true,
   loadRecommendations,
   recommendationArea,
@@ -812,6 +813,36 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const deferredContentKey = deferContentVoiceResolution
     ? JSON.stringify(generationContent)
     : undefined;
+  const resolutionScopes = (
+    [
+      { accent: "gb", side: "uk" },
+      { accent: "us", side: "us" }
+    ] as const
+  )
+    .filter(
+      ({ accent }) =>
+        !locale || (locale === "en-GB" ? accent === "gb" : accent === "us")
+    )
+    .map((scope) => ({
+      ...scope,
+      emptyLocal:
+        voiceProfile?.dubbing?.[scope.side].mode === "local" &&
+        !voiceProfile.voices.some((setting) => {
+          if (!setting.enabled) return false;
+          const voice = voices.find(({ id }) => id === setting.voice_id);
+          // A saved locale can predate a catalogue accent override.
+          const accent = setting.accent ?? voice?.accent;
+          const group = speechAccentGroup(voice?.locale, accent);
+          return (
+            group === scope.side ||
+            group === undefined ||
+            (group === "other" && accent == null)
+          );
+        })
+    }));
+  const missingRequiredLocalVoice =
+    requireLocalVoiceSelection &&
+    resolutionScopes.some(({ emptyLocal }) => emptyLocal);
   const resolutionKey = JSON.stringify([
     voiceProfile
       ? {
@@ -824,6 +855,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     deferContentVoiceResolution ? undefined : generationContent,
     previewAdapter?.audioSourceKey,
     locale,
+    resolutionScopes,
     inherited ? recommendationRefresh : 0
   ]);
   const [resolvedVoices, setResolvedVoices] = useState<{
@@ -846,18 +878,14 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     )
       return;
     const controller = new AbortController();
+    const accents = resolutionScopes.filter(({ emptyLocal }) => !emptyLocal);
     Promise.allSettled(
-      (["gb", "us"] as const)
-        .filter(
-          (accent) =>
-            !locale || (locale === "en-GB" ? accent === "gb" : accent === "us")
+      accents.map(({ accent }) =>
+        previewAdapter.resolveVoices!(
+          { profile: voiceProfile, content: generationContent, accent },
+          { signal: controller.signal }
         )
-        .map((accent) =>
-          previewAdapter.resolveVoices!(
-            { profile: voiceProfile, content: generationContent, accent },
-            { signal: controller.signal }
-          )
-        )
+      )
     )
       .then((values) => {
         if (controller.signal.aborted) return;
@@ -871,14 +899,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           sources: Object.fromEntries(
             values.flatMap((value, index) =>
               value.status === "fulfilled"
-                ? [
-                    [
-                      locale === "en-US" || (!locale && index === 1)
-                        ? "us"
-                        : "uk",
-                      value.value.source
-                    ]
-                  ]
+                ? [[accents[index]!.side, value.value.source]]
                 : []
             )
           )
@@ -4179,6 +4200,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           <div className="tsz-ve-editor-actions">
             {renderActions(
               !voiceSavePending &&
+                !missingRequiredLocalVoice &&
                 !automaticAudioPending &&
                 !generatingVersion &&
                 !pendingUploads.some((item) => !item.error),
@@ -4400,6 +4422,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         actions={renderActions?.(
           !blockingError &&
             !voiceSavePending &&
+            !missingRequiredLocalVoice &&
             !automaticAudioPending &&
             pendingText === undefined &&
             !pendingConflict &&
