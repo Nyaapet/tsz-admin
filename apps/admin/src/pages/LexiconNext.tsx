@@ -248,6 +248,11 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               }
               publishingAvailable={capability.data?.publishing === true}
               relationsAvailable={capability.data?.relations === true}
+              contrastsAvailable={
+                capability.data != null &&
+                "contrast_relations" in capability.data &&
+                capability.data.contrast_relations === true
+              }
               componentUsagesAvailable={
                 capability.data?.sense_component_usages === true
               }
@@ -325,6 +330,7 @@ function EntryLoader({
   sentenceDetailsAvailable,
   sentenceDraftsAvailable,
   relationsAvailable,
+  contrastsAvailable,
   componentUsagesAvailable,
   publishingAvailable
 }: {
@@ -343,6 +349,7 @@ function EntryLoader({
   sentenceDetailsAvailable: boolean;
   sentenceDraftsAvailable: boolean;
   relationsAvailable: boolean;
+  contrastsAvailable: boolean;
   componentUsagesAvailable: boolean;
   publishingAvailable: boolean;
   generationAvailable: boolean;
@@ -470,6 +477,7 @@ function EntryLoader({
       archived={metadata.data.status === "archived"}
       publishingAvailable={publishingAvailable}
       relationsAvailable={relationsAvailable}
+      contrastsAvailable={contrastsAvailable}
       componentUsagesAvailable={componentUsagesAvailable}
       formEditorAvailable={formEditorAvailable}
       formQuestionsAvailable={formQuestionsAvailable}
@@ -514,6 +522,7 @@ function EntryEditor({
   sentenceDetailsAvailable,
   sentenceDraftsAvailable,
   relationsAvailable,
+  contrastsAvailable,
   componentUsagesAvailable,
   publishingAvailable
 }: {
@@ -532,6 +541,7 @@ function EntryEditor({
   sentenceDetailsAvailable: boolean;
   sentenceDraftsAvailable: boolean;
   relationsAvailable: boolean;
+  contrastsAvailable: boolean;
   componentUsagesAvailable: boolean;
   publishingAvailable: boolean;
   generationAvailable: boolean;
@@ -1644,6 +1654,7 @@ function EntryEditor({
             focusIssue={issueFocus}
             entryId={saved.id}
             relationsAvailable={relationsAvailable}
+            contrastsAvailable={contrastsAvailable}
             componentUsagesAvailable={componentUsagesAvailable}
             selectedPos={activePos}
             onSelectedPosChange={setSelectedPos}
