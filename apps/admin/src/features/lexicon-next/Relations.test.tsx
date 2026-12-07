@@ -315,16 +315,14 @@ it("同一目标已有近义词关系时，对照项不提供草稿独有词义"
     .fn()
     .mockResolvedValue({ items: [{ id: "target" }] });
   const get = vi.fn().mockResolvedValue(draft);
-  const publication = vi
-    .fn()
-    .mockResolvedValue({
-      entry_id: "target",
-      status: "published",
-      current: {
-        id: "published-version",
-        snapshot: { draft: targetEntry.draft }
-      }
-    });
+  const publication = vi.fn().mockResolvedValue({
+    entry_id: "target",
+    status: "published",
+    current: {
+      id: "published-version",
+      snapshot: { draft: targetEntry.draft }
+    }
+  });
   function Host() {
     const [rows, setRows] = useState<
       NonNullable<NextDraft["senses"][number]["relations"]>
