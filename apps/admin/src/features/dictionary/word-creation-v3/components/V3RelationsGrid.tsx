@@ -20,6 +20,7 @@ import {
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import type {
   DraftMeaningsStepContentWritableV3,
+  NextWordRelation,
   WordRelationWritableV3,
   WordSenseWritableV3
 } from "@tsz/types";
@@ -464,7 +465,8 @@ export function V3RelationsGrid({
                                     for (const target of targets) {
                                       delete target.target_word_id;
                                       delete target.target_sense_id;
-                                      delete target.target_publication_id;
+                                      delete (target as NextWordRelation)
+                                        .target_publication_id;
                                       if (keepManualGroup)
                                         target.pending_target_headword =
                                           prepared.normalized ?? query.trim();
@@ -547,7 +549,8 @@ export function V3RelationsGrid({
                                     )!;
                                     target.target_word_id = word.word_id;
                                     delete target.target_sense_id;
-                                    delete target.target_publication_id;
+                                    delete (target as NextWordRelation)
+                                      .target_publication_id;
                                     delete target.pending_target_headword;
                                     delete target.pending_target_gloss;
                                   });
@@ -1086,7 +1089,9 @@ export function V3RelationsGrid({
                                         selected.target_sense_id =
                                           selection as string;
                                         if (relationType === "contrast")
-                                          selected.target_publication_id =
+                                          (
+                                            selected as NextWordRelation
+                                          ).target_publication_id =
                                             selectedChoice.publicationId;
                                       }
                                     });

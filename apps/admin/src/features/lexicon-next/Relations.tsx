@@ -4,7 +4,7 @@ import { useQueries } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import type {
   NextPublication,
-  WordRelationWritableV3,
+  NextWordRelation,
   WordSenseWritableV3
 } from "@tsz/types";
 import { Alert, Button } from "@tsz/ui/admin/display";
@@ -45,7 +45,7 @@ async function publishedChoice(
 }
 
 function useTargets(
-  rows: WordRelationWritableV3[],
+  rows: NextWordRelation[],
   requests: LexiconNextRequests,
   target: string,
   medium: string
@@ -109,7 +109,7 @@ export function Relations({
   contrastsAvailable = false,
   onChange
 }: {
-  rows: WordRelationWritableV3[];
+  rows: NextWordRelation[];
   entryId: string;
   senseId: string;
   target: string;
@@ -117,9 +117,7 @@ export function Relations({
   requests: LexiconNextRequests;
   disabled: boolean;
   contrastsAvailable?: boolean;
-  onChange: (
-    update: (rows: WordRelationWritableV3[]) => WordRelationWritableV3[]
-  ) => void;
+  onChange: (update: (rows: NextWordRelation[]) => NextWordRelation[]) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
   const [collapsed, setCollapsed] = useState(false);
@@ -284,7 +282,7 @@ export function RelationsPreview({
   medium,
   requests
 }: {
-  rows: WordRelationWritableV3[];
+  rows: NextWordRelation[];
   frozenTargets?: NextPublication["snapshot"]["relation_targets"];
   target: string;
   medium: string;
