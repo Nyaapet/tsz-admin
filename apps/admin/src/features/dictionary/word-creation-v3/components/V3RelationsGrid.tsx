@@ -205,11 +205,21 @@ export function V3RelationsGrid({
    * 仍是上一次保存的值，放在前面会把旧词义显示到新绑定上。
    */
   const boundGlossText = (relation: WordRelationWritableV3) =>
-    (
-      knownWordFor(relation) ??
-      (searching?.relationId === relation.id
-        ? searchWords.find((word) => word.word_id === relation.target_word_id)
-        : undefined)
+    (relation.relation === "contrast"
+      ? (knownWordFor(relation) ??
+        (searching?.relationId === relation.id
+          ? searchWords.find((word) => word.word_id === relation.target_word_id)
+          : undefined))
+      : [
+          ...Object.entries(knownWords)
+            .filter(
+              ([id]) =>
+                sense.relations.find((row) => row.id === id)?.relation !==
+                "contrast"
+            )
+            .map(([, word]) => word),
+          ...(searchType === "contrast" ? [] : searchWords)
+        ].find((word) => word.word_id === relation.target_word_id)
     )?.senses.find((item) => item.sense_id === relation.target_sense_id)
       ?.gloss ||
     relationDisplaySnapshots?.[relation.id]?.gloss ||
