@@ -2559,7 +2559,11 @@ describe("新版词库手工闭环", () => {
       HTMLElement.prototype.scrollIntoView = scroll;
     });
     const api = requests();
-    api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      form_question_eligibility: true
+    });
     api.publication.mockResolvedValue({
       entry_id: id,
       status: "published",
@@ -2610,6 +2614,7 @@ describe("新版词库手工闭环", () => {
     expect(within(snapshot).getByText("已发布译文。")).toBeVisible();
     expect(within(snapshot).queryByText("US-only example.")).toBeNull();
     expect(api.sentence).not.toHaveBeenCalled();
+    expect(api.assessment).not.toHaveBeenCalled();
     expect(
       within(snapshot)
         .getByRole("heading", { name: /词义 1/ })

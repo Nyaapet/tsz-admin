@@ -94,7 +94,6 @@ import {
   publicationIssueLocation,
   focusPublicationIssue
 } from "@/features/lexicon-next/publicationIssueFocus";
-import { AssessmentReview } from "@/features/lexicon-next/AssessmentReview";
 import { PublicationPanel } from "@/features/lexicon-next/PublicationPanel";
 import {
   EntryStart,
@@ -1796,19 +1795,6 @@ function EntryEditor({
               />
             </>
           )}
-          {step === "preview" &&
-            formQuestionsAvailable &&
-            publishedVersion &&
-            publication.data?.status === "published" && (
-              <AssessmentReview
-                key={publishedVersion.id}
-                publication={publishedVersion}
-                lifecycle={publication.data.lifecycle_revision}
-                catalog={grammarCatalog.data}
-                requests={requests}
-                onRefresh={publication.refetch}
-              />
-            )}
           {viewingSnapshot && !publishedVersion ? (
             <Card
               title={<h2>{t("review_published")}</h2>}
