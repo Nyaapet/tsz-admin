@@ -15,6 +15,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type {
   Dialect,
+  PronunciationSynthesisCandidateV3,
   SpellingSpeechV3,
   V3DraftValidationIssue,
   WordPronunciationV3
@@ -518,6 +519,108 @@ it("真实音素设置保存先回写最新配音资产再触发业务保存", a
     expect(save).toHaveBeenCalledExactlyOnceWith("azure", {
       skipAudioTasks: true
     })
+  );
+});
+
+it("切换 IPA 局部音色时跳过空选解析，选好音色后可保存并重新打开", async () => {
+  const voice = {
+    voice_id: "en-us-aria",
+    version_name: "Aria",
+    locale: "en-US" as const,
+    enabled: true,
+    rate_percent: 0
+  };
+  const catalog = await adminVoicePreviewAdapter.listVoices({ language: "en" });
+  const listVoices = vi
+    .spyOn(adminVoicePreviewAdapter, "listVoices")
+    .mockResolvedValue([
+      ...catalog,
+      {
+        ...catalog.find(({ id }) => id === voice.voice_id)!,
+        id: "en-us-jenny",
+        label: "Jenny"
+      }
+    ]);
+  onTestFinished(() => listVoices.mockRestore());
+  speech.resolve.mockImplementation(async ({ profile }) => ({
+    voices: profile.voices.filter(
+      (setting: { enabled: boolean }) => setting.enabled
+    ),
+    source: { kind: "local" }
+  }));
+  const save = vi.fn().mockResolvedValue(true);
+  const label = "美式 IPA";
+  function Draft() {
+    const [candidate, setCandidate] =
+      useState<PronunciationSynthesisCandidateV3>({
+        source: "ipa",
+        ipa: "fɑːɹ",
+        ups: "",
+        ipa_speech: {
+          content: { version: 2, text: "far", annotations: [] },
+          voice_profile: {
+            voices: [voice],
+            dubbing: {
+              area: "azure",
+              uk: { mode: "inherit" },
+              us: { mode: "local" }
+            }
+          }
+        }
+      });
+    return (
+      <App>
+        <VoiceSaveContext.Provider value={{ save }}>
+          <V3PhonemeSpeechSettings
+            active
+            spelling="far"
+            nodeId="replace-ipa-voice"
+            field="synthesis.us.ipa_speech"
+            alphabet="ipa"
+            locale="en-US"
+            label={label}
+            candidate={candidate}
+            onChange={setCandidate}
+          />
+        </VoiceSaveContext.Provider>
+      </App>
+    );
+  }
+
+  render(<Draft />);
+  const open = () =>
+    fireEvent.click(screen.getByLabelText(`打开${label} TTS 设置器`));
+  open();
+  const remove = await screen.findByRole("button", { name: "移除 Aria" });
+  await waitFor(() => expect(speech.resolve).toHaveBeenCalledOnce());
+  fireEvent.click(remove);
+  expect(await screen.findByText("暂无已选音色")).toBeVisible();
+  const complete = screen.getByLabelText(`保存${label}修改`);
+  expect(speech.resolve).toHaveBeenCalledOnce();
+  expect(complete).toBeDisabled();
+  fireEvent.click(complete);
+  expect(save).not.toHaveBeenCalled();
+  expect(speech.generateAudio).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText("完整音色目录"));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "选用 Jenny" }));
+  await waitFor(() => {
+    expect(speech.resolve).toHaveBeenCalledTimes(2);
+    expect(complete).toBeEnabled();
+  });
+  fireEvent.click(complete);
+  await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  await waitFor(() => expect(complete).not.toBeInTheDocument());
+
+  open();
+  expect(
+    await screen.findByRole("button", { name: "移除 Jenny" })
+  ).toBeVisible();
+  expect(speech.generateAudio).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      setting: expect.objectContaining({ voice_id: "en-us-jenny" })
+    }),
+    expect.anything()
   );
 });
 

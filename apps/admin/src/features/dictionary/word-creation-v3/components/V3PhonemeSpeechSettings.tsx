@@ -781,6 +781,7 @@ export function V3PhonemeSpeechSettings({
               autoRecommend={defaultProfile !== storedProfile}
               deferContentVoiceResolution={onlineDraft}
               waitForInitialVoiceProfileOnSave={validateVoiceOnSave}
+              requireLocalVoiceSelection={active}
               loadRecommendations={loadAdminVoiceRecommendations}
               recommendationArea="azure"
               locale={locale}
