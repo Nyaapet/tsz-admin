@@ -212,11 +212,10 @@ export function V3RelationsGrid({
           : undefined))
       : [
           ...Object.entries(knownWords)
-            .filter(
-              ([id]) =>
-                sense.relations.find((row) => row.id === id)?.relation !==
-                "contrast"
-            )
+            .filter(([id]) => {
+              const row = sense.relations.find((item) => item.id === id);
+              return row !== undefined && row.relation !== "contrast";
+            })
             .map(([, word]) => word),
           ...(searchType === "contrast" ? [] : searchWords)
         ].find((word) => word.word_id === relation.target_word_id)
