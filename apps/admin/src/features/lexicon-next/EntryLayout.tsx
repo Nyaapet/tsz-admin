@@ -136,11 +136,23 @@ export function EntryLayout({
             )
         ),
       value: relations.length,
-      details: (["derivative", "synonym", "antonym"] as const).map((kind) => ({
+      details: (
+        [
+          "derivative",
+          "synonym",
+          "antonym",
+          ...(relations.some((group) => group[0]!.relation === "contrast")
+            ? ["contrast" as const]
+            : [])
+        ] as const
+      ).map((kind) => ({
         key: kind,
-        label: { derivative: "派生词", synonym: "近义词", antonym: "反义词" }[
-          kind
-        ],
+        label: {
+          derivative: "派生词",
+          synonym: "近义词",
+          antonym: "反义词",
+          contrast: "多选对照项"
+        }[kind],
         count: relations.filter((group) => group[0]!.relation === kind).length
       }))
     });

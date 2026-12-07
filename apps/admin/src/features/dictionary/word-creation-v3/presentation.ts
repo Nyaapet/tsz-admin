@@ -82,6 +82,7 @@ const RELATION_LABEL: Record<string, LexiconEditorKey> = {
   synonym: "presentation_relation_label_synonym",
   antonym: "presentation_relation_label_antonym",
   derivative: "presentation_relation_label_derivative",
+  contrast: "presentation_relation_label_contrast",
   derived: "presentation_relation_label_derived"
 };
 
@@ -199,12 +200,13 @@ export function relationLabel(
 
 /** 拓展词表单及预览的展示顺序。 */
 export const RELATION_TYPES = ["derivative", "synonym", "antonym"] as const;
-export type RelationType = (typeof RELATION_TYPES)[number];
+export type RelationType = (typeof RELATION_TYPES)[number] | "contrast";
 
 const RELATION_METRIC = {
   synonym: "panel_similarity",
   antonym: "panel_difference",
-  derivative: "panel_relatedness"
+  derivative: "panel_relatedness",
+  contrast: "panel_difference"
 } as const;
 
 export function relationMetricLabel(

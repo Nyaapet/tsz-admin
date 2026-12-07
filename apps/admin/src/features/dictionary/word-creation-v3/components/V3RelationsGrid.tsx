@@ -66,7 +66,7 @@ function relationDisplayHeadword(
 
 function newRelation(
   idFactory: () => string,
-  relation: (typeof RELATION_TYPES)[number] = "synonym"
+  relation: RelationType = "synonym"
 ): WordRelationWritableV3 {
   return {
     id: idFactory(),
@@ -84,7 +84,8 @@ export function V3RelationsGrid({
   currentWordId,
   relationDisplaySnapshots,
   relatedSource,
-  renderEmpty
+  renderEmpty,
+  includeContrasts = false
 }: {
   sense: WordSenseWritableV3;
   posIndex: number;
@@ -96,13 +97,15 @@ export function V3RelationsGrid({
   relationDisplaySnapshots?: RelationDisplaySnapshots;
   relatedSource?: RelatedSuggestionsSource;
   renderEmpty?: (type: RelationType) => ReactNode;
+  includeContrasts?: boolean;
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
   const [collapsed, setCollapsed] = useState<Record<RelationType, boolean>>({
     synonym: false,
     antonym: false,
-    derivative: false
+    derivative: false,
+    contrast: false
   });
   const [searching, setSearching] = useState<{
     relationId: string;
@@ -201,7 +204,10 @@ export function V3RelationsGrid({
 
   return (
     <div className="word-relations-grid word-relations-grid-stacked">
-      {RELATION_TYPES.map((relationType) => {
+      {(includeContrasts
+        ? [...RELATION_TYPES, "contrast" as const]
+        : RELATION_TYPES
+      ).map((relationType) => {
         const metric = relationMetricLabel(relationType, t);
         const relations = groupRelations(
           sense.relations,
@@ -263,6 +269,11 @@ export function V3RelationsGrid({
           >
             <SenseSectionBody collapsed={Boolean(collapsed[relationType])}>
               <div style={{ padding: 10 }}>
+                {relationType === "contrast" && (
+                  <Typography.Text type="secondary">
+                    {t("relations_contrast_guidance")}
+                  </Typography.Text>
+                )}
                 {relations.length > 0 && (
                   <RelationSortScope
                     items={disabled ? [] : relations}

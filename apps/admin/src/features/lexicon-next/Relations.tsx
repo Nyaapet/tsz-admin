@@ -54,6 +54,7 @@ export function Relations({
   medium,
   requests,
   disabled,
+  contrastsAvailable = false,
   onChange
 }: {
   rows: WordRelationWritableV3[];
@@ -63,6 +64,7 @@ export function Relations({
   medium: string;
   requests: LexiconNextRequests;
   disabled: boolean;
+  contrastsAvailable?: boolean;
   onChange: (
     update: (rows: WordRelationWritableV3[]) => WordRelationWritableV3[]
   ) => void;
@@ -147,6 +149,7 @@ export function Relations({
           posIndex={0}
           senseIndex={0}
           currentWordId={entryId}
+          includeContrasts={contrastsAvailable}
           relatedSource={relatedSource}
           relationDisplaySnapshots={snapshots}
           renderEmpty={(type) => (
@@ -205,48 +208,50 @@ export function RelationsPreview({
           action={<Button onClick={targets.retry}>重试</Button>}
         />
       )}
-      {(["derivative", "synonym", "antonym"] as const).map((kind) => {
-        const group = rows.filter((row) => row.relation === kind);
-        return group.length ? (
-          <div key={kind}>
-            <strong>{relationLabel(kind, t)}</strong>
-            <ul>
-              {group.map((row) => {
-                const entry = targets.entries.find(
-                  (entry) => entry.id === row.target_word_id
-                );
-                const word = entry && entrySenseChoice(entry, target, medium);
-                const frozen = frozenTargets?.find(
-                  (v) =>
-                    v.entry_id === row.target_word_id &&
-                    v.sense_id === row.target_sense_id
-                );
-                const gloss =
-                  frozen?.gloss ??
-                  word?.senses.find(
-                    (sense) => sense.sense_id === row.target_sense_id
-                  )?.gloss ??
-                  row.pending_target_gloss;
-                return (
-                  <li key={row.id}>
-                    <span className="tsz-words">
-                      {frozen?.forms.find((form) => form.locale === target)
-                        ?.text ??
-                        frozen?.forms.find((form) => form.locale === "en")
+      {(["derivative", "synonym", "antonym", "contrast"] as const).map(
+        (kind) => {
+          const group = rows.filter((row) => row.relation === kind);
+          return group.length ? (
+            <div key={kind}>
+              <strong>{relationLabel(kind, t)}</strong>
+              <ul>
+                {group.map((row) => {
+                  const entry = targets.entries.find(
+                    (entry) => entry.id === row.target_word_id
+                  );
+                  const word = entry && entrySenseChoice(entry, target, medium);
+                  const frozen = frozenTargets?.find(
+                    (v) =>
+                      v.entry_id === row.target_word_id &&
+                      v.sense_id === row.target_sense_id
+                  );
+                  const gloss =
+                    frozen?.gloss ??
+                    word?.senses.find(
+                      (sense) => sense.sense_id === row.target_sense_id
+                    )?.gloss ??
+                    row.pending_target_gloss;
+                  return (
+                    <li key={row.id}>
+                      <span className="tsz-words">
+                        {frozen?.forms.find((form) => form.locale === target)
                           ?.text ??
-                        frozen?.headword ??
-                        word?.headword ??
-                        row.pending_target_headword ??
-                        "关联词读取中"}
-                    </span>
-                    {gloss && ` · ${gloss}`} · {row.score}%
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null;
-      })}
+                          frozen?.forms.find((form) => form.locale === "en")
+                            ?.text ??
+                          frozen?.headword ??
+                          word?.headword ??
+                          row.pending_target_headword ??
+                          "关联词读取中"}
+                      </span>
+                      {gloss && ` · ${gloss}`} · {row.score}%
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : null;
+        }
+      )}
     </section>
   );
 }

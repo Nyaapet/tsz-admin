@@ -21,6 +21,36 @@ import {
   publicationIssueLocation
 } from "./publicationIssueFocus";
 
+it("在支持对照项的后台显示可编辑入口，旧服务不展示", () => {
+  function Editor({ available }: { available: boolean }) {
+    const [rows, setRows] = useState<NextDraft["senses"][number]["relations"]>(
+      []
+    );
+    return (
+      <QueryClientProvider client={new QueryClient()}>
+        <Relations
+          rows={rows ?? []}
+          entryId="source"
+          senseId="sense"
+          target="en-US"
+          medium="zh-Hans"
+          requests={api.lexiconNext}
+          disabled={false}
+          contrastsAvailable={available}
+          onChange={(update) => setRows((current) => update(current ?? []))}
+        />
+      </QueryClientProvider>
+    );
+  }
+  const page = render(<Editor available={false} />);
+  expect(
+    screen.queryByRole("button", { name: "添加多选对照项" })
+  ).not.toBeInTheDocument();
+  page.rerender(<Editor available />);
+  fireEvent.click(screen.getByRole("button", { name: "添加多选对照项" }));
+  expect(screen.getByLabelText("多选对照项目标词条")).toBeInTheDocument();
+});
+
 it("发布提醒展开已折叠的派生词分组并定位到对应词义", async () => {
   const scroll = HTMLElement.prototype.scrollIntoView;
   HTMLElement.prototype.scrollIntoView = vi.fn();
