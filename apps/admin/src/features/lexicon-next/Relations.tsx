@@ -157,10 +157,11 @@ export function Relations({
       medium
     ],
     suggestions: async (query, exclude) => {
-      const page = await requests.list({
+      const page = await requests.workspaceList({
         target_language: "en",
         medium_locale: medium,
         headword: query,
+        status: "published",
         page_size: 4
       });
       const choices = await Promise.all(

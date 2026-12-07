@@ -1004,7 +1004,11 @@ export function V3RelationsGrid({
                                         relation.target_word_id ||
                                         relatedSenses.isFetching ||
                                         relatedSenses.isError ||
-                                        !relatedSenses.data?.publication_id)
+                                        !relatedSenses.data?.publication_id ||
+                                        !relatedSenses.data.senses.some(
+                                          (sense) =>
+                                            sense.sense_id === selection
+                                        ))
                                     )
                                       return;
                                     const discovered =
@@ -1129,7 +1133,12 @@ export function V3RelationsGrid({
                                   options={Array.from(
                                     new Map(
                                       [
-                                        ...group
+                                        ...(relationType === "contrast" &&
+                                        senseSearch?.wordId ===
+                                          relation.target_word_id
+                                          ? []
+                                          : group
+                                        )
                                           .filter(
                                             (item) => item.target_sense_id
                                           )
@@ -1145,11 +1154,12 @@ export function V3RelationsGrid({
                                               ]?.gloss ??
                                               t("panel_matched_meaning")
                                           })),
-                                        ...(Object.values(knownWords).find(
-                                          (word) =>
-                                            word.word_id ===
-                                            relation.target_word_id
-                                        )?.senses ?? []),
+                                        ...(relationType === "contrast" &&
+                                        senseSearch?.wordId ===
+                                          relation.target_word_id
+                                          ? []
+                                          : (knownWordFor(relation)?.senses ??
+                                            [])),
                                         ...(senseSearch?.wordId ===
                                         relation.target_word_id
                                           ? activeSenses

@@ -163,6 +163,9 @@ it("对照项选择已发布词义并记录审核时的发布版本", async () =
     current: { id: "published-version", snapshot: { draft: publishedDraft } }
   });
   const list = vi.fn().mockResolvedValue({ items: [{ id: "target" }] });
+  const workspaceList = vi
+    .fn()
+    .mockResolvedValue({ items: [{ id: "target" }] });
   const get = vi.fn().mockResolvedValue(targetEntry);
   function Host() {
     const [rows, setRows] = useState<
@@ -176,7 +179,13 @@ it("对照项选择已发布词义并记录审核时的发布版本", async () =
           senseId="sense"
           target="en-US"
           medium="zh-Hans"
-          requests={{ ...api.lexiconNext, list, get, publication }}
+          requests={{
+            ...api.lexiconNext,
+            list,
+            workspaceList,
+            get,
+            publication
+          }}
           disabled={false}
           contrastsAvailable
           onChange={(update) => setRows((current) => update(current))}
@@ -197,11 +206,16 @@ it("对照项选择已发布词义并记录审核时的发布版本", async () =
   fireEvent.focus(input);
   fireEvent.change(input, { target: { value: "work" } });
   await waitFor(() => expect(publication).toHaveBeenCalledWith("target"));
+  expect(workspaceList).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "published", headword: "work" })
+  );
   fireEvent.click((await screen.findAllByText("work")).at(-1)!);
   fireEvent.mouseDown(
     screen.getByRole("combobox", { name: "多选对照项目标词义" })
   );
-  fireEvent.click((await screen.findAllByText("已发布含义")).at(-1)!);
+  await waitFor(() => expect(publication).toHaveBeenCalledTimes(3));
+  await screen.findByRole("option", { name: "target-sense", hidden: true });
+  fireEvent.click(screen.getAllByText("已发布含义").at(-1)!);
   await waitFor(() =>
     expect(
       JSON.parse(screen.getByLabelText("当前关系").textContent!)[0]
@@ -230,6 +244,9 @@ it("选择词条后目标重新发布时不能确认旧词义", async () => {
     .mockResolvedValueOnce(state("old", firstDraft))
     .mockResolvedValue(state("new", laterDraft));
   const list = vi.fn().mockResolvedValue({ items: [{ id: "target" }] });
+  const workspaceList = vi
+    .fn()
+    .mockResolvedValue({ items: [{ id: "target" }] });
   function Host() {
     const [rows, setRows] = useState<
       NonNullable<NextDraft["senses"][number]["relations"]>
@@ -242,7 +259,7 @@ it("选择词条后目标重新发布时不能确认旧词义", async () => {
           senseId="sense"
           target="en-US"
           medium="zh-Hans"
-          requests={{ ...api.lexiconNext, list, publication }}
+          requests={{ ...api.lexiconNext, list, workspaceList, publication }}
           disabled={false}
           contrastsAvailable
           onChange={(update) => setRows((current) => update(current))}
@@ -277,6 +294,78 @@ it("选择词条后目标重新发布时不能确认旧词义", async () => {
     JSON.parse(screen.getByLabelText("当前关系").textContent!)[0]
       .target_sense_id
   ).toBeUndefined();
+});
+
+it("同一目标已有近义词关系时，对照项不提供草稿独有词义", async () => {
+  const draft = structuredClone(targetEntry);
+  draft.draft.senses.push({
+    ...draft.draft.senses[0]!,
+    id: "draft-only",
+    definitions: [
+      {
+        id: "extra",
+        locale: "zh-Hans",
+        style: "definition",
+        text: "草稿独有含义"
+      }
+    ]
+  });
+  const list = vi.fn().mockResolvedValue({ items: [{ id: "target" }] });
+  const workspaceList = vi
+    .fn()
+    .mockResolvedValue({ items: [{ id: "target" }] });
+  const get = vi.fn().mockResolvedValue(draft);
+  const publication = vi
+    .fn()
+    .mockResolvedValue({
+      entry_id: "target",
+      status: "published",
+      current: {
+        id: "published-version",
+        snapshot: { draft: targetEntry.draft }
+      }
+    });
+  function Host() {
+    const [rows, setRows] = useState<
+      NonNullable<NextDraft["senses"][number]["relations"]>
+    >([]);
+    return (
+      <Relations
+        rows={rows}
+        entryId="source"
+        senseId="sense"
+        target="en-US"
+        medium="zh-Hans"
+        requests={{ ...api.lexiconNext, list, workspaceList, get, publication }}
+        disabled={false}
+        contrastsAvailable
+        onChange={(update) => setRows((current) => update(current))}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App>
+        <Host />
+      </App>
+    </QueryClientProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "添加近义词" }));
+  const synonym = screen.getByLabelText("近义词目标词条");
+  fireEvent.focus(synonym);
+  fireEvent.change(synonym, { target: { value: "work" } });
+  fireEvent.click((await screen.findAllByText("work")).at(-1)!);
+  fireEvent.click(screen.getByRole("button", { name: "添加多选对照项" }));
+  const contrast = screen.getByLabelText("多选对照项目标词条");
+  fireEvent.focus(contrast);
+  fireEvent.change(contrast, { target: { value: "work" } });
+  await waitFor(() => expect(publication).toHaveBeenCalledWith("target"));
+  fireEvent.click((await screen.findAllByText("work")).at(-1)!);
+  fireEvent.mouseDown(
+    screen.getByRole("combobox", { name: "多选对照项目标词义" })
+  );
+  await waitFor(() => expect(publication).toHaveBeenCalledTimes(3));
+  expect(screen.queryByText("草稿独有含义")).not.toBeInTheDocument();
 });
 
 it("只读及编辑转保存中时禁用目标词义和排序，保留现有关系", async () => {
