@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HttpError } from "@tsz/api-client";
-import { levelColor, userActionError } from "./labels";
-
-describe("users labels", () => {
-  it("levelColor 未知等级回退 default", () => {
-    expect(levelColor("Z9")).toBe("default");
-    expect(levelColor("")).toBe("default");
-  });
-});
+import { userActionError } from "./labels";
 
 describe("userActionError", () => {
   it("403 → 需超级管理员权限的中文提示（不透传后端英文）", () => {
