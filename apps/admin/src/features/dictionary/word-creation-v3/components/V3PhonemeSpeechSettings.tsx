@@ -529,7 +529,8 @@ export function V3PhonemeSpeechSettings({
     locale,
     enabled: draftSpeechEnabled,
     defer: true,
-    waitForSave: true,
+    // The dialog generates audio when its own save action is confirmed.
+    waitForSave: false,
     onChange: (voice_profile) =>
       setDraft((current) => ({ ...current, voice_profile }))
   });
@@ -781,6 +782,7 @@ export function V3PhonemeSpeechSettings({
               autoRecommend={defaultProfile !== storedProfile}
               deferContentVoiceResolution={onlineDraft}
               waitForInitialVoiceProfileOnSave={validateVoiceOnSave}
+              requireLocalVoiceSelection={active}
               loadRecommendations={loadAdminVoiceRecommendations}
               recommendationArea="azure"
               locale={locale}

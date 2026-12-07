@@ -1367,6 +1367,83 @@ describe("新版局部主页和唯一声音草稿", () => {
         );
     }
   );
+  it("清空英式局部池时取消旧请求，让美式继承继续解析和显示实际来源", async () => {
+    const british = {
+      voices: [version("a")],
+      source: { kind: "local" as const }
+    };
+    let finishBritish!: (result: typeof british) => void;
+    const pendingBritish = new Promise<typeof british>((resolve) => {
+      finishBritish = resolve;
+    });
+    const first = recommendation("us", "第一美式组");
+    const actual = {
+      ...recommendation("us", "实际推荐"),
+      groupId: "actual-us",
+      groupName: "实际美式组"
+    };
+    const resolveVoices = vi.fn<
+      NonNullable<VoicePreviewAdapter["resolveVoices"]>
+    >(async ({ accent }) => {
+      if (accent === "gb") return pendingBritish;
+      return {
+        voices: [version("us")],
+        source: {
+          kind: "recommendation",
+          group_id: actual.groupId,
+          recommendation_id: actual.id,
+          is_global: false
+        }
+      };
+    });
+    render(
+      <Harness
+        initial={{
+          voices: [version("a")],
+          dubbing: {
+            area: "meaning",
+            uk: { mode: "local" },
+            us: { mode: "inherit" }
+          }
+        }}
+        preview={{ ...adapter(), resolveVoices }}
+        recommendations={[first, actual]}
+      />
+    );
+    const remove = await screen.findByRole("button", { name: "移除 a" });
+    const britishSignal = resolveVoices.mock.calls[0]![1]?.signal;
+    fireEvent.click(remove);
+    await act(async () => finishBritish(british));
+
+    expect(resolveVoices.mock.calls.map(([{ accent }]) => accent)).toEqual([
+      "gb",
+      "us",
+      "us"
+    ]);
+    expect(britishSignal?.aborted).toBe(true);
+    expect(screen.getByText("暂无已选音色")).toBeVisible();
+    expect(screen.queryByLabelText("英式池 a")).not.toBeInTheDocument();
+    expect(screen.getByText("继承 · 实际美式组 / 实际推荐")).toBeVisible();
+  });
+
+  it("口音未知的旧版局部音色仍交给服务端解析，并显示服务端拒绝原因", async () => {
+    const resolveVoices = vi
+      .fn<NonNullable<VoicePreviewAdapter["resolveVoices"]>>()
+      .mockRejectedValue(new Error("该音色不支持当前读法"));
+    render(
+      <Harness
+        initial={pool([{ ...version("legacy"), locale: undefined }])}
+        preview={{ ...adapter(), resolveVoices }}
+        locale="en-US"
+      />
+    );
+    expect(await screen.findByText("该音色不支持当前读法")).toBeVisible();
+    expect(resolveVoices).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ accent: "us" }),
+      expect.anything()
+    );
+  });
+
   it("推荐多选及不选保留额外音色，取消再选恢复参数，四列不重挂且保留各自滚动", async () => {
     const onProfile = vi.fn();
     render(

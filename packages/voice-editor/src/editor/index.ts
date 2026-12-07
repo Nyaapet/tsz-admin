@@ -9,10 +9,10 @@ export type {
   AudioAsset,
   AudioUploadAdapter,
   AudioUploadErrorCode,
-  VoiceEditorProps,
   VoicePreviewAdapter,
   VoiceSettings
 } from "@nyaapet/tsz-frontend-core/voice/types";
+export type { VoiceEditorProps } from "../types";
 
 export {
   VoiceParameterFields,
