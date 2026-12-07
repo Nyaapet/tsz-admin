@@ -154,6 +154,131 @@ const targetEntry: NextEntry = {
   }
 };
 
+it("对照项选择已发布词义并记录审核时的发布版本", async () => {
+  const publishedDraft = structuredClone(targetEntry.draft);
+  publishedDraft.senses[0]!.definitions[0]!.text = "已发布含义";
+  const publication = vi.fn().mockResolvedValue({
+    entry_id: "target",
+    status: "published",
+    current: { id: "published-version", snapshot: { draft: publishedDraft } }
+  });
+  const list = vi.fn().mockResolvedValue({ items: [{ id: "target" }] });
+  const get = vi.fn().mockResolvedValue(targetEntry);
+  function Host() {
+    const [rows, setRows] = useState<
+      NonNullable<NextDraft["senses"][number]["relations"]>
+    >([]);
+    return (
+      <>
+        <Relations
+          rows={rows}
+          entryId="source"
+          senseId="sense"
+          target="en-US"
+          medium="zh-Hans"
+          requests={{ ...api.lexiconNext, list, get, publication }}
+          disabled={false}
+          contrastsAvailable
+          onChange={(update) => setRows((current) => update(current))}
+        />
+        <output aria-label="当前关系">{JSON.stringify(rows)}</output>
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App>
+        <Host />
+      </App>
+    </QueryClientProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "添加多选对照项" }));
+  const input = screen.getByLabelText("多选对照项目标词条");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "work" } });
+  await waitFor(() => expect(publication).toHaveBeenCalledWith("target"));
+  fireEvent.click((await screen.findAllByText("work")).at(-1)!);
+  fireEvent.mouseDown(
+    screen.getByRole("combobox", { name: "多选对照项目标词义" })
+  );
+  fireEvent.click((await screen.findAllByText("已发布含义")).at(-1)!);
+  await waitFor(() =>
+    expect(
+      JSON.parse(screen.getByLabelText("当前关系").textContent!)[0]
+    ).toMatchObject({
+      relation: "contrast",
+      target_word_id: "target",
+      target_sense_id: "target-sense",
+      target_publication_id: "published-version"
+    })
+  );
+  expect(screen.queryByText("工作")).not.toBeInTheDocument();
+});
+
+it("选择词条后目标重新发布时不能确认旧词义", async () => {
+  const firstDraft = structuredClone(targetEntry.draft);
+  firstDraft.senses[0]!.definitions[0]!.text = "旧发布含义";
+  const laterDraft = structuredClone(targetEntry.draft);
+  laterDraft.senses[0]!.definitions[0]!.text = "新发布含义";
+  const state = (id: string, draft: NextDraft) => ({
+    entry_id: "target",
+    status: "published",
+    current: { id, snapshot: { draft } }
+  });
+  const publication = vi
+    .fn()
+    .mockResolvedValueOnce(state("old", firstDraft))
+    .mockResolvedValue(state("new", laterDraft));
+  const list = vi.fn().mockResolvedValue({ items: [{ id: "target" }] });
+  function Host() {
+    const [rows, setRows] = useState<
+      NonNullable<NextDraft["senses"][number]["relations"]>
+    >([]);
+    return (
+      <>
+        <Relations
+          rows={rows}
+          entryId="source"
+          senseId="sense"
+          target="en-US"
+          medium="zh-Hans"
+          requests={{ ...api.lexiconNext, list, publication }}
+          disabled={false}
+          contrastsAvailable
+          onChange={(update) => setRows((current) => update(current))}
+        />
+        <output aria-label="当前关系">{JSON.stringify(rows)}</output>
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <App>
+        <Host />
+      </App>
+    </QueryClientProvider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "添加多选对照项" }));
+  const input = screen.getByLabelText("多选对照项目标词条");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "work" } });
+  fireEvent.click((await screen.findAllByText("work")).at(-1)!);
+  fireEvent.mouseDown(
+    screen.getByRole("combobox", { name: "多选对照项目标词义" })
+  );
+  await waitFor(() => expect(publication).toHaveBeenCalledTimes(3));
+  const old = screen.queryAllByText("旧发布含义").at(-1);
+  if (old) fireEvent.click(old);
+  expect(
+    JSON.parse(screen.getByLabelText("当前关系").textContent!)[0]
+      .target_sense_id
+  ).toBeUndefined();
+});
+
 it("只读及编辑转保存中时禁用目标词义和排序，保留现有关系", async () => {
   const rows = ["first", "second"].map((id) => ({
     id,
