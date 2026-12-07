@@ -155,6 +155,12 @@ function PublishedFormQuestions({
               const members = group.members.flatMap(
                 ({ form_id }) => forms.get(form_id) ?? []
               );
+              const counts = new Map<string, number>();
+              for (const form of members)
+                counts.set(
+                  form.form_type,
+                  (counts.get(form.form_type) ?? 0) + 1
+                );
               const seen = new Map<string, number>();
               return (
                 <section key={group.id} aria-label={heading}>
@@ -163,11 +169,7 @@ function PublishedFormQuestions({
                     {members.map((form) => {
                       const ordinal = (seen.get(form.form_type) ?? 0) + 1;
                       seen.set(form.form_type, ordinal);
-                      const repeats = members.some(
-                        (other) =>
-                          other.id !== form.id &&
-                          other.form_type === form.form_type
-                      );
+                      const repeats = (counts.get(form.form_type) ?? 0) > 1;
                       const spellings = [
                         ...new Set(
                           regionalVariants(form.regional_variants)
@@ -417,19 +419,21 @@ export function Preview({
               <div className="lexicon-review-entry-details">
                 <div>
                   <h3>{t("form")}</h3>
+                  <ReviewForms rows={view.forms} />
                   {publishedFormEditor?.pos.some(
                     (pos) => pos.form_groups.length
-                  ) ? (
-                    <PartOfSpeechLabelsProvider items={catalog?.items}>
-                      <FormTypeLabelsProvider items={catalog?.form_types}>
-                        <PublishedFormQuestions
-                          editor={publishedFormEditor}
-                          settings={dialectDraft?.form_question_eligibility}
-                        />
-                      </FormTypeLabelsProvider>
-                    </PartOfSpeechLabelsProvider>
-                  ) : (
-                    <ReviewForms rows={view.forms} />
+                  ) && (
+                    <details>
+                      <summary>{t("form_question_settings")}</summary>
+                      <PartOfSpeechLabelsProvider items={catalog?.items}>
+                        <FormTypeLabelsProvider items={catalog?.form_types}>
+                          <PublishedFormQuestions
+                            editor={publishedFormEditor}
+                            settings={dialectDraft?.form_question_eligibility}
+                          />
+                        </FormTypeLabelsProvider>
+                      </PartOfSpeechLabelsProvider>
+                    </details>
                   )}
                 </div>
                 <SenseGroups groups={view.sense_groups} />

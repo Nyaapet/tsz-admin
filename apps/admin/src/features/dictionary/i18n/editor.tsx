@@ -298,6 +298,11 @@ export const lexiconEditorMessages = {
   ],
   add_form_group: ["增加一组词性变化", "新增一組詞性變化", "Add form group"],
   actions: ["操作", "操作", "Actions"],
+  form_question_settings: [
+    "词形出题设置",
+    "詞形出題設定",
+    "Question settings by form"
+  ],
   question_eligible: ["参与出题", "參與出題", "Use in questions"],
   question_excluded: ["不参与出题", "不參與出題", "Excluded from questions"],
   question_eligible_for: [

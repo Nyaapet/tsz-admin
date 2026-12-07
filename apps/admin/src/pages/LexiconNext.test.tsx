@@ -2609,6 +2609,10 @@ describe("新版词库手工闭环", () => {
           draft: {
             ...entry.draft,
             headword: "published spelling",
+            forms: [
+              { id: "legacy-uk", locale: "en-GB", text: "older spelling" },
+              { id: "legacy-us", locale: "en-US", text: "US-only spelling" }
+            ],
             form_editor: formEditor,
             form_question_eligibility: [
               { form_id: "published-verb", eligible: false }
@@ -2630,6 +2634,11 @@ describe("新版词库手工闭环", () => {
     mount(api, `/lexicon-next/${id}?published_sense=published-sense`);
     const snapshot = await screen.findByRole("region", { name: "已发布版本" });
     expect(within(snapshot).getByText("published spelling")).toBeVisible();
+    expect(within(snapshot).getByText("older spelling")).toBeVisible();
+    expect(within(snapshot).queryByText("US-only spelling")).toBeNull();
+    fireEvent.click(
+      within(snapshot).getByText("词形出题设置", { selector: "summary" })
+    );
     for (const [label, status] of [
       ["名词", "参与出题"],
       ["动词", "不参与出题"]
