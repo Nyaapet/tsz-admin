@@ -83,12 +83,12 @@ import {
 import type {
   AudioAsset,
   VoiceOption,
-  VoiceEditorProps,
   VoiceAssociation,
   VoiceSetting,
   VoiceProfile,
   VoiceRecommendation
 } from "@nyaapet/tsz-frontend-core/voice/types";
+import type { VoiceEditorProps } from "../../types";
 import {
   describeUploadError,
   isSignedUrlFresh,
@@ -243,7 +243,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   onAudioAssetsChange,
   audioAssetLimit = VOICE_LOCALES.length,
   onChange
-}: VoiceEditorProps<TLink> & { requireLocalVoiceSelection?: boolean }) {
+}: VoiceEditorProps<TLink>) {
   const { t } = useVoiceEditorTranslation();
   const [recommendations, setRecommendations] = useState<VoiceRecommendation[]>(
     []

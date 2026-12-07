@@ -542,12 +542,14 @@ it("切换 IPA 局部音色时跳过空选解析，选好音色后可保存并�
       }
     ]);
   onTestFinished(() => listVoices.mockRestore());
-  speech.resolve.mockImplementation(async ({ profile }) => ({
-    voices: profile.voices.filter(
+  speech.resolve.mockImplementation(async ({ profile }) => {
+    const voices = profile.voices.filter(
       (setting: { enabled: boolean }) => setting.enabled
-    ),
-    source: { kind: "local" }
-  }));
+    );
+    if (!voices.length) throw new Error("当前口音没有可用的已选音色");
+    return { voices, source: { kind: "local" } };
+  });
+  const audioTasks = new Map<string, () => Promise<boolean>>();
   const save = vi.fn().mockResolvedValue(true);
   const label = "美式 IPA";
   function Draft() {
@@ -570,7 +572,7 @@ it("切换 IPA 局部音色时跳过空选解析，选好音色后可保存并�
       });
     return (
       <App>
-        <VoiceSaveContext.Provider value={{ save }}>
+        <VoiceSaveContext.Provider value={{ save, audioTasks }}>
           <V3PhonemeSpeechSettings
             active
             spelling="far"
@@ -601,6 +603,12 @@ it("切换 IPA 局部音色时跳过空选解析，选好音色后可保存并�
   fireEvent.click(complete);
   expect(save).not.toHaveBeenCalled();
   expect(speech.generateAudio).not.toHaveBeenCalled();
+
+  // The parent may apply its draft while the unconfirmed IPA dialog is open.
+  await act(async () => {
+    for (const run of [...audioTasks.values()]) expect(await run()).toBe(true);
+  });
+  expect(speech.resolve).toHaveBeenCalledOnce();
 
   fireEvent.click(screen.getByText("完整音色目录"));
   fireEvent.click(await screen.findByRole("checkbox", { name: "选用 Jenny" }));
