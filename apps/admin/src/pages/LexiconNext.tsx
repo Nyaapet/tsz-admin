@@ -1832,6 +1832,7 @@ function EntryEditor({
                 )
               }
               published={!!publishedVersion}
+              formQuestionsAvailable={formQuestionsAvailable}
               focusSense={
                 publishedVersion && step === "preview"
                   ? publishedSense

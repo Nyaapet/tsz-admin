@@ -15,8 +15,17 @@ import {
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
+import {
+  FormTypeLabelsProvider,
+  useFormTypeLabel
+} from "@/features/dictionary/part-of-speech/FormTypeLabels";
+import {
+  PartOfSpeechLabelsProvider,
+  usePartOfSpeechLabel
+} from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { Alert, Button, Card, Empty } from "@tsz/ui/admin/display";
+import { Alert, Button, Card, Empty, Space } from "@tsz/ui/admin/display";
+import { expandFormContents, regionalVariants } from "@tsz/shared";
 import type {
   NextDefinition,
   NextDraft,
@@ -118,6 +127,84 @@ function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
     <p className="lexicon-next-muted">缺少词形</p>
   );
 }
+function PublishedFormQuestions({
+  editor,
+  settings
+}: {
+  editor: NonNullable<NextDraft["form_editor"]>;
+  settings: NextDraft["form_question_eligibility"];
+}) {
+  const { t } = useLexiconEditorTranslation();
+  const posLabel = usePartOfSpeechLabel();
+  const formLabel = useFormTypeLabel();
+  const excluded = new Set(
+    settings
+      ?.filter((setting) => !setting.eligible)
+      .map((setting) => setting.form_id)
+  );
+  return (
+    <Space direction="vertical">
+      {expandFormContents(editor).pos.map((pos) => {
+        const label = posLabel(pos.pos);
+        const forms = new Map(pos.forms.map((form) => [form.id, form]));
+        return (
+          <section key={pos.pos_id} aria-label={label}>
+            <strong>{label}</strong>
+            {pos.form_groups.map((group, index) => {
+              const heading = t("form_group_heading", { group: index + 1 });
+              const members = group.members.flatMap(
+                ({ form_id }) => forms.get(form_id) ?? []
+              );
+              const seen = new Map<string, number>();
+              return (
+                <section key={group.id} aria-label={heading}>
+                  <div className="lexicon-next-muted">{heading}</div>
+                  <ul>
+                    {members.map((form) => {
+                      const ordinal = (seen.get(form.form_type) ?? 0) + 1;
+                      seen.set(form.form_type, ordinal);
+                      const repeats = members.some(
+                        (other) =>
+                          other.id !== form.id &&
+                          other.form_type === form.form_type
+                      );
+                      const spellings = [
+                        ...new Set(
+                          regionalVariants(form.regional_variants)
+                            .map(({ spelling }) => spelling)
+                            .filter(Boolean)
+                        )
+                      ].join(" / ");
+                      return (
+                        <li key={form.id}>
+                          <Space wrap size="small">
+                            <span>
+                              {formLabel(form.form_type)}
+                              {repeats && <sup>{ordinal}</sup>}
+                            </span>
+                            <strong className="tsz-words">{spellings}</strong>
+                            <span>
+                              {t(
+                                excluded.has(form.id)
+                                  ? "question_excluded"
+                                  : "question_eligible"
+                              )}
+                            </span>
+                          </Space>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </section>
+        );
+      })}
+    </Space>
+  );
+}
+
 function Definitions({
   rows,
   missing,
@@ -238,6 +325,7 @@ export function Preview({
   dialectSenses,
   dialectDraft,
   published = false,
+  formQuestionsAvailable = false,
   focusSense,
   view,
   requests,
@@ -263,6 +351,7 @@ export function Preview({
   dialectSenses?: NextDialectSense[];
   dialectDraft?: NextDraft;
   published?: boolean;
+  formQuestionsAvailable?: boolean;
   focusSense?: string | null;
   sentenceDetailsAvailable?: boolean;
   sentenceResources?: Record<string, NextSentence>;
@@ -273,6 +362,8 @@ export function Preview({
   const { t, i18n } = useLexiconEditorTranslation();
   const headingId = useId();
   const showIndex = Boolean(heading && view.senses.length > 1);
+  const publishedFormEditor =
+    published && formQuestionsAvailable ? dialectDraft?.form_editor : undefined;
   const warnings = [
     ...new Set(view.grammar_issues?.map((issue) => issue.message))
   ];
@@ -326,7 +417,20 @@ export function Preview({
               <div className="lexicon-review-entry-details">
                 <div>
                   <h3>{t("form")}</h3>
-                  <ReviewForms rows={view.forms} />
+                  {publishedFormEditor?.pos.some(
+                    (pos) => pos.form_groups.length
+                  ) ? (
+                    <PartOfSpeechLabelsProvider items={catalog?.items}>
+                      <FormTypeLabelsProvider items={catalog?.form_types}>
+                        <PublishedFormQuestions
+                          editor={publishedFormEditor}
+                          settings={dialectDraft?.form_question_eligibility}
+                        />
+                      </FormTypeLabelsProvider>
+                    </PartOfSpeechLabelsProvider>
+                  ) : (
+                    <ReviewForms rows={view.forms} />
+                  )}
                 </div>
                 <SenseGroups groups={view.sense_groups} />
               </div>
