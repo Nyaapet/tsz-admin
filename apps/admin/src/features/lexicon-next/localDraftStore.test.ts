@@ -165,6 +165,43 @@ describe("localDraftStore", () => {
     await expect(readRaw(storageKey(draftKey))).resolves.toBeUndefined();
   });
 
+  it("recovers older contrasts without discarding other draft changes", async () => {
+    const draftKey = key(editorId);
+    const value = snapshot(editorId);
+    const synonym = {
+      id: crypto.randomUUID(),
+      relation: "synonym",
+      score: "100",
+      target_word_id: otherEditorId,
+      target_sense_id: crypto.randomUUID()
+    };
+    const sense = {
+      id: crypto.randomUUID(),
+      part_of_speech: "noun",
+      definitions: [],
+      equivalents: [],
+      relations: [synonym]
+    };
+    const contrast = {
+      ...synonym,
+      id: crypto.randomUUID(),
+      relation: "contrast",
+      target_publication_id: crypto.randomUUID()
+    };
+    const recovered = {
+      ...value,
+      draft: { ...value.draft, headword: "center", senses: [sense] }
+    };
+    await putRaw(storageKey(draftKey), {
+      ...recovered,
+      draft: {
+        ...recovered.draft,
+        senses: [{ ...sense, relations: [contrast, synonym] }]
+      }
+    });
+    await expect(readNextLocalDraft(draftKey)).resolves.toEqual(recovered);
+  });
+
   it("reports unavailable IndexedDB instead of silently returning a draft", async () => {
     const original = globalThis.indexedDB;
     Object.defineProperty(globalThis, "indexedDB", {

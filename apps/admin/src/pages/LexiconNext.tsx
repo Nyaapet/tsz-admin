@@ -113,6 +113,7 @@ import {
   readNextLocalDraft,
   type NextLocalDraftKey,
   type NextLocalDraftSnapshot,
+  withoutRetiredContrasts,
   writeNextLocalDraft
 } from "@/features/lexicon-next/localDraftStore";
 import "./lexicon-next.css";
@@ -247,11 +248,6 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               }
               publishingAvailable={capability.data?.publishing === true}
               relationsAvailable={capability.data?.relations === true}
-              contrastsAvailable={
-                capability.data != null &&
-                "contrast_relations" in capability.data &&
-                capability.data.contrast_relations === true
-              }
               componentUsagesAvailable={
                 capability.data?.sense_component_usages === true
               }
@@ -329,7 +325,6 @@ function EntryLoader({
   sentenceDetailsAvailable,
   sentenceDraftsAvailable,
   relationsAvailable,
-  contrastsAvailable,
   componentUsagesAvailable,
   publishingAvailable
 }: {
@@ -348,7 +343,6 @@ function EntryLoader({
   sentenceDetailsAvailable: boolean;
   sentenceDraftsAvailable: boolean;
   relationsAvailable: boolean;
-  contrastsAvailable: boolean;
   componentUsagesAvailable: boolean;
   publishingAvailable: boolean;
   generationAvailable: boolean;
@@ -476,7 +470,6 @@ function EntryLoader({
       archived={metadata.data.status === "archived"}
       publishingAvailable={publishingAvailable}
       relationsAvailable={relationsAvailable}
-      contrastsAvailable={contrastsAvailable}
       componentUsagesAvailable={componentUsagesAvailable}
       formEditorAvailable={formEditorAvailable}
       formQuestionsAvailable={formQuestionsAvailable}
@@ -521,7 +514,6 @@ function EntryEditor({
   sentenceDetailsAvailable,
   sentenceDraftsAvailable,
   relationsAvailable,
-  contrastsAvailable,
   componentUsagesAvailable,
   publishingAvailable
 }: {
@@ -540,7 +532,6 @@ function EntryEditor({
   sentenceDetailsAvailable: boolean;
   sentenceDraftsAvailable: boolean;
   relationsAvailable: boolean;
-  contrastsAvailable: boolean;
   componentUsagesAvailable: boolean;
   publishingAvailable: boolean;
   generationAvailable: boolean;
@@ -901,7 +892,9 @@ function EntryEditor({
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
     restoredLocalSnapshot.current = snapshot;
-    replaceDraft(repairReadingSpellingDraft(snapshot.draft));
+    replaceDraft(
+      repairReadingSpellingDraft(withoutRetiredContrasts(snapshot.draft))
+    );
     setEditedPairs(snapshot.edited_pairs);
     for (const resource of snapshot.sentence_resources) {
       const base = sentenceWorkspace.base.find(
@@ -1134,14 +1127,15 @@ function EntryEditor({
           );
           throw new Error(validation);
         }
-        const current = draftRef.current;
+        const original = draftRef.current;
+        const current = withoutRetiredContrasts(original);
         const sanitized = sanitizeNextDraft(current);
         const normalized = normalizeGrammarVariants(sanitized.draft);
         if (sanitized.repaired) {
           draftRef.current = normalized;
           setDraft(normalized);
           setRichTextRepairNotice(true);
-        } else if (normalized !== sanitized.draft) {
+        } else if (normalized !== sanitized.draft || current !== original) {
           draftRef.current = normalized;
           setDraft(normalized);
         }
@@ -1661,7 +1655,6 @@ function EntryEditor({
             focusIssue={issueFocus}
             entryId={saved.id}
             relationsAvailable={relationsAvailable}
-            contrastsAvailable={contrastsAvailable}
             componentUsagesAvailable={componentUsagesAvailable}
             selectedPos={activePos}
             onSelectedPosChange={setSelectedPos}

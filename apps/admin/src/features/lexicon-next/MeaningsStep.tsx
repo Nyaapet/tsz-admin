@@ -69,7 +69,6 @@ export function MeaningsStep({
   focusIssue,
   entryId,
   relationsAvailable = false,
-  contrastsAvailable = false,
   componentUsagesAvailable = false,
   kind,
   formEditorAvailable,
@@ -100,7 +99,6 @@ export function MeaningsStep({
   focusIssue?: { senseId?: string };
   entryId?: string;
   relationsAvailable?: boolean;
-  contrastsAvailable?: boolean;
   componentUsagesAvailable?: boolean;
   kind: "word" | "phrase";
   formEditorAvailable: boolean;
@@ -960,7 +958,6 @@ export function MeaningsStep({
                                     medium={medium}
                                     requests={requests}
                                     disabled={contentDisabled}
-                                    contrastsAvailable={contrastsAvailable}
                                     onChange={(update) =>
                                       onChange((current) => ({
                                         ...current,

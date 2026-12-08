@@ -20,7 +20,6 @@ import {
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import type {
   DraftMeaningsStepContentWritableV3,
-  NextWordRelation,
   WordRelationWritableV3,
   WordSenseWritableV3
 } from "@tsz/types";
@@ -67,7 +66,7 @@ function relationDisplayHeadword(
 
 function newRelation(
   idFactory: () => string,
-  relation: RelationType = "synonym"
+  relation: (typeof RELATION_TYPES)[number] = "synonym"
 ): WordRelationWritableV3 {
   return {
     id: idFactory(),
@@ -85,9 +84,7 @@ export function V3RelationsGrid({
   currentWordId,
   relationDisplaySnapshots,
   relatedSource,
-  contrastSource,
-  renderEmpty,
-  includeContrasts = false
+  renderEmpty
 }: {
   sense: WordSenseWritableV3;
   posIndex: number;
@@ -98,17 +95,14 @@ export function V3RelationsGrid({
   currentWordId?: string;
   relationDisplaySnapshots?: RelationDisplaySnapshots;
   relatedSource?: RelatedSuggestionsSource;
-  contrastSource?: RelatedSuggestionsSource;
   renderEmpty?: (type: RelationType) => ReactNode;
-  includeContrasts?: boolean;
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
   const [collapsed, setCollapsed] = useState<Record<RelationType, boolean>>({
     synonym: false,
     antonym: false,
-    derivative: false,
-    contrast: false
+    derivative: false
   });
   const [searching, setSearching] = useState<{
     relationId: string;
@@ -119,27 +113,20 @@ export function V3RelationsGrid({
   >({});
   const knownWordFor = (relation: WordRelationWritableV3) =>
     knownWords[relation.id] ??
-    Object.entries(knownWords).find(
-      ([id, word]) =>
-        word.word_id === relation.target_word_id &&
-        sense.relations.find((row) => row.id === id)?.relation ===
-          relation.relation
-    )?.[1];
+    Object.values(knownWords).find(
+      (word) => word.word_id === relation.target_word_id
+    );
   const relationRowKeys = useRef(new Map<string, string>());
   const [senseSearch, setSenseSearch] = useState<{
     wordId: string;
-    relationType: RelationType;
     publicationId?: string;
   }>();
   const preparedSearch = validateEntryInput(searching?.query ?? "");
-  const searchType = sense.relations.find(
-    (row) => row.id === searching?.relationId
-  )?.relation;
   const relatedSearch = useRelatedSuggestions(
     preparedSearch.normalized,
     Boolean(searching?.query.trim()) && !preparedSearch.issue,
     currentWordId,
-    searchType === "contrast" ? contrastSource : relatedSource
+    relatedSource
   );
   const searchWords = relatedSearch.words.filter(
     (word) => word.word_id !== currentWordId
@@ -147,7 +134,7 @@ export function V3RelationsGrid({
   const relatedSenses = useRelatedWordSenses(
     senseSearch?.wordId,
     senseSearch?.publicationId,
-    senseSearch?.relationType === "contrast" ? contrastSource : relatedSource
+    relatedSource
   );
   const activeSenses =
     relatedSenses.data && relatedSenses.data.entry_id === senseSearch?.wordId
@@ -205,31 +192,16 @@ export function V3RelationsGrid({
    * 仍是上一次保存的值，放在前面会把旧词义显示到新绑定上。
    */
   const boundGlossText = (relation: WordRelationWritableV3) =>
-    (relation.relation === "contrast"
-      ? (knownWordFor(relation) ??
-        (searching?.relationId === relation.id
-          ? searchWords.find((word) => word.word_id === relation.target_word_id)
-          : undefined))
-      : [
-          ...Object.entries(knownWords)
-            .filter(([id]) => {
-              const row = sense.relations.find((item) => item.id === id);
-              return row !== undefined && row.relation !== "contrast";
-            })
-            .map(([, word]) => word),
-          ...(searchType === "contrast" ? [] : searchWords)
-        ].find((word) => word.word_id === relation.target_word_id)
-    )?.senses.find((item) => item.sense_id === relation.target_sense_id)
+    [...Object.values(knownWords), ...searchWords]
+      .find((word) => word.word_id === relation.target_word_id)
+      ?.senses.find((item) => item.sense_id === relation.target_sense_id)
       ?.gloss ||
     relationDisplaySnapshots?.[relation.id]?.gloss ||
     t("panel_matched_meaning");
 
   return (
     <div className="word-relations-grid word-relations-grid-stacked">
-      {(includeContrasts
-        ? [...RELATION_TYPES, "contrast" as const]
-        : RELATION_TYPES
-      ).map((relationType) => {
+      {RELATION_TYPES.map((relationType) => {
         const metric = relationMetricLabel(relationType, t);
         const relations = groupRelations(
           sense.relations,
@@ -291,11 +263,6 @@ export function V3RelationsGrid({
           >
             <SenseSectionBody collapsed={Boolean(collapsed[relationType])}>
               <div style={{ padding: 10 }}>
-                {relationType === "contrast" && (
-                  <Typography.Text type="secondary">
-                    {t("relations_contrast_guidance")}
-                  </Typography.Text>
-                )}
                 {relations.length > 0 && (
                   <RelationSortScope
                     items={disabled ? [] : relations}
@@ -474,8 +441,6 @@ export function V3RelationsGrid({
                                     for (const target of targets) {
                                       delete target.target_word_id;
                                       delete target.target_sense_id;
-                                      delete (target as NextWordRelation)
-                                        .target_publication_id;
                                       if (keepManualGroup)
                                         target.pending_target_headword =
                                           prepared.normalized ?? query.trim();
@@ -558,8 +523,6 @@ export function V3RelationsGrid({
                                     )!;
                                     target.target_word_id = word.word_id;
                                     delete target.target_sense_id;
-                                    delete (target as NextWordRelation)
-                                      .target_publication_id;
                                     delete target.pending_target_headword;
                                     delete target.pending_target_gloss;
                                   });
@@ -1010,19 +973,6 @@ export function V3RelationsGrid({
                                     })
                                   }
                                   onChange={(selection: string | string[]) => {
-                                    if (
-                                      relationType === "contrast" &&
-                                      (senseSearch?.wordId !==
-                                        relation.target_word_id ||
-                                        relatedSenses.isFetching ||
-                                        relatedSenses.isError ||
-                                        !relatedSenses.data?.publication_id ||
-                                        !relatedSenses.data.senses.some(
-                                          (sense) =>
-                                            sense.sense_id === selection
-                                        ))
-                                    )
-                                      return;
                                     const discovered =
                                       knownWordFor(relation) ??
                                       searchWords.find(
@@ -1047,11 +997,6 @@ export function V3RelationsGrid({
                                         ? activeSenses
                                         : (discovered?.senses ?? [])
                                     };
-                                    if (
-                                      relationType === "contrast" &&
-                                      !selectedChoice.publicationId
-                                    )
-                                      return;
                                     setKnownWords((current) => ({
                                       ...current,
                                       [relation.id]: selectedChoice
@@ -1091,17 +1036,10 @@ export function V3RelationsGrid({
                                         // 单选路径没有空值兜底：写空会造出「有词条没词义」
                                         // 的半绑定，那个形状存不进库。今天不可达只因为这个
                                         // Select 没开 allowClear，谁开了就要在这里先接住。
-                                        const selected =
-                                          draftSense.relations.find(
-                                            (item) => item.id === relation.id
-                                          )!;
-                                        selected.target_sense_id =
+                                        draftSense.relations.find(
+                                          (item) => item.id === relation.id
+                                        )!.target_sense_id =
                                           selection as string;
-                                        if (relationType === "contrast")
-                                          (
-                                            selected as NextWordRelation
-                                          ).target_publication_id =
-                                            selectedChoice.publicationId;
                                       }
                                     });
                                   }}
@@ -1111,7 +1049,6 @@ export function V3RelationsGrid({
                                       open
                                         ? {
                                             wordId: relation.target_word_id!,
-                                            relationType,
                                             publicationId:
                                               knownWordFor(relation)
                                                 ?.publicationId
@@ -1147,12 +1084,7 @@ export function V3RelationsGrid({
                                   options={Array.from(
                                     new Map(
                                       [
-                                        ...(relationType === "contrast" &&
-                                        senseSearch?.wordId ===
-                                          relation.target_word_id
-                                          ? []
-                                          : group
-                                        )
+                                        ...group
                                           .filter(
                                             (item) => item.target_sense_id
                                           )
@@ -1168,12 +1100,11 @@ export function V3RelationsGrid({
                                               ]?.gloss ??
                                               t("panel_matched_meaning")
                                           })),
-                                        ...(relationType === "contrast" &&
-                                        senseSearch?.wordId ===
-                                          relation.target_word_id
-                                          ? []
-                                          : (knownWordFor(relation)?.senses ??
-                                            [])),
+                                        ...(Object.values(knownWords).find(
+                                          (word) =>
+                                            word.word_id ===
+                                            relation.target_word_id
+                                        )?.senses ?? []),
                                         ...(senseSearch?.wordId ===
                                         relation.target_word_id
                                           ? activeSenses
