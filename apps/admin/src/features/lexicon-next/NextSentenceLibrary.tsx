@@ -34,6 +34,10 @@ import { api, useAuthStore } from "@/lib/auth";
 import { useSentenceTranslation } from "@/features/sentences/i18n";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import { sentenceLevels } from "./sentenceModel";
+import {
+  SentenceReferencingEntries,
+  useSentenceReferencingEntries
+} from "./SentenceReferencingEntries";
 
 const dialects = ["en-US", "en-GB"] as const;
 type Dialect = (typeof dialects)[number];
@@ -71,6 +75,7 @@ function SentenceLibraryWorkspace({
   const [pageSize, setPageSize] = useState(10);
   const [opened, setOpened] = useState<{
     id: string;
+    target: string;
     medium: Filters["medium"];
   }>();
   const [editing, setEditing] = useState<{
@@ -104,6 +109,26 @@ function SentenceLibraryWorkspace({
     queryFn: () => requests.sentence(detailId!),
     enabled: detailId !== undefined
   });
+  const canBrowseEntries = hasAdminPermission(profile, "words.access");
+  const pageReferenceIds = canBrowseEntries
+    ? (list.data?.items ?? [])
+        .filter((row) => row.reference_count > 0)
+        .map((row) => row.id)
+    : [];
+  const pageReferences = useSentenceReferencingEntries(
+    profile?.id,
+    pageReferenceIds
+  );
+  const detailIsOnPage = opened && pageReferenceIds.includes(opened.id);
+  const detailReferences = useSentenceReferencingEntries(
+    profile?.id,
+    canBrowseEntries &&
+      opened &&
+      !detailIsOnPage &&
+      (detail.data?.reference_count ?? 0) > 0
+      ? [opened.id]
+      : []
+  );
   const capability = useQuery({
     queryKey: ["admin-lexicon-next", "capabilities", profile?.id],
     queryFn: () => requests.capabilities(),
@@ -130,6 +155,9 @@ function SentenceLibraryWorkspace({
     locale === "en-US" ? t("next_us") : t("next_gb");
   const mediumLabel = (locale: string) =>
     locale === "zh-Hant" ? t("next_traditional") : t("next_simplified");
+  const openRow = (row: NextSentenceListItem) => {
+    setOpened({ id: row.id, target: row.locale, medium: filters.medium });
+  };
   const columns: TableColumnsType<NextSentenceListItem> = [
     {
       title: t("sentence"),
@@ -154,6 +182,24 @@ function SentenceLibraryWorkspace({
       dataIndex: "reference_count",
       width: 100
     },
+    ...(canBrowseEntries
+      ? [
+          {
+            title: t("entries"),
+            key: "referencing_entries",
+            width: 180,
+            render: (_: unknown, row: NextSentenceListItem) => (
+              <SentenceReferencingEntries
+                sentenceId={row.id}
+                referenceCount={row.reference_count}
+                target={row.locale}
+                query={pageReferences}
+                onMore={() => openRow(row)}
+              />
+            )
+          }
+        ]
+      : []),
     {
       title: t("updated_at"),
       dataIndex: "updated_at",
@@ -164,13 +210,10 @@ function SentenceLibraryWorkspace({
       title: t("actions"),
       key: "actions",
       width: 132,
+      fixed: canBrowseEntries ? "right" : undefined,
       render: (_, row) => (
         <Space size="small">
-          <Button
-            type="link"
-            size="small"
-            onClick={() => setOpened({ id: row.id, medium: filters.medium })}
-          >
+          <Button type="link" size="small" onClick={() => openRow(row)}>
             {t("view")}
           </Button>
           {canEdit(row.owner_id) &&
@@ -323,7 +366,7 @@ function SentenceLibraryWorkspace({
             rowKey="id"
             columns={columns}
             dataSource={list.data.items}
-            scroll={{ x: 1047 }}
+            scroll={{ x: canBrowseEntries ? 1227 : 1047 }}
             toolbar={
               <strong aria-live="polite">
                 {t("total_count", { count: total })}
@@ -392,6 +435,16 @@ function SentenceLibraryWorkspace({
           opened && (
             <Flex vertical gap="middle">
               <Typography.Text type="secondary">{current.id}</Typography.Text>
+              {canBrowseEntries && (
+                <Card size="small" title={t("entries")}>
+                  <SentenceReferencingEntries
+                    sentenceId={current.id}
+                    referenceCount={current.reference_count}
+                    target={opened.target}
+                    query={detailIsOnPage ? pageReferences : detailReferences}
+                  />
+                </Card>
+              )}
               {current.draft.variants.map((variant) => (
                 <Card
                   key={variant.id}

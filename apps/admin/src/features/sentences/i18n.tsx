@@ -32,6 +32,21 @@ export const sentenceMessages = {
   next_all_levels: ["全部等级", "全部等級", "All levels"],
   next_translation_count: ["译文数", "譯文數", "Translations"],
   next_reference_count: ["词义引用", "詞義引用", "Sense references"],
+  next_references_loading: [
+    "正在读取关联词条",
+    "正在讀取關聯詞條",
+    "Loading linked entries"
+  ],
+  next_references_failed: [
+    "关联词条加载失败",
+    "關聯詞條載入失敗",
+    "Could not load linked entries"
+  ],
+  next_more_entries: [
+    "另有 {{count}} 个词条",
+    "另有 {{count}} 個詞條",
+    "{{count}} more entries"
+  ],
   next_editor_unavailable: [
     "例句编辑器暂不可用",
     "例句編輯器暫不可用",

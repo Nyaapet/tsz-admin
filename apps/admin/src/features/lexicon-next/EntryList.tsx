@@ -296,7 +296,18 @@ export function EntryList({
       client.invalidateQueries({
         queryKey: ["admin-lexicon-next", "creators"]
       }),
-      client.invalidateQueries({ queryKey: ["admin-lexicon-next", "updaters"] })
+      client.invalidateQueries({
+        queryKey: ["admin-lexicon-next", "updaters"]
+      }),
+      client.invalidateQueries({
+        queryKey: ["admin-lexicon-next", "sentence-list"]
+      }),
+      client.invalidateQueries({
+        queryKey: ["admin-lexicon-next", "sentence"]
+      }),
+      client.invalidateQueries({
+        queryKey: ["admin-lexicon-next", "sentence-referencing-entries"]
+      })
     ]);
   }
   function begin(

@@ -11,6 +11,7 @@ import type { AdminAuthState } from "@tsz/shared/auth";
 import { env } from "./env";
 import { readTestResourceRun } from "@tsz/shared";
 import { createHttpClient } from "@tsz/api-client/http";
+import { getSentenceReferencingEntries } from "@tsz/api-client";
 import { interfacePreferences } from "./interface-preferences";
 
 const authOptions = {
@@ -27,7 +28,7 @@ export const authRuntime = createAdminAuthRuntime({
 
 export const { api, tokens, persistSession, clearSession } = authRuntime;
 
-const activityClient = createHttpClient({
+const adminHttp = createHttpClient({
   ...authOptions,
   getToken: tokens.getToken,
   getTokenForRequest: tokens.getTokenForRequest,
@@ -36,9 +37,15 @@ const activityClient = createHttpClient({
   onSessionExpired: tokens.redirectToLogin
 });
 
+export function fetchSentenceReferencingEntries(
+  sentenceIds: readonly string[]
+) {
+  return getSentenceReferencingEntries(adminHttp, sentenceIds);
+}
+
 export async function recordAdminSessionActivity(): Promise<void> {
   try {
-    await activityClient.post<void>("/auth/activity");
+    await adminHttp.post<void>("/auth/activity");
   } catch {
     // 活动上报随下一次交互重试。请求层已接管会话过期，旧后端也可能尚无此端点。
   }

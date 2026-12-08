@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@tsz/types": "workspace:*",
     "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.4/nyaapet-tsz-frontend-core-0.3.4.tgz"
   },
   "devDependencies": {
