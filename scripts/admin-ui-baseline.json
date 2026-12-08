@@ -46,9 +46,6 @@
   "apps/admin/src/features/dictionary/assistant/assistant.css": {
     "raw-color": 4
   },
-  "apps/admin/src/features/dictionary/part-of-speech/FormSharingSettings.tsx": {
-    "inline-visual-style": 1
-  },
   "apps/admin/src/features/dictionary/part-of-speech/FormTypeSettings.tsx": {
     "inline-visual-style": 4
   },

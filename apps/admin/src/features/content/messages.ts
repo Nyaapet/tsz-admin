@@ -5,6 +5,17 @@ export const contentMessages = {
     "刪除共用組合 {{count}}",
     "Delete sharing group {{count}}"
   ],
+  sharing_delete_group_title: [
+    "删除共享组合 {{count}}？",
+    "刪除共用組合 {{count}}？",
+    "Delete sharing group {{count}}?"
+  ],
+  sharing_delete_group_help: [
+    "从当前模板移除该组合，保存后生效。",
+    "從目前範本移除該組合，儲存後生效。",
+    "Remove this group from the template. The change takes effect when you save."
+  ],
+  sharing_delete_group_confirm: ["删除组合", "刪除組合", "Delete group"],
   sharing_title: ["默认共享模板", "預設共用範本", "Default sharing template"],
   sharing_load_failed: [
     "共享模板加载失败",
@@ -16,7 +27,22 @@ export const contentMessages = {
     "目前服務不支援預設共用範本",
     "This server does not support default sharing templates"
   ],
+  sharing_saving: [
+    "正在保存共享模板",
+    "正在儲存共用範本",
+    "Saving sharing template"
+  ],
   sharing_saved: ["共享模板已保存", "共用範本已儲存", "Sharing template saved"],
+  sharing_save_failed: [
+    "共享模板保存失败",
+    "共用範本儲存失敗",
+    "Could not save the sharing template"
+  ],
+  sharing_save_blocked: [
+    "共享模板未保存，请查看页面提示",
+    "共用範本尚未儲存，請查看頁面提示",
+    "Sharing template not saved. Check the message on this page."
+  ],
   sharing_conflict: [
     "模板已被其他人修改。本地输入已保留，请重新加载后核对并重试。",
     "範本已被其他人修改。本機輸入已保留，請重新載入後核對並重試。",
@@ -54,6 +80,33 @@ export const contentMessages = {
     "Sharing group {{count}}"
   ],
   sharing_add_group: ["新增共享组合", "新增共用組合", "Add sharing group"],
+  sharing_group_count: ["{{count}} 组", "{{count}} 組", "Groups: {{count}}"],
+  sharing_member_count: [
+    "{{count}} 个标签",
+    "{{count}} 個標籤",
+    "Labels: {{count}}"
+  ],
+  sharing_choose_labels: ["选择标签", "選擇標籤", "Choose labels"],
+  sharing_unavailable_labels: [
+    "已失效标签",
+    "已失效標籤",
+    "Unavailable labels"
+  ],
+  sharing_no_matching_labels: [
+    "没有匹配的标签",
+    "沒有符合的標籤",
+    "No matching labels"
+  ],
+  sharing_select_members: [
+    "搜索词性或词形",
+    "搜尋詞性或詞形",
+    "Search parts of speech or forms"
+  ],
+  sharing_member_in_use: [
+    "已在共享组合 {{count}} 中",
+    "已在共用組合 {{count}} 中",
+    "Already in sharing group {{count}}"
+  ],
   sharing_remove_reference: [
     "该配置用于默认共享模板，请先移除模板引用再删除。",
     "此設定用於預設共用範本，請先移除範本引用再刪除。",

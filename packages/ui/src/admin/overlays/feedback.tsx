@@ -1,5 +1,12 @@
 import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
-import { X } from "lucide-react";
+import {
+  CircleCheck,
+  CircleX,
+  Info,
+  LoaderCircle,
+  TriangleAlert,
+  X
+} from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -17,6 +24,13 @@ import { createRoot } from "react-dom/client";
 import { Modal, type ModalProps } from "./dialog";
 
 type NoticeKind = "success" | "error" | "warning" | "info" | "loading";
+const messageIcons = {
+  success: CircleCheck,
+  error: CircleX,
+  warning: TriangleAlert,
+  info: Info,
+  loading: LoaderCircle
+} satisfies Record<NoticeKind, typeof Info>;
 interface NoticeConfig {
   key?: Key;
   type?: NoticeKind;
@@ -89,6 +103,8 @@ function MessageNotice({
     const timer = setTimeout(() => onCloseRef.current(), duration * 1000);
     return () => clearTimeout(timer);
   }, [notice]);
+  const Icon =
+    !notice.notification && notice.type ? messageIcons[notice.type] : undefined;
   return (
     <div
       role={notice.type === "error" ? "alert" : "status"}
@@ -97,6 +113,17 @@ function MessageNotice({
       }
       data-type={notice.type}
     >
+      {Icon && (
+        <Icon
+          size="1em"
+          className={
+            notice.type === "loading"
+              ? "ui-message-status-icon ui-spinner"
+              : "ui-message-status-icon"
+          }
+          aria-hidden="true"
+        />
+      )}
       <div className="ui-feedback-content">
         {notice.title && <strong>{notice.title}</strong>}
         {notice.description ?? notice.content}
