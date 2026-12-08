@@ -11,7 +11,11 @@ import type { AdminAuthState } from "@tsz/shared/auth";
 import { env } from "./env";
 import { readTestResourceRun } from "@tsz/shared";
 import { createHttpClient } from "@tsz/api-client/http";
-import { getSentenceReferencingEntries } from "@tsz/api-client";
+import {
+  getSentenceReferencingEntries,
+  getSentencesByReferencingEntry
+} from "@tsz/api-client";
+import type { NextSentenceReferencingEntryQuery } from "@tsz/types";
 import { interfacePreferences } from "./interface-preferences";
 
 const authOptions = {
@@ -55,6 +59,12 @@ export function fetchSentenceReferencingEntries(
   sentenceIds: readonly string[]
 ) {
   return getSentenceReferencingEntries(sentenceReferencesClient, sentenceIds);
+}
+
+export function searchSentencesByReferencingEntry(
+  query: NextSentenceReferencingEntryQuery
+) {
+  return getSentencesByReferencingEntry(sentenceReferencesClient, query);
 }
 
 export async function recordAdminSessionActivity(): Promise<void> {

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ClientResponseError } from "@tsz/api-client";
 import type { AdminAuthState } from "@tsz/shared/auth";
 import type { AdminProfile } from "@tsz/types";
 import {
   api,
   fetchSentenceReferencingEntries,
   persistSession,
+  searchSentencesByReferencingEntry,
   selectIsSuperAdmin,
   tokens,
   useAuthStore
@@ -83,6 +85,28 @@ it("关联词条查询被拒绝时，通过共享鉴权刷新当前权限", asyn
         "sentences.access"
       ]);
     });
+  } finally {
+    tokens.setAccessToken(null);
+    useAuthStore.getState().setProfile(null);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("关联词条搜索拒绝缺少分页结构的成功响应", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ items: [] }))
+  );
+  persistSession({ access_token: "test-token", expires_in: 900 });
+  try {
+    await expect(
+      searchSentencesByReferencingEntry({
+        target_language: "en",
+        target_locale: "all",
+        medium_locale: "zh-Hans",
+        referencing_entry: "small talk"
+      })
+    ).rejects.toBeInstanceOf(ClientResponseError);
   } finally {
     tokens.setAccessToken(null);
     useAuthStore.getState().setProfile(null);

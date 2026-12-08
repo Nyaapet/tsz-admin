@@ -16,11 +16,13 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   detail: vi.fn(),
   references: vi.fn(),
+  searchByEntry: vi.fn(),
   permissions: ["sentences.access", "words.access"]
 }));
 
 vi.mock("@/lib/auth", () => ({
   fetchSentenceReferencingEntries: mocks.references,
+  searchSentencesByReferencingEntry: mocks.searchByEntry,
   api: {
     sentences: { list: mocks.legacyList },
     lexiconNext: {
@@ -174,6 +176,66 @@ it("搜索全部口音的新例句并从同一页面查看新版详情", async (
   expect(mocks.references).toHaveBeenCalledExactlyOnceWith([id]);
   expect(mocks.detail).toHaveBeenCalledWith(example.id);
   expect(mocks.legacyList).not.toHaveBeenCalled();
+});
+
+it("按关联短语搜索时与原文关键词一起请求，重置回普通例句列表", async () => {
+  mocks.permissions = ["sentences.access", "words.access"];
+  mocks.list.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 10, total: 0, total_pages: 0 }
+  });
+  mocks.searchByEntry.mockResolvedValue({
+    items: [
+      {
+        id: "b14e2865-f97a-46da-9b1f-854880cc2a33",
+        owner_id: "other",
+        revision: 1,
+        updated_at: "2026-12-08T01:00:00Z",
+        reference_count: 1,
+        locale: "en-US",
+        level: "B1",
+        content: {
+          version: 2,
+          text: "She avoided the discussion.",
+          annotations: []
+        },
+        translation_count: 0
+      }
+    ],
+    pagination: { page: 1, page_size: 10, total: 1, total_pages: 1 }
+  });
+  mocks.references.mockResolvedValue({ items: [] });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter>
+        <App>
+          <SentencesPage />
+        </App>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  await screen.findByText("暂无例句");
+  fireEvent.change(screen.getByRole("textbox", { name: "关联词条" }), {
+    target: { value: " small talk " }
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "例句关键词" }), {
+    target: { value: " avoided " }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  expect(await screen.findByText("She avoided the discussion.")).toBeVisible();
+  expect(mocks.searchByEntry).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      referencing_entry: "small talk",
+      keyword: "avoided",
+      page: 1
+    })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
+  expect(await screen.findByText("暂无例句")).toBeVisible();
 });
 
 it("撤销写权限保留已输入的例句，关闭时可继续编辑", async () => {

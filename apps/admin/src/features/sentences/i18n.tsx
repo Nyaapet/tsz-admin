@@ -22,6 +22,11 @@ export const sentenceMessages = {
     "輸入 ID / 原文 / 譯文",
     "Enter an ID, original text or translation"
   ],
+  next_referencing_entry_placeholder: [
+    "输入完整单词或短语",
+    "輸入完整單字或片語",
+    "Enter a full word or phrase"
+  ],
   next_dialect: ["口音", "口音", "Accent"],
   next_all_dialects: ["全部口音", "全部口音", "All accents"],
   next_us: ["美式英语", "美式英語", "American English"],
