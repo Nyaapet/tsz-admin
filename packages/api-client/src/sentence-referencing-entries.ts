@@ -1,3 +1,7 @@
+import {
+  ClientResponseError,
+  validateRuntimeSchema
+} from "@nyaapet/tsz-frontend-core/api-client";
 import type {
   NextSentenceList,
   NextSentenceReferencingEntries,
@@ -23,7 +27,12 @@ export function getSentencesByReferencingEntry(
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined) params.set(name, String(value));
   }
-  return http.get<NextSentenceList>(
-    `/lexicon-next/sentences/by-referencing-entry?${params}`
-  );
+  return http
+    .get<unknown>(`/lexicon-next/sentences/by-referencing-entry?${params}`)
+    .then((result) => {
+      if (!validateRuntimeSchema("NextSentenceList", result).valid) {
+        throw new ClientResponseError("智能词库列表响应不符合接口契约");
+      }
+      return result as NextSentenceList;
+    });
 }
