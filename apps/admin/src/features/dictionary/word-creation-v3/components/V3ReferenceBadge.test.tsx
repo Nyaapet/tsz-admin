@@ -73,7 +73,7 @@ describe("V3ReferenceBadge", () => {
     );
     expect(
       screen.getByRole("link", { name: "在例句库打开" }).getAttribute("href")
-    ).toBe("/sentences?sentence=sentence-1");
+    ).toBe("/sentences/legacy?sentence=sentence-1");
     expect(
       screen.getByRole("link", { name: "打开来源词条" }).getAttribute("href")
     ).toBe("/words/entry-source/v3/wizard/meanings?focus_node=relation-1");

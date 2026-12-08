@@ -135,10 +135,7 @@ const GROUPS: Group[] = [
     key: "grp-sentences",
     icon: <BookOpenIcon />,
     label: "nav_examples",
-    leaves: [
-      pageLeaf(ADMIN_PAGE_ROUTES.sentences, "nav_sentences"),
-      pageLeaf(ADMIN_PAGE_ROUTES.sentencesTrash, "nav_trash")
-    ]
+    leaves: [pageLeaf(ADMIN_PAGE_ROUTES.sentences, "nav_sentences")]
   },
   {
     key: "grp-wordlist",

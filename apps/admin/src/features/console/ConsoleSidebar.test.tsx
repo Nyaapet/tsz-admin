@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { AdminProfile, MenuPermission } from "@tsz/types";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -285,20 +285,15 @@ describe("ConsoleSidebar", () => {
   });
 });
 
-it("公开例句只读管理员可见例句菜单及直链，不能进入词库", async () => {
+it("公开例句只读权限只开放旧版例句直链", async () => {
   setLevel("admin", ["sentences.read_published"]);
-  renderAt("/sentences");
-  fireEvent.click(screen.getByText("例句管理"));
-  await waitFor(() => expect(screen.getByText("多维例句")).toBeVisible());
-  expect(screen.queryByText("旧版智能词库")).toBeNull();
+  renderAt("/sentences/legacy");
+  expect(screen.queryByText("例句管理")).toBeNull();
   const { canVisitAdminRoute } = await import("@/lib/adminPageRoutes");
   const profile = useAuthStore.getState().profile;
-  expect(canVisitAdminRoute(profile, "/sentences")).toBe(true);
-  expect(canVisitAdminRoute(profile, "/words")).toBe(false);
+  expect(canVisitAdminRoute(profile, "/sentences/legacy")).toBe(true);
+  expect(canVisitAdminRoute(profile, "/sentences")).toBe(false);
   expect(canVisitAdminRoute(profile, "/sentences/trash")).toBe(false);
-  expect(
-    canVisitAdminRoute({ ...profile!, permissions: [] }, "/sentences")
-  ).toBe(false);
 });
 
 it("词表查看权限可进入审核菜单及直链，审核操作权限不替代查看权限", async () => {
@@ -352,16 +347,14 @@ it("收起侧栏的浮层菜单中，垃圾桶也不会同时选中智能词库"
   ).not.toHaveClass("ui-menu-item-selected");
 });
 
-it("例句垃圾桶与多维例句分别选中，使用例句管理权限", async () => {
+it("例句管理展示新版列表入口，旧版垃圾桶保持直链", async () => {
   setLevel("admin", ["sentences.access"]);
-  renderAt("/sentences/trash");
+  renderAt("/sentences");
   fireEvent.click(screen.getByText("例句管理"));
-  expect(screen.getByRole("menuitem", { name: "垃圾桶" })).toHaveClass(
+  expect(screen.getByRole("menuitem", { name: "多维例句" })).toHaveClass(
     "ui-menu-item-selected"
   );
-  expect(screen.getByRole("menuitem", { name: "多维例句" })).not.toHaveClass(
-    "ui-menu-item-selected"
-  );
+  expect(screen.queryByRole("menuitem", { name: "垃圾桶" })).toBeNull();
   const { canVisitAdminRoute } = await import("@/lib/adminPageRoutes");
   expect(
     canVisitAdminRoute(useAuthStore.getState().profile, "/sentences/trash")

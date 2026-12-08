@@ -134,7 +134,15 @@ export const router = createBrowserRouter([
           {
             ...ADMIN_PAGE_ROUTES.sentencesTrash,
             lazy: async () => ({
-              Component: (await import("@/pages/Sentences")).SentencesTrashPage
+              Component: (await import("@/pages/LegacySentences"))
+                .SentencesTrashPage
+            })
+          },
+          {
+            ...ADMIN_PAGE_ROUTES.legacySentences,
+            lazy: async () => ({
+              Component: (await import("@/pages/LegacySentences"))
+                .LegacySentencesPage
             })
           },
           {

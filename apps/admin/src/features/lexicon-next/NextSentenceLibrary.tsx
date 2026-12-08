@@ -1,0 +1,429 @@
+import { useState } from "react";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
+import {
+  Alert,
+  Breadcrumb,
+  Button,
+  Card,
+  Flex,
+  PageHeader,
+  Skeleton,
+  Space,
+  Typography
+} from "@tsz/ui/admin/display";
+import { Form, Input, Select } from "@tsz/ui/admin/forms";
+import { Drawer } from "@tsz/ui/admin/overlays";
+import type { TableColumnsType } from "@tsz/ui/admin/table";
+import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
+import type { NextSentenceListItem } from "@tsz/types";
+import { RichTextReadOnly } from "@tsz/voice-editor/reader";
+import dayjs from "dayjs";
+import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
+import { AdminRequestError } from "@/components/AdminRequestError";
+import { AdminTable } from "@/components/AdminTable";
+import { TableEmptyState } from "@/components/TableEmptyState";
+import { api, useAuthStore } from "@/lib/auth";
+import { useSentenceTranslation } from "@/features/sentences/i18n";
+import { NextSentenceEditor } from "./NextSentenceEditor";
+import { sentenceLevels } from "./sentenceModel";
+
+const dialects = ["en-US", "en-GB"] as const;
+type Dialect = (typeof dialects)[number];
+type Filters = {
+  keyword: string;
+  target: Dialect | "all";
+  medium: "zh-Hans" | "zh-Hant";
+  level?: string;
+};
+const initialFilters: Filters = {
+  keyword: "",
+  target: "all",
+  medium: "zh-Hans"
+};
+
+export function NextSentenceLibrary() {
+  const { t } = useSentenceTranslation();
+  const profile = useAuthStore((state) => state.profile);
+  const requests = api.lexiconNext;
+  const client = useQueryClient();
+  const canCreate = hasAdminPermission(profile, "sentences.create");
+  const canOpenEditor =
+    canCreate || hasAdminPermission(profile, "sentences.edit");
+  const [input, setInput] = useState(initialFilters);
+  const [filters, setFilters] = useState(initialFilters);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [opened, setOpened] = useState<{
+    id: string;
+    medium: Filters["medium"];
+  }>();
+  const [editing, setEditing] = useState<{
+    target: Dialect;
+    medium: Filters["medium"];
+    id?: string;
+  }>();
+  const listKey = ["admin-lexicon-next", "sentence-library", profile?.id];
+  const detailKey = ["admin-lexicon-next", "sentence", profile?.id];
+  const list = useQuery({
+    queryKey: [...listKey, filters, page, pageSize],
+    queryFn: () =>
+      requests.sentences({
+        target_language: "en",
+        target_locale: filters.target,
+        medium_locale: filters.medium,
+        keyword: filters.keyword || undefined,
+        level: filters.level,
+        page,
+        page_size: pageSize
+      }),
+    placeholderData: keepPreviousData
+  });
+  const detailId = editing?.id ?? opened?.id;
+  const detail = useQuery({
+    queryKey: [...detailKey, detailId],
+    queryFn: () => requests.sentence(detailId!),
+    enabled: detailId !== undefined
+  });
+  const capability = useQuery({
+    queryKey: ["admin-lexicon-next", "capabilities", profile?.id],
+    queryFn: () => requests.capabilities(),
+    enabled: canOpenEditor && editing !== undefined,
+    retry: false
+  });
+  const canEdit = (owner: string) =>
+    canAdminResourceAction(profile, "sentences", "edit", owner);
+  const setSearch = (next: Filters) => {
+    setFilters({ ...next, keyword: next.keyword.trim() });
+    setPage(1);
+  };
+  const reset = () => {
+    setInput(initialFilters);
+    setSearch(initialFilters);
+  };
+  const close = () => {
+    setOpened(undefined);
+    setEditing(undefined);
+  };
+  const dialectLabel = (locale: string) =>
+    locale === "en-US" ? t("next_us") : t("next_gb");
+  const mediumLabel = (locale: string) =>
+    locale === "zh-Hant" ? t("next_traditional") : t("next_simplified");
+  const columns: TableColumnsType<NextSentenceListItem> = [
+    {
+      title: t("sentence"),
+      key: "content",
+      width: 360,
+      render: (_, row) => <RichTextReadOnly value={row.content} />
+    },
+    {
+      title: t("next_dialect"),
+      dataIndex: "locale",
+      width: 120,
+      render: dialectLabel
+    },
+    { title: t("level_short"), dataIndex: "level", width: 80 },
+    {
+      title: t("next_translation_count"),
+      dataIndex: "translation_count",
+      width: 90
+    },
+    {
+      title: t("next_reference_count"),
+      dataIndex: "reference_count",
+      width: 100
+    },
+    {
+      title: t("updated_at"),
+      dataIndex: "updated_at",
+      width: 165,
+      render: (value: string) => dayjs(value).format("YYYY-MM-DD HH:mm")
+    },
+    {
+      title: t("actions"),
+      key: "actions",
+      width: 132,
+      render: (_, row) => (
+        <Space size="small">
+          <Button
+            type="link"
+            size="small"
+            onClick={() => setOpened({ id: row.id, medium: filters.medium })}
+          >
+            {t("view")}
+          </Button>
+          {canEdit(row.owner_id) &&
+            dialects.some((locale) => locale === row.locale) && (
+              <Button
+                type="link"
+                size="small"
+                onClick={() =>
+                  setEditing({
+                    id: row.id,
+                    target: row.locale as Dialect,
+                    medium: filters.medium
+                  })
+                }
+              >
+                {t("edit")}
+              </Button>
+            )}
+        </Space>
+      )
+    }
+  ];
+  const total = list.data?.pagination.total;
+  const current = detail.data;
+  const canUseEditor =
+    editing && (editing.id ? current && canEdit(current.owner_id) : canCreate);
+  const editorReady =
+    canUseEditor && capability.data?.sentence_details === true;
+  const drawerOpen = Boolean((opened || editing) && !editorReady);
+  return (
+    <Flex vertical gap="middle">
+      <PageHeader
+        title={t("title")}
+        breadcrumb={
+          <Breadcrumb
+            aria-label={t("breadcrumb_label")}
+            items={[{ title: t("breadcrumb") }]}
+          />
+        }
+        actions={
+          canCreate && (
+            <Button
+              type="primary"
+              icon={<PlusIcon />}
+              onClick={() =>
+                setEditing({
+                  target: filters.target === "all" ? "en-US" : filters.target,
+                  medium: filters.medium
+                })
+              }
+            >
+              {t("create")}
+            </Button>
+          )
+        }
+      />
+      <Card className="admin-filter-card" size="small">
+        <Form
+          className="admin-filter-form"
+          layout="inline"
+          colon={false}
+          onFinish={() => setSearch(input)}
+        >
+          <Form.Item label={t("keyword")}>
+            <Input
+              aria-label={t("keyword_label")}
+              placeholder={t("next_keyword_placeholder")}
+              value={input.keyword}
+              maxLength={200}
+              onChange={(event) =>
+                setInput({ ...input, keyword: event.target.value })
+              }
+            />
+          </Form.Item>
+          <Form.Item label={t("next_dialect")}>
+            <Select
+              aria-label={t("next_dialect")}
+              value={input.target}
+              options={[
+                { value: "all", label: t("next_all_dialects") },
+                ...dialects.map((value) => ({
+                  value,
+                  label: dialectLabel(value)
+                }))
+              ]}
+              onChange={(target) => setInput({ ...input, target })}
+            />
+          </Form.Item>
+          <Form.Item label={t("next_medium")}>
+            <Select
+              aria-label={t("next_medium")}
+              value={input.medium}
+              options={(["zh-Hans", "zh-Hant"] as const).map((value) => ({
+                value,
+                label: mediumLabel(value)
+              }))}
+              onChange={(medium) => setInput({ ...input, medium })}
+            />
+          </Form.Item>
+          <Form.Item label={t("level")}>
+            <Select
+              aria-label={t("level_filter")}
+              value={input.level}
+              placeholder={t("next_all_levels")}
+              allowClear
+              options={sentenceLevels.map((value) => ({ value, label: value }))}
+              onChange={(level) => setInput({ ...input, level })}
+            />
+          </Form.Item>
+          <Space>
+            <Button
+              htmlType="submit"
+              icon={<SearchIcon />}
+              loading={list.isFetching}
+            >
+              {t("search")}
+            </Button>
+            <Button icon={<RotateCwIcon />} onClick={reset}>
+              {t("reset")}
+            </Button>
+          </Space>
+        </Form>
+      </Card>
+      <Card size="small">
+        {list.isError ? (
+          <Alert
+            type="error"
+            title={t("load_failed")}
+            description={<AdminRequestError error={list.error} />}
+            action={
+              <Button onClick={() => void list.refetch()}>{t("retry")}</Button>
+            }
+          />
+        ) : list.isPending ? (
+          <Skeleton active paragraph={{ rows: 4 }} />
+        ) : (
+          <AdminTable
+            tableId="next-sentence-library"
+            rowKey="id"
+            columns={columns}
+            dataSource={list.data.items}
+            scroll={{ x: 1047 }}
+            toolbar={
+              <strong aria-live="polite">
+                {t("total_count", { count: total })}
+              </strong>
+            }
+            locale={{
+              emptyText: (
+                <TableEmptyState
+                  message={t("empty")}
+                  filtered={Boolean(
+                    filters.keyword || filters.level || filters.target !== "all"
+                  )}
+                  onResetFilters={reset}
+                />
+              )
+            }}
+            pagination={{
+              current: page,
+              pageSize,
+              total,
+              showSizeChanger: true,
+              showTotal: (count) => t("total_count", { count }),
+              onChange: (nextPage, nextSize) => {
+                setPage(nextSize === pageSize ? nextPage : 1);
+                setPageSize(nextSize);
+              }
+            }}
+          />
+        )}
+      </Card>
+      <Drawer
+        open={drawerOpen}
+        title={editing && !editing.id ? t("create") : t("details")}
+        size={640}
+        onClose={close}
+      >
+        {detailId && detail.isError ? (
+          <Alert
+            type="error"
+            title={t("load_failed")}
+            description={<AdminRequestError error={detail.error} />}
+            action={
+              <Button onClick={() => void detail.refetch()}>
+                {t("retry")}
+              </Button>
+            }
+          />
+        ) : editing && capability.isError ? (
+          <Alert
+            type="error"
+            title={t("next_editor_unavailable")}
+            description={<AdminRequestError error={capability.error} />}
+            action={
+              <Button onClick={() => void capability.refetch()}>
+                {t("retry")}
+              </Button>
+            }
+          />
+        ) : (detailId && detail.isPending) ||
+          (editing && capability.isPending) ? (
+          <Skeleton active paragraph={{ rows: 3 }} />
+        ) : editing ? (
+          <Alert type="warning" title={t("next_editor_unavailable")} />
+        ) : (
+          current &&
+          opened && (
+            <Flex vertical gap="middle">
+              <Typography.Text type="secondary">{current.id}</Typography.Text>
+              {current.draft.variants.map((variant) => (
+                <Card
+                  key={variant.id}
+                  size="small"
+                  title={`${dialectLabel(variant.locale)} · ${variant.level}`}
+                  extra={
+                    canEdit(current.owner_id) &&
+                    dialects.some((locale) => locale === variant.locale) && (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() =>
+                          setEditing({
+                            id: current.id,
+                            target: variant.locale as Dialect,
+                            medium: opened.medium
+                          })
+                        }
+                      >
+                        {t("edit")}
+                      </Button>
+                    )
+                  }
+                >
+                  <Flex vertical gap="small">
+                    <RichTextReadOnly value={variant.content} />
+                    {variant.translations.map((translation) => (
+                      <div key={translation.id}>
+                        <Typography.Text type="secondary">
+                          {mediumLabel(translation.locale)}
+                        </Typography.Text>
+                        <RichTextReadOnly value={translation.content} />
+                      </div>
+                    ))}
+                  </Flex>
+                </Card>
+              ))}
+            </Flex>
+          )
+        )}
+      </Drawer>
+      {editorReady && editing && (
+        <NextSentenceEditor
+          key={`${editing.id ?? "new"}:${editing.target}:${editing.medium}`}
+          source={editing.id ? (current ?? null) : null}
+          target={editing.target}
+          medium={editing.medium}
+          requests={requests}
+          detailsAvailable
+          associationsAvailable={
+            capability.data?.sentence_associations === true
+          }
+          onClose={close}
+          onSaved={(saved) => {
+            client.setQueryData([...detailKey, saved.id], saved);
+            void client.invalidateQueries({ queryKey: listKey });
+            setPage(1);
+            close();
+          }}
+        />
+      )}
+    </Flex>
+  );
+}

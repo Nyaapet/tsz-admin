@@ -33,9 +33,13 @@ export const ADMIN_PAGE_ROUTES = {
     path: "sentences/trash",
     handle: { permission: "sentences.access" }
   },
+  legacySentences: {
+    path: "sentences/legacy",
+    handle: { anyPermission: ["sentences.access", "sentences.read_published"] }
+  },
   sentences: {
     path: "sentences",
-    handle: { anyPermission: ["sentences.access", "sentences.read_published"] }
+    handle: { permission: "sentences.access" }
   },
   voices: { path: "voices", handle: voiceRouteHandle },
   voiceLibrary: { path: "voices/library", handle: voiceRouteHandle },
