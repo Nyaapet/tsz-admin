@@ -24,6 +24,11 @@ import "./form-sharing-settings.css";
 const memberKey = (part: string, form: string) => `${part}:${form}`;
 const formSharingKey = () => [...partOfSpeechKeys.all, "form-sharing"] as const;
 const saveNoticeKey = "form-sharing-save";
+// A save can finish after changing tabs and opening a new editor in the same App.
+const latestSaveNotice = new WeakMap<
+  ReturnType<typeof App.useApp>["message"],
+  symbol
+>();
 
 export function FormSharingSettings({
   saveTarget
@@ -141,30 +146,35 @@ function TemplateEditor({
         groups
       }),
     onMutate: () => {
+      const attempt = Symbol();
+      latestSaveNotice.set(message, attempt);
       message.open({
         key: saveNoticeKey,
         type: "loading",
         content: t("sharing_saving"),
         duration: 0
       });
+      return attempt;
     },
-    onSuccess: async (result) => {
+    onSuccess: async (result, _, attempt) => {
       client.setQueryData(formSharingKey(), result);
       setDraft(undefined);
       setError(undefined);
       setConflict(false);
       await client.invalidateQueries({ queryKey: partOfSpeechKeys.all });
+      if (attempt !== latestSaveNotice.get(message)) return;
       message.open({
         key: saveNoticeKey,
         type: "success",
         content: t("sharing_saved")
       });
     },
-    onError: (cause) => {
+    onError: (cause, _, attempt) => {
       const stale =
         cause instanceof HttpError && cause.code === "revision_conflict";
       setConflict(stale);
       setError(stale ? t("sharing_conflict") : errorMessage(cause, t));
+      if (attempt !== latestSaveNotice.get(message)) return;
       message.open({
         key: saveNoticeKey,
         type: stale ? "warning" : "error",
@@ -226,6 +236,7 @@ function TemplateEditor({
             )
           ) {
             setError(t("sharing_min_members"));
+            latestSaveNotice.delete(message);
             message.open({
               key: saveNoticeKey,
               type: "warning",
@@ -269,6 +280,33 @@ function TemplateEditor({
           <ul className="form-sharing-settings__groups">
             {groups.map((group, index) => {
               const selectId = `${formId}-${group.id}`;
+              const selected = group.members.map((member) => {
+                const value = memberKey(
+                  member.part_of_speech_id,
+                  member.form_type_id
+                );
+                return {
+                  value,
+                  label: optionLabels.get(value) ?? value,
+                  member
+                };
+              });
+              const unavailable = selected.filter(
+                ({ value }) => !optionLabels.has(value)
+              );
+              const choices = unavailable.length
+                ? [
+                    {
+                      key: `${selectId}-unavailable`,
+                      label: t("sharing_unavailable_labels"),
+                      options: unavailable.map((option) => ({
+                        ...option,
+                        formName: option.label
+                      }))
+                    },
+                    ...optionGroups
+                  ]
+                : optionGroups;
               return (
                 <li key={group.id} className="form-sharing-settings__row">
                   <div className="form-sharing-settings__identity">
@@ -290,14 +328,8 @@ function TemplateEditor({
                   <FormSharingMemberPicker
                     id={selectId}
                     autoFocus={newGroupId === group.id}
-                    selected={group.members.map((member) => {
-                      const value = memberKey(
-                        member.part_of_speech_id,
-                        member.form_type_id
-                      );
-                      return { value, label: optionLabels.get(value) ?? value };
-                    })}
-                    optionGroups={optionGroups}
+                    selected={selected}
+                    optionGroups={choices}
                     used={used}
                     groupIndex={index}
                     disabled={!canEdit || pending}
@@ -324,6 +356,9 @@ function TemplateEditor({
                   />
                   <Popconfirm
                     placement="bottomRight"
+                    getPopupContainer={(trigger) =>
+                      trigger.closest("li") ?? trigger.ownerDocument.body
+                    }
                     title={t("sharing_delete_group_title", {
                       count: index + 1
                     })}

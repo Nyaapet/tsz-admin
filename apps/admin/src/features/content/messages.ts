@@ -87,6 +87,11 @@ export const contentMessages = {
     "Labels: {{count}}"
   ],
   sharing_choose_labels: ["选择标签", "選擇標籤", "Choose labels"],
+  sharing_unavailable_labels: [
+    "已失效标签",
+    "已失效標籤",
+    "Unavailable labels"
+  ],
   sharing_no_matching_labels: [
     "没有匹配的标签",
     "沒有符合的標籤",

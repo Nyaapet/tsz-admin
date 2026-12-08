@@ -133,6 +133,9 @@ async function openDeleteConfirmation() {
 it("取消删除保留组合，确认后只从草稿移除", async () => {
   setup();
   const confirmation = await openDeleteConfirmation();
+  expect(
+    screen.getByRole("button", { name: "删除共享组合 1" }).closest("li")
+  ).toContainElement(screen.getByRole("alertdialog"));
   expect(screen.getByLabelText("共享组合 1")).toBeInTheDocument();
   fireEvent.click(confirmation.getByRole("button", { name: /取\s*消/ }));
   expect(screen.getByLabelText("共享组合 1")).toBeInTheDocument();
@@ -141,6 +144,78 @@ it("取消删除保留组合，确认后只从草稿移除", async () => {
   fireEvent.click(reopened.getByRole("button", { name: "删除组合" }));
   expect(screen.queryByLabelText("共享组合 1")).not.toBeInTheDocument();
   expect(mock.save).not.toHaveBeenCalled();
+});
+
+it("切换分区后，较早保存的结果不会覆盖较新保存的警告", async () => {
+  let finish!: (value: FormSharingTemplate) => void;
+  mock.save
+    .mockImplementationOnce(
+      () =>
+        new Promise<FormSharingTemplate>((resolve) => {
+          finish = resolve;
+        })
+    )
+    .mockRejectedValueOnce(
+      new HttpError(409, "stale", [], "revision_conflict")
+    );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const editor = (visible: boolean) => (
+    <QueryClientProvider client={client}>
+      <App>{visible && <TestEditor />}</App>
+    </QueryClientProvider>
+  );
+  const view = render(editor(true));
+  fireEvent.click(await screen.findByRole("button", { name: /保\s*存/ }));
+  await waitFor(() => expect(mock.save).toHaveBeenCalledTimes(1));
+  view.rerender(editor(false));
+  view.rerender(editor(true));
+  fireEvent.click(await screen.findByRole("button", { name: /保\s*存/ }));
+  await screen.findByText("共享模板未保存，请查看页面提示");
+
+  const earlier = client.getMutationCache().getAll()[0]!;
+  await act(async () => finish({ ...initial, revision: 3 }));
+  await waitFor(() => expect(earlier.state.status).toBe("success"));
+  expect(
+    screen.getByText("共享模板未保存，请查看页面提示")
+  ).toBeInTheDocument();
+  expect(screen.queryByText("共享模板已保存")).not.toBeInTheDocument();
+});
+
+it("目录移除未保存的词形时，仍可取消该选项而不删除组合", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  setup(client);
+  const trigger = await screen.findByRole("button", { name: "共享组合 1" });
+  fireEvent.click(trigger);
+  const noun = within(await screen.findByRole("group", { name: "名词" }));
+  fireEvent.click(noun.getByRole("checkbox", { name: "复数" }));
+  expect(trigger).toHaveTextContent("名词 · 复数");
+  mock.catalog.mockResolvedValue({
+    ...partOfSpeechCatalogFixture,
+    form_sharing: initial,
+    form_types: partOfSpeechCatalogFixture.form_types?.filter(
+      ({ code }) => code !== "plural"
+    )
+  });
+  await act(async () => client.invalidateQueries());
+  const unavailable = await screen.findByRole("group", { name: "已失效标签" });
+  const checkbox = within(unavailable).getByRole("checkbox");
+  expect(checkbox).toBeChecked();
+  fireEvent.click(checkbox);
+  expect(
+    screen.queryByRole("group", { name: "已失效标签" })
+  ).not.toBeInTheDocument();
+  expect(trigger).not.toHaveTextContent("form-type-plural");
+  fireEvent.click(screen.getByRole("button", { name: /保\s*存/ }));
+  await waitFor(() =>
+    expect(mock.save).toHaveBeenCalledWith({
+      base_revision: 2,
+      groups: initial.groups
+    })
+  );
 });
 
 it("连续保存始终复用同一条 Toast，进行中会被成功结果替换", async () => {
