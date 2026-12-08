@@ -14,6 +14,7 @@ import {
 import type { MeaningGenerationSection } from "./generationContext";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
 import { suggestedCommonness } from "./equivalents";
+import "./sentences.css";
 
 export type MeaningCandidates = {
   section: MeaningGenerationSection;
@@ -154,7 +155,15 @@ export function MeaningCandidateTable({
             <h3>{describeSense(sense)}</h3>
             <ul className="lexicon-definition-candidates" role="list">
               {[...definitions].map(([key, { text, lang }]) => (
-                <li key={key} lang={lang}>
+                <li
+                  key={key}
+                  lang={lang}
+                  className={
+                    lang === input.target
+                      ? "lexicon-next-sentence-text"
+                      : undefined
+                  }
+                >
                   {text}
                 </li>
               ))}
@@ -251,9 +260,27 @@ export function MeaningCandidateTable({
       <tbody>
         {[...distinctRows].map(([key, { context, text, lang, note }]) => (
           <tr key={key}>
-            <th scope="row">{context}</th>
+            <th
+              scope="row"
+              className={
+                section === "translations"
+                  ? "lexicon-next-sentence-text"
+                  : undefined
+              }
+            >
+              {context}
+            </th>
             <td>
-              <span lang={lang}>{text}</span>
+              <span
+                lang={lang}
+                className={
+                  section === "examples"
+                    ? "lexicon-next-sentence-text"
+                    : undefined
+                }
+              >
+                {text}
+              </span>
               {note && <div className="lexicon-proposal-secondary">{note}</div>}
             </td>
           </tr>

@@ -2,6 +2,7 @@ import { GenerationSenseScope, SectionAI } from "./GenerationActions";
 import { Relations } from "./Relations";
 import { PhraseComponentWords } from "./PhraseComponentWords";
 import { SenseSentenceExamples } from "./SenseSentenceExamples";
+import "./sentences.css";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   dialectHeadword,
@@ -789,7 +790,7 @@ export function MeaningsStep({
                                           : undefined
                                       }
                                       grammarLocale={target}
-                                      textClassName="tsz-words"
+                                      textClassName="lexicon-next-sentence-text is-reading-size"
                                       disabled={contentDisabled}
                                       onChange={(definitions) =>
                                         updateSense(sense.id, {

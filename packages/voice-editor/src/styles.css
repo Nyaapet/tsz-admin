@@ -158,6 +158,14 @@
   font-size: 14pt;
 }
 
+.tsz-ve-editor[data-mode="grammar"]:is(
+    [data-text-role="definition"],
+    [data-text-role="example"]
+  )
+  :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
+  font-family: var(--tsz-font-fallback);
+}
+
 .tsz-ve-editor[data-mode="spelling"] .tsz-ve-strip,
 .tsz-ve-editor[data-mode="spelling"] .tsz-ve-canvas-input,
 .tsz-ve-editor[data-mode="spelling"] .tsz-ve-letter {

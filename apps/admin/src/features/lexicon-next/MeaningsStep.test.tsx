@@ -7,7 +7,7 @@ import {
   within,
   waitFor
 } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import type {
   NextDraft,
   NextEntry,
@@ -24,6 +24,7 @@ import {
 } from "@/features/dictionary/word-creation-v3/fixtures";
 import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
 import { MeaningsStep } from "./MeaningsStep";
+import { readFileSync } from "node:fs";
 import { api } from "@/lib/auth";
 
 vi.mock("@/lib/auth", async (original) => ({
@@ -321,6 +322,15 @@ it("只读词义总体数据禁用输入、排序和键盘语境切换", async (
 });
 
 it("已配置词性默认显示展开的词义与语法模板，切换英美保留同一草稿", async () => {
+  const style = document.createElement("style");
+  style.textContent = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/sentences.css"
+      : "apps/admin/src/features/lexicon-next/sentences.css",
+    "utf8"
+  );
+  document.head.append(style);
+  onTestFinished(() => style.remove());
   const catalog = vi
     .spyOn(partOfSpeechDataSource, "catalog")
     .mockResolvedValue(partOfSpeechCatalogFixture);
@@ -376,8 +386,10 @@ it("已配置词性默认显示展开的词义与语法模板，切换英美保�
     expect(
       screen.getByRole("button", { name: "添加英式英语释义" })
     ).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "英式英语释义 1" })).toHaveValue(
-      ""
+    const definition = screen.getByRole("textbox", { name: "英式英语释义 1" });
+    expect(definition).toHaveValue("");
+    expect(getComputedStyle(definition).fontFamily).toBe(
+      "var(--tsz-font-fallback)"
     );
     expect(screen.getByRole("textbox", { name: "英式英语释义 2" })).toHaveValue(
       ""

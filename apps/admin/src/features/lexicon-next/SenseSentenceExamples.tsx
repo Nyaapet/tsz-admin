@@ -34,6 +34,7 @@ import {
   SenseSectionTitle
 } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import { NextSentenceEditor } from "./NextSentenceEditor";
+import "./sentences.css";
 import { localeLabels } from "./model";
 const sentenceKey = (actor: string | undefined, id: string) => [
   "admin-lexicon-next",
@@ -101,7 +102,10 @@ function SentenceResource({
               voiceProfile={variant.voice_profile}
               audioAssets={variant.audio_assets}
             />
-            <RichTextReadOnly className="tsz-words" value={variant.content} />
+            <RichTextReadOnly
+              className="lexicon-next-sentence-text is-reading-size"
+              value={variant.content}
+            />
           </Space>
           {variant.metadata && (
             <>
@@ -285,7 +289,10 @@ function SentencePicker({
                 title: "例句",
                 key: "content",
                 render: (_, row) => (
-                  <RichTextReadOnly className="tsz-words" value={row.content} />
+                  <RichTextReadOnly
+                    className="lexicon-next-sentence-text is-reading-size"
+                    value={row.content}
+                  />
                 )
               },
               { title: "等级", dataIndex: "level" },

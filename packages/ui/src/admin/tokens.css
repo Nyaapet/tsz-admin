@@ -67,6 +67,7 @@
     --ui-font-size-heading: 20px;
     --ui-font-size-subheading: 18px;
     --ui-font-size-section: 16px;
+    --ui-font-size-reading: 14pt;
     --ui-font-family: var(--tsz-font-text, system-ui, sans-serif);
     --ui-space-1: 4px;
     --ui-space-2: 8px;

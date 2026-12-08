@@ -337,6 +337,7 @@ export function NextSentenceEditor({
         <Suspense fallback={<span role="status">正在加载编辑器</span>}>
           <SentenceVoiceEditor
             mode="grammar"
+            textRole="example"
             readOnly={applying}
             value={content}
             contextKey={draft.id}

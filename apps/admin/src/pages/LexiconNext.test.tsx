@@ -49,6 +49,7 @@ import {
 } from "@/features/dictionary/word-creation-v3/fixtures";
 import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
 import { emptyFormEditor } from "@/features/lexicon-next/FormsStep";
+import { readFileSync } from "node:fs";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
 import { partOfSpeechKeys } from "@/features/dictionary/part-of-speech/api";
 import * as localDraftStore from "@/features/lexicon-next/localDraftStore";
@@ -2553,6 +2554,15 @@ describe("新版词库手工闭环", () => {
     ).toBeVisible();
   });
   it("已发布词义链接打开只读快照，切换版本保留本地编辑且不会保存或发布", async () => {
+    const style = document.createElement("style");
+    style.textContent = readFileSync(
+      process.cwd().endsWith("/apps/admin")
+        ? "src/features/lexicon-next/sentences.css"
+        : "apps/admin/src/features/lexicon-next/sentences.css",
+      "utf8"
+    );
+    document.head.append(style);
+    onTestFinished(() => style.remove());
     const scroll = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = vi.fn();
     onTestFinished(() => {
@@ -2648,7 +2658,11 @@ describe("新版词库手工闭环", () => {
       expect(within(group).getByText("fish")).toBeVisible();
       expect(within(group).getByText(status, { exact: true })).toBeVisible();
     }
-    expect(within(snapshot).getByText("Frozen example.")).toBeVisible();
+    const frozenExample = within(snapshot).getByText("Frozen example.");
+    expect(frozenExample).toBeVisible();
+    expect(getComputedStyle(frozenExample).fontFamily).toBe(
+      "var(--tsz-font-fallback)"
+    );
     expect(within(snapshot).getByText("已发布译文。")).toBeVisible();
     expect(within(snapshot).queryByText("US-only example.")).toBeNull();
     expect(api.sentence).not.toHaveBeenCalled();

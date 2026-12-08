@@ -25,6 +25,7 @@ import {
 } from "@/features/dictionary/voice-editor/dataSource";
 import { PronunciationPreviewControls } from "@/features/dictionary/word-creation/PronunciationPreview";
 import "@tsz/voice-editor/styles.css";
+import "./sentences.css";
 const VoiceEditor = lazy(() =>
   import("@tsz/voice-editor/editor").then((module) => ({
     default: module.VoiceEditor
@@ -158,7 +159,7 @@ export function DefinitionText({
           <RichTextReadOnly
             className={
               definition.text
-                ? "tsz-words lexicon-next-grammar-content"
+                ? "lexicon-next-sentence-text lexicon-next-grammar-content"
                 : "lexicon-next-grammar-empty"
             }
             value={
@@ -198,6 +199,7 @@ export function DefinitionText({
           <Suspense fallback={<span role="status">正在加载编辑器</span>}>
             <VoiceEditor
               mode="grammar"
+              textRole="definition"
               readOnly={disabled || applying}
               value={toRichTextV2(
                 draft.content ?? {

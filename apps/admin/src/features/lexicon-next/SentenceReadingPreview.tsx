@@ -412,7 +412,10 @@ export function SentenceReadingPreview({
                     voiceProfile={row.voice_profile}
                     audioAssets={row.audio_assets}
                   />
-                  <RichTextReadOnly className="tsz-words" value={row.content} />
+                  <RichTextReadOnly
+                    className="lexicon-next-sentence-text is-reading-size"
+                    value={row.content}
+                  />
                 </Space>
                 <Flex gap={8} wrap>
                   {names(row).map(({ id, name }) => (
