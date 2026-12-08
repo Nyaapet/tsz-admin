@@ -113,6 +113,7 @@ import {
   readNextLocalDraft,
   type NextLocalDraftKey,
   type NextLocalDraftSnapshot,
+  withoutRetiredContrasts,
   writeNextLocalDraft
 } from "@/features/lexicon-next/localDraftStore";
 import "./lexicon-next.css";
@@ -891,7 +892,9 @@ function EntryEditor({
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
     restoredLocalSnapshot.current = snapshot;
-    replaceDraft(repairReadingSpellingDraft(snapshot.draft));
+    replaceDraft(
+      repairReadingSpellingDraft(withoutRetiredContrasts(snapshot.draft))
+    );
     setEditedPairs(snapshot.edited_pairs);
     for (const resource of snapshot.sentence_resources) {
       const base = sentenceWorkspace.base.find(
@@ -1124,14 +1127,15 @@ function EntryEditor({
           );
           throw new Error(validation);
         }
-        const current = draftRef.current;
+        const original = draftRef.current;
+        const current = withoutRetiredContrasts(original);
         const sanitized = sanitizeNextDraft(current);
         const normalized = normalizeGrammarVariants(sanitized.draft);
         if (sanitized.repaired) {
           draftRef.current = normalized;
           setDraft(normalized);
           setRichTextRepairNotice(true);
-        } else if (normalized !== sanitized.draft) {
+        } else if (normalized !== sanitized.draft || current !== original) {
           draftRef.current = normalized;
           setDraft(normalized);
         }

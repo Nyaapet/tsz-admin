@@ -1808,6 +1808,64 @@ describe("新版词库手工闭环", () => {
     expect(screen.queryByText("apartment")).not.toBeInTheDocument();
   });
 
+  it("恢复旧草稿后只保存仍受支持的词义关系", async () => {
+    const api = requests();
+    const synonym = {
+      id: crypto.randomUUID(),
+      relation: "synonym" as const,
+      score: "100",
+      target_word_id: crypto.randomUUID(),
+      target_sense_id: crypto.randomUUID()
+    };
+    const edited = {
+      ...entry.draft,
+      headword: "central",
+      senses: [
+        {
+          id: crypto.randomUUID(),
+          part_of_speech: "noun",
+          definitions: [],
+          equivalents: [],
+          relations: [
+            synonym,
+            {
+              ...synonym,
+              id: crypto.randomUUID(),
+              relation: "contrast" as const,
+              target_publication_id: crypto.randomUUID()
+            }
+          ]
+        }
+      ]
+    };
+    vi.spyOn(localDraftStore, "readNextLocalDraft").mockResolvedValue({
+      snapshot_version: 1,
+      account_id: "editor",
+      entry_id: id,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans",
+      base_revision: 1,
+      draft_schema_version: 1,
+      draft: edited,
+      edited_pairs: {},
+      sentence_resources: [],
+      updated_at: "2026-11-18T00:00:00.000Z"
+    });
+    mount(
+      api,
+      `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans&step=meanings`
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "恢复本地草稿" })
+    );
+    fireEvent.click(button("保存完整草稿"));
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+    expect(api.save.mock.calls[0]![1].draft).toMatchObject({
+      headword: "central",
+      senses: [{ id: edited.senses[0]!.id, relations: [synonym] }]
+    });
+  });
+
   it("放弃方言配对本地草稿后清除快照并回到服务器配对目标", async () => {
     const api = requests();
     const senseId = "00000000-0000-4000-8000-000000000007";

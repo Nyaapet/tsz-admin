@@ -30,6 +30,43 @@ const STORE_NAME = "lexicon-next";
 const DB_VERSION = 1;
 const OPERATION_TIMEOUT_MS = 2000;
 
+export function withoutRetiredContrasts<T>(draft: T): T {
+  if (
+    !draft ||
+    typeof draft !== "object" ||
+    !("senses" in draft) ||
+    !Array.isArray(draft.senses)
+  )
+    return draft;
+  let changed = false;
+  const senses = draft.senses.map((sense: unknown) => {
+    if (
+      !sense ||
+      typeof sense !== "object" ||
+      !("relations" in sense) ||
+      !Array.isArray(sense.relations)
+    )
+      return sense;
+    const relations = sense.relations.filter(
+      (relation: unknown) =>
+        !relation ||
+        typeof relation !== "object" ||
+        !("relation" in relation) ||
+        relation.relation !== "contrast"
+    );
+    if (relations.length === sense.relations.length) return sense;
+    changed = true;
+    return { ...sense, relations };
+  });
+  return changed ? { ...draft, senses } : draft;
+}
+
+function normalizeStoredSnapshot<T>(value: T): T {
+  if (!value || typeof value !== "object" || !("draft" in value)) return value;
+  const draft = withoutRetiredContrasts(value.draft);
+  return draft === value.draft ? value : { ...value, draft };
+}
+
 function withTimeout<T>(promise: Promise<T>, message: string) {
   return new Promise<T>((resolve, reject) => {
     const timer = globalThis.setTimeout(
@@ -199,8 +236,8 @@ async function withStore<T>(
 }
 
 export async function readNextLocalDraft(key: NextLocalDraftKey) {
-  const snapshot = await withStore<unknown>("readonly", (store) =>
-    store.get(storageKey(key))
+  const snapshot = normalizeStoredSnapshot(
+    await withStore<unknown>("readonly", (store) => store.get(storageKey(key)))
   );
   if (snapshot === undefined || isValidSnapshot(key, snapshot))
     return snapshot as NextLocalDraftSnapshot | undefined;
@@ -222,7 +259,7 @@ export async function writeNextLocalDraft(
         current.onerror = () =>
           reject(current.error ?? new Error("indexedDB request failed"));
         current.onsuccess = () => {
-          const existing = current.result;
+          const existing = normalizeStoredSnapshot(current.result);
           if (
             isValidSnapshot(key, existing) &&
             existing.updated_at > snapshot.updated_at
@@ -230,7 +267,10 @@ export async function writeNextLocalDraft(
             resolve();
             return;
           }
-          const request = store.put(snapshot, storageKey(key));
+          const request = store.put(
+            normalizeStoredSnapshot(snapshot),
+            storageKey(key)
+          );
           request.onerror = () =>
             reject(request.error ?? new Error("indexedDB request failed"));
           request.onsuccess = () => resolve();
@@ -262,7 +302,8 @@ export async function discardEditedLocalDraft(
   await withStore("readwrite", (store) => {
     const request = store.get(id);
     request.onsuccess = () => {
-      const current: NextLocalDraftSnapshot | undefined = request.result;
+      const current: NextLocalDraftSnapshot | undefined =
+        normalizeStoredSnapshot(request.result);
       if (
         current?.writer_id === writerId ||
         (restored &&
