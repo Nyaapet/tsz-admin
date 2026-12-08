@@ -97,11 +97,17 @@ export async function verifyApiContract({ sha, spec }) {
       "utf8"
     )
   );
-  verifyConsumerContract(JSON.parse(spec), expected, "admin");
+  const document = JSON.parse(spec);
+  verifyConsumerContract(document, expected, "admin");
+  const localContractFile = "admin-local.contract.json";
+  const localContract = JSON.parse(
+    await readFile(new URL(localContractFile, import.meta.url), "utf8")
+  );
+  verifyConsumerContract(document, localContract, "admin");
   return {
     api_sha: sha,
     spec_sha256: createHash("sha256").update(spec).digest("hex"),
     consumer: "admin",
-    checked_files: ["admin.contract.json"]
+    checked_files: ["admin.contract.json", localContractFile]
   };
 }

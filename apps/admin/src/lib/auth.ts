@@ -28,24 +28,38 @@ export const authRuntime = createAdminAuthRuntime({
 
 export const { api, tokens, persistSession, clearSession } = authRuntime;
 
-const adminHttp = createHttpClient({
+const adminTransportOptions = {
   ...authOptions,
   getToken: tokens.getToken,
   getTokenForRequest: tokens.getTokenForRequest,
   getSessionGeneration: tokens.getSessionGeneration,
   onRefresh: tokens.refreshTokens,
   onSessionExpired: tokens.redirectToLogin
+};
+
+const activityClient = createHttpClient(adminTransportOptions);
+const sentenceReferencesClient = createHttpClient({
+  ...adminTransportOptions,
+  getTokenForRequest: () =>
+    authRuntime.store.getState().reauthenticationRequired
+      ? undefined
+      : tokens.getTokenForRequest(),
+  onForbidden: () => {
+    // 权限、账号状态和会话恢复仍由共享鉴权处理。
+    if (tokens.getToken())
+      void authRuntime.refreshProfile().catch(() => undefined);
+  }
 });
 
 export function fetchSentenceReferencingEntries(
   sentenceIds: readonly string[]
 ) {
-  return getSentenceReferencingEntries(adminHttp, sentenceIds);
+  return getSentenceReferencingEntries(sentenceReferencesClient, sentenceIds);
 }
 
 export async function recordAdminSessionActivity(): Promise<void> {
   try {
-    await adminHttp.post<void>("/auth/activity");
+    await activityClient.post<void>("/auth/activity");
   } catch {
     // 活动上报随下一次交互重试。请求层已接管会话过期，旧后端也可能尚无此端点。
   }
