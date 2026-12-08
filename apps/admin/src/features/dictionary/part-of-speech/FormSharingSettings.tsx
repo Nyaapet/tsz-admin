@@ -1,16 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Flex,
-  Space,
-  Typography
-} from "@tsz/ui/admin/display";
-import { Form, Select } from "@tsz/ui/admin/forms";
-import { App } from "@tsz/ui/admin/overlays";
+import { PlusIcon } from "lucide-react";
+import { Alert, Button, Card, Empty } from "@tsz/ui/admin/display";
+import { Form } from "@tsz/ui/admin/forms";
+import { App, Popconfirm } from "@tsz/ui/admin/overlays";
 import type {
   FormSharingGroup,
   FormSharingTemplate,
@@ -24,11 +18,18 @@ import { partOfSpeechDataSource } from "../dataSource";
 import { partOfSpeechKeys, usePartOfSpeechCatalog } from "./api";
 import { localizedCatalogName } from "./catalog";
 import { errorMessage } from "./PartOfSpeechSettings";
+import { FormSharingMemberPicker } from "./FormSharingMemberPicker";
+import "./form-sharing-settings.css";
 
 const memberKey = (part: string, form: string) => `${part}:${form}`;
 const formSharingKey = () => [...partOfSpeechKeys.all, "form-sharing"] as const;
+const saveNoticeKey = "form-sharing-save";
 
-export function FormSharingSettings() {
+export function FormSharingSettings({
+  saveTarget
+}: {
+  saveTarget: HTMLElement | null;
+}) {
   const { t } = useContentTranslation();
   const catalog = usePartOfSpeechCatalog();
   // Old backends can return 403 for unknown paths. The catalog advertises support first.
@@ -59,18 +60,27 @@ export function FormSharingSettings() {
         }
       />
     );
-  if (catalog.isPending) return <Card loading />;
+  if (catalog.isPending)
+    return <Card className="form-sharing-settings" loading />;
   if (!supported) return <Alert type="info" title={t("sharing_unsupported")} />;
-  if (!template.data) return <Card loading />;
-  return <TemplateEditor catalog={catalog.data!} initial={template.data} />;
+  if (!template.data) return <Card className="form-sharing-settings" loading />;
+  return (
+    <TemplateEditor
+      catalog={catalog.data!}
+      initial={template.data}
+      saveTarget={saveTarget}
+    />
+  );
 }
 
 function TemplateEditor({
   catalog,
-  initial
+  initial,
+  saveTarget
 }: {
   catalog: PartOfSpeechCatalogResponse;
   initial: FormSharingTemplate;
+  saveTarget: HTMLElement | null;
 }) {
   const { t, i18n } = useContentTranslation();
   const { message, modal } = App.useApp();
@@ -81,28 +91,45 @@ function TemplateEditor({
   const { revision, groups } = draft ?? initial;
   const setGroups = (groups: FormSharingGroup[]) =>
     setDraft({ revision, groups });
+  const formId = useId();
+  const [newGroupId, setNewGroupId] = useState<string>();
   const [error, setError] = useState<string>();
   const [conflict, setConflict] = useState(false);
-  const options = catalog.items
+  const optionGroups = catalog.items
     .filter((part) => part.kind === "word")
-    .flatMap((part) =>
-      (catalog.form_types ?? [])
-        .filter(
-          (form) => form.code === "base" || form.part_of_speech_id === part.id
-        )
-        .map((form) => ({
-          value: memberKey(part.id, form.id),
-          label: `${localizedCatalogName(part, i18n.language)} · ${localizedCatalogName(form, i18n.language)}`,
-          member: { part_of_speech_id: part.id, form_type_id: form.id }
-        }))
-    );
+    .map((part) => {
+      const label = localizedCatalogName(part, i18n.language);
+      return {
+        key: part.id,
+        label,
+        options: (catalog.form_types ?? [])
+          .filter(
+            (form) => form.code === "base" || form.part_of_speech_id === part.id
+          )
+          .map((form) => {
+            const formName = localizedCatalogName(form, i18n.language);
+            return {
+              value: memberKey(part.id, form.id),
+              label: `${label} · ${formName}`,
+              formName,
+              member: { part_of_speech_id: part.id, form_type_id: form.id }
+            };
+          })
+      };
+    })
+    .filter((part) => part.options.length > 0);
+  const optionLabels = new Map(
+    optionGroups.flatMap(({ options }) =>
+      options.map(({ value, label }) => [value, label] as const)
+    )
+  );
   const used = new Map(
-    groups.flatMap((group) =>
+    groups.flatMap((group, index) =>
       group.members.map(
         (member) =>
           [
             memberKey(member.part_of_speech_id, member.form_type_id),
-            group.id
+            index
           ] as const
       )
     )
@@ -113,19 +140,36 @@ function TemplateEditor({
         base_revision: revision,
         groups
       }),
+    onMutate: () => {
+      message.open({
+        key: saveNoticeKey,
+        type: "loading",
+        content: t("sharing_saving"),
+        duration: 0
+      });
+    },
     onSuccess: async (result) => {
       client.setQueryData(formSharingKey(), result);
       setDraft(undefined);
       setError(undefined);
       setConflict(false);
       await client.invalidateQueries({ queryKey: partOfSpeechKeys.all });
-      void message.success(t("sharing_saved"));
+      message.open({
+        key: saveNoticeKey,
+        type: "success",
+        content: t("sharing_saved")
+      });
     },
     onError: (cause) => {
       const stale =
         cause instanceof HttpError && cause.code === "revision_conflict";
       setConflict(stale);
       setError(stale ? t("sharing_conflict") : errorMessage(cause, t));
+      message.open({
+        key: saveNoticeKey,
+        type: stale ? "warning" : "error",
+        content: t(stale ? "sharing_save_blocked" : "sharing_save_failed")
+      });
     }
   });
   const reload = useMutation({
@@ -143,9 +187,37 @@ function TemplateEditor({
   });
   const pending = save.isPending || reload.isPending;
   return (
-    <Card size="small">
+    <Card
+      role="region"
+      aria-labelledby={`${formId}-title`}
+      className="form-sharing-settings"
+      title={
+        <h2 id={`${formId}-title`} className="form-sharing-settings__title">
+          {t("sharing_title")}
+        </h2>
+      }
+      extra={
+        <span className="form-sharing-settings__count">
+          {t("sharing_group_count", { count: groups.length })}
+        </span>
+      }
+    >
+      {saveTarget &&
+        createPortal(
+          <Button
+            type="primary"
+            htmlType="submit"
+            form={formId}
+            disabled={!canEdit || pending || conflict}
+            loading={save.isPending}
+          >
+            {t("save_spaced")}
+          </Button>,
+          saveTarget
+        )}
+      <p className="form-sharing-settings__scope">{t("sharing_scope_help")}</p>
       <Form
-        layout="vertical"
+        id={formId}
         onFinish={() => {
           if (!canEdit || pending || conflict) return;
           if (
@@ -154,6 +226,11 @@ function TemplateEditor({
             )
           ) {
             setError(t("sharing_min_members"));
+            message.open({
+              key: saveNoticeKey,
+              type: "warning",
+              content: t("sharing_save_blocked")
+            });
             return;
           }
           setError(undefined);
@@ -161,108 +238,133 @@ function TemplateEditor({
           save.mutate();
         }}
       >
-        <Flex vertical gap={16}>
-          <Typography.Text type="secondary">
-            {t("sharing_scope_help")}
-          </Typography.Text>
-          {error && (
-            <Alert
-              type="error"
-              showIcon
-              title={error}
-              action={
-                conflict ? (
-                  <Button
-                    disabled={pending}
-                    onClick={() =>
-                      modal.confirm({
-                        title: t("sharing_reload_title"),
-                        content: t("sharing_reload_help"),
-                        onOk: () => reload.mutateAsync(),
-                        okText: t("sharing_reload"),
-                        cancelText: t("cancel_spaced")
-                      })
+        {error && (
+          <Alert
+            type="error"
+            showIcon
+            title={error}
+            action={
+              conflict ? (
+                <Button
+                  disabled={pending}
+                  onClick={() =>
+                    modal.confirm({
+                      title: t("sharing_reload_title"),
+                      content: t("sharing_reload_help"),
+                      onOk: () => reload.mutateAsync(),
+                      okText: t("sharing_reload"),
+                      cancelText: t("cancel_spaced")
+                    })
+                  }
+                >
+                  {t("sharing_reload")}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+        {groups.length === 0 ? (
+          <Empty description={t("sharing_empty")} />
+        ) : (
+          <ul className="form-sharing-settings__groups">
+            {groups.map((group, index) => {
+              const selectId = `${formId}-${group.id}`;
+              return (
+                <li key={group.id} className="form-sharing-settings__row">
+                  <div className="form-sharing-settings__identity">
+                    <label
+                      htmlFor={selectId}
+                      className="form-sharing-settings__label"
+                    >
+                      {t("sharing_group", { count: index + 1 })}
+                    </label>
+                    <span
+                      id={`${selectId}-count`}
+                      className="form-sharing-settings__count"
+                    >
+                      {t("sharing_member_count", {
+                        count: group.members.length
+                      })}
+                    </span>
+                  </div>
+                  <FormSharingMemberPicker
+                    id={selectId}
+                    autoFocus={newGroupId === group.id}
+                    selected={group.members.map((member) => {
+                      const value = memberKey(
+                        member.part_of_speech_id,
+                        member.form_type_id
+                      );
+                      return { value, label: optionLabels.get(value) ?? value };
+                    })}
+                    optionGroups={optionGroups}
+                    used={used}
+                    groupIndex={index}
+                    disabled={!canEdit || pending}
+                    onToggle={(member, checked) =>
+                      setGroups(
+                        groups.map((row) =>
+                          row.id === group.id
+                            ? {
+                                ...row,
+                                members: checked
+                                  ? [...row.members, member]
+                                  : row.members.filter(
+                                      (existing) =>
+                                        existing.part_of_speech_id !==
+                                          member.part_of_speech_id ||
+                                        existing.form_type_id !==
+                                          member.form_type_id
+                                    )
+                              }
+                            : row
+                        )
+                      )
+                    }
+                  />
+                  <Popconfirm
+                    placement="bottomRight"
+                    title={t("sharing_delete_group_title", {
+                      count: index + 1
+                    })}
+                    description={t("sharing_delete_group_help")}
+                    okText={t("sharing_delete_group_confirm")}
+                    okButtonProps={{ danger: true }}
+                    cancelText={t("cancel_spaced")}
+                    disabled={!canEdit || pending}
+                    onConfirm={() =>
+                      setGroups(groups.filter((row) => row.id !== group.id))
                     }
                   >
-                    {t("sharing_reload")}
-                  </Button>
-                ) : undefined
-              }
-            />
-          )}
-          {!groups.length && <Empty description={t("sharing_empty")} />}
-          {groups.map((group, index) => (
-            <Flex key={group.id} gap={12} align="flex-start">
-              <Form.Item
-                label={t("sharing_group", { count: index + 1 })}
-                style={{ flex: 1, minWidth: 0, marginBottom: 0 }}
-              >
-                <Select
-                  mode="multiple"
-                  aria-label={t("sharing_group", { count: index + 1 })}
-                  showSearch
-                  optionFilterProp="label"
-                  value={group.members.map((member) =>
-                    memberKey(member.part_of_speech_id, member.form_type_id)
-                  )}
-                  disabled={!canEdit || pending}
-                  options={options.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                    disabled:
-                      used.has(option.value) &&
-                      used.get(option.value) !== group.id
-                  }))}
-                  onChange={(values: string[]) =>
-                    setGroups(
-                      groups.map((row) =>
-                        row.id === group.id
-                          ? {
-                              ...row,
-                              members: values.map(
-                                (value) =>
-                                  options.find(
-                                    (option) => option.value === value
-                                  )!.member
-                              )
-                            }
-                          : row
-                      )
-                    )
-                  }
-                />
-              </Form.Item>
-              <Button
-                danger
-                aria-label={t("sharing_delete_group", { count: index + 1 })}
-                disabled={!canEdit || pending}
-                onClick={() =>
-                  setGroups(groups.filter((row) => row.id !== group.id))
-                }
-              >
-                {t("delete_spaced")}
-              </Button>
-            </Flex>
-          ))}
-          <Space>
-            <Button
-              disabled={!canEdit || pending || groups.length >= 100}
-              onClick={() =>
-                setGroups([...groups, { id: newWordNodeId(), members: [] }])
-              }
-            >
-              {t("sharing_add_group")}
-            </Button>
-            <Button
-              type="primary"
-              htmlType="submit"
-              disabled={!canEdit || pending || conflict}
-              loading={save.isPending}
-            >
-              {t("save_spaced")}
-            </Button>
-          </Space>
-        </Flex>
+                    <Button
+                      className="form-sharing-settings__delete"
+                      type="text"
+                      danger
+                      aria-label={t("sharing_delete_group", {
+                        count: index + 1
+                      })}
+                      disabled={!canEdit || pending}
+                    >
+                      {t("delete_spaced")}
+                    </Button>
+                  </Popconfirm>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Button
+          className="form-sharing-settings__add"
+          icon={<PlusIcon aria-hidden="true" />}
+          disabled={!canEdit || pending || groups.length >= 100}
+          onClick={() => {
+            const id = newWordNodeId();
+            setGroups([...groups, { id, members: [] }]);
+            setNewGroupId(id);
+          }}
+        >
+          {t("sharing_add_group")}
+        </Button>
       </Form>
     </Card>
   );

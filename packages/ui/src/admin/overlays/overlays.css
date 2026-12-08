@@ -356,8 +356,38 @@
   border-radius: 8px;
   pointer-events: auto;
 }
+.ui-message-notice {
+  --message-status-color: var(--ui-color-info);
+  --message-status-border: var(--ui-color-info-border);
+  align-items: center;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-border-radius);
+}
+.ui-message-notice[data-type] {
+  border-color: var(--message-status-border);
+}
+.ui-message-notice[data-type="success"] {
+  --message-status-color: var(--ui-color-success);
+  --message-status-border: var(--ui-color-success-border);
+}
 .ui-message-notice[data-type="error"] {
-  color: var(--ui-color-error);
+  --message-status-color: var(--ui-color-error);
+  --message-status-border: var(--ui-color-error-border);
+}
+.ui-message-notice[data-type="warning"] {
+  --message-status-color: var(--ui-color-warning);
+  --message-status-border: var(--ui-color-warning-border);
+}
+.ui-message-status-icon {
+  flex-shrink: 0;
+  color: var(--message-status-color);
+  font-size: var(--ui-font-size-section);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-message-status-icon.ui-spinner {
+    animation: none;
+  }
 }
 .ui-feedback-content {
   display: grid;

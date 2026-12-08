@@ -9,6 +9,31 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./feedback";
 
+describe("后台 Toast", () => {
+  it.each([
+    ["success", "status", "lucide-circle-check"],
+    ["error", "alert", "lucide-circle-x"],
+    ["warning", "status", "lucide-triangle-alert"],
+    ["info", "status", "lucide-info"],
+    ["loading", "status", "lucide-loader-circle"]
+  ] as const)("为 %s 提示渲染状态图标", (type, role, icon) => {
+    function Action() {
+      const { message } = App.useApp();
+      return <button onClick={() => message[type]("操作提示")}>显示</button>;
+    }
+    render(
+      <App>
+        <Action />
+      </App>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "显示" }));
+    const notice = screen.getByRole(role);
+    expect(notice).toHaveTextContent("操作提示");
+    expect(notice.querySelector("svg")).toHaveClass(icon);
+    expect(notice.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
 describe("后台确认弹窗", () => {
   it("失败后仍可重试，等待请求时重复点击只提交一次", async () => {
     let reject!: (reason: Error) => void;

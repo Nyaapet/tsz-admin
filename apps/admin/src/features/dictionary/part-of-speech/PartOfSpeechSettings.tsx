@@ -128,6 +128,10 @@ export function PartOfSpeechSettings() {
   >("basic");
   const [kind, setKind] = useState<AdminWordKind>("word");
   const [selectedPartId, setSelectedPartId] = useState("");
+  const [sharingActions, setSharingActions] = useState<HTMLSpanElement | null>(
+    null
+  );
+  const isSharing = activeTab === "sharing" && kind === "word";
   const subPanelRef = useRef<SubPartOfSpeechPanelHandle>(null);
   const list = usePartOfSpeechConfigList({
     q: q || undefined,
@@ -285,6 +289,8 @@ export function PartOfSpeechSettings() {
     <Flex vertical gap={16}>
       <PageHeader
         title={t("parts_settings")}
+        className={isSharing ? "form-sharing-settings__page-header" : undefined}
+        actions={isSharing && <span ref={setSharingActions} />}
         breadcrumb={
           <Breadcrumb
             aria-label={t("breadcrumb")}
@@ -321,8 +327,8 @@ export function PartOfSpeechSettings() {
         ]}
       />
 
-      {activeTab === "sharing" && kind === "word" ? (
-        <FormSharingSettings />
+      {isSharing ? (
+        <FormSharingSettings saveTarget={sharingActions} />
       ) : activeTab === "forms" ? (
         <FormTypeSettings key={kind} kind={kind} />
       ) : activeTab === "basic" ? (

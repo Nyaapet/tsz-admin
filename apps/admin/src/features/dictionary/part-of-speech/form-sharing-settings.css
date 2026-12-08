@@ -1,0 +1,155 @@
+.form-sharing-settings,
+.form-sharing-settings__page-header {
+  width: 100%;
+  max-width: 880px;
+}
+
+.form-sharing-settings__title {
+  margin: 0;
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.form-sharing-settings__scope {
+  margin: 0 0 var(--ui-space-4);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+
+.form-sharing-settings__count {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-variant-numeric: tabular-nums;
+}
+
+.form-sharing-settings__groups {
+  margin: var(--ui-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form-sharing-settings__row {
+  display: grid;
+  grid-template-areas: "label select delete";
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--ui-space-3);
+  padding-block: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+
+.form-sharing-settings__row:first-child {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+
+.form-sharing-settings__identity {
+  grid-area: label;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+.form-sharing-settings__label {
+  font-weight: var(--ui-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-btn.form-sharing-settings__select {
+  grid-area: select;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: var(--ui-control-height);
+  padding-block: var(--ui-space-1);
+  text-align: start;
+  white-space: normal;
+}
+
+.form-sharing-picker__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+
+.form-sharing-picker__tags .ui-tag {
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.form-sharing-picker__placeholder {
+  color: var(--ui-color-text-secondary);
+}
+
+.ui-popover-container.form-sharing-picker__popup {
+  width: min(26rem, calc(100vw - var(--ui-space-8)));
+  padding: 0;
+}
+
+.form-sharing-picker__search {
+  padding: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+
+.form-sharing-picker__options {
+  max-height: min(20rem, 45vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
+}
+
+.form-sharing-picker__heading {
+  padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.form-sharing-picker__option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+  padding-inline-end: var(--ui-space-2);
+  border-radius: var(--ui-border-radius-sm);
+}
+
+.form-sharing-picker__option:hover {
+  background: var(--ui-color-fill-alter);
+}
+
+.form-sharing-picker__option .ui-checkbox-wrapper {
+  flex: 1;
+  min-width: 0;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  overflow-wrap: anywhere;
+}
+
+.form-sharing-picker__option .form-sharing-settings__count {
+  text-align: end;
+}
+
+.form-sharing-settings__delete {
+  grid-area: delete;
+}
+
+.form-sharing-settings__add {
+  margin-top: var(--ui-space-4);
+}
+
+@media (max-width: 900px) {
+  .form-sharing-settings__row {
+    grid-template-areas:
+      "label label"
+      "select delete";
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--ui-space-2);
+  }
+
+  .form-sharing-settings__identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--ui-space-1) var(--ui-space-2);
+  }
+}
