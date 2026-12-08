@@ -4,7 +4,7 @@
   "errorCodes": [],
   "operations": {
     "get /api/v1/admin/lexicon-next/sentence-referencing-entries": "2f1678b8e87daf6bf4a7302e671228997a6eae3ccfcdfabec855cc385ba9e824",
-    "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry": "247e9e9e7414334557efb84cccaae412290958b39269b9369c9f72bd2a054cd6"
+    "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": "940eb4c579a1e6d77bb5432987767789de06826bd24c46ecd2a7d6c52270414f"
   },
   "components": {
     "#/components/schemas/AdminWordStatus": "8e3b049e5efda5b1abb18276a051dbd31942b57b8bd7e65befe347f78ecc3701",

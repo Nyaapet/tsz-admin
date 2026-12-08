@@ -23,9 +23,9 @@ export const sentenceMessages = {
     "Enter an ID, original text or translation"
   ],
   next_referencing_entry_placeholder: [
-    "输入完整单词或短语",
-    "輸入完整單字或片語",
-    "Enter a full word or phrase"
+    "搜索单词或短语",
+    "搜尋單字或片語",
+    "Search for a word or phrase"
   ],
   next_dialect: ["口音", "口音", "Accent"],
   next_all_dialects: ["全部口音", "全部口音", "All accents"],
@@ -46,6 +46,23 @@ export const sentenceMessages = {
     "关联词条加载失败",
     "關聯詞條載入失敗",
     "Could not load linked entries"
+  ],
+  next_entry_archived: ["已归档", "已封存", "Archived"],
+  next_search_archived_entries: [
+    "查看归档词条",
+    "查看封存詞條",
+    "Show archived entries"
+  ],
+  next_search_active_entries: [
+    "查看当前词条",
+    "查看目前詞條",
+    "Show active entries"
+  ],
+  next_load_more_entries: ["加载更多词条", "載入更多詞條", "Load more entries"],
+  next_retry_more_entries: [
+    "重试加载词条",
+    "重試載入詞條",
+    "Retry loading entries"
   ],
   next_more_entries: [
     "另有 {{count}} 个词条",

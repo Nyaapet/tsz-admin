@@ -15,7 +15,7 @@ import {
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
 } from "@tsz/api-client";
-import type { NextSentenceReferencingEntryQuery } from "@tsz/types";
+import type { NextSentenceQuery } from "@tsz/types";
 import { interfacePreferences } from "./interface-preferences";
 
 const authOptions = {
@@ -62,9 +62,14 @@ export function fetchSentenceReferencingEntries(
 }
 
 export function searchSentencesByReferencingEntry(
-  query: NextSentenceReferencingEntryQuery
+  entryId: string,
+  query: NextSentenceQuery
 ) {
-  return getSentencesByReferencingEntry(sentenceReferencesClient, query);
+  return getSentencesByReferencingEntry(
+    sentenceReferencesClient,
+    entryId,
+    query
+  );
 }
 
 export async function recordAdminSessionActivity(): Promise<void> {

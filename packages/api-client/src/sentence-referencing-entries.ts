@@ -5,7 +5,7 @@ import {
 import type {
   NextSentenceList,
   NextSentenceReferencingEntries,
-  NextSentenceReferencingEntryQuery
+  NextSentenceQuery
 } from "@tsz/types";
 import type { HttpClient } from "./http";
 
@@ -21,14 +21,17 @@ export function getSentenceReferencingEntries(
 
 export function getSentencesByReferencingEntry(
   http: HttpClient,
-  query: NextSentenceReferencingEntryQuery
+  entryId: string,
+  query: NextSentenceQuery
 ) {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
     if (value !== undefined) params.set(name, String(value));
   }
   return http
-    .get<unknown>(`/lexicon-next/sentences/by-referencing-entry?${params}`)
+    .get<unknown>(
+      `/lexicon-next/sentences/by-referencing-entry/${encodeURIComponent(entryId)}?${params}`
+    )
     .then((result) => {
       if (!validateRuntimeSchema("NextSentenceList", result).valid) {
         throw new ClientResponseError("智能词库列表响应不符合接口契约");
