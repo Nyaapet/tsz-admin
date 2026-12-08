@@ -331,7 +331,7 @@ function InlineSentenceCard({
             onClick={openOriginalEditor}
           >
             <RichTextReadOnly
-              className={`next-sentence-original-content${value.content.text ? " tsz-words" : " is-empty"}`}
+              className={`next-sentence-original-content ${value.content.text ? "lexicon-next-sentence-text is-reading-size" : "is-empty"}`}
               value={value.content}
               emptyText={`输入${localeLabels[target]}例句`}
             />
@@ -553,6 +553,7 @@ function InlineSentenceCard({
           <Suspense fallback={<span role="status">正在加载编辑器</span>}>
             <SentenceVoiceEditor
               mode="grammar"
+              textRole="example"
               contextLabel={`${localeLabels[target]}例句原文`}
               locale={target as "en-GB" | "en-US"}
               recommendationArea="example"

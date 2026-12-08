@@ -24,6 +24,7 @@ import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useAuthStore } from "@/lib/auth";
 import { adminAuthorizationIdentity } from "@/lib/adminAuthorization";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
+import "./sentences.css";
 
 const PAGE_SIZE = 20;
 
@@ -82,7 +83,9 @@ function ReferenceCard({
           </Link>
         )}
         {reference.source_text ? (
-          <Typography.Text className="tsz-entry-en">
+          <Typography.Text
+            className={sentence ? "lexicon-next-sentence-text" : "tsz-entry-en"}
+          >
             {highlightReferenceSegments(
               reference.source_text,
               reference.source_segments

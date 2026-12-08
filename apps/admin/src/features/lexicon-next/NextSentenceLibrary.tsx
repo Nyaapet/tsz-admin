@@ -33,6 +33,7 @@ import { TableEmptyState } from "@/components/TableEmptyState";
 import { api, useAuthStore } from "@/lib/auth";
 import { useSentenceTranslation } from "@/features/sentences/i18n";
 import { NextSentenceEditor } from "./NextSentenceEditor";
+import "./sentences.css";
 import { sentenceLevels } from "./sentenceModel";
 
 const dialects = ["en-US", "en-GB"] as const;
@@ -135,7 +136,12 @@ function SentenceLibraryWorkspace({
       title: t("sentence"),
       key: "content",
       width: 360,
-      render: (_, row) => <RichTextReadOnly value={row.content} />
+      render: (_, row) => (
+        <RichTextReadOnly
+          className="lexicon-next-sentence-text"
+          value={row.content}
+        />
+      )
     },
     {
       title: t("next_dialect"),
@@ -417,7 +423,10 @@ function SentenceLibraryWorkspace({
                   }
                 >
                   <Flex vertical gap="small">
-                    <RichTextReadOnly value={variant.content} />
+                    <RichTextReadOnly
+                      className="lexicon-next-sentence-text"
+                      value={variant.content}
+                    />
                     {variant.translations.map((translation) => (
                       <div key={translation.id}>
                         <Typography.Text type="secondary">

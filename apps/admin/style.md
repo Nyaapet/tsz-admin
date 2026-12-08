@@ -58,7 +58,7 @@
 | 阴影     | `--ui-shadow-xs` / `-sm` / `-overlay`                                                                        | 分段控件选中项 / 悬浮提升 / 浮层与整屏表单卡片。普通卡片无阴影                         |
 | 动效     | `--ui-motion-duration` / `-easing`；`--ui-motion-duration-enter` / `--ui-motion-easing-enter`                | 交互过渡；概览页入场与数字变化（见 5.6）。减少动态效果时自动归零                       |
 
-词条拼写、词形、语法结构用 `--tsz-font-words`（Andika）；所有音标（输入、编辑、预览、列表、下拉选项）用 `.tsz-phonetics` / `--tsz-font-phonetics`。混排时只标记音标部分，中文标签保留界面字体。
+智能词库 v2 的英文释义和例句正文使用 `--tsz-font-fallback`（系统字体），编辑与只读展示使用同一字体。放大的只读正文使用 `--ui-font-size-reading`（14pt）。词条拼写、词形、语法结构用 `--tsz-font-words`（Andika）。所有音标（输入、编辑、预览、列表、下拉选项）用 `.tsz-phonetics` / `--tsz-font-phonetics`。混排时只标记音标部分，中文标签保留界面字体。
 
 数字统一 `font-variant-numeric: tabular-nums`。
 

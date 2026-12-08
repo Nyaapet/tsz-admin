@@ -38,6 +38,7 @@ import type {
 } from "@tsz/types";
 import { draftForms, localeLabels } from "./model";
 import "./preview.css";
+import "./sentences.css";
 
 function Lines({
   rows,
@@ -88,7 +89,9 @@ function PublishedExamples({
       <ul className="lexicon-review-sentence-texts">
         {variants.map((variant, i) => (
           <li key={i}>
-            <span lang={variant.locale}>{variant.text}</span>
+            <span className="lexicon-next-sentence-text" lang={variant.locale}>
+              {variant.text}
+            </span>
             {variant.translations
               .filter((row) => row.locale === medium)
               .map((row, j) => (
@@ -250,7 +253,7 @@ function Definitions({
                     audioAssets={row.audio_assets}
                   />
                   <RichTextReadOnly
-                    className="tsz-words"
+                    className="lexicon-next-sentence-text is-reading-size"
                     value={content}
                     emptyText="（空白）"
                   />
@@ -771,7 +774,7 @@ export function DraftSummary({
                       例句版本 {sentenceResources![id]!.revision}
                     </span>
                     <RichTextReadOnly
-                      className="tsz-words"
+                      className="lexicon-next-sentence-text is-reading-size"
                       value={variant.content}
                     />
                     {variant.translations.map((row) => (

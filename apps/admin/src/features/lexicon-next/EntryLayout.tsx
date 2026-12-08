@@ -6,6 +6,7 @@ import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/co
 import { Tag } from "@tsz/ui/admin/display";
 import { draftForms, localeLabels } from "./model";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";
+import "./sentences.css";
 
 export function EntryLayout({
   draft,

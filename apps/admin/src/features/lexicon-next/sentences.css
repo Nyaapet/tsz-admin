@@ -1,3 +1,12 @@
+.lexicon-next-sentence-text,
+.v3-product-progress-group[data-progress-key="definitions"]
+  .v3-product-progress-text {
+  font-family: var(--tsz-font-fallback);
+}
+.lexicon-next-sentence-text.is-reading-size {
+  font-size: var(--ui-font-size-reading);
+}
+
 .next-sentence-fields {
   display: flex;
   flex-wrap: wrap;
