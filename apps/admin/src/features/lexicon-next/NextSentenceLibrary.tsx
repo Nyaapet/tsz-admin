@@ -30,7 +30,11 @@ import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { api, useAuthStore } from "@/lib/auth";
+import {
+  api,
+  searchSentencesByReferencingEntry,
+  useAuthStore
+} from "@/lib/auth";
 import { useSentenceTranslation } from "@/features/sentences/i18n";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import "./sentences.css";
@@ -44,12 +48,14 @@ const dialects = ["en-US", "en-GB"] as const;
 type Dialect = (typeof dialects)[number];
 type Filters = {
   keyword: string;
+  referencingEntry: string;
   target: Dialect | "all";
   medium: "zh-Hans" | "zh-Hant";
   level?: string;
 };
 const initialFilters: Filters = {
   keyword: "",
+  referencingEntry: "",
   target: "all",
   medium: "zh-Hans"
 };
@@ -88,12 +94,20 @@ function SentenceLibraryWorkspace({
     source: NextSentence | null;
     associationsAvailable: boolean;
   }>();
+  const canBrowseEntries = hasAdminPermission(profile, "words.access");
+  const referencingEntry = canBrowseEntries ? filters.referencingEntry : "";
   const listKey = ["admin-lexicon-next", "sentence-list", profile?.id];
   const detailKey = ["admin-lexicon-next", "sentence", profile?.id];
   const list = useQuery({
-    queryKey: [...listKey, "library", filters, page, pageSize],
-    queryFn: () =>
-      requests.sentences({
+    queryKey: [
+      ...listKey,
+      "library",
+      { ...filters, referencingEntry },
+      page,
+      pageSize
+    ],
+    queryFn: () => {
+      const query = {
         target_language: "en",
         target_locale: filters.target,
         medium_locale: filters.medium,
@@ -101,7 +115,14 @@ function SentenceLibraryWorkspace({
         level: filters.level,
         page,
         page_size: pageSize
-      }),
+      };
+      return referencingEntry
+        ? searchSentencesByReferencingEntry({
+            ...query,
+            referencing_entry: referencingEntry
+          })
+        : requests.sentences(query);
+    },
     placeholderData: keepPreviousData
   });
   const detailId = editing?.id ?? opened?.id;
@@ -110,7 +131,6 @@ function SentenceLibraryWorkspace({
     queryFn: () => requests.sentence(detailId!),
     enabled: detailId !== undefined
   });
-  const canBrowseEntries = hasAdminPermission(profile, "words.access");
   const pageReferenceIds = canBrowseEntries
     ? (list.data?.items ?? [])
         .filter((row) => row.reference_count > 0)
@@ -140,7 +160,11 @@ function SentenceLibraryWorkspace({
   const canEdit = (owner: string) =>
     canAdminResourceAction(profile, "sentences", "edit", owner);
   const setSearch = (next: Filters) => {
-    setFilters({ ...next, keyword: next.keyword.trim() });
+    setFilters({
+      ...next,
+      keyword: next.keyword.trim(),
+      referencingEntry: next.referencingEntry.trim()
+    });
     setPage(1);
   };
   const reset = () => {
@@ -305,6 +329,19 @@ function SentenceLibraryWorkspace({
               }
             />
           </Form.Item>
+          {canBrowseEntries && (
+            <Form.Item label={t("entries")}>
+              <Input
+                aria-label={t("entries")}
+                placeholder={t("next_referencing_entry_placeholder")}
+                value={input.referencingEntry}
+                maxLength={200}
+                onChange={(event) =>
+                  setInput({ ...input, referencingEntry: event.target.value })
+                }
+              />
+            </Form.Item>
+          )}
           <Form.Item label={t("next_dialect")}>
             <Select
               aria-label={t("next_dialect")}
@@ -383,7 +420,10 @@ function SentenceLibraryWorkspace({
                 <TableEmptyState
                   message={t("empty")}
                   filtered={Boolean(
-                    filters.keyword || filters.level || filters.target !== "all"
+                    filters.keyword ||
+                    referencingEntry ||
+                    filters.level ||
+                    filters.target !== "all"
                   )}
                   onResetFilters={reset}
                 />

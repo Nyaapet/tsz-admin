@@ -1,5 +1,6 @@
 export * from "@nyaapet/tsz-frontend-core/types";
 export type {
   NextSentenceReferencingEntries,
-  NextSentenceReferencingEntry
+  NextSentenceReferencingEntry,
+  NextSentenceReferencingEntryQuery
 } from "./sentence-referencing-entries";
