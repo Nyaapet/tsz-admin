@@ -1444,11 +1444,6 @@ export const lexiconEditorPanelMessages = {
   presentation_relation_label_synonym: ["近义词", "近義詞", "Synonyms"],
   presentation_relation_label_antonym: ["反义词", "反義詞", "Antonyms"],
   presentation_relation_label_derivative: ["派生词", "派生詞", "Derivatives"],
-  presentation_relation_label_contrast: [
-    "多选对照项",
-    "多選對照項",
-    "Multiple-choice contrasts"
-  ],
   presentation_relation_label_derived: ["派生词", "派生詞", "Derivatives"],
   presentation_impact_label_pos: ["词性", "詞性", "Part of speech"],
   presentation_impact_label_form_group: [
@@ -2279,23 +2274,12 @@ export const lexiconEditorPanelMessages = {
   relations_add_synonym: ["添加近义词", "新增近義詞", "Add synonym"],
   relations_add_antonym: ["添加反义词", "新增反義詞", "Add antonym"],
   relations_add_derivative: ["添加派生词", "新增派生詞", "Add derivative"],
-  relations_add_contrast: ["添加多选对照项", "新增多選對照項", "Add contrast"],
   relations_empty_synonym: ["暂无近义词", "尚無近義詞", "No synonyms yet"],
   relations_empty_antonym: ["暂无反义词", "尚無反義詞", "No antonyms yet"],
   relations_empty_derivative: [
     "暂无派生词",
     "尚無派生詞",
     "No derivatives yet"
-  ],
-  relations_empty_contrast: [
-    "暂无多选对照项",
-    "尚無多選對照項",
-    "No contrasts yet"
-  ],
-  relations_contrast_guidance: [
-    "选择不能解释当前词义的已发布词义，作为多选题的错误选项。",
-    "選擇不能解釋目前詞義的已發布詞義，作為多選題的錯誤選項。",
-    "Choose published meanings that do not describe this sense as incorrect options."
   ],
   review_spelling_source: [
     "词形拼写（语音来源）",

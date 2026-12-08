@@ -3,7 +3,7 @@ import type { RelatedWordChoice } from "@/features/dictionary/relatedSuggestions
 import { draftForms } from "./model";
 
 export function entrySenseChoice(
-  entry: Pick<NextEntry, "id" | "draft">,
+  entry: NextEntry,
   target: string,
   medium: string
 ): RelatedWordChoice {
