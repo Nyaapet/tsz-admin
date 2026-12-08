@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useQuery,
   useQueryClient
 } from "@tanstack/react-query";
@@ -81,6 +82,7 @@ function SentenceLibraryWorkspace({
   const [selectedEntry, setSelectedEntry] = useState<EntryOption>();
   const [appliedEntryId, setAppliedEntryId] = useState<string>();
   const [entrySearch, setEntrySearch] = useState("");
+  const [searchArchivedEntries, setSearchArchivedEntries] = useState(false);
   const [debouncedEntrySearch, setDebouncedEntrySearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -108,39 +110,54 @@ function SentenceLibraryWorkspace({
   const showEntryCandidates = canBrowseEntries && headword !== "";
   const searchEntries =
     showEntryCandidates && headword === debouncedEntrySearch;
-  const entryCandidates = useQuery({
+  const entryCandidates = useInfiniteQuery({
     queryKey: [
       "admin-lexicon-next",
       "sentence-entry-candidates",
       profile?.id,
-      headword
+      headword,
+      searchArchivedEntries
     ],
-    queryFn: () =>
+    queryFn: ({ pageParam }) =>
       requests.workspaceList({
         target_language: "en",
         headword,
-        page: 1,
+        status: searchArchivedEntries ? "archived" : undefined,
+        page: pageParam,
         page_size: 20
       }),
+    initialPageParam: 1,
+    getNextPageParam: ({ pagination }) =>
+      pagination.page < pagination.total_pages
+        ? pagination.page + 1
+        : undefined,
     enabled: searchEntries,
     retry: false
   });
-  const candidateOptions = searchEntries
-    ? (entryCandidates.data?.items ?? []).map((entry) => ({
-        value: entry.id,
-        label: [
-          entryNameLabel(entry.name_variants, entry.headword),
-          entry.annotation_visible ? entry.annotation : null,
-          entry.gloss
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      }))
-    : [];
+  const candidates = new Map(
+    searchEntries
+      ? entryCandidates.data?.pages.flatMap(({ items }) =>
+          items.map((entry) => [entry.id, entry] as const)
+        )
+      : []
+  );
+  const candidateOptions = Array.from(candidates.values(), (entry) => ({
+    value: entry.id,
+    label: [
+      entryNameLabel(entry.name_variants, entry.headword),
+      entry.annotation_visible ? entry.annotation : null,
+      entry.gloss,
+      entry.status === "archived" ? t("next_entry_archived") : null
+    ]
+      .filter(Boolean)
+      .join(" · ")
+  }));
+  const candidateLabelCounts = new Map<string, number>();
+  for (const { label } of candidateOptions) {
+    candidateLabelCounts.set(label, (candidateLabelCounts.get(label) ?? 0) + 1);
+  }
   const entryOptions = candidateOptions.map((option) =>
-    candidateOptions.some(
-      (other) => other !== option && other.label === option.label
-    )
+    candidateLabelCounts.get(option.label) !== 1
       ? { ...option, label: `${option.label} · ${option.value.slice(-8)}` }
       : option
   );
@@ -208,6 +225,7 @@ function SentenceLibraryWorkspace({
     setFilters({ ...next, keyword: next.keyword.trim() });
     setAppliedEntryId(entryId);
     setEntrySearch("");
+    setSearchArchivedEntries(false);
     setPage(1);
   };
   const reset = () => {
@@ -390,7 +408,10 @@ function SentenceLibraryWorkspace({
                 options={entryOptions}
                 showSearch={{
                   searchValue: entrySearch,
-                  onSearch: (value) => setEntrySearch(value.slice(0, 200)),
+                  onSearch: (value) => {
+                    setEntrySearch(value.slice(0, 200));
+                    if (!value.trim()) setSearchArchivedEntries(false);
+                  },
                   filterOption: false
                 }}
                 loading={
@@ -404,9 +425,57 @@ function SentenceLibraryWorkspace({
                       ? t("next_references_failed")
                       : undefined
                 }
+                getPopupContainer={(anchor) =>
+                  anchor.parentElement ?? document.body
+                }
+                popupRender={(menu) => (
+                  <>
+                    {menu}
+                    {showEntryCandidates && (
+                      <Flex
+                        gap="small"
+                        wrap
+                        onMouseDown={(event) => event.preventDefault()}
+                      >
+                        <Button
+                          type="link"
+                          size="small"
+                          onClick={() =>
+                            setSearchArchivedEntries(!searchArchivedEntries)
+                          }
+                        >
+                          {t(
+                            searchArchivedEntries
+                              ? "next_search_active_entries"
+                              : "next_search_archived_entries"
+                          )}
+                        </Button>
+                        {searchEntries && entryCandidates.hasNextPage && (
+                          <Button
+                            type="link"
+                            size="small"
+                            loading={entryCandidates.isFetchingNextPage}
+                            onClick={() =>
+                              void entryCandidates.fetchNextPage({
+                                cancelRefetch: false
+                              })
+                            }
+                          >
+                            {t(
+                              entryCandidates.isFetchNextPageError
+                                ? "next_retry_more_entries"
+                                : "next_load_more_entries"
+                            )}
+                          </Button>
+                        )}
+                      </Flex>
+                    )}
+                  </>
+                )}
                 onChange={(entry) => {
                   setSelectedEntry(entry);
                   setEntrySearch("");
+                  setSearchArchivedEntries(false);
                 }}
               />
             </Form.Item>

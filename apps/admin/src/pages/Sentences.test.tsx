@@ -204,7 +204,8 @@ it("选择部分词头匹配，按同名词条 ID 与关键词搜索并从第 1 
         : [
             { id: "first-id", headword: "small talk", gloss: "闲聊" },
             { id: "second-id", headword: "small talk", gloss: "寒暄" }
-          ]
+          ],
+    pagination: { page: 1, page_size: 20, total: 2, total_pages: 1 }
   }));
   mocks.searchByEntry.mockResolvedValue({
     items: [
@@ -300,6 +301,73 @@ it("选择部分词头匹配，按同名词条 ID 与关键词搜索并从第 1 
   );
 });
 
+it("可加载超出首屏的词条并切换到归档候选", async () => {
+  mocks.permissions = ["sentences.access", "words.access"];
+  const empty = {
+    items: [],
+    pagination: { page: 1, page_size: 10, total: 0, total_pages: 0 }
+  };
+  mocks.list.mockResolvedValue(empty);
+  mocks.searchByEntry.mockClear().mockResolvedValue(empty);
+  mocks.workspaceList
+    .mockClear()
+    .mockImplementation(async (query: NextWorkspaceQuery) => {
+      if (query.status === "archived") {
+        return {
+          items: [{ id: "archived-id", headword: "be", status: "archived" }],
+          pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+        };
+      }
+      return {
+        items:
+          query.page === 1
+            ? Array.from({ length: 20 }, (_, key) => ({
+                id: `new-${key}`,
+                headword: `be ${key}`
+              }))
+            : [{ id: "older-id", headword: "be" }],
+        pagination: {
+          page: query.page,
+          page_size: 20,
+          total: 21,
+          total_pages: 2
+        }
+      };
+    });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <App>
+          <SentencesPage />
+        </App>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  const picker = screen.getByRole("combobox", { name: "关联词条" });
+  fireEvent.change(picker, { target: { value: "be" } });
+  fireEvent.click(await screen.findByRole("button", { name: "加载更多词条" }));
+  expect(await screen.findByRole("option", { name: "be" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "加载更多词条" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "查看归档词条" }));
+  fireEvent.click(await screen.findByRole("option", { name: "be · 已归档" }));
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await waitFor(() =>
+    expect(mocks.searchByEntry).toHaveBeenCalledExactlyOnceWith(
+      "archived-id",
+      expect.objectContaining({ page: 1 })
+    )
+  );
+  expect(
+    mocks.workspaceList.mock.calls.map(([query]) => [query.page, query.status])
+  ).toEqual([
+    [1, undefined],
+    [2, undefined],
+    [1, "archived"]
+  ]);
+});
+
 it("快速换词和清空时忽略迟到的关联词条候选", async () => {
   mocks.permissions = ["sentences.access", "words.access"];
   mocks.list.mockResolvedValue({
@@ -329,7 +397,8 @@ it("快速换词和清空时忽略迟到的关联词条候选", async () => {
   fireEvent.change(picker, { target: { value: "small" } });
   await waitFor(() => expect(delayed.has("small")).toBe(true));
   const response = (headword: string) => ({
-    items: [{ id: headword, headword }]
+    items: [{ id: headword, headword }],
+    pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
   await act(async () => delayed.get("small")!(response("small talk")));
   expect(

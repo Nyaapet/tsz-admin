@@ -47,6 +47,23 @@ export const sentenceMessages = {
     "關聯詞條載入失敗",
     "Could not load linked entries"
   ],
+  next_entry_archived: ["已归档", "已封存", "Archived"],
+  next_search_archived_entries: [
+    "查看归档词条",
+    "查看封存詞條",
+    "Show archived entries"
+  ],
+  next_search_active_entries: [
+    "查看当前词条",
+    "查看目前詞條",
+    "Show active entries"
+  ],
+  next_load_more_entries: ["加载更多词条", "載入更多詞條", "Load more entries"],
+  next_retry_more_entries: [
+    "重试加载词条",
+    "重試載入詞條",
+    "Retry loading entries"
+  ],
   next_more_entries: [
     "另有 {{count}} 个词条",
     "另有 {{count}} 個詞條",
