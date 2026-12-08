@@ -93,20 +93,21 @@ it("关联词条查询被拒绝时，通过共享鉴权刷新当前权限", asyn
 });
 
 it("关联词条搜索拒绝缺少分页结构的成功响应", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Response.json({ items: [] }))
-  );
+  const network = vi.fn(async () => Response.json({ items: [] }));
+  vi.stubGlobal("fetch", network);
   persistSession({ access_token: "test-token", expires_in: 900 });
   try {
     await expect(
-      searchSentencesByReferencingEntry({
+      searchSentencesByReferencingEntry("entry-id", {
         target_language: "en",
         target_locale: "all",
-        medium_locale: "zh-Hans",
-        referencing_entry: "small talk"
+        medium_locale: "zh-Hans"
       })
     ).rejects.toBeInstanceOf(ClientResponseError);
+    expect(network).toHaveBeenCalledWith(
+      "/api/v1/admin/lexicon-next/sentences/by-referencing-entry/entry-id?target_language=en&target_locale=all&medium_locale=zh-Hans",
+      expect.anything()
+    );
   } finally {
     tokens.setAccessToken(null);
     useAuthStore.getState().setProfile(null);

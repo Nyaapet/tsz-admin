@@ -27,6 +27,7 @@ import type {
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import dayjs from "dayjs";
 import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
+import { entryNameLabel } from "@/features/dictionary/presentation";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
@@ -46,16 +47,15 @@ import {
 
 const dialects = ["en-US", "en-GB"] as const;
 type Dialect = (typeof dialects)[number];
+type EntryOption = { value: string; label: string };
 type Filters = {
   keyword: string;
-  referencingEntry: string;
   target: Dialect | "all";
   medium: "zh-Hans" | "zh-Hant";
   level?: string;
 };
 const initialFilters: Filters = {
   keyword: "",
-  referencingEntry: "",
   target: "all",
   medium: "zh-Hans"
 };
@@ -78,6 +78,10 @@ function SentenceLibraryWorkspace({
     canCreate || hasAdminPermission(profile, "sentences.edit");
   const [input, setInput] = useState(initialFilters);
   const [filters, setFilters] = useState(initialFilters);
+  const [selectedEntry, setSelectedEntry] = useState<EntryOption>();
+  const [appliedEntryId, setAppliedEntryId] = useState<string>();
+  const [entrySearch, setEntrySearch] = useState("");
+  const [debouncedEntrySearch, setDebouncedEntrySearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [opened, setOpened] = useState<{
@@ -95,14 +99,58 @@ function SentenceLibraryWorkspace({
     associationsAvailable: boolean;
   }>();
   const canBrowseEntries = hasAdminPermission(profile, "words.access");
-  const referencingEntry = canBrowseEntries ? filters.referencingEntry : "";
+  const referencingEntryId = canBrowseEntries ? appliedEntryId : undefined;
+  const headword = entrySearch.trim();
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedEntrySearch(headword), 250);
+    return () => clearTimeout(timer);
+  }, [headword]);
+  const showEntryCandidates = canBrowseEntries && headword !== "";
+  const searchEntries =
+    showEntryCandidates && headword === debouncedEntrySearch;
+  const entryCandidates = useQuery({
+    queryKey: [
+      "admin-lexicon-next",
+      "sentence-entry-candidates",
+      profile?.id,
+      headword
+    ],
+    queryFn: () =>
+      requests.workspaceList({
+        target_language: "en",
+        headword,
+        page: 1,
+        page_size: 20
+      }),
+    enabled: searchEntries,
+    retry: false
+  });
+  const candidateOptions = searchEntries
+    ? (entryCandidates.data?.items ?? []).map((entry) => ({
+        value: entry.id,
+        label: [
+          entryNameLabel(entry.name_variants, entry.headword),
+          entry.annotation_visible ? entry.annotation : null,
+          entry.gloss
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      }))
+    : [];
+  const entryOptions = candidateOptions.map((option) =>
+    candidateOptions.some(
+      (other) => other !== option && other.label === option.label
+    )
+      ? { ...option, label: `${option.label} · ${option.value.slice(-8)}` }
+      : option
+  );
   const listKey = ["admin-lexicon-next", "sentence-list", profile?.id];
   const detailKey = ["admin-lexicon-next", "sentence", profile?.id];
   const list = useQuery({
     queryKey: [
       ...listKey,
       "library",
-      { ...filters, referencingEntry },
+      { ...filters, referencingEntryId },
       page,
       pageSize
     ],
@@ -116,11 +164,8 @@ function SentenceLibraryWorkspace({
         page,
         page_size: pageSize
       };
-      return referencingEntry
-        ? searchSentencesByReferencingEntry({
-            ...query,
-            referencing_entry: referencingEntry
-          })
+      return referencingEntryId
+        ? searchSentencesByReferencingEntry(referencingEntryId, query)
         : requests.sentences(query);
     },
     placeholderData: keepPreviousData
@@ -159,16 +204,15 @@ function SentenceLibraryWorkspace({
   });
   const canEdit = (owner: string) =>
     canAdminResourceAction(profile, "sentences", "edit", owner);
-  const setSearch = (next: Filters) => {
-    setFilters({
-      ...next,
-      keyword: next.keyword.trim(),
-      referencingEntry: next.referencingEntry.trim()
-    });
+  const setSearch = (next: Filters, entryId?: string) => {
+    setFilters({ ...next, keyword: next.keyword.trim() });
+    setAppliedEntryId(entryId);
+    setEntrySearch("");
     setPage(1);
   };
   const reset = () => {
     setInput(initialFilters);
+    setSelectedEntry(undefined);
     setSearch(initialFilters);
   };
   const close = () => {
@@ -316,7 +360,12 @@ function SentenceLibraryWorkspace({
           className="admin-filter-form"
           layout="inline"
           colon={false}
-          onFinish={() => setSearch(input)}
+          onFinish={() =>
+            setSearch(
+              input,
+              canBrowseEntries ? selectedEntry?.value : undefined
+            )
+          }
         >
           <Form.Item label={t("keyword")}>
             <Input
@@ -331,14 +380,34 @@ function SentenceLibraryWorkspace({
           </Form.Item>
           {canBrowseEntries && (
             <Form.Item label={t("entries")}>
-              <Input
+              <Select<EntryOption | undefined>
                 aria-label={t("entries")}
                 placeholder={t("next_referencing_entry_placeholder")}
-                value={input.referencingEntry}
-                maxLength={200}
-                onChange={(event) =>
-                  setInput({ ...input, referencingEntry: event.target.value })
+                labelInValue
+                allowClear
+                virtual={false}
+                value={selectedEntry}
+                options={entryOptions}
+                showSearch={{
+                  searchValue: entrySearch,
+                  onSearch: (value) => setEntrySearch(value.slice(0, 200)),
+                  filterOption: false
+                }}
+                loading={
+                  showEntryCandidates &&
+                  (!searchEntries || entryCandidates.isFetching)
                 }
+                notFoundContent={
+                  !showEntryCandidates
+                    ? null
+                    : searchEntries && entryCandidates.isError
+                      ? t("next_references_failed")
+                      : undefined
+                }
+                onChange={(entry) => {
+                  setSelectedEntry(entry);
+                  setEntrySearch("");
+                }}
               />
             </Form.Item>
           )}
@@ -421,7 +490,7 @@ function SentenceLibraryWorkspace({
                   message={t("empty")}
                   filtered={Boolean(
                     filters.keyword ||
-                    referencingEntry ||
+                    referencingEntryId ||
                     filters.level ||
                     filters.target !== "all"
                   )}

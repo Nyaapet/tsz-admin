@@ -1,11 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { App } from "@tsz/ui/admin/overlays";
 import type {
   NextCapabilities,
   NextSentence,
   NextSentenceListItem,
-  NextSentenceQuery
+  NextSentenceQuery,
+  NextWorkspaceQuery
 } from "@tsz/types";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
@@ -17,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   detail: vi.fn(),
   references: vi.fn(),
   searchByEntry: vi.fn(),
+  workspaceList: vi.fn(),
   permissions: ["sentences.access", "words.access"]
 }));
 
@@ -28,6 +37,7 @@ vi.mock("@/lib/auth", () => ({
     lexiconNext: {
       sentences: mocks.list,
       sentence: mocks.detail,
+      workspaceList: mocks.workspaceList,
       capabilities: async (): Promise<NextCapabilities> => ({
         schema_version: 1,
         language_rules_version: "test",
@@ -178,12 +188,24 @@ it("搜索全部口音的新例句并从同一页面查看新版详情", async (
   expect(mocks.legacyList).not.toHaveBeenCalled();
 });
 
-it("按关联短语搜索时与原文关键词一起请求，重置回普通例句列表", async () => {
+it("选择部分词头匹配，按同名词条 ID 与关键词搜索并从第 1 页计数", async () => {
   mocks.permissions = ["sentences.access", "words.access"];
-  mocks.list.mockResolvedValue({
-    items: [],
-    pagination: { page: 1, page_size: 10, total: 0, total_pages: 0 }
-  });
+  mocks.list
+    .mockClear()
+    .mockImplementation(async (query: NextSentenceQuery) => ({
+      items: [],
+      pagination: { page: query.page, page_size: 10, total: 21, total_pages: 3 }
+    }));
+  mocks.searchByEntry.mockClear();
+  mocks.workspaceList.mockImplementation(async (query: NextWorkspaceQuery) => ({
+    items:
+      query.headword === "overw"
+        ? [{ id: "word-id", headword: "overwhelmed", gloss: "不知所措" }]
+        : [
+            { id: "first-id", headword: "small talk", gloss: "闲聊" },
+            { id: "second-id", headword: "small talk", gloss: "寒暄" }
+          ]
+  }));
   mocks.searchByEntry.mockResolvedValue({
     items: [
       {
@@ -219,23 +241,111 @@ it("按关联短语搜索时与原文关键词一起请求，重置回普通例�
     </QueryClientProvider>
   );
   await screen.findByText("暂无例句");
-  fireEvent.change(screen.getByRole("textbox", { name: "关联词条" }), {
-    target: { value: " small talk " }
-  });
+  fireEvent.click(screen.getByTitle("2"));
+  await waitFor(() =>
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 })
+    )
+  );
+
+  const picker = screen.getByRole("combobox", { name: "关联词条" });
+  fireEvent.change(picker, { target: { value: "overw" } });
+  fireEvent.click(await screen.findByRole("option", { name: /overwhelmed/ }));
+  expect(mocks.searchByEntry).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await waitFor(() =>
+    expect(mocks.searchByEntry).toHaveBeenLastCalledWith(
+      "word-id",
+      expect.objectContaining({ page: 1 })
+    )
+  );
+  await screen.findByText("She avoided the discussion.");
+
+  fireEvent.change(picker, { target: { value: " small ta " } });
+  expect(
+    await screen.findByRole("option", { name: /small talk.*闲聊/ })
+  ).toBeVisible();
+  fireEvent.click(
+    await screen.findByRole("option", { name: /small talk.*寒暄/ })
+  );
   fireEvent.change(screen.getByRole("textbox", { name: "例句关键词" }), {
     target: { value: " avoided " }
   });
   fireEvent.click(screen.getByRole("button", { name: "搜索" }));
   expect(await screen.findByText("She avoided the discussion.")).toBeVisible();
-  expect(mocks.searchByEntry).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      referencing_entry: "small talk",
-      keyword: "avoided",
-      page: 1
-    })
+  await waitFor(() =>
+    expect(mocks.searchByEntry).toHaveBeenLastCalledWith(
+      "second-id",
+      expect.objectContaining({
+        keyword: "avoided",
+        page: 1
+      })
+    )
+  );
+  expect(mocks.searchByEntry.mock.lastCall?.[1]).not.toHaveProperty(
+    "referencing_entry"
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "清除" }));
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await waitFor(() =>
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ keyword: "avoided", page: 1 })
+    )
   );
   fireEvent.click(screen.getByRole("button", { name: "重置" }));
   expect(await screen.findByText("暂无例句")).toBeVisible();
+  expect(mocks.list).toHaveBeenLastCalledWith(
+    expect.objectContaining({ keyword: undefined, page: 1 })
+  );
+});
+
+it("快速换词和清空时忽略迟到的关联词条候选", async () => {
+  mocks.permissions = ["sentences.access", "words.access"];
+  mocks.list.mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 10, total: 0, total_pages: 0 }
+  });
+  const delayed = new Map<string, (data: unknown) => void>();
+  mocks.workspaceList.mockClear().mockImplementation(
+    (query: NextWorkspaceQuery) =>
+      new Promise((resolve) => {
+        delayed.set(query.headword!, resolve);
+      })
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <App>
+          <SentencesPage />
+        </App>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  const picker = screen.getByRole("combobox", { name: "关联词条" });
+  fireEvent.change(picker, { target: { value: "over" } });
+  await waitFor(() => expect(delayed.has("over")).toBe(true));
+  fireEvent.change(picker, { target: { value: "small" } });
+  await waitFor(() => expect(delayed.has("small")).toBe(true));
+  const response = (headword: string) => ({
+    items: [{ id: headword, headword }]
+  });
+  await act(async () => delayed.get("small")!(response("small talk")));
+  expect(
+    await screen.findByRole("option", { name: "small talk" })
+  ).toBeVisible();
+  await act(async () => delayed.get("over")!(response("overwhelmed")));
+  expect(screen.queryByRole("option", { name: "overwhelmed" })).toBeNull();
+  expect(screen.getByRole("option", { name: "small talk" })).toBeVisible();
+
+  fireEvent.change(picker, { target: { value: "stran" } });
+  expect(screen.queryByRole("option", { name: "small talk" })).toBeNull();
+  await waitFor(() => expect(delayed.has("stran")).toBe(true));
+  fireEvent.change(picker, { target: { value: "" } });
+  await act(async () => delayed.get("stran")!(response("stranger")));
+  expect(screen.queryByRole("option")).toBeNull();
+  expect(mocks.workspaceList).toHaveBeenCalledTimes(3);
 });
 
 it("撤销写权限保留已输入的例句，关闭时可继续编辑", async () => {
@@ -268,6 +378,9 @@ it("撤销写权限保留已输入的例句，关闭时可继续编辑", async (
     await screen.findByText("An unsaved sentence.");
     mocks.permissions = ["sentences.access"];
     view.rerender(workspace());
+    expect(
+      screen.queryByRole("combobox", { name: "关联词条" })
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByText("当前没有保存权限，已保留修改。")
     ).toBeVisible();
