@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   keepPreviousData,
   useQuery,
@@ -19,7 +19,11 @@ import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import type { TableColumnsType } from "@tsz/ui/admin/table";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
-import type { NextSentenceListItem } from "@tsz/types";
+import type {
+  AdminProfile,
+  NextSentence,
+  NextSentenceListItem
+} from "@tsz/types";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import dayjs from "dayjs";
 import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
@@ -46,8 +50,16 @@ const initialFilters: Filters = {
 };
 
 export function NextSentenceLibrary() {
-  const { t } = useSentenceTranslation();
   const profile = useAuthStore((state) => state.profile);
+  return <SentenceLibraryWorkspace key={profile?.id} profile={profile} />;
+}
+
+function SentenceLibraryWorkspace({
+  profile
+}: {
+  profile: AdminProfile | null;
+}) {
+  const { t } = useSentenceTranslation();
   const requests = api.lexiconNext;
   const client = useQueryClient();
   const canCreate = hasAdminPermission(profile, "sentences.create");
@@ -66,10 +78,14 @@ export function NextSentenceLibrary() {
     medium: Filters["medium"];
     id?: string;
   }>();
-  const listKey = ["admin-lexicon-next", "sentence-library", profile?.id];
+  const [editorSession, setEditorSession] = useState<{
+    source: NextSentence | null;
+    associationsAvailable: boolean;
+  }>();
+  const listKey = ["admin-lexicon-next", "sentence-list", profile?.id];
   const detailKey = ["admin-lexicon-next", "sentence", profile?.id];
   const list = useQuery({
-    queryKey: [...listKey, filters, page, pageSize],
+    queryKey: [...listKey, "library", filters, page, pageSize],
     queryFn: () =>
       requests.sentences({
         target_language: "en",
@@ -91,7 +107,8 @@ export function NextSentenceLibrary() {
   const capability = useQuery({
     queryKey: ["admin-lexicon-next", "capabilities", profile?.id],
     queryFn: () => requests.capabilities(),
-    enabled: canOpenEditor && editing !== undefined,
+    enabled:
+      canOpenEditor && editing !== undefined && editorSession === undefined,
     retry: false
   });
   const canEdit = (owner: string) =>
@@ -107,6 +124,7 @@ export function NextSentenceLibrary() {
   const close = () => {
     setOpened(undefined);
     setEditing(undefined);
+    setEditorSession(undefined);
   };
   const dialectLabel = (locale: string) =>
     locale === "en-US" ? t("next_us") : t("next_gb");
@@ -179,9 +197,20 @@ export function NextSentenceLibrary() {
   const current = detail.data;
   const canUseEditor =
     editing && (editing.id ? current && canEdit(current.owner_id) : canCreate);
-  const editorReady =
-    canUseEditor && capability.data?.sentence_details === true;
-  const drawerOpen = Boolean((opened || editing) && !editorReady);
+  useEffect(() => {
+    if (
+      editorSession ||
+      !editing ||
+      !canUseEditor ||
+      !capability.data?.sentence_details
+    )
+      return;
+    setEditorSession({
+      source: editing.id ? (current ?? null) : null,
+      associationsAvailable: capability.data.sentence_associations === true
+    });
+  }, [editorSession, editing, canUseEditor, capability.data, current]);
+  const drawerOpen = Boolean((opened || editing) && !editorSession);
   return (
     <Flex vertical gap="middle">
       <PageHeader
@@ -404,16 +433,20 @@ export function NextSentenceLibrary() {
           )
         )}
       </Drawer>
-      {editorReady && editing && (
+      {editorSession && editing && (
         <NextSentenceEditor
           key={`${editing.id ?? "new"}:${editing.target}:${editing.medium}`}
-          source={editing.id ? (current ?? null) : null}
+          source={editorSession.source}
           target={editing.target}
           medium={editing.medium}
           requests={requests}
           detailsAvailable
-          associationsAvailable={
-            capability.data?.sentence_associations === true
+          associationsAvailable={editorSession.associationsAvailable}
+          confirmDiscardOnClose
+          saveAllowed={
+            editorSession.source
+              ? canEdit(editorSession.source.owner_id)
+              : canCreate
           }
           onClose={close}
           onSaved={(saved) => {

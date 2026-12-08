@@ -153,6 +153,7 @@ export function NextSentenceEditor({
   detailsAvailable = false,
   associationsAvailable = false,
   confirmDiscardOnClose = false,
+  saveAllowed = true,
   target,
   medium,
   requests,
@@ -164,6 +165,7 @@ export function NextSentenceEditor({
   detailsAvailable?: boolean;
   associationsAvailable?: boolean;
   confirmDiscardOnClose?: boolean;
+  saveAllowed?: boolean;
   target: "en-GB" | "en-US";
   medium: string;
   requests: LexiconNextRequests;
@@ -268,6 +270,9 @@ export function NextSentenceEditor({
             showIcon
             title="保存将同步更新引用此例句的所有词义。"
           />
+        )}
+        {!saveAllowed && (
+          <Alert type="warning" title="当前没有保存权限，已保留修改。" />
         )}
         {error && (
           <Alert
@@ -400,10 +405,13 @@ export function NextSentenceEditor({
                   type="primary"
                   loading={applying}
                   disabled={
-                    applying || !canComplete || !draft.content.text.trim()
+                    !saveAllowed ||
+                    applying ||
+                    !canComplete ||
+                    !draft.content.text.trim()
                   }
                   onClick={async () => {
-                    if (applyingRef.current) return;
+                    if (!saveAllowed || applyingRef.current) return;
                     applyingRef.current = true;
                     setApplying(true);
                     setError(undefined);

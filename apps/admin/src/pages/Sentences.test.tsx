@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { App } from "@tsz/ui/admin/overlays";
 import type {
+  NextCapabilities,
   NextSentence,
   NextSentenceListItem,
   NextSentenceQuery
@@ -13,20 +14,35 @@ import { SentencesPage } from "./Sentences";
 const mocks = vi.hoisted(() => ({
   legacyList: vi.fn(async () => ({ items: [], total: 0 })),
   list: vi.fn(),
-  detail: vi.fn()
+  detail: vi.fn(),
+  permissions: ["sentences.access"]
 }));
 
 vi.mock("@/lib/auth", () => ({
   api: {
     sentences: { list: mocks.legacyList },
-    lexiconNext: { sentences: mocks.list, sentence: mocks.detail }
+    lexiconNext: {
+      sentences: mocks.list,
+      sentence: mocks.detail,
+      capabilities: async (): Promise<NextCapabilities> => ({
+        schema_version: 1,
+        language_rules_version: "test",
+        languages: [],
+        manual_drafts: true,
+        generation: false,
+        publishing: true,
+        sentence_details: true,
+        sentence_associations: false
+      }),
+      equivalentCatalog: async () => ({ registers: [], domains: [] })
+    }
   },
   useAuthStore: (select: (state: object) => unknown) =>
     select({
       profile: {
         id: "reader",
         role: "admin",
-        permissions: ["sentences.access"]
+        permissions: mocks.permissions
       }
     }),
   usePermission: (permission: string) => permission === "sentences.access"
@@ -122,4 +138,53 @@ it("搜索全部口音的新例句并从同一页面查看新版详情", async (
   expect(await screen.findByText("剧院很热闹。")).toBeVisible();
   expect(mocks.detail).toHaveBeenCalledWith(example.id);
   expect(mocks.legacyList).not.toHaveBeenCalled();
+});
+
+it("撤销写权限保留已输入的例句，关闭时可继续编辑", async () => {
+  mocks.permissions = [
+    "words.access",
+    "words.edit",
+    "sentences.access",
+    "sentences.create"
+  ];
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const workspace = () => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <App>
+          <SentencesPage />
+        </App>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const view = render(workspace());
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "新建例句" }));
+    const content = await screen.findByRole("textbox", {
+      name: "美式英语例句"
+    });
+    content.textContent = "An unsaved sentence.";
+    fireEvent.input(content);
+    await screen.findByText("An unsaved sentence.");
+    mocks.permissions = ["sentences.access"];
+    view.rerender(workspace());
+    expect(
+      await screen.findByText("当前没有保存权限，已保留修改。")
+    ).toBeVisible();
+    expect(
+      screen.getByRole("textbox", { name: "美式英语例句" })
+    ).toHaveTextContent("An unsaved sentence.");
+    expect(screen.getByRole("button", { name: "完成" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(await screen.findByText("放弃例句修改？")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "继续编辑" }));
+    expect(
+      screen.getByRole("textbox", { name: "美式英语例句" })
+    ).toHaveTextContent("An unsaved sentence.");
+  } finally {
+    mocks.permissions = ["sentences.access"];
+  }
 });

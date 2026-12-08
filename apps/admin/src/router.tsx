@@ -38,6 +38,33 @@ export const wordRoutes: RouteObject[] = [
   }
 ];
 
+export const sentenceRoutes: RouteObject[] = [
+  {
+    ...ADMIN_PAGE_ROUTES.sentencesTrash,
+    lazy: async () => ({
+      Component: (await import("@/pages/LegacySentences")).SentencesTrashPage
+    })
+  },
+  {
+    ...ADMIN_PAGE_ROUTES.legacySentences,
+    lazy: async () => ({
+      Component: (await import("@/pages/LegacySentences")).LegacySentencesPage
+    })
+  },
+  {
+    ...ADMIN_PAGE_ROUTES.sentences,
+    loader: ({ request }) => {
+      const sentence = new URL(request.url).searchParams.get("sentence");
+      return sentence
+        ? redirect(`/sentences/legacy?${new URLSearchParams({ sentence })}`)
+        : null;
+    },
+    lazy: async () => ({
+      Component: (await import("@/pages/Sentences")).SentencesPage
+    })
+  }
+];
+
 // 路由树：RootProviders（Query + 会话恢复）为根 layout，包住登录页与受保护后台壳。
 // (console) 分组 → ConsoleLayout 这个 pathless layout route（门禁 + 侧栏 + 顶栏）。
 //
@@ -131,26 +158,7 @@ export const router = createBrowserRouter([
               Component: (await import("@/pages/MyCoins")).MyCoinsPage
             })
           },
-          {
-            ...ADMIN_PAGE_ROUTES.sentencesTrash,
-            lazy: async () => ({
-              Component: (await import("@/pages/LegacySentences"))
-                .SentencesTrashPage
-            })
-          },
-          {
-            ...ADMIN_PAGE_ROUTES.legacySentences,
-            lazy: async () => ({
-              Component: (await import("@/pages/LegacySentences"))
-                .LegacySentencesPage
-            })
-          },
-          {
-            ...ADMIN_PAGE_ROUTES.sentences,
-            lazy: async () => ({
-              Component: (await import("@/pages/Sentences")).SentencesPage
-            })
-          },
+          ...sentenceRoutes,
           {
             ...ADMIN_PAGE_ROUTES.users,
             lazy: async () => ({

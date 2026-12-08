@@ -14,7 +14,14 @@ vi.mock("@/pages/WordWizardV3", () => ({
   WordWizardV3Page: () => <div>v3-wizard-page</div>
 }));
 
-import { wordRoutes } from "./router";
+vi.mock("@/pages/LegacySentences", () => ({
+  LegacySentencesPage: () => <div>legacy-sentence-page</div>
+}));
+vi.mock("@/pages/Sentences", () => ({
+  SentencesPage: () => <div>next-sentence-page</div>
+}));
+
+import { sentenceRoutes, wordRoutes } from "./router";
 
 function LocationProbe() {
   const location = useLocation();
@@ -42,6 +49,7 @@ function renderRoute(initialEntry: string) {
         path: "/",
         children: [
           ...wordRoutes,
+          ...sentenceRoutes,
           { path: "lexicon-next/new", element: <div>new-lexicon-create</div> },
           { path: "*", element: <div>not-found</div> }
         ],
@@ -82,5 +90,21 @@ describe("word route parsing", () => {
   it("旧向导路径已下线，落到 404 而不是静默跳回某个编辑器", async () => {
     renderRoute("/words/v2-1/wizard/forms");
     expect(await screen.findByText("not-found")).toBeInTheDocument();
+  });
+});
+
+describe("例句入口", () => {
+  it("旧版书签保留例句 ID 并直接打开旧版页面", async () => {
+    const router = renderRoute("/sentences?sentence=old-id");
+    expect(await screen.findByText("legacy-sentence-page")).toBeInTheDocument();
+    expect(router.state.location.pathname + router.state.location.search).toBe(
+      "/sentences/legacy?sentence=old-id"
+    );
+  });
+
+  it("新版列表入口独立打开", async () => {
+    renderRoute("/sentences");
+    expect(await screen.findByText("next-sentence-page")).toBeInTheDocument();
+    expect(screen.queryByText("legacy-sentence-page")).toBeNull();
   });
 });
