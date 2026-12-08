@@ -345,12 +345,42 @@ it("可加载超出首屏的词条并切换到归档候选", async () => {
   );
 
   const picker = screen.getByRole("combobox", { name: "关联词条" });
+  act(() => picker.focus());
   fireEvent.change(picker, { target: { value: "be" } });
-  fireEvent.click(await screen.findByRole("button", { name: "加载更多词条" }));
+  const loadMore = await screen.findByRole("button", { name: "加载更多词条" });
+  const dialect = screen.getByRole("combobox", { name: "口音" });
+  expect(picker.compareDocumentPosition(loadMore)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  expect(loadMore.compareDocumentPosition(dialect)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  );
+  expect(fireEvent.keyDown(picker, { key: "Tab", keyCode: 9, which: 9 })).toBe(
+    true
+  );
+  expect(picker).toHaveValue("be");
+  act(() => loadMore.focus());
+  expect(loadMore).toHaveFocus();
+  expect(
+    fireEvent.keyDown(loadMore, { key: "Enter", keyCode: 13, which: 13 })
+  ).toBe(true);
+  fireEvent.click(loadMore);
+  expect(picker).toHaveFocus();
+  await waitFor(() =>
+    expect(mocks.workspaceList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2 })
+    )
+  );
   expect(await screen.findByRole("option", { name: "be" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "加载更多词条" })).toBeNull();
 
-  fireEvent.click(screen.getByRole("button", { name: "查看归档词条" }));
+  const archived = screen.getByRole("button", { name: "查看归档词条" });
+  act(() => archived.focus());
+  expect(
+    fireEvent.keyDown(archived, { key: "Enter", keyCode: 13, which: 13 })
+  ).toBe(true);
+  fireEvent.click(archived);
+  expect(picker).toHaveFocus();
   fireEvent.click(await screen.findByRole("option", { name: "be · 已归档" }));
   fireEvent.click(screen.getByRole("button", { name: "搜索" }));
   await waitFor(() =>

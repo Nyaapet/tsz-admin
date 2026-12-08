@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -79,6 +79,9 @@ function SentenceLibraryWorkspace({
     canCreate || hasAdminPermission(profile, "sentences.edit");
   const [input, setInput] = useState(initialFilters);
   const [filters, setFilters] = useState(initialFilters);
+  const entryPickerId = useId();
+  const focusEntryPicker = () =>
+    document.getElementById(entryPickerId)?.focus();
   const [selectedEntry, setSelectedEntry] = useState<EntryOption>();
   const [appliedEntryId, setAppliedEntryId] = useState<string>();
   const [entrySearch, setEntrySearch] = useState("");
@@ -398,86 +401,103 @@ function SentenceLibraryWorkspace({
           </Form.Item>
           {canBrowseEntries && (
             <Form.Item label={t("entries")}>
-              <Select<EntryOption | undefined>
-                aria-label={t("entries")}
-                placeholder={t("next_referencing_entry_placeholder")}
-                labelInValue
-                allowClear
-                virtual={false}
-                value={selectedEntry}
-                options={entryOptions}
-                showSearch={{
-                  searchValue: entrySearch,
-                  onSearch: (value) => {
-                    setEntrySearch(value.slice(0, 200));
-                    if (!value.trim()) setSearchArchivedEntries(false);
-                  },
-                  filterOption: false
+              <Flex
+                vertical
+                onKeyDownCapture={(event) => {
+                  // The popup actions participate in the normal tab order.
+                  if (event.key === "Tab" && showEntryCandidates)
+                    event.stopPropagation();
                 }}
-                loading={
-                  showEntryCandidates &&
-                  (!searchEntries || entryCandidates.isFetching)
-                }
-                notFoundContent={
-                  !showEntryCandidates
-                    ? null
-                    : searchEntries && entryCandidates.isError
-                      ? t("next_references_failed")
-                      : undefined
-                }
-                getPopupContainer={(anchor) =>
-                  anchor.parentElement ?? document.body
-                }
-                popupRender={(menu) => (
-                  <>
-                    {menu}
-                    {showEntryCandidates && (
-                      <Flex
-                        gap="small"
-                        wrap
-                        onMouseDown={(event) => event.preventDefault()}
-                      >
-                        <Button
-                          type="link"
-                          size="small"
-                          onClick={() =>
-                            setSearchArchivedEntries(!searchArchivedEntries)
-                          }
+              >
+                <Select<EntryOption | undefined>
+                  id={entryPickerId}
+                  aria-label={t("entries")}
+                  showAction={["focus"]}
+                  placeholder={t("next_referencing_entry_placeholder")}
+                  labelInValue
+                  allowClear
+                  virtual={false}
+                  value={selectedEntry}
+                  options={entryOptions}
+                  showSearch={{
+                    searchValue: entrySearch,
+                    onSearch: (value) => {
+                      setEntrySearch(value.slice(0, 200));
+                      if (!value.trim()) setSearchArchivedEntries(false);
+                    },
+                    filterOption: false
+                  }}
+                  loading={
+                    showEntryCandidates &&
+                    (!searchEntries || entryCandidates.isFetching)
+                  }
+                  notFoundContent={
+                    !showEntryCandidates
+                      ? null
+                      : searchEntries && entryCandidates.isError
+                        ? t("next_references_failed")
+                        : undefined
+                  }
+                  getPopupContainer={(anchor) =>
+                    anchor.parentElement ?? document.body
+                  }
+                  popupRender={(menu) => (
+                    <>
+                      {menu}
+                      {showEntryCandidates && (
+                        <Flex
+                          gap="small"
+                          wrap
+                          onMouseDown={(event) => event.preventDefault()}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ")
+                              event.stopPropagation();
+                          }}
                         >
-                          {t(
-                            searchArchivedEntries
-                              ? "next_search_active_entries"
-                              : "next_search_archived_entries"
-                          )}
-                        </Button>
-                        {searchEntries && entryCandidates.hasNextPage && (
                           <Button
                             type="link"
                             size="small"
-                            loading={entryCandidates.isFetchingNextPage}
-                            onClick={() =>
-                              void entryCandidates.fetchNextPage({
-                                cancelRefetch: false
-                              })
-                            }
+                            onClick={() => {
+                              setSearchArchivedEntries(!searchArchivedEntries);
+                              focusEntryPicker();
+                            }}
                           >
                             {t(
-                              entryCandidates.isFetchNextPageError
-                                ? "next_retry_more_entries"
-                                : "next_load_more_entries"
+                              searchArchivedEntries
+                                ? "next_search_active_entries"
+                                : "next_search_archived_entries"
                             )}
                           </Button>
-                        )}
-                      </Flex>
-                    )}
-                  </>
-                )}
-                onChange={(entry) => {
-                  setSelectedEntry(entry);
-                  setEntrySearch("");
-                  setSearchArchivedEntries(false);
-                }}
-              />
+                          {searchEntries && entryCandidates.hasNextPage && (
+                            <Button
+                              type="link"
+                              size="small"
+                              loading={entryCandidates.isFetchingNextPage}
+                              onClick={() => {
+                                focusEntryPicker();
+                                void entryCandidates.fetchNextPage({
+                                  cancelRefetch: false
+                                });
+                              }}
+                            >
+                              {t(
+                                entryCandidates.isFetchNextPageError
+                                  ? "next_retry_more_entries"
+                                  : "next_load_more_entries"
+                              )}
+                            </Button>
+                          )}
+                        </Flex>
+                      )}
+                    </>
+                  )}
+                  onChange={(entry) => {
+                    setSelectedEntry(entry);
+                    setEntrySearch("");
+                    setSearchArchivedEntries(false);
+                  }}
+                />
+              </Flex>
             </Form.Item>
           )}
           <Form.Item label={t("next_dialect")}>
