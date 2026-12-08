@@ -254,6 +254,12 @@
   font-weight: var(--ui-font-weight-medium);
 }
 
+/* 避免浏览器的自动填充底色在密码框内形成色块。 */
+.admin-login__form .ui-input:autofill {
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
 .admin-login__send-code.ui-btn {
   flex-shrink: 0;
   min-width: 112px;
