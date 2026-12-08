@@ -2,6 +2,7 @@ import { AdminBootFallback } from "@/i18n/boot";
 import {
   createBrowserRouter,
   redirect,
+  replace,
   type RouteObject
 } from "react-router-dom";
 import { RouteErrorPage } from "@/pages/RouteError";
@@ -56,7 +57,7 @@ export const sentenceRoutes: RouteObject[] = [
     loader: ({ request }) => {
       const sentence = new URL(request.url).searchParams.get("sentence");
       return sentence
-        ? redirect(`/sentences/legacy?${new URLSearchParams({ sentence })}`)
+        ? replace(`/sentences/legacy?${new URLSearchParams({ sentence })}`)
         : null;
     },
     lazy: async () => ({

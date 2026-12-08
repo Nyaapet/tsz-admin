@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   createMemoryRouter,
   Outlet,
@@ -42,7 +42,7 @@ function TestShell() {
   );
 }
 
-function renderRoute(initialEntry: string) {
+function renderRoute(initialEntry: string, previousEntry?: string) {
   const router = createMemoryRouter(
     [
       {
@@ -56,7 +56,11 @@ function renderRoute(initialEntry: string) {
         element: <TestShell />
       }
     ],
-    { initialEntries: [initialEntry] }
+    {
+      initialEntries: previousEntry
+        ? [previousEntry, initialEntry]
+        : [initialEntry]
+    }
   );
   render(<RouterProvider router={router} />);
   return router;
@@ -95,11 +99,15 @@ describe("word route parsing", () => {
 
 describe("例句入口", () => {
   it("旧版书签保留例句 ID 并直接打开旧版页面", async () => {
-    const router = renderRoute("/sentences?sentence=old-id");
+    const router = renderRoute("/sentences?sentence=old-id", "/previous");
     expect(await screen.findByText("legacy-sentence-page")).toBeInTheDocument();
     expect(router.state.location.pathname + router.state.location.search).toBe(
       "/sentences/legacy?sentence=old-id"
     );
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(router.state.location.pathname).toBe("/previous");
   });
 
   it("新版列表入口独立打开", async () => {
