@@ -352,7 +352,7 @@ export function SentenceLibrary({
           });
       }
     });
-  // 词条向导里的引用列表用 /sentences?sentence=<id> 深链到这条例句的详情。
+  // 词条向导里的引用列表用 /sentences/legacy?sentence=<id> 深链到这条例句的详情。
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedSentenceId = entryId ? undefined : searchParams.get("sentence");
   useEffect(() => {

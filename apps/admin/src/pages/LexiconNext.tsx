@@ -1175,7 +1175,14 @@ function EntryEditor({
         if (publishingAvailable)
           await publication.refetch().catch(() => undefined);
         void Promise.all(
-          ["list", "stats", "creators", "updaters"].map((key) =>
+          [
+            "list",
+            "stats",
+            "creators",
+            "updaters",
+            "sentence-list",
+            "sentence"
+          ].map((key) =>
             queryClient.invalidateQueries({
               queryKey: ["admin-lexicon-next", key]
             })

@@ -17,6 +17,26 @@ export const sentenceMessages = {
     "輸入 ID / 例句 / 建立者",
     "Enter an ID, sentence or creator"
   ],
+  next_keyword_placeholder: [
+    "输入 ID / 原文 / 译文",
+    "輸入 ID / 原文 / 譯文",
+    "Enter an ID, original text or translation"
+  ],
+  next_dialect: ["口音", "口音", "Accent"],
+  next_all_dialects: ["全部口音", "全部口音", "All accents"],
+  next_us: ["美式英语", "美式英語", "American English"],
+  next_gb: ["英式英语", "英式英語", "British English"],
+  next_medium: ["译文语言", "譯文語言", "Translation language"],
+  next_simplified: ["简体中文", "簡體中文", "Simplified Chinese"],
+  next_traditional: ["繁体中文", "繁體中文", "Traditional Chinese"],
+  next_all_levels: ["全部等级", "全部等級", "All levels"],
+  next_translation_count: ["译文数", "譯文數", "Translations"],
+  next_reference_count: ["词义引用", "詞義引用", "Sense references"],
+  next_editor_unavailable: [
+    "例句编辑器暂不可用",
+    "例句編輯器暫不可用",
+    "The sentence editor is unavailable"
+  ],
   level: ["例句等级", "例句等級", "Sentence level"],
   level_filter: ["筛选例句等级", "篩選例句等級", "Filter sentence level"],
   created_at: ["创建时间", "建立時間", "Created at"],

@@ -312,7 +312,7 @@ export function referenceLink(reference: InboundReferenceV3): V3ReferenceLink {
   const { source, target } = reference;
   if (reference.kind === "shared_sentence") {
     if (!source.sentence_id) return { kind: "none" };
-    const libraryHref = `/sentences?sentence=${encodeURIComponent(source.sentence_id)}`;
+    const libraryHref = `/sentences/legacy?sentence=${encodeURIComponent(source.sentence_id)}`;
     if (!target.sense_id)
       return { kind: "sentence_library", href: libraryHref };
     return {

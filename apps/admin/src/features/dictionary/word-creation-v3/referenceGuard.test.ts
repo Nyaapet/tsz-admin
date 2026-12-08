@@ -231,7 +231,7 @@ describe("referenceGuard 判定", () => {
       senseId: "sense-1",
       posId: pos.pos_id,
       sentenceId: "sentence-1",
-      libraryHref: "/sentences?sentence=sentence-1"
+      libraryHref: "/sentences/legacy?sentence=sentence-1"
     });
     expect(referenceLink(draftRelationReference("sense-1"))).toEqual({
       kind: "entry",
@@ -263,7 +263,7 @@ describe("referenceGuard 判定", () => {
       )
     ).toEqual({
       kind: "sentence_library",
-      href: "/sentences?sentence=sentence-2"
+      href: "/sentences/legacy?sentence=sentence-2"
     });
     expect(
       referenceLink(draftRelationReference("sense-1", { source: {} }))

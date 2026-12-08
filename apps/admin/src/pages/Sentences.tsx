@@ -1,8 +1,1 @@
-import { SentenceLibrary } from "@/features/sentences/SentenceLibrary";
-export function SentencesPage() {
-  return <SentenceLibrary />;
-}
-
-export function SentencesTrashPage() {
-  return <SentenceLibrary trash />;
-}
+export { NextSentenceLibrary as SentencesPage } from "@/features/lexicon-next/NextSentenceLibrary";

@@ -152,6 +152,8 @@ export function NextSentenceEditor({
   source,
   detailsAvailable = false,
   associationsAvailable = false,
+  confirmDiscardOnClose = false,
+  saveAllowed = true,
   target,
   medium,
   requests,
@@ -162,6 +164,8 @@ export function NextSentenceEditor({
   source: NextSentence | null;
   detailsAvailable?: boolean;
   associationsAvailable?: boolean;
+  confirmDiscardOnClose?: boolean;
+  saveAllowed?: boolean;
   target: "en-GB" | "en-US";
   medium: string;
   requests: LexiconNextRequests;
@@ -226,30 +230,29 @@ export function NextSentenceEditor({
   });
   const { modal } = App.useApp();
   const dirty = translationOpen || JSON.stringify(draft) !== initial.current;
+  const confirmLeave = () => {
+    return new Promise<boolean>((resolve) =>
+      modal.confirm({
+        title: "放弃例句修改？",
+        content: "尚未完成的正文、译文和配音修改将被丢弃。",
+        okText: "放弃修改",
+        cancelText: "继续编辑",
+        onOk: () => resolve(true),
+        onCancel: () => resolve(false)
+      })
+    );
+  };
+  const requestClose = async (guardDirty: boolean) => {
+    if (applyingRef.current) return false;
+    if (guardDirty && dirty && !(await confirmLeave())) return false;
+    onClose();
+    return true;
+  };
   useLayoutEffect(() => {
     if (!registerLeaveGuard) return;
-    registerLeaveGuard(async () => {
-      if (applyingRef.current) return false;
-      if (!dirty) {
-        onClose();
-        return true;
-      }
-      return new Promise<boolean>((resolve) =>
-        modal.confirm({
-          title: "放弃例句修改？",
-          content: "尚未完成的正文、译文和配音修改将被丢弃。",
-          okText: "放弃修改",
-          cancelText: "继续编辑",
-          onOk: () => {
-            onClose();
-            resolve(true);
-          },
-          onCancel: () => resolve(false)
-        })
-      );
-    });
+    registerLeaveGuard(() => requestClose(true));
     return () => registerLeaveGuard(undefined);
-  }, [dirty, modal, onClose, registerLeaveGuard]);
+  });
   return (
     <VoiceEditorModal
       open
@@ -258,9 +261,7 @@ export function NextSentenceEditor({
       footer={null}
       keyboard={!dirty && !applying}
       closable={!applying}
-      onCancel={() => {
-        if (!applyingRef.current) onClose();
-      }}
+      onCancel={() => void requestClose(confirmDiscardOnClose)}
     >
       <Flex vertical gap={16}>
         {base && (
@@ -269,6 +270,9 @@ export function NextSentenceEditor({
             showIcon
             title="保存将同步更新引用此例句的所有词义。"
           />
+        )}
+        {!saveAllowed && (
+          <Alert type="warning" title="当前没有保存权限，已保留修改。" />
         )}
         {error && (
           <Alert
@@ -391,17 +395,23 @@ export function NextSentenceEditor({
             }
             renderActions={(canComplete, prepare, capture) => (
               <Space>
-                <Button disabled={applying} onClick={onClose}>
+                <Button
+                  disabled={applying}
+                  onClick={() => void requestClose(confirmDiscardOnClose)}
+                >
                   取消
                 </Button>
                 <Button
                   type="primary"
                   loading={applying}
                   disabled={
-                    applying || !canComplete || !draft.content.text.trim()
+                    !saveAllowed ||
+                    applying ||
+                    !canComplete ||
+                    !draft.content.text.trim()
                   }
                   onClick={async () => {
-                    if (applyingRef.current) return;
+                    if (!saveAllowed || applyingRef.current) return;
                     applyingRef.current = true;
                     setApplying(true);
                     setError(undefined);

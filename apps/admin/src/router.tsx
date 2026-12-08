@@ -2,6 +2,7 @@ import { AdminBootFallback } from "@/i18n/boot";
 import {
   createBrowserRouter,
   redirect,
+  replace,
   type RouteObject
 } from "react-router-dom";
 import { RouteErrorPage } from "@/pages/RouteError";
@@ -34,6 +35,33 @@ export const wordRoutes: RouteObject[] = [
     ...ADMIN_PAGE_ROUTES.wordWizard,
     lazy: async () => ({
       Component: (await import("@/pages/WordWizardV3")).WordWizardV3Page
+    })
+  }
+];
+
+export const sentenceRoutes: RouteObject[] = [
+  {
+    ...ADMIN_PAGE_ROUTES.sentencesTrash,
+    lazy: async () => ({
+      Component: (await import("@/pages/LegacySentences")).SentencesTrashPage
+    })
+  },
+  {
+    ...ADMIN_PAGE_ROUTES.legacySentences,
+    lazy: async () => ({
+      Component: (await import("@/pages/LegacySentences")).LegacySentencesPage
+    })
+  },
+  {
+    ...ADMIN_PAGE_ROUTES.sentences,
+    loader: ({ request }) => {
+      const sentence = new URL(request.url).searchParams.get("sentence");
+      return sentence
+        ? replace(`/sentences/legacy?${new URLSearchParams({ sentence })}`)
+        : null;
+    },
+    lazy: async () => ({
+      Component: (await import("@/pages/Sentences")).SentencesPage
     })
   }
 ];
@@ -131,18 +159,7 @@ export const router = createBrowserRouter([
               Component: (await import("@/pages/MyCoins")).MyCoinsPage
             })
           },
-          {
-            ...ADMIN_PAGE_ROUTES.sentencesTrash,
-            lazy: async () => ({
-              Component: (await import("@/pages/Sentences")).SentencesTrashPage
-            })
-          },
-          {
-            ...ADMIN_PAGE_ROUTES.sentences,
-            lazy: async () => ({
-              Component: (await import("@/pages/Sentences")).SentencesPage
-            })
-          },
+          ...sentenceRoutes,
           {
             ...ADMIN_PAGE_ROUTES.users,
             lazy: async () => ({
