@@ -217,6 +217,9 @@
 
 /* 表单卡片：实底白卡，控件全部使用共享默认样式。 */
 .admin-login__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-4);
   margin: auto 0;
   padding: var(--ui-space-10);
   border-radius: var(--ui-border-radius-xl);
@@ -225,7 +228,7 @@
 }
 
 .admin-login__card h1 {
-  margin: 0 0 var(--ui-space-8);
+  margin: 0 0 var(--ui-space-2);
   font-size: var(--ui-font-size-title);
   font-weight: var(--ui-font-weight-bold);
   line-height: var(--ui-line-height-tight);
@@ -233,7 +236,6 @@
 
 .admin-login__connection.ui-alert {
   align-items: center;
-  margin-bottom: var(--ui-space-6);
 }
 
 .admin-login__connection > .ui-alert-icon {
@@ -242,6 +244,10 @@
 
 .admin-login__form .ui-form-item {
   margin-bottom: var(--ui-space-5);
+}
+
+.admin-login__form .admin-login__code-item {
+  margin-bottom: var(--ui-space-3);
 }
 
 .admin-login__form .ui-form-item-label > label {
