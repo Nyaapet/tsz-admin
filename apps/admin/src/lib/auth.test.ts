@@ -3,6 +3,7 @@ import type { AdminAuthState } from "@tsz/shared/auth";
 import type { AdminProfile } from "@tsz/types";
 import {
   api,
+  fetchSentenceReferencingEntries,
   persistSession,
   selectIsSuperAdmin,
   tokens,
@@ -45,6 +46,48 @@ describe("lib/auth", () => {
     expect(persistSession).toBeTypeOf("function");
     expect(useAuthStore.getState().profile).toBeNull();
   });
+});
+
+it("关联词条查询被拒绝时，通过共享鉴权刷新当前权限", async () => {
+  const stale = {
+    ...stateWith("admin").profile!,
+    permissions: ["words.access", "sentences.access"]
+  };
+  const current = {
+    ...stale,
+    permissions: ["sentences.access"],
+    permission_version: 2
+  };
+  const network = vi.fn(async (path: string) => {
+    if (path.endsWith("/profile")) return Response.json(current);
+    return Response.json(
+      {
+        type: "urn:tsz:problem:forbidden",
+        title: "Forbidden",
+        status: 403,
+        detail: "permission required",
+        code: "forbidden"
+      },
+      { status: 403 }
+    );
+  });
+  vi.stubGlobal("fetch", network);
+  persistSession({ access_token: "test-token", expires_in: 900 });
+  useAuthStore.getState().setProfile(stale);
+  try {
+    await expect(
+      fetchSentenceReferencingEntries(["a-sentence"])
+    ).rejects.toMatchObject({ status: 403 });
+    await vi.waitFor(() => {
+      expect(useAuthStore.getState().profile?.permissions).toEqual([
+        "sentences.access"
+      ]);
+    });
+  } finally {
+    tokens.setAccessToken(null);
+    useAuthStore.getState().setProfile(null);
+    vi.unstubAllGlobals();
+  }
 });
 
 describe("selectIsSuperAdmin", () => {

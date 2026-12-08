@@ -1181,7 +1181,8 @@ function EntryEditor({
             "creators",
             "updaters",
             "sentence-list",
-            "sentence"
+            "sentence",
+            "sentence-referencing-entries"
           ].map((key) =>
             queryClient.invalidateQueries({
               queryKey: ["admin-lexicon-next", key]

@@ -15,10 +15,12 @@ const mocks = vi.hoisted(() => ({
   legacyList: vi.fn(async () => ({ items: [], total: 0 })),
   list: vi.fn(),
   detail: vi.fn(),
-  permissions: ["sentences.access"]
+  references: vi.fn(),
+  permissions: ["sentences.access", "words.access"]
 }));
 
 vi.mock("@/lib/auth", () => ({
+  fetchSentenceReferencingEntries: mocks.references,
   api: {
     sentences: { list: mocks.legacyList },
     lexiconNext: {
@@ -98,6 +100,24 @@ it("搜索全部口音的新例句并从同一页面查看新版详情", async (
     }
   };
   mocks.detail.mockResolvedValue(detail);
+  mocks.references.mockResolvedValue({
+    items: [
+      {
+        sentence_id: id,
+        entry_id: "word-id",
+        headword: "theatre",
+        kind: "word",
+        medium_locale: "zh-Hans"
+      },
+      {
+        sentence_id: id,
+        entry_id: "phrase-id",
+        headword: "go to the theatre",
+        kind: "phrase",
+        medium_locale: "zh-Hant"
+      }
+    ]
+  });
   mocks.list.mockImplementation(async (query: NextSentenceQuery) => {
     const items =
       query.target_locale === "all" && query.keyword === "theatre"
@@ -134,8 +154,24 @@ it("搜索全部口音的新例句并从同一页面查看新版详情", async (
   fireEvent.click(screen.getByRole("button", { name: "搜索" }));
   const row = (await screen.findByText("The theatre is busy.")).closest("tr")!;
   expect(within(row).queryByRole("button", { name: "编辑" })).toBeNull();
+  const word = await within(row).findByRole("link", { name: "theatre" });
+  expect(word).toHaveAttribute(
+    "href",
+    "/lexicon-next/word-id?target_language=en&target_locale=en-GB&medium_locale=zh-Hans&step=meanings"
+  );
+  const phrase = within(row).getByRole("link", { name: "go to the theatre" });
+  expect(phrase).toHaveAttribute(
+    "href",
+    "/lexicon-next/phrase-id?target_language=en&target_locale=en-GB&medium_locale=zh-Hant&step=meanings"
+  );
   fireEvent.click(within(row).getByRole("button", { name: "查看" }));
   expect(await screen.findByText("剧院很热闹。")).toBeVisible();
+  const drawer = screen.getByRole("dialog", { name: "查看例句" });
+  expect(within(drawer).getByRole("link", { name: "theatre" })).toBeVisible();
+  expect(
+    within(drawer).getByRole("link", { name: "go to the theatre" })
+  ).toBeVisible();
+  expect(mocks.references).toHaveBeenCalledExactlyOnceWith([id]);
   expect(mocks.detail).toHaveBeenCalledWith(example.id);
   expect(mocks.legacyList).not.toHaveBeenCalled();
 });

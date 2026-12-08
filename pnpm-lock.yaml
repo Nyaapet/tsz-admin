@@ -172,6 +172,9 @@ importers:
       '@nyaapet/tsz-frontend-core':
         specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.4/nyaapet-tsz-frontend-core-0.3.4.tgz
         version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.4/nyaapet-tsz-frontend-core-0.3.4.tgz(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
+      '@tsz/types':
+        specifier: workspace:*
+        version: link:../types
     devDependencies:
       '@tsz/config':
         specifier: workspace:*

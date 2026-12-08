@@ -11,6 +11,7 @@ import type { AdminAuthState } from "@tsz/shared/auth";
 import { env } from "./env";
 import { readTestResourceRun } from "@tsz/shared";
 import { createHttpClient } from "@tsz/api-client/http";
+import { getSentenceReferencingEntries } from "@tsz/api-client";
 import { interfacePreferences } from "./interface-preferences";
 
 const authOptions = {
@@ -27,14 +28,34 @@ export const authRuntime = createAdminAuthRuntime({
 
 export const { api, tokens, persistSession, clearSession } = authRuntime;
 
-const activityClient = createHttpClient({
+const adminTransportOptions = {
   ...authOptions,
   getToken: tokens.getToken,
   getTokenForRequest: tokens.getTokenForRequest,
   getSessionGeneration: tokens.getSessionGeneration,
   onRefresh: tokens.refreshTokens,
   onSessionExpired: tokens.redirectToLogin
+};
+
+const activityClient = createHttpClient(adminTransportOptions);
+const sentenceReferencesClient = createHttpClient({
+  ...adminTransportOptions,
+  getTokenForRequest: () =>
+    authRuntime.store.getState().reauthenticationRequired
+      ? undefined
+      : tokens.getTokenForRequest(),
+  onForbidden: () => {
+    // 权限、账号状态和会话恢复仍由共享鉴权处理。
+    if (tokens.getToken())
+      void authRuntime.refreshProfile().catch(() => undefined);
+  }
 });
+
+export function fetchSentenceReferencingEntries(
+  sentenceIds: readonly string[]
+) {
+  return getSentenceReferencingEntries(sentenceReferencesClient, sentenceIds);
+}
 
 export async function recordAdminSessionActivity(): Promise<void> {
   try {
