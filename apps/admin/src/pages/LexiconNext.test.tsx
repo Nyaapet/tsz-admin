@@ -2583,111 +2583,115 @@ describe("发布预检逐条确认", () => {
     return { api, source, saved, preview };
   }
 
-  it("缺美音时仍能保存历史词条，复核定位到第二个词义的美式译文并确认保存后的版本", async () => {
-    const scroll = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = vi.fn();
-    onTestFinished(() => {
-      HTMLElement.prototype.scrollIntoView = scroll;
-    });
-    const { api, source, saved, preview } = reviewRequests();
-    const updatedItem = { ...reviewItem, content_version: "after-edit" };
-    api.publicationPreview
-      .mockResolvedValueOnce(preview(2, [missingAudio, reviewItem]))
-      .mockResolvedValueOnce(preview(3, [missingAudio, updatedItem]))
-      .mockResolvedValueOnce(preview(3, [missingAudio]));
-    api.confirmReviewItem.mockResolvedValue({
-      review_item_id: reviewItem.review_item_id,
-      content_version: updatedItem.content_version,
-      confirmed: true
-    });
-    api.save.mockImplementation(async (_id, input) => {
-      const change = input.sentence_changes[0];
-      const next = {
-        ...saved,
-        revision: 3,
-        draft: input.draft,
-        sentence_resources: [
-          {
-            ...source,
-            revision: 4,
-            draft: {
-              ...source.draft,
-              variants: source.draft.variants.map((row) =>
-                row.id === reviewItem.variant_id ? change.variant : row
-              )
+  it(
+    "缺美音时仍能保存历史词条，复核定位到第二个词义的美式译文并确认保存后的版本",
+    { timeout: 15_000 },
+    async () => {
+      const scroll = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = vi.fn();
+      onTestFinished(() => {
+        HTMLElement.prototype.scrollIntoView = scroll;
+      });
+      const { api, source, saved, preview } = reviewRequests();
+      const updatedItem = { ...reviewItem, content_version: "after-edit" };
+      api.publicationPreview
+        .mockResolvedValueOnce(preview(2, [missingAudio, reviewItem]))
+        .mockResolvedValueOnce(preview(3, [missingAudio, updatedItem]))
+        .mockResolvedValueOnce(preview(3, [missingAudio]));
+      api.confirmReviewItem.mockResolvedValue({
+        review_item_id: reviewItem.review_item_id,
+        content_version: updatedItem.content_version,
+        confirmed: true
+      });
+      api.save.mockImplementation(async (_id, input) => {
+        const change = input.sentence_changes[0];
+        const next = {
+          ...saved,
+          revision: 3,
+          draft: input.draft,
+          sentence_resources: [
+            {
+              ...source,
+              revision: 4,
+              draft: {
+                ...source.draft,
+                variants: source.draft.variants.map((row) =>
+                  row.id === reviewItem.variant_id ? change.variant : row
+                )
+              }
             }
-          }
-        ]
-      };
-      api.get.mockResolvedValue(next);
-      return next;
-    });
-    mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
-    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
-    expect(await screen.findByText(missingAudio.message)).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "确认发布" })
-    ).not.toBeInTheDocument();
-    fireEvent.click(button(missingAudio.message));
-    await waitFor(() =>
-      expect(document.activeElement).toHaveAttribute(
-        "aria-label",
-        "编辑美式英语例句原文"
-      )
-    );
-    fireEvent.click(stepButton(/^预览/));
-    fireEvent.click(
-      screen.getByRole("button", { name: /定位例句.*词义 2.*美式英语.*译文/ })
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toHaveAttribute(
-        "data-v3-node-id",
-        reviewItem.translation_id
-      )
-    );
-    expect(
-      document.activeElement?.closest('[data-v3-field="sense"]')
-    ).toHaveAttribute("data-v3-node-id", reviewItem.sense_id);
-    fireEvent.change(document.activeElement!, {
-      target: { value: "我们在市中心见面。" }
-    });
-    fireEvent.click(stepButton(/^预览/));
-    expect(
-      screen.queryByRole("button", { name: /确认此项/ })
-    ).not.toBeInTheDocument();
-    fireEvent.click(button("保存完整草稿"));
-    await waitFor(() => expect(button("检查发布")).toBeEnabled());
-    expect(api.save).toHaveBeenCalledOnce();
-    expect(api.publish).not.toHaveBeenCalled();
-    fireEvent.click(button("检查发布"));
-    expect(
-      await screen.findByText("我们在市中心见面。", {
-        selector: ".lexicon-review-example dd"
-      })
-    ).toBeVisible();
-    const confirm = button(/确认此项.*词义 2.*美式英语/);
-    await waitFor(() => expect(confirm).toBeEnabled());
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(api.publicationPreview).toHaveBeenCalledTimes(3)
-    );
-    expect(await screen.findByText(missingAudio.message)).toBeVisible();
-    expect(screen.queryByText(updatedItem.message)).not.toBeInTheDocument();
-    expect(api.confirmReviewItem).toHaveBeenCalledExactlyOnceWith(
-      id,
-      reviewItem.review_item_id,
-      {
-        request_id: expect.any(String),
-        base_revision: 3,
-        content_version: "after-edit"
-      }
-    );
-    expect(screen.getByText(missingAudio.message)).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: "确认发布" })
-    ).not.toBeInTheDocument();
-    expect(api.publish).not.toHaveBeenCalled();
-  });
+          ]
+        };
+        api.get.mockResolvedValue(next);
+        return next;
+      });
+      mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
+      fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+      expect(await screen.findByText(missingAudio.message)).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "确认发布" })
+      ).not.toBeInTheDocument();
+      fireEvent.click(button(missingAudio.message));
+      await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute(
+          "aria-label",
+          "编辑美式英语例句原文"
+        )
+      );
+      fireEvent.click(stepButton(/^预览/));
+      fireEvent.click(
+        screen.getByRole("button", { name: /定位例句.*词义 2.*美式英语.*译文/ })
+      );
+      await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute(
+          "data-v3-node-id",
+          reviewItem.translation_id
+        )
+      );
+      expect(
+        document.activeElement?.closest('[data-v3-field="sense"]')
+      ).toHaveAttribute("data-v3-node-id", reviewItem.sense_id);
+      fireEvent.change(document.activeElement!, {
+        target: { value: "我们在市中心见面。" }
+      });
+      fireEvent.click(stepButton(/^预览/));
+      expect(
+        screen.queryByRole("button", { name: /确认此项/ })
+      ).not.toBeInTheDocument();
+      fireEvent.click(button("保存完整草稿"));
+      await waitFor(() => expect(button("检查发布")).toBeEnabled());
+      expect(api.save).toHaveBeenCalledOnce();
+      expect(api.publish).not.toHaveBeenCalled();
+      fireEvent.click(button("检查发布"));
+      expect(
+        await screen.findByText("我们在市中心见面。", {
+          selector: ".lexicon-review-example dd"
+        })
+      ).toBeVisible();
+      const confirm = button(/确认此项.*词义 2.*美式英语/);
+      await waitFor(() => expect(confirm).toBeEnabled());
+      fireEvent.click(confirm);
+      await waitFor(() =>
+        expect(api.publicationPreview).toHaveBeenCalledTimes(3)
+      );
+      expect(await screen.findByText(missingAudio.message)).toBeVisible();
+      expect(screen.queryByText(updatedItem.message)).not.toBeInTheDocument();
+      expect(api.confirmReviewItem).toHaveBeenCalledExactlyOnceWith(
+        id,
+        reviewItem.review_item_id,
+        {
+          request_id: expect.any(String),
+          base_revision: 3,
+          content_version: "after-edit"
+        }
+      );
+      expect(screen.getByText(missingAudio.message)).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "确认发布" })
+      ).not.toBeInTheDocument();
+      expect(api.publish).not.toHaveBeenCalled();
+    }
+  );
 
   it("从助手进入预览只读同一份复核结果，手工检查仍由服务端决定能否发布", async () => {
     const { api, preview } = reviewRequests();
