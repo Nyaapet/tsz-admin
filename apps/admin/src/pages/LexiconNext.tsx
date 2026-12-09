@@ -2572,6 +2572,9 @@ function EntryEditor({
                     cancelText: "取消",
                     onOk: () => {
                       if (!remote || contentLeaveGuard.current) return;
+                      sentenceWorkspace.keepEditsAgainstComparedSentences(
+                        remote.sentence_resources ?? []
+                      );
                       setSaved(remote);
                       setRemote(undefined);
                       setConflictBaseRevision(undefined);

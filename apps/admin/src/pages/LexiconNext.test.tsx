@@ -7154,57 +7154,90 @@ it("例句配音不可用时仍保存词条、例句文字和译文", async () =
   await waitFor(() => expect(retry).not.toBeInTheDocument());
 }, 15_000);
 
-it("统一保存冲突保留本地例句，可比较服务器例句，明确确认后才重载", async () => {
-  const { api, saved, source } = unifiedSentenceRequests();
-  api.save.mockRejectedValueOnce(
-    new HttpError(409, "conflict", [], "revision_conflict")
-  );
-  await waitForEntryReady();
-  fireEvent.click(stepButton(/^词义与例句/));
-  const english = await screen.findByRole("button", {
-    name: "编辑英式英语例句原文"
-  });
-  await editSentenceOriginal("英式英语", "Keep local example.");
-  fireEvent.click(button("保存完整草稿"));
-  await screen.findByText("服务器版本已更新。本地草稿已保留，请先比较版本。");
-  expect(english).toHaveTextContent("Keep local example.");
-  const remote = structuredClone(source);
-  remote.revision = 4;
-  remote.draft.variants[0]!.content.text = "Server example.";
-  api.get.mockResolvedValue({
-    ...saved,
-    revision: 4,
-    sentence_resources: [remote]
-  });
-  fireEvent.click(button("比较服务器版本"));
-  const compare = (
-    await screen.findByText("服务器 · 版本 4")
-  ).closest<HTMLElement>('[role="dialog"]')!;
-  expect(within(compare).getByText("Keep local example.")).toBeVisible();
-  expect(within(compare).getByText("Server example.")).toBeVisible();
-  fireEvent.click(
-    within(compare).getByRole("button", {
-      name: "保留本地草稿并继续保存"
-    })
-  );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "保留本地并继续" })
-  );
-  await waitFor(() => expect(english).toHaveTextContent("Keep local example."));
-  expect(button("保存完整草稿")).toBeEnabled();
-  fireEvent.click(button("保存完整草稿"));
-  await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
-  expect(api.save.mock.calls[1]![1].expected_revision).toBe(4);
-  expect(api.save.mock.calls[1]![1].sentence_changes).toEqual(
-    expect.arrayContaining([
+it.each([4, 5])(
+  "比较后仅以已确认的例句版本保存（服务器当前版本 %i）",
+  async (serverRevision) => {
+    const { api, saved, source } = unifiedSentenceRequests();
+    const save = api.save.getMockImplementation()!;
+    let currentRevision = 4;
+    api.save.mockImplementation(async (id, input) => {
+      if (input.sentence_changes?.[0]?.expected_revision !== currentRevision) {
+        throw new HttpError(409, "例句已更新", [], "revision_conflict", {
+          type: "urn:tsz:problem:revision_conflict",
+          title: "Revision conflict",
+          status: 409,
+          detail: "例句已更新",
+          code: "revision_conflict",
+          field: "sentence_changes"
+        });
+      }
+      return save(id, input);
+    });
+    await waitForEntryReady();
+    fireEvent.click(stepButton(/^词义与例句/));
+    const english = await screen.findByRole("button", {
+      name: "编辑英式英语例句原文"
+    });
+    await editSentenceOriginal("英式英语", "Keep local example.");
+    fireEvent.click(button("保存完整草稿"));
+    await screen.findByText("服务器版本已更新。本地草稿已保留，请先比较版本。");
+    expect(english).toHaveTextContent("Keep local example.");
+    expect(
+      api.save.mock.calls[0]![1].sentence_changes?.[0]?.expected_revision
+    ).toBe(3);
+    const remote = structuredClone(source);
+    remote.revision = 4;
+    remote.draft.variants[0]!.content.text = "Server example.";
+    remote.draft.variants[1]!.content.text =
+      "Unedited American server example.";
+    api.get.mockResolvedValue({
+      ...saved,
+      revision: 4,
+      sentence_resources: [remote]
+    });
+    fireEvent.click(button("比较服务器版本"));
+    const compare = (
+      await screen.findByText("服务器 · 版本 4")
+    ).closest<HTMLElement>('[role="dialog"]')!;
+    expect(within(compare).getByText("Keep local example.")).toBeVisible();
+    expect(within(compare).getByText("Server example.")).toBeVisible();
+    fireEvent.click(
+      within(compare).getByRole("button", {
+        name: "保留本地草稿并继续保存"
+      })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "保留本地并继续" })
+    );
+    await waitFor(() =>
+      expect(english).toHaveTextContent("Keep local example.")
+    );
+    expect(button("保存完整草稿")).toBeEnabled();
+    currentRevision = serverRevision;
+    fireEvent.click(button("保存完整草稿"));
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    expect(api.save.mock.calls[1]![1].expected_revision).toBe(4);
+    expect(api.save.mock.calls[1]![1].sentence_changes).toEqual([
       expect.objectContaining({
+        expected_revision: 4,
+        target_locale: "en-GB",
         variant: expect.objectContaining({
           content: expect.objectContaining({ text: "Keep local example." })
         })
       })
-    ])
-  );
-});
+    ]);
+    if (serverRevision === 5) {
+      await screen.findByRole("button", { name: "比较服务器版本" });
+      expect(english).toHaveTextContent("Keep local example.");
+    } else {
+      await waitFor(() => expect(button("保存完整草稿")).toBeDisabled());
+      expect(
+        screen.queryByRole("button", { name: "比较服务器版本" })
+      ).toBeNull();
+    }
+  },
+  15_000
+);
 
 it("服务器不支持当前草稿版本时阻止进入编辑器", async () => {
   const api = requests();
