@@ -259,6 +259,50 @@
   border-radius: var(--ui-border-radius-lg);
 }
 
+.lexicon-next-task-panel {
+  margin-block-end: var(--ui-space-4);
+}
+
+.lexicon-review-items {
+  display: grid;
+  gap: var(--ui-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lexicon-review-items > li + li {
+  padding-block-start: var(--ui-space-4);
+  border-block-start: 1px solid var(--ui-color-border-secondary);
+}
+
+.lexicon-review-items p {
+  margin-block: var(--ui-space-2);
+}
+
+.lexicon-review-example {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin-block: var(--ui-space-2);
+}
+
+.lexicon-review-example > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ui-space-3);
+}
+
+.lexicon-review-example dt {
+  color: var(--ui-color-text-secondary);
+}
+
+.lexicon-review-example dd {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* 编辑页基础步骤与创建入口共用视觉层级，但不影响词形/词义编辑步骤。 */
 .lexicon-next-editor {
   background: transparent;

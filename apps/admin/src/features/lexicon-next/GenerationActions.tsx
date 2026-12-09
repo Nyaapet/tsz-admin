@@ -24,7 +24,7 @@ export function GenerationSenseScope({
   );
 }
 
-export function EntryAssistantButton() {
+export function EntryAssistantButton({ label }: { label?: string } = {}) {
   const actions = useContext(GenerationContext);
   const { t } = useLexiconEditorTranslation();
   if (!actions) return null;
@@ -34,7 +34,30 @@ export function EntryAssistantButton() {
       icon={<Bot aria-hidden="true" />}
       onClick={actions.openAssistant}
     >
-      {t("entry_ai_assistant")}
+      {label ?? t("entry_ai_assistant")}
+    </Button>
+  );
+}
+
+export function StartEntryAssistantButton({
+  disabled,
+  loading,
+  onStart
+}: {
+  disabled?: boolean;
+  loading?: boolean;
+  onStart: () => void;
+}) {
+  const { t } = useLexiconEditorTranslation();
+  return (
+    <Button
+      htmlType="button"
+      icon={<Bot aria-hidden="true" />}
+      disabled={disabled}
+      loading={loading}
+      onClick={onStart}
+    >
+      {t("entry_ai_start_task")}
     </Button>
   );
 }

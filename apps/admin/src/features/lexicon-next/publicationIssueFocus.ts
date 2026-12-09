@@ -1,15 +1,117 @@
 import { localeLabels } from "./model";
 import { regionalVariants } from "@tsz/shared";
-import type {
-  NextDraft,
-  NextPublicationIssue,
-  NextSentence,
-  WordCreationStep
-} from "@tsz/types";
+import type { NextDraft, NextSentence, WordCreationStep } from "@tsz/types";
+import {
+  isEntryAssistantLocale,
+  isSentenceReviewIssue,
+  type EntryAssistantIssue
+} from "./entryAssistant";
+
+export interface ReviewDescription {
+  label: string;
+  original: string;
+  translation?: string;
+  definition?: string;
+  canLocate?: boolean;
+}
+
+function sentenceIssueLocation(
+  draft: NextDraft,
+  issue: EntryAssistantIssue,
+  resources: Record<string, NextSentence>,
+  canLocate: boolean
+) {
+  const review = isSentenceReviewIssue(issue);
+  if (
+    !review &&
+    issue.field !== "audio_assets" &&
+    issue.field !== "translations"
+  )
+    return;
+  if (
+    review &&
+    (!issue.sense_id ||
+      !issue.sentence_id ||
+      !issue.variant_id ||
+      !issue.target_locale)
+  )
+    return;
+  const variantId = issue.variant_id ?? issue.node_id;
+  const sentence = issue.sentence_id
+    ? resources[issue.sentence_id]
+    : Object.values(resources).find((resource) =>
+        resource.draft.variants.some((variant) => variant.id === variantId)
+      );
+  const variant = sentence?.draft.variants.find((row) => row.id === variantId);
+  if (
+    !sentence ||
+    !variant ||
+    !isEntryAssistantLocale(variant.locale) ||
+    (issue.target_locale && issue.target_locale !== variant.locale)
+  )
+    return;
+  const sense = draft.senses.find(
+    (row) =>
+      row.sentence_ids?.includes(sentence.id) &&
+      (!issue.sense_id || row.id === issue.sense_id)
+  );
+  if (!sense) return;
+  const translation = variant.translations.find(
+    (row) => row.id === issue.translation_id
+  );
+  if (issue.field === "sentence_translation_review" && !translation) return;
+  if (review && issue.node_id !== (translation?.id ?? variant.id)) return;
+  const samePos = draft.senses.filter(
+    (row) => row.part_of_speech === sense.part_of_speech
+  );
+  const name = [
+    samePos.length !== draft.senses.length && sense.part_of_speech,
+    `词义 ${samePos.indexOf(sense) + 1}`
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const kind = translation
+    ? "译文"
+    : review
+      ? "用法"
+      : issue.field === "translations"
+        ? "译文"
+        : "";
+  const label = `${name} · ${localeLabels[variant.locale]}例句 ${sense.sentence_ids!.indexOf(sentence.id) + 1}${kind ? ` · ${kind}` : ""}`;
+  const definition = (
+    sense.definitions.find((row) => row.locale === variant.locale) ??
+    sense.definitions.find((row) => row.locale === "en")
+  )?.text;
+  const description: ReviewDescription | undefined = review
+    ? {
+        label,
+        original: variant.content.text,
+        translation: translation?.content.text,
+        definition,
+        canLocate
+      }
+    : undefined;
+  return {
+    issue,
+    focusNodeId: translation?.id ?? sentence.id,
+    focusField:
+      translation || issue.field === "translations"
+        ? "translations"
+        : "audio_assets",
+    warning: { label, canLocate },
+    review: description,
+    step: "meanings" as const,
+    pos: sense.part_of_speech ?? "",
+    senseId: sense.id,
+    formId: undefined,
+    sentenceVariantId: variant.id,
+    locale: variant.locale
+  };
+}
 
 export function publicationIssueLocation(
   draft: NextDraft,
-  issue: NextPublicationIssue,
+  issue: EntryAssistantIssue,
   target: string,
   sentenceResources: Record<string, NextSentence> = {},
   editors?: {
@@ -20,23 +122,18 @@ export function publicationIssueLocation(
     relations: boolean;
   }
 ) {
-  const sentence =
-    issue.field === "audio_assets"
-      ? Object.values(sentenceResources).find((resource) =>
-          resource.draft.variants.some(
-            (variant) => variant.id === issue.node_id
-          )
-        )
-      : undefined;
-  const sentenceVariant = sentence?.draft.variants.find(
-    (v) => v.id === issue.node_id
+  const example = sentenceIssueLocation(
+    draft,
+    issue,
+    sentenceResources,
+    editors?.sentences !== false
   );
+  if (example) return example;
   const sense = draft.senses.find(
     (s) =>
       s.id === issue.node_id ||
       s.definitions.some((d) => d.id === issue.node_id) ||
-      s.relations?.some((r) => r.id === issue.node_id) ||
-      (sentence && s.sentence_ids?.includes(sentence.id))
+      s.relations?.some((r) => r.id === issue.node_id)
   );
   const definition = sense?.definitions.find((d) => d.id === issue.node_id);
   const grammar = draft.grammar_structures?.find(
@@ -105,7 +202,6 @@ export function publicationIssueLocation(
       ?.content_slot_id ??
     binding?.content_slot_id ??
     matchedGrammarVariant?.id ??
-    (sense ? sentence?.id : undefined) ??
     issue.node_id;
   const formPos =
     pos ?? editor?.pos.find((p) => p.forms.some((f) => f.id === form?.id));
@@ -179,10 +275,6 @@ export function publicationIssueLocation(
           matchedGrammarVariant.locale === "en-US") &&
         editors?.grammar !== false;
       warningLabel = `${grammar.part_of_speech} · ${localized(matchedGrammarVariant.locale)}语法结构 ${number}`;
-    } else if (sentence && sentenceVariant && sense) {
-      const number = sense.sentence_ids!.indexOf(sentence.id) + 1;
-      canLocate = editors?.sentences !== false;
-      warningLabel = `${senseLabel} · ${localized(sentenceVariant.locale)}例句 ${number}`;
     } else if (formVariant && formLocale) {
       const number =
         formVariant.pronunciations.findIndex((row) => row.id === focusNodeId) +
@@ -204,15 +296,13 @@ export function publicationIssueLocation(
     warningLabel = `${senseLabel} · 英美配对`;
   }
   const nodeLocale =
-    definitionLocale ??
-    variant?.locale ??
-    sentenceVariant?.locale ??
-    formLocale ??
-    legacyForm?.locale;
+    definitionLocale ?? variant?.locale ?? formLocale ?? legacyForm?.locale;
   return {
     issue,
     focusNodeId,
     focusField,
+    review: undefined,
+    sentenceVariantId: undefined,
     warning: warningLabel ? { label: warningLabel, canLocate } : undefined,
     step: (formIssue || legacyForm
       ? "forms"
@@ -246,9 +336,16 @@ export function focusPublicationIssue(
     const nodes = Array.from(
       document.querySelectorAll<HTMLElement>("[data-v3-node-id]")
     );
-    const matching = nodes.filter(
-      (node) => node.dataset.v3NodeId === location.focusNodeId
-    );
+    const matching = nodes.filter((node) => {
+      if (node.dataset.v3NodeId !== location.focusNodeId) return false;
+      if (!location.sentenceVariantId) return true;
+      return (
+        node.closest<HTMLElement>('[data-v3-field="sense"]')?.dataset
+          .v3NodeId === location.senseId &&
+        node.closest<HTMLElement>("[data-sentence-variant-id]")?.dataset
+          .sentenceVariantId === location.sentenceVariantId
+      );
+    });
     const expand = matching
       .flatMap((node) => [
         node
@@ -315,13 +412,17 @@ export function focusPublicationIssue(
             )
           : undefined);
     // 没有精确字段锚点时聚焦词义本身，不能让任意首个字段因获焦改值。
-    const control = field?.matches('[tabindex="-1"]')
-      ? field
-      : field === scope && scope?.dataset.v3Field === "sense"
-        ? scope
-        : field?.matches(controlSelector)
-          ? field
-          : field?.querySelector<HTMLElement>(controlSelector);
+    const control =
+      (field?.matches('[tabindex="-1"]')
+        ? field
+        : field === scope && scope?.dataset.v3Field === "sense"
+          ? scope
+          : field?.matches(controlSelector)
+            ? field
+            : field?.querySelector<HTMLElement>(controlSelector)) ??
+      (location.sentenceVariantId
+        ? scope?.closest<HTMLElement>("[data-sentence-variant-id]")
+        : undefined);
     if (
       control &&
       !control.closest('[hidden], [inert], [aria-hidden="true"]')

@@ -1690,8 +1690,20 @@ async function edit(label: string, value: string) {
 }
 beforeEach(() => {
   for (const key of Object.keys(sessionStorage)) {
-    if (key.startsWith("tsz:recovery:") && key.includes(":lexicon-create:"))
+    if (
+      key.startsWith("tsz:recovery:") &&
+      (key.includes(":lexicon-create:") ||
+        key.includes(":lexicon-assistant-start:") ||
+        key.includes(":lexicon-assistant-retry:"))
+    )
       sessionStorage.removeItem(key);
+  }
+  for (const key of Object.keys(localStorage)) {
+    if (
+      key.startsWith("tsz:recovery:") &&
+      key.includes(":lexicon-assistant-create:")
+    )
+      localStorage.removeItem(key);
   }
   const generation = ++preferenceGeneration;
   vi.spyOn(tokens, "getSessionGeneration").mockReturnValue(generation);
@@ -1725,6 +1737,1140 @@ beforeEach(() => {
     }
   });
 });
+describe("词条助手一键启动", () => {
+  const startLabel = "一键启动词条助手";
+
+  function assistantRequests() {
+    const profile = useAuthStore.getState().profile!;
+    useAuthStore.setState({
+      profile: {
+        ...profile,
+        permissions: [
+          ...profile.permissions!,
+          "words.publish",
+          "sentences.access",
+          "sentences.create"
+        ]
+      }
+    });
+    const api = {
+      ...requests(),
+      startEntryTask: vi.fn().mockResolvedValue(undefined)
+    };
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      create_idempotency: true,
+      entry_assistant_tasks: true
+    });
+    return api;
+  }
+
+  async function enterHeadword(label: string) {
+    await chooseLanguage(label);
+    fireEvent.change(await screen.findByLabelText("录入词条"), {
+      target: { value: "centre" }
+    });
+  }
+
+  it.each([
+    ["英式英语", "en-GB"],
+    ["美式英语", "en-US"]
+  ])(
+    "新词头选择%s后，一次点击检测、创建并按该版本启动",
+    async (label, locale) => {
+      const api = assistantRequests();
+      api.create.mockResolvedValue({ ...entry, revision: 3 });
+      mount(api, "/lexicon-next/new");
+      await screen.findByLabelText("录入词条");
+      await enterHeadword(label);
+      const action = button(startLabel);
+      fireEvent.click(action);
+      fireEvent.click(action);
+      await waitForEntryReady();
+      expect(api.detect).toHaveBeenCalledOnce();
+      expect(api.create).toHaveBeenCalledOnce();
+      expect(api.startEntryTask).toHaveBeenCalledExactlyOnceWith(id, {
+        request_id: expect.any(String),
+        base_revision: 3,
+        target_locale: locale,
+        medium_locale: "zh-Hans"
+      });
+    }
+  );
+
+  it("多个匹配先选择，使用选中词条的修订且不创建重名词条", async () => {
+    const api = assistantRequests();
+    const alternateId = "00000000-0000-4000-8000-000000000039";
+    api.matchEntries.mockResolvedValue({
+      surface: "centre",
+      items: [listRow()],
+      annotation_items: [
+        listRow({ id: alternateId, gloss: "位置", revision: 5 })
+      ],
+      pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+    });
+    api.get.mockResolvedValue({ ...entry, id: alternateId });
+    mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("美式英语");
+    fireEvent.click(button(startLabel));
+    const choices = await screen.findAllByRole("button", {
+      name: "对此词条启动助手"
+    });
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+    expect(choices).toHaveLength(2);
+    fireEvent.click(choices[1]!);
+    await waitForEntryReady();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.startEntryTask).toHaveBeenCalledExactlyOnceWith(
+      alternateId,
+      expect.objectContaining({ base_revision: 5, target_locale: "en-US" })
+    );
+  });
+
+  it("创建响应丢失后复用创建键，启动响应丢失后复用任务请求", async () => {
+    const api = assistantRequests();
+    api.create.mockRejectedValueOnce(new TypeError("连接中断"));
+    api.get.mockResolvedValue({ ...entry, revision: 4 });
+    api.startEntryTask.mockRejectedValueOnce(new TypeError("启动响应丢失"));
+    const first = mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("美式英语");
+    fireEvent.click(button(startLabel));
+    await screen.findByText(/创建结果未确认/);
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+    first.unmount();
+    const second = mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("英式英语");
+    fireEvent.click(button(startLabel));
+    await screen.findByText(/启动响应丢失/);
+    expect(api.create).toHaveBeenCalledTimes(2);
+    expect(api.create.mock.calls[1]).toEqual(api.create.mock.calls[0]);
+    second.unmount();
+    mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("英式英语");
+    fireEvent.click(button(startLabel));
+    await waitForEntryReady();
+    expect(api.create).toHaveBeenCalledTimes(2);
+    expect(api.startEntryTask).toHaveBeenCalledTimes(2);
+    expect(api.startEntryTask.mock.calls[1]).toEqual(
+      api.startEntryTask.mock.calls[0]
+    );
+    expect(api.startEntryTask.mock.calls[0]?.[1]).toMatchObject({
+      target_locale: "en-US",
+      base_revision: 4
+    });
+  });
+
+  it("助手能力关闭后沿用未确认的创建键进入手工编辑", async () => {
+    const api = assistantRequests();
+    api.create.mockRejectedValueOnce(new TypeError("连接中断"));
+    const first = mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("英式英语");
+    fireEvent.click(button(startLabel));
+    await screen.findByText(/创建结果未确认/);
+    first.unmount();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      create_idempotency: true,
+      entry_assistant_tasks: false
+    });
+    mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("英式英语");
+    fireEvent.click(button("词典检测"));
+    const manual = await screen.findByRole("button", { name: "确认创建" });
+    expect(manual).toBeEnabled();
+    fireEvent.click(manual);
+    await waitForEntryReady();
+    expect(api.create).toHaveBeenCalledTimes(2);
+    expect(api.create.mock.calls[1]).toEqual(api.create.mock.calls[0]);
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("已有草稿的启动响应丢失后，即使草稿已推进也使用原请求", async () => {
+    const api = assistantRequests();
+    api.startEntryTask.mockRejectedValueOnce(
+      new TypeError("启动请求结果未确认")
+    );
+    const first = mount(api);
+    await waitForEntryReady();
+    fireEvent.click(button(startLabel));
+    await screen.findByText("启动请求结果未确认");
+    first.unmount();
+    api.get.mockResolvedValue({ ...entry, revision: 2 });
+    mount(api);
+    await waitForEntryReady();
+    fireEvent.click(button(startLabel));
+    await waitFor(() => expect(api.startEntryTask).toHaveBeenCalledTimes(2));
+    expect(api.startEntryTask.mock.calls[1]).toEqual(
+      api.startEntryTask.mock.calls[0]
+    );
+  });
+
+  it("启动请求遇到过期草稿后进入版本比较", async () => {
+    const api = assistantRequests();
+    api.get
+      .mockResolvedValueOnce(entry)
+      .mockResolvedValue({ ...entry, revision: 2 });
+    api.startEntryTask.mockRejectedValueOnce(
+      new HttpError(409, "版本已过期", [], "revision_conflict")
+    );
+    mount(api);
+    await waitForEntryReady();
+    fireEvent.click(button(startLabel));
+    const compare = await screen.findByRole("button", {
+      name: "比较服务器版本"
+    });
+    expect(button(startLabel)).toBeDisabled();
+    fireEvent.click(compare);
+    expect(await screen.findByText("服务器 · 版本 2")).toBeVisible();
+    expect(api.startEntryTask).toHaveBeenCalledOnce();
+  });
+
+  it("保存期间被撤销发布权限时保留已保存草稿且不启动", async () => {
+    const api = assistantRequests();
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: {
+        ...entry.draft,
+        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }]
+      }
+    });
+    api.save.mockImplementation(async (_id, input) => {
+      const profile = useAuthStore.getState().profile!;
+      useAuthStore.setState({
+        profile: {
+          ...profile,
+          permissions: profile.permissions?.filter(
+            (key) => key !== "words.publish"
+          )
+        }
+      });
+      return { ...entry, revision: 2, draft: input.draft };
+    });
+    mount(api);
+    await waitForEntryReady();
+    await edit("英式英语词形", "centres");
+    fireEvent.click(button(startLabel));
+    await screen.findByText("草稿已保存");
+    expect(api.save).toHaveBeenCalledOnce();
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("保存失败不启动，保存成功后以新修订启动并保留人工例句引用", async () => {
+    const api = assistantRequests();
+    const sentenceId = "00000000-0000-4000-8000-000000000091";
+    const sentence: NextSentence = {
+      id: sentenceId,
+      target_language: "en",
+      owner_id: "editor",
+      revision: 3,
+      updated_at: entry.updated_at,
+      reference_count: 1,
+      draft: {
+        schema_version: 1,
+        variants: [
+          {
+            id: "00000000-0000-4000-8000-000000000092",
+            locale: "en-GB",
+            level: "A1",
+            content: {
+              version: 2,
+              text: "Meet me at the centre.",
+              annotations: []
+            },
+            metadata: { register_ids: [], domain_ids: [], sources: [] },
+            translations: []
+          }
+        ]
+      }
+    };
+    const source: NextEntry = {
+      ...entry,
+      sentence_resources: [sentence],
+      draft: {
+        ...entry.draft,
+        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }],
+        senses: [
+          {
+            id: "00000000-0000-4000-8000-000000000093",
+            part_of_speech: "noun",
+            definitions: [],
+            equivalents: [],
+            sentence_ids: [sentenceId]
+          }
+        ]
+      }
+    };
+    api.get.mockResolvedValue(source);
+    api.sentence.mockResolvedValue(sentence);
+    api.save.mockRejectedValueOnce(new Error("保存请求失败"));
+    mount(api);
+    await waitForEntryReady();
+    await edit("英式英语词形", "centres");
+    fireEvent.click(button(startLabel));
+    await screen.findByText("保存请求失败");
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+    fireEvent.click(button(startLabel));
+    await waitFor(() =>
+      expect(api.startEntryTask).toHaveBeenCalledExactlyOnceWith(
+        id,
+        expect.objectContaining({ base_revision: 2, target_locale: "en-GB" })
+      )
+    );
+    expect(api.save.mock.lastCall?.[1].draft.senses[0].sentence_ids).toEqual([
+      sentenceId
+    ]);
+  });
+
+  it("已有草稿触发修订冲突时保留修改并阻止启动", async () => {
+    const api = assistantRequests();
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: {
+        ...entry.draft,
+        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }]
+      }
+    });
+    api.save.mockRejectedValue(
+      new HttpError(409, "修订已变化", [], "revision_conflict")
+    );
+    mount(api);
+    await waitForEntryReady();
+    await edit("英式英语词形", "centres");
+    fireEvent.click(button(startLabel));
+    await screen.findByText(/服务器版本已更新/);
+    expect(button(startLabel)).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "英式英语词形 1" })).toHaveValue(
+      "centres"
+    );
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("唯一匹配的草稿按已有修订启动", async () => {
+    const api = assistantRequests();
+    api.matchEntries.mockResolvedValue({
+      surface: "centre",
+      items: [listRow()],
+      pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+    });
+    mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("录入词条");
+    await enterHeadword("英式英语");
+    fireEvent.click(button(startLabel));
+    await waitForEntryReady();
+    expect(api.startEntryTask).toHaveBeenCalledExactlyOnceWith(
+      id,
+      expect.objectContaining({ base_revision: 2 })
+    );
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it("后端未开放能力时保留原词条助手入口", async () => {
+    const api = assistantRequests();
+    api.capabilities.mockResolvedValue(caps);
+    mount(api);
+    await waitForEntryReady();
+    expect(button("词条助手")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: startLabel })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("词条助手任务进度", () => {
+  const task = {
+    task_id: "00000000-0000-4000-8000-000000000096",
+    entry_id: id,
+    base_revision: 1,
+    target_locale: "en-GB",
+    medium_locale: "zh-Hans",
+    status: "running",
+    stage: "audio",
+    audio_ready: 1,
+    audio_total: 3,
+    issues: []
+  };
+
+  function taskRequests() {
+    const profile = useAuthStore.getState().profile!;
+    useAuthStore.setState({
+      profile: {
+        ...profile,
+        permissions: [
+          ...profile.permissions!,
+          "words.publish",
+          "sentences.access"
+        ]
+      }
+    });
+    const api = {
+      ...requests(),
+      startEntryTask: vi.fn(),
+      getEntryTask: vi.fn().mockResolvedValue({ task }),
+      retryEntryTask: vi.fn()
+    };
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      entry_assistant_tasks: true
+    });
+    return api;
+  }
+
+  it("关闭编辑器后只取消查询，重新打开只读取原任务及已完成的配音", async () => {
+    const api = taskRequests();
+    api.getEntryTask.mockImplementationOnce(() => new Promise(() => undefined));
+    const first = mount(api);
+    await waitFor(() => expect(api.getEntryTask).toHaveBeenCalledOnce());
+    const signal = api.getEntryTask.mock.calls[0]![1] as AbortSignal;
+    first.unmount();
+    expect(signal.aborted).toBe(true);
+    api.getEntryTask.mockResolvedValue({
+      task: {
+        ...task,
+        status: "ready",
+        stage: "publication_check",
+        audio_ready: 3
+      }
+    });
+    mount(api);
+    expect(await screen.findByText("例句配音 3/3")).toBeVisible();
+    expect(await screen.findByText("已通过发布检查")).toBeVisible();
+    expect(api.getEntryTask.mock.calls.map(([entryId]) => entryId)).toEqual([
+      id,
+      id
+    ]);
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+    expect(api.retryEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("运行时轮询，配音从一份推进到三份并进入已通过检查", async () => {
+    const api = taskRequests();
+    api.getEntryTask.mockResolvedValueOnce({ task }).mockResolvedValue({
+      task: {
+        ...task,
+        status: "ready",
+        stage: "publication_check",
+        audio_ready: 3
+      }
+    });
+    mount(api);
+    expect(await screen.findByText("例句配音 1/3")).toBeVisible();
+    expect(
+      await screen.findByText("已通过发布检查", {}, { timeout: 3800 })
+    ).toBeVisible();
+    expect(screen.getByText("例句配音 3/3")).toBeVisible();
+    expect(api.getEntryTask).toHaveBeenCalledTimes(2);
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("五份配音只失败一份时展示失败版本，重试原任务并复用请求 ID", async () => {
+    const api = taskRequests();
+    api.get.mockResolvedValue({ ...entry, revision: 2 });
+    api.getEntryTask.mockResolvedValue({
+      task: {
+        ...task,
+        status: "failed",
+        audio_ready: 4,
+        audio_total: 5,
+        issues: [
+          {
+            node_id: id,
+            field: "assistant_audio_failed",
+            message: "例句配音生成失败",
+            variant_id: id,
+            target_locale: "en-US"
+          }
+        ]
+      }
+    });
+    api.retryEntryTask.mockRejectedValueOnce(new Error("重试响应丢失"));
+    api.retryEntryTask.mockResolvedValue(task);
+    mount(api);
+    expect(await screen.findByText("例句配音 4/5")).toBeVisible();
+    expect(screen.getByText(/美式英语.*例句配音生成失败/)).toBeVisible();
+    const retry = button("重试词条助手");
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    await screen.findByText("重试响应丢失");
+    expect(api.retryEntryTask).toHaveBeenCalledOnce();
+    await waitFor(() => expect(button("重试词条助手")).toBeEnabled());
+    fireEvent.click(button("重试词条助手"));
+    await waitFor(() => expect(api.retryEntryTask).toHaveBeenCalledTimes(2));
+    expect(api.retryEntryTask.mock.calls[0]).toEqual([
+      id,
+      task.task_id,
+      { request_id: expect.any(String), base_revision: 2 }
+    ]);
+    expect(api.retryEntryTask.mock.calls[1]).toEqual(
+      api.retryEntryTask.mock.calls[0]
+    );
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("回访时重新验证服务端就绪状态，即使任务已缓存且词条修订未变化", async () => {
+    const api = taskRequests();
+    const ready = {
+      ...task,
+      status: "ready",
+      stage: "publication_check",
+      audio_ready: 3
+    };
+    api.getEntryTask.mockResolvedValue({ task: ready });
+    const { router } = mount(api, `/lexicon-next/${id}`, 60_000);
+    expect(await screen.findByText("已通过发布检查")).toBeVisible();
+    await act(() => router.navigate("/lexicon-next/new"));
+    await screen.findByLabelText("录入词条");
+    api.getEntryTask.mockResolvedValue({
+      task: {
+        ...ready,
+        status: "needs_attention",
+        issues: [
+          {
+            node_id: id,
+            field: "assistant_readiness_stale",
+            message: "关联例句已变化"
+          }
+        ]
+      }
+    });
+    await act(() => router.navigate(`/lexicon-next/${id}`));
+    expect(await screen.findByText("关联例句已变化")).toBeVisible();
+    expect(screen.queryByText("已通过发布检查")).not.toBeInTheDocument();
+    expect(api.getEntryTask).toHaveBeenCalledTimes(2);
+  });
+
+  it("另一标签页已完成任务时，点击旧的重试按钮只校验状态", async () => {
+    const api = taskRequests();
+    api.getEntryTask
+      .mockResolvedValueOnce({ task: { ...task, status: "failed" } })
+      .mockResolvedValue({
+        task: {
+          ...task,
+          status: "ready",
+          stage: "publication_check",
+          audio_ready: 3
+        }
+      });
+    mount(api);
+    const retry = await screen.findByRole("button", { name: "重试词条助手" });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    expect(await screen.findByText("已通过发布检查")).toBeVisible();
+    expect(api.retryEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("生成阶段的重试遇到 409 时回读新修订，下一次重试提交当前版本", async () => {
+    const api = taskRequests();
+    api.getEntryTask.mockResolvedValue({
+      task: { ...task, status: "failed", stage: "generate" }
+    });
+    api.retryEntryTask.mockImplementationOnce(async () => {
+      api.get.mockResolvedValue({ ...entry, revision: 2 });
+      throw new HttpError(409, "任务基线已变化", [], "revision_conflict");
+    });
+    api.retryEntryTask.mockResolvedValue({
+      ...task,
+      status: "queued",
+      base_revision: 2
+    });
+    mount(api);
+    const retry = await screen.findByRole("button", { name: "重试词条助手" });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    await screen.findByText("任务基线已变化");
+    await waitFor(() => expect(button("重试词条助手")).toBeEnabled());
+    fireEvent.click(button("重试词条助手"));
+    await waitFor(() =>
+      expect(api.retryEntryTask).toHaveBeenLastCalledWith(
+        id,
+        task.task_id,
+        expect.objectContaining({ base_revision: 2 })
+      )
+    );
+    expect(api.retryEntryTask).toHaveBeenCalledTimes(2);
+  });
+
+  it("非发起人被拒绝后保留任务详情并隐藏重试按钮", async () => {
+    const api = taskRequests();
+    api.getEntryTask.mockResolvedValue({
+      task: { ...task, status: "failed", stage: "generate" }
+    });
+    api.retryEntryTask.mockRejectedValue(
+      new HttpError(403, "只能重试自己发起的任务", [], "forbidden")
+    );
+    mount(api);
+    const retry = await screen.findByRole("button", { name: "重试词条助手" });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    expect(await screen.findByText("只能重试自己发起的任务")).toBeVisible();
+    expect(screen.getByText("任务失败")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "重试词条助手" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("任务推进时回读新修订，用现有冲突流程保护本地人工修改", async () => {
+    vi.spyOn(localDraftStore, "readNextLocalDraft").mockResolvedValue(
+      undefined
+    );
+    const write = vi
+      .spyOn(localDraftStore, "writeNextLocalDraft")
+      .mockResolvedValue(undefined);
+    const api = taskRequests();
+    const original = {
+      ...entry,
+      draft: {
+        ...entry.draft,
+        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }]
+      }
+    };
+    api.get.mockResolvedValueOnce(original).mockResolvedValue({
+      ...original,
+      revision: 2,
+      draft: {
+        ...original.draft,
+        forms: [{ ...original.draft.forms[0]!, text: "server" }]
+      }
+    });
+    let finish: (value: unknown) => void = () => undefined;
+    api.getEntryTask.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    mount(api);
+    await waitForEntryReady();
+    await edit("英式英语词形", "local");
+    await act(() =>
+      finish({
+        task: {
+          ...task,
+          status: "ready",
+          stage: "publication_check",
+          base_revision: 2,
+          audio_ready: 3
+        }
+      })
+    );
+    const compare = await screen.findByRole("button", {
+      name: "比较服务器版本"
+    });
+    expect(compare).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "英式英语词形 1" })).toHaveValue(
+      "local"
+    );
+    await edit("英式英语词形", "local-after-conflict");
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith(
+        expect.objectContaining({ entry_id: id }),
+        expect.objectContaining({
+          base_revision: 1,
+          draft: expect.objectContaining({
+            forms: [expect.objectContaining({ text: "local-after-conflict" })]
+          })
+        })
+      )
+    );
+    fireEvent.click(compare);
+    expect(await screen.findByText("本地草稿 · 基于版本 1")).toBeVisible();
+    expect(screen.getByText("服务器 · 版本 2")).toBeVisible();
+    expect(screen.queryByText("已通过发布检查")).not.toBeInTheDocument();
+    expect(api.save).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({ entry_id: id }),
+      expect.objectContaining({
+        base_revision: 1,
+        draft: expect.objectContaining({
+          forms: [expect.objectContaining({ text: "local" })]
+        })
+      })
+    );
+  });
+
+  it("可用较新草稿重查旧任务的例句复核", async () => {
+    const api = taskRequests();
+    api.get.mockResolvedValue({ ...entry, revision: 2 });
+    api.getEntryTask.mockResolvedValue({
+      task: { ...task, status: "needs_review", stage: "publication_check" }
+    });
+    api.retryEntryTask.mockResolvedValue({
+      ...task,
+      status: "queued",
+      stage: "audio",
+      base_revision: 2
+    });
+    mount(api);
+    const retry = await screen.findByRole("button", { name: "重试词条助手" });
+    await waitFor(() => expect(retry).toBeEnabled());
+    fireEvent.click(retry);
+    await waitFor(() =>
+      expect(api.retryEntryTask).toHaveBeenCalledWith(
+        id,
+        task.task_id,
+        expect.objectContaining({ base_revision: 2 })
+      )
+    );
+  });
+
+  it("待人工确认时可进入预览，助手重试不能替代确认", async () => {
+    const api = taskRequests();
+    api.getEntryTask.mockResolvedValue({
+      task: {
+        ...task,
+        status: "needs_review",
+        stage: "publication_check",
+        audio_ready: 3,
+        issues: [
+          {
+            node_id: id,
+            field: "sentence_translation_review",
+            message: "请逐条确认例句译文",
+            review_item_id: id,
+            content_version: "review-version"
+          }
+        ]
+      }
+    });
+    const { router } = mount(api);
+    expect(await screen.findByText("请逐条确认例句译文")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "重试词条助手" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(button("查看发布预览"));
+    await waitFor(() =>
+      expect(
+        new URLSearchParams(router.state.location.search).get("step")
+      ).toBe("preview")
+    );
+    expect(api.retryEntryTask).not.toHaveBeenCalled();
+  });
+});
+
+describe("发布预检逐条确认", () => {
+  const reviewItem = {
+    node_id: "us-translation",
+    field: "sentence_translation_review",
+    message: "美式例句译文存疑，请核对并确认",
+    sense_id: "sense-review-two",
+    sentence_id: "review-sentence",
+    variant_id: "review-us",
+    target_locale: "en-US" as const,
+    translation_id: "us-translation",
+    review_item_id: "review-item-us",
+    content_version: "before-edit"
+  };
+  const missingAudio = {
+    node_id: reviewItem.variant_id,
+    field: "audio_assets",
+    message: "请补齐与当前原文匹配的美式例句配音"
+  };
+
+  function reviewRequests() {
+    const profile = useAuthStore.getState().profile!;
+    useAuthStore.setState({
+      profile: {
+        ...profile,
+        permissions: [
+          ...profile.permissions!,
+          "words.publish",
+          "sentences.access",
+          "sentences.edit",
+          "sentences.publish"
+        ]
+      }
+    });
+    const source: NextSentence = {
+      id: reviewItem.sentence_id,
+      target_language: "en",
+      owner_id: "editor",
+      revision: 3,
+      reference_count: 1,
+      updated_at: entry.updated_at,
+      draft: {
+        schema_version: 1,
+        variants: ["en-GB", "en-US"].map((locale) => ({
+          id: locale === "en-US" ? reviewItem.variant_id : "review-gb",
+          locale,
+          level: "A1",
+          content: {
+            version: 2,
+            text:
+              locale === "en-US"
+                ? "Meet me at the center."
+                : "Meet me at the centre.",
+            annotations: []
+          },
+          metadata: { register_ids: [], domain_ids: [], sources: [] },
+          translations: [
+            {
+              id:
+                locale === "en-US"
+                  ? reviewItem.translation_id
+                  : "gb-translation",
+              locale: "zh-Hans",
+              style: "balanced_fluency",
+              content: { version: 2, text: "在中心见面。", annotations: [] },
+              metadata: { freedom: 50, sources: [] }
+            }
+          ]
+        }))
+      }
+    };
+    const saved: NextEntry = {
+      ...entry,
+      revision: 2,
+      sentence_resources: [source],
+      draft: {
+        ...entry.draft,
+        senses: ["sense-review-one", reviewItem.sense_id].map((senseId) => ({
+          id: senseId,
+          part_of_speech: "noun",
+          definitions: [],
+          equivalents: [],
+          sentence_ids: [source.id]
+        }))
+      }
+    };
+    const api = {
+      ...requests(),
+      confirmReviewItem: vi.fn(),
+      getEntryTask: vi.fn()
+    };
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      sentence_drafts: true,
+      sentences: true,
+      sentence_review_items: true
+    });
+    api.get.mockResolvedValue(saved);
+    api.sentence.mockResolvedValue(source);
+    api.publication.mockResolvedValue({
+      entry_id: id,
+      status: "published",
+      lifecycle_revision: 2,
+      has_unpublished_changes: true,
+      current: {
+        id: "historical",
+        entry_id: id,
+        revision: 1,
+        lifecycle_revision: 2,
+        published_by_admin_id: "editor",
+        published_at: entry.updated_at,
+        snapshot: {
+          draft: entry.draft,
+          sentence_resources: [],
+          relation_targets: []
+        }
+      }
+    });
+    const preview = (revision: number, issues: unknown[]) => ({
+      entry_id: id,
+      revision,
+      lifecycle_revision: 2,
+      preview_token: "preview",
+      can_publish: issues.length === 0,
+      issues,
+      warnings: []
+    });
+    return { api, source, saved, preview };
+  }
+
+  it(
+    "缺美音时仍能保存历史词条，复核定位到第二个词义的美式译文并确认保存后的版本",
+    { timeout: 15_000 },
+    async () => {
+      const scroll = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = vi.fn();
+      onTestFinished(() => {
+        HTMLElement.prototype.scrollIntoView = scroll;
+      });
+      const { api, source, saved, preview } = reviewRequests();
+      const updatedItem = { ...reviewItem, content_version: "after-edit" };
+      api.publicationPreview
+        .mockResolvedValueOnce(preview(2, [missingAudio, reviewItem]))
+        .mockResolvedValueOnce(preview(3, [missingAudio, updatedItem]))
+        .mockResolvedValueOnce(preview(3, [missingAudio]));
+      api.confirmReviewItem.mockResolvedValue({
+        review_item_id: reviewItem.review_item_id,
+        content_version: updatedItem.content_version,
+        confirmed: true
+      });
+      api.save.mockImplementation(async (_id, input) => {
+        const change = input.sentence_changes[0];
+        const next = {
+          ...saved,
+          revision: 3,
+          draft: input.draft,
+          sentence_resources: [
+            {
+              ...source,
+              revision: 4,
+              draft: {
+                ...source.draft,
+                variants: source.draft.variants.map((row) =>
+                  row.id === reviewItem.variant_id ? change.variant : row
+                )
+              }
+            }
+          ]
+        };
+        api.get.mockResolvedValue(next);
+        return next;
+      });
+      mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
+      fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+      expect(await screen.findByText(missingAudio.message)).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "确认发布" })
+      ).not.toBeInTheDocument();
+      fireEvent.click(button(missingAudio.message));
+      await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute(
+          "aria-label",
+          "编辑美式英语例句原文"
+        )
+      );
+      fireEvent.click(stepButton(/^预览/));
+      fireEvent.click(
+        screen.getByRole("button", { name: /定位例句.*词义 2.*美式英语.*译文/ })
+      );
+      await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute(
+          "data-v3-node-id",
+          reviewItem.translation_id
+        )
+      );
+      expect(
+        document.activeElement?.closest('[data-v3-field="sense"]')
+      ).toHaveAttribute("data-v3-node-id", reviewItem.sense_id);
+      fireEvent.change(document.activeElement!, {
+        target: { value: "我们在市中心见面。" }
+      });
+      fireEvent.click(stepButton(/^预览/));
+      expect(
+        screen.queryByRole("button", { name: /确认此项/ })
+      ).not.toBeInTheDocument();
+      fireEvent.click(button("保存完整草稿"));
+      await waitFor(() => expect(button("检查发布")).toBeEnabled());
+      expect(api.save).toHaveBeenCalledOnce();
+      expect(api.publish).not.toHaveBeenCalled();
+      fireEvent.click(button("检查发布"));
+      expect(
+        await screen.findByText("我们在市中心见面。", {
+          selector: ".lexicon-review-example dd"
+        })
+      ).toBeVisible();
+      const confirm = button(/确认此项.*词义 2.*美式英语/);
+      await waitFor(() => expect(confirm).toBeEnabled());
+      fireEvent.click(confirm);
+      await waitFor(() =>
+        expect(api.publicationPreview).toHaveBeenCalledTimes(3)
+      );
+      expect(await screen.findByText(missingAudio.message)).toBeVisible();
+      expect(screen.queryByText(updatedItem.message)).not.toBeInTheDocument();
+      expect(api.confirmReviewItem).toHaveBeenCalledExactlyOnceWith(
+        id,
+        reviewItem.review_item_id,
+        {
+          request_id: expect.any(String),
+          base_revision: 3,
+          content_version: "after-edit"
+        }
+      );
+      expect(screen.getByText(missingAudio.message)).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "确认发布" })
+      ).not.toBeInTheDocument();
+      expect(api.publish).not.toHaveBeenCalled();
+    }
+  );
+
+  it("从助手进入预览只读同一份复核结果，手工检查仍由服务端决定能否发布", async () => {
+    const { api, preview } = reviewRequests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      sentence_drafts: true,
+      sentences: true,
+      sentence_review_items: true,
+      entry_assistant_tasks: true
+    });
+    api.getEntryTask.mockResolvedValue({
+      task: {
+        task_id: "assistant-job",
+        entry_id: id,
+        base_revision: 2,
+        target_locale: "en-US",
+        medium_locale: "zh-Hans",
+        status: "needs_review",
+        stage: "publication_check",
+        audio_ready: 2,
+        audio_total: 2,
+        issues: [reviewItem]
+      }
+    });
+    api.publicationPreview.mockResolvedValue(preview(2, [reviewItem]));
+    mount(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看发布预览" })
+    );
+    const confirm = await screen.findByRole("button", { name: /确认此项/ });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    expect(api.publicationPreview).toHaveBeenNthCalledWith(1, id, {
+      base_revision: 2,
+      base_lifecycle_revision: 2,
+      poll_only: true
+    });
+    fireEvent.click(button("检查发布"));
+    await waitFor(() =>
+      expect(api.publicationPreview).toHaveBeenNthCalledWith(2, id, {
+        base_revision: 2,
+        base_lifecycle_revision: 2,
+        poll_only: false
+      })
+    );
+    expect(
+      screen.queryByRole("button", { name: "确认发布" })
+    ).not.toBeInTheDocument();
+    expect(api.confirmReviewItem).not.toHaveBeenCalled();
+  });
+
+  it("检查响应返回前撤销关联例句的发布权限，此回包无法启用发布", async () => {
+    const { api, preview } = reviewRequests();
+    let finish: (value: unknown) => void = () => undefined;
+    api.publicationPreview.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    mount(api, `/lexicon-next/${id}?step=preview`);
+    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledOnce());
+    await act(() => {
+      const profile = useAuthStore.getState().profile!;
+      useAuthStore.setState({
+        profile: {
+          ...profile,
+          permissions: profile.permissions?.filter(
+            (permission) => permission !== "sentences.publish"
+          )
+        }
+      });
+      finish(preview(2, []));
+    });
+    expect(
+      await screen.findByText("发布需要所有关联例句的发布权限。")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "确认发布" })
+    ).not.toBeInTheDocument();
+    expect(api.publish).not.toHaveBeenCalled();
+  });
+
+  it("末项确认后，助手完成词形配音时自动回读新预检结果", async () => {
+    const receiptKey = `tsz:admin:form-audio-pending:v1:editor:${id}`;
+    sessionStorage.setItem(receiptKey, "2:2");
+    onTestFinished(() => sessionStorage.removeItem(receiptKey));
+    const { api, preview } = reviewRequests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      sentence_drafts: true,
+      sentences: true,
+      sentence_review_items: true,
+      entry_assistant_tasks: true
+    });
+    const task = {
+      task_id: "assistant-job",
+      entry_id: id,
+      base_revision: 2,
+      target_locale: "en-US",
+      medium_locale: "zh-Hans",
+      status: "needs_review",
+      stage: "publication_check",
+      audio_ready: 2,
+      audio_total: 2,
+      issues: [reviewItem]
+    };
+    api.getEntryTask.mockResolvedValue({ task });
+    api.publicationPreview
+      .mockResolvedValueOnce(preview(2, [reviewItem]))
+      .mockResolvedValueOnce(
+        preview(2, [
+          {
+            node_id: id,
+            field: "form_audio_unprepared",
+            message: "词形音频尚未准备"
+          }
+        ])
+      )
+      .mockResolvedValueOnce(preview(2, []));
+    api.confirmReviewItem.mockImplementation(async () => {
+      api.getEntryTask.mockResolvedValue({
+        task: { ...task, status: "queued", issues: [] }
+      });
+      return {
+        review_item_id: reviewItem.review_item_id,
+        content_version: reviewItem.content_version,
+        confirmed: true
+      };
+    });
+    mount(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看发布预览" })
+    );
+    const confirm = await screen.findByRole("button", { name: /确认此项/ });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    expect(await screen.findByText("词形音频尚未准备")).toBeVisible();
+    expect(api.confirmReviewItem).toHaveBeenCalledOnce();
+    api.getEntryTask.mockResolvedValue({
+      task: { ...task, status: "ready", issues: [] }
+    });
+    const refresh = button("刷新任务");
+    await waitFor(() => expect(refresh).toBeEnabled());
+    fireEvent.click(refresh);
+    expect(await screen.findByText("已通过发布检查")).toBeVisible();
+    await waitFor(() =>
+      expect(api.publicationPreview).toHaveBeenCalledTimes(3)
+    );
+    expect(
+      await screen.findByRole("button", { name: "确认发布" })
+    ).toBeVisible();
+    expect(
+      api.publicationPreview.mock.calls.every(([, input]) => input.poll_only)
+    ).toBe(true);
+    expect(api.publish).not.toHaveBeenCalled();
+  });
+
+  it("词条修订相同但关联例句已更新时隐藏旧正文和确认操作", async () => {
+    const { api, source, saved, preview } = reviewRequests();
+    api.get.mockResolvedValueOnce(saved).mockResolvedValue({
+      ...saved,
+      sentence_resources: [{ ...source, revision: source.revision + 1 }]
+    });
+    api.publicationPreview.mockResolvedValue(preview(2, [reviewItem]));
+    mount(api, `/lexicon-next/${id}?step=preview`);
+    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    expect(
+      await screen.findByRole("button", { name: "比较服务器版本" })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /确认此项/ })
+    ).not.toBeInTheDocument();
+    expect(api.confirmReviewItem).not.toHaveBeenCalled();
+  });
+});
+
 describe("新版词库手工闭环", () => {
   it("恢复本地方言配对草稿时保留编辑后的配对目标", async () => {
     const api = requests();

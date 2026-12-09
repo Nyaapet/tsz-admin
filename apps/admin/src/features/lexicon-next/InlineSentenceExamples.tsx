@@ -284,7 +284,9 @@ function InlineSentenceCard({
       size="small"
       className="next-sentence-inline-card"
       data-sentence-id={source.id}
+      data-sentence-variant-id={value.id}
       data-v3-node-id={source.id}
+      tabIndex={-1}
     >
       <div className="next-sentence-entry-content">
         <div className="next-sentence-field-heading">
@@ -485,6 +487,8 @@ function InlineSentenceCard({
                 <div>
                   <Input.TextArea
                     id={`${fieldId}-translation-${row.id}`}
+                    data-v3-node-id={row.id}
+                    data-v3-field="translations"
                     rows={2}
                     aria-label={`译文 ${index + 1} ${localeLabels[medium]}正文`}
                     aria-invalid={

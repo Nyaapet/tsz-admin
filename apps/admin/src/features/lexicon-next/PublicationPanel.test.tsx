@@ -74,6 +74,155 @@ async function check() {
   await screen.findByRole("button", { name: "确认发布" });
 }
 
+describe("逐条确认例句", () => {
+  const usage = {
+    node_id: "gb-variant",
+    field: "sentence_usage_review",
+    message: "请核对英式例句用法",
+    sense_id: "sense-1",
+    sentence_id: "sentence-1",
+    variant_id: "gb-variant",
+    target_locale: "en-GB" as const,
+    review_item_id: "review-usage",
+    content_version: "usage-version"
+  };
+  const translation = {
+    ...usage,
+    node_id: "us-translation",
+    field: "sentence_translation_review",
+    message: "请核对美式例句译文",
+    variant_id: "us-variant",
+    translation_id: "us-translation",
+    target_locale: "en-US" as const,
+    review_item_id: "review-translation",
+    content_version: "translation-version"
+  };
+  const describeReview = (issue: { node_id: string }) =>
+    issue.node_id === usage.node_id
+      ? {
+          label: "词义 1 · 英式英语例句用法",
+          original: "We met at the centre."
+        }
+      : {
+          label: "词义 1 · 美式英语例句译文",
+          original: "We met at the center.",
+          translation: "我们在中心见面。"
+        };
+  const result = (item: typeof usage | typeof translation) => ({
+    review_item_id: item.review_item_id,
+    content_version: item.content_version,
+    confirmed: true
+  });
+
+  it("只确认当前一项，仍有疑点时禁止发布，全部通过后仍需人工确认发布", async () => {
+    const p = props();
+    p.requests.publicationPreview
+      .mockResolvedValueOnce({
+        ...preview,
+        can_publish: false,
+        issues: [usage, translation]
+      })
+      .mockResolvedValueOnce({
+        ...preview,
+        can_publish: false,
+        issues: [translation]
+      })
+      .mockResolvedValueOnce({ ...preview, preview_token: "c".repeat(64) });
+    const confirmReviewItem = vi
+      .fn()
+      .mockResolvedValueOnce(result(usage))
+      .mockResolvedValueOnce(result(translation));
+    render(
+      <PublicationPanel
+        {...p}
+        confirmReviewItem={confirmReviewItem}
+        describeReview={describeReview}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    const first = await screen.findByRole("button", {
+      name: /确认此项.*英式英语/
+    });
+    expect(screen.getByText("We met at the centre.")).toBeVisible();
+    expect(screen.getByText("我们在中心见面。")).toBeVisible();
+    fireEvent.click(first);
+    fireEvent.click(first);
+    await waitFor(() =>
+      expect(screen.queryByText(usage.message)).not.toBeInTheDocument()
+    );
+    expect(confirmReviewItem).toHaveBeenCalledExactlyOnceWith(
+      "entry",
+      usage.review_item_id,
+      {
+        request_id: expect.any(String),
+        base_revision: 2,
+        content_version: usage.content_version
+      }
+    );
+    expect(p.requests.publicationPreview).toHaveBeenNthCalledWith(2, "entry", {
+      base_revision: 2,
+      base_lifecycle_revision: 1,
+      poll_only: true
+    });
+    expect(screen.getByText(translation.message)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "确认发布" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /确认此项.*美式英语/ }));
+    expect(
+      await screen.findByRole("button", { name: "确认发布" })
+    ).toBeEnabled();
+    expect(confirmReviewItem.mock.lastCall).toEqual([
+      "entry",
+      translation.review_item_id,
+      expect.objectContaining({ content_version: translation.content_version })
+    ]);
+    expect(p.requests.publish).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "确认发布" }));
+    expect(p.requests.publish.mock.lastCall?.[1]).toMatchObject({
+      preview_token: "c".repeat(64)
+    });
+  });
+
+  it("确认响应丢失时保留原请求，过期冲突作废旧确认并要求重新检查", async () => {
+    const p = props();
+    p.requests.publicationPreview.mockResolvedValue({
+      ...preview,
+      can_publish: false,
+      issues: [translation]
+    });
+    const confirmReviewItem = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("连接中断"))
+      .mockRejectedValueOnce(
+        new HttpError(409, "例句版本已变化", [], "revision_conflict")
+      );
+    render(
+      <PublicationPanel
+        {...p}
+        confirmReviewItem={confirmReviewItem}
+        describeReview={describeReview}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    const confirm = await screen.findByRole("button", {
+      name: /确认此项.*美式英语/
+    });
+    fireEvent.click(confirm);
+    await screen.findByText(/连接中断/);
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(p.onConflict).toHaveBeenCalledOnce());
+    expect(confirmReviewItem.mock.calls[1]).toEqual(
+      confirmReviewItem.mock.calls[0]
+    );
+    expect(
+      screen.queryByRole("button", { name: /确认此项/ })
+    ).not.toBeInTheDocument();
+    expect(p.requests.publish).not.toHaveBeenCalled();
+  });
+});
+
 describe("新版发布确认", () => {
   it("同一条音频提醒按位置展示并分别定位，未知节点仍允许确认发布", async () => {
     const p = props();
@@ -285,6 +434,19 @@ describe("新版发布确认", () => {
     expect(p.onRefresh).toHaveBeenCalledTimes(1);
     expect(p.requests.publish).not.toHaveBeenCalled();
   });
+  it("关联例句更新时作废同一词条修订的发布令牌", async () => {
+    const p = props();
+    const view = render(
+      <PublicationPanel {...p} sentenceRevisionKey="sentence:3" />
+    );
+    await check();
+    view.rerender(<PublicationPanel {...p} sentenceRevisionKey="sentence:4" />);
+    expect(
+      screen.queryByRole("button", { name: "确认发布" })
+    ).not.toBeInTheDocument();
+    expect(p.requests.publish).not.toHaveBeenCalled();
+  });
+
   it("阻塞项禁止确认；版本冲突清除旧令牌并进入比较流程", async () => {
     const p = props();
     const equivalentIssue = {
