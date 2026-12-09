@@ -807,9 +807,10 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "放弃修改并离开" })
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "恢复本地草稿" })
-    );
+    await screen.findByText("发现未提交的本地草稿", undefined, {
+      timeout: 3000
+    });
+    fireEvent.click(screen.getByRole("button", { name: "恢复本地草稿" }));
     expect(screen.getByRole("button", { name: "保存完整草稿" })).toBeEnabled();
   });
 
