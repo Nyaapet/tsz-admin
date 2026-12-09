@@ -76,6 +76,18 @@ it("只提交变更的语言，保留共同修订并排除其他媒介语与已�
     )
   ).toEqual([]);
 });
+it("词条刷新例句后，已编辑的例句继续提交原修订号", () => {
+  const edited = structuredClone(source);
+  edited.draft.variants[0]!.content.text = "Edited locally.";
+  const latest = structuredClone(source);
+  latest.revision = 4;
+  latest.draft.variants[0]!.content.text = "Edited on the server.";
+
+  expect(
+    sentenceChanges([latest], { sentence: edited }, [source.id], "zh-Hans")
+  ).toMatchObject([{ expected_revision: 3, target_locale: "en-GB" }]);
+});
+
 it("已有例句添加另一方言时，原文填写后仍须选择该方言的等级", () => {
   const current = structuredClone(source);
   current.draft.variants = [current.draft.variants[0]!];

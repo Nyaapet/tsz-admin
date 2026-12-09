@@ -280,6 +280,146 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     expect(api.save).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { label: "恢复草稿时保留新版例句", restore: true, serverRevision: 4 },
+    { label: "放弃草稿时保留新版例句", restore: false, serverRevision: 4 },
+    {
+      label: "重开后例句再次更新仍可保存释义",
+      restore: true,
+      serverRevision: 5
+    }
+  ])("草稿恢复回归：$label", async ({ restore, serverRevision }) => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      definition_details: true,
+      sentences: true,
+      sentence_details: true,
+      sentence_drafts: true
+    });
+    const profile = useAuthStore.getState().profile!;
+    useAuthStore.setState({
+      profile: {
+        ...profile,
+        permissions: [
+          ...profile.permissions,
+          "sentences.access",
+          "sentences.edit"
+        ]
+      }
+    });
+    const sentenceId = "00000000-0000-4000-8000-000000000010";
+    const variantId = "00000000-0000-4000-8000-000000000011";
+    const oldText = "The old sentence stayed in the backup.";
+    const newText = "The sentence was updated independently.";
+    const variant = (text: string) => ({
+      id: variantId,
+      locale: "en-GB",
+      level: "A1" as const,
+      content: { version: 2 as const, text, annotations: [] },
+      translations: []
+    });
+    const sentence: NonNullable<NextEntry["sentence_resources"]>[number] = {
+      id: sentenceId,
+      owner_id: accountId,
+      target_language: "en",
+      revision: 3,
+      reference_count: 1,
+      updated_at: entry.updated_at,
+      draft: { schema_version: 1, variants: [variant(oldText)] }
+    };
+    const linkedEntry: NextEntry = {
+      ...entry,
+      draft: {
+        ...entry.draft,
+        senses: entry.draft.senses.map((sense) => ({
+          ...sense,
+          sentence_ids: [sentenceId]
+        }))
+      },
+      sentence_resources: [sentence]
+    };
+    api.get.mockResolvedValue(linkedEntry);
+    const first = mount(api);
+    const editDefinition = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "添加简体中文解释" })
+      );
+      fireEvent.change(
+        screen.getByRole("textbox", { name: "简体中文解释 1" }),
+        {
+          target: { value: "只改释义" }
+        }
+      );
+    };
+    await editDefinition();
+    await waitFor(async () => {
+      const stored = await localDraftStore.readNextLocalDraft({
+        account_id: accountId,
+        entry_id: entryId,
+        target_locale: "en-GB",
+        medium_locale: "zh-Hans"
+      });
+      expect(stored?.draft.senses[0]?.definitions[0]?.text).toBe("只改释义");
+      expect(stored?.sentence_resources[0]).toMatchObject({
+        revision: 3,
+        draft: { variants: [variant(oldText)] }
+      });
+    });
+    first.unmount();
+
+    const current = {
+      ...sentence,
+      revision: 4,
+      draft: { ...sentence.draft, variants: [variant(newText)] }
+    };
+    let storedSentence = { ...current, revision: serverRevision };
+    api.get.mockResolvedValue({
+      ...linkedEntry,
+      sentence_resources: [current]
+    });
+    api.save.mockImplementation(async (_id, input) => {
+      const change = input.sentence_changes?.[0];
+      if (change) {
+        if (change.expected_revision !== storedSentence.revision) {
+          throw new HttpError(
+            409,
+            "例句已更新，所有修改均未保存",
+            [],
+            "revision_conflict"
+          );
+        }
+        storedSentence = {
+          ...storedSentence,
+          revision: storedSentence.revision + 1,
+          draft: { ...storedSentence.draft, variants: [change.variant] }
+        };
+      }
+      return {
+        ...linkedEntry,
+        revision: linkedEntry.revision + 1,
+        draft: input.draft,
+        sentence_resources: [storedSentence]
+      };
+    });
+    mount(api);
+    await screen.findByText("发现未提交的本地草稿", {}, { timeout: 5000 });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: restore ? "恢复本地草稿" : "放弃本地草稿"
+      })
+    );
+    if (!restore) await editDefinition();
+    expect(api.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "保存完整草稿" }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+    const input = api.save.mock.calls[0]![1];
+    expect(input.expected_revision).toBe(1);
+    expect(input.draft.senses[0]?.definitions[0]?.text).toBe("只改释义");
+    expect(input.sentence_changes).toBeUndefined();
+    expect(storedSentence.draft.variants[0]?.content.text).toBe(newText);
+  });
+
   it("选择继续编辑后保留方言配对修改，意外离开后仍可恢复", async () => {
     const api = requests();
     const first = mount(api);

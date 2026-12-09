@@ -117,7 +117,9 @@ export function sentenceChanges(
       return [
         {
           id,
-          ...(saved ? { expected_revision: saved.revision } : {}),
+          ...(current.revision > 0
+            ? { expected_revision: current.revision }
+            : {}),
           target_locale: variant.locale,
           medium_locale: medium,
           variant: next
@@ -296,6 +298,46 @@ export function useSentenceDrafts(
     },
     importResource(source: NextSentence) {
       setImported((current) => ({ ...current, [source.id]: source }));
+    },
+    keepEditsAgainstComparedSentences(compared: NextSentence[]) {
+      setDrafts((current) => {
+        const next = { ...current };
+        for (const remote of compared) {
+          const local = current[remote.id];
+          if (
+            !local?.revision ||
+            local.revision === remote.revision ||
+            !refs.has(remote.id)
+          )
+            continue;
+          // Compare with the old baseline before replacing it, so unedited
+          // variants follow the server instead of becoming new local changes.
+          const editedLocales = new Set(
+            changes
+              .filter((change) => change.id === remote.id)
+              .map((change) => change.target_locale)
+          );
+          if (!editedLocales.size) {
+            delete next[remote.id];
+            continue;
+          }
+          next[remote.id] = {
+            ...remote,
+            draft: {
+              ...remote.draft,
+              variants: [
+                ...remote.draft.variants.filter(
+                  (variant) => !editedLocales.has(variant.locale)
+                ),
+                ...local.draft.variants.filter((variant) =>
+                  editedLocales.has(variant.locale)
+                )
+              ]
+            }
+          };
+        }
+        return next;
+      });
     },
     audioAvailable,
     audioQueue,
