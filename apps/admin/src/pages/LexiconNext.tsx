@@ -1957,7 +1957,12 @@ function EntryEditor({
                         setConflictBaseRevision(saved.revision);
                         return;
                       }
-                      setSaved(current);
+                      // Reload pair metadata without changing the baseline used
+                      // to identify locally edited sentence variants.
+                      setSaved((previous) => ({
+                        ...previous,
+                        dialect_senses: current.dialect_senses
+                      }));
                       setEditedPairs({});
                       await queryClient.invalidateQueries({
                         queryKey: ["admin-lexicon-next", "pair-candidate"]

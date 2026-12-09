@@ -6715,7 +6715,7 @@ it("Step2 新增词性和双向切换时，Step3 选中同一词性", async () =
   expect(api.save).not.toHaveBeenCalled();
 });
 
-function unifiedSentenceRequests() {
+function unifiedSentenceRequests(dialectPairs = false) {
   vi.spyOn(
     voiceEditorSource.adminVoicePreviewAdapter,
     "listVoices"
@@ -6854,10 +6854,30 @@ function unifiedSentenceRequests() {
     sentences: true,
     sentence_details: true,
     sentence_drafts: true,
-    relations: true
+    relations: true,
+    dialect_pairs: dialectPairs
   });
   const saved: NextEntry = {
     ...entry,
+    ...(dialectPairs && {
+      dialect_senses: [
+        {
+          sense_id: "sense",
+          usage: "en-GB",
+          paired: true,
+          no_equivalent: false,
+          note: "",
+          target: {
+            entry_id: "peer",
+            sense_id: "peer-sense",
+            revision: 8,
+            headword: "apartment",
+            gloss: "公寓",
+            part_of_speech: "noun"
+          }
+        }
+      ]
+    }),
     sentence_resources: [source],
     draft: {
       ...entry.draft,
@@ -7154,13 +7174,28 @@ it("例句配音不可用时仍保存词条、例句文字和译文", async () =
   await waitFor(() => expect(retry).not.toBeInTheDocument());
 }, 15_000);
 
-it.each([4, 5])(
-  "比较后仅以已确认的例句版本保存（服务器当前版本 %i）",
-  async (serverRevision) => {
-    const { api, saved, source } = unifiedSentenceRequests();
+it.each([
+  { reloadPairs: false, serverRevision: 4 },
+  { reloadPairs: false, serverRevision: 5 },
+  { reloadPairs: true, serverRevision: 4 },
+  { reloadPairs: true, serverRevision: 5 }
+])(
+  "比较后仅保存已编辑例句（重载方言配对：$reloadPairs，服务器例句版本：$serverRevision）",
+  async ({ reloadPairs, serverRevision }) => {
+    const { api, saved, source } = unifiedSentenceRequests(reloadPairs);
     const save = api.save.getMockImplementation()!;
     let currentRevision = 4;
     api.save.mockImplementation(async (id, input) => {
+      if (input.dialect_changes?.length) {
+        throw new HttpError(409, "对方词义已变化", [], "revision_conflict", {
+          type: "urn:tsz:problem:revision_conflict",
+          title: "Revision conflict",
+          status: 409,
+          detail: "对方词义已变化",
+          code: "revision_conflict",
+          field: "dialect_changes"
+        });
+      }
       if (input.sentence_changes?.[0]?.expected_revision !== currentRevision) {
         throw new HttpError(409, "例句已更新", [], "revision_conflict", {
           type: "urn:tsz:problem:revision_conflict",
@@ -7179,25 +7214,40 @@ it.each([4, 5])(
       name: "编辑英式英语例句原文"
     });
     await editSentenceOriginal("英式英语", "Keep local example.");
+    if (reloadPairs) {
+      fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+    }
     fireEvent.click(button("保存完整草稿"));
-    await screen.findByText("服务器版本已更新。本地草稿已保留，请先比较版本。");
-    expect(english).toHaveTextContent("Keep local example.");
-    expect(
-      api.save.mock.calls[0]![1].sentence_changes?.[0]?.expected_revision
-    ).toBe(3);
     const remote = structuredClone(source);
     remote.revision = 4;
     remote.draft.variants[0]!.content.text = "Server example.";
     remote.draft.variants[1]!.content.text =
       "Unedited American server example.";
-    api.get.mockResolvedValue({
+    const remoteEntry = {
       ...saved,
-      revision: 4,
+      revision: reloadPairs ? saved.revision : 4,
+      dialect_senses: saved.dialect_senses?.map((pair) => ({
+        ...pair,
+        target: pair.target && { ...pair.target, revision: 9 }
+      })),
       sentence_resources: [remote]
-    });
+    };
+    api.get.mockResolvedValue(remoteEntry);
+    if (reloadPairs) {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "只重载方言配对" })
+      );
+      await waitFor(() => expect(button("保存完整草稿")).toBeEnabled());
+      fireEvent.click(button("保存完整草稿"));
+    }
+    await screen.findByText("服务器版本已更新。本地草稿已保留，请先比较版本。");
+    expect(english).toHaveTextContent("Keep local example.");
+    expect(
+      api.save.mock.calls[0]![1].sentence_changes?.[0]?.expected_revision
+    ).toBe(3);
     fireEvent.click(button("比较服务器版本"));
     const compare = (
-      await screen.findByText("服务器 · 版本 4")
+      await screen.findByText(`服务器 · 版本 ${remoteEntry.revision}`)
     ).closest<HTMLElement>('[role="dialog"]')!;
     expect(within(compare).getByText("Keep local example.")).toBeVisible();
     expect(within(compare).getByText("Server example.")).toBeVisible();
@@ -7215,9 +7265,13 @@ it.each([4, 5])(
     expect(button("保存完整草稿")).toBeEnabled();
     currentRevision = serverRevision;
     fireEvent.click(button("保存完整草稿"));
-    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
-    expect(api.save.mock.calls[1]![1].expected_revision).toBe(4);
-    expect(api.save.mock.calls[1]![1].sentence_changes).toEqual([
+    await waitFor(() =>
+      expect(api.save).toHaveBeenCalledTimes(reloadPairs ? 3 : 2)
+    );
+    const lastInput = api.save.mock.calls.at(-1)![1];
+    expect(lastInput.expected_revision).toBe(remoteEntry.revision);
+    expect(lastInput.dialect_changes).toBeUndefined();
+    expect(lastInput.sentence_changes).toEqual([
       expect.objectContaining({
         expected_revision: 4,
         target_locale: "en-GB",
