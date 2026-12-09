@@ -860,7 +860,7 @@ function EntryEditor({
         medium_locale: localDraftKey.medium_locale,
         base_revision: saved.revision,
         draft_schema_version: NEXT_DRAFT_SCHEMA_VERSION,
-        draft: draftRef.current,
+        draft,
         edited_pairs: editedPairs,
         sentence_resources: Object.values(sentenceWorkspace.resources),
         updated_at: new Date().toISOString()
@@ -871,6 +871,7 @@ function EntryEditor({
     return () => window.clearTimeout(timer);
   }, [
     dirty,
+    draft,
     discarding,
     localWriterId,
     conflict,
