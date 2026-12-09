@@ -239,6 +239,47 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     vi.restoreAllMocks();
   });
 
+  it("空解释已经备份后继续输入，重开可恢复最新正文", async () => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({ ...caps, definition_details: true });
+    api.get.mockResolvedValue({ ...entry, sentence_resources: [] });
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-GB",
+      medium_locale: "zh-Hans"
+    };
+    const text = "自动备份之后补写的解释";
+    const first = mount(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "添加简体中文解释" })
+    );
+    await waitFor(async () => {
+      const stored = await localDraftStore.readNextLocalDraft(key);
+      expect(stored?.draft.senses[0]?.definitions).toEqual([
+        expect.objectContaining({ locale: "zh-Hans", text: "" })
+      ]);
+    });
+
+    fireEvent.change(screen.getByRole("textbox", { name: "简体中文解释 1" }), {
+      target: { value: text }
+    });
+    await waitFor(async () => {
+      const stored = await localDraftStore.readNextLocalDraft(key);
+      expect(stored?.draft.senses[0]?.definitions[0]?.text).toBe(text);
+    });
+    first.unmount();
+
+    mount(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "恢复本地草稿" })
+    );
+    expect(screen.getByRole("textbox", { name: "简体中文解释 1" })).toHaveValue(
+      text
+    );
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
   it("选择继续编辑后保留方言配对修改，意外离开后仍可恢复", async () => {
     const api = requests();
     const first = mount(api);
