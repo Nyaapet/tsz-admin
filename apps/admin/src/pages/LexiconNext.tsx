@@ -1098,8 +1098,8 @@ function EntryEditor({
     return () => window.clearTimeout(timer);
   }, [
     dirty,
-    discarding,
     draft,
+    discarding,
     localWriterId,
     conflictBaseRevision,
     editedPairs,
