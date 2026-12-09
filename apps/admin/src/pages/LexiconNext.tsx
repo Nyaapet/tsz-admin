@@ -674,8 +674,12 @@ function EntryEditor({
   const [error, setError] = useState<string>();
   const [richTextRepairNotice, setRichTextRepairNotice] = useState(false);
   const [formIssues, setFormIssues] = useState<V3DraftValidationIssue[]>([]);
-  const [conflict, setConflict] = useState(false);
-  const onPublicationConflict = useCallback(() => setConflict(true), []);
+  const [conflictBaseRevision, setConflictBaseRevision] = useState<number>();
+  const conflict = conflictBaseRevision !== undefined;
+  const onPublicationConflict = useCallback(
+    () => setConflictBaseRevision((current) => current ?? saved.revision),
+    [saved.revision]
+  );
   const [peerConflict, setPeerConflict] = useState(false);
   const [remote, setRemote] = useState<NextEntry>();
   const localDraftKey = useMemo<NextLocalDraftKey | undefined>(
@@ -910,11 +914,15 @@ function EntryEditor({
     setLocalSnapshot(undefined);
     setLocalSnapshotKey(undefined);
     if (snapshot.base_revision !== saved.revision) {
-      setConflict(true);
+      setConflictBaseRevision(snapshot.base_revision);
       setError(
         `本地草稿基于版本 ${snapshot.base_revision}，服务器当前为版本 ${saved.revision}，请先比较版本。`
       );
     } else {
+      // 新稿不继承上一份旧草稿的冲突，但仍保留当前保存基线已知的服务端冲突。
+      setConflictBaseRevision((current) =>
+        current === saved.revision ? current : undefined
+      );
       setError(undefined);
     }
   }
@@ -1049,7 +1057,7 @@ function EntryEditor({
           ["admin-lexicon-next", "workspace-entry", saved.id],
           (current) => (current ? { ...current, status: "archived" } : current)
         );
-        setConflict(false);
+        setConflictBaseRevision(undefined);
         setError(
           "词条已被归档。本地草稿已保留；请先在垃圾桶恢复词条，再重新打开编辑。"
         );
@@ -1085,7 +1093,7 @@ function EntryEditor({
         setPeerConflict(false);
         setError(`本地草稿已保留。${recovery}`);
       } else if (error instanceof HttpError && error.status === 409) {
-        setConflict(true);
+        setConflictBaseRevision((current) => current ?? saved.revision);
         setError("服务器版本已更新。本地草稿已保留，请先比较版本。");
       } else if (error instanceof HttpError && error.status === 403) {
         setError("没有保存权限。本地草稿已保留，请联系管理员核实权限。");
@@ -1162,7 +1170,7 @@ function EntryEditor({
         setSaved(result);
         setDraft(result.draft);
         sentenceWorkspace.reset(pendingAudio);
-        setConflict(false);
+        setConflictBaseRevision(undefined);
         setRemote(undefined);
         if (localDraftKey)
           void clearNextLocalDraft(localDraftKey).catch(() => undefined);
@@ -1380,7 +1388,7 @@ function EntryEditor({
                     void run(async () => {
                       const current = await requests.get(saved.id);
                       if (current.revision !== saved.revision) {
-                        setConflict(true);
+                        setConflictBaseRevision(saved.revision);
                         return;
                       }
                       setSaved(current);
@@ -1947,7 +1955,7 @@ function EntryEditor({
                       if (!remote || contentLeaveGuard.current) return;
                       setSaved(remote);
                       setRemote(undefined);
-                      setConflict(false);
+                      setConflictBaseRevision(undefined);
                       setError(undefined);
                     }
                   });
@@ -1971,7 +1979,7 @@ function EntryEditor({
                         replaceDraft(remote.draft);
                         sentenceWorkspace.reset();
                         setRemote(undefined);
-                        setConflict(false);
+                        setConflictBaseRevision(undefined);
                         setError(undefined);
                         if (localDraftKey)
                           void clearNextLocalDraft(localDraftKey).catch(
@@ -1990,7 +1998,9 @@ function EntryEditor({
           {remote && (
             <div className="lexicon-next-columns">
               <section>
-                <h3>本地草稿 · 基于版本 {saved.revision}</h3>
+                <h3>
+                  本地草稿 · 基于版本 {conflictBaseRevision ?? saved.revision}
+                </h3>
                 <DraftSummary
                   dialectSenses={dialectSenses}
                   draft={draft}
