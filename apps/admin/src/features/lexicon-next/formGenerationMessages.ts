@@ -47,13 +47,32 @@ const messages = {
     "No inflections returned"
   ],
   entry_ai_source_index_inflection: ["韦氏索引", "韋氏索引", "Webster index"],
+  entry_ai_form_start: ["开始生成", "開始生成", "Start generation"],
+  entry_ai_form_stop: ["停止生成", "停止生成", "Stop generation"],
+  entry_ai_form_resume: ["继续生成", "繼續生成", "Resume generation"],
+  entry_ai_form_retry: ["重试生成", "重試生成", "Retry generation"],
+  entry_ai_form_generating: [
+    "正在生成词形与发音…",
+    "正在生成詞形與發音…",
+    "Generating forms and pronunciation…"
+  ],
+  entry_ai_form_regenerating: [
+    "正在重新生成词形与发音…",
+    "正在重新生成詞形與發音…",
+    "Regenerating forms and pronunciation…"
+  ],
+  entry_ai_form_failed: [
+    "未能生成词形与发音",
+    "未能生成詞形與發音",
+    "Could not generate forms and pronunciation"
+  ],
+  entry_ai_form_no_new_candidates: [
+    "本次没有新候选，仍显示上次结果。",
+    "本次沒有新候選，仍顯示上次結果。",
+    "No new candidates. Showing the previous results."
+  ],
   entry_ai_generated_forms: ["生成词形", "生成詞形", "Generated forms"],
   entry_ai_form_column: ["词形", "詞形", "Form"],
-  entry_ai_form_type_count: [
-    "{{count}} 种词形",
-    "{{count}} 種詞形",
-    "Form types ({{count}})"
-  ],
   entry_ai_no_form_proposals: [
     "没有词形候选",
     "沒有詞形候選",

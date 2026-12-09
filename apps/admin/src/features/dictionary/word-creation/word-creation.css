@@ -3,7 +3,8 @@
 }
 
 .word-creation-page,
-.word-creation-floating {
+.word-creation-floating,
+.lexicon-form-candidate-preview {
   --word-ink: var(--ui-color-text);
   --word-muted: var(--ui-color-text-secondary);
   --word-line: var(--ui-color-border-secondary);

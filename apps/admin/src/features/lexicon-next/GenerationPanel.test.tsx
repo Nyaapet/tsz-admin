@@ -12,6 +12,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
+import { deferred } from "@/features/dictionary/word-creation/wordCreation.test.helper";
 import type {
   AssistantCandidatePos,
   NextAgentInput,
@@ -1040,6 +1041,7 @@ it("整词生成自动回填后仍能刷新同一词头的参考资料", async (
   fireEvent.click(screen.getByRole("button", { name: "词条助手" }));
   fireEvent.click(await screen.findByRole("button", { name: "生成整个词条" }));
   expect(await screen.findByText("已回填词形")).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "词典参考" }));
   const references = within(screen.getByRole("region", { name: "词典参考" }));
   fireEvent.click(references.getByRole("button", { name: "剑桥" }));
   fireEvent.click(references.getByRole("button", { name: "刷新剑桥资料" }));
@@ -1052,7 +1054,7 @@ it("整词生成自动回填后仍能刷新同一词头的参考资料", async (
   expect(generate).toHaveBeenCalledOnce();
 });
 
-it("用参考轮播和紧凑词形表展示同一批生成结果", async () => {
+it("用独立标签查看同一批生成候选和词典参考", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const onFill = vi.fn(() => false);
   const refreshReference = vi
@@ -1152,6 +1154,7 @@ it("用参考轮播和紧凑词形表展示同一批生成结果", async () => {
   );
 
   fireEvent.click(screen.getByRole("button", { name: "AI 生成词形与发音" }));
+  fireEvent.click(await screen.findByRole("tab", { name: "词典参考" }));
   const references = within(
     await screen.findByRole("region", { name: "词典参考" })
   );
@@ -1190,13 +1193,9 @@ it("用参考轮播和紧凑词形表展示同一批生成结果", async () => {
   expect(spellings.getByText("centre")).toBeVisible();
   expect(spellings.getByText("美式拼写")).toBeVisible();
 
-  const candidates = within(screen.getByRole("table", { name: "生成词形" }));
   expect(
-    candidates.getByRole("rowheader", { name: "名词 1 种词形" })
-  ).toBeVisible();
-  expect(candidates.getByText("centre")).toBeVisible();
-  expect(candidates.getByText("center")).toBeVisible();
-  expect(candidates.getByText("/ˈsentər/")).toBeVisible();
+    screen.queryByRole("table", { name: "生成词形" })
+  ).not.toBeInTheDocument();
   fireEvent.click(switcher.getByRole("button", { name: "韦氏" }));
   const refresh = references.getByRole("button", { name: "刷新韦氏资料" });
   fireEvent.click(refresh);
@@ -1213,10 +1212,133 @@ it("用参考轮播和紧凑词形表展示同一批生成结果", async () => {
     { base_revision: 1, headword: "center", source: "Merriam-Webster" },
     expect.any(AbortSignal)
   );
-  expect(candidates.getByText("/ˈsentər/")).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "生成词形" }));
+  const candidates = within(screen.getByRole("table", { name: "生成词形" }));
+  expect(candidates.getByText("centre")).toBeVisible();
+  expect(candidates.getByText("center")).toBeVisible();
+  expect(candidates.getByText("美式").nextElementSibling).toHaveTextContent(
+    "ˈsɛntər"
+  );
+  fireEvent.click(screen.getByRole("tab", { name: "词典参考" }));
+  expect(references.getByText("ˈsen-tər")).toBeVisible();
   expect(onFill).toHaveBeenCalledOnce();
   expect(generate).toHaveBeenCalledOnce();
   expect(generate.mock.calls[0]?.[1].senses).toEqual([]);
+});
+
+it("词形抽屉区分生成和刷新状态，刷新失败后仍可采用上次候选", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const first = deferred<void>();
+  const emptyRefresh = deferred<void>();
+  const failedRefresh = deferred<void>();
+  let attempts = 0;
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+    const attempt = attempts++;
+    await [first, emptyRefresh, failedRefresh][attempt]!.promise;
+    const response = result(input);
+    response.steps = [{ section: "forms", state: "completed", error: "" }];
+    response.proposals.definitions = [];
+    if (attempt === 1) return response;
+    response.proposals.forms = [
+      {
+        pos: "noun",
+        forms: [
+          {
+            form_type: "base",
+            is_regular: true,
+            uk: { spelling: "tomorrow", dict_phonetic: "/təˈmɒrəʊ/" },
+            us: { spelling: "tomorrow", dict_phonetic: "/təˈmɑːroʊ/" }
+          }
+        ]
+      }
+    ];
+    return response;
+  });
+  const onFill = vi.fn(() => true);
+  render(
+    <GenerationPanel
+      entryId="entry"
+      revision={1}
+      draft={draft}
+      medium="zh-Hans"
+      target="en-GB"
+      sections={["forms"]}
+      contextVersion="1"
+      examples={[]}
+      disabled={false}
+      generate={generate}
+      lookup={async () => ({ candidate: null })}
+      onFill={onFill}
+    >
+      <SectionAI section="forms" />
+    </GenerationPanel>
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成词形与发音" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  const start = dialog.getByRole("button", { name: "开始生成" });
+  expect(dialog.queryByRole("table")).not.toBeInTheDocument();
+  expect(generate).not.toHaveBeenCalled();
+  fireEvent.click(start);
+  expect(start).toBeDisabled();
+  expect(dialog.getByText("正在生成词形与发音…")).toBeVisible();
+  expect(dialog.queryByText("没有词形候选")).not.toBeInTheDocument();
+  expect(dialog.getByRole("button", { name: "停止生成" })).toBeEnabled();
+  await act(async () => first.resolve());
+
+  const table = await dialog.findByRole("table", { name: "生成词形" });
+  expect(
+    dialog.getByRole("tab", { name: "名词", selected: true })
+  ).toBeVisible();
+  expect(
+    dialog.getByRole("heading", { name: "第 1 组 词形变化" })
+  ).toBeVisible();
+  expect(
+    within(table).getByRole("columnheader", { name: "词形名称" })
+  ).toBeVisible();
+  expect(
+    within(table).getByRole("columnheader", { name: "实际发音" })
+  ).toBeVisible();
+  expect(within(table).getAllByText("逐字正音")).toHaveLength(2);
+  expect(within(table).queryByRole("button")).not.toBeInTheDocument();
+  expect(within(table).queryByRole("switch")).not.toBeInTheDocument();
+  expect(
+    dialog.queryByRole("region", { name: "词典参考" })
+  ).not.toBeInTheDocument();
+  fireEvent.click(dialog.getByRole("tab", { name: "词典参考" }));
+  expect(await dialog.findByRole("region", { name: "词典参考" })).toBeVisible();
+  expect(
+    dialog.queryByRole("table", { name: "生成词形" })
+  ).not.toBeInTheDocument();
+  fireEvent.click(dialog.getByRole("tab", { name: "生成词形" }));
+  expect(table).toBeVisible();
+  const apply = dialog.getByRole("button", { name: "一键配置" });
+  expect(apply).toBeEnabled();
+  expect(onFill).not.toHaveBeenCalled();
+
+  fireEvent.click(dialog.getByRole("button", { name: "重新生成" }));
+  expect(dialog.getByText("正在重新生成词形与发音…")).toBeVisible();
+  expect(table).toBeVisible();
+  expect(apply).toBeDisabled();
+  await waitFor(() => expect(generate).toHaveBeenCalledTimes(2));
+  await act(async () => emptyRefresh.resolve());
+  expect(
+    await dialog.findByText("本次没有新候选，仍显示上次结果。")
+  ).toBeVisible();
+  expect(table).toBeVisible();
+  expect(apply).toBeEnabled();
+
+  fireEvent.click(dialog.getByRole("button", { name: "重新生成" }));
+  await waitFor(() => expect(generate).toHaveBeenCalledTimes(3));
+  await act(async () => failedRefresh.reject(new Error("生成服务暂不可用")));
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "生成服务暂不可用"
+  );
+  expect(dialog.getByRole("button", { name: "重试生成" })).toBeEnabled();
+  expect(table).toBeVisible();
+  fireEvent.click(apply);
+  expect(await dialog.findByText("已回填到草稿，请核对后保存。")).toBeVisible();
+  expect(onFill).toHaveBeenCalledOnce();
 });
 
 it.each([
@@ -1256,6 +1378,7 @@ it.each([
       />
     );
 
+    fireEvent.click(screen.getByRole("tab", { name: "词典参考" }));
     const youdao = within(screen.getByRole("group", { name: "有道" }));
     expect(youdao.getByText("未能取得资料")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "刷新有道资料" }));
@@ -1349,7 +1472,7 @@ it("常见译词预览按词义聚合并保留候选顺序", () => {
   ).toBeTruthy();
 });
 
-it("已加载旧文案的页面仍按词性显示韦氏变形和候选词形计数", () => {
+it("已加载旧文案的页面仍可分别查看韦氏变形和各词性的候选", () => {
   const row = (
     form_type: AssistantCandidatePos["forms"][number]["form_type"],
     spelling: string
@@ -1402,6 +1525,7 @@ it("已加载旧文案的页面仍按词性显示韦氏变形和候选词形计�
       />
     </InterfaceI18nProvider>
   );
+  fireEvent.click(screen.getByRole("tab", { name: "词典参考" }));
   fireEvent.click(screen.getByRole("button", { name: "韦氏" }));
   const webster = within(screen.getByRole("group", { name: "韦氏" }));
   const noun = within(webster.getByRole("group", { name: "名词" }));
@@ -1414,15 +1538,15 @@ it("已加载旧文案的页面仍按词性显示韦氏变形和候选词形计�
   );
   expect(webster.getByText("原站读音标记")).toBeVisible();
 
-  const candidates = within(screen.getByRole("table", { name: "生成词形" }));
-  expect(
-    candidates.getByRole("rowheader", { name: "名词 2 种词形" })
-  ).toBeVisible();
-  expect(
-    candidates.getByRole("rowheader", { name: "动词 5 种词形" })
-  ).toBeVisible();
-  expect(candidates.getByRole("rowheader", { name: "过去式" })).toBeVisible();
-  expect(candidates.getByRole("rowheader", { name: "过去分词" })).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "生成词形" }));
+  const nounForms = within(screen.getByRole("table", { name: "生成词形" }));
+  expect(nounForms.getByText("复数")).toBeVisible();
+  expect(nounForms.queryByText("过去式")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "动词" }));
+  const verbForms = within(screen.getByRole("table", { name: "生成词形" }));
+  expect(verbForms.getByText("过去式")).toBeVisible();
+  expect(verbForms.getByText("过去分词")).toBeVisible();
+  expect(verbForms.queryByText("复数")).not.toBeInTheDocument();
 });
 
 it("重开语法面板只读旧候选，显式使用或刷新，并随方言切换隐藏旧结果", async () => {

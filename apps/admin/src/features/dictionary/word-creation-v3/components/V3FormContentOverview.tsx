@@ -81,7 +81,13 @@ type OverviewReading = V3DialectSeparatedFormRow & {
   spellingDialect: "common" | "uk" | "us";
 };
 
-function ActualPronunciation({ reading }: { reading: OverviewReading }) {
+function ActualPronunciation({
+  reading,
+  showDictionaryFallback
+}: {
+  reading: OverviewReading;
+  showDictionaryFallback: boolean;
+}) {
   const { t } = useLexiconEditorTranslation();
   const { dialect, pronunciation } = reading;
   if (!pronunciation) {
@@ -99,6 +105,13 @@ function ActualPronunciation({ reading }: { reading: OverviewReading }) {
     annotations: []
   };
   const text = actualPron.text.trim();
+  if (!text && showDictionaryFallback && pronunciation.dict_phonetic.trim())
+    return (
+      <span title={t("dictionary_phonetic")}>
+        <span className="sr-only">{t("dictionary_phonetic")}： </span>
+        <span className="tsz-phonetics">{pronunciation.dict_phonetic}</span>
+      </span>
+    );
   if (!text)
     return <Typography.Text type="secondary">{t("blank")}</Typography.Text>;
   return (
@@ -194,28 +207,33 @@ export function V3FormContentOverview({
   onEdit,
   onFormTypeChange,
   onBaseFormOrderChange,
-  issues,
-  showColumnSettings = true,
+  issues = [],
+  caption,
+  showColumnSettings = !!onEdit,
   onFixedOverflowChange
 }: {
   rows: readonly V3DialectSeparatedFormRow[];
-  group: WordFormGroupV3;
-  sharedCounts: ReadonlyMap<string, number>;
-  onEdit: (formId: string) => void;
-  onFormTypeChange: (
+  group: Pick<WordFormGroupV3, "id">;
+  sharedCounts?: ReadonlyMap<string, number>;
+  onEdit?: (formId: string) => void;
+  onFormTypeChange?: (
     formId: string,
     type: WordConcreteFormV3["form_type"]
   ) => void;
   onBaseFormOrderChange?: (orderedIds: readonly string[]) => void;
-  issues: readonly V3DraftValidationIssue[];
+  issues?: readonly V3DraftValidationIssue[];
+  caption?: string;
   showColumnSettings?: boolean;
   onFixedOverflowChange?: (overflow: boolean) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
-  const copy = useV3FormCopy();
+  const readOnly = !onEdit;
+  const formCopy = useV3FormCopy();
+  const copy = readOnly ? undefined : formCopy;
   const baseRows = rows.filter((row) => row.form.form_type === "base");
-  const showBaseSorting = !!onBaseFormOrderChange && baseRows.length > 1;
+  const showBaseSorting =
+    !readOnly && !!onBaseFormOrderChange && baseRows.length > 1;
   const baseIndexes = new Map(
     baseRows.map((row, index) => [row.membershipId, index])
   );
@@ -296,16 +314,19 @@ export function V3FormContentOverview({
   });
 
   return (
-    <div className="v3-form-overview">
+    <div
+      className={`v3-form-overview${readOnly ? " v3-form-overview-readonly" : ""}`}
+    >
       <Table<OverviewReading>
-        tableId={formOverviewTableId}
+        tableId={readOnly ? "form-candidate-preview" : formOverviewTableId}
+        caption={caption && <span className="sr-only">{caption}</span>}
         showColumnSettings={showColumnSettings}
         onFixedOverflowChange={onFixedOverflowChange}
         size="small"
         pagination={false}
         rowKey="key"
         tableLayout="fixed"
-        scroll={{ x: 1080 }}
+        scroll={{ x: readOnly ? 820 : 1080 }}
         rowHoverable={false}
         dataSource={readings}
         onRow={(row) => {
@@ -341,42 +362,48 @@ export function V3FormContentOverview({
           };
         }}
         columns={[
-          {
-            title: overviewColumnLabels.edit,
-            key: "edit",
-            className: "v3-overview-action-cell",
-            width: showBaseSorting ? 108 : 80,
-            fixed: "left",
-            onCell: (row) => ({ rowSpan: row.formRowSpan }),
-            render: (_, row) => (
-              <div className="v3-overview-actions word-sort-leading">
-                {showBaseSorting && row.baseSortIndex !== undefined && (
-                  <SortableDragHandle
-                    index={row.baseSortIndex}
-                    label={t("drag_item", { label: row.formLabel })}
-                    sorting={sorting}
-                    dragImageSelector=".ui-table-row"
-                  />
-                )}
-                {row.actions}
-                <Tooltip title={t("edit_content")}>
-                  <Button
-                    type="text"
-                    size="small"
-                    className="v3-overview-edit"
-                    aria-label={t("edit_content_label", {
-                      label: label(row.form.form_type)
-                    })}
-                    icon={<PencilIcon />}
-                    data-v3-node-id={row.form.id}
-                    data-v3-field="form_id"
-                    data-v3-open-content={row.form.id}
-                    onClick={() => onEdit(row.form.id)}
-                  />
-                </Tooltip>
-              </div>
-            )
-          },
+          ...(onEdit
+            ? [
+                {
+                  title: overviewColumnLabels.edit,
+                  key: "edit",
+                  className: "v3-overview-action-cell",
+                  width: showBaseSorting ? 108 : 80,
+                  fixed: "left" as const,
+                  onCell: (row: OverviewReading) => ({
+                    rowSpan: row.formRowSpan
+                  }),
+                  render: (_: unknown, row: OverviewReading) => (
+                    <div className="v3-overview-actions word-sort-leading">
+                      {showBaseSorting && row.baseSortIndex !== undefined && (
+                        <SortableDragHandle
+                          index={row.baseSortIndex}
+                          label={t("drag_item", { label: row.formLabel })}
+                          sorting={sorting}
+                          dragImageSelector=".ui-table-row"
+                        />
+                      )}
+                      {row.actions}
+                      <Tooltip title={t("edit_content")}>
+                        <Button
+                          type="text"
+                          size="small"
+                          className="v3-overview-edit"
+                          aria-label={t("edit_content_label", {
+                            label: label(row.form.form_type)
+                          })}
+                          icon={<PencilIcon />}
+                          data-v3-node-id={row.form.id}
+                          data-v3-field="form_id"
+                          data-v3-open-content={row.form.id}
+                          onClick={() => onEdit(row.form.id)}
+                        />
+                      </Tooltip>
+                    </div>
+                  )
+                }
+              ]
+            : []),
           {
             title: overviewColumnLabels.label,
             key: "label",
@@ -409,45 +436,48 @@ export function V3FormContentOverview({
                       </sup>
                     )}
                   </Typography.Text>
-                  {issues.some(
-                    (issue) =>
-                      issue.field === "form_type" &&
-                      (issue.node_location.form_id === row.form.id ||
-                        issue.node_id === row.form.id)
-                  ) && (
-                    <Dropdown
-                      trigger={["click"]}
-                      menu={{
-                        items: row.formTypeOptions.map((type) => ({
-                          key: type,
-                          label: label(type)
-                        })),
-                        onClick: ({ key }) => onFormTypeChange(row.form.id, key)
-                      }}
-                    >
-                      <Button
-                        type="link"
-                        size="small"
-                        className="v3-overview-type-fix"
-                        disabled={row.formTypeDisabled}
-                        aria-label={t("adjust_type_label", {
-                          label: label(row.form.form_type)
-                        })}
+                  {onEdit &&
+                    onFormTypeChange &&
+                    issues.some(
+                      (issue) =>
+                        issue.field === "form_type" &&
+                        (issue.node_location.form_id === row.form.id ||
+                          issue.node_id === row.form.id)
+                    ) && (
+                      <Dropdown
+                        trigger={["click"]}
+                        menu={{
+                          items: row.formTypeOptions.map((type) => ({
+                            key: type,
+                            label: label(type)
+                          })),
+                          onClick: ({ key }) =>
+                            onFormTypeChange(row.form.id, key)
+                        }}
                       >
-                        {t("adjust_form_type")}
-                      </Button>
-                    </Dropdown>
-                  )}
+                        <Button
+                          type="link"
+                          size="small"
+                          className="v3-overview-type-fix"
+                          disabled={row.formTypeDisabled}
+                          aria-label={t("adjust_type_label", {
+                            label: label(row.form.form_type)
+                          })}
+                        >
+                          {t("adjust_form_type")}
+                        </Button>
+                      </Dropdown>
+                    )}
                   {row.referenceBadge}
                   <Space
                     orientation="vertical"
                     size={4}
                     className="v3-overview-notes"
                   >
-                    {(sharedCounts.get(row.form.id) ?? 0) > 1 && (
+                    {(sharedCounts?.get(row.form.id) ?? 0) > 1 && (
                       <Typography.Text type="secondary">
                         {t("shared_label_count", {
-                          count: sharedCounts.get(row.form.id) ?? 0
+                          count: sharedCounts?.get(row.form.id) ?? 0
                         })}
                       </Typography.Text>
                     )}
@@ -475,18 +505,20 @@ export function V3FormContentOverview({
                     : t("american_spelling");
               return (
                 <div
-                  aria-label={t("panel_open_editor", {
-                    p0: label(form.form_type)
+                  {...(onEdit && {
+                    "aria-label": t("panel_open_editor", {
+                      p0: label(form.form_type)
+                    }),
+                    onClick: () => onEdit(form.id),
+                    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      onEdit(form.id);
+                    },
+                    role: "button",
+                    tabIndex: 0
                   })}
                   className="v3-overview-spellings"
-                  onClick={() => onEdit(form.id)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    onEdit(form.id);
-                  }}
-                  role="button"
-                  tabIndex={0}
                   title={variant.spelling || undefined}
                 >
                   <Tooltip title={dialectLabel}>
@@ -520,7 +552,7 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.style,
             key: "style",
-            width: 148,
+            width: readOnly ? 108 : 148,
             onCell: (row) => copy?.cell(row.form.id, "phonetics") ?? {},
             render: (_, row) => (
               <div
@@ -549,7 +581,7 @@ export function V3FormContentOverview({
               </Space>
             ),
             key: "pronunciation",
-            width: 204,
+            width: readOnly ? 188 : 204,
             onCell: (row) => copy?.cell(row.form.id, "phonetics") ?? {},
             render: (_, row) => (
               <div
@@ -558,49 +590,71 @@ export function V3FormContentOverview({
                 {copy && !copyPhoneticsInReading && row.formRowSpan > 0 && (
                   <V3FormCopyHandle formId={row.form.id} kind="phonetics" />
                 )}
-                <ActualPronunciation reading={row} />
+                {readOnly && (
+                  <Typography.Text
+                    type="secondary"
+                    className="v3-overview-preview-dialect"
+                  >
+                    {t(row.dialect === "uk" ? "dialect_uk" : "dialect_us")}
+                  </Typography.Text>
+                )}
+                <ActualPronunciation
+                  reading={row}
+                  showDictionaryFallback={readOnly}
+                />
               </div>
             )
           },
           {
             title: overviewColumnLabels.voice,
             key: "voice",
-            width: 208,
+            width: readOnly ? 88 : 208,
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
-            render: (_, row) => (
-              <div
-                className={`v3-overview-voice${copy ? " v3-overview-copy-source" : ""}`}
-              >
-                {copy && row.formRowSpan > 0 && (
-                  <V3FormCopyHandle formId={row.form.id} kind="voices" />
-                )}
-                <VoiceSettingsCell reading={row} column="voice" />
-              </div>
-            )
+            render: (_, row) =>
+              readOnly ? (
+                <Typography.Text type="secondary">
+                  {t("panel_no_voices_available_for_this_accent")}
+                </Typography.Text>
+              ) : (
+                <div
+                  className={`v3-overview-voice${copy ? " v3-overview-copy-source" : ""}`}
+                >
+                  {copy && row.formRowSpan > 0 && (
+                    <V3FormCopyHandle formId={row.form.id} kind="voices" />
+                  )}
+                  <VoiceSettingsCell reading={row} column="voice" />
+                </div>
+              )
           },
           {
             title: overviewColumnLabels.rate,
             key: "rate",
-            width: 88,
+            width: readOnly ? 60 : 88,
             align: "center",
             className: "v3-overview-numeric-cell",
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
-            render: (_, row) => (
-              <VoiceSettingsCell reading={row} column="rate" />
-            )
+            render: (_, row) =>
+              readOnly ? (
+                <Typography.Text type="secondary">—</Typography.Text>
+              ) : (
+                <VoiceSettingsCell reading={row} column="rate" />
+              )
           },
           {
             title: overviewColumnLabels.volume,
             key: "volume",
-            width: 88,
+            width: readOnly ? 60 : 88,
             align: "center",
             className: "v3-overview-numeric-cell",
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
-            render: (_, row) => (
-              <VoiceSettingsCell reading={row} column="volume" />
-            )
+            render: (_, row) =>
+              readOnly ? (
+                <Typography.Text type="secondary">—</Typography.Text>
+              ) : (
+                <VoiceSettingsCell reading={row} column="volume" />
+              )
           },
-          ...(questions
+          ...(questions || readOnly
             ? [
                 {
                   title: t("question_eligible"),
@@ -609,18 +663,21 @@ export function V3FormContentOverview({
                   onCell: (row: OverviewReading) => ({
                     rowSpan: row.formRowSpan
                   }),
-                  render: (_: unknown, row: OverviewReading) => (
-                    <Switch
-                      checked={questions.settings.get(row.form.id) ?? true}
-                      disabled={questions.disabled}
-                      aria-label={t("question_eligible_for", {
-                        form: label(row.form.form_type)
-                      })}
-                      onChange={(enabled) =>
-                        questions.change(row.form.id, enabled)
-                      }
-                    />
-                  )
+                  render: (_: unknown, row: OverviewReading) =>
+                    !readOnly && questions ? (
+                      <Switch
+                        checked={questions.settings.get(row.form.id) ?? true}
+                        disabled={questions.disabled}
+                        aria-label={t("question_eligible_for", {
+                          form: label(row.form.form_type)
+                        })}
+                        onChange={(enabled) =>
+                          questions.change(row.form.id, enabled)
+                        }
+                      />
+                    ) : (
+                      <Typography.Text type="secondary">—</Typography.Text>
+                    )
                 }
               ]
             : [])

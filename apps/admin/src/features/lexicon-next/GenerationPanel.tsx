@@ -14,7 +14,15 @@ import type {
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
-import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  Card,
+  Skeleton,
+  Space,
+  Tag,
+  Typography
+} from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
@@ -35,6 +43,7 @@ import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/For
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import type { CandidateImportRow } from "@/features/dictionary/assistant/formCandidatesModel";
+import { useFormGenerationTranslation } from "./formGenerationMessages";
 
 const equivalentBatchSize = 24;
 
@@ -194,6 +203,7 @@ export function GenerationPanel({
   ) => boolean | { changed: boolean; skippedForms: CandidateImportRow[] };
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
+  const { t: tForms } = useFormGenerationTranslation();
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
   const [generated, setGeneration] = useState<Generation>();
@@ -203,6 +213,7 @@ export function GenerationPanel({
   const [lookupError, setLookupError] = useState(false);
   const [lookupAttempt, setLookupAttempt] = useState(0);
   const [pending, setPending] = useState(false);
+  const [pendingFormActionLabel, setPendingFormActionLabel] = useState("");
   const [feedback, setFeedback] = useState<
     string | { summary: string; skippedForms: CandidateImportRow[] }
   >("");
@@ -577,6 +588,11 @@ export function GenerationPanel({
     active.current = controller;
     setOpen(true);
     setSelection(old?.binding ?? binding);
+    if (section === "forms") {
+      setPendingFormActionLabel(
+        formsLayout ? formActionLabel : tForms("entry_ai_form_start")
+      );
+    }
     setPending(true);
     setError("");
     setFeedback("");
@@ -614,7 +630,7 @@ export function GenerationPanel({
             return;
           }
           if (!Object.values(next.proposals).some((rows) => rows.length)) {
-            setFeedback("本次没有可回填的候选。");
+            if (section !== "forms") setFeedback("本次没有可回填的候选。");
             return;
           }
           if (!requiresCandidateReview(binding))
@@ -740,12 +756,55 @@ export function GenerationPanel({
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const refresh = candidateMode && !!result?.done && !resumable;
 
+  const formsLayout = selection.section === "forms";
   const definitionLayout = selection.section === "definitions";
   const candidateLayout =
-    definitionLayout || selection.section === "equivalents";
+    formsLayout || definitionLayout || selection.section === "equivalents";
+  const lookupPending =
+    lookupMode && !pending && !currentGeneration && lookingUp;
+  const formsPreview =
+    generation?.result.done &&
+    (!pending || generation.result.proposals.forms.length > 0);
+  const formStepFailed =
+    result?.done &&
+    result.steps.some(
+      ({ section, state }) => section === "forms" && state === "failed"
+    );
+  const noNewForms =
+    currentCandidate &&
+    hasUsableCandidates(currentCandidate) &&
+    currentGeneration?.result.done &&
+    !formStepFailed &&
+    !currentGeneration.result.proposals.forms.length;
+  const formActionLabel = resumable
+    ? tForms(error ? "entry_ai_form_retry" : "entry_ai_form_resume")
+    : formStepFailed || (error && !generation)
+      ? tForms("entry_ai_form_retry")
+      : result?.done
+        ? t("entry_ai_refresh")
+        : tForms("entry_ai_form_start");
+  const formProgress = pending
+    ? tForms(
+        formsPreview ? "entry_ai_form_regenerating" : "entry_ai_form_generating"
+      )
+    : lookupPending && !error && !formsPreview
+      ? t("entry_ai_lookup_pending")
+      : undefined;
+  const stopGeneration = (
+    <Button
+      onClick={() => {
+        active.current?.abort();
+        setFeedback("已停止后续板块，可继续本次生成。");
+      }}
+    >
+      {formsLayout ? tForms("entry_ai_form_stop") : "停止"}
+    </Button>
+  );
   const generationActions = (
     <Space wrap>
+      {formsLayout && pending && stopGeneration}
       <Button
+        type={formsLayout && !canUse ? "primary" : undefined}
         loading={pending}
         disabled={
           locked ||
@@ -757,15 +816,19 @@ export function GenerationPanel({
         }
         onClick={() => void start(selection, resumable, refresh && lookupMode)}
       >
-        {resumable && !pending
-          ? "继续生成"
-          : refresh
-            ? t("entry_ai_refresh")
-            : selection.section === "all"
-              ? t("entry_ai_generate_entry")
-              : t("entry_ai_generate_section", {
-                  section: sectionLabel
-                })}
+        {formsLayout
+          ? pending
+            ? pendingFormActionLabel
+            : formActionLabel
+          : resumable && !pending
+            ? "继续生成"
+            : refresh
+              ? t("entry_ai_refresh")
+              : selection.section === "all"
+                ? t("entry_ai_generate_entry")
+                : t("entry_ai_generate_section", {
+                    section: sectionLabel
+                  })}
       </Button>
       {canUse && (
         <Button
@@ -777,16 +840,7 @@ export function GenerationPanel({
           {t("entry_ai_use_candidates")}
         </Button>
       )}
-      {pending && (
-        <Button
-          onClick={() => {
-            active.current?.abort();
-            setFeedback("已停止后续板块，可继续本次生成。");
-          }}
-        >
-          停止
-        </Button>
-      )}
+      {!formsLayout && pending && stopGeneration}
     </Space>
   );
 
@@ -796,23 +850,27 @@ export function GenerationPanel({
       {visible && (
         <Drawer
           title={
-            <Space>
-              {sectionLabel ? (
-                <Sparkles aria-hidden="true" />
-              ) : (
-                <Bot aria-hidden="true" />
-              )}
-              {sectionLabel
-                ? t("entry_ai_generate_section", { section: sectionLabel })
-                : t("entry_ai_assistant")}
-            </Space>
+            formsLayout ? (
+              t("entry_ai_generate_section", { section: sectionLabel })
+            ) : (
+              <Space>
+                {sectionLabel ? (
+                  <Sparkles aria-hidden="true" />
+                ) : (
+                  <Bot aria-hidden="true" />
+                )}
+                {sectionLabel
+                  ? t("entry_ai_generate_section", { section: sectionLabel })
+                  : t("entry_ai_assistant")}
+              </Space>
+            )
           }
           open={open}
           onClose={() => {
             if (!applying.current) setOpen(false);
           }}
           size={
-            definitionLayout
+            definitionLayout || formsLayout
               ? "min(960px, calc(100vw - 32px))"
               : candidateLayout
                 ? "min(960px, 100vw)"
@@ -821,19 +879,25 @@ export function GenerationPanel({
                   : "min(440px, 100vw)"
           }
           classNames={
-            definitionLayout
-              ? { body: "lexicon-definition-drawer-body" }
-              : undefined
+            formsLayout
+              ? { body: "lexicon-forms-drawer-body" }
+              : definitionLayout
+                ? { body: "lexicon-definition-drawer-body" }
+                : undefined
           }
           footer={
             candidateLayout ? (
               <>
-                {error && <Alert type="error" title={error} />}
-                {typeof feedback === "string" && feedback && (
-                  <Typography.Text role="status">{feedback}</Typography.Text>
-                )}
-                <div className="lexicon-meaning-actions">
-                  {generationActions}
+                {!formsLayout && error && <Alert type="error" title={error} />}
+                <div
+                  className={formsLayout ? "lexicon-forms-footer" : undefined}
+                >
+                  {typeof feedback === "string" && feedback && (
+                    <Typography.Text role="status">{feedback}</Typography.Text>
+                  )}
+                  <div className="lexicon-meaning-actions">
+                    {generationActions}
+                  </div>
                 </div>
               </>
             ) : undefined
@@ -845,7 +909,32 @@ export function GenerationPanel({
             size="middle"
             className="lexicon-generation-drawer"
           >
-            {candidateLayout ? (
+            {formsLayout ? (
+              <Card size="small">
+                <div className="lexicon-forms-context">
+                  <div className="lexicon-forms-headword">
+                    <Typography.Text type="secondary">
+                      {t("panel_current_entry")}
+                    </Typography.Text>
+                    <strong lang={target}>{draft.headword}</strong>
+                  </div>
+                  <div>
+                    <div role="status">
+                      {formProgress && (
+                        <Tag color="processing">{formProgress}</Tag>
+                      )}
+                    </div>
+                    {!formProgress &&
+                      (generatedTime || (
+                        <Space wrap size="small">
+                          <Tag>{t("dialect_uk")}</Tag>
+                          <Tag>{t("dialect_us")}</Tag>
+                        </Space>
+                      ))}
+                  </div>
+                </div>
+              </Card>
+            ) : candidateLayout ? (
               <div className="lexicon-meaning-context">
                 <strong lang={target}>{draft.headword}</strong>
                 {selection.senseLabel && <Tag>{selection.senseLabel}</Tag>}
@@ -915,7 +1004,7 @@ export function GenerationPanel({
               <Alert type="info" title={t("entry_ai_definition_needs_gloss")} />
             )}
             {!candidateLayout && generationActions}
-            {lookupMode && !pending && !currentGeneration && lookingUp && (
+            {!formsLayout && lookupPending && (
               <Typography.Text type="secondary" role="status">
                 {t("entry_ai_lookup_pending")}
               </Typography.Text>
@@ -979,7 +1068,24 @@ export function GenerationPanel({
                   </ul>
                 </div>
               ))}
-            {previewSection && generation && (
+            {formsLayout && formProgress && !formsPreview && (
+              <Card size="small" aria-hidden="true">
+                <Skeleton title={false} />
+              </Card>
+            )}
+            {formsLayout && !pending && (error || formStepFailed) && (
+              <Alert
+                type="error"
+                title={error || tForms("entry_ai_form_failed")}
+              />
+            )}
+            {formsLayout && !pending && noNewForms && (
+              <Alert
+                type="info"
+                title={tForms("entry_ai_form_no_new_candidates")}
+              />
+            )}
+            {previewSection && generation && (!formsLayout || formsPreview) && (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
                 <FormTypeLabelsProvider items={catalog?.form_types}>
                   <GenerationResult
@@ -1030,7 +1136,12 @@ export function GenerationPanel({
                             }
                           : {
                               section: "forms",
-                              forms: generation.result.proposals.forms
+                              forms:
+                                formsLayout &&
+                                formStepFailed &&
+                                !currentCandidate
+                                  ? undefined
+                                  : generation.result.proposals.forms
                             })}
                   />
                 </FormTypeLabelsProvider>
@@ -1039,13 +1150,14 @@ export function GenerationPanel({
             {result && (
               <details
                 open={
-                  pending ||
-                  result.steps.some((s) => s.state === "failed") ||
+                  (!formsLayout &&
+                    (pending ||
+                      result.steps.some((s) => s.state === "failed"))) ||
                   undefined
                 }
               >
                 <summary>板块进度与来源</summary>
-                {generatedTime}
+                {!formsLayout && generatedTime}
                 <ul>
                   {result.steps.map((s) => (
                     <li key={s.section}>
@@ -1054,7 +1166,8 @@ export function GenerationPanel({
                       {s.state === "completed" &&
                         `（${result.proposals[s.section].length} 项）`}
                       {s.error && ` · ${failureReasons[s.error] ?? "未能生成"}`}
-                      {s.state === "failed" &&
+                      {!formsLayout &&
+                        s.state === "failed" &&
                         s.section !== "dialect" &&
                         result.done &&
                         sections.includes(s.section) && (
