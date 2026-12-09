@@ -11,13 +11,14 @@ import { partOfSpeechKeys } from "@/features/dictionary/part-of-speech/api";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
   useState
 } from "react";
 import { flushSync } from "react-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useBeforeUnload,
   useBlocker,
@@ -41,7 +42,8 @@ import { App, Modal } from "@tsz/ui/admin/overlays";
 import { AdminControls } from "@tsz/ui/admin/context";
 import { regionalVariants } from "@tsz/shared";
 import { clearVoiceAudio } from "@tsz/voice-editor/core";
-import { canAdminResourceAction } from "@tsz/shared/auth";
+import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
+import { snapshotKey } from "@tsz/shared/recovery";
 import { ContentEditPermissions } from "@/features/dictionary/contentEditPermissions";
 import { FormsStep, emptyFormEditor } from "@/features/lexicon-next/FormsStep";
 import {
@@ -50,14 +52,30 @@ import {
 } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 import { V3StepActions } from "@/features/dictionary/word-creation-v3/components/V3StepActions";
 import { Save } from "lucide-react";
-import { EntryAssistantButton } from "@/features/lexicon-next/GenerationActions";
+import {
+  EntryAssistantButton,
+  StartEntryAssistantButton
+} from "@/features/lexicon-next/GenerationActions";
+import {
+  canRetryEntryAssistantTask,
+  isEntryAssistantActive,
+  isEntryAssistantLocale,
+  isSentenceReviewIssue,
+  readPendingAssistantRetry,
+  readPendingAssistantStart,
+  storePendingAssistantCommand,
+  type EntryAssistantIssue,
+  type EntryAssistantRequests,
+  type EntryAssistantRetry,
+  type StartEntryAssistant
+} from "@/features/lexicon-next/entryAssistant";
+import { EntryAssistantTaskPanel } from "@/features/lexicon-next/EntryAssistantTaskPanel";
 import { GenerationPanel } from "@/features/lexicon-next/GenerationPanel";
 import { fillGeneratedDraft } from "@/features/lexicon-next/generatedDraft";
 import { HttpError } from "@tsz/api-client";
 import type {
   NextDraft,
   NextDetectionResult,
-  NextPublicationIssue,
   NextEntry,
   NextWorkspaceEntry,
   NextLanguageCapability,
@@ -118,8 +136,21 @@ import {
 } from "@/features/lexicon-next/localDraftStore";
 import "./lexicon-next.css";
 
-export type LexiconNextRequests = typeof api.lexiconNext;
+export type LexiconNextRequests = Omit<
+  typeof api.lexiconNext,
+  "startEntryTask" | "getEntryTask" | "retryEntryTask" | "confirmReviewItem"
+> &
+  EntryAssistantRequests;
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
+
+function sentenceRevisionStamp(entry: NextEntry) {
+  return JSON.stringify(
+    (entry.sentence_resources ?? [])
+      .map((row) => `${row.id}:${row.revision}`)
+      .sort()
+  );
+}
+
 function failure(error: unknown, preserveDraft = false) {
   if (preserveDraft && error instanceof HttpError && error.status === 422) {
     const issue = error.field_issues[0];
@@ -183,6 +214,17 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
     refetchOnReconnect: false,
     retry: false
   });
+  const assistantTasksAvailable =
+    capability.data != null &&
+    "entry_assistant_tasks" in capability.data &&
+    capability.data.entry_assistant_tasks === true;
+  const startEntryTask = assistantTasksAvailable
+    ? requests.startEntryTask
+    : undefined;
+  const sentenceReviewAvailable =
+    capability.data != null &&
+    "sentence_review_items" in capability.data &&
+    capability.data.sentence_review_items === true;
   const language = capability.data?.languages.find(
     (item) => item.target_language === "en"
   );
@@ -226,6 +268,7 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
           ) : entryId === "new" ? (
             <EntryStart
               requests={requests}
+              startEntryTask={startEntryTask}
               createIdempotency={capability.data?.create_idempotency === true}
             />
           ) : entryId ? (
@@ -233,6 +276,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               key={entryId}
               id={entryId}
               requests={requests}
+              startEntryTask={startEntryTask}
+              assistantTasksAvailable={assistantTasksAvailable}
+              sentenceReviewAvailable={sentenceReviewAvailable}
               language={language}
               generationAvailable={capability.data?.generation === true}
               generationCandidatesAvailable={
@@ -305,6 +351,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
 function EntryLoader({
   id,
   requests,
+  startEntryTask,
+  assistantTasksAvailable,
+  sentenceReviewAvailable,
   language,
   generationAvailable,
   generationCandidatesAvailable,
@@ -351,6 +400,9 @@ function EntryLoader({
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   id: string;
   requests: LexiconNextRequests;
+  startEntryTask?: StartEntryAssistant;
+  assistantTasksAvailable: boolean;
+  sentenceReviewAvailable: boolean;
   language: NextLanguageCapability;
 }) {
   const { medium, search: languageSearch } = useLexiconLanguages();
@@ -462,6 +514,9 @@ function EntryLoader({
       suggestedPartOfSpeech={creationState?.lexiconNextSuggestedPartOfSpeech}
       entryMedium={query.data.medium_locale ?? medium}
       requests={requests}
+      startEntryTask={startEntryTask}
+      assistantTasksAvailable={assistantTasksAvailable}
+      sentenceReviewAvailable={sentenceReviewAvailable}
       language={language}
       generationAvailable={generationAvailable}
       generationCandidatesAvailable={generationCandidatesAvailable}
@@ -497,6 +552,9 @@ function EntryEditor({
   suggestedPartOfSpeech,
   entryMedium,
   requests,
+  startEntryTask,
+  assistantTasksAvailable,
+  sentenceReviewAvailable,
   language,
   archived,
   formEditorAvailable,
@@ -543,6 +601,9 @@ function EntryEditor({
   suggestedPartOfSpeech?: readonly SuggestedPartOfSpeech[];
   entryMedium: string;
   requests: LexiconNextRequests;
+  startEntryTask?: StartEntryAssistant;
+  assistantTasksAvailable: boolean;
+  sentenceReviewAvailable: boolean;
   language: NextLanguageCapability;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -577,6 +638,41 @@ function EntryEditor({
     publishedSense ? "preview" : linkedIssue ? "meanings" : requestedStep
   );
   const [saved, setSaved] = useState(initial);
+  const [assistantPreviewRequest, setAssistantPreviewRequest] = useState(0);
+  const followReviewedTask = useRef<string | undefined>(undefined);
+  const savedSentenceRevisions = sentenceRevisionStamp(saved);
+  const publicationRequests = useMemo<
+    Pick<LexiconNextRequests, "publicationPreview" | "publish">
+  >(
+    () => ({
+      async publicationPreview(id, input) {
+        const preview = await requests.publicationPreview(id, input);
+        if (
+          sentenceReviewAvailable &&
+          (preview.can_publish || preview.issues.some(isSentenceReviewIssue))
+        ) {
+          // Shared examples can change without advancing the entry revision.
+          const current = await requests.get(id);
+          if (
+            current.id !== id ||
+            current.medium_locale !== entryMedium ||
+            current.revision !== input.base_revision ||
+            sentenceRevisionStamp(current) !== savedSentenceRevisions
+          ) {
+            throw new HttpError(
+              409,
+              t("review_related_content_changed"),
+              [],
+              "revision_conflict"
+            );
+          }
+        }
+        return preview;
+      },
+      publish: requests.publish
+    }),
+    [entryMedium, requests, savedSentenceRevisions, sentenceReviewAvailable, t]
+  );
   const [draft, setDraft] = useState<NextDraft>(initial.draft);
   const [basicsDetection, setBasicsDetection] = useState<NextDetectionResult>();
   const [basicsDetectionLoading, setBasicsDetectionLoading] = useState(
@@ -672,6 +768,17 @@ function EntryEditor({
   });
   const lock = useRef(false);
   const [error, setError] = useState<string>();
+  const [assistantError, setAssistantError] = useState<string>();
+  const [startingAssistant, setStartingAssistant] = useState(false);
+  const [retryingAssistant, setRetryingAssistant] = useState(false);
+  const [retryDeniedTask, setRetryDeniedTask] = useState<string>();
+  const assistantRetry = useRef<{ key: string; input: EntryAssistantRetry }>(
+    undefined
+  );
+  const assistantRequest = useRef<{
+    input: Parameters<StartEntryAssistant>[1];
+    startedRevision?: number;
+  }>(undefined);
   const [richTextRepairNotice, setRichTextRepairNotice] = useState(false);
   const [formIssues, setFormIssues] = useState<V3DraftValidationIssue[]>([]);
   const [conflictBaseRevision, setConflictBaseRevision] = useState<number>();
@@ -810,6 +917,125 @@ function EntryEditor({
     pairChanges.length > 0 ||
     JSON.stringify(draft) !== JSON.stringify(saved.draft) ||
     (sentenceDraftsAvailable && sentenceWorkspace.dirty);
+  const getEntryTask =
+    assistantTasksAvailable && writable && canAccessSentence && profile?.id
+      ? requests.getEntryTask
+      : undefined;
+  const assistantTaskKey = [
+    "admin-lexicon-next",
+    "assistant-task",
+    profile?.id,
+    saved.id
+  ] as const;
+  const taskQuery = useQuery({
+    queryKey: assistantTaskKey,
+    queryFn: getEntryTask
+      ? ({ signal }) => getEntryTask(saved.id, signal)
+      : skipToken,
+    staleTime: 0,
+    refetchInterval: (query) =>
+      query.state.status !== "error" &&
+      isEntryAssistantActive(query.state.data?.task)
+        ? 2000
+        : false,
+    retry: false
+  });
+  const assistantTask = getEntryTask ? (taskQuery.data?.task ?? null) : null;
+  const taskChangesDraft =
+    assistantTask &&
+    (assistantTask.stage === "audio" ||
+      assistantTask.stage === "publication_check" ||
+      !isEntryAssistantActive(assistantTask));
+  const assistantDraft = useQuery({
+    queryKey: [
+      "admin-lexicon-next",
+      "assistant-draft",
+      profile?.id,
+      saved.id,
+      assistantTask?.task_id,
+      assistantTask?.base_revision,
+      assistantTask?.status,
+      assistantTask?.stage,
+      assistantTask?.audio_ready,
+      assistantTask?.audio_total
+    ],
+    queryFn: async () => {
+      const entry = await requests.get(saved.id);
+      if (entry.id !== saved.id || entry.medium_locale !== medium)
+        throw new Error(t("entry_ai_task_sync_error"));
+      return entry;
+    },
+    enabled:
+      !!taskChangesDraft && !taskQuery.isError && localSnapshotChecked && !busy,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+  });
+  const appliedAssistantDraft = useRef<NextEntry>(undefined);
+  const applyAssistantDraft = useEffectEvent((next: NextEntry) => {
+    if (
+      lock.current ||
+      contentLeaveGuard.current ||
+      appliedAssistantDraft.current === next ||
+      next.revision < saved.revision
+    )
+      return;
+    appliedAssistantDraft.current = next;
+    const oldSentences = new Map(
+      saved.sentence_resources?.map((row) => [row.id, row.revision])
+    );
+    const newSentences = next.sentence_resources ?? [];
+    const changed =
+      next.revision !== saved.revision ||
+      newSentences.length !== oldSentences.size ||
+      newSentences.some((row) => oldSentences.get(row.id) !== row.revision);
+    if (changed) {
+      if (dirty || currentLocalSnapshot || conflict) {
+        if (dirty && !currentLocalSnapshot) writeLocalDraft();
+        setConflictBaseRevision((current) => current ?? saved.revision);
+        setError(t("entry_ai_task_updated_draft"));
+      } else {
+        setSaved(next);
+        replaceDraft(next.draft);
+        sentenceWorkspace.reset();
+        queryClient.setQueryData(
+          ["admin-lexicon-next", "entry", next.id],
+          next
+        );
+      }
+    }
+    void Promise.all([
+      ...[
+        "list",
+        "stats",
+        "sentence-list",
+        "sentence",
+        "sentence-referencing-entries"
+      ].map((key) =>
+        queryClient.invalidateQueries({ queryKey: ["admin-lexicon-next", key] })
+      ),
+      queryClient.invalidateQueries({
+        queryKey: ["admin-lexicon-next", "publication", next.id]
+      })
+    ]);
+  });
+  useEffect(() => {
+    if (
+      assistantDraft.data &&
+      taskChangesDraft &&
+      !busy &&
+      !formContentOpen &&
+      localSnapshotChecked
+    )
+      applyAssistantDraft(assistantDraft.data);
+  }, [
+    assistantDraft.data,
+    busy,
+    formContentOpen,
+    localSnapshotChecked,
+    taskChangesDraft
+  ]);
   useEffect(() => {
     let active = true;
     restoredLocalSnapshot.current = undefined;
@@ -839,6 +1065,24 @@ function EntryEditor({
       active = false;
     };
   }, [localDraftKey, localKeyIdentity]);
+  const writeLocalDraft = useEffectEvent(() => {
+    if (!localDraftKey || localSnapshotLoadedKey !== localKeyIdentity) return;
+    const snapshot: NextLocalDraftSnapshot = {
+      snapshot_version: 1,
+      writer_id: localWriterId,
+      account_id: localDraftKey.account_id,
+      entry_id: localDraftKey.entry_id,
+      target_locale: localDraftKey.target_locale,
+      medium_locale: localDraftKey.medium_locale,
+      base_revision: conflictBaseRevision ?? saved.revision,
+      draft_schema_version: NEXT_DRAFT_SCHEMA_VERSION,
+      draft: draftRef.current,
+      edited_pairs: editedPairs,
+      sentence_resources: Object.values(sentenceWorkspace.resources),
+      updated_at: new Date().toISOString()
+    };
+    void writeNextLocalDraft(localDraftKey, snapshot).catch(() => undefined);
+  });
   useEffect(() => {
     if (
       !localDraftKey ||
@@ -846,34 +1090,18 @@ function EntryEditor({
       localSnapshotLoadedKey !== localKeyIdentity ||
       !dirty ||
       discarding ||
-      conflict ||
       currentLocalSnapshot
     )
       return;
-    const timer = window.setTimeout(() => {
-      const snapshot: NextLocalDraftSnapshot = {
-        snapshot_version: 1,
-        writer_id: localWriterId,
-        account_id: localDraftKey.account_id,
-        entry_id: localDraftKey.entry_id,
-        target_locale: localDraftKey.target_locale,
-        medium_locale: localDraftKey.medium_locale,
-        base_revision: saved.revision,
-        draft_schema_version: NEXT_DRAFT_SCHEMA_VERSION,
-        draft: draftRef.current,
-        edited_pairs: editedPairs,
-        sentence_resources: Object.values(sentenceWorkspace.resources),
-        updated_at: new Date().toISOString()
-      };
-      void writeNextLocalDraft(localDraftKey, snapshot).catch(() => undefined);
-    }, 500);
+    const timer = window.setTimeout(() => writeLocalDraft(), 500);
     localWriteTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [
     dirty,
     discarding,
+    draft,
     localWriterId,
-    conflict,
+    conflictBaseRevision,
     editedPairs,
     localDraftKey,
     localSnapshotChecked,
@@ -1106,7 +1334,10 @@ function EntryEditor({
       setBusy(false);
     }
   }
-  async function save(options?: VoiceSaveOptions) {
+  async function save(
+    options?: VoiceSaveOptions,
+    afterSave?: (entry: NextEntry) => Promise<void>
+  ) {
     if (
       !writable ||
       conflict ||
@@ -1194,14 +1425,213 @@ function EntryEditor({
         void queryClient.invalidateQueries({
           queryKey: ["admin-lexicon-next", "publication", saved.id]
         });
+        if (getEntryTask)
+          void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
         if (pendingAudio?.length)
           void message.warning("草稿已保存，例句配音待补。");
         else void message.success("草稿已保存");
+        await afterSave?.(result);
       },
       { preserveDraft: true }
     );
   }
   const saveDraft = () => void save();
+  const assistantAvailable =
+    startEntryTask &&
+    writable &&
+    canAccessSentence &&
+    canAdminResourceAction(profile, "words", "publish", saved.owner_id);
+  const assistantDisabled =
+    busy ||
+    conflict ||
+    peerConflict ||
+    formContentOpen ||
+    !localSnapshotChecked ||
+    !!currentLocalSnapshot ||
+    (getEntryTask && !taskQuery.isSuccess) ||
+    isEntryAssistantActive(assistantTask) ||
+    assistantTask?.status === "needs_review" ||
+    assistantTask?.target_locale === target ||
+    (!dirty &&
+      assistantRequest.current?.startedRevision === saved.revision &&
+      assistantRequest.current.input.target_locale === target);
+
+  async function startAssistant() {
+    if (
+      !startEntryTask ||
+      !assistantAvailable ||
+      assistantDisabled ||
+      lock.current ||
+      !isEntryAssistantLocale(target)
+    )
+      return;
+    const targetLocale = target;
+    const account = profile?.id;
+    setAssistantError(undefined);
+    setStartingAssistant(true);
+    const start = async (entry: NextEntry) => {
+      const actor = useAuthStore.getState().profile;
+      if (
+        !account ||
+        actor?.id !== account ||
+        !hasAdminPermission(actor, "sentences.access") ||
+        !canAdminResourceAction(actor, "words", "edit", entry.owner_id) ||
+        !canAdminResourceAction(actor, "words", "publish", entry.owner_id)
+      )
+        return;
+      const key = snapshotKey(account, `lexicon-assistant-start:${entry.id}`);
+      const prior = assistantRequest.current;
+      const pending =
+        !dirty &&
+        (prior && prior.startedRevision === undefined
+          ? prior.input
+          : readPendingAssistantStart(key, medium));
+      const input = pending || {
+        request_id: newWordNodeId(),
+        base_revision: entry.revision,
+        target_locale: targetLocale,
+        medium_locale: medium
+      };
+      assistantRequest.current = { input };
+      storePendingAssistantCommand(key, input);
+      try {
+        await startEntryTask(entry.id, input);
+        storePendingAssistantCommand(key);
+        assistantRequest.current = { input, startedRevision: entry.revision };
+        if (getEntryTask) {
+          await queryClient.cancelQueries({ queryKey: assistantTaskKey });
+          void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
+        }
+        void message.success(t("entry_ai_task_started"));
+      } catch (error) {
+        if (error instanceof HttpError && error.code === "revision_conflict") {
+          storePendingAssistantCommand(key);
+          assistantRequest.current = undefined;
+          setConflictBaseRevision((current) => current ?? entry.revision);
+        }
+        setAssistantError(failure(error));
+      }
+    };
+    try {
+      if (dirty) await save(undefined, start);
+      else await run(() => start(saved));
+    } finally {
+      setStartingAssistant(false);
+    }
+  }
+
+  const retryEntryTask =
+    assistantTasksAvailable &&
+    assistantTask &&
+    canRetryEntryAssistantTask(assistantTask, saved.revision) &&
+    retryDeniedTask !== assistantTask.task_id &&
+    canAdminResourceAction(profile, "words", "publish", saved.owner_id)
+      ? requests.retryEntryTask
+      : undefined;
+  const assistantRetryDisabled =
+    busy ||
+    dirty ||
+    conflict ||
+    peerConflict ||
+    formContentOpen ||
+    !localSnapshotChecked ||
+    !!currentLocalSnapshot ||
+    !taskQuery.isSuccess ||
+    assistantDraft.isFetching ||
+    assistantDraft.isError ||
+    (assistantTask != null && assistantTask.base_revision > saved.revision);
+
+  async function retryAssistantTask() {
+    if (
+      !retryEntryTask ||
+      !assistantTask ||
+      assistantRetryDisabled ||
+      lock.current
+    )
+      return;
+    const actor = useAuthStore.getState().profile;
+    if (
+      !actor ||
+      actor.id !== profile?.id ||
+      !hasAdminPermission(actor, "sentences.access") ||
+      !canAdminResourceAction(actor, "words", "edit", saved.owner_id) ||
+      !canAdminResourceAction(actor, "words", "publish", saved.owner_id)
+    )
+      return;
+    const id = assistantTask.task_id;
+    const key = snapshotKey(actor.id, `lexicon-assistant-retry:${id}`);
+    setAssistantError(undefined);
+    setRetryingAssistant(true);
+    const retry = async () => {
+      try {
+        const latest = await taskQuery.refetch({ throwOnError: true });
+        const task = latest.data?.task;
+        if (
+          !task ||
+          task.task_id !== id ||
+          !canRetryEntryAssistantTask(task, saved.revision)
+        )
+          return;
+        const refreshed = await assistantDraft.refetch({ throwOnError: true });
+        const current = refreshed.data;
+        if (!current) return;
+        if (current.revision !== saved.revision) {
+          setAssistantError(t("entry_ai_task_retry_after_reload"));
+          return;
+        }
+        const profile = useAuthStore.getState().profile;
+        if (
+          profile?.id !== actor.id ||
+          !hasAdminPermission(profile, "sentences.access") ||
+          !canAdminResourceAction(profile, "words", "edit", current.owner_id) ||
+          !canAdminResourceAction(profile, "words", "publish", current.owner_id)
+        )
+          return;
+        const input = (assistantRetry.current?.key === key
+          ? assistantRetry.current.input
+          : readPendingAssistantRetry(key)) ?? {
+          request_id: newWordNodeId(),
+          base_revision: current.revision
+        };
+        assistantRetry.current = { key, input };
+        storePendingAssistantCommand(key, input);
+        const queued = await retryEntryTask(saved.id, id, input);
+        storePendingAssistantCommand(key);
+        assistantRetry.current = undefined;
+        await queryClient.cancelQueries({ queryKey: assistantTaskKey });
+        queryClient.setQueryData(assistantTaskKey, { task: queued });
+        void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
+      } catch (error) {
+        if (
+          error instanceof HttpError &&
+          (error.status === 409 || error.status === 403)
+        ) {
+          storePendingAssistantCommand(key);
+          assistantRetry.current = undefined;
+          if (error.status === 403) setRetryDeniedTask(id);
+          else {
+            void taskQuery.refetch();
+            void assistantDraft.refetch();
+          }
+        }
+        setAssistantError(failure(error));
+      }
+    };
+    try {
+      await run(async () => {
+        if (navigator.locks) {
+          await navigator.locks.request(key, { ifAvailable: true }, (lock) => {
+            if (lock) return retry();
+            setAssistantError(t("entry_ai_task_retry_busy"));
+          });
+        } else {
+          await retry();
+        }
+      });
+    } finally {
+      setRetryingAssistant(false);
+    }
+  }
 
   function changeStep(next: WordCreationStep) {
     const nextStep = next;
@@ -1224,7 +1654,7 @@ function EntryEditor({
       state: routeLocation.state
     });
   }
-  function locateIssue(issue: NextPublicationIssue) {
+  function locateIssue(issue: EntryAssistantIssue) {
     const issueLocation = publicationIssueLocation(
       draft,
       issue,
@@ -1244,6 +1674,40 @@ function EntryEditor({
       replace: true,
       state: routeLocation.state
     });
+  }
+  function locateAssistantIssue(issue: EntryAssistantIssue) {
+    if (
+      !issue.variant_id ||
+      (issue.field !== "assistant_audio_failed" &&
+        issue.field !== "audio_assets")
+    )
+      return {};
+    const audioIssue = {
+      ...issue,
+      node_id: issue.variant_id,
+      field: "audio_assets"
+    };
+    const location = publicationIssueLocation(
+      draft,
+      audioIssue,
+      target,
+      sentenceWorkspace.resources
+    );
+    const linked =
+      issue.sentence_id && sentenceWorkspace.resources[issue.sentence_id];
+    return {
+      label: location.warning?.label,
+      onLocate:
+        linked &&
+        location.warning?.canLocate &&
+        sentenceDraftsAvailable &&
+        !dirty &&
+        !busy &&
+        !formContentOpen &&
+        !currentLocalSnapshot
+          ? () => locateIssue(audioIssue)
+          : undefined
+    };
   }
   useEffect(() => {
     if (!issueFocus || step !== issueFocus.step || target !== issueFocus.locale)
@@ -1336,10 +1800,54 @@ function EntryEditor({
       保存完整草稿
     </Button>
   );
+  const assistantDraftState =
+    !assistantDraft.isError &&
+    !taskQuery.isError &&
+    (assistantDraft.isFetching || taskQuery.isFetching)
+      ? "loading"
+      : !dirty &&
+          !conflict &&
+          !currentLocalSnapshot &&
+          taskQuery.isSuccess &&
+          assistantTask?.base_revision === saved.revision &&
+          assistantDraft.data?.revision === saved.revision
+        ? "current"
+        : "outdated";
+  const canPublishSentences =
+    !sentenceReviewAvailable ||
+    (saved.sentence_resources ?? []).every((sentence) =>
+      canAdminResourceAction(profile, "sentences", "publish", sentence.owner_id)
+    );
+  useEffect(() => {
+    if (
+      assistantTask?.status !== "ready" ||
+      assistantTask.task_id !== followReviewedTask.current ||
+      assistantDraftState !== "current" ||
+      step !== "preview"
+    )
+      return;
+    followReviewedTask.current = undefined;
+    setAssistantPreviewRequest((value) => value + 1);
+  }, [assistantTask, assistantDraftState, step]);
   const editor = (
     <EntryLayout
       headerAction={
-        writable && step !== "preview" ? <EntryAssistantButton /> : undefined
+        writable && step !== "preview" ? (
+          <Space wrap>
+            {assistantAvailable && (
+              <StartEntryAssistantButton
+                disabled={assistantDisabled}
+                loading={startingAssistant}
+                onStart={() => void startAssistant()}
+              />
+            )}
+            <EntryAssistantButton
+              label={
+                assistantAvailable ? t("entry_ai_section_options") : undefined
+              }
+            />
+          </Space>
+        ) : undefined
       }
       relationsAvailable={relationsAvailable}
       publicationStatus={publication.data?.status}
@@ -1374,6 +1882,54 @@ function EntryEditor({
             type="info"
             title={`当前词条归属${localeLabels[entryMedium] ?? entryMedium}，仍按该媒介语编辑和保存。`}
           />
+        )}
+        {getEntryTask && (
+          <EntryAssistantTaskPanel
+            task={assistantTask}
+            loading={taskQuery.isPending}
+            refreshing={taskQuery.isFetching}
+            error={taskQuery.error ? failure(taskQuery.error) : undefined}
+            draftState={assistantDraftState}
+            onRefresh={() => void taskQuery.refetch()}
+            onRetry={
+              retryEntryTask ? () => void retryAssistantTask() : undefined
+            }
+            retrying={retryingAssistant}
+            retryDisabled={assistantRetryDisabled}
+            onPreview={
+              !busy &&
+              !formContentOpen &&
+              (assistantTask?.status === "needs_review" ||
+                (assistantTask?.status === "ready" &&
+                  assistantDraftState === "current"))
+                ? () => {
+                    setAssistantPreviewRequest((value) => value + 1);
+                    changeStep("preview");
+                  }
+                : undefined
+            }
+            locateIssue={locateAssistantIssue}
+          />
+        )}
+        {taskChangesDraft && assistantDraft.error && (
+          <Alert
+            type="error"
+            showIcon
+            title={t("entry_ai_task_sync_error")}
+            description={failure(assistantDraft.error)}
+            action={
+              <Button
+                disabled={busy}
+                loading={assistantDraft.isFetching}
+                onClick={() => void assistantDraft.refetch()}
+              >
+                {t("entry_ai_task_sync_retry")}
+              </Button>
+            }
+          />
+        )}
+        {assistantError && (
+          <Alert type="error" showIcon title={assistantError} />
         )}
         {(error || conflict) && (
           <Alert
@@ -1736,10 +2292,53 @@ function EntryEditor({
               disabled={busy || conflict || archived || formContentOpen}
               canPublish={
                 canPublish &&
+                canPublishSentences &&
                 (profile?.role === "super_admin" ||
                   saved.owner_id === profile?.id)
               }
-              requests={requests}
+              publishPermissionReason={
+                canPublishSentences
+                  ? undefined
+                  : t("review_sentence_publish_permission")
+              }
+              requests={publicationRequests}
+              sentenceRevisionKey={savedSentenceRevisions}
+              previewRequest={assistantPreviewRequest}
+              confirmReviewItem={
+                sentenceReviewAvailable && writable && canAccessSentence
+                  ? requests.confirmReviewItem
+                  : undefined
+              }
+              describeReview={
+                sentenceReviewAvailable
+                  ? (issue) =>
+                      publicationIssueLocation(
+                        draft,
+                        issue,
+                        target,
+                        sentenceWorkspace.resources,
+                        {
+                          definitions: definitionDetailsAvailable,
+                          grammar: grammarAvailable && grammarAudioAvailable,
+                          sentences: sentenceDraftsAvailable,
+                          forms: formEditorAvailable,
+                          relations: relationsAvailable
+                        }
+                      ).review
+                  : undefined
+              }
+              onReviewConfirmed={() => {
+                if (
+                  assistantTask?.stage === "publication_check" &&
+                  (assistantTask.status === "needs_review" ||
+                    isEntryAssistantActive(assistantTask))
+                ) {
+                  followReviewedTask.current = assistantTask.task_id;
+                }
+                void queryClient.invalidateQueries({
+                  queryKey: assistantTaskKey
+                });
+              }}
               onBusyChange={setPublicationBusy}
               onRefresh={publication.refetch}
               onLocateIssue={locateIssue}

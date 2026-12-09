@@ -1,11 +1,13 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type ReactNode
 } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { HttpError } from "@tsz/api-client";
 import type {
   NextPublication,
@@ -15,8 +17,21 @@ import type {
   NextPublicationState,
   NextPublishInput
 } from "@tsz/types";
-import { Alert, Button, PageHeader, Space, Tag } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  Card,
+  PageHeader,
+  Space,
+  Tag
+} from "@tsz/ui/admin/display";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
+import {
+  isSentenceReviewIssue,
+  type ConfirmReviewItem,
+  type EntryAssistantIssue
+} from "./entryAssistant";
+import type { ReviewDescription } from "./publicationIssueFocus";
 
 function publicationStateFromRefresh(
   value: unknown
@@ -43,6 +58,7 @@ export function PublicationPanel({
   dirty,
   disabled,
   canPublish,
+  publishPermissionReason,
   requests,
   onBusyChange,
   onRefresh,
@@ -50,6 +66,11 @@ export function PublicationPanel({
   onConflict,
   onLocateIssue,
   describeWarning,
+  describeReview,
+  confirmReviewItem,
+  onReviewConfirmed,
+  sentenceRevisionKey,
+  previewRequest = 0,
   saveAction,
   viewingSnapshot = false
 }: {
@@ -65,34 +86,62 @@ export function PublicationPanel({
   dirty: boolean;
   disabled: boolean;
   canPublish: boolean;
+  publishPermissionReason?: string;
   requests: Pick<LexiconNextRequests, "publicationPreview" | "publish">;
   onBusyChange: (busy: boolean) => void;
   onRefresh: () => Promise<unknown>;
   onPublished: (result: NextPublication) => Promise<void>;
   onConflict: () => void;
-  onLocateIssue?: (issue: NextPublicationIssue) => void;
+  onLocateIssue?: (issue: EntryAssistantIssue) => void;
   describeWarning?: (
-    issue: NextPublicationIssue
+    issue: EntryAssistantIssue
   ) => { label: string; canLocate: boolean } | undefined;
+  describeReview?: (
+    issue: EntryAssistantIssue
+  ) => ReviewDescription | undefined;
+  confirmReviewItem?: ConfirmReviewItem;
+  onReviewConfirmed?: () => void;
+  sentenceRevisionKey?: string;
+  previewRequest?: number;
 }) {
   const { t } = useLexiconEditorTranslation();
   const [resuming, setResuming] = useState(false);
   const [pollError, setPollError] = useState<string>();
-  const [preview, setPreview] = useState<NextPublicationPreview>();
+  const [record, setPreview] = useState<{
+    value: NextPublicationPreview;
+    scope: string;
+  }>();
+  const [reviewingItem, setReviewingItem] = useState<string>();
+  const reviewRequests = useRef(new Map<string, string>());
+  const consumedPreviewRequest = useRef(0);
   const [command, setCommand] = useState<NextPublishInput>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const lock = useRef(false);
   const checkVersion = useRef(0);
-  const base: NextPublicationBase | undefined = state && {
-    base_revision: revision,
-    base_lifecycle_revision: state.lifecycle_revision
-  };
+  const base: NextPublicationBase | undefined =
+    state?.entry_id === entryId
+      ? {
+          base_revision: revision,
+          base_lifecycle_revision: state.lifecycle_revision
+        }
+      : undefined;
   const lifecycleRevision = state?.lifecycle_revision;
   const storageKey = accountId
     ? `tsz:admin:form-audio-pending:v1:${accountId}:${entryId}`
     : undefined;
   const versionKey = `${revision}:${lifecycleRevision}`;
+  const previewScope = JSON.stringify([
+    entryId,
+    accountId,
+    versionKey,
+    sentenceRevisionKey,
+    canPublish
+  ]);
+  const preview =
+    canPublish && !dirty && record?.scope === previewScope
+      ? record.value
+      : undefined;
   const remember = useCallback(
     (pending: boolean) => {
       if (!storageKey) return;
@@ -108,32 +157,48 @@ export function PublicationPanel({
   );
   const acceptPreview = useCallback(
     (next: NextPublicationPreview) => {
+      if (
+        next.entry_id !== entryId ||
+        next.revision !== revision ||
+        next.lifecycle_revision !== lifecycleRevision
+      ) {
+        throw new Error(t("review_related_content_changed"));
+      }
       remember(next.issues.some(hasPreparationReceipt));
-      setPreview(next);
+      setPreview({ value: next, scope: previewScope });
       setResuming(false);
     },
-    [remember]
+    [entryId, lifecycleRevision, previewScope, remember, revision, t]
   );
   useEffect(() => {
     checkVersion.current++;
+    reviewRequests.current.clear();
     setPreview(undefined);
     setPollError(undefined);
     setError(undefined);
     try {
       setResuming(
         !!storageKey &&
+          canPublish &&
           !dirty &&
           sessionStorage.getItem(storageKey) === versionKey
       );
     } catch {
       setResuming(false);
     }
-  }, [entryId, dirty, storageKey, versionKey]);
+  }, [canPublish, dirty, previewScope, storageKey, versionKey]);
   useEffect(() => {
     onBusyChange(pending || !!command);
   }, [pending, command, onBusyChange]);
   const ready =
-    canPublish && !disabled && !dirty && !loading && !stateError && !!base;
+    active &&
+    !viewingSnapshot &&
+    canPublish &&
+    !disabled &&
+    !dirty &&
+    !loading &&
+    !stateError &&
+    !!base;
 
   const preparationIssues = preview?.issues.filter(hasPreparationReceipt);
   const failed = preparationIssues?.some(
@@ -148,9 +213,13 @@ export function PublicationPanel({
   const unprepared = preview?.issues.find(
     (issue) => issue.field === "form_audio_unprepared"
   );
+  const reviewIssues: EntryAssistantIssue[] | undefined =
+    preview?.issues.filter(isSentenceReviewIssue);
   const contentIssues = preview?.issues.filter(
     (issue) =>
-      !hasPreparationReceipt(issue) && issue.field !== "form_audio_unprepared"
+      !hasPreparationReceipt(issue) &&
+      issue.field !== "form_audio_unprepared" &&
+      !isSentenceReviewIssue(issue)
   );
   const checked =
     !!preview?.can_publish &&
@@ -162,6 +231,8 @@ export function PublicationPanel({
     if (
       !active ||
       !ready ||
+      pending ||
+      command ||
       !preparing ||
       pollError ||
       lifecycleRevision == null ||
@@ -169,8 +240,10 @@ export function PublicationPanel({
     )
       return;
     let current = true;
+    const version = checkVersion.current;
     const timer = window.setTimeout(
       async () => {
+        if (lock.current || version !== checkVersion.current) return;
         try {
           const input = {
             base_revision: revision,
@@ -178,9 +251,12 @@ export function PublicationPanel({
             poll_only: true
           };
           const next = await requests.publicationPreview(entryId, input);
-          if (current) acceptPreview(next);
+          if (current && version === checkVersion.current) {
+            acceptPreview(next);
+            consumedPreviewRequest.current = previewRequest;
+          }
         } catch (failure) {
-          if (!current) return;
+          if (!current || version !== checkVersion.current) return;
           setPollError(
             failure instanceof Error ? failure.message : "无法查询音频准备状态"
           );
@@ -199,29 +275,32 @@ export function PublicationPanel({
     active,
     entryId,
     lifecycleRevision,
+    command,
+    pending,
     resuming,
     onConflict,
     pollError,
     preparing,
     preview,
+    previewRequest,
     ready,
     requests,
     revision,
     viewingSnapshot
   ]);
 
-  async function check() {
-    if (lock.current || !ready || !base) return;
+  async function check(pollOnly = false) {
+    if (lock.current || !ready || !base || command) return;
     lock.current = true;
     setPending(true);
     setError(undefined);
     setPreview(undefined);
-    const version = checkVersion.current;
+    const version = ++checkVersion.current;
     setResuming(false);
-    remember(true);
+    if (!pollOnly) remember(true);
     setPollError(undefined);
     try {
-      const input = { ...base, poll_only: false };
+      const input = { ...base, poll_only: pollOnly };
       const result = await requests.publicationPreview(entryId, input);
       if (version === checkVersion.current) acceptPreview(result);
     } catch (failure) {
@@ -236,12 +315,94 @@ export function PublicationPanel({
       setPending(false);
     }
   }
+  const readRequestedPreview = useEffectEvent(() => void check(true));
+  useEffect(() => {
+    if (
+      !ready ||
+      pending ||
+      command ||
+      preparing ||
+      lock.current ||
+      previewRequest <= consumedPreviewRequest.current
+    )
+      return;
+    consumedPreviewRequest.current = previewRequest;
+    readRequestedPreview();
+  }, [previewRequest, ready, pending, command, preparing]);
+
+  async function confirmReview(issue: EntryAssistantIssue) {
+    const { review_item_id: itemId, content_version: contentVersion } = issue;
+    if (
+      lock.current ||
+      !ready ||
+      !base ||
+      command ||
+      !confirmReviewItem ||
+      !itemId ||
+      !contentVersion ||
+      !reviewIssues?.includes(issue) ||
+      !describeReview?.(issue)
+    )
+      return;
+    const key = JSON.stringify([itemId, contentVersion]);
+    const requestId = reviewRequests.current.get(key) ?? newWordNodeId();
+    reviewRequests.current.set(key, requestId);
+    const version = ++checkVersion.current;
+    lock.current = true;
+    setPending(true);
+    setReviewingItem(itemId);
+    setError(undefined);
+    let confirmed = false;
+    try {
+      const result = await confirmReviewItem(entryId, itemId, {
+        request_id: requestId,
+        base_revision: base.base_revision,
+        content_version: contentVersion
+      });
+      if (version !== checkVersion.current) return;
+      if (
+        !result.confirmed ||
+        result.review_item_id !== itemId ||
+        result.content_version !== contentVersion
+      )
+        throw new Error(t("review_confirmation_failed"));
+      confirmed = true;
+      reviewRequests.current.delete(key);
+      setPreview(undefined);
+      onReviewConfirmed?.();
+      const next = await requests.publicationPreview(entryId, {
+        ...base,
+        poll_only: true
+      });
+      if (version === checkVersion.current) acceptPreview(next);
+    } catch (failure) {
+      if (version !== checkVersion.current) return;
+      if (failure instanceof HttpError && failure.status === 409) {
+        reviewRequests.current.delete(key);
+        setPreview(undefined);
+        onConflict();
+      }
+      setError(
+        confirmed && !(failure instanceof HttpError && failure.status === 409)
+          ? t("review_confirmation_read_failed")
+          : failure instanceof Error
+            ? failure.message
+            : t("review_confirmation_failed")
+      );
+    } finally {
+      lock.current = false;
+      setPending(false);
+      setReviewingItem(undefined);
+    }
+  }
+
   async function publish() {
-    if (lock.current || (!canPublish && !command)) return;
+    if (!active || viewingSnapshot || lock.current || (!canPublish && !command))
+      return;
     if (!command && (!ready || !checked || !base)) return;
     const input = command ?? {
       ...base!,
-      request_id: crypto.randomUUID(),
+      request_id: newWordNodeId(),
       preview_token: preview!.preview_token
     };
     lock.current = true;
@@ -347,7 +508,10 @@ export function PublicationPanel({
       {!viewingSnapshot && !canPublish && (
         <Alert
           type="info"
-          title="发布需要本人词条的发布权限，或超级管理员权限。"
+          title={
+            publishPermissionReason ??
+            "发布需要本人词条的发布权限，或超级管理员权限。"
+          }
         />
       )}
       {!viewingSnapshot && error && <Alert type="error" title={error} />}
@@ -393,6 +557,74 @@ export function PublicationPanel({
                 </Button>
               }
             />
+          )}
+          {!!reviewIssues?.length && (
+            <Card size="small" title={<h2>{t("review_pending_examples")}</h2>}>
+              <ul className="lexicon-review-items">
+                {reviewIssues.map((issue, index) => {
+                  const review = describeReview?.(issue);
+                  const itemId = issue.review_item_id;
+                  return (
+                    <li
+                      key={`${itemId ?? issue.node_id}:${issue.field}:${index}`}
+                    >
+                      {review && <strong>{review.label}</strong>}
+                      <p>{issue.message}</p>
+                      {review ? (
+                        <>
+                          <dl className="lexicon-review-example">
+                            {review.definition && (
+                              <div>
+                                <dt>{t("review_example_definition")}</dt>
+                                <dd>{review.definition}</dd>
+                              </div>
+                            )}
+                            <div>
+                              <dt>{t("review_example_original")}</dt>
+                              <dd>{review.original}</dd>
+                            </div>
+                            {review.translation && (
+                              <div>
+                                <dt>{t("review_example_translation")}</dt>
+                                <dd>{review.translation}</dd>
+                              </div>
+                            )}
+                          </dl>
+                          <Space wrap>
+                            {review.canLocate !== false && onLocateIssue && (
+                              <Button
+                                type="link"
+                                size="small"
+                                disabled={pending || disabled || !!command}
+                                aria-label={`${t("review_locate_example")} ${review.label}`}
+                                onClick={() => onLocateIssue(issue)}
+                              >
+                                {t("review_locate_example")}
+                              </Button>
+                            )}
+                            {confirmReviewItem &&
+                              itemId &&
+                              issue.content_version && (
+                                <Button
+                                  size="small"
+                                  loading={reviewingItem === itemId}
+                                  disabled={!ready || pending || !!command}
+                                  aria-label={`${t("review_confirm_item")} ${review.label}`}
+                                  onClick={() => void confirmReview(issue)}
+                                >
+                                  {t("review_confirm_item")}
+                                </Button>
+                              )}
+                          </Space>
+                        </>
+                      ) : (
+                        <p>{t("review_example_unavailable")}</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           )}
           {!!contentIssues?.length && (
             <Alert

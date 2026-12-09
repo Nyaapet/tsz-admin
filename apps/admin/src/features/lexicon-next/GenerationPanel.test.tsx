@@ -786,7 +786,7 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
   );
 });
 
-it("无内容锚点的第二义项不调用生成，补上译词后才提交该义项", async () => {
+it("无内容锚点的第二词义不调用生成，补上译词后才提交该词义", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
     result(input)

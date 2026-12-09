@@ -45,6 +45,41 @@ export const lexiconEditorMessages = {
   ],
   review_sense_index: ["词义目录", "詞義目錄", "Sense index"],
   review_title: ["预览并发布", "預覽並發布", "Preview and publish"],
+  review_sentence_publish_permission: [
+    "发布需要所有关联例句的发布权限。",
+    "發布需要所有關聯例句的發布權限。",
+    "You need permission to publish every linked example."
+  ],
+  review_pending_examples: [
+    "待逐条确认的例句",
+    "待逐項確認的例句",
+    "Examples requiring confirmation"
+  ],
+  review_confirm_item: ["确认此项", "確認此項", "Confirm this item"],
+  review_locate_example: ["定位例句", "定位例句", "Locate example"],
+  review_example_original: ["例句原文", "例句原文", "Example"],
+  review_example_translation: ["例句译文", "例句譯文", "Translation"],
+  review_example_definition: ["词义释义", "詞義釋義", "Definition"],
+  review_example_unavailable: [
+    "无法读取待确认的当前例句，请重新加载草稿并检查发布。",
+    "無法讀取待確認的目前例句，請重新載入草稿並檢查發布。",
+    "Reload the draft and check publication to see the example that needs confirmation."
+  ],
+  review_confirmation_failed: [
+    "例句确认未完成，请重试。",
+    "例句確認未完成，請重試。",
+    "Could not confirm the example. Try again."
+  ],
+  review_confirmation_read_failed: [
+    "确认已保存，请重新检查发布。",
+    "確認已儲存，請重新檢查發布。",
+    "Confirmation was saved. Check publication again."
+  ],
+  review_related_content_changed: [
+    "草稿或关联例句已变化，请比较服务器版本后重新检查发布。",
+    "草稿或關聯例句已變化，請比較伺服器版本後重新檢查發布。",
+    "The draft or its examples changed. Compare versions before checking publication again."
+  ],
   review_version: ["预览版本", "預覽版本", "Preview version"],
   review_draft: ["草稿预览", "草稿預覽", "Draft preview"],
   review_current: ["当前草稿", "目前草稿", "Current draft"],
@@ -133,6 +168,114 @@ export const lexiconEditorMessages = {
   ...equivalentMessages,
   entry_ai_scope: ["生成范围", "生成範圍", "Generation scope"],
   entry_ai_assistant: ["词条助手", "詞條助手", "Entry assistant"],
+  entry_ai_section_options: ["分板块生成", "分區塊生成", "Generate by section"],
+  entry_ai_start_task: [
+    "一键启动词条助手",
+    "一鍵啟動詞條助手",
+    "Start entry assistant"
+  ],
+  entry_ai_task_started: [
+    "词条助手任务已提交",
+    "詞條助手任務已提交",
+    "Entry assistant task submitted"
+  ],
+  entry_ai_task_progress: [
+    "词条助手进度",
+    "詞條助手進度",
+    "Entry assistant progress"
+  ],
+  entry_ai_task_queued: ["等待处理", "等待處理", "Queued"],
+  entry_ai_task_running: ["正在处理", "正在處理", "Running"],
+  entry_ai_task_needs_review: ["待逐条确认", "待逐項確認", "Review required"],
+  entry_ai_task_needs_attention: ["待处理", "待處理", "Needs attention"],
+  entry_ai_task_ready: [
+    "已通过发布检查",
+    "已通過發佈檢查",
+    "Publication checks passed"
+  ],
+  entry_ai_task_failed: ["任务失败", "任務失敗", "Task failed"],
+  entry_ai_task_conflict: ["草稿已变化", "草稿已變化", "Draft changed"],
+  entry_ai_task_stage_generate: ["生成词条", "產生詞條", "Generate entry"],
+  entry_ai_task_stage_semantic_review: [
+    "复核例句和译文",
+    "複核例句和譯文",
+    "Review examples and translations"
+  ],
+  entry_ai_task_stage_audio: ["准备配音", "準備配音", "Prepare audio"],
+  entry_ai_task_stage_save: ["保存草稿", "儲存草稿", "Save draft"],
+  entry_ai_task_stage_publication_check: [
+    "发布检查",
+    "發佈檢查",
+    "Check publication requirements"
+  ],
+  entry_ai_task_audio: [
+    "例句配音 {{ready}}/{{total}}",
+    "例句配音 {{ready}}/{{total}}",
+    "Example audio {{ready}}/{{total}}"
+  ],
+  entry_ai_task_loading: [
+    "正在读取词条助手任务",
+    "正在讀取詞條助手任務",
+    "Loading the entry assistant task"
+  ],
+  entry_ai_task_refresh: ["刷新任务", "重新整理任務", "Refresh task"],
+  entry_ai_task_read_error: [
+    "无法读取词条助手任务",
+    "無法讀取詞條助手任務",
+    "Could not load the entry assistant task"
+  ],
+  entry_ai_task_retry: [
+    "重试词条助手",
+    "重試詞條助手",
+    "Retry entry assistant"
+  ],
+  entry_ai_task_retry_busy: [
+    "另一个标签页正在重试词条助手。",
+    "另一個分頁正在重試詞條助手。",
+    "Another tab is retrying this task."
+  ],
+  entry_ai_task_retry_after_reload: [
+    "服务器草稿已更新，请核对后再重试。",
+    "伺服器草稿已更新，請核對後再重試。",
+    "The draft changed on the server. Check it before retrying."
+  ],
+  entry_ai_task_preview: [
+    "查看发布预览",
+    "查看發佈預覽",
+    "Open publication preview"
+  ],
+  entry_ai_task_locate: ["查看例句", "查看例句", "View example"],
+  entry_ai_task_syncing: [
+    "正在读取最新草稿",
+    "正在讀取最新草稿",
+    "Loading the latest draft"
+  ],
+  entry_ai_task_sync_error: [
+    "无法读取最新草稿",
+    "無法讀取最新草稿",
+    "Could not load the latest draft"
+  ],
+  entry_ai_task_sync_retry: ["重新读取草稿", "重新讀取草稿", "Reload draft"],
+  entry_ai_task_outdated: [
+    "当前草稿有变化，请重新检查发布条件。",
+    "目前草稿有變化，請重新檢查發佈條件。",
+    "The draft has changed. Recheck the publication requirements."
+  ],
+  entry_ai_task_updated_draft: [
+    "词条助手或其他编辑已更新草稿。本地修改已保留，请先比较版本。",
+    "詞條助手或其他編輯已更新草稿。本機修改已保留，請先比較版本。",
+    "The draft changed on the server. Your edits are preserved. Compare the versions before saving."
+  ],
+  entry_ai_choose_entry: [
+    "请选择要启动助手的词条",
+    "請選擇要啟動助手的詞條",
+    "Choose an entry for the assistant"
+  ],
+  entry_ai_start_for_entry: [
+    "对此词条启动助手",
+    "對此詞條啟動助手",
+    "Start assistant for this entry"
+  ],
   entry_ai_generate_section: [
     "AI 生成{{section}}",
     "AI 生成{{section}}",
@@ -188,8 +331,8 @@ export const lexiconEditorMessages = {
   entry_ai_senses: ["词义目录", "詞義目錄", "Sense index"],
   entry_ai_groups: ["语义区间", "語義區間", "Sense groups"],
   entry_ai_definition_needs_gloss: [
-    "先填写当前词义的释义、解释或译词，再生成这一义项的内容。",
-    "先填寫目前詞義的釋義、解釋或譯詞，再生成這一義項的內容。",
+    "先填写当前词义的释义、解释或译词，再生成这一词义的内容。",
+    "先填寫目前詞義的釋義、解釋或譯詞，再生成這一詞義的內容。",
     "Add a definition, explanation, or equivalent for this sense before generating content."
   ],
   entry_ai_groups_need_senses: [

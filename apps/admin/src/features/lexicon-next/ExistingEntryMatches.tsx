@@ -8,7 +8,8 @@ import {
 } from "@tsz/ui/admin/display";
 import { Pagination } from "@tsz/ui/admin/table";
 import type { NextEntryMatches } from "@tsz/types";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { NextWorkspaceEntry } from "@tsz/types";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 
 export function ExistingEntryMatches({
@@ -16,15 +17,27 @@ export function ExistingEntryMatches({
   languageSearch,
   disabled,
   loading,
-  onPageChange
+  onPageChange,
+  assistantAction
 }: {
   result: NextEntryMatches;
   languageSearch?: string;
   disabled: boolean;
   loading: boolean;
   onPageChange: (page: number) => void;
+  assistantAction?: (entry: NextWorkspaceEntry) => ReactNode;
 }) {
   const posLabel = usePartOfSpeechLabel();
+  const matches = assistantAction
+    ? [
+        ...new Map(
+          [...result.items, ...(result.annotation_items ?? [])].map((entry) => [
+            entry.id,
+            entry
+          ])
+        ).values()
+      ]
+    : result.items;
   const region = useRef<HTMLElement>(null);
   const previousResult = useRef(result);
   useEffect(() => {
@@ -45,13 +58,15 @@ export function ExistingEntryMatches({
         extra={
           <Space>
             {loading && <Spin size="small" aria-label="正在读取匹配词条" />}
-            <span>{result.pagination.total} 条匹配</span>
+            <span>
+              {Math.max(result.pagination.total, matches.length)} 条匹配
+            </span>
           </Space>
         }
       >
-        {result.items.length ? (
+        {matches.length ? (
           <div className="lexicon-next-matches">
-            {result.items.map((entry) => {
+            {matches.map((entry) => {
               const names = [...new Set(entry.forms.map((form) => form.text))];
               if (!names.length) names.push(entry.headword);
               return (
@@ -74,13 +89,16 @@ export function ExistingEntryMatches({
                         <Tag key={pos}>{posLabel(pos)}</Tag>
                       ))}
                     </Space>
-                    <Button
-                      type="link"
-                      href={`/lexicon-next/${entry.id}${languageSearch ? `?${languageSearch}` : ""}`}
-                      disabled={disabled}
-                    >
-                      {entry.status === "draft" ? "继续创建" : "查看词条"}
-                    </Button>
+                    <Space wrap>
+                      {assistantAction?.(entry)}
+                      <Button
+                        type="link"
+                        href={`/lexicon-next/${entry.id}${languageSearch ? `?${languageSearch}` : ""}`}
+                        disabled={disabled}
+                      >
+                        {entry.status === "draft" ? "继续创建" : "查看词条"}
+                      </Button>
+                    </Space>
                   </div>
                   {entry.gloss && (
                     <p className="lexicon-next-preview">{entry.gloss}</p>

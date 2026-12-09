@@ -6,6 +6,7 @@ import { Form, Input } from "@tsz/ui/admin/forms";
 import { Search, Plus } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
 import { snapshotKey } from "@tsz/shared/recovery";
+import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
 import type {
   CreateNextEntry,
   EntryAnnotationGroup,
@@ -13,11 +14,14 @@ import type {
   NextEntryMatches,
   NextWorkspaceEntry
 } from "@tsz/types";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal } from "@tsz/ui/admin/overlays";
 import { useAuthStore, usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
-import { validateEntryInput } from "@/features/dictionary/word-creation/entryClassification";
+import {
+  validateEntryInput,
+  type ClassifiedEntryInput
+} from "@/features/dictionary/word-creation/entryClassification";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   EntryAnnotationModal,
@@ -33,6 +37,12 @@ import {
 import { ExistingEntryMatches } from "./ExistingEntryMatches";
 import { DictionaryDetectionCard } from "./DictionaryDetectionCard";
 import type { SuggestedPartOfSpeech } from "./recommendedPosPrefill";
+import { StartEntryAssistantButton } from "./GenerationActions";
+import {
+  isEntryAssistantLocale,
+  type EntryAssistantLocale,
+  type StartEntryAssistant
+} from "./entryAssistant";
 
 export interface LexiconNextCreationNavigationState {
   lexiconNextSuggestedPartOfSpeech?: SuggestedPartOfSpeech[];
@@ -40,27 +50,40 @@ export interface LexiconNextCreationNavigationState {
 
 export function EntryStart({
   requests,
+  startEntryTask,
   createIdempotency
 }: {
   requests: LexiconNextRequests;
+  startEntryTask?: StartEntryAssistant;
   createIdempotency: boolean;
 }) {
   const navigate = useNavigate();
+  const { message } = App.useApp();
   const {
     search: languageSearch,
     targetLanguage,
+    target,
     medium,
     setLocked
   } = useLexiconLanguages();
   const queryClient = useQueryClient();
-  const adminId = useAuthStore((state) => state.profile?.id);
+  const profile = useAuthStore((state) => state.profile);
+  const adminId = profile?.id;
   const canCreate = usePermission("words.create");
   const canEdit = usePermission("words.edit");
+  const canPublish = usePermission("words.publish");
+  const canAccessSentences = usePermission("sentences.access");
+  const assistantAvailable =
+    startEntryTask && canCreate && canEdit && canPublish && canAccessSentences;
   const { t } = useLexiconEditorTranslation();
   const [value, setValue] = useState("");
   const [detection, setDetection] = useState<NextDetectionResult>();
   const [entryMatches, setEntryMatches] = useState<NextEntryMatches>();
-  const [busy, setBusy] = useState<"detect" | "create" | "matches">();
+  const [assistantTarget, setAssistantTarget] =
+    useState<EntryAssistantLocale>();
+  const [busy, setBusy] = useState<
+    "detect" | "create" | "matches" | "assistant"
+  >();
   const [error, setError] = useState<string>();
   const [fieldError, setFieldError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
@@ -80,9 +103,22 @@ export function EntryStart({
     input &&
     adminId &&
     snapshotKey(adminId, "lexicon-create:" + JSON.stringify(input));
-  const pendingIntent = intentKey
-    ? readCreateIntent(intents.current, intentKey)
+  const assistantKey =
+    input &&
+    adminId &&
+    snapshotKey(adminId, "lexicon-assistant-create:" + JSON.stringify(input));
+  const pendingAssistant = assistantKey
+    ? readCreateIntent(intents.current, assistantKey, "localStorage")
     : undefined;
+  const pendingIntent =
+    pendingAssistant ??
+    (intentKey ? readCreateIntent(intents.current, intentKey) : undefined);
+  const recoverAssistantCreate =
+    !assistantAvailable &&
+    createIdempotency &&
+    !!pendingAssistant?.requestId &&
+    !pendingAssistant.entryId;
+  const creationKey = recoverAssistantCreate ? assistantKey : intentKey;
   const lock = useRef(false);
   const generation = useRef(0);
   const blocker = useBlocker(() => lock.current);
@@ -94,6 +130,7 @@ export function EntryStart({
     generation.current += 1;
     setDetection(undefined);
     setEntryMatches(undefined);
+    setAssistantTarget(undefined);
     setAnnotationDialog(undefined);
     if (!uncertain) setError(undefined);
     setFieldError(undefined);
@@ -104,6 +141,26 @@ export function EntryStart({
     },
     []
   );
+
+  async function lookup({ normalized, kind }: ClassifiedEntryInput) {
+    const query = { target_language: targetLanguage, surface: normalized };
+    const [result, matches] = await Promise.all([
+      requests.detect(query),
+      requests.matchEntries(
+        { ...query, medium_locale: medium, page: 1, page_size: 20 },
+        kind
+      )
+    ]);
+    const expected = normalized.normalize("NFKC");
+    if (
+      result.surface.normalize("NFKC") !== expected ||
+      result.kind !== kind ||
+      matches.surface.normalize("NFKC") !== expected
+    ) {
+      throw new Error("检测结果与当前输入不一致，请重新检测。");
+    }
+    return { detection: { ...result, surface: normalized }, matches };
+  }
 
   async function detect() {
     if (lock.current || !canCreate || uncertain) return;
@@ -120,33 +177,13 @@ export function EntryStart({
     setFieldError(undefined);
     setDetection(undefined);
     setEntryMatches(undefined);
+    setAssistantTarget(undefined);
     setAnnotationDialog(undefined);
     try {
-      const query = {
-        target_language: targetLanguage,
-        surface: input.normalized
-      };
-      const matchQuery = {
-        ...query,
-        medium_locale: medium,
-        page: 1,
-        page_size: 20
-      };
-      const [result, entries] = await Promise.all([
-        requests.detect(query),
-        requests.matchEntries(matchQuery, input.kind)
-      ]);
+      const result = await lookup(input);
       if (current !== generation.current) return;
-      if (
-        result.surface.normalize("NFKC") !==
-          input.normalized.normalize("NFKC") ||
-        result.kind !== input.kind ||
-        entries.surface.normalize("NFKC") !== input.normalized.normalize("NFKC")
-      ) {
-        throw new Error("检测结果与当前输入不一致，请重新检测。");
-      }
-      setDetection({ ...result, surface: input.normalized });
-      setEntryMatches(entries);
+      setDetection(result.detection);
+      setEntryMatches(result.matches);
     } catch (error) {
       if (current === generation.current)
         setError(error instanceof Error ? error.message : "检测失败，请重试。");
@@ -197,14 +234,55 @@ export function EntryStart({
     );
   }
 
+  async function createEntry(
+    input: CreateNextEntry,
+    key: string,
+    intent: CreateIntent
+  ) {
+    const entry = await requests.create(
+      intent.requestId ? { ...input, idempotency_key: intent.requestId } : input
+    );
+    intent.entryId = entry.id;
+    if (intent.assistant) intent.assistant.baseRevision = entry.revision;
+    return storeCreateIntent(
+      intents.current,
+      key,
+      intent,
+      intent.assistant ? "localStorage" : "sessionStorage"
+    );
+  }
+
+  function openEntry(
+    entryId: string,
+    suggestedPartOfSpeech?: SuggestedPartOfSpeech[],
+    targetLocale?: EntryAssistantLocale
+  ) {
+    const selection = new URLSearchParams(languageSearch);
+    if (targetLocale) selection.set("target_locale", targetLocale);
+    lock.current = false;
+    navigate(`/lexicon-next/${entryId}?${selection}`, {
+      state:
+        suggestedPartOfSpeech &&
+        ({
+          lexiconNextSuggestedPartOfSpeech: suggestedPartOfSpeech
+        } satisfies LexiconNextCreationNavigationState)
+    });
+    void Promise.all(
+      ["list", "stats", "creators", "updaters"].map((key) =>
+        queryClient.invalidateQueries({ queryKey: ["admin-lexicon-next", key] })
+      )
+    ).catch(() => undefined);
+  }
+
   async function create(annotation?: string) {
     if (
       lock.current ||
       !canCreate ||
       !detection ||
       !input ||
-      !intentKey ||
+      !creationKey ||
       !entryMatches ||
+      (pendingIntent?.assistant && !recoverAssistantCreate) ||
       uncertain
     )
       return;
@@ -223,27 +301,18 @@ export function EntryStart({
     lock.current = true;
     setBusy("create");
     setError(undefined);
+    const storage = intent.assistant ? "localStorage" : "sessionStorage";
     let recoverableAfterReload = storeCreateIntent(
       intents.current,
-      intentKey,
-      intent
+      creationKey,
+      intent,
+      storage
     );
     try {
       if (!intent.entryId) {
-        intent.entryId = (
-          await requests.create(
-            intent.requestId
-              ? { ...input, idempotency_key: intent.requestId }
-              : input
-          )
-        ).id;
-        recoverableAfterReload = storeCreateIntent(
-          intents.current,
-          intentKey,
-          intent
-        );
+        recoverableAfterReload = await createEntry(input, creationKey, intent);
       }
-      const createdId = intent.entryId;
+      const createdId = intent.entryId!;
       if (intent.annotation !== undefined) {
         const requested = intent.annotation || null;
         try {
@@ -274,31 +343,12 @@ export function EntryStart({
         }
       }
       if (current !== generation.current) return;
-      storeCreateIntent(intents.current, intentKey);
+      storeCreateIntent(intents.current, creationKey, undefined, storage);
       setAnnotationDialog(undefined);
-      lock.current = false;
       const suggestedPartOfSpeech =
         detection.part_of_speech_mappings ??
         detection.matches.map((match) => match.part_of_speech);
-      navigate(`/lexicon-next/${createdId}?${languageSearch}`, {
-        state: {
-          lexiconNextSuggestedPartOfSpeech: suggestedPartOfSpeech
-        } satisfies LexiconNextCreationNavigationState
-      });
-      void Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["admin-lexicon-next", "list"]
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["admin-lexicon-next", "stats"]
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["admin-lexicon-next", "creators"]
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["admin-lexicon-next", "updaters"]
-        })
-      ]).catch(() => undefined);
+      openEntry(createdId, suggestedPartOfSpeech);
     } catch (error) {
       if (
         intent.requestId &&
@@ -325,8 +375,225 @@ export function EntryStart({
     }
   }
 
+  function canStartFor(entry: NextWorkspaceEntry) {
+    const actor = useAuthStore.getState().profile;
+    return (
+      entry.status !== "archived" &&
+      canAdminResourceAction(actor, "words", "edit", entry.owner_id) &&
+      canAdminResourceAction(actor, "words", "publish", entry.owner_id)
+    );
+  }
+
+  async function startAssistant(selected?: NextWorkspaceEntry) {
+    if (
+      !startEntryTask ||
+      !assistantAvailable ||
+      !adminId ||
+      lock.current ||
+      uncertain
+    )
+      return;
+    const locale = selected ? assistantTarget : target;
+    if (!locale || !isEntryAssistantLocale(locale)) return;
+    const headword = validateEntryInput(value);
+    if (headword.issue) {
+      setFieldError(headword.issue);
+      return;
+    }
+    const input: CreateNextEntry = {
+      target_language: targetLanguage,
+      medium_locale: medium,
+      kind: headword.kind,
+      headword: headword.normalized
+    };
+    const key = snapshotKey(
+      adminId,
+      "lexicon-assistant-create:" + JSON.stringify(input)
+    );
+    if (
+      readCreateIntent(
+        intents.current,
+        snapshotKey(adminId, "lexicon-create:" + JSON.stringify(input))
+      )
+    ) {
+      setError("请先完成本次创建，再从词条编辑页启动助手。");
+      return;
+    }
+    let intent: CreateIntent | undefined;
+    const current = ++generation.current;
+    const isCurrent = () => {
+      const profile = useAuthStore.getState().profile;
+      return (
+        current === generation.current &&
+        profile?.id === adminId &&
+        hasAdminPermission(profile, "words.create") &&
+        hasAdminPermission(profile, "words.edit") &&
+        hasAdminPermission(profile, "words.publish") &&
+        hasAdminPermission(profile, "sentences.access")
+      );
+    };
+    lock.current = true;
+    setBusy("assistant");
+    setValue(headword.normalized);
+    setError(undefined);
+    setFieldError(undefined);
+    let recoverableAfterReload = true;
+    const prepareAndStart = async () => {
+      if (!isCurrent()) return;
+      intent = readCreateIntent(intents.current, key, "localStorage");
+      const recovering = !!intent;
+      const recoveringCreate = recovering && !intent?.entryId;
+      if (!intent) {
+        let match = selected;
+        if (!match) {
+          const found = await lookup(headword);
+          if (!isCurrent()) return;
+          setDetection(found.detection);
+          setEntryMatches(found.matches);
+          const candidates = new Map(
+            [...found.matches.items, ...(found.matches.annotation_items ?? [])]
+              .filter(
+                (item) =>
+                  item.status !== "archived" && item.kind === headword.kind
+              )
+              .map((item) => [item.id, item])
+          );
+          if (
+            candidates.size > 1 ||
+            found.matches.pagination.total > found.matches.items.length
+          ) {
+            setAssistantTarget(locale);
+            return;
+          }
+          match = candidates.values().next().value;
+          if (!match && found.matches.annotation_required) {
+            setError("已有词条冲突暂不可用，请重新检测。");
+            return;
+          }
+        }
+        if (match && !canStartFor(match)) {
+          setError("当前账号没有对匹配词条启动助手的权限。");
+          return;
+        }
+        if (!match && !createIdempotency) {
+          setError("当前服务不支持安全重试创建，请先手工创建草稿。");
+          return;
+        }
+        intent = {
+          ...(match ? { entryId: match.id } : { requestId: newWordNodeId() }),
+          annotationRevision: 1,
+          assistant: {
+            requestId: newWordNodeId(),
+            targetLocale: locale,
+            baseRevision: match?.revision
+          }
+        };
+      }
+      const { assistant } = intent;
+      if (!assistant || !isCurrent()) return;
+      setAssistantTarget(undefined);
+      recoverableAfterReload = storeCreateIntent(
+        intents.current,
+        key,
+        intent,
+        "localStorage"
+      );
+      if (!intent.entryId) {
+        recoverableAfterReload = await createEntry(input, key, intent);
+      }
+      if (!isCurrent() || !intent.entryId) return;
+      if (recovering || assistant.baseRevision === undefined) {
+        const latest = await requests.get(intent.entryId);
+        if (latest.id !== intent.entryId || latest.medium_locale !== medium)
+          throw new Error("词条已变化，请打开词条核对。");
+        if (
+          !canAdminResourceAction(
+            useAuthStore.getState().profile,
+            "words",
+            "publish",
+            latest.owner_id
+          )
+        )
+          throw new Error("当前账号没有对该词条启动助手的权限。");
+        if (recoveringCreate || assistant.baseRevision === undefined) {
+          assistant.baseRevision = latest.revision;
+          recoverableAfterReload = storeCreateIntent(
+            intents.current,
+            key,
+            intent,
+            "localStorage"
+          );
+        }
+      }
+      if (!isCurrent() || assistant.baseRevision === undefined) return;
+      await startEntryTask(intent.entryId, {
+        request_id: assistant.requestId,
+        base_revision: assistant.baseRevision,
+        target_locale: assistant.targetLocale,
+        medium_locale: medium
+      });
+      storeCreateIntent(intents.current, key, undefined, "localStorage");
+      if (!isCurrent()) return;
+      void message.success(t("entry_ai_task_started"));
+      openEntry(intent.entryId, undefined, assistant.targetLocale);
+    };
+    try {
+      if (navigator.locks) {
+        const lockKey = snapshotKey(
+          adminId,
+          "lexicon-assistant-lock:" +
+            JSON.stringify({
+              ...input,
+              headword: input.headword.normalize("NFKC").toLowerCase()
+            })
+        );
+        await navigator.locks.request(
+          lockKey,
+          { ifAvailable: true },
+          (lock) => {
+            if (lock) return prepareAndStart();
+            setError("另一个标签页正在启动词条助手，请稍后查看词条。");
+          }
+        );
+      } else {
+        await prepareAndStart();
+      }
+    } catch (error) {
+      if (!isCurrent()) return;
+      if (
+        intent?.entryId &&
+        intent.assistant &&
+        error instanceof HttpError &&
+        error.code === "revision_conflict"
+      ) {
+        intent.assistant.baseRevision = undefined;
+        intent.assistant.requestId = newWordNodeId();
+        recoverableAfterReload = storeCreateIntent(
+          intents.current,
+          key,
+          intent,
+          "localStorage"
+        );
+      }
+      const detail =
+        error instanceof Error ? error.message : "请求失败，请重试。";
+      const prefix = intent?.entryId
+        ? "助手启动未完成。"
+        : intent
+          ? "创建结果未确认。"
+          : "";
+      setError(
+        `${prefix}${detail}${recoverableAfterReload ? "" : " 浏览器无法保存重试进度，请在当前页面重试。"}`
+      );
+    } finally {
+      lock.current = false;
+      setBusy(undefined);
+    }
+  }
+
   function requestCreate() {
-    if (!intentKey) return;
+    if (!creationKey || (pendingIntent?.assistant && !recoverAssistantCreate))
+      return;
     const intent = pendingIntent;
     if (intent && !intent.entryId && !intent.requestId) {
       setError("创建结果未确认，请返回词库核实，勿重复创建。");
@@ -449,6 +716,7 @@ export function EntryStart({
                   setValue(event.target.value);
                   setDetection(undefined);
                   setEntryMatches(undefined);
+                  setAssistantTarget(undefined);
                   setAnnotationDialog(undefined);
                   setError(undefined);
                   setFieldError(undefined);
@@ -460,10 +728,20 @@ export function EntryStart({
                 "creation_press_enter_to_run_detection_then_confirm_to_create"
               )}
             </Typography.Text>
+            {assistantAvailable && (
+              <StartEntryAssistantButton
+                disabled={!value.trim() || Boolean(busy) || uncertain}
+                loading={busy === "assistant"}
+                onStart={() => void startAssistant()}
+              />
+            )}
           </Form>
         </Card>
         {detection && (
           <>
+            {assistantTarget && (
+              <Alert type="info" title={t("entry_ai_choose_entry")} />
+            )}
             {entryMatches && (
               <ExistingEntryMatches
                 result={entryMatches}
@@ -471,6 +749,20 @@ export function EntryStart({
                 disabled={Boolean(busy) || uncertain}
                 loading={busy === "matches"}
                 onPageChange={(page) => void matchPage(page)}
+                assistantAction={
+                  assistantTarget && assistantAvailable
+                    ? (entry) =>
+                        entry.kind === detection.kind &&
+                        canStartFor(entry) && (
+                          <Button
+                            disabled={Boolean(busy) || uncertain}
+                            onClick={() => void startAssistant(entry)}
+                          >
+                            {t("entry_ai_start_for_entry")}
+                          </Button>
+                        )
+                    : undefined
+                }
               />
             )}
             <DictionaryDetectionCard detection={detection} />
@@ -484,13 +776,25 @@ export function EntryStart({
                 htmlType="button"
                 icon={<Plus aria-hidden />}
                 loading={busy === "create"}
-                disabled={!canCreate || Boolean(busy) || uncertain}
+                disabled={
+                  !canCreate ||
+                  Boolean(busy) ||
+                  uncertain ||
+                  (!!pendingIntent?.assistant && !recoverAssistantCreate)
+                }
                 aria-busy={busy === "create"}
                 onClick={requestCreate}
               >
                 确认创建
               </Button>
-              {pendingIntent && !busy && (
+              {pendingAssistant?.entryId && !busy && (
+                <Button
+                  href={`/lexicon-next/${pendingAssistant.entryId}?${languageSearch}`}
+                >
+                  打开词条
+                </Button>
+              )}
+              {pendingIntent && !pendingIntent.assistant && !busy && (
                 <Button
                   onClick={() => {
                     if (intentKey)
