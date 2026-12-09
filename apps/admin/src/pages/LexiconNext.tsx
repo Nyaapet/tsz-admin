@@ -780,6 +780,8 @@ function EntryEditor({
     startedRevision?: number;
   }>(undefined);
   const [richTextRepairNotice, setRichTextRepairNotice] = useState(false);
+  const [staleSentenceRestoreNotice, setStaleSentenceRestoreNotice] =
+    useState(false);
   const [formIssues, setFormIssues] = useState<V3DraftValidationIssue[]>([]);
   const [conflictBaseRevision, setConflictBaseRevision] = useState<number>();
   const conflict = conflictBaseRevision !== undefined;
@@ -1128,10 +1130,17 @@ function EntryEditor({
       repairReadingSpellingDraft(withoutRetiredContrasts(snapshot.draft))
     );
     setEditedPairs(snapshot.edited_pairs);
+    let skippedStaleSentence = false;
     for (const resource of snapshot.sentence_resources) {
       const base = sentenceWorkspace.base.find(
         (item) => item.id === resource.id
       );
+      // The snapshot includes untouched sentences, so its contents cannot be
+      // reapplied to a newer revision as if they were deliberate edits.
+      if (base && base.revision !== resource.revision) {
+        skippedStaleSentence = true;
+        continue;
+      }
       if (base || resource.revision === 0) {
         for (const variant of resource.draft.variants)
           sentenceWorkspace.update(base ?? resource, variant);
@@ -1139,6 +1148,7 @@ function EntryEditor({
         sentenceWorkspace.importResource(resource);
       }
     }
+    setStaleSentenceRestoreNotice(skippedStaleSentence);
     setLocalSnapshot(undefined);
     setLocalSnapshotKey(undefined);
     if (snapshot.base_revision !== saved.revision) {
@@ -2016,6 +2026,16 @@ function EntryEditor({
             closable
             onClose={() => setRichTextRepairNotice(false)}
             title="已清理历史失配标注，正文和录音已保留。"
+          />
+        )}
+        {staleSentenceRestoreNotice && (
+          <Alert
+            type="warning"
+            showIcon
+            closable
+            onClose={() => setStaleSentenceRestoreNotice(false)}
+            title="已保留服务器上的新版例句"
+            description="本地草稿中的过期例句未恢复。如有未保存的例句修改，请在新版例句上重新编辑。"
           />
         )}
         {currentLocalSnapshot && (

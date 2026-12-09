@@ -117,7 +117,9 @@ export function sentenceChanges(
       return [
         {
           id,
-          ...(saved ? { expected_revision: saved.revision } : {}),
+          ...(current.revision > 0
+            ? { expected_revision: current.revision }
+            : {}),
           target_locale: variant.locale,
           medium_locale: medium,
           variant: next
