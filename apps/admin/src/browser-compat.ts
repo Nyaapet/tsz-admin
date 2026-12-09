@@ -2,6 +2,7 @@ import "core-js/modules/es.array.at.js";
 import "core-js/modules/es.array.to-sorted.js";
 import "core-js/modules/es.object.has-own.js";
 import "core-js/modules/web.structured-clone.js";
+import "core-js/modules/web.url-search-params.size.js";
 import "wicg-inert";
 
 // Safari 15.2 has native cancellation but predates abort reasons.

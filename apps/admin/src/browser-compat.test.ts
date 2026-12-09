@@ -1,4 +1,5 @@
 import { webcrypto } from "node:crypto";
+import { createHttpClient, createLexiconNextEndpoints } from "@tsz/api-client";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -6,7 +7,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it("can create independent drafts and UUIDs without Safari 15.4 APIs", async () => {
+it("preserves Admin behavior when Safari lacks modern browser APIs", async () => {
   vi.stubGlobal("structuredClone", undefined);
   vi.stubGlobal("crypto", {
     getRandomValues: webcrypto.getRandomValues.bind(webcrypto)
@@ -16,13 +17,15 @@ it("can create independent drafts and UUIDs without Safari 15.4 APIs", async () 
   const originals = [
     [signalPrototype, "reason"],
     [signalPrototype, "throwIfAborted"],
-    [controllerPrototype, "abort"]
+    [controllerPrototype, "abort"],
+    [URLSearchParams.prototype, "size"]
   ] as const;
   const properties = originals.map(([target, key]) =>
     Object.getOwnPropertyDescriptor(target, key)
   );
   Reflect.deleteProperty(signalPrototype, "reason");
   Reflect.deleteProperty(signalPrototype, "throwIfAborted");
+  Reflect.deleteProperty(URLSearchParams.prototype, "size");
 
   try {
     await import("./browser-compat");
@@ -42,6 +45,23 @@ it("can create independent drafts and UUIDs without Safari 15.4 APIs", async () 
     controller.abort(new Error("another cancellation"));
     expect(controller.signal.reason).toBe(reason);
     expect(() => controller.signal.throwIfAborted()).toThrow(reason);
+
+    const fetchEntryList = vi.fn(async () =>
+      Response.json({
+        items: [],
+        pagination: { page: 2, page_size: 10, total: 0, total_pages: 0 }
+      })
+    );
+    vi.stubGlobal("fetch", fetchEntryList);
+    const http = createHttpClient({ baseUrl: "/api/v1/admin" });
+    await createLexiconNextEndpoints(http).list({
+      headword: "ice cream",
+      page: 2
+    });
+    expect(fetchEntryList).toHaveBeenCalledWith(
+      "/api/v1/admin/lexicon-next/entries?headword=ice+cream&page=2",
+      expect.anything()
+    );
   } finally {
     originals.forEach(([target, key], index) => {
       const property = properties[index];

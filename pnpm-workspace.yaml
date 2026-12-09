@@ -22,3 +22,7 @@ overrides:
   "undici@>=8.0.0 <8.12.2": "8.12.2"
   "source-map-js@<1.2.2": "1.2.2"
   "zod@>=4.0.0 <4.6.6": "4.6.7"
+
+# Remove once the shared package includes the Safari-compatible phonetic validation and version probing.
+patchedDependencies:
+  "@nyaapet/tsz-frontend-core@0.3.3": patches/@nyaapet__tsz-frontend-core@0.3.3.patch
