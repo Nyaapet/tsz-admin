@@ -403,16 +403,13 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       };
     });
     mount(api);
-    if (restore) {
-      fireEvent.click(
-        await screen.findByRole("button", { name: "恢复本地草稿" })
-      );
-    } else {
-      fireEvent.click(
-        await screen.findByRole("button", { name: "放弃本地草稿" })
-      );
-      await editDefinition();
-    }
+    await screen.findByText("发现未提交的本地草稿", {}, { timeout: 5000 });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: restore ? "恢复本地草稿" : "放弃本地草稿"
+      })
+    );
+    if (!restore) await editDefinition();
     expect(api.save).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "保存完整草稿" }));
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
