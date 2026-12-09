@@ -137,7 +137,9 @@ export function LexiconLanguages({
     params.get("target_locale") !== target ||
     params.get("medium_locale") !== medium ||
     params.get("target_language") !== language.target_language;
-  const [ready, setReady] = useState(false);
+  // 同一账号换会话时会重读偏好，但已打开的编辑器仍可使用 URL 中确定的语言。
+  const [readyStorageKey, setReadyStorageKey] = useState<string>();
+  const ready = storageKey !== undefined && readyStorageKey === storageKey;
   const restored = new URLSearchParams(params);
   restored.set("target_language", language.target_language);
   restored.set("target_locale", target);
@@ -146,8 +148,8 @@ export function LexiconLanguages({
   useEffect(() => {
     if (!accountReady) return;
     if (needsRestore) setParams(restoredSearch, { replace: true });
-    else setReady(true);
-  }, [accountReady, needsRestore, restoredSearch, setParams]);
+    else setReadyStorageKey(storageKey);
+  }, [accountReady, needsRestore, restoredSearch, setParams, storageKey]);
   useEffect(() => {
     if (!storageKey || needsRestore || !accountReady) return;
     try {
@@ -219,7 +221,7 @@ export function LexiconLanguages({
           id="lexicon-target-locale"
           aria-label="目标语言"
           value={target}
-          disabled={locked}
+          disabled={locked || !accountReady}
           options={language.target_locales.map((value) => ({
             value,
             label: localeLabels[value] ?? value
@@ -233,7 +235,7 @@ export function LexiconLanguages({
           id="lexicon-medium-locale"
           aria-label="媒介语言"
           value={medium}
-          disabled={locked}
+          disabled={locked || !accountReady}
           options={language.medium_locales.map((value) => ({
             value,
             label: localeLabels[value] ?? value
@@ -243,17 +245,16 @@ export function LexiconLanguages({
       </label>
     </div>
   );
-  if (account.status === "error" && loadedScope === scopeKey)
-    return (
-      <Alert
-        type="error"
-        title="读取账号语言选择失败"
-        description={account.error}
-        action={<Button onClick={() => void refreshAccount()}>重试读取</Button>}
-      />
-    );
-  if (!ready || !accountReady)
-    return <Spin aria-label="正在读取账号语言选择" />;
+  const readError = account.status === "error" && loadedScope === scopeKey && (
+    <Alert
+      type="error"
+      title="读取账号语言选择失败"
+      description={account.error}
+      action={<Button onClick={() => void refreshAccount()}>重试读取</Button>}
+    />
+  );
+  if (!ready || (!accountReady && needsRestore))
+    return readError || <Spin aria-label="正在读取账号语言选择" />;
   return (
     <LanguageContext.Provider
       value={{
@@ -269,7 +270,8 @@ export function LexiconLanguages({
       {account.status === "unsupported" && (
         <Alert type="info" title="当前服务只能在本浏览器记住语言选择" />
       )}
-      {account.error && (
+      {readError}
+      {account.error && account.status !== "error" && (
         <Alert
           type="error"
           title="语言选择尚未保存到账号"

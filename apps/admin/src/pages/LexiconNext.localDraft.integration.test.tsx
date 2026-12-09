@@ -15,7 +15,7 @@ import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { NextCapabilities, NextEntry } from "@tsz/types";
 import { adminShellResources } from "@/i18n";
 import { bindAdminAuthorizationCache } from "@/lib/adminAuthorization";
-import { api as profileApi, useAuthStore } from "@/lib/auth";
+import { api as profileApi, tokens, useAuthStore } from "@/lib/auth";
 import * as localDraftStore from "@/features/lexicon-next/localDraftStore";
 import { isSharedForms } from "@tsz/shared";
 import {
@@ -503,6 +503,54 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     await waitFor(() => expect(write).toHaveBeenCalledOnce());
   });
 
+  it("同一账号重登后保存遇到版本冲突时直接保留表单输入", async () => {
+    const api = requests();
+    api.save.mockRejectedValue(new HttpError(409, "revision conflict"));
+    const view = mount(api);
+    try {
+      fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+      const save = screen.getByRole("button", { name: "保存完整草稿" });
+      expect(save).toBeEnabled();
+      act(() => {
+        tokens.setAccessToken("test-session-after-reauthentication");
+        useAuthStore.getState().setProfile(useAuthStore.getState().profile);
+      });
+      fireEvent.click(save);
+
+      await screen.findByRole("button", { name: "比较服务器版本" });
+      expect(
+        screen.getByRole("button", { name: "选择对应词义" })
+      ).toBeEnabled();
+      expect(screen.queryByRole("button", { name: "恢复本地草稿" })).toBeNull();
+    } finally {
+      view.unmount();
+      tokens.setAccessToken(null);
+    }
+  });
+
+  it("同一账号重登后打开未指定语言的链接，先等账号偏好再显示编辑器", async () => {
+    const view = mount(requests());
+    try {
+      await screen.findByRole("button", { name: "解除配对" });
+      const profile = useAuthStore.getState().profile!;
+      let finishRead!: () => void;
+      const pending = new Promise<typeof profile>((resolve) => {
+        finishRead = () => resolve(profile);
+      });
+      vi.mocked(profileApi.profile).mockReturnValue(pending);
+      act(() => tokens.setAccessToken("test-session-after-reauthentication"));
+      await act(() => view.router.navigate(`/lexicon-next/${entryId}`));
+      expect(
+        screen.queryByTestId("lexicon-next-editor")
+      ).not.toBeInTheDocument();
+      await act(finishRead);
+      await screen.findByTestId("lexicon-next-editor");
+    } finally {
+      view.unmount();
+      tokens.setAccessToken(null);
+    }
+  });
+
   it("本地配对草稿遇到 409 后保留本地内容并用新版本继续保存", async () => {
     const api = requests();
     const remote = {
@@ -690,6 +738,9 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     expect(screen.getByRole("button", { name: "保存完整草稿" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "比较服务器版本" }));
     await screen.findByText("服务器 · 版本 2");
+    expect(
+      screen.getByRole("heading", { name: "本地草稿 · 基于版本 1" })
+    ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: "保留本地草稿并继续保存" })
     );
@@ -718,6 +769,49 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         })
       ).resolves.toBeUndefined();
     });
+  });
+
+  it("恢复另一语言变体的当前版本草稿时不沿用上一份草稿的旧基线", async () => {
+    const api = requests();
+    api.get.mockResolvedValue({ ...entry, revision: 2 });
+    for (const [targetLocale, baseRevision] of [
+      ["en-GB", 1],
+      ["en-US", 2]
+    ] as const) {
+      const key = {
+        account_id: accountId,
+        entry_id: entryId,
+        target_locale: targetLocale,
+        medium_locale: "zh-Hans"
+      };
+      await localDraftStore.writeNextLocalDraft(key, {
+        ...key,
+        snapshot_version: 1,
+        base_revision: baseRevision,
+        draft_schema_version: 1,
+        draft: { ...entry.draft, headword: "local-flat" },
+        edited_pairs: {},
+        sentence_resources: [],
+        updated_at: "2026-11-18T00:00:00.000Z"
+      });
+    }
+    const { router } = mount(api);
+    await screen.findByText("发现基于版本 1 的本地草稿");
+    fireEvent.click(screen.getByRole("button", { name: "恢复本地草稿" }));
+    await screen.findByRole("button", { name: "比较服务器版本" });
+    await act(() =>
+      router.navigate(
+        `/lexicon-next/${entryId}?target_language=en&target_locale=en-US&medium_locale=zh-Hans&step=meanings`
+      )
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "放弃修改并离开" })
+    );
+    await screen.findByText("发现未提交的本地草稿", undefined, {
+      timeout: 3000
+    });
+    fireEvent.click(screen.getByRole("button", { name: "恢复本地草稿" }));
+    expect(screen.getByRole("button", { name: "保存完整草稿" })).toBeEnabled();
   });
 
   it("放弃过期本地草稿后清除快照并退出比较状态", async () => {
