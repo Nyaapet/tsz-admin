@@ -12,6 +12,7 @@ import { env } from "./env";
 import { readTestResourceRun } from "@tsz/shared";
 import { createHttpClient } from "@tsz/api-client/http";
 import {
+  getDeepSeekBalance,
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
 } from "@tsz/api-client";
@@ -42,7 +43,7 @@ const adminTransportOptions = {
 };
 
 const activityClient = createHttpClient(adminTransportOptions);
-const sentenceReferencesClient = createHttpClient({
+const adminReadClient = createHttpClient({
   ...adminTransportOptions,
   getTokenForRequest: () =>
     authRuntime.store.getState().reauthenticationRequired
@@ -55,21 +56,21 @@ const sentenceReferencesClient = createHttpClient({
   }
 });
 
+export function fetchDeepSeekBalance(options?: { signal?: AbortSignal }) {
+  return getDeepSeekBalance(adminReadClient, options);
+}
+
 export function fetchSentenceReferencingEntries(
   sentenceIds: readonly string[]
 ) {
-  return getSentenceReferencingEntries(sentenceReferencesClient, sentenceIds);
+  return getSentenceReferencingEntries(adminReadClient, sentenceIds);
 }
 
 export function searchSentencesByReferencingEntry(
   entryId: string,
   query: NextSentenceQuery
 ) {
-  return getSentencesByReferencingEntry(
-    sentenceReferencesClient,
-    entryId,
-    query
-  );
+  return getSentencesByReferencingEntry(adminReadClient, entryId, query);
 }
 
 export async function recordAdminSessionActivity(): Promise<void> {

@@ -31,7 +31,12 @@ import {
   callPurposeLabels,
   formatEstimatedCost
 } from "@/features/ai-ledger/cost";
-import { api, useAuthStore, useIsSuperAdmin } from "@/lib/auth";
+import {
+  api,
+  fetchDeepSeekBalance,
+  useAuthStore,
+  useIsSuperAdmin
+} from "@/lib/auth";
 import "./ai-ledger.css";
 
 function ledgerFormatters(t: AiTranslation) {
@@ -219,6 +224,13 @@ function Ledger({ adminId }: { adminId: string }) {
     retry: false,
     gcTime: 0
   });
+  const balance = useQuery({
+    queryKey: ["ai-ledger-deepseek-balance", adminId],
+    queryFn: ({ signal }) => fetchDeepSeekBalance({ signal }),
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false
+  });
   const costs = ledger.isError ? undefined : ledger.data;
   const data = costs?.ledger;
   const costByCall = new Map(costs?.costs.map((cost) => [cost.call_id, cost]));
@@ -235,7 +247,28 @@ function Ledger({ adminId }: { adminId: string }) {
         }
       />
       <Flex justify="space-between" align="center" wrap gap={12}>
-        <Typography.Text type="secondary">{t("subtitle")}</Typography.Text>
+        <Flex align="center" wrap gap={8} role="status">
+          <Typography.Text type="secondary">
+            {t("deepseek_balance")}
+          </Typography.Text>
+          {balance.isError ? (
+            <Tag color="error">{t("balance_unavailable")}</Tag>
+          ) : balance.isPending ? (
+            <Typography.Text type="secondary">
+              {t("balance_loading")}
+            </Typography.Text>
+          ) : (
+            balance.data.balance_infos.map(({ currency, total_balance }) => (
+              <Typography.Text
+                key={currency}
+                strong
+                className="ai-ledger-number"
+              >
+                {`${currency === "CNY" ? "¥" : "US$"}${total_balance}`}
+              </Typography.Text>
+            ))
+          )}
+        </Flex>
         <Space>
           <Popover
             trigger="click"
@@ -257,7 +290,10 @@ function Ledger({ adminId }: { adminId: string }) {
             icon={<RotateCwIcon />}
             aria-label={t("refresh_ledger")}
             loading={ledger.isFetching}
-            onClick={() => void ledger.refetch()}
+            onClick={() => {
+              void ledger.refetch();
+              void balance.refetch({ cancelRefetch: false });
+            }}
           >
             {t("refresh")}
           </Button>
