@@ -6,7 +6,8 @@
   min-width: 0;
 }
 
-.lexicon-generation-result h2 {
+.lexicon-proposal-card h2,
+.lexicon-reference-card h2 {
   margin: 0;
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-semibold);
@@ -230,22 +231,22 @@
   background: var(--ui-color-fill-alter);
 }
 
-.lexicon-forms-drawer-body,
+.lexicon-scoped-drawer-body,
 .lexicon-definition-drawer-body {
   background: var(--ui-color-bg-layout);
 }
 
-.lexicon-forms-drawer-body .lexicon-generation-drawer,
+.lexicon-scoped-drawer-body .lexicon-generation-drawer,
 .lexicon-definition-drawer-body .lexicon-generation-drawer {
   width: 100%;
 }
 
-.lexicon-forms-drawer-body .lexicon-generation-drawer > .ui-space-item:empty {
+.lexicon-scoped-drawer-body .lexicon-generation-drawer > .ui-space-item:empty {
   display: none;
 }
 
-.lexicon-forms-context,
-.lexicon-forms-footer {
+.lexicon-scoped-context,
+.lexicon-scoped-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -253,18 +254,25 @@
   gap: var(--ui-space-2) var(--ui-space-4);
 }
 
-.lexicon-forms-footer > :last-child {
+.lexicon-scoped-footer > :last-child {
   margin-inline-start: auto;
 }
 
-.lexicon-forms-headword {
+.lexicon-scoped-headword {
   display: grid;
   min-width: 0;
   gap: var(--ui-space-1);
   font-size: var(--ui-font-size-compact);
 }
 
-.lexicon-forms-headword > strong {
+.lexicon-generation-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+
+.lexicon-generation-identity > strong {
   font-family: var(--tsz-font-words);
   font-size: var(--ui-font-size-title);
   font-weight: var(--ui-font-weight-semibold);
@@ -319,13 +327,15 @@
 }
 
 .lexicon-definition-candidates,
-.lexicon-equivalent-candidates {
+.lexicon-equivalent-candidates,
+.lexicon-relation-candidates {
   margin: 0;
   padding: 0 var(--ui-space-4);
   list-style: none;
 }
 
-.lexicon-equivalent-candidate {
+.lexicon-equivalent-candidate,
+.lexicon-relation-candidate {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -343,7 +353,8 @@
 }
 
 .lexicon-definition-candidates li + li,
-.lexicon-equivalent-candidate + .lexicon-equivalent-candidate {
+.lexicon-equivalent-candidate + .lexicon-equivalent-candidate,
+.lexicon-relation-candidate + .lexicon-relation-candidate {
   border-block-start: 1px solid var(--ui-color-border-secondary);
 }
 
@@ -360,6 +371,29 @@
   font-size: var(--ui-font-size-sm);
 }
 
+.lexicon-relation-word {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  margin-block-end: var(--ui-space-1);
+}
+
+.lexicon-relation-word > strong {
+  font-family: var(--tsz-font-words);
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.lexicon-relation-score {
+  display: grid;
+  justify-items: end;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+  text-align: end;
+}
+
+.lexicon-relation-score strong,
 .lexicon-equivalent-candidate-score strong {
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-section);

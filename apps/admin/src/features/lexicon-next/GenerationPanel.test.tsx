@@ -83,7 +83,9 @@ it.each([true, false])(
         }
       ]
     };
+    const ready = deferred<void>();
     const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+      await ready.promise;
       const view = result(input);
       view.steps = [{ section: "relations", state: "completed", error: "" }];
       view.proposals.definitions = [];
@@ -189,24 +191,48 @@ it.each([true, false])(
         sectionCandidatesAvailable={useCache}
         onFill={(view) => !!onFill(view)}
       >
-        <SectionAI section="relations" />
+        <GenerationSenseScope id="chat-noun" label="词义 1">
+          <SectionAI section="relations" />
+        </GenerationSenseScope>
       </GenerationPanel>
     );
     fireEvent.click(screen.getByRole("button", { name: "AI 生成拓展词" }));
     const dialog = within(screen.getByRole("dialog"));
-    if (!useCache)
-      fireEvent.click(dialog.getByRole("button", { name: "AI 生成拓展词" }));
-    expect(await dialog.findByText("small talk")).toBeVisible();
-    expect(dialog.queryByText("闲聊", { exact: true })).toBeNull();
+    expect(dialog.getByText("chat")).toBeVisible();
+    expect(dialog.getByText("词义 1")).toBeVisible();
+    expect(dialog.getByText("闲谈")).toBeVisible();
+    if (useCache) {
+      expect(await dialog.findByText("正在查询上次候选…")).toBeVisible();
+    } else {
+      const start = dialog.getByRole("button", { name: "开始生成" });
+      expect(
+        dialog.queryByRole("button", { name: "AI 生成拓展词" })
+      ).toBeNull();
+      fireEvent.click(start);
+      expect(start).toBeDisabled();
+      expect(dialog.getByText("正在生成拓展词…")).toBeVisible();
+      expect(dialog.getByRole("button", { name: "停止生成" })).toBeEnabled();
+    }
+    expect(dialog.queryByText("没有可用候选")).toBeNull();
+    await act(async () => ready.resolve());
+    const synonyms = within(
+      await dialog.findByRole("region", { name: "近义词" })
+    );
+    const derivatives = within(dialog.getByRole("region", { name: "派生词" }));
+    const [internal, pending] = synonyms.getAllByRole("listitem");
+    expect(internal).toHaveTextContent("chitchat");
+    expect(within(internal!).getByText("已发布")).toBeVisible();
+    expect(within(internal!).queryByText("待关联")).not.toBeInTheDocument();
+    expect(pending).toHaveTextContent(/small talk.*相似度.*85\.25%/);
+    expect(within(pending!).getByText("待关联")).toBeVisible();
+    expect(within(pending!).queryByText("已发布")).not.toBeInTheDocument();
+    expect(derivatives.getAllByRole("listitem")[0]).toHaveTextContent("chatty");
+    expect(derivatives.getByText("chatter")).toBeVisible();
+    expect(dialog.queryByText("非正式交谈")).toBeNull();
     expect(dialog.queryByText("chats", { exact: true })).toBeNull();
     expect(dialog.queryByText("silence", { exact: true })).toBeNull();
-    expect(dialog.getByText(/相似度.*85\.25%/)).toBeVisible();
-    const internal = dialog.getByRole("row", { name: /chitchat/ });
-    const pending = dialog.getByRole("row", { name: /chatter/ });
-    expect(within(internal).getByText(/智能词库/)).toBeVisible();
-    expect(internal.compareDocumentPosition(pending)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(dialog.queryByRole("tab", { name: "词典参考" })).toBeNull();
+    expect(onFill).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole("button", { name: "一键配置" }));
     expect(onFill.mock.results[0]?.value.draft.senses[0]?.relations).toEqual([
       manual,

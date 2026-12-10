@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -30,7 +30,7 @@ import {
   usePartOfSpeechLabel,
   useSubPartOfSpeechLabel
 } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
-import { dictionaries } from "./generationContext";
+import { dictionaries, externalDictionaries } from "./generationContext";
 import {
   MeaningCandidateTable,
   type MeaningCandidates
@@ -438,7 +438,7 @@ type GenerationResultProps = {
       groups: NextAgentGroup[];
       senses: NextAgentInput["senses"];
     }
-  | MeaningCandidates
+  | (MeaningCandidates & { hideCandidates?: boolean })
 );
 
 function GroupCandidateTable({
@@ -516,32 +516,37 @@ export function GenerationResult(props: GenerationResultProps) {
       refreshReference={props.refreshReference}
     />
   );
+  const switchableViews = (candidates: ReactNode) => (
+    <Tabs
+      size="small"
+      items={[
+        { key: "candidates", label: title, children: candidates },
+        {
+          key: "references",
+          label: t("entry_ai_dictionary_references"),
+          children: reference
+        }
+      ]}
+    />
+  );
   if (props.section === "forms") {
     if (!props.forms) return props.sources.length ? reference : null;
-    return (
-      <Tabs
-        size="small"
-        items={[
-          {
-            key: "candidates",
-            label: title,
-            children: props.forms.length ? (
-              <FormCandidatePreview forms={props.forms} title={title} />
-            ) : (
-              <Card size="small">
-                <Empty description={empty} />
-              </Card>
-            )
-          },
-          {
-            key: "references",
-            label: t("entry_ai_dictionary_references"),
-            children: reference
-          }
-        ]}
-      />
+    return switchableViews(
+      props.forms.length ? (
+        <FormCandidatePreview forms={props.forms} title={title} />
+      ) : (
+        <Card size="small">
+          <Empty description={empty} />
+        </Card>
+      )
     );
   }
+
+  const hasDictionaryReferences =
+    props.section === "relations" &&
+    props.sources.some(({ source }) => externalDictionaries.has(source));
+  if (props.section === "relations" && props.hideCandidates)
+    return hasDictionaryReferences ? reference : null;
 
   let table;
   switch (props.section) {
@@ -569,6 +574,19 @@ export function GenerationResult(props: GenerationResultProps) {
       table = <MeaningCandidateTable {...props} titleId={titleId} />;
   }
 
+  const candidates = (
+    <Card
+      size="small"
+      className="lexicon-proposal-card"
+      aria-labelledby={titleId}
+      title={<h2 id={titleId}>{title}</h2>}
+    >
+      {table ?? <Empty description={empty} />}
+    </Card>
+  );
+  if (props.section === "relations")
+    return hasDictionaryReferences ? switchableViews(candidates) : candidates;
+
   const candidatesFirst =
     props.section === "equivalents" || props.section === "definitions";
   return (
@@ -576,14 +594,7 @@ export function GenerationResult(props: GenerationResultProps) {
       className={`lexicon-generation-result${candidatesFirst ? " lexicon-generation-result-candidates-first" : ""}`}
     >
       {!candidatesFirst && reference}
-      <Card
-        size="small"
-        className="lexicon-proposal-card"
-        aria-labelledby={titleId}
-        title={<h2 id={titleId}>{title}</h2>}
-      >
-        {table ?? <Empty description={empty} />}
-      </Card>
+      {candidates}
       {candidatesFirst && reference}
     </div>
   );

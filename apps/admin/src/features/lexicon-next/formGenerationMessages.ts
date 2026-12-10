@@ -1,7 +1,6 @@
 import { useAdminModuleTranslation } from "@/i18n";
 
 const messages = {
-  entry_ai_relation_in_lexicon: ["智能词库", "智能詞庫", "Smart lexicon"],
   entry_ai_dictionary_references: [
     "词典参考",
     "詞典參考",
@@ -65,6 +64,21 @@ const messages = {
     "未能生成词形与发音",
     "未能生成詞形與發音",
     "Could not generate forms and pronunciation"
+  ],
+  entry_ai_relation_generating: [
+    "正在生成拓展词…",
+    "正在生成拓展詞…",
+    "Generating related words…"
+  ],
+  entry_ai_relation_regenerating: [
+    "正在重新生成拓展词…",
+    "正在重新生成拓展詞…",
+    "Regenerating related words…"
+  ],
+  entry_ai_relation_failed: [
+    "未能生成拓展词",
+    "未能生成拓展詞",
+    "Could not generate related words"
   ],
   entry_ai_form_no_new_candidates: [
     "本次没有新候选，仍显示上次结果。",
