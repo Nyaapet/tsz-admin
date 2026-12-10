@@ -65,6 +65,44 @@ const messages = {
     "未能生成詞形與發音",
     "Could not generate forms and pronunciation"
   ],
+  entry_ai_definition_generating: [
+    "正在生成{{section}}…",
+    "正在生成{{section}}…",
+    "Generating {{section}}…"
+  ],
+  entry_ai_definition_regenerating: [
+    "正在重新生成{{section}}…",
+    "正在重新生成{{section}}…",
+    "Regenerating {{section}}…"
+  ],
+  entry_ai_definition_failed: [
+    "未能生成{{section}}",
+    "未能生成{{section}}",
+    "Could not generate {{section}}"
+  ],
+  entry_ai_definition_body: ["释义正文", "釋義正文", "Definition text"],
+  entry_ai_definition_level_suggestion: [
+    "建议等级 {{level}}",
+    "建議等級 {{level}}",
+    "Suggested level {{level}}"
+  ],
+  entry_ai_definition_style_suggestion: [
+    "建议方式 {{style}}",
+    "建議方式 {{style}}",
+    "Suggested style: {{style}}"
+  ],
+  entry_ai_definition_style_definition: ["定义", "定義", "Definition"],
+  entry_ai_definition_style_sentence: ["整句", "整句", "Full sentence"],
+  entry_ai_definition_grammar_suggestion: [
+    "建议绑定语法结构",
+    "建議綁定文法結構",
+    "Suggested grammar structure"
+  ],
+  entry_ai_definition_text_only: [
+    "本次只生成释义正文，释义等级和方式可在回填后设置。",
+    "本次只生成釋義正文，釋義等級和方式可在回填後設定。",
+    "Only the definition text was generated. You can set the level and style after applying it."
+  ],
   entry_ai_relation_generating: [
     "正在生成拓展词…",
     "正在生成拓展詞…",

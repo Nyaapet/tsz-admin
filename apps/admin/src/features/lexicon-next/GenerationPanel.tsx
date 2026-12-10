@@ -30,6 +30,7 @@ import { Bot, Sparkles } from "lucide-react";
 import {
   externalDictionaries,
   GenerationContext,
+  isEnglishDefinition,
   isMeaningGenerationSection,
   type GenerationTarget
 } from "./generationContext";
@@ -39,6 +40,7 @@ import { generationSenses } from "./generatedDraft";
 import { equivalentKey } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
 import { GenerationResult } from "./GenerationResult";
+import { recommendDefinitionGrammar } from "./definitionSuggestion";
 import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
@@ -592,7 +594,11 @@ export function GenerationPanel({
     active.current = controller;
     setOpen(true);
     setSelection(old?.binding ?? binding);
-    if (section === "forms" || section === "relations") {
+    if (
+      section === "forms" ||
+      section === "relations" ||
+      isEnglishDefinition(binding)
+    ) {
       setPendingScopedActionLabel(
         section === scopedSection
           ? scopedActionLabel
@@ -636,7 +642,11 @@ export function GenerationPanel({
             return;
           }
           if (!Object.values(next.proposals).some((rows) => rows.length)) {
-            if (section !== "forms" && section !== "relations")
+            if (
+              section !== "forms" &&
+              section !== "relations" &&
+              !isEnglishDefinition(binding)
+            )
               setFeedback("本次没有可回填的候选。");
             return;
           }
@@ -764,14 +774,17 @@ export function GenerationPanel({
   const refresh = candidateMode && !!result?.done && !resumable;
 
   const relationsLayout = selection.section === "relations";
+  const englishDefinitionLayout = isEnglishDefinition(selection);
   const scopedSection = relationsLayout
     ? "relations"
-    : selection.section === "forms"
-      ? "forms"
-      : undefined;
+    : englishDefinitionLayout
+      ? "definitions"
+      : selection.section === "forms"
+        ? "forms"
+        : undefined;
   const scopedLayout = scopedSection !== undefined;
-  const relationGloss =
-    relationsLayout && selection.senseId
+  const scopeGloss =
+    (relationsLayout || englishDefinitionLayout) && selection.senseId
       ? generationSenses(draft, medium, selection)[0]?.gloss.trim()
       : undefined;
   const definitionLayout = selection.section === "definitions";
@@ -804,15 +817,22 @@ export function GenerationPanel({
         ? t("entry_ai_refresh")
         : tForms("entry_ai_form_start");
   const scopedProgress = pending
-    ? tForms(
-        relationsLayout
-          ? scopedPreview
-            ? "entry_ai_relation_regenerating"
-            : "entry_ai_relation_generating"
-          : scopedPreview
-            ? "entry_ai_form_regenerating"
-            : "entry_ai_form_generating"
-      )
+    ? englishDefinitionLayout
+      ? tForms(
+          scopedPreview
+            ? "entry_ai_definition_regenerating"
+            : "entry_ai_definition_generating",
+          { section: sectionLabel }
+        )
+      : tForms(
+          relationsLayout
+            ? scopedPreview
+              ? "entry_ai_relation_regenerating"
+              : "entry_ai_relation_generating"
+            : scopedPreview
+              ? "entry_ai_form_regenerating"
+              : "entry_ai_form_generating"
+        )
     : lookupPending && !error && !scopedPreview
       ? t("entry_ai_lookup_pending")
       : undefined;
@@ -896,7 +916,7 @@ export function GenerationPanel({
             if (!applying.current) setOpen(false);
           }}
           size={
-            relationsLayout
+            relationsLayout || englishDefinitionLayout
               ? "min(640px, calc(100vw - 32px))"
               : definitionLayout || scopedLayout
                 ? "min(960px, calc(100vw - 32px))"
@@ -946,13 +966,13 @@ export function GenerationPanel({
                     </Typography.Text>
                     <div className="lexicon-generation-identity">
                       <strong lang={target}>{draft.headword}</strong>
-                      {relationsLayout && selection.senseLabel && (
+                      {selection.senseLabel && (
                         <Tag>{selection.senseLabel}</Tag>
                       )}
                     </div>
-                    {relationGloss && (
+                    {scopeGloss && (
                       <Typography.Text type="secondary">
-                        {relationGloss}
+                        {scopeGloss}
                       </Typography.Text>
                     )}
                   </div>
@@ -964,20 +984,21 @@ export function GenerationPanel({
                     </div>
                     {!scopedProgress &&
                       (generatedTime ||
-                        ((!relationsLayout || !scopedPreview) && (
-                          <Space wrap size="small">
-                            {relationsLayout ? (
-                              RELATION_TYPES.map((kind) => (
-                                <Tag key={kind}>{relationLabel(kind, t)}</Tag>
-                              ))
-                            ) : (
-                              <>
-                                <Tag>{t("dialect_uk")}</Tag>
-                                <Tag>{t("dialect_us")}</Tag>
-                              </>
-                            )}
-                          </Space>
-                        )))}
+                        (!englishDefinitionLayout &&
+                          (!relationsLayout || !scopedPreview) && (
+                            <Space wrap size="small">
+                              {relationsLayout ? (
+                                RELATION_TYPES.map((kind) => (
+                                  <Tag key={kind}>{relationLabel(kind, t)}</Tag>
+                                ))
+                              ) : (
+                                <>
+                                  <Tag>{t("dialect_uk")}</Tag>
+                                  <Tag>{t("dialect_us")}</Tag>
+                                </>
+                              )}
+                            </Space>
+                          )))}
                   </div>
                 </div>
               </Card>
@@ -994,7 +1015,7 @@ export function GenerationPanel({
             )}
             {relationsLayout &&
               selection.senseId &&
-              !relationGloss &&
+              !scopeGloss &&
               !pending &&
               !scopedPreview && (
                 <Alert
@@ -1137,11 +1158,15 @@ export function GenerationPanel({
                 type="error"
                 title={
                   error ||
-                  tForms(
-                    relationsLayout
-                      ? "entry_ai_relation_failed"
-                      : "entry_ai_form_failed"
-                  )
+                  (englishDefinitionLayout
+                    ? tForms("entry_ai_definition_failed", {
+                        section: sectionLabel
+                      })
+                    : tForms(
+                        relationsLayout
+                          ? "entry_ai_relation_failed"
+                          : "entry_ai_form_failed"
+                      ))
                 }
               />
             )}
@@ -1193,13 +1218,21 @@ export function GenerationPanel({
                           ? {
                               section: previewSection,
                               hideCandidates:
-                                relationsLayout &&
+                                (relationsLayout || englishDefinitionLayout) &&
                                 scopedStepFailed &&
                                 !currentCandidate,
                               proposals: generation.result.proposals,
                               input: generation.run.input,
                               locale: selection.locale,
                               senseLabel: selection.senseLabel,
+                              definitionGrammar: englishDefinitionLayout
+                                ? recommendDefinitionGrammar(
+                                    draft,
+                                    selection.senseId,
+                                    target,
+                                    catalog
+                                  )?.text
+                                : undefined,
                               medium,
                               sectionLabel:
                                 sectionLabel ?? t(`entry_ai_${previewSection}`)
