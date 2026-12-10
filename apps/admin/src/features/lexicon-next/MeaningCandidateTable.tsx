@@ -174,6 +174,63 @@ export function MeaningCandidateTable({
     );
   }
 
+  if (section === "relations") {
+    if (!proposals.relations.length)
+      return (
+        <Empty description={generationText("entry_ai_no_content_proposals")} />
+      );
+
+    return (
+      <div aria-labelledby={titleId} role="group">
+        {RELATION_TYPES.map((kind) => {
+          const candidates = proposals.relations
+            .filter((row) => row.kind === kind)
+            .sort(
+              (left, right) => Number(!left.target) - Number(!right.target)
+            );
+          if (!candidates.length) return null;
+          const label = relationLabel(kind, t);
+          return (
+            <section
+              className="lexicon-meaning-group"
+              key={kind}
+              aria-label={label}
+            >
+              <h3>{label}</h3>
+              <ul className="lexicon-relation-candidates" role="list">
+                {candidates.map(({ sense, word, gloss, score, target }) => (
+                  <li
+                    className="lexicon-relation-candidate"
+                    key={JSON.stringify([sense, word, gloss])}
+                  >
+                    <div>
+                      <div className="lexicon-relation-word">
+                        <strong lang={input.target}>{word}</strong>
+                        <Tag color={target ? "success" : "warning"}>
+                          {t(target ? "panel_published" : "panel_pending_link")}
+                        </Tag>
+                      </div>
+                      <div lang={medium}>{gloss}</div>
+                      {!senseLabel && input.senses.length > 1 && (
+                        <span className="lexicon-proposal-secondary">
+                          {describeSense(sense)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="lexicon-relation-score">
+                      <span>{relationMetricLabel(kind, t)}</span>
+                      <strong>{score.toFixed(2)}%</strong>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
+
   switch (section) {
     case "senses": {
       const existingCount = input.senses.length;
@@ -201,27 +258,6 @@ export function MeaningCandidateTable({
       );
       break;
     }
-    case "relations":
-      rows = RELATION_TYPES.flatMap((kind) =>
-        proposals.relations
-          .filter((row) => row.kind === kind)
-          .map((row) => ({ ...row, kind }))
-      )
-        .sort((left, right) => Number(!left.target) - Number(!right.target))
-        .map(({ sense, kind, word, gloss, score, target }) => ({
-          context: describeSense(sense),
-          text: word,
-          lang: input.target,
-          note: [
-            relationLabel(kind, t),
-            gloss,
-            `${relationMetricLabel(kind, t)} ${score.toFixed(2)}%`,
-            target && generationText("entry_ai_relation_in_lexicon")
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        }));
-      break;
     case "examples":
       rows = proposals.examples.map(({ sense, text, level }) => ({
         context: describeSense(sense),
