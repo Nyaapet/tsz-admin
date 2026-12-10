@@ -258,15 +258,17 @@ function Ledger({ adminId }: { adminId: string }) {
               {t("balance_loading")}
             </Typography.Text>
           ) : (
-            balance.data.balance_infos.map(({ currency, total_balance }) => (
-              <Typography.Text
-                key={currency}
-                strong
-                className="ai-ledger-number"
-              >
-                {`${currency === "CNY" ? "¥" : "US$"}${total_balance}`}
-              </Typography.Text>
-            ))
+            balance.data.balance_infos.map(
+              ({ currency, total_balance }, index) => (
+                <Typography.Text
+                  key={`${currency}-${index}`}
+                  strong
+                  className="ai-ledger-number"
+                >
+                  {`${currency === "CNY" ? "¥" : "US$"}${total_balance}`}
+                </Typography.Text>
+              )
+            )
           )}
         </Flex>
         <Space>

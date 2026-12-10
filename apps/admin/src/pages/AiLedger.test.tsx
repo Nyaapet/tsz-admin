@@ -192,6 +192,36 @@ it("显示真实零余额和不同币种，刷新失败不影响账本且可重�
   fireEvent.click(screen.getByRole("button", { name: "刷新 AI 账本" }));
   await screen.findByText("¥12.34");
 });
+it("同币种多条余额在刷新和查询失败后不残留", async () => {
+  vi.mocked(fetchDeepSeekBalance)
+    .mockResolvedValueOnce({
+      balance_infos: [
+        { currency: "CNY", total_balance: "0.00" },
+        { currency: "CNY", total_balance: "3.1400" }
+      ]
+    })
+    .mockResolvedValueOnce({
+      balance_infos: [{ currency: "USD", total_balance: "0.1000" }]
+    })
+    .mockRejectedValueOnce(new Error("unavailable"));
+  mount();
+  await screen.findByText("¥0.00");
+  expect(screen.getByText("¥3.1400")).toBeInTheDocument();
+
+  const refresh = screen.getByRole("button", { name: "刷新 AI 账本" });
+  await waitFor(() => expect(refresh).toBeEnabled());
+  fireEvent.click(refresh);
+  await screen.findByText("US$0.1000");
+  expect.soft(screen.queryByText("¥0.00")).not.toBeInTheDocument();
+  expect.soft(screen.queryByText("¥3.1400")).not.toBeInTheDocument();
+
+  await waitFor(() => expect(refresh).toBeEnabled());
+  fireEvent.click(refresh);
+  await screen.findByText("余额暂不可用");
+  expect(screen.queryByText("¥0.00")).not.toBeInTheDocument();
+  expect(screen.queryByText("¥3.1400")).not.toBeInTheDocument();
+  expect(screen.queryByText("US$0.1000")).not.toBeInTheDocument();
+});
 it("余额尚未返回时仍可刷新调用明细，且不会重复请求余额", async () => {
   vi.mocked(fetchDeepSeekBalance).mockReturnValueOnce(new Promise(() => {}));
   mount();
