@@ -90,12 +90,6 @@ export const adminShellMessages = {
     "儲存失敗，請重試",
     "Could not save. Try again."
   ],
-  settings_saved: ["已保存", "已儲存", "Saved"],
-  settings_save_error: [
-    "保存失败：{{detail}}",
-    "儲存失敗：{{detail}}",
-    "Could not save: {{detail}}"
-  ],
   login_platform: ["内容管理平台", "內容管理平台", "Content management"],
   login_title: ["管理员登录", "管理員登入", "Administrator sign-in"],
   login_phone: ["手机号", "手機號碼", "Phone number"],

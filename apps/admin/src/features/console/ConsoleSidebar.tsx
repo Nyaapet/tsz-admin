@@ -29,12 +29,8 @@ import {
 import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";
 
 /**
- * 后台权限导航。业务叶子挂菜单权限 key（RBAC，
- * docs/admin-rbac-design.md），仅当当前管理员持有该 key（super_admin 隐式持有全部）时才渲染
- * ——菜单可见性=后端下发的 profile.permissions。这与「路由是否已落地」正交：已落地叶子挂真实
- * path（key 即路由），点击跳转；未落地的以 `todo:` 前缀标记并渲染为禁用态，避免死链。「首页」
- * 与「我的天生币」无需业务权限；「管理员管理」不走 key，仍按 level==super_admin 判定（D9）。当前高亮由
- * useLocation().pathname 推导。
+ * 已接入的业务菜单从 ADMIN_PAGE_ROUTES 获取路径与页面权限。
+ * `todo:` 占位项通过权限过滤后以禁用态显示。
  */
 
 /** 一个菜单叶子：perm 为其权限 key；superOnly 的叶子改按 super_admin 判定（不走 key）。 */
