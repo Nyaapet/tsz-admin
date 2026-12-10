@@ -211,12 +211,9 @@ export function fillGeneratedDraft(
       )
     )
       return;
+    // Fill an existing blank row without changing its editor-owned style.
     const blank = sense.definitions.find(
-      (d) =>
-        d.locale === locale &&
-        !d.content?.text &&
-        !d.audio_assets?.length &&
-        (!suggestion.style || d.style === suggestion.style)
+      (d) => d.locale === locale && !d.content?.text && !d.audio_assets?.length
     );
     if (blank) {
       blank.text = text;

@@ -453,7 +453,9 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
   expect(apply([rated])).toEqual([{ ...rated, text: candidate.english }]);
 
   const otherStyle = { ...rated, style: "definition" } as const;
-  expect(apply([otherStyle])).toEqual([otherStyle, suggested]);
+  expect(apply([otherStyle])).toEqual([
+    { ...otherStyle, text: candidate.english }
+  ]);
 
   const manual = { ...rated, text: "A manually written definition." };
   expect(apply([manual])).toEqual([manual]);
