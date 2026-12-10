@@ -381,6 +381,187 @@ it("按本次送出的词义顺序回填，并只修改点选语言的解释", (
   expect(draft.senses[1]?.equivalents).toEqual([]);
 });
 
+it("英语释义回填建议等级和方式，但不覆盖手工设置或正文", () => {
+  const candidate = {
+    sense: 0,
+    english: "You say hello when you greet someone.",
+    explanation: "与人打招呼",
+    english_level: "A2",
+    english_style: "sentence"
+  } as const;
+  const apply = (definitions: NextDraft["senses"][number]["definitions"]) =>
+    fillGeneratedDraft(
+      {
+        schema_version: 1,
+        headword: "hello",
+        forms: [],
+        senses: [
+          {
+            id: "greeting",
+            part_of_speech: "interjection",
+            definitions,
+            equivalents: []
+          }
+        ]
+      },
+      {
+        run_id: "run",
+        base_revision: 1,
+        snapshot_id: "snapshot",
+        done: true,
+        requires_human_review: true,
+        sources: [],
+        steps: [],
+        proposals: {
+          definitions: [candidate],
+          forms: [],
+          senses: [],
+          groups: [],
+          grammar: [],
+          equivalents: [],
+          relations: [],
+          examples: [],
+          dialect: [],
+          translations: []
+        }
+      },
+      partOfSpeechCatalogFixture,
+      "en-US",
+      "zh-Hans",
+      "editor",
+      [],
+      {},
+      [],
+      { section: "definitions", senseId: "greeting", locale: "en-US" }
+    ).draft.senses[0]?.definitions;
+  const suggested = {
+    id: expect.any(String),
+    locale: "en-US",
+    text: candidate.english,
+    level: "A2",
+    style: "sentence"
+  };
+  expect(apply([])).toEqual([suggested]);
+
+  const rated = {
+    id: "rated",
+    locale: "en-US",
+    style: "sentence",
+    level: "C1",
+    text: ""
+  } as const;
+  expect(apply([rated])).toEqual([{ ...rated, text: candidate.english }]);
+
+  const otherStyle = { ...rated, style: "definition" } as const;
+  expect(apply([otherStyle])).toEqual([
+    { ...otherStyle, text: candidate.english }
+  ]);
+
+  const manual = { ...rated, text: "A manually written definition." };
+  expect(apply([manual])).toEqual([manual]);
+});
+
+it("英语释义只绑定已有且唯一匹配细分词性的结构，保留手工绑定决定", () => {
+  const grammar: NonNullable<NextDraft["grammar_structures"]>[number] = {
+    id: "matching-grammar",
+    part_of_speech: "verb",
+    sub_pos: "V-I",
+    variants: [
+      {
+        id: "common",
+        locale: "en",
+        content: { version: 2, text: "rely on somebody", annotations: [] }
+      }
+    ]
+  };
+  const result: NextAgentResult = {
+    run_id: "run",
+    base_revision: 1,
+    snapshot_id: "snapshot",
+    done: true,
+    requires_human_review: true,
+    sources: [],
+    steps: [],
+    proposals: {
+      definitions: [
+        { sense: 0, english: "to need someone's help", explanation: "依赖" }
+      ],
+      forms: [],
+      senses: [],
+      groups: [],
+      grammar: [],
+      equivalents: [],
+      relations: [],
+      examples: [],
+      dialect: [],
+      translations: []
+    }
+  };
+  const apply = (
+    grammar_structures: NextDraft["grammar_structures"],
+    definitions: NextDraft["senses"][number]["definitions"] = [],
+    sub_pos: string = "V-I"
+  ) =>
+    fillGeneratedDraft(
+      {
+        schema_version: 1,
+        headword: "rely",
+        forms: [],
+        grammar_structures,
+        senses: [
+          {
+            id: "rely",
+            part_of_speech: "verb",
+            sub_pos,
+            definitions,
+            equivalents: []
+          }
+        ]
+      },
+      result,
+      partOfSpeechCatalogFixture,
+      "en-US",
+      "zh-Hans",
+      "editor",
+      [],
+      {},
+      [],
+      { section: "definitions", senseId: "rely", locale: "en-US" }
+    ).draft.senses[0]?.definitions[0];
+
+  expect(
+    apply([{ ...grammar, id: "wrong", sub_pos: "V-UNKNOWN" }, grammar])
+  ).toMatchObject({ grammar_structure_id: "matching-grammar" });
+  expect(apply([grammar, { ...grammar, id: "second" }])).not.toHaveProperty(
+    "grammar_structure_id"
+  );
+  expect(
+    apply([
+      {
+        ...grammar,
+        variants: grammar.variants.map((row) => ({ ...row, locale: "en-GB" }))
+      }
+    ])
+  ).not.toHaveProperty("grammar_structure_id");
+  expect(apply([grammar], [], "")).not.toHaveProperty("grammar_structure_id");
+
+  const blank = {
+    id: "manual",
+    locale: "en-US",
+    style: "definition",
+    text: ""
+  } as const;
+  expect(apply([grammar], [{ ...blank, grammar_unbound: true }])).toMatchObject(
+    { id: blank.id, grammar_unbound: true }
+  );
+  expect(
+    apply([grammar], [{ ...blank, grammar_unbound: true }])
+  ).not.toHaveProperty("grammar_structure_id");
+  expect(
+    apply([grammar], [{ ...blank, grammar_structure_id: "manual-grammar" }])
+  ).toMatchObject({ grammar_structure_id: "manual-grammar" });
+});
+
 describe("语法结构候选回填", () => {
   const original: NextDraft = {
     schema_version: 1,

@@ -3,7 +3,8 @@ import type {
   NextAgentInput,
   NextAgentProposals
 } from "@tsz/types";
-import { Empty, Tag } from "@tsz/ui/admin/display";
+import { Empty, Space, Tag } from "@tsz/ui/admin/display";
+import { englishDefinitionSuggestion } from "./definitionSuggestion";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import {
@@ -11,7 +12,10 @@ import {
   relationLabel,
   relationMetricLabel
 } from "@/features/dictionary/word-creation-v3/presentation";
-import type { MeaningGenerationSection } from "./generationContext";
+import {
+  isEnglishDefinition,
+  type MeaningGenerationSection
+} from "./generationContext";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
 import { suggestedCommonness } from "./equivalents";
 import "./sentences.css";
@@ -22,6 +26,7 @@ export type MeaningCandidates = {
   input: NextAgentInput;
   locale?: string;
   senseLabel?: string;
+  definitionGrammar?: string;
   medium: string;
   sectionLabel: string;
 };
@@ -39,6 +44,7 @@ export function MeaningCandidateTable({
   input,
   locale,
   senseLabel,
+  definitionGrammar,
   medium,
   sectionLabel,
   titleId
@@ -128,48 +134,118 @@ export function MeaningCandidateTable({
   }
 
   if (section === "definitions") {
+    const englishDefinition = isEnglishDefinition({ section, locale });
+    let hasSuggestion = false;
     const bySense = new Map<
       number,
-      Map<string, { text: string; lang: string }>
+      Map<
+        string,
+        {
+          text: string;
+          lang: string;
+          suggestion?: ReturnType<typeof englishDefinitionSuggestion>;
+        }
+      >
     >();
-    for (const { sense, english, explanation } of proposals.definitions) {
+    for (const row of proposals.definitions) {
+      const { sense, english, explanation } = row;
       const definitions = bySense.get(sense) ?? new Map();
       for (const [lang, text] of [
         [input.target, english],
         [medium, explanation]
       ] as const) {
-        if (!locale || locale === lang)
-          definitions.set(JSON.stringify([lang, text]), { text, lang });
+        if (locale && locale !== lang) continue;
+        const suggestion =
+          englishDefinition && lang === input.target
+            ? englishDefinitionSuggestion(row)
+            : undefined;
+        hasSuggestion ||= Boolean(suggestion?.level || suggestion?.style);
+        definitions.set(JSON.stringify([lang, text]), {
+          text,
+          lang,
+          suggestion
+        });
       }
       if (definitions.size) bySense.set(sense, definitions);
     }
     if (!bySense.size) {
-      return (
-        <Empty description={generationText("entry_ai_no_content_proposals")} />
+      const message = generationText("entry_ai_no_content_proposals");
+      return englishDefinition ? (
+        <Empty
+          className="lexicon-scoped-empty"
+          role="status"
+          description={<h2 id={titleId}>{message}</h2>}
+        />
+      ) : (
+        <Empty description={message} />
       );
     }
     return (
       <div aria-labelledby={titleId} role="group">
         {[...bySense].map(([sense, definitions]) => (
           <section className="lexicon-meaning-group" key={sense}>
-            <h3>{describeSense(sense)}</h3>
+            {(!englishDefinition || !senseLabel) && (
+              <h3>{describeSense(sense)}</h3>
+            )}
             <ul className="lexicon-definition-candidates" role="list">
-              {[...definitions].map(([key, { text, lang }]) => (
-                <li
-                  key={key}
-                  lang={lang}
-                  className={
-                    lang === input.target
-                      ? "lexicon-next-sentence-text"
-                      : undefined
-                  }
-                >
-                  {text}
+              {[...definitions].map(([key, { text, lang, suggestion }]) => (
+                <li key={key}>
+                  <span
+                    lang={lang}
+                    className={
+                      lang === input.target
+                        ? "lexicon-next-sentence-text"
+                        : undefined
+                    }
+                  >
+                    {text}
+                  </span>
+                  {(suggestion?.level || suggestion?.style) && (
+                    <div className="lexicon-definition-candidate-suggestions">
+                      <Space wrap size="small">
+                        {suggestion.level && (
+                          <Tag>
+                            {generationText(
+                              "entry_ai_definition_level_suggestion",
+                              { level: suggestion.level }
+                            )}
+                          </Tag>
+                        )}
+                        {suggestion.style && (
+                          <Tag>
+                            {generationText(
+                              "entry_ai_definition_style_suggestion",
+                              {
+                                style: generationText(
+                                  suggestion.style === "sentence"
+                                    ? "entry_ai_definition_style_sentence"
+                                    : "entry_ai_definition_style_definition"
+                                )
+                              }
+                            )}
+                          </Tag>
+                        )}
+                      </Space>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
           </section>
         ))}
+        {englishDefinition && definitionGrammar && (
+          <div className="lexicon-definition-candidate-grammar">
+            <span>
+              {generationText("entry_ai_definition_grammar_suggestion")}
+            </span>
+            <strong lang={input.target}>{definitionGrammar}</strong>
+          </div>
+        )}
+        {englishDefinition && !hasSuggestion && (
+          <p className="lexicon-definition-candidate-note" role="note">
+            {generationText("entry_ai_definition_text_only")}
+          </p>
+        )}
       </div>
     );
   }
@@ -178,7 +254,7 @@ export function MeaningCandidateTable({
     if (!proposals.relations.length)
       return (
         <Empty
-          className="lexicon-relation-empty"
+          className="lexicon-scoped-empty"
           role="status"
           description={
             <h2 id={titleId}>{generationText("entry_ai_relation_empty")}</h2>

@@ -30,7 +30,11 @@ import {
   usePartOfSpeechLabel,
   useSubPartOfSpeechLabel
 } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
-import { dictionaries, externalDictionaries } from "./generationContext";
+import {
+  dictionaries,
+  externalDictionaries,
+  isEnglishDefinition
+} from "./generationContext";
 import {
   MeaningCandidateTable,
   type MeaningCandidates
@@ -542,10 +546,13 @@ export function GenerationResult(props: GenerationResultProps) {
     );
   }
 
+  const englishDefinition =
+    "sectionLabel" in props && isEnglishDefinition(props);
+  const separateReference = props.section === "relations" || englishDefinition;
   const hasDictionaryReferences =
-    props.section === "relations" &&
+    separateReference &&
     props.sources.some(({ source }) => externalDictionaries.has(source));
-  if (props.section === "relations" && props.hideCandidates)
+  if ("hideCandidates" in props && props.hideCandidates && separateReference)
     return hasDictionaryReferences ? reference : null;
 
   let table;
@@ -574,19 +581,28 @@ export function GenerationResult(props: GenerationResultProps) {
       table = <MeaningCandidateTable {...props} titleId={titleId} />;
   }
 
-  const emptyRelations =
-    props.section === "relations" && !props.proposals.relations.length;
+  const emptyScopedResult =
+    (props.section === "relations" && !props.proposals.relations.length) ||
+    (englishDefinition &&
+      "proposals" in props &&
+      !props.proposals.definitions.length);
   const candidates = (
     <Card
       size="small"
       className="lexicon-proposal-card"
       aria-labelledby={titleId}
-      title={emptyRelations ? undefined : <h2 id={titleId}>{title}</h2>}
+      title={
+        emptyScopedResult ? undefined : (
+          <h2 id={titleId}>
+            {englishDefinition ? t("entry_ai_definition_body") : title}
+          </h2>
+        )
+      }
     >
       {table ?? <Empty description={empty} />}
     </Card>
   );
-  if (props.section === "relations")
+  if (separateReference)
     return hasDictionaryReferences ? switchableViews(candidates) : candidates;
 
   const candidatesFirst =

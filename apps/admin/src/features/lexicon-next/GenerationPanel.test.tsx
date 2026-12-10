@@ -924,70 +924,144 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
   );
 });
 
-it("无内容锚点的第二词义不调用生成，补上译词后才提交该词义", async () => {
-  vi.stubGlobal("crypto", webcrypto);
-  const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
-    result(input)
-  );
-  function TestPanel({ gloss }: { gloss?: string }) {
-    return (
-      <GenerationPanel
-        entryId="entry"
-        revision={1}
-        draft={{
-          ...draft,
-          senses: [
-            {
-              id: "first",
-              part_of_speech: "noun",
-              definitions: [],
-              equivalents: [{ id: "e1", locale: "zh-Hans", text: "求知欲" }]
-            },
-            {
-              id: "second",
-              part_of_speech: "noun",
-              definitions: [],
-              equivalents: gloss
-                ? [{ id: "e2", locale: "zh-Hans", text: gloss }]
-                : []
-            }
-          ]
-        }}
-        medium="zh-Hans"
-        target="en-US"
-        sections={["definitions"]}
-        contextVersion="1"
-        examples={[]}
-        disabled={false}
-        generate={generate}
-        onFill={() => true}
-      >
-        <GenerationSenseScope id="second" label="词义 2">
-          <SectionAI
-            section="definitions"
-            locale="en-US"
-            label="美式英语释义"
-          />
-        </GenerationSenseScope>
-      </GenerationPanel>
+it.each([false, true])(
+  "英语释义候选兼容纯正文和推荐字段（推荐：%s）",
+  async (suggestions) => {
+    vi.stubGlobal("crypto", webcrypto);
+    const ready = deferred<void>();
+    const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+      await ready.promise;
+      const view = result(input);
+      if (suggestions) {
+        const row = {
+          ...view.proposals.definitions[0]!,
+          english_level: "A2",
+          english_style: "definition"
+        } as const;
+        view.proposals.definitions = [row];
+      }
+      return {
+        ...view,
+        sources: [
+          {
+            source: "有道",
+            locator: "",
+            excerpt: "tomorrow · 释义 次日",
+            status: "found" as const
+          }
+        ]
+      };
+    });
+    function TestPanel({ gloss }: { gloss?: string }) {
+      return (
+        <GenerationPanel
+          entryId="entry"
+          revision={1}
+          draft={{
+            ...draft,
+            senses: [
+              {
+                id: "first",
+                part_of_speech: "noun",
+                definitions: [],
+                equivalents: [{ id: "e1", locale: "zh-Hans", text: "求知欲" }]
+              },
+              {
+                id: "second",
+                part_of_speech: "noun",
+                sub_pos: "N-COUNT",
+                definitions: [],
+                equivalents: gloss
+                  ? [{ id: "e2", locale: "zh-Hans", text: gloss }]
+                  : []
+              }
+            ],
+            grammar_structures: [
+              {
+                id: "next-day-grammar",
+                part_of_speech: "noun",
+                sub_pos: "N-COUNT",
+                variants: [
+                  {
+                    id: "next-day-common",
+                    locale: "en",
+                    content: {
+                      version: 2,
+                      text: "the following day",
+                      annotations: []
+                    }
+                  }
+                ]
+              }
+            ]
+          }}
+          catalog={partOfSpeechCatalogFixture}
+          medium="zh-Hans"
+          target="en-US"
+          sections={["definitions"]}
+          contextVersion="1"
+          examples={[]}
+          disabled={false}
+          generate={generate}
+          onFill={() => true}
+        >
+          <GenerationSenseScope id="second" label="词义 2">
+            <SectionAI
+              section="definitions"
+              locale="en-US"
+              label="美式英语释义"
+            />
+          </GenerationSenseScope>
+        </GenerationPanel>
+      );
+    }
+    const view = render(<TestPanel />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "AI 生成美式英语释义" })
     );
+    const dialog = within(screen.getByRole("dialog"));
+    const generateButton = dialog.getByRole("button", { name: "开始生成" });
+    expect(generateButton).toBeDisabled();
+    expect(dialog.getByText(/先填写当前词义的释义、解释或译词/)).toBeVisible();
+    expect(generate).not.toHaveBeenCalled();
+    view.rerender(<TestPanel gloss="次日" />);
+    expect(dialog.getByText("当前词条")).toBeVisible();
+    expect(dialog.getByText("次日")).toBeVisible();
+    fireEvent.click(generateButton);
+    expect(generateButton).toBeDisabled();
+    expect(dialog.getByText("正在生成美式英语释义…")).toBeVisible();
+    await act(async () => ready.resolve());
+    expect(await dialog.findByText("Next day")).toBeVisible();
+    expect(dialog.getByText("建议绑定语法结构")).toBeVisible();
+    expect(dialog.getByText("the following day")).toBeVisible();
+    const textOnly = dialog.queryByText(
+      "本次只生成释义正文，释义等级和方式可在回填后设置。"
+    );
+    if (suggestions) {
+      expect(dialog.getByText("建议等级 A2")).toBeVisible();
+      expect(dialog.getByText("建议方式 定义")).toBeVisible();
+      expect(textOnly).not.toBeInTheDocument();
+    } else {
+      expect(textOnly).toBeVisible();
+      expect(dialog.queryByText(/^建议等级/)).not.toBeInTheDocument();
+    }
+    expect(
+      dialog.queryByRole("region", { name: "词典参考" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("tab", { name: "词典参考" }));
+    expect(dialog.getByRole("region", { name: "词典参考" })).toBeVisible();
+    expect(
+      dialog.queryByRole("tabpanel", { name: "美式英语释义候选" })
+    ).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("tab", { name: "美式英语释义候选" }));
+    expect(dialog.getByText("Next day")).toBeVisible();
+    expect(dialog.getByRole("button", { name: "一键配置" })).toBeEnabled();
+    expect(generate).toHaveBeenCalledOnce();
+    expect(generate.mock.calls[0]![1].senses).toEqual([
+      { pos: "noun", gloss: "次日" }
+    ]);
   }
-  const view = render(<TestPanel />);
-  fireEvent.click(screen.getByRole("button", { name: "AI 生成美式英语释义" }));
-  const dialog = within(screen.getByRole("dialog"));
-  const generateButton = dialog.getByRole("button", {
-    name: "AI 生成美式英语释义"
-  });
-  expect(generateButton).toBeDisabled();
-  expect(dialog.getByText(/先填写当前词义的释义、解释或译词/)).toBeVisible();
-  expect(generate).not.toHaveBeenCalled();
-  view.rerender(<TestPanel gloss="奇物" />);
-  fireEvent.click(generateButton);
-  await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
-  expect(generate.mock.calls[0]![1].senses).toEqual([
-    { pos: "noun", gloss: "奇物" }
-  ]);
-});
+);
 
 it("重开同一例句时读回候选，编辑界面变化不改变候选范围", async () => {
   vi.stubGlobal("crypto", webcrypto);

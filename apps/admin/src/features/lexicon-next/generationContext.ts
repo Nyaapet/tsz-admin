@@ -29,6 +29,15 @@ export interface GenerationTarget {
   senseLabel?: string;
 }
 
+export function isEnglishDefinition({
+  section,
+  locale
+}: Pick<GenerationTarget, "section" | "locale">): boolean {
+  return (
+    section === "definitions" && (locale === "en-GB" || locale === "en-US")
+  );
+}
+
 interface GenerationActions {
   openAssistant: () => void;
   generateSection: (target: GenerationTarget) => void;
