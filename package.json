@@ -52,6 +52,6 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.5/nyaapet-tsz-frontend-core-0.3.5.tgz"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.6/nyaapet-tsz-frontend-core-0.3.6.tgz"
   }
 }
