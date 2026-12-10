@@ -177,7 +177,17 @@ export function MeaningCandidateTable({
   if (section === "relations") {
     if (!proposals.relations.length)
       return (
-        <Empty description={generationText("entry_ai_no_content_proposals")} />
+        <Empty
+          className="lexicon-relation-empty"
+          role="status"
+          description={
+            <h2 id={titleId}>{generationText("entry_ai_relation_empty")}</h2>
+          }
+        >
+          {!input.senses.some(({ gloss }) => gloss.trim()) && (
+            <div>{generationText("entry_ai_relation_empty_needs_gloss")}</div>
+          )}
+        </Empty>
       );
 
     return (

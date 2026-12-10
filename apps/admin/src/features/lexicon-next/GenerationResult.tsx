@@ -574,12 +574,14 @@ export function GenerationResult(props: GenerationResultProps) {
       table = <MeaningCandidateTable {...props} titleId={titleId} />;
   }
 
+  const emptyRelations =
+    props.section === "relations" && !props.proposals.relations.length;
   const candidates = (
     <Card
       size="small"
       className="lexicon-proposal-card"
       aria-labelledby={titleId}
-      title={<h2 id={titleId}>{title}</h2>}
+      title={emptyRelations ? undefined : <h2 id={titleId}>{title}</h2>}
     >
       {table ?? <Empty description={empty} />}
     </Card>

@@ -992,6 +992,18 @@ export function GenerationPanel({
                 {selection.senseLabel && ` · ${selection.senseLabel}`}
               </Typography.Text>
             )}
+            {relationsLayout &&
+              selection.senseId &&
+              !relationGloss &&
+              !pending &&
+              !scopedPreview && (
+                <Alert
+                  type="info"
+                  role="note"
+                  title={tForms("entry_ai_relation_gloss_first")}
+                  description={tForms("entry_ai_relation_gloss_steps")}
+                />
+              )}
             {(equivalentBatchCount > 1 || invalidEquivalentBatch) && (
               <Select
                 aria-label={t("entry_ai_equivalent_batch")}

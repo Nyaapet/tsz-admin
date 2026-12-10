@@ -80,6 +80,26 @@ const messages = {
     "未能生成拓展詞",
     "Could not generate related words"
   ],
+  entry_ai_relation_gloss_first: [
+    "建议先补充当前词义",
+    "建議先補充目前詞義",
+    "Add context for this sense first"
+  ],
+  entry_ai_relation_gloss_steps: [
+    "关闭抽屉，在当前词义下填写释义或添加常见译词，再回来生成拓展词。",
+    "關閉抽屜，在目前詞義下填寫釋義或新增常見譯詞，再回來生成拓展詞。",
+    "Close this panel, add a definition or a common translation to this sense, then return to generate related words."
+  ],
+  entry_ai_relation_empty: [
+    "本次没有可用的拓展词",
+    "本次沒有可用的拓展詞",
+    "No related word candidates this time"
+  ],
+  entry_ai_relation_empty_needs_gloss: [
+    "当前词义缺少释义或译词。补充后再重新生成。",
+    "目前詞義缺少釋義或譯詞。補充後再重新生成。",
+    "Add a definition or a translation for this sense, then regenerate."
+  ],
   entry_ai_form_no_new_candidates: [
     "本次没有新候选，仍显示上次结果。",
     "本次沒有新候選，仍顯示上次結果。",
