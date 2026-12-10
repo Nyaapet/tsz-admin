@@ -492,10 +492,16 @@ export const aiMessages = {
   ],
   title: ["AI 账本", "AI 帳本", "AI usage"],
   system_settings: ["系统设置", "系統設定", "System settings"],
-  subtitle: [
-    "模型用量、缓存与响应耗时",
-    "模型用量、快取與回應耗時",
-    "Model usage, cache and response duration"
+  deepseek_balance: [
+    "DeepSeek API 余额",
+    "DeepSeek API 餘額",
+    "DeepSeek API balance"
+  ],
+  balance_loading: ["正在查询…", "正在查詢…", "Checking…"],
+  balance_unavailable: [
+    "余额暂不可用",
+    "餘額暫時無法取得",
+    "Balance unavailable"
   ],
   statistics_basis: ["统计口径", "統計口徑", "Statistics basis"],
   summary_help: [

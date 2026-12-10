@@ -4,6 +4,7 @@ import type { AdminAuthState } from "@tsz/shared/auth";
 import type { AdminProfile } from "@tsz/types";
 import {
   api,
+  fetchDeepSeekBalance,
   fetchSentenceReferencingEntries,
   persistSession,
   searchSentencesByReferencingEntry,
@@ -111,6 +112,35 @@ it("关联词条搜索拒绝缺少分页结构的成功响应", async () => {
   } finally {
     tokens.setAccessToken(null);
     useAuthStore.getState().setProfile(null);
+    vi.unstubAllGlobals();
+  }
+});
+
+it("余额使用同源后台鉴权，不将非法响应当成真实金额", async () => {
+  const balance = {
+    balance_infos: [{ currency: "CNY", total_balance: "0.00" }]
+  };
+  const network = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json(balance))
+    .mockResolvedValueOnce(Response.json({ balance_infos: [] }));
+  vi.stubGlobal("fetch", network);
+  persistSession({ access_token: "test-balance-session", expires_in: 900 });
+  try {
+    const { signal } = new AbortController();
+    await expect(fetchDeepSeekBalance({ signal })).resolves.toEqual(balance);
+    expect(network).toHaveBeenCalledWith(
+      "/api/v1/admin/ai-ledger/deepseek-balance",
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
+    expect(
+      new Headers(network.mock.calls[0]?.[1]?.headers).get("Authorization")
+    ).toBe("Bearer test-balance-session");
+    await expect(fetchDeepSeekBalance()).rejects.toBeInstanceOf(
+      ClientResponseError
+    );
+  } finally {
+    tokens.setAccessToken(null);
     vi.unstubAllGlobals();
   }
 });

@@ -3,11 +3,15 @@
   "surface": "admin",
   "errorCodes": [],
   "operations": {
+    "get /api/v1/admin/ai-ledger/deepseek-balance": "d389fd26bc1ffcd01ea9bdd88ef80aea4f3ad2671a818dd26565a7eefef84c59",
     "get /api/v1/admin/lexicon-next/sentence-referencing-entries": "2f1678b8e87daf6bf4a7302e671228997a6eae3ccfcdfabec855cc385ba9e824",
     "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": "940eb4c579a1e6d77bb5432987767789de06826bd24c46ecd2a7d6c52270414f"
   },
   "components": {
     "#/components/schemas/AdminWordStatus": "8e3b049e5efda5b1abb18276a051dbd31942b57b8bd7e65befe347f78ecc3701",
+    "#/components/schemas/DeepSeekBalance": "36fda6a7902c3da08bebd49f684e82f33dd3d67dcf89316cc194f06caf2a7678",
+    "#/components/schemas/DeepSeekBalanceCurrency": "389feee19283c8329e70ad869f1191372fb47f73c0777a842c521321fef3132c",
+    "#/components/schemas/DeepSeekBalanceInfo": "e971ee78c75118ac094ccd0d1e3696e1eb7a42eed532baa3db2dfee3c54d2097",
     "#/components/schemas/Dialect": "01ab93d828b820313d813bac7e40c15046f556ad1520a14648f9e06712668f3a",
     "#/components/schemas/EntryAnnotationConflict": "fe8bfd4a183d36a5a429d012ac949b4684a9a882fe5f443eacae03e34180537b",
     "#/components/schemas/EntryAnnotationConflictReason": "7690836043b6b08c819d471828a802d5840c12049f0f1c9ced1f8c7b8940a65f",
