@@ -122,6 +122,14 @@
 .v3-overview-spellings:focus:not(:focus-visible) {
   outline: none;
 }
+.v3-form-overview-readonly .v3-overview-spellings {
+  cursor: auto;
+  user-select: text;
+}
+.v3-overview-preview-dialect {
+  flex-shrink: 0;
+  margin-inline-end: var(--ui-space-2);
+}
 .dialect-dot.v3-overview-dialect-dot {
   width: 6px;
   height: 6px;

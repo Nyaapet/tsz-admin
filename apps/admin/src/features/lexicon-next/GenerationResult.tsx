@@ -5,9 +5,19 @@ import {
   ChevronRight,
   RefreshCw
 } from "lucide-react";
-import { Alert, Button, Card, Empty, Space, Tag } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  Space,
+  Tabs,
+  Tag
+} from "@tsz/ui/admin/display";
+import { convertDictionaryToUnified } from "@tsz/shared";
 import type {
   AssistantCandidatePos,
+  AssistantCandidateVariant,
   NextAgentGrammar,
   NextAgentGroup,
   NextAgentInput,
@@ -28,6 +38,9 @@ import {
 import { ReferenceEntryContent } from "./ReferenceEntryContent";
 import { dictionaryReferenceEntry } from "./referenceEntryModel";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
+import { V3FormContentOverview } from "@/features/dictionary/word-creation-v3/components/V3FormContentOverview";
+import "@/features/dictionary/word-creation-v3/v3-forms.css";
+import "@/features/dictionary/word-creation-v3/posTabs.css";
 import "./GenerationResult.css";
 
 type RefreshReference = (
@@ -263,62 +276,95 @@ function ReferenceSlider({
   );
 }
 
-function FormCandidateTable({
+function previewVariant<D extends "uk" | "us">(
+  variant: AssistantCandidateVariant,
+  dialect: D,
+  formId: string,
+  isRegular: boolean
+) {
+  const id = `${formId}:${dialect}`;
+  const actual = convertDictionaryToUnified(
+    variant.dict_phonetic,
+    variant.spelling,
+    dialect,
+    "citation"
+  );
+  return {
+    id,
+    dialect,
+    spelling: variant.spelling,
+    is_regular: isRegular,
+    origin: "manual" as const,
+    pronunciations: [
+      {
+        id: `${id}:reading`,
+        dict_phonetic: variant.dict_phonetic,
+        actual_pron: actual.ok ? actual.value : "",
+        style: "citation" as const
+      }
+    ]
+  };
+}
+
+function FormCandidatePreview({
   forms,
-  titleId
+  title
 }: {
   forms: AssistantCandidatePos[];
-  titleId: string;
+  title: string;
 }) {
-  const { t } = useFormGenerationTranslation();
-  const { t: tEditor } = useLexiconEditorTranslation();
+  const { t } = useLexiconEditorTranslation();
   const posLabel = usePartOfSpeechLabel();
   const formLabel = useFormTypeLabel();
   return (
-    <table
-      className="lexicon-proposal-table lexicon-proposal-forms"
-      aria-labelledby={titleId}
-    >
-      <thead>
-        <tr>
-          <th scope="col">{tEditor("pos")}</th>
-          <th scope="col">{t("entry_ai_form_column")}</th>
-          <th scope="col">{tEditor("dialect_uk")}</th>
-          <th scope="col">{tEditor("dialect_us")}</th>
-        </tr>
-      </thead>
-      {forms.map(({ pos, forms: variants }) => (
-        <tbody key={pos}>
-          {variants.map((row, index) => (
-            <tr key={row.form_type}>
-              {index === 0 && (
-                <th scope="rowgroup" rowSpan={variants.length}>
-                  {posLabel(pos)}{" "}
-                  <span className="lexicon-proposal-secondary">
-                    {t("entry_ai_form_type_count", {
-                      count: variants.length
-                    })}
-                  </span>
-                </th>
-              )}
-              <th scope="row">{formLabel(row.form_type)}</th>
-              {[row.uk, row.us].map(({ spelling, dict_phonetic }, dialect) => (
-                <td key={dialect}>
-                  <span lang={dialect === 0 ? "en-GB" : "en-US"}>
-                    {spelling}
-                  </span>
-                  {dict_phonetic && (
-                    <span className="lexicon-proposal-phonetic">
-                      {dict_phonetic}
-                    </span>
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </table>
+    <div className="lexicon-next-editor lexicon-next-forms lexicon-form-candidate-preview">
+      <Tabs
+        className="word-pos-tabs"
+        items={forms.map(({ pos, forms: variants }) => ({
+          key: pos,
+          label: (
+            <strong className="word-pos-tab-content">{posLabel(pos)}</strong>
+          ),
+          children: (
+            <Card
+              size="small"
+              className="v3-form-group-card"
+              title={
+                <h2 className="v3-form-group-heading">
+                  {t("form_group_heading", { group: 1 })}
+                </h2>
+              }
+            >
+              <V3FormContentOverview
+                caption={title}
+                group={{ id: pos }}
+                rows={variants.map((row) => {
+                  const id = `${pos}:${row.form_type}`;
+                  const label = formLabel(row.form_type);
+                  return {
+                    membershipId: id,
+                    membershipCount: 1,
+                    formLabel: label,
+                    formTypeAriaLabel: label,
+                    formTypeDisabled: true,
+                    formTypeOptions: [],
+                    form: {
+                      id,
+                      form_type: row.form_type,
+                      regional_variants: {
+                        mode: "uk_us",
+                        uk: previewVariant(row.uk, "uk", id, row.is_regular),
+                        us: previewVariant(row.us, "us", id, row.is_regular)
+                      }
+                    }
+                  };
+                })}
+              />
+            </Card>
+          )
+        }))}
+      />
+    </div>
   );
 }
 
@@ -385,7 +431,7 @@ type GenerationResultProps = {
   sources: NextAgentSource[];
   refreshReference?: RefreshReference;
 } & (
-  | { section: "forms"; forms: AssistantCandidatePos[] }
+  | { section: "forms"; forms?: AssistantCandidatePos[] }
   | { section: "grammar"; grammar: NextAgentGrammar[]; target: string }
   | {
       section: "groups";
@@ -462,12 +508,43 @@ export function GenerationResult(props: GenerationResultProps) {
     "sectionLabel" in props
       ? t("entry_ai_no_content_proposals")
       : t(proposalCopy[props.section][1]);
+  const reference = (
+    <ReferenceSlider
+      sources={props.sources}
+      headword={props.headword}
+      showGrammar={props.section === "grammar"}
+      refreshReference={props.refreshReference}
+    />
+  );
+  if (props.section === "forms") {
+    if (!props.forms) return props.sources.length ? reference : null;
+    return (
+      <Tabs
+        size="small"
+        items={[
+          {
+            key: "candidates",
+            label: title,
+            children: props.forms.length ? (
+              <FormCandidatePreview forms={props.forms} title={title} />
+            ) : (
+              <Card size="small">
+                <Empty description={empty} />
+              </Card>
+            )
+          },
+          {
+            key: "references",
+            label: t("entry_ai_dictionary_references"),
+            children: reference
+          }
+        ]}
+      />
+    );
+  }
+
   let table;
   switch (props.section) {
-    case "forms":
-      if (props.forms.length)
-        table = <FormCandidateTable forms={props.forms} titleId={titleId} />;
-      break;
     case "grammar":
       if (props.grammar.length)
         table = (
@@ -492,14 +569,6 @@ export function GenerationResult(props: GenerationResultProps) {
       table = <MeaningCandidateTable {...props} titleId={titleId} />;
   }
 
-  const reference = (
-    <ReferenceSlider
-      sources={props.sources}
-      headword={props.headword}
-      showGrammar={props.section === "grammar"}
-      refreshReference={props.refreshReference}
-    />
-  );
   const candidatesFirst =
     props.section === "equivalents" || props.section === "definitions";
   return (
