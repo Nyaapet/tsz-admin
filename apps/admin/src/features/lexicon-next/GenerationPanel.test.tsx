@@ -267,6 +267,117 @@ it.each([true, false])(
   }
 );
 
+it.each(["", "用于打招呼的你好"])(
+  "拓展词空态按请求词义提示，重试可显示未入库的 hi（释义：%j）",
+  async (gloss) => {
+    vi.stubGlobal("crypto", webcrypto);
+    const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
+      const view = result(input);
+      view.steps = [{ section: "relations", state: "completed", error: "" }];
+      view.proposals.definitions = [];
+      view.sources = [
+        {
+          source: "有道",
+          locator: "",
+          status: "found",
+          excerpt: "hello · 释义 你好"
+        }
+      ];
+      if (input.force_refresh) {
+        view.proposals.relations = [
+          {
+            sense: 0,
+            kind: "synonym",
+            word: "hi",
+            gloss: "你好；嗨",
+            score: 96
+          }
+        ];
+      }
+      return view;
+    });
+    const onFill = vi.fn(() => true);
+    render(
+      <GenerationPanel
+        entryId="hello"
+        revision={1}
+        draft={{
+          ...draft,
+          headword: "hello",
+          senses: [
+            {
+              id: "greeting",
+              part_of_speech: "interjection",
+              definitions: [],
+              equivalents: gloss
+                ? [{ id: "gloss", locale: "zh-Hans", text: gloss }]
+                : []
+            }
+          ]
+        }}
+        medium="zh-Hans"
+        target="en-GB"
+        sections={["relations"]}
+        contextVersion="1"
+        examples={[]}
+        disabled={false}
+        generate={generate}
+        lookup={async () => ({ candidate: null })}
+        sectionCandidatesAvailable
+        onFill={onFill}
+      >
+        <GenerationSenseScope id="greeting" label="词义 1">
+          <SectionAI section="relations" />
+        </GenerationSenseScope>
+      </GenerationPanel>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "AI 生成拓展词" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const setupHint = dialog.queryByText("建议先补充当前词义");
+    if (gloss) expect(setupHint).not.toBeInTheDocument();
+    else {
+      expect(setupHint).toBeVisible();
+      expect(
+        dialog.getByText(
+          "关闭抽屉，在当前词义下填写释义或添加常见译词，再回来生成拓展词。"
+        )
+      ).toBeVisible();
+    }
+    const start = dialog.getByRole("button", { name: "开始生成" });
+    expect(start).toBeEnabled();
+    fireEvent.click(start);
+
+    const empty = await dialog.findByRole("heading", {
+      name: "本次没有可用的拓展词"
+    });
+    expect(setupHint).not.toBeInTheDocument();
+    const hint = dialog.queryByText(
+      "当前词义缺少释义或译词。补充后再重新生成。"
+    );
+    if (gloss) expect(hint).not.toBeInTheDocument();
+    else expect(hint).toBeVisible();
+    expect(generate.mock.calls[0]?.[1]).toMatchObject({
+      senses: [{ pos: "interjection", gloss }]
+    });
+    expect(
+      dialog.queryByRole("heading", { name: "拓展词候选" })
+    ).not.toBeInTheDocument();
+    expect(
+      dialog.queryByRole("button", { name: "一键配置" })
+    ).not.toBeInTheDocument();
+    expect(dialog.getByRole("tab", { name: "词典参考" })).toBeVisible();
+
+    fireEvent.click(dialog.getByRole("button", { name: "重新生成" }));
+    const synonyms = within(
+      await dialog.findByRole("region", { name: "近义词" })
+    );
+    expect(synonyms.getByText("hi")).toBeVisible();
+    expect(synonyms.getByText("待关联")).toBeVisible();
+    expect(empty).not.toBeInTheDocument();
+    expect(onFill).not.toHaveBeenCalled();
+  }
+);
+
 it.each([true, false])(
   "语义区间先预览再显式回填，按服务能力读回和刷新（%s）",
   async (sectionCandidatesAvailable) => {

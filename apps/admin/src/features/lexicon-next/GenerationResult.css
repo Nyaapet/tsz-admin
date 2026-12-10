@@ -179,6 +179,15 @@
   padding: 0;
 }
 
+.lexicon-relation-empty {
+  padding: var(--ui-space-8) var(--ui-space-4);
+  text-align: center;
+}
+
+.lexicon-relation-empty h2 {
+  color: var(--ui-color-text);
+}
+
 .lexicon-proposal-table {
   width: 100%;
   border-collapse: collapse;
