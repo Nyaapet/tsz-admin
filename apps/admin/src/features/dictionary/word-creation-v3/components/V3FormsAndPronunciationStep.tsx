@@ -109,7 +109,14 @@ export interface V3FormsAndPronunciationStepProps {
   formGroupBindingCounts?: ReadonlyMap<string, number>;
   meanings?: DraftMeaningsStepContentWritableV3;
   savedSenseIds?: ReadonlySet<string>;
+  labelForBindingSense?: Parameters<
+    typeof V3FormGroupSenseEditor
+  >[0]["labelForSense"];
   bindingEditingAvailable?: boolean;
+  onFormGroupBindingsChange?: (
+    forms: DraftFormsStepContentV3,
+    meanings: DraftMeaningsStepContentWritableV3
+  ) => void;
   onMeaningsChange?: (meanings: DraftMeaningsStepContentWritableV3) => void;
   onGoToMeanings?: (posId: string) => void;
   loadVoiceCatalogOnMount?: boolean;
@@ -166,8 +173,10 @@ export function V3FormsAndPronunciationStep({
   formGroupBindingCounts,
   meanings,
   savedSenseIds,
+  labelForBindingSense,
   bindingEditingAvailable = true,
   onMeaningsChange,
+  onFormGroupBindingsChange,
   onGoToMeanings,
   loadVoiceCatalogOnMount = true
 }: V3FormsAndPronunciationStepProps) {
@@ -227,7 +236,7 @@ export function V3FormsAndPronunciationStep({
     scope: FormGroupScopeV3,
     senseIds: string[]
   ) => {
-    if (!meanings || !onMeaningsChange) return;
+    if (!meanings || !(onMeaningsChange || onFormGroupBindingsChange)) return;
     const nextForms = updateFormGroupScope(value, posId, groupId, scope);
     if (!nextForms.ok) return;
     const nextMeanings = structuredClone(meanings);
@@ -247,8 +256,12 @@ export function V3FormsAndPronunciationStep({
         setFormGroupBindings(sense, ids);
       }
     }
-    onChange(nextForms.value);
-    onMeaningsChange(nextMeanings);
+    if (onFormGroupBindingsChange) {
+      onFormGroupBindingsChange(nextForms.value, nextMeanings);
+    } else {
+      onChange(nextForms.value);
+      onMeaningsChange?.(nextMeanings);
+    }
     setBindingGroup(undefined);
   };
   const renderGroupSenses = (pos: WordPosFormsV3, group: WordFormGroupV3) => {
@@ -264,6 +277,7 @@ export function V3FormsAndPronunciationStep({
           group={group}
           senses={senses}
           savedSenseIds={savedSenseIds}
+          labelForSense={labelForBindingSense}
           onCancel={() => setBindingGroup(undefined)}
           onConfirm={(ids) =>
             applyBindings(pos.pos_id, group.id, "dedicated", ids)

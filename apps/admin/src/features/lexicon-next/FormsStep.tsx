@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { expandFormContents, isSharedForms } from "@tsz/shared";
 import type {
   SharedFormsStepContentV3,
+  DraftMeaningsStepContentWritableV3,
+  NextSense,
   PhonemeLocaleV3,
   V3DraftValidationIssue
 } from "@tsz/types";
@@ -33,7 +35,8 @@ export function FormsStep({
   onChange,
   registerLeaveGuard,
   selectedPos,
-  onSelectedPosChange
+  onSelectedPosChange,
+  bindings
 }: {
   value: SharedFormsStepContentV3;
   saved?: SharedFormsStepContentV3;
@@ -44,6 +47,15 @@ export function FormsStep({
   registerLeaveGuard: (guard?: () => Promise<boolean>) => void;
   selectedPos?: string;
   onSelectedPosChange?: (code: string) => void;
+  bindings?: {
+    senses: readonly (NextSense & { form_group_ids?: string[] })[];
+    savedSenses: readonly NextSense[];
+    onChange: (
+      forms: SharedFormsStepContentV3,
+      bindings: ReadonlyMap<string, string[] | undefined>
+    ) => void;
+    onGoToMeanings: () => void;
+  };
 }) {
   const partOfSpeechCatalog = usePartOfSpeechCatalog();
   const [activePosId, setActivePosId] = useState<string>();
@@ -66,6 +78,25 @@ export function FormsStep({
     stableVariantIds.seed(expandFormContents(value), []);
     pronunciationIds.seed(value);
   }, [value, stableVariantIds, pronunciationIds]);
+  const meanings: DraftMeaningsStepContentWritableV3 | undefined = bindings && {
+    sense_groups: [],
+    pos: value.pos.map((pos) => ({
+      pos_id: pos.pos_id,
+      grammar_structures: [],
+      senses: bindings.senses
+        .filter((sense) => sense.part_of_speech === pos.pos)
+        .map((sense) => ({
+          id: sense.id,
+          sub_pos: sense.sub_pos ?? "",
+          level: sense.level ?? "",
+          form_group_ids: sense.form_group_ids,
+          depends_on_context: sense.depends_on_context ?? false,
+          definitions: [],
+          sentences: [],
+          relations: []
+        }))
+    }))
+  };
   return (
     <EntryDialectContext.Provider value={locale}>
       <FormTypeLabelsProvider items={partOfSpeechCatalog.data?.form_types}>
@@ -108,7 +139,45 @@ export function FormsStep({
             multipleSpellingsAvailable
             contentReassignmentAvailable
             savedContentIds={new Set(saved?.contents.map((row) => row.id))}
-            bindingEditingAvailable={false}
+            bindingEditingAvailable={!!bindings}
+            meanings={meanings}
+            labelForBindingSense={
+              bindings &&
+              ((sense, fallback) => {
+                const rows = bindings.senses.find(
+                  (row) => row.id === sense.id
+                )?.definitions;
+                return (
+                  rows?.find((row) => row.locale === locale && row.text.trim())
+                    ?.text ||
+                  rows?.find((row) => row.text.trim())?.text ||
+                  fallback
+                );
+              })
+            }
+            savedSenseIds={
+              bindings && new Set(bindings.savedSenses.map((sense) => sense.id))
+            }
+            onGoToMeanings={bindings?.onGoToMeanings}
+            onFormGroupBindingsChange={
+              bindings &&
+              ((next, nextMeanings) => {
+                const updated = applyFormsStructure(value, next);
+                if (!isSharedForms(updated)) return;
+                latestForms.current = updated;
+                bindings.onChange(
+                  updated,
+                  new Map(
+                    nextMeanings.pos.flatMap((pos) =>
+                      pos.senses.map((sense) => [
+                        sense.id,
+                        sense.form_group_ids
+                      ])
+                    )
+                  )
+                );
+              })
+            }
             loadVoiceCatalogOnMount={false}
             registerLeaveGuard={registerLeaveGuard}
           />

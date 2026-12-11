@@ -290,7 +290,18 @@ export function MeaningsStep({
     }));
   }
   function updateSensePos(id: string, next: string | undefined) {
-    updateSense(id, { part_of_speech: next ?? null });
+    const change: Partial<NextSense> & { form_group_ids?: string[] } = {
+      part_of_speech: next ?? null
+    };
+    const sense = value.senses.find((sense) => sense.id === id);
+    if (
+      sense &&
+      "form_group_ids" in sense &&
+      sense.part_of_speech !== change.part_of_speech
+    ) {
+      change.form_group_ids = [];
+    }
+    updateSense(id, change);
     setSelectedPos(next ?? "");
     setExpanded((current) => ({ ...current, [next ?? ""]: id }));
   }
