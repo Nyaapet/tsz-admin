@@ -1,11 +1,8 @@
 #!/usr/bin/env node
 // 对暂存的 .ts/.tsx 文件做按包分组的 eslint --fix。
 //
-// 为什么需要这个脚本:本仓是 monorepo,eslint 只装在各 app/包内,且采用 flat
-// config(每个包有自己的 eslint.config.mjs,apps 用 next 配置、packages 用 lib
-// 配置)。flat config 只认 cwd 下的单一配置、并忽略 base path 之外的文件,所以
-// 无法在仓库根用一条 `eslint <files>` 正确 lint 跨包文件。这里把暂存文件按其所属
-// 工作区分组,再在各自目录用该包的 eslint 跑(等价于 CI 的 `pnpm -r lint`)。
+// Admin 使用 React ESLint 配置，共享包使用库配置。脚本按最近的
+// eslint.config.mjs 对暂存文件分组，在各工作区目录运行 ESLint，沿用 CI 的规则。
 //
 // 用法:node scripts/lint-staged.mjs <file>...(文件路径相对仓库根,由 lefthook 传入)
 
