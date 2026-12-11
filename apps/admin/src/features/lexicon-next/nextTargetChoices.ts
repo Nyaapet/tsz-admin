@@ -41,21 +41,22 @@ export function nextTargetChoices(
     const firstBase = pos.forms.find((form) => form.form_type === "base");
     if (!firstBase) continue;
     for (const form of pos.forms) {
-      const base = componentWords
-        ? pos.forms.find(
-            (candidate) =>
-              candidate.form_type === "base" &&
-              (candidate.id === form.id ||
-                (form.form_type !== "base" &&
-                  pos.form_groups.some(
-                    (group) =>
-                      group.members.some(
-                        (member) => member.form_id === candidate.id
-                      ) &&
-                      group.members.some((member) => member.form_id === form.id)
-                  )))
-          )
-        : firstBase;
+      const group = pos.form_groups.find((group) =>
+        group.members.some((member) => member.form_id === form.id)
+      );
+      const dedicated = group?.scope === "dedicated";
+      const base =
+        componentWords || dedicated
+          ? pos.forms.find(
+              (candidate) =>
+                candidate.form_type === "base" &&
+                (candidate.id === form.id ||
+                  (form.form_type !== "base" &&
+                    group?.members.some(
+                      (member) => member.form_id === candidate.id
+                    )))
+            )
+          : firstBase;
       if (!base) continue;
       const matched = regionalVariants(form.regional_variants).filter(
         (variant) =>
@@ -64,8 +65,11 @@ export function nextTargetChoices(
               variant.dialect === (targetLocale === "en-GB" ? "uk" : "us")
             : true) && normalizeSentenceSurface(variant.spelling) === wanted
       );
+      const allowedSenses = dedicated
+        ? senses.filter((sense) => sense.form_group_ids?.includes(group.id))
+        : senses;
       for (const variant of matched) {
-        for (const sense of senses) {
+        for (const sense of allowedSenses) {
           const definition = sense.definitions.find(
             (row) =>
               row.locale === mediumLocale &&

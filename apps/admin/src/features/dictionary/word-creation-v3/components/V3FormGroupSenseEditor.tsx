@@ -16,6 +16,7 @@ export function V3FormGroupSenseEditor({
   group,
   senses: allSenses,
   savedSenseIds,
+  labelForSense = definitionSummary,
   onConfirm,
   onCancel,
   onGoToMeanings,
@@ -25,6 +26,7 @@ export function V3FormGroupSenseEditor({
   group: WordFormGroupV3;
   senses: readonly WordSenseWritableV3[];
   savedSenseIds?: ReadonlySet<string>;
+  labelForSense?: (sense: WordSenseWritableV3, fallback: string) => string;
   onConfirm: (senseIds: string[]) => void;
   onCancel: () => void;
   onGoToMeanings?: () => void;
@@ -35,7 +37,7 @@ export function V3FormGroupSenseEditor({
     (sense) =>
       savedSenseIds?.has(sense.id) ||
       boundFormGroupIds(sense).length > 0 ||
-      definitionSummary(sense) !== "待填写释义"
+      labelForSense(sense, "待填写释义") !== "待填写释义"
   );
   const [selected, setSelected] = useState(() =>
     senses
@@ -121,8 +123,7 @@ export function V3FormGroupSenseEditor({
                   <span className="v3-group-sense-option">
                     <span>
                       <Tag>{sense.level}</Tag>
-                      {index + 1}.{" "}
-                      {definitionSummary(sense, t("empty_definition"))}
+                      {index + 1}. {labelForSense(sense, t("empty_definition"))}
                     </span>
                     {unsaved ? (
                       <Typography.Text type="secondary">

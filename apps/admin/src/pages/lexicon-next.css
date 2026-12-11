@@ -801,7 +801,11 @@
 }
 
 .lexicon-next-forms .v3-form-group-card > .ui-card-head .ui-card-extra,
-.lexicon-next-forms .v3-form-group-card > .ui-card-head .ui-card-extra .ui-btn,
+.lexicon-next-forms
+  .v3-form-group-card
+  > .ui-card-head
+  .ui-card-extra
+  .ui-btn:not(.ui-btn-primary),
 .lexicon-next-forms
   .v3-form-group-card
   > .ui-card-head
@@ -813,9 +817,30 @@
   .v3-form-group-card
   > .ui-card-head
   .ui-card-extra
-  .ui-btn:hover {
+  .ui-btn:not(.ui-btn-primary):hover {
   color: var(--ui-color-text);
   background: var(--ui-color-fill-secondary);
+}
+
+.lexicon-next-forms
+  .v3-form-group-card
+  > .ui-card-head
+  .v3-form-group-scope
+  .ui-btn-primary {
+  color: var(--ui-color-primary-active);
+  background: var(--ui-color-primary-bg);
+  border-color: var(--ui-color-primary-border);
+}
+
+.lexicon-next-forms
+  .v3-form-group-card
+  > .ui-card-head
+  .v3-form-group-scope
+  .ui-btn-primary:not(:disabled, [aria-disabled="true"]):is(
+    :hover,
+    [aria-expanded="true"]
+  ) {
+  border-color: var(--ui-color-primary);
 }
 
 .lexicon-next-forms .v3-form-group-card .word-form-rules:empty {
