@@ -29,9 +29,8 @@ export type RootOutletContext = {
 // @tsz/shared 的 browserQueryDefaults，与 web 共用同一份，避免两处漂移。
 bindAdminAuthorizationCache(useAuthStore, queryClient);
 
-// 根布局 element：QueryClientProvider + antd ConfigProvider + 会话恢复，包住所有路由。
-// 挂载时用 admin refresh cookie 静默恢复会话，写入 profile / level / hydrated。
-// AntApp 提供 message/modal/notification 的 context 版（v6 起不建议再用静态方法）。
+// 根路由提供查询缓存，并在挂载时尝试恢复管理员会话。
+// FeedbackApp 提供消息、弹窗和通知，账号身份变化时重新挂载。
 export function RootProviders({ children }: { children?: ReactNode }) {
   const { t } = useAdminTranslation();
   const isLoginPage = useMatch("/login") !== null;
