@@ -5235,6 +5235,71 @@ it.each([false, true])(
   }
 );
 
+it("保存后重开词条保留专用词形的词义选择", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    form_editor: true,
+    dedicated_forms: true
+  });
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({ forms: [commonFormFixture({ spelling: "centre" })] })
+  );
+  if (!isSharedForms(form_editor)) throw new Error("Expected shared forms");
+  const group = form_editor.pos[0]!.form_groups[0]!;
+  const initial = {
+    ...entry,
+    draft: {
+      ...entry.draft,
+      form_editor,
+      senses: [
+        {
+          id: "sense-for-form",
+          part_of_speech: form_editor.pos[0]!.pos,
+          definitions: [
+            {
+              id: "definition",
+              locale: "zh-Hans",
+              style: "definition",
+              text: "中心点"
+            }
+          ],
+          equivalents: []
+        }
+      ]
+    }
+  };
+  api.get.mockResolvedValue(initial);
+  const mounted = mount(api);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "第 1 组专用词义" })
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: /中心点/ }));
+  fireEvent.click(screen.getByRole("button", { name: "确认选择" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
+  await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+  const draft: NextDraft = api.save.mock.calls[0]![1].draft;
+  expect(draft.form_editor?.pos[0]?.form_groups[0]?.scope).toBe("dedicated");
+  expect(draft.senses[0]).toMatchObject({ form_group_ids: [group.id] });
+
+  await waitForEntryReady();
+  api.get.mockResolvedValue({ ...initial, revision: 2, draft });
+  await act(() => mounted.router.navigate("/lexicon-next"));
+  await screen.findByRole("button", { name: "创建词条" });
+  await act(() => mounted.router.navigate(`/lexicon-next/${id}`));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "第 1 组专用词义" })
+  );
+  expect(screen.getByRole("checkbox", { name: /中心点/ })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "恢复适用全部词义" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
+  await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+  const restored: NextDraft = api.save.mock.calls[1]![1].draft;
+  expect(restored.form_editor?.pos[0]?.form_groups[0]?.scope).toBe("general");
+  expect(restored.senses[0]).toMatchObject({ form_group_ids: [] });
+});
+
 it("Step 2 复用 V1 词性、词形与发音编辑，沿用 Step 1 的语言，保存并重新打开不丢内容", async () => {
   const loadCatalog = vi.spyOn(partOfSpeechDataSource, "catalog");
   const api = requests();

@@ -301,6 +301,11 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
                 capability.data?.form_question_eligibility === true
               }
               formEditorAvailable={capability.data?.form_editor === true}
+              dedicatedFormsAvailable={
+                capability.data && "dedicated_forms" in capability.data
+                  ? capability.data.dedicated_forms === true
+                  : false
+              }
               senseGroupsAvailable={capability.data?.sense_groups === true}
               senseMetadataAvailable={capability.data?.sense_metadata === true}
               equivalentMetadataAvailable={
@@ -360,6 +365,7 @@ function EntryLoader({
   sectionCandidatesAvailable,
   refreshReference,
   formEditorAvailable,
+  dedicatedFormsAvailable,
   formQuestionsAvailable,
   senseGroupsAvailable,
   senseMetadataAvailable,
@@ -379,6 +385,7 @@ function EntryLoader({
 }: {
   formQuestionsAvailable: boolean;
   formEditorAvailable: boolean;
+  dedicatedFormsAvailable: boolean;
   senseGroupsAvailable: boolean;
   senseMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
@@ -527,6 +534,7 @@ function EntryLoader({
       relationsAvailable={relationsAvailable}
       componentUsagesAvailable={componentUsagesAvailable}
       formEditorAvailable={formEditorAvailable}
+      dedicatedFormsAvailable={dedicatedFormsAvailable}
       formQuestionsAvailable={formQuestionsAvailable}
       senseGroupsAvailable={senseGroupsAvailable}
       senseMetadataAvailable={senseMetadataAvailable}
@@ -558,6 +566,7 @@ function EntryEditor({
   language,
   archived,
   formEditorAvailable,
+  dedicatedFormsAvailable,
   formQuestionsAvailable,
   senseGroupsAvailable,
   senseMetadataAvailable,
@@ -577,6 +586,7 @@ function EntryEditor({
 }: {
   formQuestionsAvailable: boolean;
   formEditorAvailable: boolean;
+  dedicatedFormsAvailable: boolean;
   senseGroupsAvailable: boolean;
   senseMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
@@ -2144,6 +2154,37 @@ function EntryEditor({
                                 : undefined
                             )
                           )
+                        }
+                        bindings={
+                          dedicatedFormsAvailable && !disabled
+                            ? {
+                                senses: draft.senses,
+                                savedSenses: saved.draft.senses,
+                                onGoToMeanings: () => changeStep("meanings"),
+                                onChange: (formEditor, bindings) =>
+                                  setDraft((current) =>
+                                    replaceFormEditor(
+                                      {
+                                        ...current,
+                                        senses: current.senses.map((sense) =>
+                                          bindings.has(sense.id)
+                                            ? {
+                                                ...sense,
+                                                form_group_ids: bindings.get(
+                                                  sense.id
+                                                )
+                                              }
+                                            : sense
+                                        )
+                                      },
+                                      formEditor,
+                                      formQuestionsAvailable
+                                        ? grammarCatalog.data?.form_types
+                                        : undefined
+                                    )
+                                  )
+                              }
+                            : undefined
                         }
                         registerLeaveGuard={registerContentLeaveGuard}
                       />

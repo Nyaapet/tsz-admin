@@ -292,9 +292,22 @@ export function replaceFormEditor(
             )
           }
         : {}),
-      senses: draft.senses.filter(
-        (sense) => !removed.has(sense.part_of_speech ?? "")
-      )
+      senses: draft.senses
+        .filter((sense) => !removed.has(sense.part_of_speech ?? ""))
+        .map((sense: NextSense & { form_group_ids?: string[] }) => {
+          if (!sense.form_group_ids?.length) return sense;
+          const pos = form_editor.pos.find(
+            (pos) => pos.pos === sense.part_of_speech
+          );
+          const form_group_ids = sense.form_group_ids.filter((id) =>
+            pos?.form_groups.some(
+              (group) => group.id === id && group.scope === "dedicated"
+            )
+          );
+          return form_group_ids.length === sense.form_group_ids.length
+            ? sense
+            : { ...sense, form_group_ids };
+        })
     },
     types
   );
