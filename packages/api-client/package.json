@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@tsz/types": "workspace:*",
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.6/nyaapet-tsz-frontend-core-0.3.6.tgz"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.8/nyaapet-tsz-frontend-core-0.3.8.tgz"
   },
   "devDependencies": {
     "@tsz/config": "workspace:*",
