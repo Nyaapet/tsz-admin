@@ -1,3 +1,10 @@
+import { isSharedForms } from "@tsz/shared";
+import {
+  commonFormFixture,
+  formsFixture
+} from "@/features/dictionary/word-creation-v3/fixtures";
+import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
+import { emptyFormEditor } from "./FormsStep";
 import type { NextEntry } from "@tsz/types";
 import { expect, it } from "vitest";
 import { nextTargetChoices } from "./nextTargetChoices";
@@ -93,4 +100,51 @@ it("uses the matching form binding when a region's binding order differs from it
       gloss: "颜色"
     })
   ]);
+});
+
+it("only offers the bound sense for dedicated forms in both target pickers", () => {
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({ forms: [commonFormFixture({ spelling: "centre" })] })
+  );
+  if (!isSharedForms(form_editor)) throw new Error("Expected shared forms");
+  const group = form_editor.pos[0]!.form_groups[0]!;
+  const entry: NextEntry = {
+    id: "word",
+    kind: "word",
+    target_language: "en",
+    owner_id: "owner",
+    revision: 3,
+    updated_at: "2026-12-11T00:00:00Z",
+    draft: {
+      schema_version: 1,
+      headword: "centre",
+      forms: [],
+      form_editor,
+      senses: ["location", "organisation"].map((id) => ({
+        id,
+        part_of_speech: form_editor.pos[0]!.pos,
+        form_group_ids: id === "location" ? [group.id] : undefined,
+        definitions: [
+          {
+            id: `gloss-${id}`,
+            locale: "zh-Hans",
+            style: "definition",
+            text: id
+          }
+        ],
+        equivalents: []
+      }))
+    }
+  };
+  const choices = (componentWords: boolean) =>
+    nextTargetChoices(entry, "centre", "en-GB", "zh-Hans", componentWords).map(
+      (choice) => choice.target_sense_id
+    );
+
+  expect(choices(false)).toEqual(["location", "organisation"]);
+  expect(choices(true)).toEqual(["location", "organisation"]);
+  group.scope = "dedicated";
+  expect(choices(false)).toEqual(["location"]);
+  expect(choices(true)).toEqual(["location"]);
 });
