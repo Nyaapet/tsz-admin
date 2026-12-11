@@ -785,6 +785,23 @@ describe("共享空白语义区间回填", () => {
     ]);
   });
 
+  it("保留只填了副标题的区间及其词义归属", () => {
+    const withSubtitle = { ...blank, subtitle_zh: "手工备注" };
+    const named = { id: "named", ...movement };
+    const draft = apply(
+      [
+        { sense: 0, ...movement },
+        { sense: 1, ...movement }
+      ],
+      [withSubtitle, named]
+    );
+    expect(draft.sense_groups).toEqual([withSubtitle, named]);
+    expect(draft.senses.map((sense) => sense.sense_group_id)).toEqual([
+      withSubtitle.id,
+      withSubtitle.id
+    ]);
+  });
+
   it("并入已有同名区间时仅移除本次腾空的占位", () => {
     const named = { id: "named", ...movement };
     const draft = apply(

@@ -307,6 +307,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
                   : false
               }
               senseGroupsAvailable={capability.data?.sense_groups === true}
+              senseGroupSubtitlesAvailable={
+                capability.data?.sense_group_subtitles === true
+              }
               senseMetadataAvailable={capability.data?.sense_metadata === true}
               equivalentMetadataAvailable={
                 capability.data?.equivalent_metadata === true
@@ -368,6 +371,7 @@ function EntryLoader({
   dedicatedFormsAvailable,
   formQuestionsAvailable,
   senseGroupsAvailable,
+  senseGroupSubtitlesAvailable,
   senseMetadataAvailable,
   equivalentMetadataAvailable,
   equivalentSuggestionsAvailable,
@@ -387,6 +391,7 @@ function EntryLoader({
   formEditorAvailable: boolean;
   dedicatedFormsAvailable: boolean;
   senseGroupsAvailable: boolean;
+  senseGroupSubtitlesAvailable: boolean;
   senseMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
   equivalentSuggestionsAvailable: boolean;
@@ -537,6 +542,7 @@ function EntryLoader({
       dedicatedFormsAvailable={dedicatedFormsAvailable}
       formQuestionsAvailable={formQuestionsAvailable}
       senseGroupsAvailable={senseGroupsAvailable}
+      senseGroupSubtitlesAvailable={senseGroupSubtitlesAvailable}
       senseMetadataAvailable={senseMetadataAvailable}
       equivalentMetadataAvailable={equivalentMetadataAvailable}
       equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
@@ -569,6 +575,7 @@ function EntryEditor({
   dedicatedFormsAvailable,
   formQuestionsAvailable,
   senseGroupsAvailable,
+  senseGroupSubtitlesAvailable,
   senseMetadataAvailable,
   equivalentMetadataAvailable,
   equivalentSuggestionsAvailable,
@@ -588,6 +595,7 @@ function EntryEditor({
   formEditorAvailable: boolean;
   dedicatedFormsAvailable: boolean;
   senseGroupsAvailable: boolean;
+  senseGroupSubtitlesAvailable: boolean;
   senseMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
   equivalentSuggestionsAvailable: boolean;
@@ -2298,6 +2306,7 @@ function EntryEditor({
             medium={medium}
             partOfSpeechCodes={language.part_of_speech_codes}
             senseGroupsAvailable={senseGroupsAvailable}
+            senseGroupSubtitlesAvailable={senseGroupSubtitlesAvailable}
             senseMetadataAvailable={senseMetadataAvailable}
             meaningLabels
             equivalentMetadataAvailable={equivalentMetadataAvailable}

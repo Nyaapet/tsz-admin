@@ -78,6 +78,7 @@ export function MeaningsStep({
   partOfSpeechCodes,
   disabled,
   senseGroupsAvailable = false,
+  senseGroupSubtitlesAvailable = false,
   senseMetadataAvailable = false,
   equivalentMetadataAvailable = false,
   meaningLabels = false,
@@ -108,6 +109,7 @@ export function MeaningsStep({
   partOfSpeechCodes: string[];
   disabled: boolean;
   senseGroupsAvailable?: boolean;
+  senseGroupSubtitlesAvailable?: boolean;
   senseMetadataAvailable?: boolean;
   equivalentMetadataAvailable?: boolean;
   meaningLabels?: boolean;
@@ -320,6 +322,7 @@ export function MeaningsStep({
           <V3SenseGroupsCard
             headerAction={<SectionAI section="groups" disabled={disabled} />}
             groups={groups}
+            subtitlesAvailable={senseGroupSubtitlesAvailable}
             idFactory={() => crypto.randomUUID()}
             change={(mutation) => {
               const next = structuredClone(value);
