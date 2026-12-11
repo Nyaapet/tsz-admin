@@ -84,7 +84,10 @@ function fillSenseGroups(
   if (!proposals.length) return;
   const groups = draft.sense_groups ?? [];
   const isBlank = (group: NextSenseGroup) =>
-    !group.name_en.trim() && !group.name_zh.trim();
+    !group.name_en.trim() &&
+    !group.name_zh.trim() &&
+    !group.subtitle_en?.trim() &&
+    !group.subtitle_zh?.trim();
   const namedGroup = (row: NextAgentGroup) =>
     groups.find((g) => g.name_en === row.name_en && g.name_zh === row.name_zh);
   const bySense = new Map<string, NextAgentGroup>();

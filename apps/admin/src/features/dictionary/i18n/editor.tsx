@@ -967,6 +967,21 @@ export const lexiconEditorMessages = {
     "語義區間 {{index}} 英文",
     "Sense group {{index}} English"
   ],
+  group_subtitle_chinese: [
+    "语义区间 {{index}} 中文副标题",
+    "語義區間 {{index}} 中文副標題",
+    "Sense group {{index}} Chinese subtitle"
+  ],
+  group_subtitle_english: [
+    "语义区间 {{index}} 英文副标题",
+    "語義區間 {{index}} 英文副標題",
+    "Sense group {{index}} English subtitle"
+  ],
+  group_subtitle_placeholder: [
+    "副标题（选填）",
+    "副標題（選填）",
+    "Subtitle (optional)"
+  ],
   delete_group: [
     "删除语义区间 {{index}}",
     "刪除語義區間 {{index}}",

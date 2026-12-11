@@ -523,6 +523,14 @@ export function draftProblem(
       )
     )
       return "语义区间名称最多 200 个字符，且不能包含换行或控制字符。";
+    if (
+      [group.subtitle_zh, group.subtitle_en].some(
+        (subtitle) =>
+          subtitle !== undefined &&
+          ([...subtitle].length > 200 || /\p{Cc}/u.test(subtitle))
+      )
+    )
+      return "语义区间副标题最多 200 个字符，且不能包含换行或控制字符。";
   }
   const texts: {
     text: string;

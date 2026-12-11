@@ -828,3 +828,59 @@ it.each(["草稿", "词义"])("%s满额可改选和清除", async (limit) => {
   expect(usages()).toEqual(draft.senses[0]!.component_usages!.slice(1));
   expect(unlinked).toBeEnabled();
 });
+
+it("协商能力时可单独改写和清空区间副标题", () => {
+  const initial: NextDraft = {
+    schema_version: 1,
+    headword: "centre",
+    forms: [],
+    senses: [],
+    sense_groups: [{ id: "position", name_zh: "位置", name_en: "position" }]
+  };
+  function Harness() {
+    const [draft, setDraft] = useState(initial);
+    return (
+      <>
+        <MeaningsStep
+          value={draft}
+          kind="word"
+          formEditorAvailable={false}
+          senseGroupsAvailable
+          senseGroupSubtitlesAvailable
+          target="en-GB"
+          medium="zh-Hans"
+          partOfSpeechCodes={[]}
+          disabled={false}
+          onChange={setDraft}
+        />
+        <output aria-label="区间草稿">
+          {JSON.stringify(draft.sense_groups)}
+        </output>
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App>
+        <Harness />
+      </App>
+    </QueryClientProvider>
+  );
+  const chinese = screen.getByRole("textbox", {
+    name: "语义区间 1 中文副标题"
+  });
+  const english = screen.getByRole("textbox", {
+    name: "语义区间 1 英文副标题"
+  });
+  fireEvent.change(chinese, { target: { value: "空间用法" } });
+  fireEvent.change(english, { target: { value: "Spatial use" } });
+  fireEvent.change(chinese, { target: { value: "" } });
+  expect(JSON.parse(screen.getByLabelText("区间草稿").textContent!)).toEqual([
+    {
+      id: "position",
+      name_zh: "位置",
+      name_en: "position",
+      subtitle_en: "Spatial use"
+    }
+  ]);
+});

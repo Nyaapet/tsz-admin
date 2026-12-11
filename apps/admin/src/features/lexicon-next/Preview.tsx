@@ -295,11 +295,19 @@ function SenseGroups({ groups }: { groups: NextDraft["sense_groups"] }) {
       <h4>语义区间</h4>
       <ul>
         {groups.map((group) => (
-          <li key={group.id}>
-            {group.name_zh || "（未填写中文）"} ·{" "}
-            <span className="tsz-words">
+          <li key={group.id} className="lexicon-next-sense-group">
+            <div>
+              {group.name_zh || "（未填写中文）"}
+              {group.subtitle_zh?.trim() && (
+                <div className="lexicon-next-muted">{group.subtitle_zh}</div>
+              )}
+            </div>
+            <div className="tsz-words">
               {group.name_en || "（未填写英文）"}
-            </span>
+              {group.subtitle_en?.trim() && (
+                <div className="lexicon-next-muted">{group.subtitle_en}</div>
+              )}
+            </div>
           </li>
         ))}
       </ul>

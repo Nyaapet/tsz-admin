@@ -1,5 +1,5 @@
 import { useAdminDisabled } from "@tsz/ui/admin/context";
-import type { SenseGroupV3 } from "@tsz/types";
+import type { NextSenseGroup, SenseGroupV3 } from "@tsz/types";
 import { Button, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { PlusIcon, Trash2Icon } from "lucide-react";
@@ -11,18 +11,23 @@ const SENSE_GROUP_DRAG_TYPE = "application/x-tsz-v3-sense-group";
 const SORTABLE_ROW_SELECTOR =
   ".word-sense-group-item, .word-grammar-row, .word-definition-row, .word-sentence-row";
 
+type SubtitleField = "subtitle_zh" | "subtitle_en";
+type EditableSenseGroup = SenseGroupV3 & Pick<NextSenseGroup, SubtitleField>;
+
 export function V3SenseGroupsCard({
   groups,
+  subtitlesAvailable = false,
   wordId,
   headerAction,
   change,
   idFactory,
   onDelete
 }: {
-  groups: SenseGroupV3[];
+  groups: EditableSenseGroup[];
+  subtitlesAvailable?: boolean;
   wordId?: string;
   headerAction?: React.ReactNode;
-  change: (mutation: (groups: SenseGroupV3[]) => void) => void;
+  change: (mutation: (groups: EditableSenseGroup[]) => void) => void;
   onDelete: (id: string) => void;
   idFactory: () => string;
 }) {
@@ -46,6 +51,38 @@ export function V3SenseGroupsCard({
         draft.splice(0, draft.length, ...ordered);
       })
   });
+  function subtitleInput(
+    group: EditableSenseGroup,
+    groupIndex: number,
+    field: SubtitleField
+  ) {
+    const english = field === "subtitle_en";
+    return (
+      <Input
+        aria-label={t(
+          english ? "group_subtitle_english" : "group_subtitle_chinese",
+          {
+            index: groupIndex + 1
+          }
+        )}
+        className={english ? "tsz-entry-en" : undefined}
+        data-v3-field={field}
+        data-v3-node-id={group.id}
+        onChange={(event) => {
+          const value = event.target.value;
+          change((draft) => {
+            const target = draft.find((candidate) => candidate.id === group.id);
+            if (!target) return;
+            if (value) target[field] = value;
+            else delete target[field];
+          });
+        }}
+        placeholder={t("group_subtitle_placeholder")}
+        value={group[field] ?? ""}
+      />
+    );
+  }
+
   return (
     <Card
       className="word-sense-groups-card"
@@ -105,6 +142,8 @@ export function V3SenseGroupsCard({
                 placeholder={t("group_placeholder_zh")}
                 value={group.name_zh}
               />
+              {subtitlesAvailable &&
+                subtitleInput(group, groupIndex, "subtitle_zh")}
             </div>
             <div className="word-sense-group-field">
               <Input
@@ -132,6 +171,8 @@ export function V3SenseGroupsCard({
                 placeholder={t("group_placeholder_en")}
                 value={group.name_en}
               />
+              {subtitlesAvailable &&
+                subtitleInput(group, groupIndex, "subtitle_en")}
             </div>
             <Space
               className="word-sort-actions"
