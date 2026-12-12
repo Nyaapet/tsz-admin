@@ -829,6 +829,106 @@ it.each(["草稿", "词义"])("%s满额可改选和清除", async (limit) => {
   expect(unlinked).toBeEnabled();
 });
 
+function renderNarrowSenseGroup(
+  group: NonNullable<NextDraft["sense_groups"]>[number]
+) {
+  const matchMedia = window.matchMedia;
+  const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const result = matchMedia(query);
+    return query === "(max-width: 900px)"
+      ? { ...result, matches: true }
+      : result;
+  });
+  onTestFinished(() => media.mockRestore());
+
+  function Harness() {
+    const [value, setValue] = useState<NextDraft>({
+      schema_version: 1,
+      headword: "centre",
+      forms: [],
+      senses: [],
+      sense_groups: [group]
+    });
+    return (
+      <MeaningsStep
+        value={value}
+        kind="word"
+        formEditorAvailable={false}
+        senseGroupsAvailable
+        senseGroupSubtitlesAvailable
+        target="en-GB"
+        medium="zh-Hans"
+        partOfSpeechCodes={[]}
+        disabled={false}
+        onChange={setValue}
+      />
+    );
+  }
+  return render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App>
+        <Harness />
+      </App>
+    </QueryClientProvider>
+  );
+}
+
+it("窄屏的中英文各自分区，已有副标题直接显示", () => {
+  renderNarrowSenseGroup({
+    id: "position",
+    name_zh: "2",
+    subtitle_zh: "3",
+    name_en: "4",
+    subtitle_en: "5"
+  });
+  for (const [language, name, subtitle] of [
+    ["中文", "2", "3"],
+    ["英文", "4", "5"]
+  ]) {
+    const section = within(screen.getByRole("group", { name: language }));
+    expect(section.getByText("名称")).toBeVisible();
+    expect(section.getByText("副标题")).toBeVisible();
+    expect(
+      section.getByRole("textbox", { name: `语义区间 1 ${language}：名称` })
+    ).toHaveValue(name);
+    expect(
+      section.getByRole("textbox", { name: `语义区间 1 ${language}：副标题` })
+    ).toHaveValue(subtitle);
+    expect(section.queryByRole("button", { name: /添加副标题/u })).toBeNull();
+  }
+  const remove = screen.getByRole("button", { name: "删除语义区间 1" });
+  expect(remove).toBeDisabled();
+  expect(
+    remove.compareDocumentPosition(screen.getByRole("group", { name: "中文" }))
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it("窄屏只在主动添加时展开空副标题，清空并离开后收起", () => {
+  renderNarrowSenseGroup({ id: "position", name_zh: "", name_en: "" });
+  expect(screen.getAllByRole("textbox")).toHaveLength(2);
+  const chinese = within(screen.getByRole("group", { name: "中文" }));
+  const english = within(screen.getByRole("group", { name: "英文" }));
+  const addChinese = () => chinese.getByRole("button", { name: /添加副标题/u });
+  const subtitle = () => chinese.getByRole("textbox", { name: /副标题$/u });
+  const nextField = english.getByRole("textbox", { name: /名称$/u });
+
+  fireEvent.click(addChinese());
+  const input = subtitle();
+  expect(input).toHaveFocus();
+  fireEvent.change(input, { target: { value: "3" } });
+  act(() => nextField.focus());
+  expect(subtitle()).toHaveValue("3");
+  expect(english.getByRole("button", { name: /添加副标题/u })).toBeVisible();
+
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: "" } });
+  expect(subtitle()).toHaveFocus();
+  act(() => nextField.focus());
+  expect(addChinese()).toBeVisible();
+  expect(chinese.queryByRole("textbox", { name: /副标题$/u })).toBeNull();
+  expect(nextField).toHaveFocus();
+});
+
 it("协商能力时可单独改写和清空区间副标题", () => {
   const initial: NextDraft = {
     schema_version: 1,

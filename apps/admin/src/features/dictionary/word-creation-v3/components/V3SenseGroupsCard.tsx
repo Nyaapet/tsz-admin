@@ -3,6 +3,7 @@ import type { NextSenseGroup, SenseGroupV3 } from "@tsz/types";
 import { Button, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { PlusIcon, Trash2Icon } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { sortableRowClass, useSortableRows } from "../sortableRows";
 import { V3SortableRowIndex } from "./V3SortableRowIndex";
@@ -10,9 +11,97 @@ import { V3SortableRowIndex } from "./V3SortableRowIndex";
 const SENSE_GROUP_DRAG_TYPE = "application/x-tsz-v3-sense-group";
 const SORTABLE_ROW_SELECTOR =
   ".word-sense-group-item, .word-grammar-row, .word-definition-row, .word-sentence-row";
+// 与 word-creation.css 的窄屏布局同步，让按钮的 Tab 顺序与视觉顺序一致。
+const NARROW_SENSE_GROUP_QUERY = "(max-width: 900px)";
+
+function subscribeToSenseGroupLayout(notify: () => void) {
+  const media = window.matchMedia(NARROW_SENSE_GROUP_QUERY);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 type SubtitleField = "subtitle_zh" | "subtitle_en";
 type EditableSenseGroup = SenseGroupV3 & Pick<NextSenseGroup, SubtitleField>;
+
+function SenseGroupFieldLabel({
+  context,
+  text
+}: {
+  context: string;
+  text: string;
+}) {
+  return (
+    <span className="word-sense-group-label">
+      <span className="sr-only">{context}：</span>
+      {text}
+    </span>
+  );
+}
+
+function SenseGroupSubtitle({
+  group,
+  groupIndex,
+  field,
+  narrow,
+  onChange
+}: {
+  group: EditableSenseGroup;
+  groupIndex: number;
+  field: SubtitleField;
+  narrow: boolean;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useLexiconEditorTranslation();
+  const [editing, setEditing] = useState(false);
+  const english = field === "subtitle_en";
+  const index = groupIndex + 1;
+  const value = group[field] ?? "";
+  const context = t(english ? "group_english" : "group_chinese", { index });
+  if (narrow && !value && !editing) {
+    const action = t("add_group_subtitle");
+    return (
+      <Button
+        aria-label={`${action} · ${context}`}
+        className="word-sense-group-add-subtitle"
+        icon={<PlusIcon aria-hidden />}
+        onClick={() => setEditing(true)}
+        size="small"
+        type="link"
+      >
+        {action}
+      </Button>
+    );
+  }
+  return (
+    <label className="word-sense-group-control word-sense-group-subtitle">
+      {narrow ? (
+        <SenseGroupFieldLabel
+          context={context}
+          text={t("group_subtitle_label")}
+        />
+      ) : null}
+      <Input
+        aria-label={
+          narrow
+            ? undefined
+            : t(english ? "group_subtitle_english" : "group_subtitle_chinese", {
+                index
+              })
+        }
+        autoFocus={editing}
+        className={english ? "tsz-entry-en" : undefined}
+        data-v3-field={field}
+        data-v3-node-id={group.id}
+        onBlur={() => setEditing(false)}
+        onChange={(event) => onChange(event.target.value)}
+        onFocus={() => setEditing(true)}
+        placeholder={narrow ? undefined : t("group_subtitle_placeholder")}
+        size={narrow ? "small" : undefined}
+        value={value}
+      />
+    </label>
+  );
+}
 
 export function V3SenseGroupsCard({
   groups,
@@ -33,6 +122,11 @@ export function V3SenseGroupsCard({
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
+  const narrow = useSyncExternalStore(
+    subscribeToSenseGroupLayout,
+    () => window.matchMedia(NARROW_SENSE_GROUP_QUERY).matches,
+    () => false
+  );
   const sorting = useSortableRows({
     items: disabled ? [] : groups,
     scopeId: wordId ?? "current-entry",
@@ -51,25 +145,40 @@ export function V3SenseGroupsCard({
         draft.splice(0, draft.length, ...ordered);
       })
   });
+
+  function deleteAction(groupId: string, groupIndex: number) {
+    return (
+      <Space
+        className="word-sort-actions"
+        key="delete"
+        orientation="horizontal"
+        size={8}
+      >
+        <Button
+          aria-label={t("delete_group", { index: groupIndex + 1 })}
+          danger
+          disabled={disabled || groups.length <= 1}
+          icon={<Trash2Icon />}
+          onClick={() => onDelete(groupId)}
+          size="small"
+          type="text"
+        />
+      </Space>
+    );
+  }
+
   function subtitleInput(
     group: EditableSenseGroup,
     groupIndex: number,
     field: SubtitleField
   ) {
-    const english = field === "subtitle_en";
     return (
-      <Input
-        aria-label={t(
-          english ? "group_subtitle_english" : "group_subtitle_chinese",
-          {
-            index: groupIndex + 1
-          }
-        )}
-        className={english ? "tsz-entry-en" : undefined}
-        data-v3-field={field}
-        data-v3-node-id={group.id}
-        onChange={(event) => {
-          const value = event.target.value;
+      <SenseGroupSubtitle
+        group={group}
+        groupIndex={groupIndex}
+        field={field}
+        narrow={narrow}
+        onChange={(value) => {
           change((draft) => {
             const target = draft.find((candidate) => candidate.id === group.id);
             if (!target) return;
@@ -77,8 +186,6 @@ export function V3SenseGroupsCard({
             else delete target[field];
           });
         }}
-        placeholder={t("group_subtitle_placeholder")}
-        value={group[field] ?? ""}
       />
     );
   }
@@ -122,73 +229,103 @@ export function V3SenseGroupsCard({
               dragImageSelector={SORTABLE_ROW_SELECTOR}
               index={groupIndex}
               indexLabel={t("group_index", { index: groupIndex + 1 })}
+              indexText={
+                narrow
+                  ? t("group_short_index", { index: groupIndex + 1 })
+                  : undefined
+              }
               label={t("drag_group", { index: groupIndex + 1 })}
               singleItemTitle={t("two_groups_required")}
               sorting={sorting}
             />
-            <div className="word-sense-group-field">
-              <Input
-                aria-label={t("group_chinese", { index: groupIndex + 1 })}
-                data-v3-field="name_zh"
-                data-v3-node-id={group.id}
-                onChange={(event) =>
-                  change((draft) => {
-                    const target = draft.find(
-                      (candidate) => candidate.id === group.id
-                    );
-                    if (target) target.name_zh = event.target.value;
-                  })
-                }
-                placeholder={t("group_placeholder_zh")}
-                value={group.name_zh}
-              />
+            {narrow ? deleteAction(group.id, groupIndex) : null}
+            <div
+              className="word-sense-group-field"
+              role={narrow ? "group" : undefined}
+              aria-label={narrow ? t("chinese") : undefined}
+            >
+              {narrow ? (
+                <h3 className="word-sense-group-language">{t("chinese")}</h3>
+              ) : null}
+              <label className="word-sense-group-control word-sense-group-name">
+                {narrow ? (
+                  <SenseGroupFieldLabel
+                    context={t("group_chinese", { index: groupIndex + 1 })}
+                    text={t("group_name_label")}
+                  />
+                ) : null}
+                <Input
+                  aria-label={
+                    narrow
+                      ? undefined
+                      : t("group_chinese", { index: groupIndex + 1 })
+                  }
+                  data-v3-field="name_zh"
+                  data-v3-node-id={group.id}
+                  onChange={(event) =>
+                    change((draft) => {
+                      const target = draft.find(
+                        (candidate) => candidate.id === group.id
+                      );
+                      if (target) target.name_zh = event.target.value;
+                    })
+                  }
+                  placeholder={t("group_placeholder_zh")}
+                  value={group.name_zh}
+                />
+              </label>
               {subtitlesAvailable &&
                 subtitleInput(group, groupIndex, "subtitle_zh")}
             </div>
-            <div className="word-sense-group-field">
-              <Input
-                aria-label={t("group_english", { index: groupIndex + 1 })}
-                className="tsz-entry-en"
-                data-v3-field="name_en"
-                data-v3-node-id={group.id}
-                onChange={(event) =>
-                  change((draft) => {
-                    const target = draft.find(
-                      (candidate) => candidate.id === group.id
-                    );
-                    if (target) {
-                      target.name_en = event.target.value;
-                      if (target.name_en_rich) {
-                        target.name_en_rich = {
-                          version: 2,
-                          text: event.target.value,
-                          annotations: []
-                        };
+            <div
+              className="word-sense-group-field"
+              role={narrow ? "group" : undefined}
+              aria-label={narrow ? t("english") : undefined}
+            >
+              {narrow ? (
+                <h3 className="word-sense-group-language">{t("english")}</h3>
+              ) : null}
+              <label className="word-sense-group-control word-sense-group-name">
+                {narrow ? (
+                  <SenseGroupFieldLabel
+                    context={t("group_english", { index: groupIndex + 1 })}
+                    text={t("group_name_label")}
+                  />
+                ) : null}
+                <Input
+                  aria-label={
+                    narrow
+                      ? undefined
+                      : t("group_english", { index: groupIndex + 1 })
+                  }
+                  className="tsz-entry-en"
+                  data-v3-field="name_en"
+                  data-v3-node-id={group.id}
+                  onChange={(event) =>
+                    change((draft) => {
+                      const target = draft.find(
+                        (candidate) => candidate.id === group.id
+                      );
+                      if (target) {
+                        target.name_en = event.target.value;
+                        if (target.name_en_rich) {
+                          target.name_en_rich = {
+                            version: 2,
+                            text: event.target.value,
+                            annotations: []
+                          };
+                        }
                       }
-                    }
-                  })
-                }
-                placeholder={t("group_placeholder_en")}
-                value={group.name_en}
-              />
+                    })
+                  }
+                  placeholder={t("group_placeholder_en")}
+                  value={group.name_en}
+                />
+              </label>
               {subtitlesAvailable &&
                 subtitleInput(group, groupIndex, "subtitle_en")}
             </div>
-            <Space
-              className="word-sort-actions"
-              orientation="horizontal"
-              size={8}
-            >
-              <Button
-                aria-label={t("delete_group", { index: groupIndex + 1 })}
-                danger
-                disabled={disabled || groups.length <= 1}
-                icon={<Trash2Icon />}
-                onClick={() => onDelete(group.id)}
-                size="small"
-                type="text"
-              />
-            </Space>
+            {!narrow ? deleteAction(group.id, groupIndex) : null}
           </div>
         ))}
       </div>

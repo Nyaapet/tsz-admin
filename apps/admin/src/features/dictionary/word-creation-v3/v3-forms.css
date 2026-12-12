@@ -691,6 +691,20 @@
   gap: var(--ui-space-2);
 }
 
+.v3-form-group-count {
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-regular);
+}
+
+.lexicon-next-forms .v3-form-group-count {
+  color: var(--ui-color-text-secondary);
+}
+
+.v3-form-group-card[data-empty-overview] > .ui-card-head {
+  border-bottom: 0;
+  cursor: default;
+}
+
 .v3-form-group-menu.ui-btn {
   color: var(--ui-color-text-light-solid);
 }
