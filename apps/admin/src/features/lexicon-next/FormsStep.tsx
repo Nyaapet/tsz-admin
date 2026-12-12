@@ -19,6 +19,7 @@ import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import { removePosDescription } from "./model";
 import { SpeechSettingsProvider } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
+import type { RegisterFormContentLeaveGuard } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 
 export const emptyFormEditor = (): SharedFormsStepContentV3 => ({
   forms_format: "shared_v1",
@@ -44,7 +45,7 @@ export function FormsStep({
   locale: PhonemeLocaleV3;
   issues: readonly V3DraftValidationIssue[];
   onChange: (next: SharedFormsStepContentV3) => void;
-  registerLeaveGuard: (guard?: () => Promise<boolean>) => void;
+  registerLeaveGuard: RegisterFormContentLeaveGuard;
   selectedPos?: string;
   onSelectedPosChange?: (code: string) => void;
   bindings?: {

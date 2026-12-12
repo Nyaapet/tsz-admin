@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useCallback,
   useId,
@@ -11,21 +12,26 @@ import {
 import { createPortal } from "react-dom";
 import { FileTextIcon, XIcon } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
+import type { WordCreationStep } from "@tsz/types";
 import { useWorkspaceTranslation } from "../i18n/workspace";
 
 const POSITION_KEY = "tsz:entry-overview-position-v2";
 const SIZE = 54;
 const GAP = 16;
+const FOOTER = ".word-step-actions";
+const PORTAL_FOOTER = "body > .v3-step-actions > .word-step-actions";
 type Point = { x: number; y: number };
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(value, Math.max(min, max)));
 
 export function FloatingEntryOverview({
   children,
-  pageRef
+  pageRef,
+  step
 }: {
   children: ReactNode;
   pageRef: RefObject<HTMLDivElement | null>;
+  step?: WordCreationStep;
 }) {
   const { t } = useWorkspaceTranslation();
   const id = useId();
@@ -33,6 +39,7 @@ export function FloatingEntryOverview({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const point = useRef<Point | null>(null);
+  const preferredPoint = useRef<Point | null>(null);
   const drag = useRef<{
     id: number;
     start: Point;
@@ -41,6 +48,21 @@ export function FloatingEntryOverview({
   } | null>(null);
   const suppressClick = useRef(false);
 
+  const findHeader = useCallback(
+    () =>
+      pageRef.current
+        ?.closest(".console-workspace")
+        ?.querySelector(".console-topbar"),
+    [pageRef]
+  );
+  const findFooters = useCallback(
+    () => [
+      ...(pageRef.current?.querySelectorAll(FOOTER) ?? []),
+      ...document.querySelectorAll(PORTAL_FOOTER)
+    ],
+    [pageRef]
+  );
+
   const place = useCallback(
     (next?: Point) => {
       const button = buttonRef.current;
@@ -48,28 +70,30 @@ export function FloatingEntryOverview({
       if (!button || !panel) return;
       const viewport = window.visualViewport;
       const left = (viewport?.offsetLeft ?? 0) + GAP;
-      const top = (viewport?.offsetTop ?? 0) + GAP;
+      let top = (viewport?.offsetTop ?? 0) + GAP;
       const right = left + (viewport?.width ?? window.innerWidth) - GAP * 2;
       let bottom = top + (viewport?.height ?? window.innerHeight) - GAP * 2;
-      const footer = (
-        pageRef.current?.querySelector(".word-step-actions") ??
-        document.querySelector(".v3-step-actions .word-step-actions")
-      )?.getBoundingClientRect();
-      if (
-        footer &&
-        footer.height > 0 &&
-        footer.top > top &&
-        footer.top < bottom &&
-        footer.bottom > top
-      )
-        bottom = footer.top - GAP;
+      const header = findHeader()?.getBoundingClientRect();
+      if (header && header.height > 0 && header.top <= top)
+        top = clamp(header.bottom + GAP, top, bottom - SIZE);
+      const footer = findFooters()
+        .map((element) => element.getBoundingClientRect())
+        .find(
+          (rect) => rect.height > 0 && rect.top < bottom && rect.bottom > top
+        );
+      if (footer) {
+        if (footer.top - GAP - top >= SIZE) bottom = footer.top - GAP;
+        else if (bottom - footer.bottom - GAP >= SIZE)
+          top = footer.bottom + GAP;
+      }
       const requested = next ??
-        point.current ?? { x: right - SIZE, y: bottom - SIZE };
+        preferredPoint.current ?? { x: right - SIZE, y: bottom - SIZE };
       const current = {
         x: clamp(requested.x, left, right - SIZE),
         y: clamp(requested.y, top, bottom - SIZE)
       };
       point.current = current;
+      if (next) preferredPoint.current = current;
       button.style.left = `${current.x}px`;
       button.style.top = `${current.y}px`;
       const width = Math.min(340, right - left);
@@ -84,7 +108,7 @@ export function FloatingEntryOverview({
         ? `${window.innerHeight - current.y + 8}px`
         : "auto";
     },
-    [pageRef]
+    [findHeader, findFooters]
   );
 
   function remember() {
@@ -99,10 +123,13 @@ export function FloatingEntryOverview({
     try {
       const stored = JSON.parse(localStorage.getItem(POSITION_KEY) ?? "null");
       if (stored && Number.isFinite(stored.x) && Number.isFinite(stored.y))
-        point.current = stored;
+        preferredPoint.current = stored;
     } catch {
       /* 忽略损坏或不可访问的位置记录。 */
     }
+  }, []);
+
+  useEffect(() => {
     const refresh = () => place();
     refresh();
     window.addEventListener("resize", refresh);
@@ -111,16 +138,33 @@ export function FloatingEntryOverview({
     window.visualViewport?.addEventListener("scroll", refresh);
     const observer = new ResizeObserver(refresh);
     if (pageRef.current) observer.observe(pageRef.current);
-    const footer = pageRef.current?.querySelector(".word-step-actions");
-    if (footer) observer.observe(footer);
+    const header = findHeader();
+    if (header) observer.observe(header);
+    let footers = findFooters();
+    footers.forEach((footer) => observer.observe(footer));
+    // The step's action bar can move to a portal after its layout is measured.
+    const portalObserver = new MutationObserver(() => {
+      const next = findFooters();
+      if (
+        next.length === footers.length &&
+        next.every((item, i) => item === footers[i])
+      )
+        return;
+      footers.forEach((footer) => observer.unobserve(footer));
+      next.forEach((footer) => observer.observe(footer));
+      footers = next;
+      refresh();
+    });
+    portalObserver.observe(document.body, { childList: true });
     return () => {
       observer.disconnect();
+      portalObserver.disconnect();
       window.removeEventListener("resize", refresh);
       window.removeEventListener("scroll", refresh, true);
       window.visualViewport?.removeEventListener("resize", refresh);
       window.visualViewport?.removeEventListener("scroll", refresh);
     };
-  }, [pageRef, place]);
+  }, [pageRef, place, findHeader, findFooters, step]);
 
   function finishDrag(event: PointerEvent<HTMLButtonElement>) {
     if (drag.current?.id !== event.pointerId) return;

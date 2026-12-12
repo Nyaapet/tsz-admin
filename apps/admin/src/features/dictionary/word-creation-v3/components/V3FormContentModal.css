@@ -19,3 +19,9 @@
   outline: var(--ui-focus-ring);
   outline-offset: -2px;
 }
+.v3-content-modal {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -10,6 +10,7 @@ import { regionalVariants, primaryRegionalVariant } from "@tsz/shared";
 import {
   VoiceAudioTasksContext,
   VoiceSaveContext,
+  type RegisterFormContentLeaveGuard,
   type VoiceSaveOptions,
   useVoiceSave
 } from "../voiceSaveContext";
@@ -77,6 +78,7 @@ import { V3ReferenceBadge } from "./V3ReferenceBadge";
 import { expandFormContents } from "@tsz/shared";
 import "./V3FormContentModal.css";
 import { V3RegionalAdoptButton } from "./V3RegionalAdoptButton";
+import { useContentEditPermissions } from "../../contentEditPermissions";
 
 type FormContentIssue =
   { message: LexiconEditorKey } | { detail: string } | null;
@@ -122,7 +124,7 @@ export function V3FormContentModal({
   >;
   retiredContentSlots: readonly RetiredContentSlotV3[];
   retiredStableNodes?: readonly RetiredStableNodeV3[];
-  registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
+  registerLeaveGuard?: RegisterFormContentLeaveGuard;
   onCancel: () => void;
   onConfirm: (forms?: SharedFormsStepContentV3) => void;
   onApply?: (forms: SharedFormsStepContentV3) => void;
@@ -130,6 +132,7 @@ export function V3FormContentModal({
 }) {
   const fallbackPartOfSpeechLabel = usePartOfSpeechLabel();
   const { t, i18n } = useLexiconEditorTranslation();
+  const { edit } = useContentEditPermissions();
   const partOfSpeechLabel = useCallback(
     (code: string) => {
       const item = catalog?.items.find((item) => item.code === code);
@@ -145,6 +148,7 @@ export function V3FormContentModal({
   const outerSaveRef = useRef(outerSave);
   outerSaveRef.current = outerSave;
   const [saving, setSaving] = useState(false);
+  const [saveAttempted, setSaveAttempted] = useState(false);
   const savingRef = useRef(false);
   const onlineDraft = useOnlineVoiceDraft();
   const audioTasks = useRef(new Map<string, () => Promise<boolean>>());
@@ -168,6 +172,7 @@ export function V3FormContentModal({
   const [editor, setEditor] = useState(() => contentEditorForms(content));
   const editorRef = useRef(editor);
   const applyEditor = (next: typeof editor) => {
+    if (!edit) return;
     editorRef.current = next;
     setEditor(next);
   };
@@ -367,11 +372,12 @@ export function V3FormContentModal({
       : local;
   };
   const confirmed = async (leave = false) => {
-    if (savingRef.current) return false;
+    if (!edit || savingRef.current) return false;
     savingRef.current = true;
     setSaving(true);
     try {
       if (onlineDraft && outerSave && onApply) {
+        setSaveAttempted(true);
         const next = completeForms();
         flushSync(() => onApply(next));
         const accepted = await outerSaveRef.current!.save(undefined, {
@@ -423,10 +429,11 @@ export function V3FormContentModal({
     return pendingLeave.current;
   };
   useEffect(() => () => resolveLeave.current?.(false), []);
+  const blocksNavigation = edit || dirty || saving;
   useEffect(() => {
-    registerLeaveGuard?.(() => askLeaveRef.current!());
+    registerLeaveGuard?.(() => askLeaveRef.current!(), blocksNavigation);
     return () => registerLeaveGuard?.(undefined);
-  }, [registerLeaveGuard]);
+  }, [registerLeaveGuard, blocksNavigation]);
 
   const changeRules = (
     rules: DialectRulesV3,
@@ -728,11 +735,14 @@ export function V3FormContentModal({
         }
       };
     });
+  const outerFailure = edit && saveAttempted ? outerSave?.failure : undefined;
+  const retrySave = outerFailure && outerSave?.retryableFailure;
   const saveScope: ContextType<typeof VoiceSaveContext> =
-    outerSave && onApply
+    edit && outerSave && onApply
       ? {
           audioTasks: audioTasks.current,
           failure: outerSave.failure,
+          retryableFailure: outerSave.retryableFailure,
           save: async (area, options?: VoiceSaveOptions) => {
             if (onlineDraft && !options?.allowContentSave) return true;
             if (savingRef.current) return false;
@@ -745,6 +755,7 @@ export function V3FormContentModal({
                 !(await waitForAudio())
               )
                 return false;
+              setSaveAttempted(true);
               const next = completeForms();
               flushSync(() => onApply(next));
               const accepted = await outerSaveRef.current!.save(area, {
@@ -765,7 +776,9 @@ export function V3FormContentModal({
             }
           }
         }
-      : outerSave;
+      : edit
+        ? outerSave
+        : null;
   const contentWindow = (
     <V3FormContentWindow
       title={
@@ -777,34 +790,41 @@ export function V3FormContentModal({
         regionalChoice ? cancelRegionalChoice() : void askLeaveRef.current!()
       }
       footer={
-        <Flex justify="flex-end" align="center" gap="small" wrap>
-          <Space>
-            <Button
-              disabled={saving}
-              onClick={() =>
-                regionalChoice
-                  ? cancelRegionalChoice()
-                  : void askLeaveRef.current!()
-              }
-            >
-              {t(regionalChoice ? "cancel_unification" : "cancel")}
-            </Button>
-            <Button
-              type="primary"
-              icon={<span aria-hidden style={{ width: "1em" }} />}
-              loading={saving}
-              disabled={saving || Boolean(regionalChoice && !primaryRegion)}
-              onClick={() =>
-                regionalChoice ? applyRegionalChoice() : void confirmed()
-              }
-            >
-              {regionalChoice ? choiceConfirmLabel : t("apply_to_draft")}
-            </Button>
-          </Space>
-        </Flex>
+        edit && (
+          <Flex justify="flex-end" align="center" gap="small" wrap>
+            <Space>
+              <Button
+                disabled={saving}
+                onClick={() =>
+                  regionalChoice
+                    ? cancelRegionalChoice()
+                    : void askLeaveRef.current!()
+                }
+              >
+                {t(regionalChoice ? "cancel_unification" : "cancel")}
+              </Button>
+              <Button
+                type="primary"
+                icon={<span aria-hidden style={{ width: "1em" }} />}
+                loading={saving}
+                disabled={saving || Boolean(regionalChoice && !primaryRegion)}
+                onClick={() =>
+                  regionalChoice ? applyRegionalChoice() : void confirmed()
+                }
+              >
+                {regionalChoice
+                  ? choiceConfirmLabel
+                  : t(retrySave ? "retry_draft_save" : "apply_to_draft")}
+              </Button>
+            </Space>
+          </Flex>
+        )
       }
     >
-      <div className="v3-content-modal">
+      {outerFailure && !leavePrompt && (
+        <Alert type="error" showIcon title={outerFailure} />
+      )}
+      <fieldset className="v3-content-modal" disabled={!edit}>
         {!onlineDraft && (
           <V3FormsAudioTasks
             forms={{ ...labels, contents: [current] }}
@@ -914,39 +934,43 @@ export function V3FormContentModal({
                   {partOfSpeechLabel(pos.pos)}
                   {label(binding.form_type)}
                   {number && <sup>{number}</sup>}
-                  <Tooltip title={removalReason(binding.id)}>
-                    <Button
-                      size="small"
-                      type="text"
-                      icon={<XIcon />}
-                      disabled={
-                        Boolean(regionalChoice) ||
-                        Boolean(removalReason(binding.id))
-                      }
-                      onClick={() => removeLabel(binding.id)}
-                      aria-label={t("remove_form_label", {
-                        group: partOfSpeechLabel(pos.pos),
-                        type: label(binding.form_type),
-                        scope: number ? ` ${number}` : ""
-                      })}
-                    />
-                  </Tooltip>
+                  {edit && (
+                    <Tooltip title={removalReason(binding.id)}>
+                      <Button
+                        size="small"
+                        type="text"
+                        icon={<XIcon />}
+                        disabled={
+                          Boolean(regionalChoice) ||
+                          Boolean(removalReason(binding.id))
+                        }
+                        onClick={() => removeLabel(binding.id)}
+                        aria-label={t("remove_form_label", {
+                          group: partOfSpeechLabel(pos.pos),
+                          type: label(binding.form_type),
+                          scope: number ? ` ${number}` : ""
+                        })}
+                      />
+                    </Tooltip>
+                  )}
                 </Tag>
               );
             })}
-            <Button
-              type="dashed"
-              aria-label={t("add_label")}
-              icon={<PlusIcon />}
-              disabled={rows.length === 0 || Boolean(regionalChoice)}
-              onClick={() => {
-                setAssignmentError(null);
-                setAssignment(labels);
-                setChoosing(true);
-              }}
-            >
-              {t("add_label")}
-            </Button>
+            {edit && (
+              <Button
+                type="dashed"
+                aria-label={t("add_label")}
+                icon={<PlusIcon />}
+                disabled={rows.length === 0 || Boolean(regionalChoice)}
+                onClick={() => {
+                  setAssignmentError(null);
+                  setAssignment(labels);
+                  setChoosing(true);
+                }}
+              >
+                {t("add_label")}
+              </Button>
+            )}
           </Space>
         </div>
         {rows.length === 0 ? (
@@ -1028,7 +1052,7 @@ export function V3FormContentModal({
             </div>
           </>
         )}
-      </div>
+      </fieldset>
       <Modal
         open={leavePrompt}
         title={t("unapplied_content")}
@@ -1052,17 +1076,20 @@ export function V3FormContentModal({
             <Button disabled={saving} onClick={() => finishLeave(false)}>
               {t("keep_editing")}
             </Button>
-            <Button
-              type="primary"
-              disabled={saving}
-              onClick={() => void confirmed(true)}
-            >
-              {t("apply_leave")}
-            </Button>
+            {edit && (
+              <Button
+                type="primary"
+                disabled={saving}
+                onClick={() => void confirmed(true)}
+              >
+                {t(retrySave ? "retry_draft_save" : "apply_leave")}
+              </Button>
+            )}
           </Space>
         }
       >
         {t("drawer_leave_help")}
+        {outerFailure && <Alert type="error" showIcon title={outerFailure} />}
         {assignmentDirty && (
           <Alert
             type="warning"
@@ -1079,7 +1106,7 @@ export function V3FormContentModal({
         {error && <Alert type="error" title={issueText(error)} />}
       </Modal>
       <Modal
-        open={choosing && !leavePrompt}
+        open={edit && choosing && !leavePrompt}
         title={t("assign_form_title", {
           spelling: previewSpelling || t("blank")
         })}

@@ -72,7 +72,7 @@ import {
 import { EntryAssistantTaskPanel } from "@/features/lexicon-next/EntryAssistantTaskPanel";
 import { GenerationPanel } from "@/features/lexicon-next/GenerationPanel";
 import { fillGeneratedDraft } from "@/features/lexicon-next/generatedDraft";
-import { HttpError } from "@tsz/api-client";
+import { HttpError, RequestTimeoutError } from "@tsz/api-client";
 import type {
   NextDraft,
   NextDetectionResult,
@@ -159,6 +159,23 @@ function failure(error: unknown, preserveDraft = false) {
     }`;
   }
   return error instanceof Error ? error.message : "请求失败，请重试。";
+}
+
+class DraftSaveConnectionError extends Error {
+  constructor(cause: Error) {
+    super(cause.message, { cause });
+  }
+}
+
+function isFetchConnectionError(error: unknown): error is TypeError {
+  return (
+    error instanceof TypeError &&
+    [
+      "Failed to fetch",
+      "Load failed",
+      "NetworkError when attempting to fetch resource."
+    ].includes(error.message)
+  );
 }
 
 function sanitizeNextDraft(draft: NextDraft) {
@@ -738,14 +755,17 @@ function EntryEditor({
     draftRef.current = draft;
   }, [draft]);
   const [formContentOpen, setFormContentOpen] = useState(false);
+  const [formContentBlocksNavigation, setFormContentBlocksNavigation] =
+    useState(false);
   const contentLeaveGuard = useRef<(() => Promise<boolean>) | undefined>(
     undefined
   );
   const [emptyEditor] = useState(emptyFormEditor);
   const registerContentLeaveGuard = useCallback(
-    (guard?: () => Promise<boolean>) => {
+    (guard?: () => Promise<boolean>, blocksNavigation = true) => {
       contentLeaveGuard.current = guard;
       setFormContentOpen(!!guard);
+      setFormContentBlocksNavigation(!!guard && blocksNavigation);
     },
     []
   );
@@ -785,7 +805,14 @@ function EntryEditor({
     refetchOnReconnect: false
   });
   const lock = useRef(false);
-  const [error, setError] = useState<string>();
+  const [operationError, setError] = useState<
+    string | DraftSaveConnectionError
+  >();
+  const saveConnectionError =
+    operationError instanceof DraftSaveConnectionError;
+  const error = saveConnectionError
+    ? t("draft_save_connection_failure")
+    : operationError;
   const [assistantError, setAssistantError] = useState<string>();
   const [startingAssistant, setStartingAssistant] = useState(false);
   const [retryingAssistant, setRetryingAssistant] = useState(false);
@@ -1217,7 +1244,7 @@ function EntryEditor({
   }, [busy, formContentOpen, setLocked]);
   const leaveState = useRef({
     busy,
-    formContentOpen,
+    formContentBlocksNavigation,
     dirty,
     target,
     medium: selectedMedium
@@ -1225,12 +1252,12 @@ function EntryEditor({
   useLayoutEffect(() => {
     leaveState.current = {
       busy,
-      formContentOpen,
+      formContentBlocksNavigation,
       dirty,
       target,
       medium: selectedMedium
     };
-  }, [busy, formContentOpen, dirty, selectedMedium, target]);
+  }, [busy, formContentBlocksNavigation, dirty, selectedMedium, target]);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     const current = leaveState.current;
     const nextSearch = new URLSearchParams(nextLocation.search);
@@ -1244,7 +1271,7 @@ function EntryEditor({
       : undefined;
     return (
       current.busy ||
-      current.formContentOpen ||
+      current.formContentBlocksNavigation ||
       (current.dirty &&
         (currentLocation.pathname !== nextLocation.pathname ||
           nextTarget !== current.target ||
@@ -1253,10 +1280,15 @@ function EntryEditor({
   });
   useEffect(() => {
     if (blocker.state === "unblocked") setDiscarding(false);
-    if (blocker.state === "blocked" && !dirty && !busy && !formContentOpen) {
+    if (
+      blocker.state === "blocked" &&
+      !dirty &&
+      !busy &&
+      !formContentBlocksNavigation
+    ) {
       blocker.proceed();
     }
-  }, [blocker, busy, dirty, formContentOpen]);
+  }, [blocker, busy, dirty, formContentBlocksNavigation]);
   async function discardAndLeave() {
     if (blocker.state !== "blocked") return;
     if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
@@ -1284,7 +1316,7 @@ function EntryEditor({
     blocker.proceed();
   }
   useBeforeUnload((event) => {
-    if (dirty || busy || formContentOpen) {
+    if (dirty || busy || formContentBlocksNavigation) {
       event.preventDefault();
       event.returnValue = "";
     }
@@ -1304,7 +1336,9 @@ function EntryEditor({
       return true;
     } catch (error) {
       if (error instanceof HttpError) setFormIssues(error.field_issues);
-      if (
+      if (error instanceof DraftSaveConnectionError) {
+        setError(error);
+      } else if (
         error instanceof HttpError &&
         error.status === 409 &&
         error.code === "entry_archived"
@@ -1419,12 +1453,21 @@ function EntryEditor({
             void message.warning("例句配音仍未完成，请稍后重试。");
           return;
         }
-        const result = await requests.save(saved.id, {
-          expected_revision: saved.revision,
-          ...(pairChanges.length ? { dialect_changes: pairChanges } : {}),
-          draft: normalized,
-          ...(changes.length ? { sentence_changes: changes } : {})
-        });
+        const result = await requests
+          .save(saved.id, {
+            expected_revision: saved.revision,
+            ...(pairChanges.length ? { dialect_changes: pairChanges } : {}),
+            draft: normalized,
+            ...(changes.length ? { sentence_changes: changes } : {})
+          })
+          .catch((error: unknown) => {
+            if (
+              error instanceof RequestTimeoutError ||
+              isFetchConnectionError(error)
+            )
+              throw new DraftSaveConnectionError(error);
+            throw error;
+          });
         setEditedPairs({});
         setSaved(result);
         setDraft(result.draft);
@@ -1990,33 +2033,40 @@ function EntryEditor({
                 >
                   只重载方言配对
                 </Button>
+              ) : conflict ? (
+                <Button
+                  disabled={busy || formContentOpen}
+                  onClick={() =>
+                    void run(async () => {
+                      const [remote, state, metadata] = await Promise.all([
+                        requests.get(saved.id),
+                        publishingAvailable ? publication.refetch() : undefined,
+                        publishingAvailable
+                          ? requests.workspaceEntry(saved.id)
+                          : undefined
+                      ]);
+                      if (state?.error) throw state.error;
+                      if (metadata) {
+                        queryClient.setQueryData(
+                          ["admin-lexicon-next", "workspace-entry", saved.id],
+                          metadata
+                        );
+                      }
+                      setRemote(remote);
+                    })
+                  }
+                >
+                  比较服务器版本
+                </Button>
               ) : (
-                conflict && (
+                saveConnectionError &&
+                !formContentOpen && (
                   <Button
-                    disabled={busy || formContentOpen}
-                    onClick={() =>
-                      void run(async () => {
-                        const [remote, state, metadata] = await Promise.all([
-                          requests.get(saved.id),
-                          publishingAvailable
-                            ? publication.refetch()
-                            : undefined,
-                          publishingAvailable
-                            ? requests.workspaceEntry(saved.id)
-                            : undefined
-                        ]);
-                        if (state?.error) throw state.error;
-                        if (metadata) {
-                          queryClient.setQueryData(
-                            ["admin-lexicon-next", "workspace-entry", saved.id],
-                            metadata
-                          );
-                        }
-                        setRemote(remote);
-                      })
-                    }
+                    disabled={disabled}
+                    loading={saving}
+                    onClick={saveDraft}
                   >
-                    比较服务器版本
+                    {t("retry_draft_save")}
                   </Button>
                 )
               )
@@ -2112,7 +2162,8 @@ function EntryEditor({
               <VoiceSaveContext.Provider
                 value={{
                   save: (_area, options) => save(options),
-                  failure: error
+                  failure: error,
+                  retryableFailure: saveConnectionError
                 }}
               >
                 <ContentEditPermissions.Provider

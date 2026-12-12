@@ -10,10 +10,16 @@ export const VoiceSaveContext = createContext<{
   /** 后台正式音频完成后的无影响持久化，仅提交音频相关字段。 */
   saveAudio?: () => Promise<boolean>;
   failure?: string;
+  retryableFailure?: boolean;
   /** 折叠字段的正式音频生成；业务保存先等待资产回写，再读取当前草稿。 */
   audioTasks?: Map<string, () => Promise<boolean>>;
 } | null>(null);
 export const useVoiceSave = () => useContext(VoiceSaveContext);
+
+export type RegisterFormContentLeaveGuard = (
+  guard?: () => Promise<boolean>,
+  blocksNavigation?: boolean
+) => void;
 
 export interface VoiceSaveOptions {
   /** 实际发音只改展示标注，不应被无关的正式音频任务阻断。 */

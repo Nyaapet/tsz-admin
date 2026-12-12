@@ -9,6 +9,12 @@ import { lexiconEditorPanelMessages } from "./editor-panel-messages";
 import { useAdminModuleTranslation } from "@/i18n";
 
 export const lexiconEditorMessages = {
+  draft_save_connection_failure: [
+    "草稿保存结果未确认，修改已保留。请检查网络后重试。",
+    "草稿儲存結果未確認，修改已保留。請檢查網路後重試。",
+    "Draft save could not be confirmed. Your changes are still here. Check your connection and try again."
+  ],
+  retry_draft_save: ["重试保存", "重試儲存", "Retry save"],
   next_component_searching: ["正在读取词条", "正在讀取詞條", "Loading entries"],
   next_component_previous_page: ["上一页", "上一頁", "Previous page"],
   next_component_next_page: ["下一页", "下一頁", "Next page"],
