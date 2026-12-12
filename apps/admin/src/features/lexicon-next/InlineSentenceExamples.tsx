@@ -359,6 +359,7 @@ function InlineSentenceCard({
             <Select
               aria-label="例句等级"
               data-v3-field="level"
+              virtual={false}
               value={value.level || undefined}
               placeholder="请选择等级"
               aria-invalid={workspace.attempted && !value.level}

@@ -7034,6 +7034,34 @@ function unifiedSentenceRequests(dialectPairs = false) {
   );
   return { api, source, saved, unmount };
 }
+it("行内例句等级可通过列表选项点击选择，方向键选择的等级随草稿保存", async () => {
+  const { api } = unifiedSentenceRequests();
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  const level = await screen.findByRole("combobox", { name: "例句等级" });
+
+  fireEvent.mouseDown(level);
+  const list = within(await screen.findByRole("listbox"));
+  fireEvent.click(list.getByRole("option", { name: "A2" }));
+  await waitFor(() => expect(level).toHaveAttribute("aria-expanded", "false"));
+
+  fireEvent.mouseDown(level);
+  const reopened = within(await screen.findByRole("listbox"));
+  expect(
+    reopened.getByRole("option", { name: "A2", selected: true })
+  ).toBeVisible();
+  fireEvent.keyDown(level, { key: "ArrowDown", keyCode: 40, which: 40 });
+  fireEvent.keyDown(level, { key: "Enter", keyCode: 13, which: 13 });
+  fireEvent.click(button("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  expect(api.save.mock.calls[0]![1].sentence_changes).toEqual([
+    expect.objectContaining({
+      target_locale: "en-GB",
+      variant: expect.objectContaining({ level: "B1" })
+    })
+  ]);
+});
+
 it("英文例句点击进入编辑器，未应用时锁住宿主操作，取消保留原文", async () => {
   const { api } = unifiedSentenceRequests();
   await waitForEntryReady();
