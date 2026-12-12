@@ -148,7 +148,7 @@ export function V3FormContentModal({
   const outerSaveRef = useRef(outerSave);
   outerSaveRef.current = outerSave;
   const [saving, setSaving] = useState(false);
-  const [saveAttempted, setSaveAttempted] = useState(false);
+  const [contentSaveAttempted, setContentSaveAttempted] = useState(false);
   const savingRef = useRef(false);
   const onlineDraft = useOnlineVoiceDraft();
   const audioTasks = useRef(new Map<string, () => Promise<boolean>>());
@@ -377,7 +377,7 @@ export function V3FormContentModal({
     setSaving(true);
     try {
       if (onlineDraft && outerSave && onApply) {
-        setSaveAttempted(true);
+        setContentSaveAttempted(true);
         const next = completeForms();
         flushSync(() => onApply(next));
         const accepted = await outerSaveRef.current!.save(undefined, {
@@ -735,7 +735,8 @@ export function V3FormContentModal({
         }
       };
     });
-  const outerFailure = edit && saveAttempted ? outerSave?.failure : undefined;
+  const outerFailure =
+    edit && contentSaveAttempted ? outerSave?.failure : undefined;
   const retrySave = outerFailure && outerSave?.retryableFailure;
   const saveScope: ContextType<typeof VoiceSaveContext> =
     edit && outerSave && onApply
@@ -755,7 +756,8 @@ export function V3FormContentModal({
                 !(await waitForAudio())
               )
                 return false;
-              setSaveAttempted(true);
+              // 局部编辑器负责展示这次保存的错误。
+              setContentSaveAttempted(false);
               const next = completeForms();
               flushSync(() => onApply(next));
               const accepted = await outerSaveRef.current!.save(area, {
