@@ -35,11 +35,20 @@ jobs:
   quality:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
+    outputs:
+      production-tag: ${{ steps.production-tag.outputs.eligible }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Detect stable production version tag
+        id: production-tag
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          if bash deploy/production-ci.sh version-tag; then
+            printf 'eligible=true\n' >> "$GITHUB_OUTPUT"
+          fi
       - uses: ./.github/actions/setup-node-pnpm
         id: node-pnpm
       - run: pnpm install --frozen-lockfile
@@ -223,3 +232,43 @@ jobs:
           TEST_RESULT: ${{ needs.unit-coverage.result }}
           COVERAGE_RESULT: ${{ needs.coverage-merge.result }}
         run: test "$QUALITY_RESULT" = success && test "$TEST_RESULT" = success && test "$COVERAGE_RESULT" = success
+
+  production-hotfix-image:
+    needs: [quality, verify]
+    if: >-
+      github.repository_id == '1482917669' && github.event_name == 'push' &&
+      needs.quality.outputs.production-tag == 'true' &&
+      needs.verify.result == 'success'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      DEPLOY_TARGET: production
+      SOURCE_CI_RUN: ${{ github.run_id }}
+      SOURCE_CI_ATTEMPT: ${{ github.run_attempt }}
+      SOURCE_CI_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify version tag and CI attempt
+        run: bash deploy/production-ci.sh image-context
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: actions/download-artifact@v8
+        with:
+          name: tsz-admin-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-admin
+      - name: Set up production-compatible Docker
+        uses: docker/setup-docker-action@3f1ab1ab0e29231562e4db4ca600c1a49653bac6 # v5.7.0
+        with:
+          version: v29.1.3
+          daemon-config: '{"features":{"containerd-snapshotter":true}}'
+      - name: Package and verify runtime image
+        run: bash deploy/production-image.sh "$RUNNER_TEMP/production-admin"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: production-admin-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-admin/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

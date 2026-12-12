@@ -26,6 +26,7 @@ API 以选定的 Rust OpenAPI 和实现为准。`pnpm ci:api-preflight` 从固�
 - CI 校验格式、lint、类型、依赖版本、API 契约和测试分片，汇总检查为 `verify`。可信仓库的 `main` 和 `v*` 标签构建带提交与 CI attempt 的 Admin 发布包。 [CI 工作流](.github/workflows/ci.yml)
 - `tshb-test` 自动发布由本仓 `main` 的成功 push CI 触发。工作流核对同一提交和 CI run/attempt 的发布包，以及测试环境当前 API，再部署或复用已验收的 Admin 制品。部署端直接消费对应 CI 包，凭据来自 GitHub 的 `tshb-test` 环境。 [测试环境工作流](.github/workflows/deploy-tshb-test.yml) · [Admin 发布脚本](deploy/deploy-admin.sh)
 - 生产镜像由手动工作流核实选定提交的成功主线 CI 后构建和验收。生产切换与回退按前端生产发布流程执行。 [生产镜像工作流](.github/workflows/production-image.yml) · [生产发布与回退](https://github.com/Nyaapet/tsz/blob/main/deploy/production-frontend.md)
+- 从当前生产版本回移修复时，可以用正式版本标签的 CI 构建和验收热修镜像。 [Admin 热修发布与回退](deploy/production-hotfix.md)
 
 ## 其他文档
 
