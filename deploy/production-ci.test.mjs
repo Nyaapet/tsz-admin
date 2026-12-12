@@ -63,3 +63,67 @@ test("production source gate accepts only the exact successful main push CI", as
     assert.equal(rejected.stdout, "");
   }
 });
+
+test("production image accepts the exact version-tag push CI", () => {
+  const env = {
+    ...process.env,
+    GITHUB_REF: "refs/tags/v1.1.23",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_JOB: "production-hotfix-image",
+    GITHUB_RUN_ID: "123",
+    GITHUB_RUN_ATTEMPT: "2",
+    GITHUB_RUN_NUMBER: "2741",
+    SOURCE_CI_RUN: "123",
+    SOURCE_CI_ATTEMPT: "2",
+    SOURCE_CI_NUMBER: "2741"
+  };
+  const check = (overrides) =>
+    spawnSync("bash", [script, "image-context"], {
+      encoding: "utf8",
+      env: { ...env, ...overrides }
+    });
+
+  assert.equal(check({}).status, 0);
+  assert.equal(
+    check({
+      GITHUB_REF: "refs/heads/main",
+      GITHUB_EVENT_NAME: "workflow_dispatch",
+      GITHUB_JOB: "package",
+      SOURCE_CI_RUN: "124"
+    }).status,
+    0
+  );
+  for (const overrides of [
+    { GITHUB_REF: "refs/tags/v1.1.23-rc.1" },
+    { GITHUB_REF: "refs/heads/candidate" },
+    { GITHUB_REF: "refs/heads/main" },
+    { GITHUB_EVENT_NAME: "workflow_dispatch" },
+    { GITHUB_JOB: "quality" },
+    { SOURCE_CI_RUN: "124" },
+    { SOURCE_CI_ATTEMPT: "1" },
+    { SOURCE_CI_NUMBER: "2742" }
+  ]) {
+    assert.notEqual(check(overrides).status, 0, JSON.stringify(overrides));
+  }
+});
+
+test("only stable version tags schedule production image packaging", () => {
+  const check = (ref) =>
+    spawnSync("bash", [script, "version-tag"], {
+      encoding: "utf8",
+      env: { ...process.env, GITHUB_REF: ref }
+    });
+
+  for (const ref of ["refs/tags/v1.1.24", "refs/tags/v2.0.0"]) {
+    assert.equal(check(ref).status, 0, ref);
+  }
+  for (const ref of [
+    "refs/tags/v1.1.24-rc.1",
+    "refs/tags/v1.01.24",
+    "refs/tags/v1.1.24+build",
+    "refs/heads/main",
+    "refs/heads/v1.1.24"
+  ]) {
+    assert.notEqual(check(ref).status, 0, ref);
+  }
+});

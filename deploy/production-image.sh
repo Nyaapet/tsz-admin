@@ -13,7 +13,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-[[ "$DEPLOY_TARGET" = production && "$GITHUB_REF" = refs/heads/main ]]
+[[ "$DEPLOY_TARGET" = production ]]
+bash deploy/production-ci.sh image-context
 [[ "$(git -C "$repo_root" rev-parse HEAD)" = "$GITHUB_SHA" ]]
 export DEPLOY_GIT_TREE="$(git -C "$repo_root" rev-parse HEAD^{tree})"
 node --input-type=module - "$bundle" "$work/artifact" <<'NODE'
@@ -27,7 +28,8 @@ await verifyRelease(bundle, {
     sha: env.GITHUB_SHA,
     tree: env.DEPLOY_GIT_TREE,
     runId: Number(env.GITHUB_RUN_ID),
-    attempt: Number(env.GITHUB_RUN_ATTEMPT)
+    attempt: Number(env.GITHUB_RUN_ATTEMPT),
+    ...(env.GITHUB_REF_TYPE === 'tag' ? { remoteRef: env.GITHUB_REF } : {})
   },
   config: buildConfig('admin')
 }, output);
