@@ -487,7 +487,9 @@ export function V3SynthesisInputs({
                     name,
                     side: t(side === "uk" ? "candidate_uk" : "candidate_us")
                   })}
-                  disabled={Boolean(synthesis[side]?.[alphabet]?.trim())}
+                  disabled={
+                    !canEdit || Boolean(synthesis[side]?.[alphabet]?.trim())
+                  }
                   onClick={() => {
                     const candidate = candidateForSide(
                       synthesis,
@@ -535,6 +537,7 @@ export function V3SynthesisInputs({
                   className="word-synthesis-ups-toggle"
                   type="text"
                   size="small"
+                  disabled={canEdit ? undefined : false}
                   icon={
                     <ChevronDownIcon
                       style={{
@@ -724,14 +727,16 @@ export function V3SynthesisInputs({
                             option.value === "spelling"
                               ? effectiveSpellingSpeech?.voice_profile
                               : phonemeSpeech?.voice_profile;
+                          const active = currentSource === option.value;
                           const voiceProfile =
                             savedProfile ??
-                            (isPhoneme
+                            (isPhoneme && (canEdit || active)
                               ? pronunciation.voice_profile
                               : undefined);
-                          const savedAssetId = onlineDraft
-                            ? undefined
-                            : savedVoiceAudioAsset(savedProfile, sideLocale);
+                          const savedAssetId =
+                            onlineDraft && canEdit
+                              ? undefined
+                              : savedVoiceAudioAsset(savedProfile, sideLocale);
                           const savedVoice = savedAssetId
                             ? savedProfile?.voices.find(
                                 (voice) =>
@@ -739,7 +744,6 @@ export function V3SynthesisInputs({
                                   voice.audio_asset_id === savedAssetId
                               )
                             : undefined;
-                          const active = currentSource === option.value;
                           const sourceRecording =
                             option.value === "upload"
                               ? uploadRecording
@@ -842,6 +846,7 @@ export function V3SynthesisInputs({
                                   recommendationArea={recommendationArea}
                                   playbackOnly
                                   assetOnly={
+                                    !canEdit ||
                                     option.value === "upload" ||
                                     !!sourceRecording
                                   }
@@ -851,7 +856,8 @@ export function V3SynthesisInputs({
                                   pronunciationId={pronunciation.id}
                                   dialect={side}
                                   ariaLabelPrefix={t(
-                                    onlineDraft &&
+                                    canEdit &&
+                                      onlineDraft &&
                                       !sourceRecording &&
                                       option.value !== "upload"
                                       ? "creation_audition_reading_label"

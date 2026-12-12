@@ -58,6 +58,7 @@ import {
 import "../v3-forms.css";
 import { useSortableRows } from "../sortableRows";
 import { V3FormContentModal } from "./V3FormContentModal";
+import type { RegisterFormContentLeaveGuard } from "../voiceSaveContext";
 import { V3FormsAudioTasks } from "./V3FormsAudioTasks";
 import { V3FormCopyProvider } from "./V3FormCopyProvider";
 import {
@@ -85,7 +86,7 @@ export interface V3FormsAndPronunciationStepProps {
   onSharedFormsChange?: (next: SharedFormsStepContentV3) => void;
   retiredContentSlots?: readonly RetiredContentSlotV3[];
   retiredStableNodes?: readonly RetiredStableNodeV3[];
-  registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
+  registerLeaveGuard?: RegisterFormContentLeaveGuard;
   value: DraftFormsStepContentV3;
   onChange: (next: DraftFormsStepContentV3) => void;
   /** 词条是单词还是短语；决定「添加基本词性」只列哪一侧。 */

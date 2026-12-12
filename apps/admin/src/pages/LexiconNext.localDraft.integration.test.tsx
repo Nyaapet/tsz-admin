@@ -10,7 +10,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HttpError } from "@tsz/api-client";
+import { HttpError, RequestTimeoutError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { NextCapabilities, NextEntry } from "@tsz/types";
 import { adminShellResources } from "@/i18n";
@@ -20,16 +20,28 @@ import * as localDraftStore from "@/features/lexicon-next/localDraftStore";
 import { isSharedForms } from "@tsz/shared";
 import {
   formsFixture,
-  commonFormFixture
+  commonFormFixture,
+  pronunciationFixture
 } from "@/features/dictionary/word-creation-v3/fixtures";
+import { adminVoicePreviewAdapter } from "@/features/dictionary/voice-editor/dataSource";
 import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
 import { emptyFormEditor } from "@/features/lexicon-next/FormsStep";
 import { LexiconNextPage, type LexiconNextRequests } from "./LexiconNext";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 
+const audioFlags = vi.hoisted(() => ({ preview: false }));
+
 vi.mock("@/lib/env", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/env")>();
-  return { ...actual, env: { ...actual.env, VOICE_PREVIEW: false } };
+  return {
+    ...actual,
+    env: {
+      ...actual.env,
+      get VOICE_PREVIEW() {
+        return audioFlags.preview;
+      }
+    }
+  };
 });
 vi.mock("@/features/dictionary/dataSource", async (importOriginal) => {
   const actual =
@@ -234,10 +246,328 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   });
 
   afterEach(async () => {
+    audioFlags.preview = false;
     detachCaches.splice(0).forEach((detach) => detach());
     await resetDraftStore();
     vi.restoreAllMocks();
   });
+
+  it.each(["归档", "无编辑权限"])(
+    "%s的词形详情可播放已保存的读音，且不能修改",
+    async (reason) => {
+      audioFlags.preview = true;
+      const api = requests();
+      api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+      if (reason === "归档") {
+        api.workspaceEntry.mockResolvedValue({
+          ...((await api.workspaceEntry()) as object),
+          status: "archived"
+        });
+      } else {
+        const profile = useAuthStore.getState().profile!;
+        useAuthStore.setState({
+          profile: { ...profile, permissions: ["words.access"] }
+        });
+      }
+      const assetId = "00000000-0000-4000-8000-000000000019";
+      const legacyAssetId = "00000000-0000-4000-8000-000000000020";
+      const form = commonFormFixture({
+        spelling: "flat",
+        pronunciations: [
+          pronunciationFixture({
+            audio_assets: [
+              {
+                id: assetId,
+                locale: "en-GB",
+                gender: "female",
+                content_type: "audio/mpeg",
+                size_bytes: 1024,
+                original_name: "flat.mp3",
+                created_at: entry.updated_at,
+                is_default: true
+              }
+            ]
+          }),
+          pronunciationFixture({
+            id: "00000000-0000-4000-8000-000000000021",
+            voice_profile: {
+              voices: [
+                {
+                  voice_id: "en-gb-sonia",
+                  locale: "en-GB",
+                  enabled: true,
+                  rate_percent: 0,
+                  audio_asset_id: legacyAssetId
+                }
+              ]
+            },
+            synthesis: {
+              alphabet: "ipa",
+              ipa: "",
+              ups: "",
+              use_spelling: false,
+              uk: {
+                source: "ipa",
+                ipa: "flæt",
+                ups: "F L AE T",
+                ups_words: [{ text: "flat", phoneme: "F L AE T" }]
+              }
+            }
+          })
+        ]
+      });
+      api.get.mockResolvedValue({
+        ...entry,
+        draft: {
+          ...entry.draft,
+          form_editor: applyFormsStructure(
+            emptyFormEditor(),
+            formsFixture({ forms: [form] })
+          )
+        }
+      });
+      const resolveAudio = vi
+        .spyOn(adminVoicePreviewAdapter, "resolveAudio")
+        .mockResolvedValue({
+          audioUrl: "/test-flat.mp3",
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          cached: true
+        });
+      const synthesize = vi
+        .spyOn(adminVoicePreviewAdapter, "synthesize")
+        .mockRejectedValue(new Error("只读播放不得请求合成"));
+      const playAudio = vi
+        .spyOn(HTMLMediaElement.prototype, "play")
+        .mockResolvedValue();
+      vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(
+        () => {}
+      );
+      mount(api, "en-GB", "forms");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "打开原形编辑器" })
+      );
+      const dialog = within(
+        await screen.findByRole("dialog", { name: /词形 flat/ })
+      );
+      const play = dialog.getByRole("button", {
+        name: "第 1 条发音 英式 上传音频 最终读音 播放语音"
+      });
+      expect(play).toBeEnabled();
+      fireEvent.click(play);
+      await waitFor(() => expect(playAudio).toHaveBeenCalledOnce());
+      expect(resolveAudio).toHaveBeenCalledWith(assetId, expect.anything());
+      expect(synthesize).not.toHaveBeenCalled();
+      expect(
+        dialog.getByRole("button", {
+          name: "第 1 条发音 美式 词形拼写 最终读音 播放语音"
+        })
+      ).toBeDisabled();
+      fireEvent.click(
+        dialog.getByRole("button", { name: "展开第 1 条发音的 UPS" })
+      );
+      expect(
+        dialog.getByRole("textbox", {
+          name: "第 1 条发音的英式 Azure UPS"
+        })
+      ).toBeDisabled();
+      fireEvent.click(
+        dialog.getByRole("button", { name: "展开第 2 条发音的 UPS" })
+      );
+      const legacyIpa = dialog.getByRole("button", {
+        name: "第 2 条发音 英式 Azure IPA 最终读音 播放语音"
+      });
+      expect(legacyIpa).toBeEnabled();
+      expect(
+        dialog.getByRole("button", {
+          name: "第 2 条发音 英式 Azure UPS 最终读音 播放语音"
+        })
+      ).toBeDisabled();
+      fireEvent.click(legacyIpa);
+      await waitFor(() =>
+        expect(resolveAudio).toHaveBeenLastCalledWith(
+          legacyAssetId,
+          expect.anything()
+        )
+      );
+      expect(synthesize).not.toHaveBeenCalled();
+      for (const radio of dialog.getAllByRole("radio", {
+        name: "英式 词形拼写"
+      }))
+        expect(radio).toBeDisabled();
+      expect(
+        dialog.getByRole("switch", { name: "词形不规则变化" })
+      ).toBeDisabled();
+      expect(
+        dialog.getByRole("button", { name: "删除第 1 条发音" })
+      ).toBeDisabled();
+      expect(
+        dialog.getAllByRole("button", {
+          name: "从字典音标填入实际发音"
+        })[0]
+      ).toBeDisabled();
+      expect(
+        dialog.queryByRole("button", { name: "确认，应用到草稿" })
+      ).not.toBeInTheDocument();
+      fireEvent.click(dialog.getByRole("button", { name: "关闭词形内容设置" }));
+      expect(screen.queryByText("词形内容尚未应用")).not.toBeInTheDocument();
+      expect(api.save).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["关闭按钮", "Escape", "面包屑"])(
+    "归档词形用%s可直接返回列表",
+    async (exit) => {
+      const api = requests();
+      api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+      api.workspaceEntry.mockResolvedValue({
+        ...((await api.workspaceEntry()) as object),
+        status: "archived"
+      });
+      api.get.mockResolvedValue({
+        ...entry,
+        draft: {
+          ...entry.draft,
+          form_editor: applyFormsStructure(
+            emptyFormEditor(),
+            formsFixture({ forms: [commonFormFixture({ spelling: "flat" })] })
+          )
+        }
+      });
+      const { router } = mount(api, "en-GB", "forms");
+      await screen.findByText(/此词条已归档/);
+      const trigger = screen.getByRole("button", { name: "打开原形编辑器" });
+      trigger.focus();
+      fireEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog", { name: /词形 flat/ });
+      expect(
+        within(dialog).getByRole("textbox", { name: "词形英美通用拼写" })
+      ).toHaveValue("flat");
+      expect(
+        within(dialog).queryByRole("button", { name: "确认，应用到草稿" })
+      ).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole("button", { name: "新增标签" })
+      ).not.toBeInTheDocument();
+      const close = within(dialog).getByRole("button", {
+        name: "关闭词形内容设置"
+      });
+      expect(close).toBeEnabled();
+      if (exit === "面包屑") {
+        expect(
+          window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+        ).toBe(true);
+      } else {
+        if (exit === "Escape") fireEvent.keyDown(close, { key: "Escape" });
+        else fireEvent.click(close);
+        expect(dialog).not.toBeInTheDocument();
+        expect(trigger).toHaveFocus();
+      }
+      fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/lexicon-next")
+      );
+      expect(screen.queryByText("有未保存修改")).not.toBeInTheDocument();
+      expect(api.save).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ["断开", new TypeError("Failed to fetch")],
+    ["超时", new RequestTimeoutError("PUT")]
+  ])("保存请求%s时保留输入并用原版本重试", async (_kind, error) => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({ ...caps, definition_details: true });
+    api.save
+      .mockRejectedValueOnce(error)
+      .mockImplementationOnce(async (_id, payload) => ({
+        ...entry,
+        revision: 2,
+        draft: payload.draft
+      }));
+    const view = mount(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "添加简体中文解释" })
+    );
+    const input = screen.getByRole("textbox", { name: "简体中文解释 1" });
+    fireEvent.change(input, { target: { value: "雨后路面上的一小摊水" } });
+    fireEvent.click(screen.getByRole("button", { name: "保存完整草稿" }));
+    const alert = await screen.findByText(/草稿保存结果未确认，修改已保留/);
+    expect(input).toHaveValue("雨后路面上的一小摊水");
+    const retry = within(
+      alert.closest('[role="alert"]') as HTMLElement
+    ).getByRole("button", { name: "重试保存" });
+    fireEvent.click(retry);
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+    expect(api.save.mock.calls[0]).toEqual(api.save.mock.calls[1]);
+    expect(api.save.mock.calls[1]?.[1].expected_revision).toBe(1);
+    await waitFor(() => expect(alert).not.toBeInTheDocument());
+    const saved = await api.save.mock.results[1]!.value;
+    api.get.mockResolvedValue(saved);
+    view.unmount();
+    mount(api);
+    expect(
+      await screen.findByRole("textbox", { name: "简体中文解释 1" })
+    ).toHaveValue("雨后路面上的一小摊水");
+  });
+
+  it.each(["确认，应用到草稿", "应用并离开"])(
+    "词形弹窗%s失败时在当前弹窗保留音标和重试入口",
+    async (applyAction) => {
+      const api = requests();
+      api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+      api.get.mockResolvedValue({
+        ...entry,
+        draft: {
+          ...entry.draft,
+          form_editor: applyFormsStructure(
+            emptyFormEditor(),
+            formsFixture({ forms: [commonFormFixture({ spelling: "flat" })] })
+          )
+        }
+      });
+      api.save
+        .mockRejectedValueOnce(new TypeError("Load failed"))
+        .mockImplementationOnce(async (_id, payload) => ({
+          ...entry,
+          revision: 2,
+          draft: payload.draft
+        }));
+      mount(api, "en-GB", "forms");
+      fireEvent.click(
+        await screen.findByRole("button", { name: "编辑原形内容" })
+      );
+      const dialog = await screen.findByRole("dialog", { name: /词形 flat/ });
+      const phonetic = within(dialog).getByRole("textbox", {
+        name: "第 1 条发音的字典音标"
+      });
+      fireEvent.change(phonetic, { target: { value: "flæt" } });
+      expect(phonetic).toHaveValue("flæt");
+      let activeDialog = dialog;
+      if (applyAction === "应用并离开") {
+        fireEvent.click(
+          within(dialog).getByRole("button", { name: "关闭词形内容设置" })
+        );
+        activeDialog = (await screen.findByText("词形内容尚未应用")).closest(
+          '[role="dialog"]'
+        ) as HTMLElement;
+      }
+      fireEvent.click(
+        within(activeDialog).getByRole("button", { name: applyAction })
+      );
+      const retry = await within(activeDialog).findByRole("button", {
+        name: "重试保存"
+      });
+      expect(within(activeDialog).getByRole("alert")).toHaveTextContent(
+        "草稿保存结果未确认，修改已保留"
+      );
+      expect(phonetic).toHaveValue("flæt");
+      fireEvent.click(retry);
+      await waitFor(() => expect(dialog).not.toBeInTheDocument());
+      expect(activeDialog).not.toBeInTheDocument();
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(api.save.mock.calls[0]).toEqual(api.save.mock.calls[1]);
+    }
+  );
 
   it("空解释已经备份后继续输入，重开可恢复最新正文", async () => {
     const api = requests();

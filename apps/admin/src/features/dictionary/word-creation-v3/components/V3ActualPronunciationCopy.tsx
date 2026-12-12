@@ -6,6 +6,7 @@ import { ArrowLeftRightIcon, Undo2Icon } from "lucide-react";
 import type { Dialect, WordPronunciationV3 } from "@tsz/types";
 import { convertDictionaryToUnified } from "@tsz/shared";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
+import { useContentEditPermissions } from "../../contentEditPermissions";
 export function V3ActualPronunciationCopy({
   pronunciation,
   spelling,
@@ -21,6 +22,7 @@ export function V3ActualPronunciationCopy({
 }) {
   const { t } = useLexiconEditorTranslation();
   const { message } = App.useApp();
+  const { edit } = useContentEditPermissions();
   const [history, setHistory] = useState<{
     value: string;
     rich: WordPronunciationV3["actual_pron_rich"];
@@ -54,7 +56,7 @@ export function V3ActualPronunciationCopy({
           "panel_fill_actual_pronunciation_from_dictionary_transcription"
         )}
         title={t("panel_convert_to_actual_pronunciation")}
-        disabled={!pronunciation.dict_phonetic.trim()}
+        disabled={!edit || !pronunciation.dict_phonetic.trim()}
         onClick={() => {
           if (!spelling.trim()) {
             onMissingSpelling?.();
@@ -73,7 +75,8 @@ export function V3ActualPronunciationCopy({
           apply(result.value);
         }}
       />
-      {history &&
+      {edit &&
+        history &&
         history.applied === pronunciation.actual_pron &&
         !hasAnnotations && (
           <Button

@@ -213,6 +213,7 @@ export function V3FormContentWindow({
           <Button
             type="text"
             aria-label={t("close_content_settings")}
+            disabled={false}
             icon={<XIcon />}
             onClick={onClose}
           />
@@ -226,17 +227,19 @@ export function V3FormContentWindow({
         >
           {children}
         </div>
-        <footer hidden={collapsed} aria-hidden={collapsed} inert={collapsed}>
-          <button
-            type="button"
-            className="v3-content-window-handle v3-content-window-footer-handle"
-            aria-label={t("drag_item", { label: title })}
-            {...dragHandlers}
-          >
-            <GripHorizontalIcon size={20} aria-hidden="true" />
-          </button>
-          <div className="v3-content-window-footer-actions">{footer}</div>
-        </footer>
+        {footer && (
+          <footer hidden={collapsed} aria-hidden={collapsed} inert={collapsed}>
+            <button
+              type="button"
+              className="v3-content-window-handle v3-content-window-footer-handle"
+              aria-label={t("drag_item", { label: title })}
+              {...dragHandlers}
+            >
+              <GripHorizontalIcon size={20} aria-hidden="true" />
+            </button>
+            <div className="v3-content-window-footer-actions">{footer}</div>
+          </footer>
+        )}
         <button
           type="button"
           className="v3-content-window-handle v3-content-window-edge-handle"

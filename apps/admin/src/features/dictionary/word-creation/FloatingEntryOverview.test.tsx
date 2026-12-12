@@ -128,6 +128,57 @@ describe("FloatingEntryOverview", () => {
     expect(within(panel).getByRole("textbox")).toBeVisible();
   });
 
+  it("修正被顶栏挡住的位置，切换步骤时忽略已滚离的底栏", () => {
+    vi.stubGlobal("innerWidth", 820);
+    vi.stubGlobal("innerHeight", 1180);
+    const rect = (top: number, bottom: number) =>
+      ({ top, bottom, height: bottom - top }) as DOMRect;
+    const bounds = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.matches(".console-topbar")) return rect(0, 64);
+        if (this.matches("[data-near-header]")) return rect(10, 66);
+        if (this.matches(".word-step-actions")) return rect(1100, 1180);
+        return rect(0, 0);
+      });
+    localStorage.setItem(key, '{"x":16,"y":16}');
+    const pageRef = createRef<HTMLDivElement>();
+    function workspace(oldFooter: boolean) {
+      return (
+        <div className="console-workspace">
+          <header className="console-topbar" />
+          <div ref={pageRef}>
+            <FloatingEntryOverview
+              pageRef={pageRef}
+              step={oldFooter ? "forms" : "meanings"}
+            >
+              概览
+            </FloatingEntryOverview>
+            {oldFooter ? (
+              <footer
+                className="word-step-actions"
+                key="old"
+                data-near-header
+              />
+            ) : (
+              <footer className="word-step-actions" key="current" />
+            )}
+          </div>
+        </div>
+      );
+    }
+    const { rerender } = render(workspace(true));
+    const button = screen.getByRole("button", { name: "展开词条概览" });
+    expect(button).toHaveStyle({ top: "80px" });
+    rerender(workspace(false));
+    expect(button).toHaveStyle({ top: "80px" });
+    fireEvent.click(button);
+    expect(
+      parseFloat(screen.getByRole("dialog").style.maxHeight)
+    ).toBeGreaterThan(0);
+    expect(bounds).toHaveBeenCalled();
+  });
+
   it("损坏的位置记录或不可写存储不阻止使用，小幅移动仍算点击", () => {
     localStorage.setItem(key, '{"x":null,"y":-5000}');
     const { button } = mount();

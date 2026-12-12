@@ -11,6 +11,7 @@ import {
   TriangleAlertIcon
 } from "lucide-react";
 import { Button, Flex, Typography } from "@tsz/ui/admin/display";
+import { useAdminDisabled } from "@tsz/ui/admin/context";
 import { Radio, Select, type TextAreaRef } from "@tsz/ui/admin/forms";
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import {
@@ -609,6 +610,7 @@ function V3DialectSpellingList({
   spellingRemovalReason?: (slotId: string) => string | undefined;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const disabled = useAdminDisabled();
   const [draggingId, setDraggingId] = useState<string>();
   const [dragOverId, setDragOverId] = useState<string>();
   const { form, dialect, content, onChange, idFactory } = props;
@@ -642,6 +644,7 @@ function V3DialectSpellingList({
             data-spelling-id={variant.id}
             onDragOver={(event) => {
               if (
+                !disabled &&
                 draggingId &&
                 event.dataTransfer.types.includes(SPELLING_DRAG_TYPE)
               ) {
@@ -652,6 +655,7 @@ function V3DialectSpellingList({
             }}
             onDragLeave={() => setDragOverId(undefined)}
             onDrop={(event) => {
+              if (disabled) return;
               event.preventDefault();
               setDragOverId(undefined);
               const raw = event.dataTransfer.getData(SPELLING_DRAG_TYPE);
@@ -694,8 +698,8 @@ function V3DialectSpellingList({
                       size="small"
                       icon={<GripVerticalIcon />}
                       aria-label={t("move_item", { label: label })}
-                      disabled={rows.length < 2}
-                      draggable={rows.length > 1}
+                      disabled={disabled || rows.length < 2}
+                      draggable={!disabled && rows.length > 1}
                       onDragStart={(event) => {
                         event.dataTransfer.effectAllowed = "move";
                         event.dataTransfer.setData(
@@ -735,7 +739,9 @@ function V3DialectSpellingList({
                       icon={<CirclePlusIcon />}
                       aria-label={t("insert_spelling", { label: label })}
                       disabled={
-                        !multipleSpellingsAvailable || rows.length >= 2000
+                        disabled ||
+                        !multipleSpellingsAvailable ||
+                        rows.length >= 2000
                       }
                       onClick={() =>
                         onChange(
@@ -756,7 +762,7 @@ function V3DialectSpellingList({
                       size="small"
                       icon={<CircleMinusIcon />}
                       aria-label={t("delete_item", { label: label })}
-                      disabled={Boolean(removalReason)}
+                      disabled={disabled || Boolean(removalReason)}
                       onClick={() =>
                         onChange(
                           editSpellingList(

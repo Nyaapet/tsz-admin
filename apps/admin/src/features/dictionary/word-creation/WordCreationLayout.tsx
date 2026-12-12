@@ -133,7 +133,7 @@ export function WordCreationLayout({
       </nav>
 
       <div className="word-creation-shell">
-        <FloatingEntryOverview pageRef={pageRef}>
+        <FloatingEntryOverview pageRef={pageRef} step={currentStep}>
           <section className="word-creation-summary" aria-label={t("summary")}>
             <Button
               type="text"
