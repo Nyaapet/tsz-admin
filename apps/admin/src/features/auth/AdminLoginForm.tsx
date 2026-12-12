@@ -1,6 +1,8 @@
 import { HttpError, InvalidAdminProfileResponseError } from "@tsz/api-client";
 import { isCode, isPhone, readTestResourceRun } from "@tsz/shared";
+import type { InterfacePreferenceSnapshot } from "@tsz/shared/i18n/preferences";
 import { useAdminTranslation } from "@/i18n";
+import { AdminBootFallback } from "@/i18n/boot";
 import { adminAuthError } from "@/i18n/auth";
 import type { AdminShellKey } from "@/i18n/resources";
 import { InterfaceLanguage } from "@/features/settings/InterfaceLanguage";
@@ -10,6 +12,7 @@ import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";
+import { interfacePreferences } from "@/lib/interface-preferences";
 import type { AdminProfile } from "@tsz/types";
 import { readAdminSessionReturn } from "./sessionReturn";
 import "./admin-login.css";
@@ -40,13 +43,22 @@ function safeRedirect(raw: string | null): string {
 //    受控 useState 是能被测试覆盖的可靠写法。
 export function AdminLoginForm({
   connectionNotice,
+  redirectReady = true,
   reauthenticateAs
-}: { connectionNotice?: ReactNode; reauthenticateAs?: AdminProfile } = {}) {
-  const { t } = useAdminTranslation();
+}: {
+  connectionNotice?: ReactNode;
+  redirectReady?: boolean;
+  reauthenticateAs?: AdminProfile;
+} = {}) {
+  const { t: translate } = useAdminTranslation();
   const [account, setAccount] = useState(reauthenticateAs?.phone ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedView, setSubmittedView] = useState<{
+    t: typeof translate;
+    language: InterfacePreferenceSnapshot;
+  }>();
   const [error, setError] = useState<AdminShellKey | { cause: unknown } | "">(
     ""
   );
@@ -56,13 +68,17 @@ export function AdminLoginForm({
   // 账号被后端锁定(连续失败触发 423):置灰登录按钮,阻断徒劳的连点重试。
   // 以后端 423 为唯一事实来源,前端不本地计数;用户改动账号/密码(新尝试意图)时解除。
   const [locked, setLocked] = useState(false);
-  // 同步在途锁：setLoading 是异步的，两次原生提交若落在同一帧（快速连按 Enter），
+  // 同步在途锁：setSubmitting 是异步的，两次原生提交若落在同一帧（快速连按 Enter），
   // 按钮 disabled 尚未重渲染、handleLogin 闭包里的 canSubmit 仍为旧值，会双发登录请求。
   // 用 ref 在进入时立即置真、finally 复位，堵住这个竞态。
   const inFlight = useRef(false);
 
   const setProfile = useAuthStore((s) => s.setProfile);
   const profile = useAuthStore((s) => s.profile);
+  const redirecting = !!profile && !reauthenticateAs;
+  const loading = submitting || redirecting;
+  const pendingView = loading ? submittedView : undefined;
+  const t = pendingView?.t ?? translate;
   const permissionModelIncompatible = useAuthStore(
     (s) => s.permissionModelIncompatible
   );
@@ -77,7 +93,7 @@ export function AdminLoginForm({
   useEffect(() => {
     // 登录和强制改密都可能在首次业务请求前跳转，先保留显式测试批次。
     readTestResourceRun();
-    if (profile && !reauthenticateAs) {
+    if (profile && !reauthenticateAs && redirectReady) {
       const canReturn =
         sessionReturnAccount === null || sessionReturnAccount === profile.id;
       navigate(
@@ -95,6 +111,7 @@ export function AdminLoginForm({
     explicitRedirect,
     sessionReturnPath,
     sessionReturnAccount,
+    redirectReady,
     reauthenticateAs
   ]);
 
@@ -113,7 +130,8 @@ export function AdminLoginForm({
     !loading &&
     !locked;
   // 发码：仅手机号合法、不在倒计时、无在途发码时可点。
-  const canSendCode = isPhone(account) && countdown === 0 && !sending;
+  const canSendCode =
+    isPhone(account) && countdown === 0 && !sending && !loading;
 
   // 输入变更即视为新一次尝试意图：清错误 + 解除锁定置灰（仍在锁定窗口内会再拿到 423）。
   function onAccountChange(value: string) {
@@ -155,7 +173,9 @@ export function AdminLoginForm({
     if (inFlight.current || !canSubmit) return;
     inFlight.current = true;
     setError("");
-    setLoading(true);
+    // 登录页保持提交时的语言，避免切换身份时文案跳变、页脚语言控件消失。
+    setSubmittedView({ t, language: interfacePreferences.getSnapshot() });
+    setSubmitting(true);
     try {
       // 后台是独立账号体系：登录成功即为有效 admin，无需再判角色。
       const auth = await api.auth.login(account, password, code);
@@ -210,10 +230,13 @@ export function AdminLoginForm({
       }
       setError({ cause: e });
     } finally {
-      setLoading(false);
+      setSubmitting(false);
       inFlight.current = false;
     }
   }
+
+  // 已有会话直接打开 /login 时，路由加载期间不闪现空表单。
+  if (redirecting && !submittedView) return <AdminBootFallback />;
 
   return (
     <main className="admin-login">
@@ -262,7 +285,7 @@ export function AdminLoginForm({
             <h1 id="admin-login-heading">{t("login_title")}</h1>
             {connectionNotice}
             {(reauthenticateAs ||
-              (!connectionNotice && !profile && sessionReturnAccount)) && (
+              (!connectionNotice && sessionReturnAccount)) && (
               <Alert type="info" showIcon title={t("auth_expired")} />
             )}
             <Form
@@ -371,7 +394,7 @@ export function AdminLoginForm({
           </div>
 
           <footer className="admin-login__footer">
-            <InterfaceLanguage compact />
+            <InterfaceLanguage compact frozenSnapshot={pendingView?.language} />
             <span>© {new Date().getFullYear()} 天生会背</span>
           </footer>
         </section>
