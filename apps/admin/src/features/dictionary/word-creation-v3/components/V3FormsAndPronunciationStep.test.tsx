@@ -2214,6 +2214,71 @@ describe("V3FormsAndPronunciationStep", () => {
     expect(document.activeElement).toBe(field);
   });
 
+  it("空变化组只显示组头，添加首个词形后在原位展开表格", async () => {
+    const content = formsFixture({ forms: [] });
+    const idFactory = uuidSequence(
+      uuidFromInt(971),
+      uuidFromInt(972),
+      uuidFromInt(973),
+      uuidFromInt(974)
+    );
+
+    function GroupHarness() {
+      const [value, setValue] = useState(content);
+      const pos = value.pos[0]!;
+      return (
+        <FeedbackApp>
+          <PronunciationPreviewProvider>
+            <V3FormGroupCard
+              content={value}
+              group={pos.form_groups[0]!}
+              groupIndex={0}
+              pos={pos}
+              posCatalog={partOfSpeechCatalogFixture.items.find(
+                (item) => item.code === pos.pos
+              )}
+              issues={[]}
+              membershipCounts={new Map()}
+              sharedCounts={new Map()}
+              idFactory={idFactory}
+              onChange={setValue}
+              onEditContent={() => undefined}
+            />
+          </PronunciationPreviewProvider>
+        </FeedbackApp>
+      );
+    }
+
+    render(<GroupHarness />);
+
+    expect(screen.getByText(/0 个词形/u)).toBeVisible();
+    expect(screen.queryByRole("columnheader", { name: "词形名称" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /收起|展开/u })).toBeNull();
+    const addButton = screen.getByRole("button", { name: "为第 1 组增加词形" });
+    expect(addButton.closest(".ui-card-head")).not.toBeNull();
+    fireEvent.click(screen.getByLabelText("管理第 1 组词形变化"));
+    const columnSettings = await screen.findByRole("menuitem", {
+      name: /列设置/u
+    });
+    expect(columnSettings).toBeVisible();
+    fireEvent.keyDown(columnSettings, { key: "Escape" });
+
+    await addFormType(1, "原形");
+
+    expect(
+      screen.getByRole("columnheader", { name: "词形名称" })
+    ).toBeVisible();
+    expect(screen.getByText("原形")).toBeVisible();
+    expect(screen.queryByText(/0 个词形/u)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "收起第 1 组词形变化" })
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "为第 1 组增加词形" })).toBe(
+      addButton
+    );
+    expect(addButton).toHaveFocus();
+  });
+
   it.each(["unified", "distinguish"] as const)(
     "合法空组通过顶部增加原形，保留组 ID、范围和 %s 规则且不补模板",
     async (mode) => {

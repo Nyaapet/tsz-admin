@@ -983,6 +983,10 @@ export const lexiconEditorMessages = {
     "語義區間 {{index}} 英文副標題",
     "Sense group {{index}} English subtitle"
   ],
+  group_short_index: ["区间 {{index}}", "區間 {{index}}", "Group {{index}}"],
+  group_name_label: ["名称", "名稱", "Name"],
+  group_subtitle_label: ["副标题", "副標題", "Subtitle"],
+  add_group_subtitle: ["添加副标题", "新增副標題", "Add subtitle"],
   group_subtitle_placeholder: [
     "副标题（选填）",
     "副標題（選填）",
@@ -1182,6 +1186,7 @@ export const lexiconEditorMessages = {
     "第 {{group}} 組 詞形變化",
     "Form group {{group}}"
   ],
+  empty_form_group_count: ["0 个词形", "0 個詞形", "0 forms"],
   add_group_form_label: [
     "为第 {{group}} 组增加词形",
     "為第 {{group}} 組新增詞形",

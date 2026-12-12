@@ -1396,6 +1396,11 @@
   min-width: 0;
 }
 
+.word-sense-group-control {
+  display: block;
+  min-width: 0;
+}
+
 .word-pos-tabs > .ui-tabs-nav {
   margin-bottom: var(--ui-space-4);
 }
@@ -2387,11 +2392,65 @@
 
 @media (max-width: 900px) {
   .word-sense-group-item {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--ui-space-4);
+    align-items: center;
   }
 
   .word-sense-group-heads {
     display: none;
+  }
+
+  .word-sense-group-item .word-sort-index-text {
+    font-size: var(--ui-font-size-compact);
+    font-weight: var(--ui-font-weight-semibold);
+  }
+
+  .word-sense-group-item > .word-sense-group-field {
+    grid-column: 1 / -1;
+    gap: var(--ui-space-2);
+  }
+
+  .word-sense-group-field + .word-sense-group-field {
+    padding-block-start: var(--ui-space-4);
+    border-top: 1px solid var(--ui-color-border-secondary);
+  }
+
+  .word-sense-group-language {
+    margin: 0;
+    font-size: var(--ui-font-size-section);
+    font-weight: var(--ui-font-weight-semibold);
+  }
+
+  .word-sense-group-label {
+    color: var(--ui-color-text-secondary);
+    font-size: var(--ui-font-size-sm);
+  }
+
+  .word-sense-group-name {
+    display: grid;
+    gap: var(--ui-space-1);
+  }
+
+  .word-sense-group-name > .ui-input {
+    min-height: var(--ui-control-height-comfortable);
+  }
+
+  .word-sense-group-subtitle {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--ui-space-2);
+    align-items: center;
+  }
+
+  .word-sense-group-subtitle > .ui-input:not(:focus, :hover, :disabled) {
+    background: var(--ui-color-fill-alter);
+    border-color: var(--ui-color-border-secondary);
+  }
+
+  .word-sense-group-add-subtitle.ui-btn {
+    justify-self: start;
+    padding-inline: 0;
   }
 
   .word-sense-group-item > .ui-btn {

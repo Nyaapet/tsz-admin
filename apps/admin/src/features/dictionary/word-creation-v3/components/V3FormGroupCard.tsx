@@ -23,7 +23,7 @@ import type {
   WordFormGroupV3,
   WordPosFormsV3
 } from "@tsz/types";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   addConcreteForm,
@@ -211,6 +211,7 @@ export function V3FormGroupCard({
   // 模板仅在新建或显式新增词性时初始化；展示以草稿成员为准。
   const formTypeLabel = useFormTypeLabel();
   const [collapsed, setCollapsed] = useState(false);
+  const addFormButtonRef = useRef<HTMLButtonElement>(null);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [columnsOverflow, setColumnsOverflow] = useState(false);
   const questions = useContext(FormQuestionContext);
@@ -392,16 +393,24 @@ export function V3FormGroupCard({
 
   const bodyId = `v3-form-group-${group.id}-body`;
   const hasBoundSenses = group.scope === "dedicated" && boundSenseCount > 0;
+  const isEmpty = group.members.length === 0;
+  const isEmptyOverview = hasOverview && isEmpty;
 
   return (
     <Card
       className="v3-form-group-card word-form-card word-form-group-card"
+      data-empty-overview={isEmptyOverview || undefined}
       data-group-id={group.id}
       data-v3-node-id={group.id}
       size="small"
       title={
         <span className="v3-form-group-heading">
           {t("form_group_heading", { group: groupIndex + 1 })}
+          {isEmptyOverview ? (
+            <span className="v3-form-group-count">
+              · {t("empty_form_group_count")}
+            </span>
+          ) : null}
         </span>
       }
       extra={
@@ -432,6 +441,9 @@ export function V3FormGroupCard({
                 if (result.ok) {
                   onChange(result.value);
                   setCollapsed(false);
+                  if (isEmptyOverview) {
+                    addFormButtonRef.current?.focus({ preventScroll: true });
+                  }
                 }
               }
             }}
@@ -439,6 +451,7 @@ export function V3FormGroupCard({
             trigger={["click"]}
           >
             <Button
+              ref={addFormButtonRef}
               aria-label={t("add_group_form_label", { group: groupIndex + 1 })}
               disabled={formTypeOptions.length === 0}
               ghost
@@ -475,21 +488,23 @@ export function V3FormGroupCard({
               </Button>
             </Popover>
           ) : null}
-          <Button
-            type="text"
-            size="small"
-            className="v3-form-group-menu word-form-card-toggle-state"
-            aria-label={t("toggle_form_group", {
-              action: collapsed ? t("expand") : t("collapse"),
-              group: groupIndex + 1
-            })}
-            aria-controls={bodyId}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed((value) => !value)}
-          >
-            {collapsed ? t("expand") : t("collapse")}
-            {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
-          </Button>
+          {!isEmptyOverview ? (
+            <Button
+              type="text"
+              size="small"
+              className="v3-form-group-menu word-form-card-toggle-state"
+              aria-label={t("toggle_form_group", {
+                action: collapsed ? t("expand") : t("collapse"),
+                group: groupIndex + 1
+              })}
+              aria-controls={bodyId}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed((value) => !value)}
+            >
+              {collapsed ? t("expand") : t("collapse")}
+              {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
+            </Button>
+          ) : null}
           {onDelete || hasOverview ? (
             <ColumnSettings
               columns={columns.columns}
@@ -564,12 +579,10 @@ export function V3FormGroupCard({
         </Flex>
       }
     >
-      {!collapsed ? (
+      {!collapsed && !isEmptyOverview ? (
         <Flex id={bodyId} vertical>
           <div className="word-form-rules">{dialectControl}</div>
-          {group.members.length === 0 ? (
-            <Empty description={t("empty_form_group")} />
-          ) : null}
+          {isEmpty ? <Empty description={t("empty_form_group")} /> : null}
           {onEditContent && sharedCounts ? (
             <V3FormContentOverview
               group={group}
