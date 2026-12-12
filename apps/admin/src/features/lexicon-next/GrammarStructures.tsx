@@ -1,3 +1,5 @@
+import { DraftSaveActions } from "./DraftSaveActions";
+import { discardStaleDraftAudio } from "./draftAudio";
 import { SectionAI } from "./GenerationActions";
 import {
   lazy,
@@ -160,6 +162,8 @@ function GrammarText({
         : undefined,
     enabled: !!draft && !disabled && generateAvailable,
     defer: true,
+    requireSelectedVoice: true,
+    waitForSave: false,
     onChange: (voice_profile) =>
       setDraft((value) => value && { ...value, voice_profile })
   });
@@ -336,73 +340,66 @@ function GrammarText({
                     }
                 )
               }
-              renderActions={(canComplete, prepareComplete, captureResult) => (
-                <Space>
-                  <Button
-                    disabled={applying}
-                    onClick={() => setDraft(undefined)}
-                  >
-                    取消
-                  </Button>
-                  <Button
-                    type="primary"
-                    loading={applying}
-                    disabled={disabled || !canComplete || applying}
-                    onClick={async () => {
-                      if (applyingRef.current) return;
-                      applyingRef.current = true;
-                      setApplying(true);
-                      setAudioFailed(false);
-                      try {
-                        if (prepareComplete && !prepareComplete()) return;
-                        const result = captureResult?.(true);
-                        const next = result
-                          ? {
-                              ...draft,
-                              content: result.value,
-                              ...(formLinksAvailable
-                                ? {
-                                    form_links:
-                                      draft.form_links ?? result.textLinks ?? []
-                                  }
-                                : {}),
-                              ...(audioAvailable
-                                ? {
-                                    voice_profile:
-                                      result.voiceProfile ?? undefined,
-                                    audio_assets: result.audioAssets ?? []
-                                  }
-                                : {})
-                            }
-                          : draft;
-                        flushSync(() => setDraft(next));
-                        if (
-                          generateAvailable &&
-                          !(await latest.current.generate())
-                        ) {
-                          setAudioFailed(true);
-                          return;
+              allowTextOnlyCompletion
+              renderActions={(canComplete, prepareComplete, captureResult) => {
+                const apply = async (withAudio: boolean) => {
+                  if (applyingRef.current) return;
+                  applyingRef.current = true;
+                  setApplying(true);
+                  setAudioFailed(false);
+                  try {
+                    if (prepareComplete && !prepareComplete()) return;
+                    const result = captureResult?.(withAudio);
+                    const next = result
+                      ? {
+                          ...draft,
+                          content: result.value,
+                          ...(formLinksAvailable
+                            ? {
+                                form_links:
+                                  draft.form_links ?? result.textLinks ?? []
+                              }
+                            : {}),
+                          ...(audioAvailable
+                            ? {
+                                voice_profile: result.voiceProfile ?? undefined,
+                                audio_assets: result.audioAssets ?? []
+                              }
+                            : {})
                         }
-                        if (!latest.current.draft || latest.current.disabled)
-                          return;
-                        latest.current.onChange(latest.current.draft);
-                        setDraft(undefined);
-                      } catch (error) {
-                        message.error(
-                          error instanceof Error
-                            ? error.message
-                            : "无法完成语法结构编辑，请检查配音设置"
-                        );
-                      } finally {
-                        applyingRef.current = false;
-                        setApplying(false);
-                      }
-                    }}
-                  >
-                    完成
-                  </Button>
-                </Space>
-              )}
+                      : draft;
+                    flushSync(() => setDraft(next));
+                    if (withAudio && !(await latest.current.generate())) {
+                      setAudioFailed(true);
+                      return;
+                    }
+                    if (!latest.current.draft || latest.current.disabled)
+                      return;
+                    latest.current.onChange(
+                      discardStaleDraftAudio(variant, latest.current.draft)
+                    );
+                    setDraft(undefined);
+                  } catch (error) {
+                    message.error(
+                      error instanceof Error
+                        ? error.message
+                        : "无法完成语法结构编辑，请检查配音设置"
+                    );
+                  } finally {
+                    applyingRef.current = false;
+                    setApplying(false);
+                  }
+                };
+                return (
+                  <DraftSaveActions
+                    saving={applying}
+                    disabled={disabled || !canComplete}
+                    canGenerate={generateAvailable}
+                    onCancel={() => setDraft(undefined)}
+                    onApply={apply}
+                  />
+                );
+              }}
             />
           </Suspense>
         )}

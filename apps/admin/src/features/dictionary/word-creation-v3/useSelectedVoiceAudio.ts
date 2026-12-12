@@ -132,6 +132,8 @@ export function useSelectedVoiceAudio({
   recordedAccents,
   enabled,
   defer,
+  requireSelectedVoice = false,
+  persistPendingVoices = false,
   waitForSave = true,
   onChange
 }: {
@@ -147,6 +149,9 @@ export function useSelectedVoiceAudio({
   recordedAccents?: readonly SpeechAccentGroup[];
   enabled: boolean;
   defer: boolean;
+  requireSelectedVoice?: boolean;
+  /** 部分合成失败时保留本次选中的音色，供保存后重试。 */
+  persistPendingVoices?: boolean;
   waitForSave?: boolean;
   onChange?: (profile: VoiceProfileV3) => void;
 }) {
@@ -390,6 +395,8 @@ export function useSelectedVoiceAudio({
             selectedKeys.add(voiceSettingKey(setting));
           }
         }
+        if (requireSelectedVoice && selected.length === 0)
+          throw new Error("请选择可用音色后再生成配音。");
         const reused = new Map(
           selected
             .filter((setting) => setting.audio_asset_id)
@@ -416,6 +423,19 @@ export function useSelectedVoiceAudio({
                 : setting;
           })
         };
+        if (persistPendingVoices) {
+          const remaining = new Map(
+            selected.map((voice) => [voiceSettingKey(voice), voice])
+          );
+          const voices = stored.voices.map((voice) => {
+            if (!inGenerationScope(voice)) return voice;
+            const key = voiceSettingKey(voice);
+            const selectedVoice = remaining.get(key);
+            remaining.delete(key);
+            return selectedVoice ?? voice;
+          });
+          stored = { ...stored, voices: [...voices, ...remaining.values()] };
+        }
         if (JSON.stringify(stored) !== JSON.stringify(latest.current.profile))
           commit(stored);
         for (const setting of selected) {
@@ -503,8 +523,10 @@ export function useSelectedVoiceAudio({
     effects,
     enabled,
     locale,
+    persistPendingVoices,
     profile,
     recordedAccents,
+    requireSelectedVoice,
     requiredLocales,
     signature,
     sourceKey,

@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
+import { HttpError } from "@tsz/api-client";
 import { App } from "@tsz/ui/admin/overlays";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
@@ -127,7 +128,49 @@ function setup(detailsAvailable = false, input = source) {
   );
   return { saveSentence, sentence, onSaved, onClose };
 }
-it("编辑不请求 Azure，完成才生成当前目标语言并保存当前媒介范围", async () => {
+it("独立例句默认保存文字，无需生成配音", async () => {
+  const { saveSentence } = setup();
+  const editor = await screen.findByRole("textbox", { name: "英式英语例句" });
+  fireEvent.change(editor, { target: { value: "The rain has stopped." } });
+  fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
+  await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
+  expect(saveSentence.mock.calls[0]![1]).toMatchObject({
+    expected_revision: 3,
+    variant: { content: { text: "The rain has stopped." } }
+  });
+  expect(speech.generate).not.toHaveBeenCalled();
+  expect(speech.preview).not.toHaveBeenCalled();
+});
+
+it("英文界面的音色能力错误也可延后配音并按原版本保存文字", async () => {
+  const input = structuredClone(source);
+  input.draft.variants[0]!.voice_profile!.dubbing = {
+    area: "example",
+    uk: { mode: "local" },
+    us: { mode: "inherit" }
+  };
+  const { saveSentence } = setup(true, input);
+  saveSentence.mockRejectedValueOnce(
+    new HttpError(
+      400,
+      "No selected recommendation for this accent supports the voice, settings and pronunciation. Choose one or fix the configuration.",
+      [],
+      "invalid_speech_preview"
+    )
+  );
+  const editor = await screen.findByRole("textbox", { name: "英式英语例句" });
+  fireEvent.change(editor, { target: { value: "The rain stopped." } });
+  fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
+  await waitFor(() => expect(saveSentence).toHaveBeenCalledTimes(2));
+  expect(saveSentence.mock.calls[1]![1]).toMatchObject({
+    expected_revision: 3,
+    variant: { content: { text: "The rain stopped." } }
+  });
+  expect(saveSentence.mock.calls[1]![1].variant.voice_profile).toBeUndefined();
+  expect(speech.generate).not.toHaveBeenCalled();
+});
+
+it("主动生成当前目标语言并保存当前媒介范围，双击只请求一次", async () => {
   let finish!: (value: typeof asset) => void;
   speech.generate.mockImplementation(
     () =>
@@ -146,7 +189,7 @@ it("编辑不请求 Azure，完成才生成当前目标语言并保存当前媒�
   }
   expect(speech.generate).not.toHaveBeenCalled();
   expect(speech.preview).not.toHaveBeenCalled();
-  const complete = screen.getByRole("button", { name: "完成" });
+  const complete = screen.getByRole("button", { name: "生成配音并保存" });
   await waitFor(() => expect(complete).toBeEnabled());
   fireEvent.click(complete);
   fireEvent.click(complete);
@@ -182,12 +225,15 @@ it("取消不生成或保存；失败保留输入供重试", async () => {
   expect(onClose).toHaveBeenCalledOnce();
   expect(speech.generate).not.toHaveBeenCalled();
   expect(saveSentence).not.toHaveBeenCalled();
-  const complete = screen.getByRole("button", { name: "完成" });
+  const complete = screen.getByRole("button", { name: "生成配音并保存" });
   await waitFor(() => expect(complete).toBeEnabled());
   fireEvent.click(complete);
   await screen.findByText("配音生成未完成，请重试或取消对应音色后完成。");
   expect(editor).toHaveValue("Keep my input");
   expect(saveSentence).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
+  await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
+  expect(speech.generate).toHaveBeenCalledOnce();
 });
 
 it("保存冲突保留输入，显式重新加载后按最新 revision 保存", async () => {
@@ -196,7 +242,7 @@ it("保存冲突保留输入，显式重新加载后按最新 revision 保存", 
   saveSentence.mockRejectedValueOnce(new Error("例句已更新"));
   const editor = await screen.findByRole("textbox", { name: "英式英语例句" });
   fireEvent.change(editor, { target: { value: "Local edit" } });
-  const complete = screen.getByRole("button", { name: "完成" });
+  const complete = screen.getByRole("button", { name: "保存例句" });
   await waitFor(() => expect(complete).toBeEnabled());
   fireEvent.click(complete);
   await screen.findByText("例句已更新");
@@ -255,7 +301,7 @@ it("人工自由度保存保留历史元数据，非法精度阻止生成和写�
     name: "译文 1 自由度"
   });
   fireEvent.change(freedom, { target: { value: "33.33" } });
-  const complete = screen.getByRole("button", { name: "完成" });
+  const complete = screen.getByRole("button", { name: "保存例句" });
   await waitFor(() => expect(complete).toBeEnabled());
   fireEvent.click(complete);
   await screen.findByText("翻译自由度须为 0–100%，最多一位小数");

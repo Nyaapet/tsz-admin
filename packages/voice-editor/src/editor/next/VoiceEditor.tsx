@@ -221,6 +221,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   deferContentVoiceResolution = false,
   waitForInitialVoiceProfileOnSave = false,
   requireLocalVoiceSelection = false,
+  allowTextOnlyCompletion = false,
   previewEnabled = true,
   loadRecommendations,
   recommendationArea,
@@ -1752,6 +1753,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     previewEnabled &&
     !previewIsMock &&
     automaticAudio.length > 0;
+  const audioReadyForCompletion =
+    allowTextOnlyCompletion ||
+    (!voiceSavePending && !missingRequiredLocalVoice && !automaticAudioPending);
   const automaticAudioInput = (setting: VoiceSetting) => {
     const side = voiceSettingAccent(setting, voices);
     return JSON.stringify([
@@ -3982,7 +3986,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         loading={voicesLoading}
         recommendations={recommendations}
         area={recommendationArea}
-        generateOnComplete={deferContentVoiceResolution}
+        generateOnComplete={
+          deferContentVoiceResolution && !allowTextOnlyCompletion
+        }
         locale={locale}
         content={generationContent}
         nativeAuditionLocale={phonemeLocale}
@@ -4199,9 +4205,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         {renderActions && (
           <div className="tsz-ve-editor-actions">
             {renderActions(
-              !voiceSavePending &&
-                !missingRequiredLocalVoice &&
-                !automaticAudioPending &&
+              audioReadyForCompletion &&
                 !generatingVersion &&
                 !pendingUploads.some((item) => !item.error),
               prepareComplete,
@@ -4421,9 +4425,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         selectedPauseGap={pauseGap}
         actions={renderActions?.(
           !blockingError &&
-            !voiceSavePending &&
-            !missingRequiredLocalVoice &&
-            !automaticAudioPending &&
+            audioReadyForCompletion &&
             pendingText === undefined &&
             !pendingConflict &&
             conflictCount === 0 &&

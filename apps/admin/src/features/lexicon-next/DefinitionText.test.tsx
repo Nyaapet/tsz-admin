@@ -80,14 +80,14 @@ beforeEach(() => {
   speech.generate.mockReset();
   speech.preview.mockReset();
 });
-function setup(disabled = false) {
+function setup(disabled = false, initialDraft = initial) {
   const changed = vi.fn();
   let leaveGuard: (() => Promise<boolean>) | undefined;
   const registerLeaveGuard = (guard?: () => Promise<boolean>) => {
     leaveGuard = guard;
   };
   function Draft() {
-    const [row, setRow] = useState(initial);
+    const [row, setRow] = useState(initialDraft);
     return (
       <>
         <DefinitionText
@@ -113,7 +113,7 @@ function setup(disabled = false) {
   );
   return { changed, leave: () => leaveGuard?.() };
 }
-async function openEditor() {
+async function openEditor(action = "应用并生成配音") {
   fireEvent.click(screen.getByRole("button", { name: "编辑英文释义 1" }));
   const editor = await screen.findByRole("textbox", {
     name: "英文释义 1"
@@ -121,12 +121,35 @@ async function openEditor() {
   await waitFor(() =>
     expect(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "应用正文与配音"
+        name: action
       })
     ).toBeEnabled()
   );
   return editor;
 }
+
+it("没有可用音色仍可应用正文，且不请求合成或试读", async () => {
+  const { changed } = setup(false, {
+    ...initial,
+    voice_profile: {
+      voices: [],
+      dubbing: { area: "meaning", uk: { mode: "local" }, us: { mode: "local" } }
+    }
+  });
+  const editor = await openEditor("应用正文");
+  fireEvent.change(editor, { target: { value: "A small pool of water." } });
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "应用正文" })
+  );
+  await waitFor(() => expect(changed).toHaveBeenCalledOnce());
+  expect(changed.mock.calls[0]![0]).toMatchObject({
+    text: "A small pool of water.",
+    content: { text: "A small pool of water." }
+  });
+  expect(changed.mock.calls[0]![0].voice_profile?.dubbing).toBeUndefined();
+  expect(speech.generate).not.toHaveBeenCalled();
+  expect(speech.preview).not.toHaveBeenCalled();
+});
 
 it("编辑和取消不生成语音，点击完成才生成最新正文并应用到父草稿", async () => {
   let finish!: (value: typeof asset) => void;
@@ -149,7 +172,7 @@ it("编辑和取消不生成语音，点击完成才生成最新正文并应用�
   expect(editor).toHaveValue("");
   fireEvent.change(editor, { target: { value: "hha" } });
   const complete = within(screen.getByRole("dialog")).getByRole("button", {
-    name: "应用正文与配音"
+    name: "应用并生成配音"
   });
   fireEvent.click(complete);
   fireEvent.click(complete);
@@ -172,7 +195,7 @@ it("编辑和取消不生成语音，点击完成才生成最新正文并应用�
   await openEditor();
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", {
-      name: "应用正文与配音"
+      name: "应用并生成配音"
     })
   );
   await waitFor(() =>
@@ -191,7 +214,7 @@ it("完成时生成失败保留弹窗与正文，再次完成重试并复用请�
   expect(speech.generate).not.toHaveBeenCalled();
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", {
-      name: "应用正文与配音"
+      name: "应用并生成配音"
     })
   );
   await screen.findByText("Azure unavailable");
@@ -200,7 +223,7 @@ it("完成时生成失败保留弹窗与正文，再次完成重试并复用请�
   const request = speech.generate.mock.calls[0]![0].requestId;
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", {
-      name: "应用正文与配音"
+      name: "应用并生成配音"
     })
   );
   await waitFor(() =>
@@ -247,11 +270,11 @@ it("未应用的局部草稿阻止离开，继续编辑保留输入，明确放�
 it("没有合成权限时保留正文和配音设置，不生成正式音频", async () => {
   speech.canGenerate = false;
   const { changed } = setup();
-  const editor = await openEditor();
+  const editor = await openEditor("应用正文");
   fireEvent.change(editor, { target: { value: "text only" } });
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", {
-      name: "应用正文与配音"
+      name: "应用正文"
     })
   );
   await waitFor(() => expect(changed).toHaveBeenCalledOnce());

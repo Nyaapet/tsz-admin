@@ -7,4 +7,8 @@ import type { TextLinkV3 } from "@tsz/types";
 export * from "@nyaapet/tsz-frontend-core/voice/types";
 
 export type VoiceEditorProps<TLink extends VoiceAssociation = TextLinkV3> =
-  SharedVoiceEditorProps<TLink> & { requireLocalVoiceSelection?: boolean };
+  SharedVoiceEditorProps<TLink> & {
+    requireLocalVoiceSelection?: boolean;
+    /** 宿主提供文字保存动作，配音校验只在 captureResult(true) 时执行。 */
+    allowTextOnlyCompletion?: boolean;
+  };

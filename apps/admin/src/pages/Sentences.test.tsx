@@ -486,7 +486,7 @@ it("撤销写权限保留已输入的例句，关闭时可继续编辑", async (
     expect(
       screen.getByRole("textbox", { name: "美式英语例句" })
     ).toHaveTextContent("An unsaved sentence.");
-    expect(screen.getByRole("button", { name: "完成" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "保存例句" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(await screen.findByText("放弃例句修改？")).toBeVisible();

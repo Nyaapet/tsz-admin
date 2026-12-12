@@ -323,35 +323,81 @@ it("未保存的正文和配音变更不预览旧录音，原草稿绑定保留�
   expect(variant().voice_profile?.voices[0]!.audio_asset_id).toBe("old-audio");
 });
 
-it("停用配音时仅保留仍被引用的例句待补键", async () => {
-  const key = "test-pending-audio-references";
-  localStorage.setItem(
-    key,
-    JSON.stringify(["removed:en-GB", "retained:en-US"])
+it("按回读的已保存例句、当前方言和引用计算待补配音", () => {
+  const word: NextDraft = {
+    schema_version: 1,
+    headword: "centre",
+    forms: [],
+    senses: [
+      {
+        id: "sense",
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: [],
+        sentence_ids: [source.id]
+      }
+    ]
+  };
+  const saved = structuredClone(source);
+  const uk = saved.draft.variants[0]!;
+  uk.audio_assets = [
+    {
+      id: "original-recording",
+      locale: "en-GB",
+      gender: "female",
+      is_default: true,
+      content_type: "audio/mpeg",
+      size_bytes: 200,
+      original_name: "original.mp3",
+      created_at: "2026-12-12T00:00:00Z"
+    }
+  ];
+  const unrelated = { ...source, id: "unrelated" };
+  const { result, rerender } = renderHook(
+    ({ target, base }) => useSentenceDrafts(base, word, "zh-Hans", target),
+    { initialProps: { target: "en-GB", base: [saved, unrelated] } }
   );
-  try {
-    const word: NextDraft = {
-      schema_version: 1,
-      headword: "centre",
-      forms: [],
-      senses: [
-        {
-          id: "sense",
-          part_of_speech: "noun",
-          definitions: [],
-          equivalents: [],
-          sentence_ids: ["retained"]
-        }
-      ]
-    };
-    const { result } = renderHook(() =>
-      useSentenceDrafts([], word, "zh-Hans", key)
-    );
-    expect(result.current.audioAvailable).toBe(false);
-    const saved = await result.current.prepare(false);
-    act(() => result.current.reset(saved.pendingAudio));
-    expect(JSON.parse(localStorage.getItem(key)!)).toEqual(["retained:en-US"]);
-  } finally {
-    localStorage.removeItem(key);
-  }
+  expect(result.current.audioAvailable).toBe(false);
+  expect(result.current.hasPendingAudio).toBe(false);
+  rerender({ target: "en-US", base: [saved, unrelated] });
+  expect(result.current.hasPendingAudio).toBe(true);
+  expect(result.current.audioQueue).toEqual([]);
+  expect(result.current.changes).toEqual([]);
+});
+
+it("只改译文时保留匹配的录音，改原文时移除旧录音并保留新录音", () => {
+  const saved = structuredClone(source);
+  saved.draft.variants[0]!.audio_assets = [
+    {
+      id: "old-recording",
+      locale: "en-GB",
+      gender: "female",
+      is_default: true,
+      content_type: "audio/mpeg",
+      size_bytes: 200,
+      original_name: "original.mp3",
+      created_at: "2026-12-12T00:00:00Z"
+    }
+  ];
+  const updated = structuredClone(saved);
+  const variant = updated.draft.variants[0]!;
+  variant.translations.push({
+    id: "hans",
+    locale: "zh-Hans",
+    style: "balanced_fluency",
+    content: { version: 2, text: "中心", annotations: [] }
+  });
+  const changes = () =>
+    sentenceChanges([saved], { sentence: updated }, ["sentence"], "zh-Hans");
+  expect(changes()[0]?.variant.audio_assets?.map((asset) => asset.id)).toEqual([
+    "old-recording"
+  ]);
+  variant.content.text = "A new example.";
+  variant.audio_assets!.push({
+    ...variant.audio_assets![0]!,
+    id: "new-recording"
+  });
+  expect(changes()[0]?.variant.audio_assets?.map((asset) => asset.id)).toEqual([
+    "new-recording"
+  ]);
 });

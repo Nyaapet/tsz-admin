@@ -132,7 +132,9 @@ async function openEditor() {
   });
   await waitFor(() =>
     expect(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "应用并生成配音"
+      })
     ).toBeEnabled()
   );
   return editor;
@@ -155,7 +157,7 @@ it("输入时保留继承音色，点击完成才解析最新正文并生成正�
   expect(speech.resolve).not.toHaveBeenCalled();
   expect(speech.generate).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "完成" }));
+  fireEvent.click(screen.getByRole("button", { name: "应用并生成配音" }));
   await waitFor(() => expect(changed).toHaveBeenCalledOnce());
   expect(speech.resolve).toHaveBeenCalledOnce();
   expect(speech.resolve).toHaveBeenCalledWith(
@@ -230,7 +232,7 @@ it("最新正文配音解析失败时保留输入，不生成音频或应用草�
   ).findByText("Sonia");
   speech.resolve.mockRejectedValueOnce(new Error("当前正文的配音设置不可用"));
   fireEvent.change(editor, { target: { value: "new grammar text" } });
-  const complete = screen.getByRole("button", { name: "完成" });
+  const complete = screen.getByRole("button", { name: "应用并生成配音" });
   fireEvent.click(complete);
   await screen.findByText("当前正文的配音设置不可用");
   expect(editor).toHaveValue("new grammar text");
@@ -260,7 +262,7 @@ it("编辑和取消不生成语音，点击完成才生成最新正文并应用�
   expect(editor).toHaveValue("");
   fireEvent.change(editor, { target: { value: "hha" } });
   const complete = within(screen.getByRole("dialog")).getByRole("button", {
-    name: "完成"
+    name: "应用并生成配音"
   });
   fireEvent.click(complete);
   fireEvent.click(complete);
@@ -282,7 +284,9 @@ it("编辑和取消不生成语音，点击完成才生成最新正文并应用�
   expect(changed).toHaveBeenCalledOnce();
   await openEditor();
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "应用并生成配音"
+    })
   );
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -326,7 +330,7 @@ it.each([93, 87])(
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     expect(changed).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "完成" }));
+    fireEvent.click(screen.getByRole("button", { name: "应用正文" }));
     await waitFor(() => expect(changed).toHaveBeenCalledOnce());
     const applied = JSON.parse(screen.getByLabelText("父草稿").textContent!)[0]
       .variants[0];
@@ -345,14 +349,18 @@ it("完成时生成失败保留弹窗与正文，再次完成重试并复用请�
   fireEvent.change(editor, { target: { value: "hha" } });
   expect(speech.generate).not.toHaveBeenCalled();
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "应用并生成配音"
+    })
   );
   await screen.findByText("Azure unavailable");
   expect(editor).toHaveValue("hha");
   expect(changed).not.toHaveBeenCalled();
   const request = speech.generate.mock.calls[0]![0].requestId;
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "应用并生成配音"
+    })
   );
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()

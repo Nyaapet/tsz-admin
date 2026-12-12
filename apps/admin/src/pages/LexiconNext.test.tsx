@@ -7143,7 +7143,7 @@ it("例句弹窗编辑和草稿预览零写入，统一保存提交英美两侧�
   ]);
   await waitForEntryReady();
 }, 15_000);
-it("例句配音不可用时仍保存词条、例句文字和译文", async () => {
+it("例句默认保存文字，重开后才可主动生成配音并重试", async () => {
   const { env } = await import("@/lib/env");
   const previous = env.VOICE_PREVIEW;
   env.VOICE_PREVIEW = true;
@@ -7170,8 +7170,8 @@ it("例句配音不可用时仍保存词条、例句文字和译文", async () =
     target: { value: "农夫牵着马。" }
   });
   fireEvent.click(textAction("保存完整草稿"));
-  await waitFor(() => expect(generate).toHaveBeenCalled());
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  expect(generate).not.toHaveBeenCalled();
   const input = api.save.mock.calls[0]![1];
   expect(input.expected_revision).toBe(1);
   expect(input.draft.senses[0].sentence_ids).toEqual(["shared"]);
@@ -7189,26 +7189,26 @@ it("例句配音不可用时仍保存词条、例句文字和译文", async () =
       (voice: { audio_asset_id?: string }) => voice.audio_asset_id
     )
   ).not.toBe(true);
-  await screen.findByText("草稿已保存，例句配音待补。");
+  await screen.findByText("例句配音待补");
   api.get.mockResolvedValue(await api.save.mock.results[0]!.value);
   unmount();
   env.VOICE_PREVIEW = false;
   const offline = mount(api);
   await waitForEntryReady();
-  expect(screen.queryByRole("button", { name: "重试例句配音" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "生成例句配音" })).toBeNull();
   fireEvent.click(stepButton(/^词义与例句/));
   await editSentenceOriginal("英式英语", "The farmer led two horses.");
   fireEvent.click(textAction("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
-  expect(generate).toHaveBeenCalledTimes(1);
+  expect(generate).not.toHaveBeenCalled();
   api.get.mockResolvedValue(await api.save.mock.results[1]!.value);
   offline.unmount();
   env.VOICE_PREVIEW = true;
   mount(api);
-  const retry = await screen.findByRole("button", { name: "重试例句配音" });
+  const retry = await screen.findByRole("button", { name: "生成例句配音" });
   expect(retry).toBeEnabled();
   fireEvent.click(retry);
-  await waitFor(() => expect(generate).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(generate).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(retry).toBeEnabled());
   expect(api.save).toHaveBeenCalledTimes(2);
   generate.mockResolvedValue({
@@ -7237,6 +7237,132 @@ it("例句配音不可用时仍保存词条、例句文字和译文", async () =
     ]
   });
   await waitFor(() => expect(retry).not.toBeInTheDocument());
+}, 15_000);
+
+it("已有音色不能朗读新例句时仍保存文字，且不改另一语言的配音", async () => {
+  const { api, source } = unifiedSentenceRequests();
+  source.draft.variants[0]!.voice_profile = {
+    voices: [],
+    dubbing: {
+      area: "example",
+      uk: { mode: "inherit" },
+      us: { mode: "inherit" }
+    }
+  };
+  const otherLanguage = {
+    voices: [{ voice_id: "us-voice", enabled: true, rate_percent: 0 }]
+  };
+  source.draft.variants[1]!.voice_profile = otherLanguage;
+  api.save.mockRejectedValueOnce(
+    new HttpError(
+      400,
+      "当前口音没有满足声音、参数和读法能力的已选推荐，请明确选择或修复配置",
+      [],
+      "invalid_speech_preview"
+    )
+  );
+  const generate = vi.spyOn(
+    voiceEditorSource.adminVoicePreviewAdapter,
+    "generateAudio"
+  );
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  await editSentenceOriginal("英式英语", "The children watched the horses.");
+  fireEvent.click(textAction("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+  const input = api.save.mock.calls[1]![1];
+  expect(input.expected_revision).toBe(1);
+  expect(input.sentence_changes).toMatchObject([
+    {
+      expected_revision: 3,
+      target_locale: "en-GB",
+      variant: { content: { text: "The children watched the horses." } }
+    }
+  ]);
+  expect(input.sentence_changes[0].variant.voice_profile).toBeUndefined();
+  expect(generate).not.toHaveBeenCalled();
+  const persisted = await api.save.mock.results[1]!.value;
+  expect(
+    persisted.sentence_resources[0].draft.variants.find(
+      (variant: { locale: string }) => variant.locale === "en-US"
+    ).voice_profile
+  ).toEqual(otherLanguage);
+}, 15_000);
+
+it("例句多个推荐音色部分成功时，刷新后只重试缺失音色", async () => {
+  const { env } = await import("@/lib/env");
+  const previous = env.VOICE_PREVIEW;
+  env.VOICE_PREVIEW = true;
+  onTestFinished(() => {
+    env.VOICE_PREVIEW = previous;
+  });
+  const { api, unmount } = unifiedSentenceRequests();
+  const profile = useAuthStore.getState().profile!;
+  act(() =>
+    useAuthStore.setState({
+      profile: {
+        ...profile,
+        permissions: [...profile.permissions, "speech.generate"]
+      }
+    })
+  );
+  const voices = ["first-voice", "second-voice"].map((version_id) => ({
+    voice_id: "sonia",
+    version_id,
+    version_name: version_id,
+    locale: "en-GB" as const,
+    enabled: true,
+    rate_percent: 0
+  }));
+  vi.mocked(
+    voiceEditorSource.adminVoicePreviewAdapter.resolveVoices!
+  ).mockResolvedValue({
+    voices,
+    source: {
+      kind: "recommendation",
+      group_id: "global",
+      recommendation_id: "uk-default",
+      is_global: true
+    }
+  });
+  const makeAsset = (id: string) => ({
+    id,
+    locale: "en-GB" as const,
+    gender: "female" as const,
+    content_type: "audio/mpeg",
+    original_name: "generated.mp3",
+    size_bytes: 128,
+    created_at: entry.updated_at
+  });
+  const generate = vi
+    .spyOn(voiceEditorSource.adminVoicePreviewAdapter, "generateAudio")
+    .mockResolvedValueOnce(makeAsset("first-audio"))
+    .mockRejectedValueOnce(new HttpError(503, "第二个音色不可用"))
+    .mockResolvedValueOnce(makeAsset("second-audio"));
+  fireEvent.click(await screen.findByRole("button", { name: "生成例句配音" }));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  expect(
+    api.save.mock.calls[0]![1].sentence_changes[0].variant.voice_profile.voices
+  ).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        version_id: "first-voice",
+        audio_asset_id: "first-audio"
+      }),
+      expect.objectContaining({ version_id: "second-voice", enabled: true })
+    ])
+  );
+  api.get.mockResolvedValue(await api.save.mock.results[0]!.value);
+  unmount();
+  mount(api);
+  fireEvent.click(await screen.findByRole("button", { name: "生成例句配音" }));
+  await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+  expect(
+    generate.mock.calls.map(([input]) => input.setting.version_id)
+  ).toEqual(["first-voice", "second-voice", "second-voice"]);
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "生成例句配音" })).toBeNull()
+  );
 }, 15_000);
 
 it.each([
