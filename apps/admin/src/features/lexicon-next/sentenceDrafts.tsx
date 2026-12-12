@@ -15,20 +15,17 @@ import type {
   NextSentenceVariant
 } from "@tsz/types";
 import { normalizeTranslationFreedom, sentenceError } from "./sentenceModel";
-import { v3ContentFingerprint } from "@/features/dictionary/word-creation-v3/saveFlow";
+import { discardStaleDraftAudio } from "./draftAudio";
+import { savedVoiceAudioAsset, speechAccentGroup } from "@tsz/shared";
+import { canAdminResourceAction } from "@tsz/shared/auth";
 import { useSelectedVoiceAudio } from "@/features/dictionary/word-creation-v3/useSelectedVoiceAudio";
 import {
   adminVoicePreviewAdapter,
   voicePreviewIsMock
 } from "@/features/dictionary/voice-editor/dataSource";
-import {
-  normalizeSpeechLiaisons,
-  toRichTextV2,
-  voiceEffectKey,
-  withDefaultVoiceProfile
-} from "@tsz/voice-editor/core";
+import { toRichTextV2, withDefaultVoiceProfile } from "@tsz/voice-editor/core";
 import { env } from "@/lib/env";
-import { usePermission } from "@/lib/auth";
+import { useAuthStore, usePermission } from "@/lib/auth";
 
 export function newSentenceVariant(locale: string): NextSentenceVariant {
   return {
@@ -87,33 +84,6 @@ export function sentenceChanges(
           )
       )
         return [];
-      // 配音可能失败或尚未轮到；文字保存不能把旧正文、旧参数的合成音频当作新录音。
-      if (previous?.voice_profile && next.voice_profile) {
-        const textChanged =
-          v3ContentFingerprint(
-            normalizeSpeechLiaisons(toRichTextV2(previous.content))
-          ) !==
-          v3ContentFingerprint(
-            normalizeSpeechLiaisons(toRichTextV2(next.content))
-          );
-        const oldVoices = previous.voice_profile.voices;
-        next.voice_profile = {
-          ...next.voice_profile,
-          voices: next.voice_profile.voices.map((voice) => {
-            if (!voice.audio_asset_id) return voice;
-            const old = oldVoices.find(
-              (v) => v.audio_asset_id === voice.audio_asset_id
-            );
-            if (
-              !old ||
-              (!textChanged && voiceEffectKey(old) === voiceEffectKey(voice))
-            )
-              return voice;
-            const { audio_asset_id: _oldAudio, ...settings } = voice;
-            return settings;
-          })
-        };
-      }
       return [
         {
           id,
@@ -122,7 +92,7 @@ export function sentenceChanges(
             : {}),
           target_locale: variant.locale,
           medium_locale: medium,
-          variant: next
+          variant: discardStaleDraftAudio(previous, next)
         }
       ];
     });
@@ -139,12 +109,32 @@ export function draftSentenceError(changes: NextSentenceDraftChange[]) {
 const audioKey = (c: Pick<NextSentenceDraftChange, "id" | "target_locale">) =>
   `${c.id}:${c.target_locale}`;
 
+function hasSentenceAudio(variant: NextSentenceVariant) {
+  return (
+    variant.audio_assets?.some((asset) => asset.locale === variant.locale) ||
+    ((variant.locale === "en-GB" || variant.locale === "en-US") &&
+      !!savedVoiceAudioAsset(variant.voice_profile, variant.locale))
+  );
+}
+
+function needsSentenceAudio(variant: NextSentenceVariant) {
+  if (variant.audio_assets?.some((asset) => asset.locale === variant.locale))
+    return false;
+  const accent = speechAccentGroup(variant.locale);
+  const voices = variant.voice_profile?.voices.filter(
+    (voice) =>
+      voice.enabled && speechAccentGroup(voice.locale, voice.accent) === accent
+  );
+  return !voices?.length || voices.some((voice) => !voice.audio_asset_id);
+}
+
 export function useSentenceDrafts(
   base: NextSentence[],
   word: NextDraft,
   medium: string,
-  pendingStorageKey?: string
+  target = "en-GB"
 ) {
+  const actor = useAuthStore((state) => state.profile);
   const canGenerate = usePermission("speech.generate");
   const audioAvailable =
     canGenerate && env.VOICE_PREVIEW && !voicePreviewIsMock;
@@ -204,35 +194,33 @@ export function useSentenceDrafts(
   );
   const refs = new Set(word.senses.flatMap((v) => v.sentence_ids ?? []));
   const changes = sentenceChanges(allBase, drafts, [...refs], medium);
-  const [pendingAudio, setPendingAudio] = useState<string[]>(() => {
-    try {
-      const keys = JSON.parse(
-        (pendingStorageKey && localStorage.getItem(pendingStorageKey)) || "[]"
-      );
-      return Array.isArray(keys)
-        ? keys.filter((k) => typeof k === "string")
-        : [];
-    } catch {
+  const pendingAudio = base.flatMap((source) => {
+    if (!refs.has(source.id) || (target !== "en-GB" && target !== "en-US"))
       return [];
-    }
+    const variant = source.draft.variants.find((row) => row.locale === target);
+    if (!variant?.content.text.trim() || !needsSentenceAudio(variant))
+      return [];
+    return [{ source, variant }];
   });
-  // 本机只记 ID 和语言。重开后从当前词条读取正文、音色与修订号，不重放旧草稿。
-  const pendingKeys = new Set(pendingAudio);
-  const audioQueue = [...changes];
-  const changedKeys = new Set(changes.map(audioKey));
-  if (pendingKeys.size)
-    for (const id of refs) {
-      for (const variant of resources[id]?.draft.variants ?? []) {
-        const key = `${id}:${variant.locale}`;
-        if (pendingKeys.has(key) && !changedKeys.has(key))
-          audioQueue.push({
-            id,
-            target_locale: variant.locale,
-            medium_locale: medium,
-            variant
-          });
-      }
-    }
+  const audioQueue = audioAvailable
+    ? pendingAudio.flatMap(({ source, variant }) =>
+        canAdminResourceAction(actor, "sentences", "edit", source.owner_id)
+          ? [
+              {
+                id: source.id,
+                target_locale: variant.locale,
+                medium_locale: medium,
+                variant: scopedSentenceVariant(
+                  drafts[source.id]?.draft.variants.find(
+                    (row) => row.locale === target
+                  ) ?? variant,
+                  medium
+                )
+              }
+            ]
+          : []
+      )
+    : [];
   const prepareTasks = useRef(new Map<string, () => Promise<boolean>>());
   const latest = useRef(changes);
   useLayoutEffect(() => {
@@ -341,49 +329,32 @@ export function useSentenceDrafts(
     },
     audioAvailable,
     audioQueue,
-    hasPendingAudio: audioQueue.some((c) => pendingKeys.has(audioKey(c))),
-    reset(remaining?: string[]) {
-      if (remaining) {
-        setPendingAudio(remaining);
-        try {
-          if (pendingStorageKey) {
-            if (remaining.length)
-              localStorage.setItem(
-                pendingStorageKey,
-                JSON.stringify(remaining)
-              );
-            else localStorage.removeItem(pendingStorageKey);
-          }
-        } catch {
-          /* 禁用本地存储不影响服务器保存和当前页重试。 */
-        }
-      }
+    hasPendingAudio: pendingAudio.length > 0,
+    reset() {
       setAttempted(false);
       setImported({});
       setDrafts({});
     },
-    async prepare(retryPending: boolean) {
-      const error = draftSentenceError(latest.current);
-      if (error) throw new Error(error);
-      if (!audioAvailable)
-        return {
-          changes: latest.current,
-          pendingAudio: pendingAudio.filter((key) =>
-            refs.has(key.slice(0, key.lastIndexOf(":")))
-          )
-        };
-      const queue = retryPending ? audioQueue : changes;
-      for (const [index, change] of queue.entries()) {
+    async generateAudio() {
+      let incomplete = false;
+      for (const change of audioQueue) {
         const task = prepareTasks.current.get(audioKey(change));
-        if (!task || !(await task()))
-          return {
-            changes: latest.current,
-            pendingAudio: audioQueue.slice(index).map(audioKey)
-          };
+        if (
+          !task ||
+          !(await task()) ||
+          !latest.current.some(
+            (row) =>
+              audioKey(row) === audioKey(change) &&
+              !needsSentenceAudio(row.variant)
+          )
+        ) {
+          incomplete = true;
+          break;
+        }
       }
       return {
-        changes: latest.current,
-        pendingAudio: audioQueue.slice(queue.length).map(audioKey)
+        changes: latest.current.filter((row) => hasSentenceAudio(row.variant)),
+        incomplete
       };
     },
     prepareTasks
@@ -417,6 +388,9 @@ function SentenceAudioTask({
     locale: change.target_locale as "en-GB" | "en-US",
     enabled: workspace.audioAvailable,
     defer: true,
+    requireSelectedVoice: true,
+    persistPendingVoices: true,
+    waitForSave: false,
     onChange: (voice_profile) =>
       flushSync(() =>
         workspace.update(workspace.resources[change.id]!, {

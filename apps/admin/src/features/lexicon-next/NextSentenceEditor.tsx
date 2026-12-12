@@ -1,3 +1,9 @@
+import { DraftSaveActions } from "./DraftSaveActions";
+import {
+  deferUnboundDraftVoice,
+  discardStaleDraftAudio,
+  isUnavailableDraftVoice
+} from "./draftAudio";
 import {
   lazy,
   Suspense,
@@ -221,6 +227,9 @@ export function NextSentenceEditor({
     locale: target,
     enabled: generationAvailable,
     defer: true,
+    requireSelectedVoice: true,
+    persistPendingVoices: true,
+    waitForSave: false,
     onChange: (voice_profile) =>
       setDraft((current) => ({ ...current, voice_profile }))
   });
@@ -228,7 +237,7 @@ export function NextSentenceEditor({
   useLayoutEffect(() => {
     latest.current = { draft, generate: audio.retry };
   });
-  const { modal } = App.useApp();
+  const { modal, message } = App.useApp();
   const dirty = translationOpen || JSON.stringify(draft) !== initial.current;
   const confirmLeave = () => {
     return new Promise<boolean>((resolve) =>
@@ -394,90 +403,103 @@ export function NextSentenceEditor({
                   : {})
               }))
             }
-            renderActions={(canComplete, prepare, capture) => (
-              <Space>
-                <Button
-                  disabled={applying}
-                  onClick={() => void requestClose(confirmDiscardOnClose)}
-                >
-                  取消
-                </Button>
-                <Button
-                  type="primary"
-                  loading={applying}
+            allowTextOnlyCompletion
+            renderActions={(canComplete, prepare, capture) => {
+              const apply = async (withAudio: boolean) => {
+                if (!saveAllowed || applyingRef.current) return;
+                applyingRef.current = true;
+                setApplying(true);
+                setError(undefined);
+                try {
+                  if (prepare && !prepare()) return;
+                  const result = capture?.(withAudio);
+                  if (result)
+                    flushSync(() =>
+                      setDraft((current) => ({
+                        ...current,
+                        content: result.value,
+                        ...(associationsAvailable
+                          ? {
+                              associations:
+                                draft.associations ?? result.textLinks ?? []
+                            }
+                          : {}),
+                        voice_profile: result.voiceProfile ?? undefined,
+                        audio_assets: result.audioAssets ?? []
+                      }))
+                    );
+                  const variant = latest.current.draft;
+                  const invalid = !sentenceLevels.includes(variant.level)
+                    ? "请选择例句等级。"
+                    : detailsAvailable && sentenceError(variant);
+                  if (invalid) throw new Error(invalid);
+                  if (withAudio && !(await latest.current.generate()))
+                    throw new Error(
+                      "配音生成未完成，请重试或取消对应音色后完成。"
+                    );
+                  const previous = base?.draft.variants.find(
+                    (value) => value.locale === target
+                  );
+                  const persist = (variant: NextSentenceVariant) => {
+                    const scope = {
+                      target_locale: target,
+                      medium_locale: medium,
+                      variant
+                    };
+                    return base
+                      ? requests.saveSentence(id, {
+                          ...scope,
+                          expected_revision: base.revision
+                        })
+                      : requests.createSentence({
+                          id,
+                          target_language: "en",
+                          ...scope
+                        });
+                  };
+                  const next = discardStaleDraftAudio(
+                    previous,
+                    latest.current.draft
+                  );
+                  let deferredVoice = false;
+                  const saved = await persist(next).catch((error: unknown) => {
+                    if (withAudio || !isUnavailableDraftVoice(error))
+                      throw error;
+                    const textDraft = deferUnboundDraftVoice(previous, next);
+                    if (textDraft === next) throw error;
+                    deferredVoice = true;
+                    return persist(textDraft);
+                  });
+                  if (deferredVoice)
+                    void message.warning(
+                      "例句文字已保存，请重新选择可用音色。"
+                    );
+                  onSaved(saved);
+                } catch (reason) {
+                  setError(
+                    reason instanceof Error
+                      ? reason.message
+                      : "无法保存例句，请重试"
+                  );
+                } finally {
+                  applyingRef.current = false;
+                  setApplying(false);
+                }
+              };
+              return (
+                <DraftSaveActions
+                  saving={applying}
                   disabled={
-                    !saveAllowed ||
-                    applying ||
-                    !canComplete ||
-                    !draft.content.text.trim()
+                    !saveAllowed || !canComplete || !draft.content.text.trim()
                   }
-                  onClick={async () => {
-                    if (!saveAllowed || applyingRef.current) return;
-                    applyingRef.current = true;
-                    setApplying(true);
-                    setError(undefined);
-                    try {
-                      if (prepare && !prepare()) return;
-                      const result = capture?.(true);
-                      if (result)
-                        flushSync(() =>
-                          setDraft((current) => ({
-                            ...current,
-                            content: result.value,
-                            ...(associationsAvailable
-                              ? {
-                                  associations:
-                                    draft.associations ?? result.textLinks ?? []
-                                }
-                              : {}),
-                            voice_profile: result.voiceProfile ?? undefined,
-                            audio_assets: result.audioAssets ?? []
-                          }))
-                        );
-                      const variant = latest.current.draft;
-                      const invalid = !sentenceLevels.includes(variant.level)
-                        ? "请选择例句等级。"
-                        : detailsAvailable && sentenceError(variant);
-                      if (invalid) throw new Error(invalid);
-                      if (
-                        generationAvailable &&
-                        !(await latest.current.generate())
-                      )
-                        throw new Error(
-                          "配音生成未完成，请重试或取消对应音色后完成。"
-                        );
-                      const scope = {
-                        target_locale: target,
-                        medium_locale: medium,
-                        variant: latest.current.draft
-                      };
-                      const saved = base
-                        ? await requests.saveSentence(id, {
-                            ...scope,
-                            expected_revision: base.revision
-                          })
-                        : await requests.createSentence({
-                            id,
-                            target_language: "en",
-                            ...scope
-                          });
-                      onSaved(saved);
-                    } catch (reason) {
-                      setError(
-                        reason instanceof Error
-                          ? reason.message
-                          : "无法保存例句，请重试"
-                      );
-                    } finally {
-                      applyingRef.current = false;
-                      setApplying(false);
-                    }
-                  }}
-                >
-                  完成
-                </Button>
-              </Space>
-            )}
+                  canGenerate={generationAvailable}
+                  onCancel={() => void requestClose(confirmDiscardOnClose)}
+                  onApply={apply}
+                  textLabel="保存例句"
+                  audioLabel="生成配音并保存"
+                />
+              );
+            }}
           />
         </Suspense>
         <Flex vertical gap={8}>

@@ -14,6 +14,11 @@ import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/
 import { grammarBindingIssues } from "./model";
 import { GrammarStructures } from "./GrammarStructures";
 
+vi.mock("@/lib/auth", async (original) => ({
+  ...(await original<typeof import("@/lib/auth")>()),
+  usePermission: () => true
+}));
+
 vi.mock("@/features/dictionary/voice-editor/dataSource", () => ({
   adminVoicePreviewAdapter: { listVoices: async () => [] },
   adminGrammarVoicePreviewAdapter: { listVoices: async () => [] },
@@ -51,8 +56,8 @@ vi.mock("@tsz/voice-editor/editor", () => ({
         {props.renderActions?.(
           true,
           () => true,
-          () => {
-            if (unavailable) throw new Error("当前口音没有可用音色");
+          (forSave) => {
+            if (forSave && unavailable) throw new Error("当前口音没有可用音色");
             return {
               value: props.value,
               voiceProfile: props.voiceProfile,
@@ -65,7 +70,7 @@ vi.mock("@tsz/voice-editor/editor", () => ({
   }
 }));
 
-it("配音和正文只在完成时一起写回，取消及切换方言保留另一侧配置", async () => {
+it("主动配音才校验音色，取消及应用正文保留另一侧配置", async () => {
   const initial: NextGrammarStructure[] = [
     {
       id: "grammar",
@@ -124,7 +129,9 @@ it("配音和正文只在完成时一起写回，取消及切换方言保留另�
   expect(draft()).toEqual(initial);
   fireEvent.click(screen.getByRole("button", { name: "停用所有音色" }));
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "应用并生成配音"
+    })
   );
   expect(await screen.findByText("当前口音没有可用音色")).toBeVisible();
   expect(screen.getByRole("dialog")).toBeVisible();
@@ -140,7 +147,7 @@ it("配音和正文只在完成时一起写回，取消及切换方言保留另�
   fireEvent.click(screen.getByRole("button", { name: "修改配音" }));
   fireEvent.click(screen.getByRole("button", { name: "修改正文" }));
   fireEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+    within(screen.getByRole("dialog")).getByRole("button", { name: "应用正文" })
   );
   expect(draft()[0].variants[0]).toMatchObject({
     content: { text: "a new job" },
@@ -156,7 +163,7 @@ it("配音和正文只在完成时一起写回，取消及切换方言保留另�
   ).toEqual({ locale: "en-US", area: "grammar", speech: true, links: true });
   fireEvent.click(screen.getByRole("button", { name: "撤销编辑权限" }));
   expect(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "完成" })
+    within(screen.getByRole("dialog")).getByRole("button", { name: "应用正文" })
   ).toBeDisabled();
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "取消" })

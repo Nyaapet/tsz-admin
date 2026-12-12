@@ -2,6 +2,11 @@ import { ReadingSpellingSpeechContext } from "@/features/dictionary/word-creatio
 import { FormQuestionContext } from "@/features/dictionary/word-creation-v3/components/formQuestionContext";
 
 import {
+  deferUnboundDraftVoice,
+  deferUnboundEntryDraftVoices,
+  isUnavailableDraftVoice
+} from "@/features/lexicon-next/draftAudio";
+import {
   SentenceDraftContext,
   SentenceDraftAudioTasks,
   useSentenceDrafts
@@ -782,9 +787,7 @@ function EntryEditor({
     saved.sentence_resources ?? [],
     draft,
     medium,
-    (profile &&
-      `tsz:admin:sentence-audio-pending:v1:${profile.id}:${saved.id}:${medium}`) ||
-      undefined
+    target
   );
   const [saving, setBusy] = useState(false);
   const [publicationBusy, setPublicationBusy] = useState(false);
@@ -1398,12 +1401,18 @@ function EntryEditor({
   }
   async function save(
     options?: VoiceSaveOptions,
-    afterSave?: (entry: NextEntry) => Promise<void>
+    afterSave?: (entry: NextEntry) => Promise<void>,
+    withSentenceAudio = false
   ) {
     if (
       !writable ||
       conflict ||
       currentLocalSnapshot ||
+      (withSentenceAudio &&
+        (!sentenceDraftsAvailable ||
+          dirty ||
+          formContentOpen ||
+          sentenceWorkspace.audioQueue.length === 0)) ||
       (contentLeaveGuard.current &&
         !options?.allowContentSave &&
         !options?.skipAudioTasks)
@@ -1442,23 +1451,53 @@ function EntryEditor({
         }
         const problem = draftProblem(normalized, equivalentMetadataAvailable);
         if (problem) throw new Error(problem);
-        const { changes, pendingAudio } = sentenceDraftsAvailable
-          ? await sentenceWorkspace.prepare(
-              !dirty && sentenceWorkspace.hasPendingAudio
-            )
-          : { changes: [], pendingAudio: undefined };
-        if (sentenceWorkspace.hasPendingAudio && !dirty && !changes.length) {
-          sentenceWorkspace.reset(pendingAudio);
-          if (pendingAudio?.length)
-            void message.warning("例句配音仍未完成，请稍后重试。");
+        const { changes, incomplete } = withSentenceAudio
+          ? await sentenceWorkspace.generateAudio()
+          : {
+              changes: sentenceDraftsAvailable ? sentenceWorkspace.changes : [],
+              incomplete: false
+            };
+        if (withSentenceAudio && !changes.length) {
+          sentenceWorkspace.reset();
+          void message.warning("例句配音仍未完成，请稍后重试。");
           return;
         }
-        const result = await requests
-          .save(saved.id, {
+        let deferredVoice = false;
+        const persist = (draft: NextDraft, sentenceChanges: typeof changes) =>
+          requests.save(saved.id, {
             expected_revision: saved.revision,
             ...(pairChanges.length ? { dialect_changes: pairChanges } : {}),
-            draft: normalized,
-            ...(changes.length ? { sentence_changes: changes } : {})
+            draft,
+            ...(sentenceChanges.length
+              ? { sentence_changes: sentenceChanges }
+              : {})
+          });
+        const result = await persist(normalized, changes)
+          .catch((error: unknown) => {
+            if (withSentenceAudio || !isUnavailableDraftVoice(error))
+              throw error;
+            const textDraft = deferUnboundEntryDraftVoices(
+              saved.draft,
+              normalized
+            );
+            const textChanges = changes.map((change) => {
+              const previous = saved.sentence_resources
+                ?.find((source) => source.id === change.id)
+                ?.draft.variants.find(
+                  (variant) => variant.locale === change.target_locale
+                );
+              const variant = deferUnboundDraftVoice(previous, change.variant);
+              return variant === change.variant
+                ? change
+                : { ...change, variant };
+            });
+            if (
+              textDraft === normalized &&
+              textChanges.every((change, i) => change === changes[i])
+            )
+              throw error;
+            deferredVoice = true;
+            return persist(textDraft, textChanges);
           })
           .catch((error: unknown) => {
             if (
@@ -1471,7 +1510,7 @@ function EntryEditor({
         setEditedPairs({});
         setSaved(result);
         setDraft(result.draft);
-        sentenceWorkspace.reset(pendingAudio);
+        sentenceWorkspace.reset();
         setConflictBaseRevision(undefined);
         setRemote(undefined);
         if (localDraftKey)
@@ -1498,8 +1537,13 @@ function EntryEditor({
         });
         if (getEntryTask)
           void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
-        if (pendingAudio?.length)
-          void message.warning("草稿已保存，例句配音待补。");
+        if (deferredVoice)
+          void message.warning(
+            "文字已保存，请为未配音的内容重新选择可用音色。"
+          );
+        else if (incomplete)
+          void message.warning("已保存生成成功的配音，剩余例句可重试。");
+        else if (withSentenceAudio) void message.success("例句配音已保存");
         else void message.success("草稿已保存");
         await afterSave?.(result);
       },
@@ -2077,18 +2121,24 @@ function EntryEditor({
           !viewingSnapshot &&
           canAccessSentence &&
           sentenceDraftsAvailable &&
-          sentenceWorkspace.audioAvailable &&
           sentenceWorkspace.hasPendingAudio && (
             <Alert
               type="warning"
               title="例句配音待补"
               action={
-                <Button
-                  disabled={disabled || dirty || conflict || formContentOpen}
-                  onClick={() => void save()}
-                >
-                  重试例句配音
-                </Button>
+                sentenceWorkspace.audioQueue.length > 0 && (
+                  <Button
+                    disabled={disabled || dirty || conflict || formContentOpen}
+                    onClick={() => void save(undefined, undefined, true)}
+                  >
+                    生成例句配音
+                  </Button>
+                )
+              }
+              description={
+                sentenceWorkspace.audioQueue.length > 0
+                  ? "生成配音会使用语音合成额度。"
+                  : undefined
               }
             />
           )}

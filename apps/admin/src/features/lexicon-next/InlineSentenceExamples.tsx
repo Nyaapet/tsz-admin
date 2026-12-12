@@ -616,6 +616,7 @@ function InlineSentenceCard({
               onAudioAssetsChange={(audio_assets) =>
                 setAdvancedValue({ audio_assets })
               }
+              allowTextOnlyCompletion
               renderActions={(ready, prepare, capture) => (
                 <Space>
                   <Button onClick={() => setAdvanced(undefined)}>取消</Button>
@@ -625,7 +626,7 @@ function InlineSentenceCard({
                     onClick={() => {
                       if (prepare && !prepare()) return;
                       try {
-                        const next = capture?.(true);
+                        const next = capture?.();
                         update({
                           ...advanced,
                           content: next?.value ?? advanced.content,
