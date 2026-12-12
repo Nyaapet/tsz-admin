@@ -32,6 +32,9 @@ const speech = vi.hoisted(() => ({
   generate: vi.fn(),
   resolve: vi.fn()
 }));
+vi.mock("@/features/dictionary/voice-editor/speechResolution", () => ({
+  resolveAdminSpeech: speech.resolve
+}));
 vi.mock("@/lib/auth", () => ({
   usePermission: () => true,
   api: { speech: { generateAudio: speech.generate, resolve: speech.resolve } }

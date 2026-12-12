@@ -17,6 +17,7 @@ import type {
 import { V3FormsAudioTasks } from "./V3FormsAudioTasks";
 import { FormsStep } from "@/features/lexicon-next/FormsStep";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { queryClient as adminQueryClient } from "@/lib/queryClient";
 import { App } from "@tsz/ui/admin/overlays";
 import { formsFixture } from "../fixtures";
 import { applyFormsStructure } from "../sharedFormsModel";
@@ -155,6 +156,7 @@ function Host({
   );
 }
 beforeEach(() => {
+  adminQueryClient.clear();
   tasks.clear();
   speech.catalog.mockReset().mockResolvedValue(
     voices.map((setting) => ({
