@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { SentenceReadingPreview } from "./SentenceReadingPreview";
+import { useAuthStore } from "@/lib/auth";
 vi.mock("@/lib/auth", async (original) => ({
   ...(await original<typeof import("@/lib/auth")>()),
   usePermission: () => true
@@ -13,6 +14,21 @@ vi.mock("@/features/dictionary/word-creation/PronunciationPreview", () => ({
     children,
   PronunciationPreviewControls: () => null
 }));
+beforeEach(() => {
+  useAuthStore.setState({
+    profile: {
+      id: "actor",
+      phone: "fixture",
+      display_name: "fixture",
+      role: "admin",
+      permission_version: 1,
+      catalog_version: "fixture",
+      permissions: ["words.access", "sentences.access", "sentences.edit"],
+      preferences: { dialect: "uk" }
+    }
+  });
+});
+afterEach(() => useAuthStore.setState({ profile: null }));
 const resource = (id: string, level: string): NextSentence => ({
   id,
   revision: 1,
@@ -42,7 +58,8 @@ const resource = (id: string, level: string): NextSentence => ({
 function setup(
   sentence = vi.fn(async (id: string) =>
     resource(id, id === "low" ? "A1" : "B1")
-  )
+  ),
+  onEditLevel?: (variantId: string) => void
 ) {
   const requests = {
     sentence,
@@ -59,6 +76,7 @@ function setup(
         target="en-GB"
         medium="zh-Hans"
         requests={requests}
+        onEditLevel={onEditLevel}
       />
     </QueryClientProvider>
   );
@@ -92,4 +110,28 @@ it("加载失败显示重试，成功后显示原文", async () => {
   expect(screen.queryByText("当前筛选条件下暂无例句")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "重试" }));
   await screen.findAllByText("high example.");
+});
+
+it("共享只读例句排在前面时，未分级提示定位首条可编辑例句", async () => {
+  const locate = vi.fn();
+  setup(
+    vi.fn(async (id) => ({
+      ...resource(id, ""),
+      owner_id: id === "low" ? "other" : "actor"
+    })),
+    locate
+  );
+  expect(await screen.findByText("有 2 条例句待设等级")).toBeVisible();
+  expect(screen.queryByText("当前筛选条件下暂无例句")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "设置例句等级" }));
+  expect(locate).toHaveBeenCalledWith("variant-high");
+});
+
+it("没有可编辑例句时仅提示待设等级，不显示无法操作的入口", async () => {
+  setup(
+    vi.fn(async (id) => ({ ...resource(id, ""), owner_id: "other" })),
+    vi.fn()
+  );
+  expect(await screen.findByText("有 2 条例句待设等级")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "设置例句等级" })).toBeNull();
 });

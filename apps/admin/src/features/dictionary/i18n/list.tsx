@@ -535,6 +535,17 @@ export const lexiconListMessages = {
   view_trash: ["查看垃圾桶", "檢視垃圾桶", "View trash"],
   create: ["创建词条", "建立詞條", "Create entry"],
   total_stat: ["累计智能词条:", "累計智慧詞條:", "Total entries:"],
+  next_filtered_total_stat: [
+    "符合筛选的词条 ",
+    "符合篩選的詞條 ",
+    "Matching entries "
+  ],
+  next_gloss_details: ["完整词义", "完整詞義", "Full meaning"],
+  next_gloss_expand: [
+    "展开「{{label}}」的完整词义",
+    "展開「{{label}}」的完整詞義",
+    "Show full meaning for {{label}}"
+  ],
   today_stat: ["今日创编:", "今日編創:", "Created today:"],
   month_stat: ["本月创编:", "本月編創:", "Created this month:"],
   filters: ["词条筛选", "詞條篩選", "Entry filters"],

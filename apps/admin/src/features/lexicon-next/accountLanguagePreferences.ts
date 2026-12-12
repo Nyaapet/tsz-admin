@@ -125,7 +125,10 @@ function write(selection: AdminLexiconLanguages, initialize = false) {
   return work;
 }
 
-async function refresh(legacy?: AdminLexiconLanguages) {
+async function refresh(
+  legacy?: AdminLexiconLanguages,
+  source: "server" | "profile" = "server"
+) {
   const captured = owner();
   if (!captured) return;
   const epoch = ++readEpoch;
@@ -136,12 +139,16 @@ async function refresh(legacy?: AdminLexiconLanguages) {
     await writes;
     if (!current()) return;
     const revision = sequence;
-    const profile = await api.profile();
+    const currentProfile = useAuthStore.getState().profile;
+    const reuse =
+      source === "profile" &&
+      currentProfile?.preferences?.lexicon_languages !== undefined;
+    const profile = reuse ? currentProfile! : await api.profile();
     if (!current() || revision !== sequence) return;
     if (profile.id !== useAuthStore.getState().profile?.id)
       throw new Error("当前账号已变化，请重新进入词库");
     const preference = decode(profile.preferences?.lexicon_languages);
-    updateProfile(preference);
+    if (!reuse) updateProfile(preference);
     publish({ ...snapshot, preference: preference ?? null });
     if (preference === null && legacy && !snapshot.desired) {
       await write(legacy, true);

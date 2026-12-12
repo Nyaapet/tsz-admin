@@ -351,7 +351,8 @@ export function Preview({
   grammarCatalogStatus,
   retryGrammarCatalog,
   headwordField,
-  onEditSense
+  onEditSense,
+  onEditSentenceLevel
 }: {
   heading?: string;
   versionControl?: ReactNode;
@@ -360,6 +361,7 @@ export function Preview({
   retryGrammarCatalog?: () => void;
   headwordField?: ReactNode;
   onEditSense?: (id: string) => void;
+  onEditSentenceLevel?: (senseId: string, variantId: string) => void;
   view: NextEntryView;
   dialectSenses?: NextDialectSense[];
   dialectDraft?: NextDraft;
@@ -653,6 +655,12 @@ export function Preview({
                       <div>
                         <h3>{t("panel_examples_2")}</h3>
                         <SentenceExamplesPreview
+                          onEditLevel={
+                            onEditSentenceLevel
+                              ? (variantId) =>
+                                  onEditSentenceLevel(sense.id, variantId)
+                              : undefined
+                          }
                           detailsAvailable={
                             published || sentenceDetailsAvailable
                           }

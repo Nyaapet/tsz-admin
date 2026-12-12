@@ -33,6 +33,38 @@ export const authRuntime = createAdminAuthRuntime({
 
 export const { api, tokens, persistSession, clearSession } = authRuntime;
 
+// Reuse a profile just validated by login or session restoration across boot readers.
+const readProfile = api.profile;
+let confirmedProfile:
+  | {
+      value: Awaited<ReturnType<typeof readProfile>>;
+      generation: number;
+      expiresAt: number;
+    }
+  | undefined;
+
+api.profile = async () => {
+  const generation = tokens.getSessionGeneration();
+  const value = await readProfile();
+  if (generation === tokens.getSessionGeneration())
+    confirmedProfile = { value, generation, expiresAt: Date.now() + 3_000 };
+  return value;
+};
+
+export function recentlyConfirmedAdminProfile() {
+  const current = authRuntime.store.getState().profile;
+  if (
+    confirmedProfile?.generation === tokens.getSessionGeneration() &&
+    confirmedProfile.value.id === current?.id &&
+    Date.now() < confirmedProfile.expiresAt
+  )
+    return confirmedProfile.value;
+}
+
+export function clearRecentlyConfirmedAdminProfile() {
+  confirmedProfile = undefined;
+}
+
 const adminTransportOptions = {
   ...authOptions,
   getToken: tokens.getToken,

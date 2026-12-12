@@ -65,6 +65,27 @@
   flex: none;
 }
 
+.lexicon-next-gloss-trigger.ui-btn {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-inline: 0;
+  text-align: start;
+}
+
+.lexicon-next-gloss-trigger > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lexicon-next-gloss-details {
+  max-inline-size: min(28rem, calc(100vw - 48px));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .word-list-row-actions .word-list-row-action {
   padding-inline: 0;
 }

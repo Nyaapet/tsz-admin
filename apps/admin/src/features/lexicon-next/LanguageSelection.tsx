@@ -57,6 +57,9 @@ export function LexiconLanguages({
   children: ReactNode;
 }) {
   const accountId = useAuthStore((state) => state.profile?.id);
+  const profileLanguageKey = useAuthStore((state) =>
+    JSON.stringify(state.profile?.preferences?.lexicon_languages)
+  );
   const storageKey = accountId
     ? `${PREFERENCE_PREFIX}${encodeURIComponent(accountId)}:${language.target_language}`
     : undefined;
@@ -67,31 +70,34 @@ export function LexiconLanguages({
     accountLanguagePreferences.getSnapshot
   );
   const [loadedScope, setLoadedScope] = useState("");
-  const refreshAccount = useCallback(async () => {
-    if (!owner || accountLanguagePreferences.owner() !== owner) return;
-    const cached = readPreference(storageKey);
-    const legacy =
-      typeof cached.target_locale === "string" &&
-      language.target_locales.includes(cached.target_locale) &&
-      typeof cached.medium_locale === "string" &&
-      language.medium_locales.includes(cached.medium_locale)
-        ? {
-            target_language: language.target_language,
-            target_locale: cached.target_locale,
-            medium_locale: cached.medium_locale
-          }
-        : undefined;
-    await accountLanguagePreferences.refresh(legacy);
-  }, [owner, storageKey, language]);
+  const refreshAccount = useCallback(
+    async (source: "server" | "profile" = "server") => {
+      if (!owner || accountLanguagePreferences.owner() !== owner) return;
+      const cached = readPreference(storageKey);
+      const legacy =
+        typeof cached.target_locale === "string" &&
+        language.target_locales.includes(cached.target_locale) &&
+        typeof cached.medium_locale === "string" &&
+        language.medium_locales.includes(cached.medium_locale)
+          ? {
+              target_language: language.target_language,
+              target_locale: cached.target_locale,
+              medium_locale: cached.medium_locale
+            }
+          : undefined;
+      await accountLanguagePreferences.refresh(legacy, source);
+    },
+    [owner, storageKey, language]
+  );
   useEffect(() => {
     let active = true;
-    void refreshAccount().then(() => {
+    void refreshAccount("profile").then(() => {
       if (active) setLoadedScope(scopeKey);
     });
     return () => {
       active = false;
     };
-  }, [scopeKey, refreshAccount]);
+  }, [scopeKey, refreshAccount, profileLanguageKey]);
   const accountReady =
     loadedScope === scopeKey &&
     (account.status === "ready" || account.status === "unsupported");

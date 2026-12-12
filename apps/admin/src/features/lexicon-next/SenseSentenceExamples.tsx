@@ -168,7 +168,8 @@ export function SentenceExamplesPreview({
   ids,
   target,
   medium,
-  requests
+  requests,
+  onEditLevel
 }: {
   detailsAvailable?: boolean;
   senseLevel?: string;
@@ -177,6 +178,7 @@ export function SentenceExamplesPreview({
   target: string;
   medium: string;
   requests: LexiconNextRequests;
+  onEditLevel?: (variantId: string) => void;
 }) {
   if (detailsAvailable && ids?.length)
     return (
@@ -187,6 +189,7 @@ export function SentenceExamplesPreview({
         medium={medium}
         senseLevel={senseLevel}
         requests={requests}
+        onEditLevel={onEditLevel}
       />
     );
   return ids?.length ? (

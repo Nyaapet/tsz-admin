@@ -1,3 +1,4 @@
+import { resolveAdminSpeech } from "@/features/dictionary/voice-editor/speechResolution";
 import { VoiceEditorDisplayError } from "@tsz/voice-editor/types";
 import { speechDiagnostic } from "../../voice-editor/diagnostics";
 import { speechAccentGroup } from "@tsz/shared";
@@ -92,7 +93,7 @@ export function createGrammarFormPreviewAdapter(
       : undefined,
     resolveVoices: source.resolveVoices
       ? async (input, options) =>
-          await api.speech.resolve(
+          await resolveAdminSpeech(
             {
               profile: input.profile,
               source: {

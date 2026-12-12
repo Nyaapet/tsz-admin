@@ -1,3 +1,4 @@
+import { resolveAdminSpeech } from "@/features/dictionary/voice-editor/speechResolution";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { VoiceEditorDisplayError } from "@tsz/voice-editor/types";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
@@ -416,7 +417,7 @@ export function V3PhonemeSpeechSettings({
           latest.current;
         if (inputError) throw new VoiceEditorDisplayError(inputError);
         const candidate = resolveCandidate(input.content);
-        return await api.speech.resolve(
+        return await resolveAdminSpeech(
           {
             profile: input.profile,
             accent: input.accent,
@@ -569,7 +570,7 @@ export function V3PhonemeSpeechSettings({
     ...adapter,
     audioSourceKey: v3ContentFingerprint(generatedSource),
     async resolveVoices(input, options) {
-      return await api.speech.resolve(
+      return await resolveAdminSpeech(
         {
           profile: input.profile,
           accent: input.accent,

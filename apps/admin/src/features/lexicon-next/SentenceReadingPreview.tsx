@@ -18,6 +18,7 @@ import { Select, Slider } from "@tsz/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { useAuthStore, usePermission } from "@/lib/auth";
+import { canAdminResourceAction } from "@tsz/shared/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import {
   PronunciationPreviewControls,
@@ -203,7 +204,8 @@ export function SentenceReadingPreview({
   target,
   medium,
   senseLevel,
-  requests
+  requests,
+  onEditLevel
 }: {
   ids: string[];
   resources?: Record<string, NextSentence>;
@@ -211,9 +213,11 @@ export function SentenceReadingPreview({
   medium: string;
   senseLevel?: string;
   requests: LexiconNextRequests;
+  onEditLevel?: (variantId: string) => void;
 }) {
   const actor = useAuthStore((s) => s.profile);
   const canRead = usePermission("sentences.access");
+  const canCreate = usePermission("sentences.create");
   const [reading, setReading] = useState("C2");
   const [selected, setSelected] = useState<{
     context: string;
@@ -262,6 +266,11 @@ export function SentenceReadingPreview({
   const loaded = resources
     ? ids.flatMap((id) => (resources[id] ? [resources[id]!] : []))
     : queries.flatMap((q) => (q.data ? [q.data] : []));
+  const sentenceByVariant = new Map(
+    loaded.flatMap((sentence) =>
+      sentence.draft.variants.map((variant) => [variant.id, sentence] as const)
+    )
+  );
   const variants = loaded.flatMap((q) =>
     q.draft.variants.filter((v) => v.locale === target)
   );
@@ -286,6 +295,20 @@ export function SentenceReadingPreview({
       ? selected.level
       : levels.preferred;
   const sorted = sortExamples(rows.filter((row) => row.level === level));
+  const ungraded = rows.filter(
+    (row) => !sentenceLevels.some((grade) => grade === row.level)
+  );
+  const firstEditable =
+    onEditLevel &&
+    ungraded.find((row) => {
+      const source = sentenceByVariant.get(row.id);
+      return (
+        source &&
+        (source.revision === 0
+          ? canCreate
+          : canAdminResourceAction(actor, "sentences", "edit", source.owner_id))
+      );
+    });
   const pageContext = JSON.stringify([
     context,
     level,
@@ -374,7 +397,21 @@ export function SentenceReadingPreview({
               当前阅读水平暂无可用例句，显示最近等级。
             </p>
           )}
-          {!sorted.length && (
+          {ungraded.length > 0 && (
+            <Alert
+              type="info"
+              title={`有 ${ungraded.length} 条例句待设等级`}
+              action={
+                onEditLevel &&
+                firstEditable && (
+                  <Button onClick={() => onEditLevel(firstEditable.id)}>
+                    设置例句等级
+                  </Button>
+                )
+              }
+            />
+          )}
+          {!sorted.length && !ungraded.length && (
             <Empty
               description={
                 variants.length
@@ -384,9 +421,7 @@ export function SentenceReadingPreview({
             />
           )}
           {sorted.slice(0, shown).map((row) => {
-            const source = loaded.find((q) =>
-              q.draft.variants.some((v) => v.id === row.id)
-            )!;
+            const source = sentenceByVariant.get(row.id)!;
             const scope = JSON.stringify([
               actor?.id,
               source.id,

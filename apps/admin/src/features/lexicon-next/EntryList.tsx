@@ -21,7 +21,7 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { Form } from "@tsz/ui/admin/forms";
-import { App, Dropdown, Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { App, Dropdown, Modal, Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import type {
   CefrLevel,
   EntryAnnotationConflict,
@@ -170,6 +170,10 @@ export function EntryList({
   const statsQuery = { ...query };
   delete statsQuery.page;
   delete statsQuery.page_size;
+  const filteredStats = Object.entries(statsQuery).some(
+    ([key, value]) =>
+      key !== "target_language" && key !== "medium_locale" && !!value
+  );
   const result = useQuery({
     queryKey: ["admin-lexicon-next", "list", query],
     queryFn: () => requests.workspaceList(query),
@@ -478,7 +482,33 @@ export function EntryList({
       wideOnly: true,
       ellipsis: true,
       render: (row) =>
-        row.gloss || <span className="word-list-empty-value">—</span>
+        row.gloss ? (
+          <Popover
+            trigger="click"
+            placement="bottomLeft"
+            content={
+              <section
+                aria-label={t("next_gloss_details")}
+                className="lexicon-next-gloss-details"
+              >
+                {row.gloss}
+              </section>
+            }
+          >
+            <Button
+              type="text"
+              size="small"
+              className="lexicon-next-gloss-trigger"
+              aria-label={t("next_gloss_expand", {
+                label: workspaceEntryLabel(row)
+              })}
+            >
+              <span>{row.gloss}</span>
+            </Button>
+          </Popover>
+        ) : (
+          <span className="word-list-empty-value">—</span>
+        )
     },
     {
       key: "pos_list",
@@ -738,7 +768,11 @@ export function EntryList({
           <Space size={16} wrap className="word-list-stats">
             {(["total", "today", "month"] as const).map((key) => (
               <Typography.Text key={key} type="secondary">
-                {t(`${key}_stat`)}
+                {t(
+                  key === "total" && filteredStats
+                    ? "next_filtered_total_stat"
+                    : `${key}_stat`
+                )}
                 <Typography.Text strong>
                   {stats.data?.[key] ?? "-"}
                 </Typography.Text>
