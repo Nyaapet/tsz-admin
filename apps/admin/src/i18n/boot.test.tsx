@@ -179,7 +179,9 @@ it.each(["先于", "晚于"])(
       expect(phone).toBeVisible();
       expect(submit).toBeDisabled();
       expect(submit).toHaveTextContent("登录中");
-      expect(screen.getByRole("button", { name: /简体中文/ })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "界面语言: 简体中文" })
+      ).toBeDisabled();
       expect(frames).toEqual([]);
     };
     expectSubmitting();
@@ -208,15 +210,20 @@ it("已有会话访问登录页时，等待目标路由期间不显示空表单"
   expect(await screen.findByLabelText("draft")).toBeVisible();
 });
 
-it("登录后资料读取失败保留输入和错误提示，允许重试", async () => {
+it("登录后资料读取失败保留手机号与密码，清空已使用的验证码，填入新码后可以重试", async () => {
   vi.mocked(api.profile).mockRejectedValueOnce(new TypeError("network"));
   const { phone, submit, destination } = await submitLogin();
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "加载账号信息失败"
   );
   expect(phone).toHaveValue("13800138000");
-  expect(submit).toBeEnabled();
+  expect(screen.getByLabelText("登录密码")).toHaveValue("fixture");
+  const code = screen.getByLabelText("短信验证码");
+  expect(code).toHaveValue("");
+  expect(submit).toBeDisabled();
   expect(frames).toEqual([]);
+  fireEvent.change(code, { target: { value: "654321" } });
+  expect(submit).toBeEnabled();
   destination.resolve();
   fireEvent.click(submit);
   expect(await screen.findByLabelText("draft")).toBeVisible();

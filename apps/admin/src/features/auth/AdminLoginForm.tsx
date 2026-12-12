@@ -1,11 +1,13 @@
 import { HttpError, InvalidAdminProfileResponseError } from "@tsz/api-client";
 import { isCode, isPhone, readTestResourceRun } from "@tsz/shared";
-import type { InterfacePreferenceSnapshot } from "@tsz/shared/i18n/preferences";
 import { useAdminTranslation } from "@/i18n";
 import { AdminBootFallback } from "@/i18n/boot";
 import { adminAuthError } from "@/i18n/auth";
 import type { AdminShellKey } from "@/i18n/resources";
-import { InterfaceLanguage } from "@/features/settings/InterfaceLanguage";
+import {
+  InterfaceLanguage,
+  type InterfaceLanguageView
+} from "@/features/settings/InterfaceLanguage";
 import { ArrowRightIcon } from "lucide-react";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
@@ -55,10 +57,7 @@ export function AdminLoginForm({
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [submittedView, setSubmittedView] = useState<{
-    t: typeof translate;
-    language: InterfacePreferenceSnapshot;
-  }>();
+  const [submittedView, setSubmittedView] = useState<InterfaceLanguageView>();
   const [error, setError] = useState<AdminShellKey | { cause: unknown } | "">(
     ""
   );
@@ -215,6 +214,8 @@ export function AdminLoginForm({
         // 撤销刚建立的会话（setAccessToken(null) 连带 clearTimeout 清定时器），避免留下
         // 「token 活着自我续期、profile 恒 null」的挂起态；文案不与「凭证错误」混淆，提示重试。
         tokens.setAccessToken(null);
+        // 登录成功时服务端已经消费验证码，不能用原码重试。
+        setCode("");
         setError(
           profileError instanceof InvalidAdminProfileResponseError
             ? "auth_upgrade"
@@ -394,7 +395,7 @@ export function AdminLoginForm({
           </div>
 
           <footer className="admin-login__footer">
-            <InterfaceLanguage compact frozenSnapshot={pendingView?.language} />
+            <InterfaceLanguage compact frozenView={pendingView} />
             <span>© {new Date().getFullYear()} 天生会背</span>
           </footer>
         </section>

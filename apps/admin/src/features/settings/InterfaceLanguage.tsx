@@ -25,24 +25,30 @@ const names: Record<InterfaceLocale, string> = {
   "en-US": "English (US)"
 };
 
+export type InterfaceLanguageView = {
+  t: ReturnType<typeof useAdminTranslation>["t"];
+  language: InterfacePreferenceSnapshot;
+};
+
 export function InterfaceLanguage({
   compact = false,
-  frozenSnapshot,
+  frozenView,
   controller = interfacePreferences
 }: {
   compact?: boolean;
-  frozenSnapshot?: InterfacePreferenceSnapshot;
+  frozenView?: InterfaceLanguageView;
   controller?: InterfacePreferences;
 }) {
-  const { t } = useAdminTranslation();
+  const { t: translate } = useAdminTranslation();
+  const t = frozenView?.t ?? translate;
   const id = useId();
   const liveSnapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
     controller.getServerSnapshot
   );
-  const snapshot = frozenSnapshot ?? liveSnapshot;
-  const disabled = !!frozenSnapshot || snapshot.saving || snapshot.refreshing;
+  const snapshot = frozenView?.language ?? liveSnapshot;
+  const disabled = !!frozenView || snapshot.saving || snapshot.refreshing;
   const [failure, setFailure] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [focusOwner, setFocusOwner] = useState<string | null>(null);
@@ -66,7 +72,7 @@ export function InterfaceLanguage({
   if (snapshot.status === "idle" || snapshot.status === "unsupported")
     return null;
   const owner = controller.sessionKey();
-  if (!frozenSnapshot && snapshot.owner !== owner) return null;
+  if (!frozenView && snapshot.owner !== owner) return null;
   const options = snapshot.capabilities?.supported_locales ?? [];
   const unavailable =
     snapshot.preference !== null && !options.includes(snapshot.preference);
@@ -85,7 +91,7 @@ export function InterfaceLanguage({
       : [])
   ];
   const save = async (value: string) => {
-    if (frozenSnapshot) return;
+    if (frozenView) return;
     setFailure(null);
     const locale = value === "browser" ? null : (value as InterfaceLocale);
     try {
@@ -119,7 +125,7 @@ export function InterfaceLanguage({
         <div role="status" className="admin-language__notice">
           {t("settings_language_error")}
           <Button
-            disabled={!!frozenSnapshot}
+            disabled={!!frozenView}
             onClick={() => void controller.refresh()}
           >
             {t("recovery_retry")}
