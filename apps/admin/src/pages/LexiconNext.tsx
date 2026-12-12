@@ -1532,9 +1532,6 @@ function EntryEditor({
             })
           )
         );
-        void queryClient.invalidateQueries({
-          queryKey: ["admin-lexicon-next", "publication", saved.id]
-        });
         if (getEntryTask)
           void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
         if (deferredVoice)
@@ -2635,6 +2632,20 @@ function EntryEditor({
                       })
                   : undefined
               }
+              onEditSentenceLevel={
+                sentenceDraftsAvailable &&
+                !publishedVersion &&
+                !disabled &&
+                !formContentOpen
+                  ? (senseId, variantId) =>
+                      locateIssue({
+                        node_id: variantId,
+                        sense_id: senseId,
+                        field: "sentence_level",
+                        message: ""
+                      })
+                  : undefined
+              }
               requests={requests}
               sentenceDetailsAvailable={sentenceDetailsAvailable}
               relationTargets={publishedVersion?.snapshot.relation_targets}
@@ -2679,6 +2690,17 @@ function EntryEditor({
                     retryGrammarCatalog={retryGrammarCatalog}
                     requests={requests}
                     sentenceDetailsAvailable={sentenceDetailsAvailable}
+                    onEditSentenceLevel={
+                      sentenceDraftsAvailable && !disabled && !formContentOpen
+                        ? (senseId, variantId) =>
+                            locateIssue({
+                              node_id: variantId,
+                              sense_id: senseId,
+                              field: "sentence_level",
+                              message: ""
+                            })
+                        : undefined
+                    }
                     sentenceResources={
                       sentenceDraftsAvailable
                         ? sentenceWorkspace.previewResources

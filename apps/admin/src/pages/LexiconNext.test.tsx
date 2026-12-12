@@ -367,7 +367,7 @@ it("账号值优先于旧浏览器记忆；无缓存的新客户端从账号恢�
     page: 1,
     page_size: 20
   });
-  expect(profileApi.profile).toHaveBeenCalledTimes(2);
+  expect(profileApi.profile).not.toHaveBeenCalled();
   expect(profileApi.updateProfilePreferences).not.toHaveBeenCalled();
 });
 
@@ -420,9 +420,14 @@ it("账号模式下取消切换不保存，确认离页后才保存生效的组�
 
 it("账号读取失败不加载错误范围，读取和保存均可重试", async () => {
   withAccountChoice(accountChoice);
-  vi.mocked(profileApi.profile).mockRejectedValueOnce(
-    new Error("offline read")
-  );
+  const confirmed = useAuthStore.getState().profile!;
+  useAuthStore.getState().setProfile({
+    ...confirmed,
+    preferences: { ...confirmed.preferences, lexicon_languages: undefined }
+  });
+  vi.mocked(profileApi.profile)
+    .mockRejectedValueOnce(new Error("offline read"))
+    .mockResolvedValueOnce(confirmed);
   const api = requests();
   mount(api, "/lexicon-next");
   await screen.findByText("读取账号语言选择失败");
@@ -4042,9 +4047,8 @@ describe("新版词库手工闭环", () => {
     });
     fireEvent.click(button("保存完整草稿"));
     await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
-    await waitFor(() =>
-      expect(api.publication.mock.calls.length).toBeGreaterThanOrEqual(2)
-    );
+    await screen.findByText("草稿已保存");
+    expect(api.publication).toHaveBeenCalledTimes(2);
     fireEvent.click(button("检查发布"));
     await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledOnce());
     expect(api.publicationPreview).toHaveBeenCalledWith(id, {
@@ -6778,6 +6782,32 @@ it("Step2 新增词性和双向切换时，Step3 选中同一词性", async () =
   fireEvent.click(stepButton(/^词义与例句/));
   expect(selectedTab(/动词/)).toHaveAttribute("aria-selected", "true");
   expect(api.save).not.toHaveBeenCalled();
+});
+
+it("可展开词条列表中的完整常见词义，操作入口仍可用", async () => {
+  const matchMedia = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...matchMedia(query),
+    matches: true
+  }));
+  grantListPermissions();
+  const api = requests();
+  const gloss = "位于事物中间的部分，也可以是聚集人、活动或资源的主要地点。";
+  api.workspaceList.mockResolvedValue({
+    items: [listRow({ gloss })],
+    pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next?headword=centre");
+  expect(await screen.findByText(/符合筛选的词条/)).toBeVisible();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "展开「centre」的完整词义" })
+  );
+  const details = await screen.findByRole("region", { name: "完整词义" });
+  expect(details).toHaveTextContent(gloss);
+  expect(
+    screen.getByRole("button", { name: "更多操作：centre" })
+  ).toBeEnabled();
+  expect(api.command).not.toHaveBeenCalled();
 });
 
 function unifiedSentenceRequests(dialectPairs = false) {

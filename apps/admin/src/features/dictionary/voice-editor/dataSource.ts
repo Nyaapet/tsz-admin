@@ -1,3 +1,4 @@
+import { resolveAdminSpeech } from "@/features/dictionary/voice-editor/speechResolution";
 import { VoiceEditorDisplayError } from "@tsz/voice-editor/types";
 import { speechDiagnostic } from "./diagnostics";
 import type {
@@ -150,7 +151,7 @@ const makeVoicePreviewAdapter = (grammar = false): VoicePreviewAdapter => ({
   async resolveVoices(input, options) {
     if (voicePreviewIsMock)
       throw new VoiceEditorDisplayError(speechDiagnostic("mock_resolve"));
-    const result = await api.speech.resolve(
+    const result = await resolveAdminSpeech(
       {
         profile: input.profile,
         source: voiceTextSource(input.content, grammar),

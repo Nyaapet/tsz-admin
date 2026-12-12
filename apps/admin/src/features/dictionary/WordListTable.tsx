@@ -105,6 +105,18 @@ export function WordListTable<Row extends { id: string }>({
     return [{ ...column, fixed: pref.fixed }];
   });
   const selectionWidth = selection ? CHECKBOX_WIDTH : 0;
+  if (
+    !compact &&
+    width > 0 &&
+    width < 840 &&
+    (tableId === "lexicon-next" || tableId === "lexicon-next-trash")
+  ) {
+    const label = visible.find((column) => column.key === "label");
+    const actions = visible.find((column) => column.key === "action");
+    if (label) label.width = Math.min(label.width, 148);
+    if (actions && !i18n.language.startsWith("en"))
+      actions.width = tableId === "lexicon-next-trash" ? 168 : 140;
+  }
   // 小屏优先让操作按钮完整落在首屏，保留自定义列的横向滚动。
   if (compact && width > 0) {
     const label = visible.find((column) => column.key === "label");

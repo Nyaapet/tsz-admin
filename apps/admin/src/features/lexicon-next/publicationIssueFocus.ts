@@ -25,7 +25,8 @@ function sentenceIssueLocation(
   if (
     !review &&
     issue.field !== "audio_assets" &&
-    issue.field !== "translations"
+    issue.field !== "translations" &&
+    issue.field !== "sentence_level"
   )
     return;
   if (
@@ -97,7 +98,9 @@ function sentenceIssueLocation(
     focusField:
       translation || issue.field === "translations"
         ? "translations"
-        : "audio_assets",
+        : issue.field === "sentence_level"
+          ? "level"
+          : "audio_assets",
     warning: { label, canLocate },
     review: description,
     step: "meanings" as const,

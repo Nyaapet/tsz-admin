@@ -59,6 +59,19 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+it("首次进入词库可复用已鉴权资料，显式刷新仍读取服务端", async () => {
+  vi.mocked(api.profile).mockClear();
+  await preferences.refresh(undefined, "profile");
+  expect(preferences.getSnapshot().preference).toEqual(
+    choice("en-GB", "zh-Hans")
+  );
+  expect(api.profile).not.toHaveBeenCalled();
+  server = choice("en-US", "zh-Hant");
+  await preferences.refresh();
+  expect(api.profile).toHaveBeenCalledOnce();
+  expect(preferences.getSnapshot().preference).toEqual(server);
+});
+
 it("连续选择串行写入，最终保存最新组合且不回填其他陈旧字段", async () => {
   let finish!: (value: UpdateAdminPreferencesResponse) => void;
   vi.mocked(api.updateProfilePreferences).mockImplementationOnce(
