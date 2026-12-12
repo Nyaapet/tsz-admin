@@ -23,6 +23,7 @@ import { AdminReauthentication } from "@/features/auth/AdminReauthentication";
 export type RootOutletContext = {
   connectionNotice: ReactNode;
   connectionStatus: ReactNode;
+  localeReady: boolean;
 };
 
 // 单例 QueryClient：全局唯一，避免每次渲染重建缓存。默认项（staleTime 等）取自
@@ -72,10 +73,12 @@ export function RootProviders({ children }: { children?: ReactNode }) {
     }
   }, [isConsoleRoute, hydrated, accountId, pathname, search, hash]);
   const localeReady = useAdminLocaleReady();
-  const lastReadyAccount = useRef<string | undefined>(undefined);
+  // 登录期间令牌和账号会分别更新。保留已显示的表单，进入后台时再按账号重建。
+  const viewKey = isLoginPage ? "login" : identity;
+  const lastReadyView = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
-    if (localeReady && isConsoleRoute) lastReadyAccount.current = accountId;
-  }, [accountId, isConsoleRoute, localeReady]);
+    if (localeReady) lastReadyView.current = viewKey;
+  }, [localeReady, viewKey]);
   const bootConnection =
     !isLoginPage && !permissionModelIncompatible && !hydrated && !hasProfile;
   const connectionNotice = !permissionModelIncompatible &&
@@ -120,16 +123,15 @@ export function RootProviders({ children }: { children?: ReactNode }) {
         }
       />
     );
-  if (
-    !localeReady &&
-    !(isConsoleRoute && accountId && lastReadyAccount.current === accountId)
-  )
-    return <AdminBootFallback />;
+  const keepVisible =
+    (isLoginPage || (isConsoleRoute && hasProfile)) &&
+    lastReadyView.current === viewKey;
+  if (!localeReady && !keepVisible) return <AdminBootFallback />;
   return (
     <QueryClientProvider client={queryClient}>
       <>
         <RecoverySession />
-        <FeedbackApp key={identity}>
+        <FeedbackApp key={viewKey}>
           {bootConnection ? (
             <AdminBootConnection
               connectionError={connectionError}
@@ -153,6 +155,7 @@ export function RootProviders({ children }: { children?: ReactNode }) {
                   context={
                     {
                       connectionNotice,
+                      localeReady,
                       connectionStatus: !permissionModelIncompatible && (
                         <AdminConnectionStatus
                           connectionError={connectionError}

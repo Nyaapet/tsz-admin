@@ -18,8 +18,10 @@ import type { AdminProfile, UpdateAdminPreferencesResponse } from "@tsz/types";
 import { InterfacePreferencesProvider } from "@tsz/shared/i18n/react";
 import { api, authRuntime, useAuthStore } from "@/lib/auth";
 import { interfacePreferences } from "@/lib/interface-preferences";
+import { clearAdminSessionReturn } from "@/features/auth/sessionReturn";
 import { InterfaceLanguage } from "@/features/settings/InterfaceLanguage";
 import { RootProviders } from "@/providers";
+import { LoginPage } from "@/pages/Login";
 import { RouteErrorPage } from "@/pages/RouteError";
 import { adminShellResources, useAdminTranslation } from "./index";
 import { AdminLocaleEffects } from "./effects";
@@ -63,7 +65,13 @@ function Probe() {
     </>
   );
 }
-function Harness({ page = <Probe /> }: { page?: ReactNode }) {
+function Harness({
+  page = <Probe />,
+  router
+}: {
+  page?: ReactNode;
+  router?: ReturnType<typeof createMemoryRouter>;
+}) {
   const sessionKey = useAuthStore(() => interfacePreferences.sessionKey());
   return (
     <InterfacePreferencesProvider
@@ -72,13 +80,17 @@ function Harness({ page = <Probe /> }: { page?: ReactNode }) {
       resources={adminShellResources}
     >
       <AdminLocaleEffects />
-      <MemoryRouter>
-        <Routes>
-          <Route element={<RootProviders />}>
-            <Route path="/" element={page} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+      {router ? (
+        <RouterProvider router={router} />
+      ) : (
+        <MemoryRouter>
+          <Routes>
+            <Route element={<RootProviders />}>
+              <Route path="/" element={page} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      )}
     </InterfacePreferencesProvider>
   );
 }
@@ -94,6 +106,7 @@ function deferred<T>() {
 beforeEach(async () => {
   frames.length = 0;
   localStorage.clear();
+  clearAdminSessionReturn();
   document.title = "天生会背";
   authRuntime.tokens.setAccessToken("locale-fixture");
   authRuntime.clearSession();
@@ -112,6 +125,108 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   authRuntime.tokens.setAccessToken(null);
+});
+
+function loginRouter() {
+  const destination = deferred<void>();
+  const router = createMemoryRouter(
+    [
+      {
+        element: <RootProviders />,
+        children: [
+          { path: "/login", element: <LoginPage /> },
+          { path: "/", loader: () => destination.promise, element: <Probe /> }
+        ]
+      }
+    ],
+    { initialEntries: ["/login?redirect=%2F"] }
+  );
+  render(<Harness router={router} />);
+  return destination;
+}
+
+async function submitLogin() {
+  useAuthStore.setState({ hydrated: true });
+  await interfacePreferences.saveGuest("zh-Hans");
+  vi.spyOn(api.auth, "login").mockResolvedValue({
+    admin_profile: profile,
+    access_token: "login-fixture",
+    expires_in: 900,
+    refresh_token_expires_at: 0,
+    must_change_password: false
+  });
+  const destination = loginRouter();
+  const phone = await screen.findByLabelText("手机号");
+  fireEvent.change(phone, { target: { value: "13800138000" } });
+  fireEvent.change(screen.getByLabelText("登录密码"), {
+    target: { value: "fixture" }
+  });
+  fireEvent.change(screen.getByLabelText("短信验证码"), {
+    target: { value: "123456" }
+  });
+  const submit = screen.getByRole("button", { name: "登录" });
+  await act(async () => fireEvent.click(submit));
+  return { phone, submit, destination };
+}
+
+it.each(["先于", "晚于"])(
+  "目标路由%s账号语言就绪，登录表单保持到后台用账号语言显示",
+  async (order) => {
+    const account = deferred<AdminProfile>();
+    vi.mocked(api.profile).mockReturnValueOnce(account.promise);
+    const { phone, submit, destination } = await submitLogin();
+    const expectSubmitting = () => {
+      expect(phone).toBeVisible();
+      expect(submit).toBeDisabled();
+      expect(submit).toHaveTextContent("登录中");
+      expect(
+        screen.getByRole("button", { name: "界面语言: 简体中文" })
+      ).toBeDisabled();
+      expect(frames).toEqual([]);
+    };
+    expectSubmitting();
+    const capabilities = deferred<Response>();
+    vi.mocked(fetch).mockReturnValueOnce(capabilities.promise);
+    if (order === "先于") destination.resolve();
+    await act(async () => account.resolve(profile));
+    expectSubmitting();
+    await act(async () => capabilities.resolve(Response.json(directory)));
+    if (order === "晚于") {
+      expectSubmitting();
+      await act(async () => destination.resolve());
+    }
+    expect(await screen.findByLabelText("draft")).toBeVisible();
+    expect(new Set(frames)).toEqual(new Set(["en-US"]));
+    expect(phone).not.toBeInTheDocument();
+  }
+);
+
+it("已有会话访问登录页时，等待目标路由期间不显示空表单", async () => {
+  useAuthStore.getState().setProfile(profile);
+  await interfacePreferences.refresh();
+  const destination = loginRouter();
+  expect(screen.queryByRole("main")).toBeNull();
+  await act(async () => destination.resolve());
+  expect(await screen.findByLabelText("draft")).toBeVisible();
+});
+
+it("登录后资料读取失败保留手机号与密码，清空已使用的验证码，填入新码后可以重试", async () => {
+  vi.mocked(api.profile).mockRejectedValueOnce(new TypeError("network"));
+  const { phone, submit, destination } = await submitLogin();
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "加载账号信息失败"
+  );
+  expect(phone).toHaveValue("13800138000");
+  expect(screen.getByLabelText("登录密码")).toHaveValue("fixture");
+  const code = screen.getByLabelText("短信验证码");
+  expect(code).toHaveValue("");
+  expect(submit).toBeDisabled();
+  expect(frames).toEqual([]);
+  fireEvent.change(code, { target: { value: "654321" } });
+  expect(submit).toBeEnabled();
+  destination.resolve();
+  fireEvent.click(submit);
+  expect(await screen.findByLabelText("draft")).toBeVisible();
 });
 
 it("大刷新等待身份和账号偏好，首个业务画面直接使用英文", async () => {
@@ -306,19 +421,7 @@ it("路由资源错误等待账号语言并启动会话恢复", async () => {
       ]
     }
   ]);
-  function ErrorHarness() {
-    const sessionKey = useAuthStore(() => interfacePreferences.sessionKey());
-    return (
-      <InterfacePreferencesProvider
-        controller={interfacePreferences}
-        sessionKey={sessionKey}
-        resources={adminShellResources}
-      >
-        <RouterProvider router={router} />
-      </InterfacePreferencesProvider>
-    );
-  }
-  render(<ErrorHarness />);
+  render(<Harness router={router} />);
   await waitFor(() => expect(restore).toHaveBeenCalled());
   expect(screen.queryByText("页面资源加载失败")).toBeNull();
   act(() => useAuthStore.getState().setProfile(profile));
