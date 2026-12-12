@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { EmptyState, Button, Flex, Typography } from "@tsz/ui/admin/display";
 import { Form, Select } from "@tsz/ui/admin/forms";
+import { useAdminDisabled } from "@tsz/ui/admin/context";
 import type {
   DraftFormsStepContentV3,
   V3DraftValidationIssue,
@@ -99,6 +100,7 @@ export function V3PronunciationList({
   onChange
 }: V3PronunciationListProps) {
   const { t } = useLexiconEditorTranslation();
+  const disabled = useAdminDisabled();
   const readingSpellingSpeech = useContext(ReadingSpellingSpeechContext);
   const newReading = (): WordPronunciationV3 => {
     const reading: WordPronunciationV3 = {
@@ -166,6 +168,7 @@ export function V3PronunciationList({
             targetIndex: number
           ) => {
             if (
+              disabled ||
               sourceIndex === targetIndex ||
               sourceIndex < 0 ||
               targetIndex < 0 ||
@@ -291,8 +294,8 @@ export function V3PronunciationList({
                           index: index + 1
                         })}
                         className="word-pronunciation-drag-handle"
-                        disabled={fields.length < 2}
-                        draggable={fields.length > 1}
+                        disabled={disabled || fields.length < 2}
+                        draggable={!disabled && fields.length > 1}
                         htmlType="button"
                         icon={<GripVerticalIcon />}
                         onDragEnd={() => {
@@ -423,7 +426,7 @@ export function V3PronunciationList({
                         })}
                         className="word-pronunciation-remove"
                         danger
-                        disabled={fields.length === 1}
+                        disabled={disabled || fields.length === 1}
                         icon={<CircleMinusIcon />}
                         onClick={() => {
                           remove(index);

@@ -34,6 +34,7 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { App, Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { AdminControls } from "@tsz/ui/admin/context";
 import { V3FormContentWindow } from "./V3FormContentWindow";
 import { Checkbox, Switch } from "@tsz/ui/admin/forms";
 import type {
@@ -826,7 +827,7 @@ export function V3FormContentModal({
       {outerFailure && !leavePrompt && (
         <Alert type="error" showIcon title={outerFailure} />
       )}
-      <fieldset className="v3-content-modal" disabled={!edit}>
+      <div className="v3-content-modal">
         {!onlineDraft && (
           <V3FormsAudioTasks
             forms={{ ...labels, contents: [current] }}
@@ -850,7 +851,7 @@ export function V3FormContentModal({
                 </Typography.Text>
                 <Switch
                   aria-label={t("distinguish_spelling")}
-                  disabled={Boolean(regionalChoice)}
+                  disabled={!edit || Boolean(regionalChoice)}
                   checked={rules.spelling_mode === "distinguish"}
                   onChange={(checked) =>
                     changeRules({
@@ -870,6 +871,7 @@ export function V3FormContentModal({
                   aria-label={t("distinguish_phonetic")}
                   checked={rules.phonetic_mode === "distinguish"}
                   disabled={
+                    !edit ||
                     rules.spelling_mode === "distinguish" ||
                     Boolean(regionalChoice)
                   }
@@ -893,7 +895,7 @@ export function V3FormContentModal({
                 </Typography.Text>
                 <Switch
                   aria-label={t("irregular")}
-                  disabled={Boolean(regionalChoice)}
+                  disabled={!edit || Boolean(regionalChoice)}
                   aria-describedby={
                     regularity === undefined ? regularityHintId : undefined
                   }
@@ -1054,7 +1056,7 @@ export function V3FormContentModal({
             </div>
           </>
         )}
-      </fieldset>
+      </div>
       <Modal
         open={leavePrompt}
         title={t("unapplied_content")}
@@ -1245,7 +1247,9 @@ export function V3FormContentModal({
   return (
     <VoiceAudioTasksContext.Provider value={audioTasks.current}>
       <VoiceSaveContext.Provider value={saveScope}>
-        {contentWindow}
+        <AdminControls componentDisabled={edit ? undefined : true}>
+          {contentWindow}
+        </AdminControls>
       </VoiceSaveContext.Provider>
     </VoiceAudioTasksContext.Provider>
   );
