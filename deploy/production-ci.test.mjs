@@ -63,3 +63,36 @@ test("production source gate accepts only the exact successful main push CI", as
     assert.equal(rejected.stdout, "");
   }
 });
+
+test("production image accepts the exact version-tag push CI", () => {
+  const env = {
+    ...process.env,
+    GITHUB_REF: "refs/tags/v1.1.23",
+    GITHUB_EVENT_NAME: "push",
+    GITHUB_JOB: "production-hotfix-image",
+    GITHUB_RUN_ID: "123",
+    GITHUB_RUN_ATTEMPT: "2",
+    GITHUB_RUN_NUMBER: "2741",
+    SOURCE_CI_RUN: "123",
+    SOURCE_CI_ATTEMPT: "2",
+    SOURCE_CI_NUMBER: "2741"
+  };
+  const check = (overrides) =>
+    spawnSync("bash", [script, "image-context"], {
+      encoding: "utf8",
+      env: { ...env, ...overrides }
+    });
+
+  assert.equal(check({}).status, 0);
+  for (const overrides of [
+    { GITHUB_REF: "refs/tags/v1.1.23-rc.1" },
+    { GITHUB_REF: "refs/heads/candidate" },
+    { GITHUB_EVENT_NAME: "workflow_dispatch" },
+    { GITHUB_JOB: "quality" },
+    { SOURCE_CI_RUN: "124" },
+    { SOURCE_CI_ATTEMPT: "1" },
+    { SOURCE_CI_NUMBER: "2742" }
+  ]) {
+    assert.notEqual(check(overrides).status, 0, JSON.stringify(overrides));
+  }
+});
