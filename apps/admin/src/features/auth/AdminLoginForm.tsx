@@ -1,15 +1,20 @@
 import { HttpError, InvalidAdminProfileResponseError } from "@tsz/api-client";
 import { isCode, isPhone, readTestResourceRun } from "@tsz/shared";
 import { useAdminTranslation } from "@/i18n";
+import { AdminBootFallback } from "@/i18n/boot";
 import { adminAuthError } from "@/i18n/auth";
 import type { AdminShellKey } from "@/i18n/resources";
-import { InterfaceLanguage } from "@/features/settings/InterfaceLanguage";
+import {
+  InterfaceLanguage,
+  type InterfaceLanguageView
+} from "@/features/settings/InterfaceLanguage";
 import { ArrowRightIcon } from "lucide-react";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";
+import { interfacePreferences } from "@/lib/interface-preferences";
 import "./admin-login.css";
 
 // redirect 参数来自 URL、用户可控。只接受站内绝对路径（单个 "/" 开头），拒绝
@@ -37,13 +42,15 @@ function safeRedirect(raw: string | null): string {
 // 2) Form.useWatch 在 antd v6 + React 19 的 jsdom 测试环境下不触发重渲染，
 //    受控 useState 是能被测试覆盖的可靠写法。
 export function AdminLoginForm({
-  connectionNotice
-}: { connectionNotice?: ReactNode } = {}) {
-  const { t } = useAdminTranslation();
+  connectionNotice,
+  redirectReady = true
+}: { connectionNotice?: ReactNode; redirectReady?: boolean } = {}) {
+  const { t: translate } = useAdminTranslation();
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedView, setSubmittedView] = useState<InterfaceLanguageView>();
   const [error, setError] = useState<AdminShellKey | { cause: unknown } | "">(
     ""
   );
@@ -53,27 +60,31 @@ export function AdminLoginForm({
   // 账号被后端锁定(连续失败触发 423):置灰登录按钮,阻断徒劳的连点重试。
   // 以后端 423 为唯一事实来源,前端不本地计数;用户改动账号/密码(新尝试意图)时解除。
   const [locked, setLocked] = useState(false);
-  // 同步在途锁：setLoading 是异步的，两次原生提交若落在同一帧（快速连按 Enter），
+  // 同步在途锁：setSubmitting 是异步的，两次原生提交若落在同一帧（快速连按 Enter），
   // 按钮 disabled 尚未重渲染、handleLogin 闭包里的 canSubmit 仍为旧值，会双发登录请求。
   // 用 ref 在进入时立即置真、finally 复位，堵住这个竞态。
   const inFlight = useRef(false);
 
   const setProfile = useAuthStore((s) => s.setProfile);
   const profile = useAuthStore((s) => s.profile);
+  const loading = submitting || !!profile;
+  const pendingView = loading ? submittedView : undefined;
+  const t = pendingView?.t ?? translate;
   const permissionModelIncompatible = useAuthStore(
     (s) => s.permissionModelIncompatible
   );
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   // 已登录的管理员访问登录页：直接进后台。
   useEffect(() => {
     // 登录和强制改密都可能在首次业务请求前跳转，先保留显式测试批次。
     readTestResourceRun();
-    if (profile) {
-      navigate(safeRedirect(searchParams.get("redirect")), { replace: true });
+    if (profile && redirectReady) {
+      navigate(safeRedirect(redirect), { replace: true });
     }
-  }, [profile, navigate, searchParams]);
+  }, [profile, navigate, redirect, redirectReady]);
 
   // 验证码倒计时（与 web 端一致：发码后 60→0 递减）。
   useEffect(() => {
@@ -90,7 +101,8 @@ export function AdminLoginForm({
     !loading &&
     !locked;
   // 发码：仅手机号合法、不在倒计时、无在途发码时可点。
-  const canSendCode = isPhone(account) && countdown === 0 && !sending;
+  const canSendCode =
+    isPhone(account) && countdown === 0 && !sending && !loading;
 
   // 输入变更即视为新一次尝试意图：清错误 + 解除锁定置灰（仍在锁定窗口内会再拿到 423）。
   function onAccountChange(value: string) {
@@ -112,11 +124,6 @@ export function AdminLoginForm({
   // 登录态落地：登录响应不含菜单权限（permissions），故拉一次 /profile 作为其唯一事实来源
   // （与会话恢复走同一探针），写入用户态 store 后跳转进后台。用 replace：不把 /login 留在历史，
   // 避免「后退」回登录页。
-  async function enterConsole() {
-    setProfile(await api.profile());
-    navigate(safeRedirect(searchParams.get("redirect")), { replace: true });
-  }
-
   // 2FA 第一步：发码。后端恒 202（查无此号/冷却也 202），前端只据成功与否起倒计时。
   async function handleSendCode() {
     if (!canSendCode) return;
@@ -137,7 +144,9 @@ export function AdminLoginForm({
     if (inFlight.current || !canSubmit) return;
     inFlight.current = true;
     setError("");
-    setLoading(true);
+    // 路由准备期间保留提交时的登录页语言。
+    setSubmittedView({ t, language: interfacePreferences.getSnapshot() });
+    setSubmitting(true);
     try {
       // 后台是独立账号体系：登录成功即为有效 admin，无需再判角色。
       const auth = await api.auth.login(account, password, code);
@@ -150,12 +159,14 @@ export function AdminLoginForm({
         return;
       }
       try {
-        await enterConsole();
+        setProfile(await api.profile());
       } catch (profileError) {
         // 登录本身已成功、persistSession 已建立 access token + 刷新定时器，但拉 /profile 失败。
         // 撤销刚建立的会话（setAccessToken(null) 连带 clearTimeout 清定时器），避免留下
         // 「token 活着自我续期、profile 恒 null」的挂起态；文案不与「凭证错误」混淆，提示重试。
         tokens.setAccessToken(null);
+        // 登录成功时服务端已经消费验证码。
+        setCode("");
         setError(
           profileError instanceof InvalidAdminProfileResponseError
             ? "auth_upgrade"
@@ -171,10 +182,13 @@ export function AdminLoginForm({
       }
       setError({ cause: e });
     } finally {
-      setLoading(false);
+      setSubmitting(false);
       inFlight.current = false;
     }
   }
+
+  // 已有会话打开登录页时，等待路由期间不显示空表单。
+  if (profile && !submittedView) return <AdminBootFallback />;
 
   return (
     <main className="admin-login">
@@ -327,7 +341,7 @@ export function AdminLoginForm({
           </div>
 
           <footer className="admin-login__footer">
-            <InterfaceLanguage compact />
+            <InterfaceLanguage compact frozenView={pendingView} />
             <span>© {new Date().getFullYear()} 天生会背</span>
           </footer>
         </section>

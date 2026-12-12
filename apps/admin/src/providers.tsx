@@ -11,7 +11,7 @@ import {
   adminAccountIdentity,
   bindAdminAuthorizationCache
 } from "@/lib/adminAuthorization";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Outlet, useMatch } from "react-router-dom";
 import { useAdminSessionRestore } from "@/features/auth/hooks/useAdminSessionRestore";
 import { AdminConnectionStatus } from "@/features/auth/AdminConnectionStatus";
@@ -20,6 +20,7 @@ import { AdminBootConnection } from "@/features/auth/AdminBootConnection";
 export type RootOutletContext = {
   connectionNotice: ReactNode;
   connectionStatus: ReactNode;
+  localeReady: boolean;
 };
 
 // 单例 QueryClient：全局唯一，避免每次渲染重建缓存。默认项（staleTime 等）取自
@@ -56,6 +57,11 @@ export function RootProviders({ children }: { children?: ReactNode }) {
   const hydrated = useAuthStore((s) => s.hydrated);
   const hasProfile = useAuthStore((s) => !!s.profile);
   const localeReady = useAdminLocaleReady();
+  const loginWasReady = useRef(false);
+  useLayoutEffect(() => {
+    if (!isLoginPage) loginWasReady.current = false;
+    else if (localeReady) loginWasReady.current = true;
+  }, [isLoginPage, localeReady]);
   const bootConnection =
     !isLoginPage && !permissionModelIncompatible && !hydrated && !hasProfile;
   const connectionNotice = !permissionModelIncompatible &&
@@ -100,12 +106,14 @@ export function RootProviders({ children }: { children?: ReactNode }) {
         }
       />
     );
-  if (!localeReady) return <AdminBootFallback />;
+  // 登录过程中令牌和账号分别更新，保留已经显示的表单。
+  if (!localeReady && !(isLoginPage && loginWasReady.current))
+    return <AdminBootFallback />;
   return (
     <QueryClientProvider client={queryClient}>
       <>
         <RecoverySession />
-        <FeedbackApp key={identity}>
+        <FeedbackApp key={isLoginPage ? "login" : identity}>
           {bootConnection ? (
             <AdminBootConnection
               connectionError={connectionError}
@@ -129,6 +137,7 @@ export function RootProviders({ children }: { children?: ReactNode }) {
                   context={
                     {
                       connectionNotice,
+                      localeReady,
                       connectionStatus: !permissionModelIncompatible && (
                         <AdminConnectionStatus
                           connectionError={connectionError}

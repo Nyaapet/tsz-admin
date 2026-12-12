@@ -142,9 +142,9 @@ export const adminShellMessages = {
     "Could not send the code. Try again later."
   ],
   auth_profile_failed: [
-    "登录成功但加载账号信息失败，请重试",
-    "登入成功但無法載入帳號資料，請重試",
-    "Signed in, but account details could not be loaded. Try again."
+    "加载账号信息失败，请重新获取验证码后登录",
+    "無法載入帳號資料，請重新取得驗證碼後登入",
+    "Could not load account details. Request a new code and sign in again."
   ],
   auth_locked: [
     "账号已被锁定，请约 15 分钟后再试",

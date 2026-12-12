@@ -10,7 +10,10 @@ import { Button } from "@tsz/ui/admin/display";
 import { Dropdown } from "@tsz/ui/admin/overlays";
 import { CheckIcon, ChevronDownIcon, Globe2Icon } from "lucide-react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
-import type { InterfacePreferences } from "@tsz/shared/i18n/preferences";
+import type {
+  InterfacePreferences,
+  InterfacePreferenceSnapshot
+} from "@tsz/shared/i18n/preferences";
 import { interfacePreferences } from "@/lib/interface-preferences";
 import { useAdminTranslation } from "@/i18n";
 import "./interface-language.css";
@@ -22,20 +25,30 @@ const names: Record<InterfaceLocale, string> = {
   "en-US": "English (US)"
 };
 
+export type InterfaceLanguageView = {
+  t: ReturnType<typeof useAdminTranslation>["t"];
+  language: InterfacePreferenceSnapshot;
+};
+
 export function InterfaceLanguage({
   compact = false,
+  frozenView,
   controller = interfacePreferences
 }: {
   compact?: boolean;
+  frozenView?: InterfaceLanguageView;
   controller?: InterfacePreferences;
 }) {
-  const { t } = useAdminTranslation();
+  const { t: translate } = useAdminTranslation();
+  const t = frozenView?.t ?? translate;
   const id = useId();
-  const snapshot = useSyncExternalStore(
+  const liveSnapshot = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
     controller.getServerSnapshot
   );
+  const snapshot = frozenView?.language ?? liveSnapshot;
+  const disabled = !!frozenView || snapshot.saving || snapshot.refreshing;
   const [failure, setFailure] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [focusOwner, setFocusOwner] = useState<string | null>(null);
@@ -59,7 +72,7 @@ export function InterfaceLanguage({
   if (snapshot.status === "idle" || snapshot.status === "unsupported")
     return null;
   const owner = controller.sessionKey();
-  if (snapshot.owner !== owner) return null;
+  if (!frozenView && snapshot.owner !== owner) return null;
   const options = snapshot.capabilities?.supported_locales ?? [];
   const unavailable =
     snapshot.preference !== null && !options.includes(snapshot.preference);
@@ -78,6 +91,7 @@ export function InterfaceLanguage({
       : [])
   ];
   const save = async (value: string) => {
+    if (frozenView) return;
     setFailure(null);
     const locale = value === "browser" ? null : (value as InterfaceLocale);
     try {
@@ -110,7 +124,10 @@ export function InterfaceLanguage({
       {snapshot.status === "error" ? (
         <div role="status" className="admin-language__notice">
           {t("settings_language_error")}
-          <Button onClick={() => void controller.refresh()}>
+          <Button
+            disabled={!!frozenView}
+            onClick={() => void controller.refresh()}
+          >
             {t("recovery_retry")}
           </Button>
         </div>
@@ -120,7 +137,7 @@ export function InterfaceLanguage({
             <Dropdown
               trigger="click"
               placement="top"
-              disabled={snapshot.saving || snapshot.refreshing}
+              disabled={disabled}
               classNames={{ root: "admin-language__menu" }}
               menu={{
                 "aria-label": t("settings_language"),
@@ -155,7 +172,7 @@ export function InterfaceLanguage({
                 type="text"
                 icon={<Globe2Icon size={16} aria-hidden="true" />}
                 aria-label={`${t("settings_language")}: ${names[snapshot.locale]}`}
-                disabled={snapshot.saving || snapshot.refreshing}
+                disabled={disabled}
               >
                 {names[snapshot.locale]}
                 <ChevronDownIcon
@@ -169,7 +186,7 @@ export function InterfaceLanguage({
             <Select
               id={id}
               aria-label={t("settings_language")}
-              disabled={snapshot.saving || snapshot.refreshing}
+              disabled={disabled}
               value={selected}
               onChange={(value) => void save(value)}
               options={choices}

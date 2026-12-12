@@ -184,7 +184,7 @@ describe("AdminLoginForm — 2FA", () => {
     expect(
       await screen.findByText(ADMIN_PERMISSION_UPGRADE_MESSAGE)
     ).toBeInTheDocument();
-    expect(screen.queryByText("登录成功但加载账号信息失败，请重试")).toBeNull();
+    expect(screen.queryByText(/加载账号信息失败/)).toBeNull();
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(useAuthStore.getState().profile).toBeNull();
     expect(mockSetAccessToken).toHaveBeenCalledWith(null);
@@ -315,7 +315,7 @@ describe("AdminLoginForm — 2FA", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText("登录成功但加载账号信息失败，请重试")
+        screen.getByText(/加载账号信息失败.*重新获取验证码/)
       ).toBeInTheDocument()
     );
     expect(mockSetAccessToken).toHaveBeenCalledWith(null);
