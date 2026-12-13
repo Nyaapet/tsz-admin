@@ -215,6 +215,7 @@ export const voiceEditorMessages = {
     "Convert using selections"
   ],
   active_voice_heading: ["当前配音", "目前配音", "Current voices"],
+  voice_accent_picker: ["配音口音", "配音口音", "Voice accent"],
   voice_source_picker: ["选择音色来源", "選擇音色來源", "Voice source"],
   search_recommendations: [
     "搜索推荐配音",

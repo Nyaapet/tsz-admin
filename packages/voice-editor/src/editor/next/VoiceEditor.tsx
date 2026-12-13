@@ -4010,7 +4010,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const settingsDialog = Boolean(
     hasLocalPool &&
     dialog &&
-    (locale === "en-GB" || locale === "en-US") &&
+    (locale === "en-GB" || locale === "en-US" || (sentenceDialog && !locale)) &&
     !collapseVoiceSettings &&
     (sentenceDialog ||
       mode === "spelling-settings" ||
@@ -4224,8 +4224,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       tabIndex={settingsDialog ? undefined : 0}
     >
       <LocalVoicePool
-        editor={settingsDialog ? markup : undefined}
-        wideText={wideText}
+        editor={settingsDialog && !wideText ? markup : undefined}
+        textLayout={
+          settingsDialog ? (wideText ? "wide" : "compact") : undefined
+        }
         recommendationsLoading={recommendationStatus === "loading"}
         onRetryRecommendations={
           recommendationLoadError
@@ -4668,7 +4670,17 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         )}
       </div>
 
-      {!settingsDialog && markup}
+      {settingsDialog
+        ? wideText && (
+            <div
+              className="tsz-ve-settings-text"
+              data-settings={locale === "en-US" ? "us" : "uk"}
+              data-text-layout="wide"
+            >
+              {markup}
+            </div>
+          )
+        : markup}
       {localPool &&
         (collapseVoiceSettings ? (
           <details className="tsz-ve-voice-settings">

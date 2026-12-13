@@ -131,6 +131,16 @@ function setup(detailsAvailable = false, input = source) {
 it("独立例句默认保存文字，无需生成配音", async () => {
   const { saveSentence } = setup();
   const editor = await screen.findByRole("textbox", { name: "英式英语例句" });
+  const translations = screen.getByRole("button", { name: "添加译文" });
+  const picker = screen.getByRole("radiogroup", { name: "选择音色来源" });
+  expect(
+    editor.compareDocumentPosition(translations) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(
+    translations.compareDocumentPosition(picker) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
   fireEvent.change(editor, { target: { value: "The rain has stopped." } });
   fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
   await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());

@@ -20,7 +20,7 @@ import type {
   NextSentenceVariant,
   SharedSentenceAnnotation
 } from "@tsz/types";
-import { Alert, Button, Card, Flex, Space, Tag } from "@tsz/ui/admin/display";
+import { Alert, Button, Flex, Space, Tag } from "@tsz/ui/admin/display";
 import { InputNumber, Select, Slider } from "@tsz/ui/admin/forms";
 import { App } from "@tsz/ui/admin/overlays";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
@@ -262,6 +262,163 @@ export function NextSentenceEditor({
     registerLeaveGuard(() => requestClose(true));
     return () => registerLeaveGuard(undefined);
   });
+  const translations = (
+    <Flex vertical gap={8}>
+      <Flex align="center" justify="space-between" wrap>
+        <strong>{localeLabels[medium]}译文</strong>
+        <Button
+          type="link"
+          size="small"
+          disabled={applying}
+          onClick={() =>
+            setDraft((current) => ({
+              ...current,
+              translations: [
+                ...current.translations,
+                {
+                  id: crypto.randomUUID(),
+                  locale: medium,
+                  style: detailsAvailable
+                    ? "word_for_word"
+                    : "balanced_fluency",
+                  content: blank(),
+                  ...(detailsAvailable
+                    ? { metadata: { freedom: 0, sources: [] } }
+                    : {})
+                }
+              ]
+            }))
+          }
+        >
+          添加译文
+        </Button>
+      </Flex>
+      {draft.translations.map((row, index) => (
+        <Flex vertical key={row.id} gap={6}>
+          <Flex align="center" justify="space-between" wrap gap={8}>
+            <Flex align="center" wrap gap={8}>
+              <span>译文 {index + 1}</span>
+              {detailsAvailable ? (
+                <>
+                  <div className="next-sentence-freedom">
+                    <Tag>
+                      {translationStyle(row)
+                        ? sentenceStyles[translationStyle(row)!]
+                        : "自由度无效"}
+                    </Tag>
+                    <span>自由度</span>
+                    <InputNumber
+                      aria-label={`译文 ${index + 1} 自由度`}
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      value={row.metadata?.freedom ?? 0}
+                      disabled={applying}
+                      onChange={(value) => {
+                        const freedom = value === null ? 0 : Number(value);
+                        setDraft((current) => ({
+                          ...current,
+                          translations: current.translations.map((v) =>
+                            v.id === row.id
+                              ? {
+                                  ...v,
+                                  style: freedomCategory(freedom) ?? v.style,
+                                  metadata: {
+                                    sources: v.metadata?.sources ?? [],
+                                    freedom
+                                  }
+                                }
+                              : v
+                          )
+                        }));
+                      }}
+                    />
+                    <span>%</span>
+                    <Slider
+                      ariaLabelForHandle={`译文 ${index + 1} 自由度滑块`}
+                      min={0}
+                      max={100}
+                      step={0.1}
+                      value={row.metadata?.freedom ?? 0}
+                      disabled={applying}
+                      onChange={(freedom) =>
+                        setDraft((current) => ({
+                          ...current,
+                          translations: current.translations.map((v) =>
+                            v.id === row.id
+                              ? {
+                                  ...v,
+                                  style: freedomCategory(freedom)!,
+                                  metadata: {
+                                    sources: v.metadata?.sources ?? [],
+                                    freedom
+                                  }
+                                }
+                              : v
+                          )
+                        }))
+                      }
+                    />
+                  </div>
+                </>
+              ) : (
+                <Select
+                  aria-label="译文风格"
+                  value={row.style}
+                  disabled={applying}
+                  options={Object.entries(sentenceStyles).map(
+                    ([value, label]) => ({
+                      value,
+                      label
+                    })
+                  )}
+                  onChange={(style) =>
+                    setDraft((current) => ({
+                      ...current,
+                      translations: current.translations.map((v) =>
+                        v.id === row.id ? { ...v, style } : v
+                      )
+                    }))
+                  }
+                />
+              )}
+            </Flex>
+            <Button
+              danger
+              type="text"
+              size="small"
+              disabled={applying}
+              onClick={() =>
+                setDraft((current) => ({
+                  ...current,
+                  translations: current.translations.filter(
+                    (v) => v.id !== row.id
+                  )
+                }))
+              }
+            >
+              移除译文
+            </Button>
+          </Flex>
+          <div className="next-sentence-translation">
+            <TranslationField
+              onOpenChange={setTranslationOpen}
+              value={row}
+              disabled={applying}
+              onChange={(next) =>
+                setDraft((current) => ({
+                  ...current,
+                  translations: current.translations.map((v) =>
+                    v.id === next.id ? next : v
+                  )
+                }))
+              }
+            />
+          </div>
+        </Flex>
+      ))}
+    </Flex>
+  );
   return (
     <VoiceEditorModal
       open
@@ -346,6 +503,7 @@ export function NextSentenceEditor({
           <SentenceVoiceEditor
             mode="grammar"
             textRole="example"
+            afterText={translations}
             readOnly={applying}
             value={content}
             contextKey={draft.id}
@@ -501,145 +659,6 @@ export function NextSentenceEditor({
             }}
           />
         </Suspense>
-        <Flex vertical gap={8}>
-          <strong>{localeLabels[medium]}译文</strong>
-          {draft.translations.map((row, index) => (
-            <Card key={row.id} size="small" title={`译文 ${index + 1}`}>
-              {detailsAvailable ? (
-                <>
-                  <div className="next-sentence-freedom">
-                    <Tag>
-                      {translationStyle(row)
-                        ? sentenceStyles[translationStyle(row)!]
-                        : "自由度无效"}
-                    </Tag>
-                    <span>自由度</span>
-                    <InputNumber
-                      aria-label={`译文 ${index + 1} 自由度`}
-                      min={0}
-                      max={100}
-                      step={0.1}
-                      value={row.metadata?.freedom ?? 0}
-                      disabled={applying}
-                      onChange={(value) => {
-                        const freedom = value === null ? 0 : Number(value);
-                        setDraft((current) => ({
-                          ...current,
-                          translations: current.translations.map((v) =>
-                            v.id === row.id
-                              ? {
-                                  ...v,
-                                  style: freedomCategory(freedom) ?? v.style,
-                                  metadata: {
-                                    sources: v.metadata?.sources ?? [],
-                                    freedom
-                                  }
-                                }
-                              : v
-                          )
-                        }));
-                      }}
-                    />
-                    <span>%</span>
-                    <Slider
-                      ariaLabelForHandle={`译文 ${index + 1} 自由度滑块`}
-                      min={0}
-                      max={100}
-                      step={0.1}
-                      value={row.metadata?.freedom ?? 0}
-                      disabled={applying}
-                      onChange={(freedom) =>
-                        setDraft((current) => ({
-                          ...current,
-                          translations: current.translations.map((v) =>
-                            v.id === row.id
-                              ? {
-                                  ...v,
-                                  style: freedomCategory(freedom)!,
-                                  metadata: {
-                                    sources: v.metadata?.sources ?? [],
-                                    freedom
-                                  }
-                                }
-                              : v
-                          )
-                        }))
-                      }
-                    />
-                  </div>
-                </>
-              ) : (
-                <Select
-                  aria-label="译文风格"
-                  value={row.style}
-                  disabled={applying}
-                  options={Object.entries(sentenceStyles).map(
-                    ([value, label]) => ({ value, label })
-                  )}
-                  onChange={(style) =>
-                    setDraft((current) => ({
-                      ...current,
-                      translations: current.translations.map((v) =>
-                        v.id === row.id ? { ...v, style } : v
-                      )
-                    }))
-                  }
-                />
-              )}
-              <TranslationField
-                onOpenChange={setTranslationOpen}
-                value={row}
-                disabled={applying}
-                onChange={(next) =>
-                  setDraft((current) => ({
-                    ...current,
-                    translations: current.translations.map((v) =>
-                      v.id === next.id ? next : v
-                    )
-                  }))
-                }
-              />
-              <Button
-                danger
-                disabled={applying}
-                onClick={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    translations: current.translations.filter(
-                      (v) => v.id !== row.id
-                    )
-                  }))
-                }
-              >
-                移除译文
-              </Button>
-            </Card>
-          ))}
-          <Button
-            disabled={applying}
-            onClick={() =>
-              setDraft((current) => ({
-                ...current,
-                translations: [
-                  ...current.translations,
-                  {
-                    id: crypto.randomUUID(),
-                    locale: medium,
-                    style: detailsAvailable
-                      ? "word_for_word"
-                      : "balanced_fluency",
-                    content: blank(),
-                    ...(detailsAvailable
-                      ? { metadata: { freedom: 0, sources: [] } }
-                      : {})
-                  }
-                ]
-              }))
-            }
-          >
-            添加译文
-          </Button>
-        </Flex>
       </Flex>
     </VoiceEditorModal>
   );
