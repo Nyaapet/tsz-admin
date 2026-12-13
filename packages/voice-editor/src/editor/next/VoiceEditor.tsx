@@ -201,6 +201,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   value,
   mode = "pronunciation",
   textRole = "body",
+  initialVoiceLocale,
   locale,
   textFormattingEnabled = true,
   textLinks,
@@ -248,6 +249,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   onChange
 }: VoiceEditorProps<TLink>) {
   const dialog = useContext(VoiceDialog);
+  const [selectedSide, setSelectedSide] = useState<"uk" | "us">(
+    initialVoiceLocale === "en-US" ? "us" : "uk"
+  );
+  const activeSide = locale ? (locale === "en-US" ? "us" : "uk") : selectedSide;
   const precision =
     mode === "actual-pron" ||
     Boolean(
@@ -4004,21 +4009,26 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     recommendationArea &&
     mode !== "actual-pron" &&
     !contentReadOnly;
-  const sentenceDialog =
-    recommendationArea === "example" &&
-    (mode === "grammar" || mode === "association");
+  const annotationDialog =
+    (mode === "grammar" &&
+      (recommendationArea === "grammar" ||
+        (recommendationArea === "meaning" && textRole === "definition"))) ||
+    (recommendationArea === "example" &&
+      (mode === "grammar" || mode === "association"));
   const settingsDialog = Boolean(
     hasLocalPool &&
     dialog &&
-    (locale === "en-GB" || locale === "en-US" || (sentenceDialog && !locale)) &&
+    (locale === "en-GB" ||
+      locale === "en-US" ||
+      (annotationDialog && !locale)) &&
     !collapseVoiceSettings &&
-    (sentenceDialog ||
+    (annotationDialog ||
       mode === "spelling-settings" ||
       mode === "phoneme-settings")
   );
-  // 例句可边写边标注，始终留在通栏，避免输入期间改变光标和工具的位置。
+  // 语法结构、英文释义和例句可边写边标注，始终留在通栏，避免输入期间改变光标和工具的位置。
   const wideText =
-    sentenceDialog ||
+    annotationDialog ||
     tokens.length > 5 ||
     text.trim().length > 32 ||
     /[\r\n]/.test(text);
@@ -4224,6 +4234,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       tabIndex={settingsDialog ? undefined : 0}
     >
       <LocalVoicePool
+        activeSide={activeSide}
+        onSideChange={setSelectedSide}
         editor={settingsDialog && !wideText ? markup : undefined}
         textLayout={
           settingsDialog ? (wideText ? "wide" : "compact") : undefined
@@ -4674,7 +4686,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         ? wideText && (
             <div
               className="tsz-ve-settings-text"
-              data-settings={locale === "en-US" ? "us" : "uk"}
+              data-settings={activeSide}
               data-text-layout="wide"
             >
               {markup}

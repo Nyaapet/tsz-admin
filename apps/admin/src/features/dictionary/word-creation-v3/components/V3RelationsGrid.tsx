@@ -23,7 +23,7 @@ import type {
   WordRelationWritableV3,
   WordSenseWritableV3
 } from "@tsz/types";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   useRelatedSuggestions,
   useRelatedWordSenses,
@@ -43,7 +43,7 @@ import {
   replaceRelationGroup,
   selectDerivativeSenses
 } from "../relationGroups";
-import { sortableRowClass } from "../sortableRows";
+import { sortableRowClass, type SortableRowsController } from "../sortableRows";
 import { SortableDragHandle } from "./SortableDragHandle";
 import { RelationSortScope, RelationDeleteButton } from "./V3RelationSorting";
 import { SenseSectionBody } from "./V3SenseSection";
@@ -75,6 +75,29 @@ function newRelation(
   };
 }
 
+// 拖动整条拓展词时让事件冒泡到外层，只有内部排序才由词义行接管。
+function glossDropHandlers(
+  outer: SortableRowsController,
+  inner: SortableRowsController,
+  index: number
+) {
+  if (outer.draggingIndex !== undefined) return {};
+  return {
+    onDragOver(event: DragEvent<HTMLElement>) {
+      event.stopPropagation();
+      inner.handleDragOver(event, index);
+    },
+    onDragLeave(event: DragEvent<HTMLElement>) {
+      event.stopPropagation();
+      inner.handleDragLeave(event);
+    },
+    onDrop(event: DragEvent<HTMLElement>) {
+      event.stopPropagation();
+      inner.handleDrop(event, index);
+    }
+  };
+}
+
 export function V3RelationsGrid({
   sense,
   posIndex,
@@ -84,6 +107,7 @@ export function V3RelationsGrid({
   currentWordId,
   relationDisplaySnapshots,
   relatedSource,
+  compactEmpty = false,
   renderEmpty
 }: {
   sense: WordSenseWritableV3;
@@ -95,6 +119,7 @@ export function V3RelationsGrid({
   currentWordId?: string;
   relationDisplaySnapshots?: RelationDisplaySnapshots;
   relatedSource?: RelatedSuggestionsSource;
+  compactEmpty?: boolean;
   renderEmpty?: (type: RelationType) => ReactNode;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -209,6 +234,28 @@ export function V3RelationsGrid({
         )
           .filter((group) => group[0]!.relation === relationType)
           .map((group) => ({ relation: group[0]!, group }));
+        const addButton = (
+          <Button
+            key={relationType}
+            block
+            className="word-section-add-button"
+            icon={<PlusIcon aria-hidden />}
+            onClick={() => {
+              const relation = newRelation(idFactory, relationType);
+              change((draft) => {
+                draft.pos[posIndex]!.senses[senseIndex]!.relations.push(
+                  relation
+                );
+              });
+              setSearching({ relationId: relation.id, query: "" });
+            }}
+            size={compactEmpty ? "middle" : "small"}
+            type="dashed"
+          >
+            {t(`relations_add_${relationType}`)}
+          </Button>
+        );
+        if (compactEmpty && !disabled && !relations.length) return addButton;
         return (
           <Card
             className={`word-relation-card word-relation-card-animated${collapsed[relationType] ? " is-collapsed" : ""}`}
@@ -370,6 +417,9 @@ export function V3RelationsGrid({
                               data-v3-field="relations"
                             >
                               <AutoComplete
+                                autoFocus={
+                                  searching?.relationId === relation.id
+                                }
                                 className="word-relation-autocomplete"
                                 filterOption={false}
                                 notFoundContent={
@@ -749,24 +799,11 @@ export function V3RelationsGrid({
                                             glossSorting,
                                             glossIndex
                                           )}
-                                          onDragOver={(event) => {
-                                            event.stopPropagation();
-                                            glossSorting.handleDragOver(
-                                              event,
-                                              glossIndex
-                                            );
-                                          }}
-                                          onDragLeave={(event) => {
-                                            event.stopPropagation();
-                                            glossSorting.handleDragLeave();
-                                          }}
-                                          onDrop={(event) => {
-                                            event.stopPropagation();
-                                            glossSorting.handleDrop(
-                                              event,
-                                              glossIndex
-                                            );
-                                          }}
+                                          {...glossDropHandlers(
+                                            relationSorting,
+                                            glossSorting,
+                                            glossIndex
+                                          )}
                                         >
                                           <span
                                             className="word-relation-drop-line"
@@ -1196,24 +1233,11 @@ export function V3RelationsGrid({
                                               glossSorting,
                                               glossIndex
                                             )}
-                                            onDragOver={(event) => {
-                                              event.stopPropagation();
-                                              glossSorting.handleDragOver(
-                                                event,
-                                                glossIndex
-                                              );
-                                            }}
-                                            onDragLeave={(event) => {
-                                              event.stopPropagation();
-                                              glossSorting.handleDragLeave();
-                                            }}
-                                            onDrop={(event) => {
-                                              event.stopPropagation();
-                                              glossSorting.handleDrop(
-                                                event,
-                                                glossIndex
-                                              );
-                                            }}
+                                            {...glossDropHandlers(
+                                              relationSorting,
+                                              glossSorting,
+                                              glossIndex
+                                            )}
                                           >
                                             <span
                                               className="word-relation-drop-line"
@@ -1336,24 +1360,7 @@ export function V3RelationsGrid({
                       : undefined
                   }
                 >
-                  <Button
-                    block
-                    className="word-section-add-button"
-                    icon={<PlusIcon aria-hidden />}
-                    onClick={() => {
-                      const relation = newRelation(idFactory, relationType);
-                      change((draft) => {
-                        draft.pos[posIndex]!.senses[senseIndex]!.relations.push(
-                          relation
-                        );
-                      });
-                      setSearching({ relationId: relation.id, query: "" });
-                    }}
-                    size="small"
-                    type="dashed"
-                  >
-                    {t(`relations_add_${relationType}`)}
-                  </Button>
+                  {addButton}
                 </EmptyState>
               </div>
             </SenseSectionBody>

@@ -44,6 +44,26 @@ export const lexiconEditorMessages = {
     "沒有符合的新版詞條",
     "No matching entries"
   ],
+  definition_specific_add: [
+    "添加{{accent}}专属释义",
+    "新增{{accent}}專屬釋義",
+    "Add a {{accent}} definition"
+  ],
+  definition_specific_hint: [
+    "新增专属释义后，当前口音将只展示专属内容。",
+    "新增專屬釋義後，目前口音將只顯示專屬內容。",
+    "Adding a definition for this accent replaces the shared definitions in its preview."
+  ],
+  definition_shared_saved: [
+    "保留的通用释义（{{total}} 条）",
+    "保留的通用釋義（{{total}} 條）",
+    "Saved shared definitions ({{total}})"
+  ],
+  no_matching_pos: [
+    "暂无适用的词性，请检查词性配置。",
+    "暫無適用的詞性，請檢查詞性設定。",
+    "No matching parts of speech. Check the configuration."
+  ],
   definition_add_limit: [
     "词条内容已达上限，暂不能添加释义",
     "詞條內容已達上限，暫不能新增釋義",

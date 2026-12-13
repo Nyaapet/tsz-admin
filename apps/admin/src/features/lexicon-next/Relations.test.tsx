@@ -300,13 +300,14 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       </App>
     </QueryClientProvider>
   );
-  expect(screen.getByText("暂无派生词")).toBeVisible();
-  expect(screen.getByText("暂无近义词")).toBeVisible();
-  expect(screen.getByText("暂无反义词")).toBeVisible();
+  for (const type of ["派生词", "近义词", "反义词"]) {
+    expect(screen.getByRole("button", { name: "添加" + type })).toBeEnabled();
+    expect(screen.queryByText("暂无" + type)).toBeNull();
+  }
   fireEvent.click(screen.getByRole("button", { name: "添加近义词" }));
   expect(screen.queryByText("暂无近义词")).not.toBeInTheDocument();
-  expect(screen.getByText("暂无反义词")).toBeVisible();
-  fireEvent.focus(screen.getByPlaceholderText("搜索关联词"));
+  expect(screen.getByRole("button", { name: "添加反义词" })).toBeEnabled();
+  expect(screen.getByPlaceholderText("搜索关联词")).toHaveFocus();
   fireEvent.change(screen.getByPlaceholderText("搜索关联词"), {
     target: { value: "work" }
   });
@@ -401,3 +402,47 @@ it.each([
     expect(get).not.toHaveBeenCalled();
   }
 );
+
+it("拖动整条近义词可以放在另一条的匹配词义输入框上", () => {
+  const rows = ["middle", "heart"].map((word) => ({
+    id: word,
+    relation: "synonym" as const,
+    pending_target_headword: word,
+    pending_target_gloss: word,
+    score: "80"
+  }));
+  function Host() {
+    const [items, setItems] =
+      useState<NonNullable<NextDraft["senses"][number]["relations"]>>(rows);
+    return (
+      <Relations
+        rows={items}
+        entryId="source"
+        senseId="s"
+        target="en-GB"
+        medium="zh-Hans"
+        requests={api.lexiconNext}
+        disabled={false}
+        onChange={setItems}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Host />
+    </QueryClientProvider>
+  );
+  const data = new Map<string, string>();
+  const dataTransfer = {
+    get types() {
+      return [...data.keys()];
+    },
+    setData: (k: string, v: string) => data.set(k, v),
+    getData: (k: string) => data.get(k)
+  };
+  const to = screen.getAllByLabelText("近义词待关联词义")[1]!;
+  fireEvent.dragStart(screen.getByLabelText("拖动近义词 1"), { dataTransfer });
+  fireEvent.dragOver(to, { dataTransfer });
+  fireEvent.drop(to, { dataTransfer });
+  expect(screen.getAllByLabelText("近义词待关联词义")[0]).toHaveValue("heart");
+});

@@ -37,7 +37,7 @@ const initial: NextDefinition[] = [
   { id: "us", locale: "en-US", text: "center", style: "definition" },
   { id: "hant", locale: "zh-Hant", text: "中央", style: "definition" }
 ];
-function setup(disabled = false, rows = initial) {
+function setup(disabled = false, rows = initial, remaining = 10) {
   function Harness() {
     const [value, setValue] = useState(rows);
     const [locale, setLocale] = useState("en-GB");
@@ -53,7 +53,7 @@ function setup(disabled = false, rows = initial) {
           grammarLocale="en-GB"
           grammars={[]}
           grammarDisabled={false}
-          remaining={10}
+          remaining={remaining}
           disabled={disabled}
           onChange={(update) => setValue(update)}
         />
@@ -129,6 +129,7 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
 });
 it("从空区块添加首条释义并删除后可再次录入，不写入占位数据", () => {
   const draft = setup(false, []);
+  expect(screen.queryByText("暂无释义")).toBeNull();
   const add = screen.getByRole("button", { name: "添加释义" });
   expect(draft()).toEqual([]);
   fireEvent.click(add);
@@ -160,4 +161,63 @@ it("只读不能改字段、增删或键盘排序", () => {
     key: "ArrowDown"
   });
   expect(draft()).toEqual(initial);
+});
+
+it("拖动释义在目标行内跨列保留插入位置，离开行或放下后清除", () => {
+  const draft = setup();
+  const [from, to] = screen.getAllByRole("button", { name: /拖动释义/ });
+  const row = to!.closest("tr")!;
+  const data = new Map<string, string>();
+  const dataTransfer = {
+    get types() {
+      return [...data.keys()];
+    },
+    setData: (key: string, value: string) => data.set(key, value),
+    getData: (key: string) => data.get(key)
+  };
+  fireEvent.dragStart(from!, { dataTransfer });
+  fireEvent.dragOver(from!, { dataTransfer });
+  expect(from!.closest("tr")).not.toHaveClass("is-drag-over");
+  fireEvent.dragOver(to!, { dataTransfer });
+  expect(row).toHaveClass("is-drag-over-after");
+  fireEvent(
+    to!,
+    new MouseEvent("dragleave", {
+      bubbles: true,
+      relatedTarget: within(row).getByText("middle")
+    })
+  );
+  expect(row).toHaveClass("is-drag-over-after");
+  fireEvent.dragLeave(row);
+  expect(row).not.toHaveClass("is-drag-over-after");
+  fireEvent.dragOver(row, { dataTransfer });
+  fireEvent.drop(row, { dataTransfer });
+  expect(row).not.toHaveClass("is-drag-over-after");
+  expect(draft().map(({ id }) => id)).toEqual([
+    "gb2",
+    "zh",
+    "gb1",
+    "us",
+    "hant"
+  ]);
+});
+
+it("空释义达到上限时保留原因并禁用添加", () => {
+  setup(false, [], 0);
+  expect(screen.getByText(/词条内容已达上限/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "添加释义" })).toBeDisabled();
+});
+
+it("新增专属释义可查看保留的通用原文，删除后恢复通用内容", () => {
+  const common = { ...initial[0]!, id: "common", locale: "en" };
+  const draft = setup(false, [common]);
+  expect(screen.getByText("英美通用")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /添加英式专属释义/ }));
+  expect(draft()[1]).toMatchObject({ locale: "en-GB", text: "" });
+  const summary = screen.getByText(/保留的通用释义/);
+  fireEvent.click(summary);
+  expect(screen.getByText("centre")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "删除释义 1" }));
+  expect(screen.getByRole("table")).toHaveTextContent("centre");
+  expect(draft()).toEqual([common]);
 });

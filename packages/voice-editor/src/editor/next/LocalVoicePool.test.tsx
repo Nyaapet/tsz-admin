@@ -2270,3 +2270,87 @@ it.each(["association", "grammar"] as const)(
     expect(screen.getByText("向上看。")).toBeVisible();
   }
 );
+
+it("语法结构切换音色来源保留搜索条件，恢复默认只影响当前口音", async () => {
+  const onProfile = vi.fn();
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <VoiceEditor
+        mode="grammar"
+        locale="en-US"
+        value={{ version: 2, text: "hello", annotations: [] }}
+        onChange={vi.fn()}
+        voiceProfile={{
+          voices: [version("a"), version("us")],
+          dubbing: {
+            area: "grammar",
+            uk: { mode: "local" },
+            us: { mode: "local" }
+          }
+        }}
+        onVoiceProfileChange={onProfile}
+        previewAdapter={adapter()}
+        loadRecommendations={async () => [recommendation("us", "自然语速")]}
+        recommendationArea="grammar"
+      />
+    </VoiceDialog.Provider>
+  );
+  const query = await screen.findByRole("searchbox", { name: "搜索推荐配音" });
+  fireEvent.change(query, { target: { value: "自然" } });
+  fireEvent.click(screen.getByRole("radio", { name: "完整音色目录" }));
+  expect(
+    screen.getByRole("group", { name: "美式 完整音色目录" })
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "推荐配音" }));
+  expect(query).toBeVisible();
+  expect(query).toHaveValue("自然");
+  expect(screen.getByRole("checkbox", { name: "自然语速" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "恢复美式默认" }));
+  expect(onProfile).toHaveBeenLastCalledWith({
+    voices: [version("a")],
+    dubbing: { area: "grammar", uk: { mode: "local" }, us: { mode: "inherit" } }
+  });
+});
+
+it("通用释义按当前口音打开，切换口音保留完整目录和各自的搜索", async () => {
+  const changed = vi.fn();
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <VoiceEditor
+        mode="grammar"
+        textRole="definition"
+        initialVoiceLocale="en-US"
+        value={{ version: 2, text: "centre", annotations: [] }}
+        onChange={vi.fn()}
+        voiceProfile={pool([])}
+        onVoiceProfileChange={changed}
+        previewAdapter={adapter()}
+        loadRecommendations={async () => [
+          recommendation("a", "英式发音"),
+          recommendation("us", "美式发音")
+        ]}
+        recommendationArea="meaning"
+      />
+    </VoiceDialog.Provider>
+  );
+  const us = screen.getByRole("radio", { name: /美式/ });
+  expect(us).toBeChecked();
+  const search = await screen.findByRole("searchbox", { name: "搜索推荐配音" });
+  fireEvent.change(search, { target: { value: "美式" } });
+  const catalog = screen.getByRole("radio", { name: "完整音色目录" });
+  fireEvent.click(catalog);
+  fireEvent.click(screen.getByRole("radio", { name: /英式/ }));
+  expect(catalog).toBeChecked();
+  expect(
+    screen.getByRole("group", { name: "英式 完整音色目录" })
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "推荐配音" }));
+  expect(screen.getByRole("searchbox", { name: "搜索推荐配音" })).toHaveValue(
+    ""
+  );
+  fireEvent.click(us);
+  expect(screen.getByRole("searchbox", { name: "搜索推荐配音" })).toHaveValue(
+    "美式"
+  );
+  expect(changed).not.toHaveBeenCalled();
+});

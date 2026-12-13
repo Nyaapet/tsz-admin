@@ -36,6 +36,7 @@ const VoiceEditor = lazy(() =>
 
 export function DefinitionText({
   definition,
+  initialVoiceLocale,
   label,
   placeholder = "输入英文释义",
   disabled,
@@ -43,6 +44,7 @@ export function DefinitionText({
   registerLeaveGuard
 }: {
   definition: NextDefinition;
+  initialVoiceLocale?: "en-GB" | "en-US";
   label: string;
   placeholder?: string;
   disabled: boolean;
@@ -203,6 +205,8 @@ export function DefinitionText({
             <VoiceEditor
               mode="grammar"
               textRole="definition"
+              initialVoiceLocale={initialVoiceLocale}
+              placeholder={placeholder}
               readOnly={disabled || applying}
               value={toRichTextV2(
                 draft.content ?? {

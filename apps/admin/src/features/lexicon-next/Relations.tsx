@@ -142,6 +142,7 @@ export function Relations({
       )}
       <AdminControls componentDisabled={disabled}>
         <V3RelationsGrid
+          compactEmpty
           key={`${target}:${medium}`}
           sense={sense}
           posIndex={0}

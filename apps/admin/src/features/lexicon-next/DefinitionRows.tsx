@@ -1,7 +1,7 @@
 import { SectionAI } from "./GenerationActions";
 import { useState } from "react";
 import type { NextDefinition, NextGrammarStructure } from "@tsz/types";
-import { Button } from "@tsz/ui/admin/display";
+import { Button, Tag } from "@tsz/ui/admin/display";
 import { SenseEmptyState } from "./SenseEmptyState";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
@@ -16,7 +16,7 @@ import { PronunciationPreviewProvider } from "@/features/dictionary/word-creatio
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import { DefinitionText } from "./DefinitionText";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { grammarText } from "./model";
+import { grammarText, preferredLocaleRows } from "./model";
 import "./definitions.css";
 
 export function DefinitionRows({
@@ -47,11 +47,13 @@ export function DefinitionRows({
   const { t } = useLexiconEditorTranslation();
   const [collapsed, setCollapsed] = useState(false);
   const english = locale === "en" || locale.startsWith("en-");
-  const exact = rows.filter((row) => row.locale === locale);
-  const visible =
-    english && !exact.length
-      ? rows.filter((row) => row.locale === "en")
-      : exact;
+  const visible = english
+    ? preferredLocaleRows(rows, locale)
+    : rows.filter((row) => row.locale === locale);
+  const shared =
+    english && locale !== "en" ? rows.filter((row) => row.locale === "en") : [];
+  const usingShared = shared.length > 0 && visible[0]?.locale === "en";
+  const accent = t(locale === "en-US" ? "dialect_us" : "dialect_uk");
   const update = (next: NextDefinition) =>
     onChange((current) =>
       current.map((row) => (row.id === next.id ? next : row))
@@ -78,20 +80,42 @@ export function DefinitionRows({
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
+      {usingShared && (
+        <div className="lexicon-definition-scope">
+          <Tag>{t("common")}</Tag>
+          {!disabled && remaining > 0 && t("definition_specific_hint")}
+        </div>
+      )}
       {visible.length > 0 && (
         <div className="lexicon-next-definition-scroll">
-          <table className="lexicon-next-definition-table" aria-label={label}>
-            <thead>
-              <tr>
-                <th scope="col">排序</th>
-                <th scope="col">等级</th>
-                <th scope="col">方式</th>
-                <th scope="col">正文{english && "与配音"}</th>
-                <th scope="col">语法结构</th>
-                <th scope="col">操作</th>
+          <table
+            className="lexicon-next-definition-table"
+            role="table"
+            aria-label={label}
+          >
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">
+                  排序
+                </th>
+                <th role="columnheader" scope="col">
+                  等级
+                </th>
+                <th role="columnheader" scope="col">
+                  方式
+                </th>
+                <th role="columnheader" scope="col">
+                  正文{english && "与配音"}
+                </th>
+                <th role="columnheader" scope="col">
+                  语法结构
+                </th>
+                <th role="columnheader" scope="col">
+                  操作
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {visible.map((row, index) => {
                 const name = `${label} ${index + 1}`;
                 const invalidGrammar =
@@ -99,6 +123,7 @@ export function DefinitionRows({
                   !grammars?.some((g) => g.id === row.grammar_structure_id);
                 return (
                   <tr
+                    role="row"
                     key={row.id}
                     data-v3-node-id={row.id}
                     className={sortableRowClass(
@@ -110,7 +135,7 @@ export function DefinitionRows({
                     onDragOver={(event) => sorting.handleDragOver(event, index)}
                     onDrop={(event) => sorting.handleDrop(event, index)}
                   >
-                    <td>
+                    <td role="cell">
                       <SortableDragHandle
                         index={index}
                         label={`拖动${name}`}
@@ -119,7 +144,7 @@ export function DefinitionRows({
                         dragImageSelector=".lexicon-next-definition-row"
                       />
                     </td>
-                    <td>
+                    <td role="cell">
                       <Select
                         aria-label={`${name} 等级`}
                         data-v3-field="level"
@@ -140,7 +165,7 @@ export function DefinitionRows({
                         }}
                       />
                     </td>
-                    <td>
+                    <td role="cell">
                       <Select
                         aria-label={`${name} 方式`}
                         value={row.style}
@@ -152,10 +177,13 @@ export function DefinitionRows({
                         onChange={(style) => update({ ...row, style })}
                       />
                     </td>
-                    <td>
+                    <td role="cell">
                       {english ? (
                         <DefinitionText
                           definition={row}
+                          initialVoiceLocale={
+                            locale === "en-US" ? "en-US" : "en-GB"
+                          }
                           label={name}
                           placeholder={`输入${label}`}
                           disabled={disabled}
@@ -189,7 +217,7 @@ export function DefinitionRows({
                         />
                       )}
                     </td>
-                    <td>
+                    <td role="cell" data-label="语法结构">
                       {grammars !== undefined ? (
                         <>
                           <Select
@@ -238,7 +266,7 @@ export function DefinitionRows({
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td role="cell">
                       <Button
                         type="link"
                         size="small"
@@ -260,7 +288,7 @@ export function DefinitionRows({
           </table>
         </div>
       )}
-      {!visible.length && (
+      {!visible.length && (disabled || remaining <= 0) && (
         <SenseEmptyState
           icon={BookOpen}
           description={
@@ -284,8 +312,24 @@ export function DefinitionRows({
           ])
         }
       >
-        添加{label}
+        {usingShared
+          ? t("definition_specific_add", { accent })
+          : `添加${label}`}
       </Button>
+      {!!shared.length && !usingShared && (
+        <details className="lexicon-definition-shared">
+          <summary>
+            {t("definition_shared_saved", { total: shared.length })}
+          </summary>
+          <ol>
+            {shared.map((row) => (
+              <li className="lexicon-next-sentence-text" key={row.id}>
+                {row.content?.text || row.text || "—"}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </SenseSection>
   );
   return english ? (

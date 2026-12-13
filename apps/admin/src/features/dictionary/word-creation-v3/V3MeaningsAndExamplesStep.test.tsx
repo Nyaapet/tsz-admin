@@ -1618,7 +1618,12 @@ describe("V3MeaningsAndExamplesStep", () => {
       const editor = screen
         .getByLabelText("标注工具栏")
         .closest('[role="dialog"]') as HTMLElement;
-      const checkbox = await within(editor).findByLabelText("选用 Sonia");
+      fireEvent.click(
+        within(editor).getByRole("radio", { name: "完整音色目录" })
+      );
+      const checkbox = await within(editor).findByRole("checkbox", {
+        name: "选用 Sonia"
+      });
       if (checkbox.getAttribute("aria-checked") !== "true")
         fireEvent.click(checkbox);
       fireEvent.click(await within(editor).findByLabelText("修改 Sonia"));

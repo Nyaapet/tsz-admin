@@ -473,6 +473,11 @@ it.each([false, true])(
           expect(screen.getByRole("button", { name: "添加词性" })).toBeEnabled()
         );
         expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "添加语法结构" })
+        ).toBeNull();
+        expect(screen.queryByRole("button", { name: "添加词义" })).toBeNull();
+        return;
       } else {
         expect(
           screen.getByRole("combobox", { name: "选择基本词性" })
@@ -983,4 +988,80 @@ it("协商能力时可单独改写和清空区间副标题", () => {
       subtitle_en: "Spatial use"
     }
   ]);
+});
+
+it("词义摘要和美式释义表都回退到英美通用内容", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MeaningsStep
+        value={{
+          schema_version: 1,
+          headword: "centre",
+          forms: [],
+          senses: [
+            {
+              id: "s1",
+              part_of_speech: "noun",
+              equivalents: [],
+              definitions: [
+                {
+                  id: "uk",
+                  locale: "en-GB",
+                  text: "Only in the UK",
+                  style: "definition"
+                },
+                {
+                  id: "common",
+                  locale: "en",
+                  text: "The middle of an area",
+                  style: "definition"
+                }
+              ]
+            }
+          ]
+        }}
+        kind="word"
+        formEditorAvailable={false}
+        target="en-US"
+        medium="zh-Hans"
+        partOfSpeechCodes={["noun"]}
+        disabled={false}
+        onChange={vi.fn()}
+        definitionDetailsAvailable
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByText("1. The middle of an area")).toBeVisible();
+  expect(screen.getByRole("table", { name: "美式英语释义" })).toHaveTextContent(
+    "The middle of an area"
+  );
+});
+
+it("空词性目录说明原因，重试成功后可添加首个词性", async () => {
+  const catalog = vi
+    .spyOn(partOfSpeechDataSource, "catalog")
+    .mockResolvedValueOnce({ ...partOfSpeechCatalogFixture, items: [] })
+    .mockResolvedValue(partOfSpeechCatalogFixture);
+  onTestFinished(() => {
+    catalog.mockRestore();
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MeaningsStep
+        value={{ schema_version: 1, headword: "centre", forms: [], senses: [] }}
+        kind="word"
+        formEditorAvailable
+        target="en-US"
+        medium="zh-Hans"
+        partOfSpeechCodes={["noun"]}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    </QueryClientProvider>
+  );
+  expect(await screen.findByText(/暂无适用的词性/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "重试" }));
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "添加词性" })).toBeEnabled()
+  );
 });

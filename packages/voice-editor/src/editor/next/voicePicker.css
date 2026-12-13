@@ -37,9 +37,9 @@
 }
 .tsz-ve-settings-layout {
   display: grid;
-  grid-template-columns: minmax(272px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--ui-space-6);
+  gap: var(--ui-space-4);
   font-variant-numeric: tabular-nums;
 }
 .tsz-ve-selected,
@@ -85,6 +85,24 @@
 }
 .tsz-ve-settings-text[data-text-layout="wide"] .tsz-ve-ipa-stage {
   border-inline-start: 3px solid var(--voice-accent);
+}
+/* 语法结构和释义的标注工具紧贴正文，焦点框沿整个编辑区显示，避免与工具栏重叠。 */
+.tsz-ve-editor[data-mode="grammar"]:is(
+    [data-text-role="body"],
+    [data-text-role="definition"]
+  )
+  .tsz-ve-settings-text
+  .tsz-ve-ipa-stage:focus-within {
+  outline: 2px solid var(--voice-accent);
+  outline-offset: -2px;
+}
+.tsz-ve-editor[data-mode="grammar"]:is(
+    [data-text-role="body"],
+    [data-text-role="definition"]
+  )
+  .tsz-ve-settings-text
+  .tsz-ve-canvas-input:focus-visible {
+  outline: none;
 }
 .tsz-ve-editor
   .tsz-ve-settings-text[data-text-layout="wide"]
@@ -228,8 +246,8 @@
 }
 .tsz-ve-chooser {
   container: voice-picker / inline-size;
-  padding-inline-start: var(--ui-space-6);
-  border-inline-start: 1px solid var(--ui-color-border-secondary);
+  padding-block-start: var(--ui-space-4);
+  border-block-start: 1px solid var(--ui-color-border-secondary);
 }
 .tsz-ve-chooser-nav,
 .tsz-ve-suggestion-filter,
@@ -355,6 +373,16 @@
   text-align: center;
 }
 @container voice-settings (min-width:811px) {
+  .tsz-ve-settings-layout {
+    grid-template-columns: minmax(272px, 32%) minmax(0, 1fr);
+    gap: var(--ui-space-6);
+  }
+  .tsz-ve-chooser {
+    padding-block-start: 0;
+    border-block-start: 0;
+    padding-inline-start: var(--ui-space-6);
+    border-inline-start: 1px solid var(--ui-color-border-secondary);
+  }
   [data-text-layout="compact"] .tsz-ve-settings-layout {
     grid-template-rows: max-content 1fr;
     row-gap: var(--ui-space-3);
@@ -382,15 +410,6 @@
   }
 }
 @container voice-settings (max-width:810px) {
-  .tsz-ve-settings-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-4);
-  }
-  .tsz-ve-chooser {
-    border: 0;
-    border-top: 1px solid var(--ui-color-border-secondary);
-    padding: var(--ui-space-4) 0 0;
-  }
   .tsz-ve-suggestion-list {
     max-height: none;
     overflow: visible;
@@ -439,5 +458,39 @@
   .tsz-ve-chooser-nav {
     flex-wrap: wrap;
     gap: var(--ui-space-1);
+  }
+}
+
+/* 旧版 iPad 使用单栏；窄屏推荐按音色和推荐名称分行。 */
+@supports not (container-type: inline-size) {
+  .tsz-ve-chooser-nav {
+    flex-wrap: wrap;
+  }
+  .tsz-ve-chooser .tsz-ve-pool-catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (max-width: 560px) {
+    .tsz-ve-suggestion-head {
+      display: none;
+    }
+    .tsz-ve-suggestion-row {
+      grid-template-columns: minmax(0, 1fr) 54px 44px 32px;
+      gap: var(--ui-space-1);
+    }
+    .tsz-ve-suggestion-name {
+      grid-column: 1;
+      grid-row: 2;
+      padding-inline-start: var(--ui-space-6);
+    }
+    .tsz-ve-suggestion-row > .tsz-ve-shared-number,
+    .tsz-ve-suggestion-row > span:last-child {
+      grid-row: 1/3;
+    }
+    .tsz-ve-suggestion-row > .tsz-ve-shared-number::before {
+      display: block;
+      content: attr(data-label);
+      font-size: var(--ui-font-size-sm);
+      color: var(--ui-color-text-secondary);
+    }
   }
 }

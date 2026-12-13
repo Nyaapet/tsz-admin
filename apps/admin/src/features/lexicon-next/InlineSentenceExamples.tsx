@@ -734,7 +734,7 @@ export function InlineSentenceExamples({
               )
             )}
           </div>
-          {canRead && !ids.length && (
+          {disabled && canRead && !ids.length && (
             <SenseEmptyState
               icon={MessageSquareText}
               description={t("panel_no_linked_examples_yet")}

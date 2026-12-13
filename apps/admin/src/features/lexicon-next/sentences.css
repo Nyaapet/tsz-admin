@@ -34,6 +34,21 @@
 .next-sentence-inline-card {
   container-type: inline-size;
 }
+.lexicon-next-meanings .next-sentence-inline-card > .ui-card-body {
+  padding: var(--ui-space-3);
+}
+.lexicon-next-meanings .next-sentence-entry-content > .word-section-add-button,
+.lexicon-next-meanings .next-sentence-section-actions .word-section-add-button {
+  margin-top: 0;
+}
+.next-sentence-inline-list:not(:empty) + .next-sentence-section-actions {
+  margin-top: var(--ui-space-3);
+}
+@container word-creation-content (max-width: 420px) {
+  .next-sentence-section-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .next-sentence-entry-content {
   display: grid;
   gap: var(--ui-space-3);

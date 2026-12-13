@@ -3,7 +3,7 @@
 }
 .lexicon-next-definition-table {
   width: 100%;
-  min-width: 880px;
+  min-width: 760px;
   table-layout: fixed;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
@@ -15,8 +15,36 @@
   vertical-align: middle;
   border-bottom: 1px solid var(--ui-color-border-secondary);
 }
+/* 表格保留单元格接收拖放，避免落在表格本身。 */
+.lexicon-next-definition-table
+  tbody:has(> .is-dragging)
+  > tr:not(.is-dragging)
+  > td
+  > * {
+  pointer-events: none;
+}
+/* 插入线画在单元格内，避免滚动容器裁掉首行上沿、末行下沿。 */
+.lexicon-next-definition-row.is-drag-over > td {
+  position: relative;
+}
+.lexicon-next-definition-row.is-drag-over > td::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--ui-color-primary);
+  pointer-events: none;
+}
+.lexicon-next-definition-row.is-drag-over-before > td::after {
+  top: 0;
+}
+.lexicon-next-definition-row.is-drag-over-after > td::after {
+  bottom: 0;
+}
 .lexicon-next-definition-table th {
   background: var(--ui-color-fill-alter);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
   font-weight: var(--ui-font-weight-medium);
   white-space: nowrap;
 }
@@ -33,9 +61,17 @@
 .lexicon-next-definition-table th:nth-child(5) {
   width: 240px;
 }
+@container word-creation-content (max-width: 1020px) {
+  .lexicon-next-definition-table th:nth-child(5) {
+    width: 176px;
+  }
+}
 .lexicon-next-definition-table :is(th, td):first-child,
 .lexicon-next-definition-table :is(th, td):last-child {
   text-align: center;
+}
+.lexicon-next-definition-row:is(:hover, :focus-within) {
+  background: var(--ui-color-fill-alter);
 }
 .lexicon-next-definition-table .ui-select {
   width: 100%;
@@ -55,4 +91,103 @@
 .lexicon-next-definition-table [role="alert"] {
   color: var(--ui-color-error);
   font-size: var(--ui-font-size-sm);
+}
+
+.lexicon-definition-scope,
+.lexicon-definition-shared {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.lexicon-definition-scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin-bottom: var(--ui-space-3);
+}
+.lexicon-definition-shared {
+  margin-top: var(--ui-space-3);
+}
+.lexicon-definition-shared summary {
+  cursor: pointer;
+}
+.lexicon-definition-shared ol {
+  margin: var(--ui-space-2) 0 0;
+  padding-inline-start: var(--ui-space-5);
+  color: var(--ui-color-text);
+}
+
+/* 编辑页在此宽度下无法为表格留足 760px。用媒体查询兼容旧版 iPad。 */
+@media (max-width: 920px) {
+  .lexicon-next-definition-table,
+  .lexicon-next-definition-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .lexicon-next-definition-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .lexicon-next-definition-row {
+    display: grid;
+    position: relative;
+    align-items: center;
+    grid-template-columns:
+      var(--ui-control-height) minmax(0, 1fr) minmax(0, 1fr)
+      var(--ui-control-height);
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-3) var(--ui-space-1);
+  }
+  .lexicon-next-definition-row + .lexicon-next-definition-row {
+    border-top: 1px solid var(--ui-color-border-secondary);
+  }
+  .lexicon-next-definition-row:first-child {
+    padding-top: var(--ui-space-1);
+  }
+  .lexicon-next-definition-row > td {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .lexicon-next-definition-row > td:is(:nth-child(4), :nth-child(5)) {
+    grid-column: 1/-1;
+  }
+  .lexicon-next-definition-row > td:last-child {
+    grid-area: 1 / 4;
+  }
+  .lexicon-next-definition-row > td:nth-child(5) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+  .lexicon-next-definition-row > td:nth-child(5)::before {
+    content: attr(data-label);
+    color: var(--ui-color-text-secondary);
+    font-size: var(--ui-font-size-compact);
+  }
+  .lexicon-next-definition-row [role="alert"] {
+    grid-column: 1/-1;
+  }
+  .lexicon-next-definition-row.is-drag-over > td::after {
+    display: none;
+  }
+  .lexicon-next-definition-row.is-drag-over::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 2px;
+    background: var(--ui-color-primary);
+    pointer-events: none;
+  }
+  .lexicon-next-definition-row.is-drag-over-before::after {
+    top: 0;
+  }
+  .lexicon-next-definition-row.is-drag-over-after::after {
+    bottom: 0;
+  }
 }

@@ -380,19 +380,24 @@ export function dialectHeadword(
   return draft.headword;
 }
 
+/** 口音专属内容优先；仅无专属记录时使用该语言的通用内容。 */
+export function preferredLocaleRows<T extends { locale: string }>(
+  rows: T[],
+  target: string
+) {
+  const exact = rows.filter((row) => row.locale === target);
+  return exact.length
+    ? exact
+    : rows.filter((row) => row.locale === target.split("-")[0]);
+}
+
 export function previewDraft(
   draft: NextDraft,
   target: string,
   medium: string,
   catalog?: PartOfSpeechCatalogResponse
 ): NextEntryView {
-  const targetRows = <T extends { locale: string }>(rows: T[]) => {
-    const exact = rows.filter((row) => row.locale === target);
-    return exact.length
-      ? exact
-      : rows.filter((row) => row.locale === target.split("-")[0]);
-  };
-  const forms = targetRows(draftForms(draft));
+  const forms = preferredLocaleRows(draftForms(draft), target);
   return {
     ...(draft.sense_groups !== undefined
       ? { sense_groups: draft.sense_groups }
@@ -411,7 +416,7 @@ export function previewDraft(
             )
             .map((grammar) => ({
               ...grammar,
-              variants: targetRows(grammar.variants)
+              variants: preferredLocaleRows(grammar.variants, target)
             })),
           grammar_issues: grammarBindingIssues(draft, catalog)
         }
@@ -423,7 +428,7 @@ export function previewDraft(
     forms,
     missing_forms: !forms.length,
     senses: draft.senses.map((sense) => {
-      const target_definitions = targetRows(sense.definitions);
+      const target_definitions = preferredLocaleRows(sense.definitions, target);
       const medium_definitions = sense.definitions.filter(
         (row) => row.locale === medium
       );

@@ -12,6 +12,7 @@ import { PoolVoiceName, PoolVoiceRate, PoolVoiceVolume } from "./VoiceDisplay";
 import "./voicePicker.css";
 
 interface Props {
+  side: "uk" | "us";
   accent: string;
   recommendations: VoiceRecommendation[];
   voices: VoiceOption[];
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export function VoicePicker({
+  side,
   accent,
   recommendations,
   voices,
@@ -40,7 +42,8 @@ export function VoicePicker({
 }: Props) {
   const { t } = useVoiceEditorTranslation();
   const [tab, setTab] = useState<"recommended" | "catalog">("recommended");
-  const [query, setQuery] = useState("");
+  const [queries, setQueries] = useState({ uk: "", us: "" });
+  const query = queries[side];
   const keyword = query.trim().toLowerCase();
   const byId = new Map(voices.map((voice) => [voice.id, voice]));
   const groups = new Set(recommendations.map((item) => item.groupName));
@@ -88,7 +91,9 @@ export function VoicePicker({
               aria-label={t("search_recommendations")}
               placeholder={t("search_recommendations_hint")}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) =>
+                setQueries({ ...queries, [side]: event.target.value })
+              }
             />
             <span role="status">
               {t(

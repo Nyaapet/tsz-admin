@@ -286,3 +286,30 @@ it("没有合成权限时保留正文和配音设置，不生成正式音频", a
   });
   expect(speech.generate).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["definition", "a small pool of water"],
+  ["sentence", "A puddle is a small pool of water on the ground."]
+] as const)(
+  "英文释义 %s 切换配音来源后仍可单独应用正文",
+  async (style, text) => {
+    const { changed } = setup(false, { ...initial, style });
+    const editor = await openEditor("应用正文");
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(editor, { target: { value: text } });
+    fireEvent.click(dialog.getByRole("radio", { name: "完整音色目录" }));
+    expect(
+      dialog.getByRole("group", { name: "英式 完整音色目录" })
+    ).toBeVisible();
+    fireEvent.click(dialog.getByRole("radio", { name: "推荐配音" }));
+    expect(editor).toHaveValue(text);
+    fireEvent.click(dialog.getByRole("button", { name: "应用正文" }));
+    await waitFor(() => expect(changed).toHaveBeenCalledOnce());
+    expect(changed.mock.calls[0]![0]).toMatchObject({
+      style,
+      text,
+      content: { text }
+    });
+    expect(speech.generate).not.toHaveBeenCalled();
+  }
+);

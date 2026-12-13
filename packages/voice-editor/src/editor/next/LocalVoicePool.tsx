@@ -116,6 +116,8 @@ function pruneRecommendationSources(
 export function LocalVoicePool({
   editor,
   textLayout,
+  activeSide,
+  onSideChange,
   recommendationsLoading,
   onRetryRecommendations,
   profile,
@@ -154,6 +156,8 @@ export function LocalVoicePool({
 }: {
   editor?: ReactNode;
   textLayout?: "wide" | "compact";
+  activeSide?: "uk" | "us";
+  onSideChange?: (side: "uk" | "us") => void;
   recommendationsLoading?: boolean;
   onRetryRecommendations?: () => void;
   profile?: VoiceProfile | null;
@@ -598,7 +602,6 @@ export function LocalVoicePool({
         )
     };
   }
-  const [activeSide, setActiveSide] = useState<"uk" | "us">("uk");
   const accent = textLayout
     ? (sides.find((side) => side.key === activeSide) ?? sides[0])
     : undefined;
@@ -1247,7 +1250,7 @@ export function LocalVoicePool({
             }))}
             onChange={(key) => {
               if (auditionActive) onStopAudition();
-              setActiveSide(key);
+              onSideChange?.(key);
             }}
           />
           <Button
@@ -1265,7 +1268,7 @@ export function LocalVoicePool({
           {editor && <div className="tsz-ve-settings-text">{editor}</div>}
           <div className="tsz-ve-selected">{player}</div>
           <VoicePicker
-            key={accent.key}
+            side={accent.key}
             accent={accent.label}
             recommendations={recommendations.filter(
               (item) => item.locale === accent.locale && !item.fallbackOnly

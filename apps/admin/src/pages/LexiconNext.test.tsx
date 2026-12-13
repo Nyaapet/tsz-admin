@@ -3636,7 +3636,12 @@ describe("新版词库手工闭环", () => {
     });
     mount(api, `/lexicon-next/${id}?step=preview`);
     const index = await screen.findByRole("navigation", { name: "词义目录" });
-    fireEvent.click(within(index).getByRole("button", { name: "词义 2" }));
+    const first = within(index).getByRole("button", { name: "词义 1" });
+    const second = within(index).getByRole("button", { name: "词义 2" });
+    expect(first).toHaveAttribute("aria-current", "location");
+    fireEvent.click(second);
+    expect(first).not.toHaveAttribute("aria-current");
+    expect(second).toHaveAttribute("aria-current", "location");
     expect(document.activeElement).toHaveAccessibleName(/词义 2/);
     fireEvent.click(button("编辑词义 2"));
     expect(stepButton(/^词义与例句/)).toHaveAttribute("aria-current", "step");
@@ -5515,12 +5520,12 @@ it("词形底栏随步骤切换移除，切回词形仍保留编辑面板", asyn
     mount(api);
     const editor = await screen.findByRole("button", { name: "编辑原形内容" });
     expect(
-      button("下一步：词义与译词").closest(".v3-step-actions")
+      button("下一步：词义与例句").closest(".v3-step-actions")
     ).not.toBeNull();
     for (const step of [/^词义与例句/, /^预览/]) {
       fireEvent.click(stepButton(step));
       expect(
-        screen.queryByRole("button", { name: "下一步：词义与译词" })
+        screen.queryByRole("button", { name: "下一步：词义与例句" })
       ).toBeNull();
       if (step.source.includes("词义")) {
         expect(
@@ -5533,7 +5538,7 @@ it("词形底栏随步骤切换移除，切回词形仍保留编辑面板", asyn
     expect(await screen.findByRole("button", { name: "编辑原形内容" })).toBe(
       editor
     );
-    expect(button("下一步：词义与译词")).toBeVisible();
+    expect(button("下一步：词义与例句")).toBeVisible();
   } finally {
     spy.mockRestore();
   }
@@ -6773,7 +6778,7 @@ it("Step2 新增词性和双向切换时，Step3 选中同一词性", async () =
   const selectedTab = (name: RegExp) =>
     within(screen.getByRole("tablist")).getByRole("tab", { name });
   expect(selectedTab(/动词/)).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(button("下一步：词义与译词"));
+  fireEvent.click(button("下一步：词义与例句"));
   expect(selectedTab(/动词/)).toHaveAttribute("aria-selected", "true");
   fireEvent.click(selectedTab(/名词/));
   fireEvent.click(button("上一步"));
