@@ -1957,7 +1957,8 @@ it("重开语法面板只读旧候选，显式使用或刷新，并随方言切�
 });
 
 async function openEditableForms(
-  ask: import("@tsz/api-client").AskFormCandidate
+  ask: import("@tsz/api-client").AskFormCandidate,
+  generate: import("@/pages/LexiconNext").LexiconNextRequests["generate"] = vi.fn()
 ) {
   vi.stubGlobal("crypto", webcrypto);
   const forms = ["base", "past_tense", "past_participle"].map((form_type) => {
@@ -1980,7 +1981,7 @@ async function openEditableForms(
       contextVersion="1"
       examples={[]}
       disabled={false}
-      generate={vi.fn()}
+      generate={generate}
       lookup={async (_, input) => ({
         candidate: {
           source_run_id: "source",
@@ -2137,124 +2138,135 @@ it("仅解释的追问保留待确认建议，可放弃并恢复所有调整", a
   expect(onFill).not.toHaveBeenCalled();
 });
 
-it("一键配置后重开和保存后重载都按原词性范围恢复候选，用草稿美音继续追问", async () => {
-  vi.stubGlobal("crypto", webcrypto);
-  const generate = vi.fn();
-  const ask = vi.fn<import("@tsz/api-client").AskFormCandidate>(
-    async (_, q) => ({
-      request_id: q.request_id,
-      candidate_revision: q.candidate_revision,
-      result_type: "answer",
-      answer: "核对完成",
-      changes: [],
-      sources: []
-    })
-  );
-  const variant = { spelling: "bank", dict_phonetic: "/bæŋk/" };
-  const lookup = vi.fn(async (_: string, input: NextAgentInput) => {
-    const value = result(input);
-    value.steps = [{ section: "forms", state: "completed", error: "" }];
-    value.proposals.forms = [
-      {
-        pos: "noun",
-        forms: [
-          { form_type: "base", is_regular: true, uk: variant, us: variant }
-        ]
-      }
-    ];
-    return {
-      candidate: input.existing_pos.length
-        ? null
-        : {
-            source_run_id: "initial",
-            generated_at: "2026-12-13T00:00:00Z",
-            result: value
-          }
-    };
-  });
-  let saved: NextDraft = { ...draft, headword: "bank" };
-  function Host({ revision }: { revision: number }) {
-    const [local, setLocal] = useState(saved);
-    return (
-      <GenerationPanel
-        entryId="bank"
-        revision={revision}
-        draft={local}
-        catalog={partOfSpeechCatalogFixture}
-        medium="zh-Hans"
-        target="en-GB"
-        sections={["forms"]}
-        contextVersion="1"
-        examples={[]}
-        disabled={false}
-        generate={generate}
-        lookup={lookup}
-        askFormCandidate={ask}
-        onFill={(value, binding) => {
-          saved = fillGeneratedDraft(
-            local,
-            value,
-            partOfSpeechCatalogFixture,
-            "en-GB",
-            "zh-Hans",
-            "actor",
-            [],
-            {},
-            [],
-            binding
-          ).draft;
-          setLocal(saved);
-          return true;
-        }}
-      >
-        <SectionAI section="forms" />
-      </GenerationPanel>
+it.each(["/bæŋk/", ""])(
+  "一键配置后重开和保存后重载都按原词性范围恢复候选，用草稿美音继续追问（英音 %s）",
+  async (ukIpa) => {
+    vi.stubGlobal("crypto", webcrypto);
+    const generate = vi.fn();
+    const ask = vi.fn<import("@tsz/api-client").AskFormCandidate>(
+      async (_, q) => ({
+        request_id: q.request_id,
+        candidate_revision: q.candidate_revision,
+        result_type: "answer",
+        answer: "核对完成",
+        changes: [],
+        sources: []
+      })
     );
-  }
-  const ui = render(<Host revision={1} />);
-  const open = () =>
-    fireEvent.click(screen.getByRole("button", { name: "AI 生成词形与发音" }));
-  open();
-  fireEvent.click(await screen.findByRole("button", { name: "编辑原形" }));
-  fireEvent.change(screen.getByLabelText("美式词典音标"), {
-    target: { value: "/bɛŋk/" }
-  });
-  fireEvent.click(screen.getByRole("button", { name: "应用到候选" }));
-  fireEvent.click(screen.getByRole("button", { name: "预览配置" }));
-  fireEvent.click(screen.getByRole("button", { name: "确认写入草稿" }));
-  const verify = async () => {
-    const button = await screen.findByRole("button", {
-      name: "询问原形美式音标"
+    const variant = { spelling: "bank", dict_phonetic: "/bæŋk/" };
+    const lookup = vi.fn(async (_: string, input: NextAgentInput) => {
+      const value = result(input);
+      value.steps = [{ section: "forms", state: "completed", error: "" }];
+      value.proposals.forms = [
+        {
+          pos: "noun",
+          forms: [
+            { form_type: "base", is_regular: true, uk: variant, us: variant }
+          ]
+        }
+      ];
+      return {
+        candidate: input.existing_pos.length
+          ? null
+          : {
+              source_run_id: "initial",
+              generated_at: "2026-12-13T00:00:00Z",
+              result: value
+            }
+      };
     });
-    expect(button).toHaveTextContent("bɛŋk");
-  };
-  await verify();
-  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
-  open();
-  await verify();
-  ui.unmount();
-  render(<Host revision={2} />);
-  open();
-  await verify();
-  fireEvent.click(screen.getByRole("button", { name: "询问原形美式音标" }));
-  fireEvent.click(screen.getByRole("button", { name: "核对词典" }));
-  await screen.findByText("核对完成");
-  expect(ask.mock.calls[0]?.[1]).toMatchObject({
-    generation: { base_revision: 2, existing_pos: [] },
-    current: { us: { dict_phonetic: "/bɛŋk/" } },
-    source_run_id: "initial"
-  });
-  expect(generate).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
-  lookup.mockResolvedValue({ candidate: null });
-  open();
-  expect(
-    await screen.findByRole("table", { name: "当前草稿词形" })
-  ).toHaveTextContent("bɛŋk");
-  expect(
-    screen.queryByRole("button", { name: "预览配置" })
-  ).not.toBeInTheDocument();
-});
+    let saved: NextDraft = { ...draft, headword: "bank" };
+    function Host({ revision }: { revision: number }) {
+      const [local, setLocal] = useState(saved);
+      return (
+        <GenerationPanel
+          entryId="bank"
+          revision={revision}
+          draft={local}
+          catalog={partOfSpeechCatalogFixture}
+          medium="zh-Hans"
+          target="en-GB"
+          sections={["forms"]}
+          contextVersion="1"
+          examples={[]}
+          disabled={false}
+          generate={generate}
+          lookup={lookup}
+          askFormCandidate={ask}
+          onFill={(value, binding) => {
+            saved = fillGeneratedDraft(
+              local,
+              value,
+              partOfSpeechCatalogFixture,
+              "en-GB",
+              "zh-Hans",
+              "actor",
+              [],
+              {},
+              [],
+              binding
+            ).draft;
+            setLocal(saved);
+            return true;
+          }}
+        >
+          <SectionAI section="forms" />
+        </GenerationPanel>
+      );
+    }
+    const ui = render(<Host revision={1} />);
+    const open = () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "AI 生成词形与发音" })
+      );
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "编辑原形" }));
+    fireEvent.change(screen.getByLabelText("英式词典音标"), {
+      target: { value: ukIpa }
+    });
+    fireEvent.change(screen.getByLabelText("美式词典音标"), {
+      target: { value: "/bɛŋk/" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "应用到候选" }));
+    fireEvent.click(screen.getByRole("button", { name: "预览配置" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认写入草稿" }));
+    const verify = async () => {
+      const button = await screen.findByRole("button", {
+        name: "询问原形美式音标"
+      });
+      expect(button).toHaveTextContent("bɛŋk");
+    };
+    await verify();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    open();
+    await verify();
+    ui.unmount();
+    render(<Host revision={2} />);
+    open();
+    await verify();
+    fireEvent.click(screen.getByRole("button", { name: "询问原形美式音标" }));
+    fireEvent.click(screen.getByRole("button", { name: "核对词典" }));
+    await screen.findByText("核对完成");
+    expect(ask.mock.calls[0]?.[1]).toMatchObject({
+      generation: { base_revision: 2, existing_pos: [] },
+      current: {
+        uk: { dict_phonetic: ukIpa },
+        us: { dict_phonetic: "/bɛŋk/" }
+      },
+      source_run_id: "initial"
+    });
+    expect(generate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    lookup.mockResolvedValue({ candidate: null });
+    open();
+    expect(
+      await screen.findByRole("table", { name: "当前草稿词形" })
+    ).toHaveTextContent("bɛŋk");
+    expect(
+      screen.queryByRole("button", { name: "预览配置" })
+    ).not.toBeInTheDocument();
+  }
+);
 
 it("复用缓存时，迟到的来源回查不会清空手动修改，问答等待来源确认", async () => {
   vi.stubGlobal("crypto", webcrypto);
@@ -2378,3 +2390,42 @@ it("写入失败保留配置预览，允许核对后重试", async () => {
   expect(onFill).toHaveBeenCalledTimes(2);
   expect(screen.getByRole("button", { name: "返回编辑器保存" })).toBeEnabled();
 });
+
+it.each(["失败", "停止"])(
+  "重新生成首个响应前%s，保留已修改的词形与对话",
+  async (reason) => {
+    const refresh = deferred<NextAgentResult>();
+    const generate = vi.fn(() => refresh.promise);
+    await openEditableForms(
+      async (_, q) => ({
+        request_id: q.request_id,
+        candidate_revision: q.candidate_revision,
+        answer: "这是原对话",
+        changes: [],
+        sources: [],
+        result_type: "answer"
+      }),
+      generate
+    );
+    fireEvent.click(screen.getByRole("button", { name: "检查发音" }));
+    await screen.findByText("这是原对话");
+    fireEvent.click(screen.getByRole("button", { name: "编辑过去分词" }));
+    fireEvent.change(screen.getByLabelText("美式词典音标"), {
+      target: { value: "/meɪd ˈʌp/" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "应用到候选" }));
+    fireEvent.click(screen.getByRole("button", { name: "重新生成" }));
+    fireEvent.click(screen.getByRole("button", { name: "重新生成全部" }));
+    await waitFor(() => expect(generate).toHaveBeenCalledOnce());
+    if (reason === "停止")
+      fireEvent.click(screen.getByRole("button", { name: "停止生成" }));
+    await act(async () => refresh.reject(new Error("生成未完成")));
+    await screen.findByRole("button", {
+      name: reason === "停止" ? "继续生成" : "重试生成"
+    });
+    expect(
+      screen.getByRole("button", { name: "询问过去分词美式音标" })
+    ).toHaveTextContent("meɪd ˈʌp");
+    expect(screen.getByText("这是原对话")).toBeVisible();
+  }
+);

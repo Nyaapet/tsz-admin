@@ -448,6 +448,17 @@ export function GenerationPanel({
   const readCandidate = useEffectEvent(
     async (signal: AbortSignal, completed?: Generation) => {
       if (!lookup) return;
+      // A refresh may fail or stop before its first response. Keep the
+      // previous run and review session until we have usable replacements.
+      if (
+        !completed &&
+        selection.section === "forms" &&
+        currentCandidate &&
+        askFormCandidate
+      ) {
+        if (currentCandidate.sourceRunId) return;
+        completed = currentCandidate;
+      }
       setLookingUp(true);
       setLookupError(false);
       try {

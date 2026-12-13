@@ -24,20 +24,23 @@ export function configuredForms(
         function read(side: "uk" | "us") {
           const variant = primaryRegionalVariant(regions, side);
           const reading = variant.pronunciations[0];
-          if (
-            !variant.spelling.trim() ||
-            variant.pronunciations.length !== 1 ||
-            !reading?.dict_phonetic.trim()
-          )
+          if (variant.pronunciations.length > 1) return;
+          // An explicitly blank IPA is a valid draft value. It must not
+          // discard either spelling or the other dialect's reading.
+          if (!variant.spelling.trim() && !reading?.dict_phonetic.trim())
             return;
           return {
-            spelling: variant.spelling,
-            dict_phonetic: reading.dict_phonetic
+            spelling: variant.spelling.trim()
+              ? variant.spelling
+              : candidate[side].spelling,
+            dict_phonetic: reading?.dict_phonetic ?? ""
           };
         }
         const uk = read("uk"),
           us = read("us");
-        return uk && us ? { ...candidate, uk, us } : candidate;
+        return uk || us
+          ? { ...candidate, uk: uk ?? candidate.uk, us: us ?? candidate.us }
+          : candidate;
       })
     };
   });
