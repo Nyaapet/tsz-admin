@@ -80,7 +80,7 @@ export function createLexiconWorkspace(
   session: () => number
 ) {
   // Reuse the installed client's exact editor headers and runtime decoder.
-  // Only this isolated reader omits the optional Agent probe.
+  // Only this manual editor omits the optional Agent probe.
   const manual = createLexiconNextEndpoints({
     ...http,
     get(path, options) {
@@ -89,12 +89,12 @@ export function createLexiconWorkspace(
       return http.get(path, { ...options, headers });
     }
   });
-  // The shared client's create/save guards are scoped to that client. Its
-  // background negotiation must complete before an early write is sent.
+  // Keep capability negotiation and guarded writes on the same instance.
+  // A slow or unavailable generation service must not block either operation.
   let active:
     { session: number; promise: Promise<NextCapabilities> } | undefined;
-  function capabilities() {
-    const request = { session: session(), promise: original.capabilities() };
+  function manualCapabilities() {
+    const request = { session: session(), promise: manual.capabilities() };
     active = request;
     return request.promise.catch((error: unknown) => {
       if (active === request) active = undefined;
@@ -103,7 +103,9 @@ export function createLexiconWorkspace(
   }
   async function negotiated() {
     const generation = session();
-    await (active?.session === generation ? active.promise : capabilities());
+    await (active?.session === generation
+      ? active.promise
+      : manualCapabilities());
     if (generation !== session())
       throw new Error("登录状态已变化，请重新打开词条");
   }
@@ -112,8 +114,7 @@ export function createLexiconWorkspace(
   let retryStatesAt = 0;
   return {
     ...original,
-    capabilities,
-    manualCapabilities: manual.capabilities,
+    manualCapabilities,
     async entryStates(ids: readonly string[], sentences?: boolean) {
       if (Date.now() < retryStatesAt) return undefined;
       const rows = await readEntryStates(http, ids, sentences);
@@ -122,11 +123,11 @@ export function createLexiconWorkspace(
     },
     async create(...args: Parameters<Endpoints["create"]>) {
       await negotiated();
-      return original.create(...args);
+      return manual.create(...args);
     },
     async save(...args: Parameters<Endpoints["save"]>) {
       await negotiated();
-      return original.save(...args);
+      return manual.save(...args);
     }
   };
 }

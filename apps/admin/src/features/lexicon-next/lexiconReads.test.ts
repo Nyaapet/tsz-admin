@@ -12,8 +12,9 @@ function setup() {
   const shared = createLexiconNextEndpoints(http);
   const session = vi.fn(() => 1);
   return {
+    post: vi.spyOn(http, "post"),
+    put: vi.spyOn(http, "put"),
     client: createLexiconWorkspace(http, shared, session),
-    shared,
     session,
     get: vi.spyOn(http, "get")
   };
@@ -41,26 +42,72 @@ describe("新版词库轻量读取", () => {
     expect(manual!.get("x-tsz-next-create-idempotency")).toBe("v1");
     expect(manual!.get("x-tsz-next-definitions")).toBe("v1");
   });
+  it("生成探测失败时仍可直接创建和保存，写入遵守手工协商结果", async () => {
+    const { client, get, post, put } = setup();
+    get
+      .mockResolvedValueOnce(capabilities)
+      .mockRejectedValue(new Error("probe failed"));
+    await client.manualCapabilities();
+    await expect(client.capabilities()).rejects.toThrow("probe failed");
+    const sent = new Error("transport reached");
+    post.mockRejectedValue(sent);
+    put.mockRejectedValue(sent);
+    await expect(
+      client.create({
+        target_language: "en",
+        medium_locale: "zh-Hans",
+        kind: "word",
+        headword: "centre"
+      })
+    ).rejects.toBe(sent);
+    const draft = {
+      schema_version: 1 as const,
+      headword: "centre",
+      forms: [],
+      senses: []
+    };
+    await expect(client.save(id, { expected_revision: 1, draft })).rejects.toBe(
+      sent
+    );
+    await expect(
+      client.save(id, {
+        expected_revision: 1,
+        draft: {
+          ...draft,
+          senses: [
+            {
+              id,
+              part_of_speech: "noun",
+              form_group_ids: [],
+              definitions: [],
+              equivalents: []
+            }
+          ]
+        }
+      })
+    ).rejects.toThrow("专用词形");
+    expect(put).toHaveBeenCalledOnce();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
   it("首次写入等候共享实例协商，切换账号后不得以新账号提交", async () => {
-    const { client, get, session, shared } = setup();
+    const { client, get, session, put } = setup();
     let done!: () => void;
     get.mockReturnValue(
       new Promise((resolve) => {
         done = () => resolve(capabilities);
       })
     );
-    const save = vi.spyOn(shared, "save");
-    const reading = client.capabilities();
+    const reading = client.manualCapabilities();
     const writing = client.save(id, {
       expected_revision: 1,
       draft: { schema_version: 1, headword: "centre", forms: [], senses: [] }
     });
-    expect(save).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
     session.mockReturnValue(2);
     done();
     await reading;
     await expect(writing).rejects.toThrow();
-    expect(save).not.toHaveBeenCalled();
+    expect(put).not.toHaveBeenCalled();
     expect(get).toHaveBeenCalledTimes(1);
   });
   it("过渡部署只探测一次缺失路由，窗口到期后能够自动恢复", async () => {
