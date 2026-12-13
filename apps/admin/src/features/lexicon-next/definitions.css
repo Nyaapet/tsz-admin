@@ -1,5 +1,4 @@
 .lexicon-next-definition-scroll {
-  container: lexicon-definitions / inline-size;
   overflow-x: auto;
 }
 .lexicon-next-definition-table {
@@ -119,8 +118,8 @@
   color: var(--ui-color-text);
 }
 
-/* 表格放不下时重排同一组控件，切换宽度不会丢失正在编辑的正文。 */
-@container lexicon-definitions (max-width: 759px) {
+/* 编辑页在此宽度下无法为表格留足 760px。用媒体查询兼容旧版 iPad。 */
+@media (max-width: 920px) {
   .lexicon-next-definition-table,
   .lexicon-next-definition-table tbody {
     display: block;

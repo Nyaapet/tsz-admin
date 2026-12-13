@@ -88,18 +88,34 @@ export function DefinitionRows({
       )}
       {visible.length > 0 && (
         <div className="lexicon-next-definition-scroll">
-          <table className="lexicon-next-definition-table" aria-label={label}>
-            <thead>
-              <tr>
-                <th scope="col">排序</th>
-                <th scope="col">等级</th>
-                <th scope="col">方式</th>
-                <th scope="col">正文{english && "与配音"}</th>
-                <th scope="col">语法结构</th>
-                <th scope="col">操作</th>
+          <table
+            className="lexicon-next-definition-table"
+            role="table"
+            aria-label={label}
+          >
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">
+                  排序
+                </th>
+                <th role="columnheader" scope="col">
+                  等级
+                </th>
+                <th role="columnheader" scope="col">
+                  方式
+                </th>
+                <th role="columnheader" scope="col">
+                  正文{english && "与配音"}
+                </th>
+                <th role="columnheader" scope="col">
+                  语法结构
+                </th>
+                <th role="columnheader" scope="col">
+                  操作
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {visible.map((row, index) => {
                 const name = `${label} ${index + 1}`;
                 const invalidGrammar =
@@ -107,6 +123,7 @@ export function DefinitionRows({
                   !grammars?.some((g) => g.id === row.grammar_structure_id);
                 return (
                   <tr
+                    role="row"
                     key={row.id}
                     data-v3-node-id={row.id}
                     className={sortableRowClass(
@@ -118,7 +135,7 @@ export function DefinitionRows({
                     onDragOver={(event) => sorting.handleDragOver(event, index)}
                     onDrop={(event) => sorting.handleDrop(event, index)}
                   >
-                    <td>
+                    <td role="cell">
                       <SortableDragHandle
                         index={index}
                         label={`拖动${name}`}
@@ -127,7 +144,7 @@ export function DefinitionRows({
                         dragImageSelector=".lexicon-next-definition-row"
                       />
                     </td>
-                    <td>
+                    <td role="cell">
                       <Select
                         aria-label={`${name} 等级`}
                         data-v3-field="level"
@@ -148,7 +165,7 @@ export function DefinitionRows({
                         }}
                       />
                     </td>
-                    <td>
+                    <td role="cell">
                       <Select
                         aria-label={`${name} 方式`}
                         value={row.style}
@@ -160,7 +177,7 @@ export function DefinitionRows({
                         onChange={(style) => update({ ...row, style })}
                       />
                     </td>
-                    <td>
+                    <td role="cell">
                       {english ? (
                         <DefinitionText
                           definition={row}
@@ -200,7 +217,7 @@ export function DefinitionRows({
                         />
                       )}
                     </td>
-                    <td data-label="语法结构">
+                    <td role="cell" data-label="语法结构">
                       {grammars !== undefined ? (
                         <>
                           <Select
@@ -249,7 +266,7 @@ export function DefinitionRows({
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td role="cell">
                       <Button
                         type="link"
                         size="small"
