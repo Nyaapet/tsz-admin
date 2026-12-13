@@ -1049,11 +1049,10 @@ it("智能词库的 IPA 设置弹窗显示只读文本并保留停顿工具", as
   const dialog = await screen.findByRole("dialog", {
     name: "第 1 条发音 英式 Azure IPA · 音标、停顿与音色"
   });
-  await waitFor(() =>
-    expect(dialog.querySelector(".tsz-ve-bottom-tools")).not.toBeNull()
-  );
-  expect(dialog.querySelector(".tsz-ve-editing-area")).not.toBeNull();
-  expect(dialog.querySelector(".tsz-ve-top-tools")).not.toBeNull();
+  const pause = await within(dialog).findByRole("button", { name: "停顿" });
+  expect(pause).toHaveAttribute("aria-expanded", "false");
+  expect(pause).toBeDisabled();
+  expect(within(dialog).queryByLabelText("停顿 0.5 秒")).toBeNull();
   const textInput = dialog.querySelector(".tsz-ve-canvas-input");
   expect(textInput).not.toBeNull();
   expect(textInput).toHaveAttribute("readonly");
@@ -1959,7 +1958,10 @@ it("外部修改短语 UPS 并撤销保留词界，设置器保存配音和停�
   fireEvent.click(screen.getByLabelText(`打开${label} TTS 设置器`));
   const input = await screen.findByLabelText(`${label}音标编辑`);
   expect(input).toHaveAttribute("readonly");
-  fireEvent.click(screen.getByLabelText("停顿"));
+  const pause = screen.getByLabelText("停顿");
+  expect(pause).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(pause);
+  expect(pause).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(screen.getByLabelText("停顿 0.5 秒"));
   const dialog = screen.getByRole("dialog");
   fireEvent.mouseDown(dialog.querySelectorAll(".tsz-ve-gap")[3]!);

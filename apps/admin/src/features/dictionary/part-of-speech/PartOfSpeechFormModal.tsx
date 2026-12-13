@@ -1,7 +1,7 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation } from "@/features/content/i18n";
 import { usePermission } from "@/lib/auth";
 import { Form } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
 import type {
   AdminWordKind,
   CreatePartOfSpeechInput,
@@ -119,9 +119,9 @@ export function PartOfSpeechFormModal({
   };
 
   return (
-    <Modal
+    <LexiconEditorModal
       open={open}
-      width={720}
+      width={800}
       title={t(
         value
           ? kind === "phrase"
@@ -150,6 +150,6 @@ export function PartOfSpeechFormModal({
           }}
         />
       </Form>
-    </Modal>
+    </LexiconEditorModal>
   );
 }

@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { InlineSentenceExamples } from "./InlineSentenceExamples";
 import { useSentenceDraftWorkspace } from "./sentenceDrafts";
 import { sentenceStyles, translationStyle } from "./sentenceModel";
@@ -15,7 +16,6 @@ import {
   Tag
 } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { MessageSquareText, Plus, Trash2 } from "lucide-react";
@@ -252,7 +252,7 @@ function SentencePicker({
     retry: false
   });
   return (
-    <Modal
+    <LexiconEditorModal
       open
       title={`引用${localeLabels[target]}例句`}
       width={960}
@@ -261,17 +261,19 @@ function SentencePicker({
       closable={!selecting}
     >
       <Flex vertical gap={16}>
-        <Space.Compact block>
-          <Input
-            aria-label="搜索例句"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            onPressEnter={() => setSelection({ keyword, page: 1 })}
-          />
-          <Button onClick={() => setSelection({ keyword, page: 1 })}>
-            搜索
-          </Button>
-        </Space.Compact>
+        <div className="lexicon-reference-search">
+          <Space.Compact block>
+            <Input
+              aria-label="搜索例句"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              onPressEnter={() => setSelection({ keyword, page: 1 })}
+            />
+            <Button onClick={() => setSelection({ keyword, page: 1 })}>
+              搜索
+            </Button>
+          </Space.Compact>
+        </div>
         {selectionError && <Alert type="error" title={selectionError} />}
         {query.isError && (
           <Alert
@@ -335,7 +337,7 @@ function SentencePicker({
           />
         )}
       </Flex>
-    </Modal>
+    </LexiconEditorModal>
   );
 }
 export function SenseSentenceExamples({

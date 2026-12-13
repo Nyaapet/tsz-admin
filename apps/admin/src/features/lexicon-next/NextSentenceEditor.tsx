@@ -105,7 +105,7 @@ function TranslationField({
       <VoiceEditorModal
         open={open}
         title={sentenceStyles[value.style]}
-        footer={null}
+        width={800}
         onCancel={() => {
           setOpen(false);
           onOpenChange(false);
@@ -266,8 +266,7 @@ export function NextSentenceEditor({
     <VoiceEditorModal
       open
       title={`${localeLabels[target]}例句`}
-      width={1200}
-      footer={null}
+      width={960}
       keyboard={!dirty && !applying}
       closable={!applying}
       onCancel={() => void requestClose(confirmDiscardOnClose)}

@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
 import {
@@ -19,7 +20,6 @@ import {
 import type { SpellingSettingsOpener } from "./V3VoiceTextField";
 import { Alert, Button, Flex, Space, Typography } from "@tsz/ui/admin/display";
 import { Input, Radio } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
 import {
   Fragment,
   useContext,
@@ -1046,7 +1046,8 @@ export function V3SynthesisInputs({
           </Typography.Text>
         </Space>
       )}
-      <Modal
+      <LexiconEditorModal
+        className="lexicon-conversion"
         open={Boolean(pending)}
         title={
           pending?.normalizedIpa !== undefined
@@ -1123,14 +1124,14 @@ export function V3SynthesisInputs({
             </Typography.Text>
             <Input.TextArea
               aria-label={t("conversion_proposed_value")}
-              className="tsz-phonetics"
+              className="tsz-phonetics lexicon-proposed-value"
               readOnly
               autoSize
               value={pending?.value ?? ""}
             />
           </Flex>
         </Flex>
-      </Modal>
+      </LexiconEditorModal>
     </div>
   );
 }

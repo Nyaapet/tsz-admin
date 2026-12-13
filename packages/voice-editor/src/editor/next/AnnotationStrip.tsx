@@ -12,6 +12,7 @@ import type {
   ReactNode
 } from "react";
 import { Tooltip } from "@tsz/ui/admin/overlays";
+import { PronunciationHandles, type BowlDrag } from "./PronunciationHandles";
 import { SelectionPanel } from "./SelectionPanel";
 import { associationWords } from "@nyaapet/tsz-frontend-core/voice/core/text-links";
 import {
@@ -99,7 +100,10 @@ export interface AnnotationStripProps {
   onGapClick: (gapIndex: number) => void;
   onLetterClick: (anchor: LiaisonAnchor) => void;
   onLiaisonClick: (index: number, target?: BowlTarget) => void;
+  directLiaison?: boolean;
+  onReturnToText?: () => void;
   bowlEdit?: {
+    drag?: BowlDrag;
     target: BowlTarget;
     preview?: LiaisonBowl;
     onGeometry: (arc: LiaisonArc | undefined) => void;
@@ -151,17 +155,20 @@ export function AnnotationStrip({
   onGapClick,
   onLetterClick,
   onLiaisonClick,
+  directLiaison,
+  onReturnToText,
   bowlEdit,
   selectedLiaisonIndex
 }: AnnotationStripProps) {
   const { t } = useVoiceEditorTranslation();
   const tokens = tokenize(text);
   const textPoints = Array.from(text);
-  const target = readOnly
-    ? "none"
-    : pausePlacement
-      ? "gap"
-      : brushTarget(brush);
+  const target =
+    readOnly || directLiaison
+      ? "none"
+      : pausePlacement
+        ? "gap"
+        : brushTarget(brush);
   const painting = target !== "none";
   const inlineLayout =
     Object.keys(marks.pauses).length > 0 ||
@@ -270,6 +277,8 @@ export function AnnotationStrip({
     return () => document.removeEventListener("mouseup", finish);
   }, [selecting, selectedRange, onRoleRange]);
 
+  const activeArc =
+    bowlEdit?.drag && displayArcs.find((arc) => arc.index === editingIndex);
   const covers = (range: CodeSpan | undefined, start: number, end: number) =>
     range !== undefined && range.start <= start && range.end >= end;
 
@@ -505,15 +514,30 @@ export function AnnotationStrip({
             brush.kind === "liaison-adjust" ? selectedLiaisonIndex : undefined
           }
           onArcMouseDown={
-            // 只在连读或清除模式开放删除，避免语法画笔误删端点附近的弧线。
-            brush.kind === "liaison" ||
-            brush.kind === "erase" ||
-            brush.kind === "liaison-adjust"
-              ? (index, event, target) =>
-                  paint(() => onLiaisonClick(index, target))(event)
-              : undefined
+            directLiaison
+              ? (index, event, target) => {
+                  if (event.button !== 0) return;
+                  event.preventDefault();
+                  onLiaisonClick(index, target);
+                }
+              : // 只在连读或清除模式开放删除，避免语法画笔误删端点附近的弧线。
+                brush.kind === "liaison" ||
+                  brush.kind === "erase" ||
+                  brush.kind === "liaison-adjust"
+                ? (index, event, target) =>
+                    paint(() => onLiaisonClick(index, target))(event)
+                : undefined
           }
         />
+        {activeArc && bowlEdit?.drag && (
+          <PronunciationHandles
+            key={activeArc.key}
+            arc={activeArc}
+            {...bowlEdit.drag}
+            preview={bowlEdit.preview}
+            onPick={(target) => onLiaisonClick(activeArc.index, target)}
+          />
+        )}
 
         {/*
          * 保留词间原始空白，输入和显示层选区映射使用同一份正文。
@@ -816,7 +840,20 @@ export function AnnotationStrip({
           inputPlaceholder ??
           t("enter_english_text_here_then_annotate_it_using_the_tools_above")
         }
-        onSelect={(event) => syncTextSelection(event.currentTarget)}
+        onPointerDown={() => {
+          if (directLiaison && brush.kind === "liaison-adjust")
+            onReturnToText?.();
+        }}
+        onSelect={(event) => {
+          if (
+            directLiaison &&
+            brush.kind === "liaison-adjust" &&
+            event.currentTarget.selectionStart !==
+              event.currentTarget.selectionEnd
+          )
+            onReturnToText?.();
+          syncTextSelection(event.currentTarget);
+        }}
         onClick={(event) => syncTextSelection(event.currentTarget)}
         onKeyDown={navigateInlineText}
         onKeyUp={(event) => {

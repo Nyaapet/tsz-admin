@@ -247,10 +247,9 @@ function GrammarText({
         </Button>
       </Space.Compact>
       <VoiceEditorModal
-        width={audioAvailable ? 1200 : 960}
+        width={audioAvailable ? 960 : 800}
         open={draft !== undefined}
         title={label}
-        footer={null}
         keyboard={!dirty && !applying}
         closable={!applying}
         onCancel={() => {

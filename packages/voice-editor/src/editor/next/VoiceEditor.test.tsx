@@ -3,6 +3,7 @@ import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import stylesSource from "../../styles.css?raw";
 import interactionSource from "./interaction.css?raw";
+import pronunciationSource from "./dialogText.css?raw";
 import { VoicePanel } from "./ToolPanels";
 import {
   act,
@@ -232,9 +233,7 @@ it.each(["grammar", "actual-pron"] as const)(
       );
     } else {
       expect(footer).toBeNull();
-      expect(document.querySelector(".tsz-ve-top-tools")).toContainElement(
-        screen.getByLabelText("编辑文本")
-      );
+      expect(screen.getByLabelText("上一步")).toBeDisabled();
       expect(document.querySelector(".tsz-ve-editing-area")).toContainElement(
         complete
       );
@@ -697,19 +696,39 @@ describe("VoiceEditor 标注带", () => {
     ["grammar", "definition", "var(--tsz-font-fallback)", "18.6667px"],
     ["grammar", "example", "var(--tsz-font-fallback)", "18.6667px"],
     ["spelling", "body", "var(--tsz-font-words)", "18.6667px"],
-    ["actual-pron", "body", "var(--tsz-font-phonetics)", "18.6667px"],
+    [
+      "actual-pron",
+      "body",
+      "var(--tsz-font-phonetics)",
+      "calc(var(--ui-font-size-display) * 1.8)",
+      "sɡaɪ"
+    ],
+    [
+      "actual-pron",
+      "body",
+      "var(--tsz-font-phonetics)",
+      "var(--ui-font-size-reading)"
+    ],
     ["dict-phonetic", "body", "var(--tsz-font-phonetics)", "26px"],
     ["association", "body", "var(--tsz-font-text)", "26px"],
     ["pronunciation", "body", "var(--tsz-font-text)", "26px"]
   ] as const)(
     "%s / %s 输入层与标注层使用一致的字体和字号",
-    (mode, textRole, family, size) => {
+    (mode, textRole, family, size, shortText?: string) => {
       const style = document.createElement("style");
-      style.textContent = stylesSource;
+      style.textContent = stylesSource + pronunciationSource;
       document.head.append(style);
       try {
         const { container } = render(
-          <VoiceEditor {...props({ mode, textRole })} />
+          <VoiceEditor
+            {...props({
+              mode,
+              textRole,
+              ...(shortText && {
+                value: { version: 2, text: shortText, annotations: [] }
+              })
+            })}
+          />
         );
         for (const selector of [".tsz-ve-strip", ".tsz-ve-canvas-input"]) {
           const computed = getComputedStyle(container.querySelector(selector)!);
@@ -1500,6 +1519,60 @@ describe("VoiceEditor 文本与落盘", () => {
     ]);
   });
 
+  it("实际发音拖动端点只在松手时提交，取消和撤销保留其余调整", () => {
+    const pose = prepareBowl(
+      { x: 5, tipY: 16 },
+      { x: 60, tipY: 16 },
+      18,
+      15,
+      [],
+      3,
+      1
+    );
+    const initial = { curve_pct: 20, right_tip_pct: 30 };
+    const { d, view: tips } = pose(initial);
+    vi.spyOn(liaisonArcMeasurement, "useLiaisonArcs").mockReturnValue({
+      arcs: [{ index: 0, key: "0", d, pose, tips }],
+      strokeWidth: 1
+    });
+    const mark = {
+      type: "liaison" as const,
+      start: 0,
+      end: 4,
+      start_len: 1,
+      end_len: 1,
+      bowl: initial
+    };
+    const view = props({
+      mode: "actual-pron",
+      value: { version: 2, text: "sɡaɪ", annotations: [mark] }
+    });
+    const { container } = render(<VoiceEditor {...view} />);
+    fireEvent.mouseDown(container.querySelector(".tsz-ve-arc-hit")!);
+    const left = container.querySelector<SVGCircleElement>(
+      '.tsz-ve-ipa-grip[data-target="left_tip_pct"]'
+    )!;
+    left.setPointerCapture = vi.fn();
+    const drag = () => {
+      fireEvent.pointerDown(left, { button: 0, pointerId: 1, clientY: 20 });
+      fireEvent.pointerMove(left, { pointerId: 1, clientY: 19 });
+      fireEvent.pointerMove(left, { pointerId: 1, clientY: 16.4 });
+    };
+    drag();
+    expect(screen.getByLabelText("左端点位移（像素）")).toHaveValue("3.6");
+    fireEvent.pointerCancel(left, { pointerId: 1 });
+    expect(screen.getByLabelText("左端点位移（像素）")).toHaveValue("0");
+    drag();
+    expect(view.onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(left, { pointerId: 1 });
+    expect(view.onChange).toHaveBeenCalledOnce();
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { ...initial, left_tip_pct: 50 } }
+    ]);
+    fireEvent.click(button("上一步"));
+    expect(applied(view).annotations).toEqual([mark]);
+  });
+
   it("画布切换连读弧或端点前提交输入，且能够撤销单个端点的调整", () => {
     const pose = prepareBowl(
       { x: 5, tipY: 16 },
@@ -1599,7 +1672,7 @@ describe("VoiceEditor 文本与落盘", () => {
     act(() => input().focus());
     fireEvent.change(input(), { target: { value: "35" } });
     expect(input()).toHaveFocus();
-    fireEvent.click(button("编辑文本"));
+    fireEvent.click(button("完成"));
     expect(
       screen.queryByRole("textbox", { name: "整弧调整百分比" })
     ).not.toBeInTheDocument();
@@ -4310,7 +4383,8 @@ it("按字段分工给工具：只有字典音标那一侧收走连读", () => {
 
   // 实际发音只用于展示：留连读，其余冲着合成去的工具都收起来。
   rerender(<VoiceEditor {...view} mode="actual-pron" />);
-  expect(screen.getByRole("button", { name: "连读" })).toBeInTheDocument();
+  selectText(0, 3);
+  expect(button("添加连读")).toBeEnabled();
   for (const name of ["语法结构", "停顿", "发音", "音频"])
     expect(screen.queryByRole("button", { name: new RegExp(name) })).toBeNull();
 });

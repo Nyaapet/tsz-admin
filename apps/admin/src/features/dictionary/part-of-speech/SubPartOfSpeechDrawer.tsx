@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
 import {
   AdminTable as Table,
@@ -14,7 +15,7 @@ import {
   Row,
   Space
 } from "@tsz/ui/admin/display";
-import { App, Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { Form, Select } from "@tsz/ui/admin/forms";
 import { FullNameEnCell } from "./FullNameEnCell";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
@@ -163,9 +164,9 @@ function SubPartFormModal({
   };
 
   return (
-    <Modal
+    <LexiconEditorModal
       open={open}
-      width={720}
+      width={800}
       title={
         value
           ? t("edit_sub")
@@ -217,7 +218,7 @@ function SubPartFormModal({
         </Row>
         <PartOfSpeechSharedFields placeholders={PLACEHOLDERS} />
       </Form>
-    </Modal>
+    </LexiconEditorModal>
   );
 }
 

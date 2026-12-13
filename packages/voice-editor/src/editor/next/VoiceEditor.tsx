@@ -1,4 +1,4 @@
-import { LiaisonBowlControls } from "./LiaisonBowlControls";
+import { BowlReset, LiaisonBowlControls } from "./LiaisonBowlControls";
 import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
 import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
 import type { LiaisonBowl } from "@tsz/types";
@@ -32,6 +32,7 @@ import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
 import {
+  useContext,
   useCallback,
   useEffect,
   useMemo,
@@ -97,6 +98,7 @@ import {
   tooManyAudioError,
   type PendingUpload
 } from "./audioAssets";
+import { VoiceDialog } from "../dialog";
 import { MarkupPanel, type DropdownTool } from "./MarkupPanel";
 import { VoiceVersions } from "./VoiceVersions";
 import { LocalVoicePool } from "./LocalVoicePool";
@@ -245,6 +247,17 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   audioAssetLimit = VOICE_LOCALES.length,
   onChange
 }: VoiceEditorProps<TLink>) {
+  const dialog = useContext(VoiceDialog);
+  const precision =
+    mode === "actual-pron" ||
+    Boolean(
+      dialog &&
+      (mode === "grammar" ||
+        mode === "association" ||
+        mode === "spelling" ||
+        mode === "pronunciation")
+    );
+
   const { t } = useVoiceEditorTranslation();
   const [recommendations, setRecommendations] = useState<VoiceRecommendation[]>(
     []
@@ -1996,6 +2009,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     );
     if (!coalesce) typingRunRef.current = 0;
     resetTransient();
+    if (precision) setBrush(DEFAULT_BRUSH);
   };
 
   const linkSegments = wordSegments(text, linkWords);
@@ -2497,7 +2511,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       }
     }));
     resetTransient();
-    setTextSelection(selection);
+    if (precision) {
+      setBrush({ kind: "liaison-adjust" });
+      setSelectedLiaisonIndex(marks.liaisons.length);
+    } else setTextSelection(selection);
   };
 
   const resetDraft = resetTransient;
@@ -2518,7 +2535,12 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     target: BowlTarget = "curve_pct"
   ) => {
     if (readOnly) return;
-    if (brush.kind === "liaison-adjust") {
+    if (
+      brush.kind === "liaison-adjust" ||
+      (precision && brush.kind === "none")
+    ) {
+      if (brush.kind !== "liaison-adjust")
+        changeBrush({ kind: "liaison-adjust" });
       liaisonAdjustmentInputRef.current?.blur();
       setSelectedLiaisonIndex(index);
       setBowlTarget(target);
@@ -2526,6 +2548,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       return;
     }
     if (brush.kind !== "liaison" && brush.kind !== "erase") return;
+    removeLiaison(index);
+  };
+  const removeLiaison = (index: number) => {
+    if (readOnly) return;
     commit((current) => ({
       ...current,
       marks: {
@@ -3018,6 +3044,14 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
             )
         )
       : current.readingLinks;
+  const previewBowl = (bowl?: LiaisonBowl) =>
+    setBowlPreview(
+      bowl && selectedLiaison ? { link: selectedLiaison, bowl } : undefined
+    );
+  const commitBowl = (bowl: LiaisonBowl) => {
+    setBowlPreview(undefined);
+    updateLiaisonAdjustment({ bowl });
+  };
   const liaisonLabelPoints =
     brush.kind === "liaison-adjust" ? Array.from(text) : [];
   const liaisonAnchorText = (anchor: LiaisonAnchor) =>
@@ -3444,55 +3478,63 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           className="tsz-ve-selection-liaison"
           onMouseDown={(event) => event.preventDefault()}
         >
-          <Button
-            size="small"
-            icon={<LiaisonIcon part="start" />}
-            iconPlacement="end"
-            disabled={readOnly || !textSelection}
-            onClick={() => {
-              if (!textSelection) return;
-              setDraft({ start: { ...textSelection } });
-            }}
-          >
-            {t("liaison_start")}
-          </Button>
-          <Button
-            size="small"
-            icon={<LiaisonIcon part="end" />}
-            iconPlacement="start"
-            disabled={readOnly || !draft.start || !textSelection}
-            onClick={() => {
-              if (textSelection)
-                commitLiaison({
-                  start: draft.start,
-                  end: { ...textSelection }
-                });
-            }}
-          >
-            {t("liaison_end")}
-          </Button>
-          <Tooltip title={<ShortcutHint shortcut="L" />}>
+          {(!precision || !draft.start) && (
             <Button
               size="small"
-              icon={<LiaisonIcon />}
+              icon={<LiaisonIcon part="start" />}
               iconPlacement="end"
-              disabled={
-                readOnly ||
-                !textSelection ||
-                textSelection.end - textSelection.start < 2
-              }
-              aria-pressed={selectionHasLiaison}
-              onClick={() => toggleSelectionLiaison()}
+              disabled={readOnly || !textSelection}
+              onClick={() => {
+                if (!textSelection) return;
+                setDraft({ start: { ...textSelection } });
+              }}
             >
-              {selectionHasLiaison ? t("cancel_liaison") : t("add_once")}
+              {t("liaison_start")}
             </Button>
-          </Tooltip>
+          )}
+          {(!precision || draft.start) && (
+            <Button
+              size="small"
+              icon={<LiaisonIcon part="end" />}
+              iconPlacement="start"
+              disabled={readOnly || !draft.start || !textSelection}
+              onClick={() => {
+                if (textSelection)
+                  commitLiaison({
+                    start: draft.start,
+                    end: { ...textSelection }
+                  });
+              }}
+            >
+              {t("liaison_end")}
+            </Button>
+          )}
+          {(!precision || !draft.start) && (
+            <Tooltip title={<ShortcutHint shortcut="L" />}>
+              <Button
+                size="small"
+                icon={<LiaisonIcon />}
+                iconPlacement="end"
+                disabled={
+                  readOnly ||
+                  !textSelection ||
+                  textSelection.end - textSelection.start < 2
+                }
+                aria-pressed={selectionHasLiaison}
+                onClick={() => toggleSelectionLiaison()}
+              >
+                {selectionHasLiaison
+                  ? t("cancel_liaison")
+                  : t(precision ? "ipa_add" : "add_once")}
+              </Button>
+            </Tooltip>
+          )}
           {draft.start && (
             <Button size="small" onClick={resetDraft}>
               {t("cancel_start")}
             </Button>
           )}
-          {(draft.start || mode !== "grammar") && (
+          {(draft.start || (mode !== "grammar" && !precision)) && (
             <span>
               {draft.start
                 ? t("start_select_the_endpoint_text", {
@@ -3553,15 +3595,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   setBowlPreview(undefined);
                   setBowlTarget(v);
                 }}
-                onPreview={(b) =>
-                  setBowlPreview(
-                    b ? { link: selectedLiaison, bowl: b } : undefined
-                  )
-                }
-                onCommit={(bowl) => {
-                  setBowlPreview(undefined);
-                  updateLiaisonAdjustment({ bowl });
-                }}
+                compact={precision}
+                onPreview={previewBowl}
+                onCommit={commitBowl}
               />
             )}
           </div>
@@ -4221,6 +4257,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   return (
     <section
       className="tsz-ve-editor"
+      data-dialog={dialog ? true : undefined}
       data-mode={mode}
       data-text-role={textRole}
       data-readonly={readOnly || undefined}
@@ -4236,7 +4273,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           if (
             event.defaultPrevented ||
             event.altKey ||
-            event.shiftKey ||
+            (event.shiftKey &&
+              !(precision && event.key.toLowerCase() === "z")) ||
             event.nativeEvent.isComposing ||
             fullyReadOnly ||
             pendingText !== undefined ||
@@ -4265,8 +4303,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           event.preventDefault();
           event.stopPropagation();
           if (key === "l" && event.repeat) return;
-          if (key === "z") undo();
-          else if (!readOnly) {
+          if (key === "z") {
+            if (event.shiftKey) redo();
+            else undo();
+          } else if (!readOnly) {
             // 撤销后 DOM 可能仍保持原选区，再次全选不会触发 select，须读取实际选区。
             const selection =
               target instanceof HTMLTextAreaElement
@@ -4291,7 +4331,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           brush.kind === "none" &&
           openTool !== "roles" &&
           openTool !== "pause" &&
-          !textSelection
+          !textSelection &&
+          !draft.start
         )
           return;
         event.stopPropagation();
@@ -4394,6 +4435,22 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       </div>
 
       <MarkupPanel
+        precision={precision}
+        resetLiaison={
+          precision && selectedLiaison ? (
+            <BowlReset
+              compact
+              bowl={selectedLiaison.bowl}
+              disabled={readOnly}
+              onCommit={commitBowl}
+            />
+          ) : undefined
+        }
+        onRemoveLiaison={() => {
+          if (selectedLiaisonIndex === undefined) return;
+          removeLiaison(selectedLiaisonIndex);
+          openToolAndArm("text");
+        }}
         mode={mode}
         contentReadOnly={contentReadOnly}
         hideTextEditor={hideTextEditor}
@@ -4450,7 +4507,15 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
             ? {
                 target: bowlTarget,
                 preview: activeBowlPreview,
-                onGeometry: setMeasuredArc
+                onGeometry: setMeasuredArc,
+                drag:
+                  precision && selectedLiaison && !readOnly
+                    ? {
+                        bowl: selectedLiaison.bowl,
+                        onPreview: previewBowl,
+                        onCommit: commitBowl
+                      }
+                    : undefined
               }
             : undefined
         }

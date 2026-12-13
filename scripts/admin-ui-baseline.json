@@ -124,26 +124,14 @@
   "apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.tsx": {
     "inline-visual-style": 3
   },
-  "apps/admin/src/features/dictionary/word-creation-v3/components/V3VoiceTextField.css": {
-    "raw-color": 2,
-    "raw-font-weight": 2,
-    "raw-font-size": 2
-  },
-  "apps/admin/src/features/dictionary/word-creation-v3/components/V3VoiceTextField.tsx": {
-    "inline-visual-style": 1
-  },
-  "apps/admin/src/features/dictionary/word-creation-v3/components/VoiceEditorModal.tsx": {
-    "inline-visual-style": 1
-  },
   "apps/admin/src/features/dictionary/word-creation-v3/posTabs.css": {
     "raw-color": 4,
     "raw-radius": 2
   },
   "apps/admin/src/features/dictionary/word-creation-v3/v3-forms.css": {
-    "raw-font-weight": 6,
+    "raw-font-weight": 5,
     "raw-shadow": 1,
-    "raw-color": 13,
-    "raw-font-size": 4,
+    "raw-color": 12,
     "raw-radius": 3
   },
   "apps/admin/src/features/dictionary/word-creation-v3/v3-layout.css": {

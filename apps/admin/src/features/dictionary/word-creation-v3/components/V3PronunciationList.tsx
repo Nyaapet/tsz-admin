@@ -607,6 +607,17 @@ export function V3PronunciationList({
                               <V3VoiceTextField
                                 id={`${inputPrefix}-${pronunciation.id}-actual`}
                                 mode="actual-pron"
+                                editorTitle={
+                                  <>
+                                    {t("panel_edit_2", {
+                                      p0: t("actual_pronunciation")
+                                    })}
+                                    <span className="v3-ipa-meta">
+                                      <strong>{variant.spelling}</strong>
+                                      {t("ipa_ordinal", { index: index + 1 })}
+                                    </span>
+                                  </>
+                                }
                                 trailingAction={
                                   <V3ActualPronunciationCopy
                                     pronunciation={pronunciation}

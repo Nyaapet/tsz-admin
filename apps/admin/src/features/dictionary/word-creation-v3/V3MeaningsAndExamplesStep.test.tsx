@@ -3,6 +3,7 @@ import type { RelatedWordChoice } from "../relatedSuggestions";
 import { changeVoiceText } from "./components/V3VoiceTextField.test-helper";
 import { env } from "@/lib/env";
 import { api, useAuthStore } from "@/lib/auth";
+import { queryClient } from "@/lib/queryClient";
 import {
   adminGrammarVoicePreviewAdapter,
   adminVoicePreviewAdapter
@@ -1398,6 +1399,8 @@ describe("V3MeaningsAndExamplesStep", () => {
       definitionVoices.mockRestore();
       synthesizeDefinition.mockRestore();
       resolving.mockRestore();
+      // 试听返回的固定音色不能作为后续编辑器的继承配置。
+      queryClient.removeQueries({ queryKey: ["admin-speech-resolution"] });
       Object.assign(env, { VOICE_PREVIEW: previous });
     }
   }, 15_000);
@@ -1615,10 +1618,9 @@ describe("V3MeaningsAndExamplesStep", () => {
       const editor = screen
         .getByLabelText("标注工具栏")
         .closest('[role="dialog"]') as HTMLElement;
-      const checkbox = (await within(editor).findByLabelText(
-        "选用 Sonia"
-      )) as HTMLInputElement;
-      if (!checkbox.checked) fireEvent.click(checkbox);
+      const checkbox = await within(editor).findByLabelText("选用 Sonia");
+      if (checkbox.getAttribute("aria-checked") !== "true")
+        fireEvent.click(checkbox);
       fireEvent.click(await within(editor).findByLabelText("修改 Sonia"));
       const rate = await screen.findByLabelText("当前音色语速");
       fireEvent.change(rate, { target: { value: "1.20" } });

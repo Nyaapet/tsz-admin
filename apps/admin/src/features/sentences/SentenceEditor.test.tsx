@@ -727,10 +727,10 @@ describe("当前词条关联与离开保护", () => {
     const footer = screen
       .getByLabelText("保存例句正文修改")
       .closest(".ui-modal-footer");
-    expect(footer).toBeNull();
+    expect(footer).toContainElement(screen.getByLabelText("取消例句编辑"));
     expect(
       screen.getByLabelText("保存例句正文修改").closest(".tsz-ve-editing-area")
-    ).not.toBeNull();
+    ).toBeNull();
     const translations =
       screen.getAllByPlaceholderText("请输入对应的中文译文")[0]!;
     const voiceSettings = screen.getByRole("region", {

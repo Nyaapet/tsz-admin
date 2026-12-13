@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useLexiconEditorTranslation } from "./i18n/editor";
 import {
   defaultLexiconEditorTranslation as creationDefaultT,
@@ -14,7 +15,6 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
 import { usePartOfSpeechLabel } from "./part-of-speech/PartOfSpeechLabels";
 import "./EntryAnnotationModal.css";
@@ -235,7 +235,7 @@ export function EntryAnnotationModal({
     );
   };
   return (
-    <Modal
+    <LexiconEditorModal
       title={
         creating
           ? t("creation_set_entry_annotations")
@@ -244,7 +244,7 @@ export function EntryAnnotationModal({
       cancelText={t("batch_cancel")}
       open
       centered
-      width={760}
+      width={800}
       onCancel={onClose}
       closable={!busy && !frozen}
       maskClosable={!busy && !frozen}
@@ -309,6 +309,6 @@ export function EntryAnnotationModal({
           </section>
         ) : null}
       </div>
-    </Modal>
+    </LexiconEditorModal>
   );
 }

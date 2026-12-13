@@ -1352,6 +1352,11 @@ export const lexiconEditorMessages = {
     "第 {{index}} 個發音的字典音標",
     "Pronunciation {{index}} dictionary transcription"
   ],
+  ipa_ordinal: [
+    "第 {{index}} 条发音",
+    "第 {{index}} 個發音",
+    "Pronunciation {{index}}"
+  ],
   actual_pronunciation_label: [
     "第 {{index}} 条发音的实际发音",
     "第 {{index}} 個發音的實際發音",

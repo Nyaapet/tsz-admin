@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "../../LexiconEditorModal";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LocalLexiconError } from "../../i18n/local-error-messages";
 import { V3FormsAudioTasks } from "./V3FormsAudioTasks";
@@ -1109,7 +1110,7 @@ export function V3FormContentModal({
         )}
         {error && <Alert type="error" title={issueText(error)} />}
       </Modal>
-      <Modal
+      <LexiconEditorModal
         open={edit && choosing && !leavePrompt}
         title={t("assign_form_title", {
           spelling: previewSpelling || t("blank")
@@ -1241,7 +1242,7 @@ export function V3FormContentModal({
             );
           })}
         </div>
-      </Modal>
+      </LexiconEditorModal>
     </V3FormContentWindow>
   );
   return (

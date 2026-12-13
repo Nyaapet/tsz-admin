@@ -9,7 +9,7 @@
 
 .v3-voice-text-editor .tsz-ve-markup {
   box-sizing: border-box;
-  border: 1px solid #e1e6ef;
+  border: 1px solid var(--ui-color-border-secondary);
   border-radius: var(--ui-border-radius-lg);
   overflow: hidden;
 }
@@ -115,7 +115,7 @@
 /* 收起态与周围输入框同字号；编辑器的大字只留在编辑态，标注字重仍由只读渲染器控制。 */
 textarea.v3-voice-text-large-preview.ui-input {
   font-size: var(--ui-font-size);
-  font-weight: 400;
+  font-weight: var(--ui-font-weight-regular);
   line-height: var(--ui-line-height, 1.5714285714);
   padding: var(--ui-space-1) 11px;
 }
@@ -123,7 +123,7 @@ textarea.v3-voice-text-large-preview.ui-input {
 textarea.word-pronunciation-phonetic-input.tsz-words.ui-input,
 textarea.word-pronunciation-phonetic-input.tsz-actual-pronunciation.ui-input,
 .v3-actual-pronunciation-preview-content {
-  font-size: 14pt;
+  font-size: var(--ui-font-size-reading);
 }
 
 /* 语法结构收起态保持紧凑，聚焦输入与富文本预览使用同样的行高和内边距。 */
@@ -169,8 +169,8 @@ textarea.word-pronunciation-phonetic-input.ui-input {
   width: 100%;
   padding: var(--ui-space-1) var(--ui-space-3);
   border: 1px solid transparent;
-  font-size: 14pt;
-  font-weight: 400;
+  font-size: var(--ui-font-size-reading);
+  font-weight: var(--ui-font-weight-regular);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -235,9 +235,43 @@ textarea.word-pronunciation-phonetic-input.ui-input {
 
 /* 保存始终在正文可见边框内，随正文之后排版，避免遮挡文字或窄屏溢出。 */
 .v3-voice-text-editor .tsz-ve-editing-area {
-  border-bottom: 1px solid #e1e6ef;
+  border-bottom: 1px solid var(--ui-color-border-secondary);
 }
 .v3-voice-text-editor .tsz-ve-editing-area > .tsz-ve-editor-actions {
   padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
   justify-content: flex-end;
+}
+
+.v3-ipa-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+  margin-top: var(--ui-space-1);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-regular);
+}
+.v3-ipa-meta strong {
+  color: var(--ui-color-primary);
+  font-family: var(--tsz-font-words);
+  font-size: var(--ui-font-size-section);
+}
+.v3-voice-text-editor .tsz-ve-ipa.tsz-ve-editing-area {
+  border: 0;
+}
+.v3-ipa-shortcut {
+  white-space: nowrap;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
+@media (max-width: 480px) {
+  .v3-ipa-shortcut {
+    display: none;
+  }
+}
+
+.v3-voice-loading {
+  padding-bottom: var(--ui-space-8);
 }

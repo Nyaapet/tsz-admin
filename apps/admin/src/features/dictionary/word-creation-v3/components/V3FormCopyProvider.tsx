@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import {
   useLexiconEditorTranslation,
   defaultLexiconEditorTranslation,
@@ -8,7 +9,7 @@ import {
 import { regionalVariants, primaryRegionalVariant } from "@tsz/shared";
 import { CopyIcon, CircleHelpIcon } from "lucide-react";
 import { Alert, Button, Flex, Space, Typography } from "@tsz/ui/admin/display";
-import { App, Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { AdminControls, useAdminDisabled } from "@tsz/ui/admin/context";
 import { Select } from "@tsz/ui/admin/forms";
 import type { FormContentV3, SharedFormsStepContentV3 } from "@tsz/types";
@@ -562,7 +563,7 @@ export function V3FormCopyProvider({
             {children}
           </div>
         </AdminControls>
-        <Modal
+        <LexiconEditorModal
           title={t("panel_copy_2", {
             p0: pending ? copyName(pending.kind, t) : t("panel_configuration")
           })}
@@ -742,6 +743,7 @@ export function V3FormCopyProvider({
                         });
                     return (
                       <Flex
+                        className="lexicon-copy-mapping"
                         key={`${match.side}:${match.group?.variantId ?? match.target.pronunciationId}`}
                         vertical
                         gap={4}
@@ -843,7 +845,7 @@ export function V3FormCopyProvider({
               )}
             {error && <Alert type="error" showIcon title={error} />}
           </Space>
-        </Modal>
+        </LexiconEditorModal>
       </div>
     </CopyContext.Provider>
   );

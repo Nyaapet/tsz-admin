@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import {
   useLexiconEditorTranslation,
   useLexiconEditorMessageState,
@@ -5,7 +6,6 @@ import {
 } from "./i18n/editor";
 import { useCallback, useRef, useState } from "react";
 import { Alert, List, Space, Typography, Button } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
 import { Select, Input } from "@tsz/ui/admin/forms";
 import { Pagination } from "@tsz/ui/admin/table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -190,13 +190,13 @@ export function BatchPublicationModal({
   };
 
   return (
-    <Modal
+    <LexiconEditorModal
       open
       title={t("batch_title", {
         entries: t("batch_entry_count", { count: rows.length }),
         sentences: t("batch_sentence_count", { count: sentenceRows.length })
       })}
-      width={720}
+      width={800}
       onCancel={onClose}
       cancelButtonProps={{ disabled: pending }}
       closable={!pending}
@@ -351,6 +351,6 @@ export function BatchPublicationModal({
           />
         )}
       </Space>
-    </Modal>
+    </LexiconEditorModal>
   );
 }

@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
@@ -11,7 +12,7 @@ import {
   Space,
   Typography
 } from "@tsz/ui/admin/display";
-import { App, Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { Form, Select, Switch } from "@tsz/ui/admin/forms";
 import { FullNameEnCell } from "./FullNameEnCell";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
@@ -376,10 +377,10 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
           }}
         />
       </Card>
-      <Modal
+      <LexiconEditorModal
         open={open}
         title={editing ? t("edit_form") : t("add_form")}
-        width={720}
+        width={800}
         okText={editing ? t("save_spaced") : t("create_spaced")}
         cancelText={t("cancel_spaced")}
         okButtonProps={{ disabled: !canEdit }}
@@ -477,7 +478,7 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
             }}
           />
         </Form>
-      </Modal>
+      </LexiconEditorModal>
     </Flex>
   );
 }

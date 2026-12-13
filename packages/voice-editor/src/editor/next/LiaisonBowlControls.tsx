@@ -4,9 +4,12 @@ import { Button } from "@tsz/ui/admin/display";
 import { Input, Segmented, Slider } from "@tsz/ui/admin/forms";
 import { useVoiceEditorTranslation } from "../i18n";
 import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
-import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
-
-const ADJUSTMENT_LIMIT = 100;
+import type {
+  BowlTarget,
+  BowlView
+} from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
+import { ArrowDownIcon, ArrowUpIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { bowlAdjustment } from "./bowlAdjustment";
 
 function displayPixels(value: number, min: number, max: number) {
   const rounded = Number(value.toFixed(1));
@@ -40,6 +43,7 @@ function LiaisonAdjustmentInput({
   onCommit: (value: number) => void;
 }) {
   const { t } = useVoiceEditorTranslation();
+  const localRef = useRef<ComponentRef<typeof Input>>(null);
   const [draft, setDraft] = useState<string>();
   const text = draft?.trim() ?? "";
   const pixels = unit === "px";
@@ -59,7 +63,10 @@ function LiaisonAdjustmentInput({
 
   return (
     <Input
-      ref={inputRef}
+      ref={localRef}
+      onFocus={() => {
+        if (inputRef) inputRef.current = localRef.current;
+      }}
       className="tsz-ve-bowl-input"
       size="small"
       aria-label={label}
@@ -88,6 +95,7 @@ function LiaisonAdjustmentInput({
 }
 
 interface Props {
+  compact?: boolean;
   bowl?: LiaisonBowl;
   preview?: LiaisonBowl;
   arc?: LiaisonArc;
@@ -98,50 +106,143 @@ interface Props {
   onPreview: (bowl: LiaisonBowl | undefined) => void;
   onCommit: (bowl: LiaisonBowl) => void;
 }
-export function LiaisonBowlControls({
+export function LiaisonBowlControls(props: Props) {
+  const { compact, arc, bowl, preview, target, disabled, onCommit, onTarget } =
+    props;
+  const { t } = useVoiceEditorTranslation();
+  const view = arc?.pose?.(preview ?? bowl ?? {}).view;
+  const blocked = bowlAdjustment(view, target).blocked;
+  const targets = [
+    { value: "curve_pct", label: t("bowl_curve") },
+    { value: "left_tip_pct", label: t("bowl_left") },
+    { value: "right_tip_pct", label: t("bowl_right") }
+  ] as const;
+
+  const ranges = compact
+    ? [targets[1], targets[0], targets[2]]
+    : targets.filter((x) => x.value === target);
+  const controls = ranges.map((item) => (
+    <BowlRange
+      key={item.value}
+      {...props}
+      view={view}
+      target={item.value}
+      label={item.label}
+    />
+  ));
+  return (
+    <div className={compact ? "tsz-ve-precision" : "tsz-ve-bowl-controls"}>
+      {!compact && (
+        <Segmented<BowlTarget>
+          size="small"
+          value={target}
+          options={targets}
+          disabled={disabled}
+          onChange={onTarget}
+        />
+      )}
+      {compact ? (
+        <div className="tsz-ve-precision-ranges">{controls}</div>
+      ) : (
+        controls
+      )}
+      {!compact && (
+        <BowlReset disabled={disabled} bowl={bowl} onCommit={onCommit} />
+      )}
+      {(arc?.split || (view && blocked && !disabled) || !bowl) && (
+        <span className="tsz-ve-bowl-note">
+          {arc?.split
+            ? t("bowl_wrap")
+            : view && blocked
+              ? t("bowl_no_room")
+              : t("bowl_legacy")}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function BowlReset({
+  bowl,
+  disabled,
+  onCommit,
+  compact
+}: Pick<Props, "bowl" | "disabled" | "onCommit" | "compact">) {
+  const { t } = useVoiceEditorTranslation();
+  return (
+    <Button
+      size="small"
+      type={compact ? "text" : "default"}
+      disabled={disabled || Boolean(bowl && !Object.values(bowl).some(Boolean))}
+      onClick={() => onCommit({})}
+    >
+      {bowl ? (compact ? t("ipa_reset") : t("bowl_reset")) : t("bowl_use")}
+    </Button>
+  );
+}
+
+function BowlRange({
   bowl,
   preview,
   arc,
   target,
   disabled,
   inputRef,
-  onTarget,
   onPreview,
-  onCommit
-}: Props) {
+  onCommit,
+  label,
+  view,
+  compact
+}: Props & { label: string; view?: BowlView }) {
   const { t } = useVoiceEditorTranslation();
   const value = preview ?? bowl ?? {};
   const n = value[target] ?? 0;
   const curve = target === "curve_pct";
-  const view = arc?.pose?.(value).view;
-  const tip = curve
-    ? undefined
-    : view?.[target === "left_tip_pct" ? "left" : "right"];
-  const min = tip && tip.down < 0.02 ? 0 : -ADJUSTMENT_LIMIT;
-  const max = tip && tip.up < 0.02 ? 0 : ADJUSTMENT_LIMIT;
-  const blocked = disabled || !view || (curve ? view.blocked : min === max);
-  const targets = [
-    { value: "curve_pct", label: t("bowl_curve") },
-    { value: "left_tip_pct", label: t("bowl_left") },
-    { value: "right_tip_pct", label: t("bowl_right") }
-  ] as const;
-  const label = targets.find((x) => x.value === target)!.label;
+
+  const {
+    tip,
+    min,
+    max,
+    inputMin,
+    inputMax,
+    percent,
+    blocked: unavailable
+  } = bowlAdjustment(view, target);
+  const blocked = disabled || unavailable;
   const retainedValue =
     n === 0 ? t("bowl_recommended") : `${n > 0 ? "+" : ""}${n}%`;
-  // Keep the measured range, discarding only floating-point noise.
-  const inputMin = tip && min < 0 ? Number((-tip.down).toFixed(8)) : min;
-  const inputMax = tip && max > 0 ? Number(tip.up.toFixed(8)) : max;
+
   function commitInput(next: number) {
-    if (slide.current) return;
-    let percent = next;
-    if (tip && next !== 0) {
-      const travel = next < 0 ? tip.down : tip.up;
-      const steps = Math.round((Math.abs(next) / travel) * ADJUSTMENT_LIMIT);
-      percent = Math.sign(next) * Math.min(ADJUSTMENT_LIMIT, steps);
-    }
-    if (percent !== (bowl?.[target] ?? 0))
-      onCommit({ ...bowl, [target]: percent });
+    if (slide.current || blocked) return;
+    const pct = percent(next);
+    if (pct !== (bowl?.[target] ?? 0)) onCommit({ ...bowl, [target]: pct });
   }
+  const step = (direction: number) => {
+    const increase = direction > 0;
+    const name = curve
+      ? t(increase ? "bowl_rounder" : "bowl_flatter")
+      : t(increase ? "ipa_raise" : "ipa_lower", { target: label });
+    const Icon = curve
+      ? increase
+        ? PlusIcon
+        : MinusIcon
+      : increase
+        ? ArrowUpIcon
+        : ArrowDownIcon;
+    return (
+      <Button
+        type="text"
+        size="small"
+        aria-label={name}
+        title={name}
+        icon={<Icon />}
+        disabled={blocked || (increase ? n >= max : n <= min)}
+        onClick={() =>
+          commitInput((tip?.delta ?? n) + direction * (curve ? 5 : 1))
+        }
+      />
+    );
+  };
   const slide = useRef<
     { id: number; latest?: LiaisonBowl; cancelled?: boolean } | undefined
   >(undefined);
@@ -157,85 +258,80 @@ export function LiaisonBowlControls({
       onCommit(latest);
   }
   return (
-    <div className="tsz-ve-bowl-controls">
-      <Segmented<BowlTarget>
-        size="small"
-        value={target}
-        options={targets}
-        disabled={disabled}
-        onChange={onTarget}
+    <div
+      className="tsz-ve-bowl-range"
+      onPointerDownCapture={(e) => {
+        if (!(e.target as Element).closest(".ui-slider")) return;
+        if (blocked || e.button !== 0 || !e.isPrimary || slide.current) {
+          e.stopPropagation();
+          return;
+        }
+        inputRef?.current?.blur();
+        slide.current = { id: e.pointerId };
+      }}
+      onPointerMoveCapture={(e) => {
+        if (slide.current?.id !== e.pointerId) e.stopPropagation();
+      }}
+      onPointerUp={(e) => end(e.pointerId)}
+      onLostPointerCapture={(e) => {
+        if (slide.current?.id === e.pointerId) cancel();
+      }}
+      onPointerCancel={(e) => {
+        if (slide.current?.id === e.pointerId) cancel();
+      }}
+      onKeyDown={(e) => {
+        if (slide.current && e.key === "Escape") {
+          e.stopPropagation();
+          slide.current.cancelled = true;
+          onPreview(undefined);
+        }
+      }}
+    >
+      <div className="tsz-ve-bowl-value">
+        <span>{label}</span>
+        {compact && step(-1)}
+        {!arc?.split && (curve || tip) ? (
+          <LiaisonAdjustmentInput
+            key={target}
+            value={tip ? displayPixels(tip.delta, inputMin, inputMax) : n}
+            unit={tip ? "px" : "%"}
+            min={inputMin}
+            max={inputMax}
+            label={
+              tip
+                ? t("bowl_tip_pixels", { target: label })
+                : t("bowl_curve_percent")
+            }
+            disabled={blocked}
+            inputRef={inputRef}
+            onCommit={commitInput}
+          />
+        ) : (
+          <output>
+            {arc?.split
+              ? t("bowl_retained", { value: retainedValue })
+              : retainedValue}
+          </output>
+        )}
+        {compact && step(1)}
+      </div>
+      <Slider
+        ariaLabelForHandle={label}
+        min={min}
+        max={max === min ? min + 1 : max}
+        step={1}
+        value={n}
+        disabled={blocked}
+        onChange={(next) => {
+          if (blocked || slide.current?.cancelled) return;
+          const updated = { ...value, [target]: next };
+          if (slide.current) {
+            slide.current.latest = updated;
+            onPreview(updated);
+          } else onCommit(updated);
+        }}
       />
-      <div
-        className="tsz-ve-bowl-range"
-        onPointerDownCapture={(e) => {
-          if (!(e.target as Element).closest(".ui-slider")) return;
-          if (blocked || e.button !== 0 || !e.isPrimary || slide.current) {
-            e.stopPropagation();
-            return;
-          }
-          inputRef?.current?.blur();
-          slide.current = { id: e.pointerId };
-        }}
-        onPointerMoveCapture={(e) => {
-          if (slide.current?.id !== e.pointerId) e.stopPropagation();
-        }}
-        onPointerUp={(e) => end(e.pointerId)}
-        onLostPointerCapture={(e) => {
-          if (slide.current?.id === e.pointerId) cancel();
-        }}
-        onPointerCancel={(e) => {
-          if (slide.current?.id === e.pointerId) cancel();
-        }}
-        onKeyDown={(e) => {
-          if (slide.current && e.key === "Escape") {
-            e.stopPropagation();
-            slide.current.cancelled = true;
-            onPreview(undefined);
-          }
-        }}
-      >
-        <div className="tsz-ve-bowl-value">
-          <span>{label}</span>
-          {!arc?.split && (curve || tip) ? (
-            <LiaisonAdjustmentInput
-              key={target}
-              value={tip ? displayPixels(tip.delta, inputMin, inputMax) : n}
-              unit={tip ? "px" : "%"}
-              min={inputMin}
-              max={inputMax}
-              label={
-                tip
-                  ? t("bowl_tip_pixels", { target: label })
-                  : t("bowl_curve_percent")
-              }
-              disabled={blocked}
-              inputRef={inputRef}
-              onCommit={commitInput}
-            />
-          ) : (
-            <output>
-              {arc?.split
-                ? t("bowl_retained", { value: retainedValue })
-                : retainedValue}
-            </output>
-          )}
-        </div>
-        <Slider
-          ariaLabelForHandle={label}
-          min={min}
-          max={max === min ? min + 1 : max}
-          step={1}
-          value={n}
-          disabled={blocked}
-          onChange={(next) => {
-            if (blocked || slide.current?.cancelled) return;
-            const updated = { ...value, [target]: next };
-            if (slide.current) {
-              slide.current.latest = updated;
-              onPreview(updated);
-            } else onCommit(updated);
-          }}
-        />
+      {!compact && (
         <div className="tsz-ve-bowl-scale">
           <span>
             {curve
@@ -247,24 +343,6 @@ export function LiaisonBowlControls({
           <span>{t("bowl_recommended")}</span>
           <span>{curve ? t("bowl_rounder") : t("bowl_raise")}</span>
         </div>
-      </div>
-      <Button
-        size="small"
-        disabled={
-          disabled || Boolean(bowl && !Object.values(bowl).some(Boolean))
-        }
-        onClick={() => onCommit({})}
-      >
-        {bowl ? t("bowl_reset") : t("bowl_use")}
-      </Button>
-      {(arc?.split || (view && blocked && !disabled) || !bowl) && (
-        <span className="tsz-ve-bowl-note">
-          {arc?.split
-            ? t("bowl_wrap")
-            : view && blocked
-              ? t("bowl_no_room")
-              : t("bowl_legacy")}
-        </span>
       )}
     </div>
   );
