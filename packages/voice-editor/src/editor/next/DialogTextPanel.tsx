@@ -185,7 +185,7 @@ export function DialogTextPanel({
           settings ? "tsz-ve-ipa-stage tsz-ve-sound-stage" : "tsz-ve-ipa-stage"
         }
       >
-        {!readOnly && (
+        {!readOnly && hint !== null && (
           <div
             className={
               settings ? "tsz-ve-top-tools tsz-ve-ipa-hint" : "tsz-ve-ipa-hint"

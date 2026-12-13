@@ -72,6 +72,7 @@ export function V3SynthesisInputs({
   pronunciation,
   synthesisEditable,
   view = "all",
+  inContentWindow = false,
   spelling,
   spellingContent,
   spellingSpeech,
@@ -88,6 +89,7 @@ export function V3SynthesisInputs({
   pronunciation: WordPronunciationV3;
   synthesisEditable: boolean;
   view?: "all" | "phonetics" | "source";
+  inContentWindow?: boolean;
   spelling: string;
   spellingContent?: RichTextV2;
   spellingSpeech?: SpellingSpeechV3;
@@ -344,7 +346,8 @@ export function V3SynthesisInputs({
     else change(side, alphabet, result.value, result.ups_words);
   };
 
-  const renderInputs = (alphabet: Alphabet) => {
+  const byAccent = inContentWindow && view === "all";
+  const renderCandidate = (alphabet: Alphabet, side: Side) => {
     const name = `Azure ${alphabet.toUpperCase()}`;
     const legacyLocale =
       dialect === "common"
@@ -352,186 +355,188 @@ export function V3SynthesisInputs({
           locale)
         : locale;
     const legacySide = legacyLocale === "en-GB" ? "uk" : "us";
+    const sideLabel = t(side === "uk" ? "dialect_uk" : "dialect_us");
+    const candidate = candidateForSide(synthesis, side, dialect);
+    const field = `synthesis.${side}.${alphabet}`;
+    const requiredError =
+      alphabet === "ipa" && activeMissingIpa === side && !candidate.ipa.trim()
+        ? t("creation_phonetic_enter_azure_alphabet", {
+            alphabet: "IPA"
+          })
+        : undefined;
+    const requiredErrorId = `${inputPrefix}-${side}-${alphabet}-required`;
+    const inputIssue =
+      issues.find((issue) => issue.field === field) ??
+      (side === legacySide
+        ? issues.find((issue) => issue.field === `synthesis.${alphabet}`)
+        : undefined);
+    const speechIssue = issues.find(
+      (issue) => issue.field === `${field}_speech`
+    );
+    const invalid = Boolean(inputIssue) || Boolean(requiredError);
     return (
-      <div className="word-pronunciation-row" key={alphabet}>
-        <div className="word-synthesis-candidates">
-          {(dialect === "common" ? SIDES : [dialect]).map((side) => {
-            const sideLabel = t(side === "uk" ? "dialect_uk" : "dialect_us");
-            const candidate = candidateForSide(synthesis, side, dialect);
-            const field = `synthesis.${side}.${alphabet}`;
-            const requiredError =
-              alphabet === "ipa" &&
-              activeMissingIpa === side &&
-              !candidate.ipa.trim()
-                ? t("creation_phonetic_enter_azure_alphabet", {
-                    alphabet: "IPA"
-                  })
-                : undefined;
-            const requiredErrorId = `${inputPrefix}-${side}-${alphabet}-required`;
-            const inputIssue =
-              issues.find((issue) => issue.field === field) ??
-              (side === legacySide
-                ? issues.find(
-                    (issue) => issue.field === `synthesis.${alphabet}`
-                  )
-                : undefined);
-            const speechIssue = issues.find(
-              (issue) => issue.field === `${field}_speech`
-            );
-            const invalid = Boolean(inputIssue) || Boolean(requiredError);
-            return (
-              <div className="word-synthesis-candidate" key={side}>
-                <label
-                  className="word-pronunciation-label"
-                  htmlFor={`${inputPrefix}-${side}-${alphabet}`}
-                >
-                  {sideLabel} {name}
-                </label>
-                <Space.Compact className="word-synthesis-control">
-                  <RequiredFieldFeedback
-                    message={requiredError}
-                    messageId={requiredErrorId}
-                  >
-                    <Input.TextArea
-                      id={`${inputPrefix}-${side}-${alphabet}`}
-                      className="tsz-phonetics"
-                      autoSize={{ minRows: 1, maxRows: 6 }}
-                      aria-label={t("creation_synthesis_field", {
-                        label,
-                        side: sideLabel,
-                        name
-                      })}
-                      data-v3-node-id={pronunciation.id}
-                      data-v3-field={inputIssue?.field ?? field}
-                      status={invalid ? "error" : undefined}
-                      aria-invalid={invalid}
-                      aria-describedby={
-                        requiredError ? requiredErrorId : undefined
-                      }
-                      value={candidate[alphabet]}
-                      placeholder={
-                        requiredError
-                          ? undefined
-                          : t("creation_synthesis_placeholder", {
-                              side: sideLabel,
-                              alphabet: alphabet.toUpperCase()
-                            })
-                      }
-                      onChange={(event) =>
-                        change(side, alphabet, event.target.value)
-                      }
-                      onKeyDown={(event) => {
-                        if (
-                          (event.metaKey || event.ctrlKey) &&
-                          event.key.toLowerCase() === "z" &&
-                          !event.shiftKey
-                        ) {
-                          event.preventDefault();
-                          undo(side, alphabet);
-                        }
-                      }}
-                    />
-                  </RequiredFieldFeedback>
-                  <Button
-                    icon={<ArrowLeftRightIcon />}
-                    aria-label={t("creation_convert_field", {
-                      label,
+      <div className="word-synthesis-candidate" key={side}>
+        <label
+          className="word-pronunciation-label"
+          htmlFor={`${inputPrefix}-${side}-${alphabet}`}
+        >
+          {byAccent && dialect === "common" ? name : `${sideLabel} ${name}`}
+        </label>
+        <Space.Compact className="word-synthesis-control">
+          <RequiredFieldFeedback
+            message={requiredError}
+            messageId={requiredErrorId}
+          >
+            <Input.TextArea
+              id={`${inputPrefix}-${side}-${alphabet}`}
+              className="tsz-phonetics"
+              autoSize={{ minRows: 1, maxRows: 6 }}
+              aria-label={t("creation_synthesis_field", {
+                label,
+                side: sideLabel,
+                name
+              })}
+              data-v3-node-id={pronunciation.id}
+              data-v3-field={inputIssue?.field ?? field}
+              status={invalid ? "error" : undefined}
+              aria-invalid={invalid}
+              aria-describedby={requiredError ? requiredErrorId : undefined}
+              value={candidate[alphabet]}
+              placeholder={
+                requiredError
+                  ? undefined
+                  : t("creation_synthesis_placeholder", {
                       side: sideLabel,
-                      name
-                    })}
-                    title={
-                      alphabet === "ipa"
-                        ? t("creation_convert_dictionary", {
-                            side: sideLabel,
-                            name
-                          })
-                        : t("creation_convert_current_ipa", {
-                            side: sideLabel,
-                            name
-                          })
-                    }
-                    onClick={() => convert(side, alphabet)}
-                  />
-                </Space.Compact>
-                {(inputIssue || speechIssue) && !requiredError && (
-                  <Typography.Text className="word-field-help" type="danger">
-                    {speechIssue
-                      ? v3IssueMessage(speechIssue, t)
-                      : (localPhoneticDiagnostic(
-                          synthesisInputIssue(alphabet, candidate[alphabet]),
-                          t
-                        ) ?? v3IssueMessage(inputIssue!, t))}
-                  </Typography.Text>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {dialect === "common" &&
-          synthesis[alphabet].trim() &&
-          !synthesis[alphabet === "ipa" ? "ipa_locale" : "ups_locale"] && (
-            <div className="word-synthesis-locale-warning">
-              <Typography.Text type="warning">
-                {t("creation_legacy_phoneme_value", {
-                  name,
-                  value: synthesis[alphabet]
-                })}
-              </Typography.Text>
-              {SIDES.map((side) => (
-                <Button
-                  key={side}
-                  type="link"
-                  size="small"
-                  aria-label={t("creation_confirm_label_side", {
-                    label,
-                    name,
-                    side: t(side === "uk" ? "candidate_uk" : "candidate_us")
-                  })}
-                  disabled={
-                    !canEdit || Boolean(synthesis[side]?.[alphabet]?.trim())
-                  }
-                  onClick={() => {
-                    const candidate = candidateForSide(
-                      synthesis,
-                      side,
-                      dialect
-                    );
-                    const next = {
-                      ...synthesis,
-                      [alphabet]: "",
-                      [side]: {
-                        ...candidate,
-                        [alphabet]: synthesis[alphabet],
-                        ...(alphabet === "ups"
-                          ? { ups_words: synthesis.ups_words }
-                          : {})
-                      }
-                    };
-                    expected.current = next;
-                    onChange({ synthesis: next });
-                  }}
-                >
-                  {t("creation_confirm_phoneme_locale", {
-                    locale: t(side === "uk" ? "candidate_uk" : "candidate_us")
-                  })}
-                </Button>
-              ))}
-            </div>
-          )}
+                      alphabet: alphabet.toUpperCase()
+                    })
+              }
+              onChange={(event) => change(side, alphabet, event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  (event.metaKey || event.ctrlKey) &&
+                  event.key.toLowerCase() === "z" &&
+                  !event.shiftKey
+                ) {
+                  event.preventDefault();
+                  undo(side, alphabet);
+                }
+              }}
+            />
+          </RequiredFieldFeedback>
+          <Button
+            className={byAccent ? "v3-accent-convert" : undefined}
+            icon={byAccent ? undefined : <ArrowLeftRightIcon />}
+            aria-label={t("creation_convert_field", {
+              label,
+              side: sideLabel,
+              name
+            })}
+            title={
+              alphabet === "ipa"
+                ? t("creation_convert_dictionary", {
+                    side: sideLabel,
+                    name
+                  })
+                : t("creation_convert_current_ipa", {
+                    side: sideLabel,
+                    name
+                  })
+            }
+            onClick={() => convert(side, alphabet)}
+          >
+            {byAccent
+              ? t(alphabet === "ipa" ? "convert_from_dict" : "convert_from_ipa")
+              : null}
+          </Button>
+        </Space.Compact>
+        {(inputIssue || speechIssue) && !requiredError && (
+          <Typography.Text className="word-field-help" type="danger">
+            {speechIssue
+              ? v3IssueMessage(speechIssue, t)
+              : (localPhoneticDiagnostic(
+                  synthesisInputIssue(alphabet, candidate[alphabet]),
+                  t
+                ) ?? v3IssueMessage(inputIssue!, t))}
+          </Typography.Text>
+        )}
       </div>
     );
   };
+  const legacyWarning = (alphabet: Alphabet) => {
+    const name = `Azure ${alphabet.toUpperCase()}`;
+    return (
+      dialect === "common" &&
+      synthesis[alphabet].trim() &&
+      !synthesis[alphabet === "ipa" ? "ipa_locale" : "ups_locale"] && (
+        <div className="word-synthesis-locale-warning">
+          <Typography.Text type="warning">
+            {t("creation_legacy_phoneme_value", {
+              name,
+              value: synthesis[alphabet]
+            })}
+          </Typography.Text>
+          {SIDES.map((side) => (
+            <Button
+              key={side}
+              type="link"
+              size="small"
+              aria-label={t("creation_confirm_label_side", {
+                label,
+                name,
+                side: t(side === "uk" ? "candidate_uk" : "candidate_us")
+              })}
+              disabled={
+                !canEdit || Boolean(synthesis[side]?.[alphabet]?.trim())
+              }
+              onClick={() => {
+                const candidate = candidateForSide(synthesis, side, dialect);
+                const next = {
+                  ...synthesis,
+                  [alphabet]: "",
+                  [side]: {
+                    ...candidate,
+                    [alphabet]: synthesis[alphabet],
+                    ...(alphabet === "ups"
+                      ? { ups_words: synthesis.ups_words }
+                      : {})
+                  }
+                };
+                expected.current = next;
+                onChange({ synthesis: next });
+              }}
+            >
+              {t("creation_confirm_phoneme_locale", {
+                locale: t(side === "uk" ? "candidate_uk" : "candidate_us")
+              })}
+            </Button>
+          ))}
+        </div>
+      )
+    );
+  };
+  const renderInputs = (alphabet: Alphabet) => (
+    <div className="word-pronunciation-row" key={alphabet}>
+      <div className="word-synthesis-candidates">
+        {(dialect === "common" ? SIDES : [dialect]).map((side) =>
+          renderCandidate(alphabet, side)
+        )}
+      </div>
+      {legacyWarning(alphabet)}
+    </div>
+  );
 
   return (
     <div className="word-pronunciation-synthesis" data-phoneme-locale={locale}>
       {synthesisEditable ? (
         <>
-          {view !== "source" && renderInputs("ipa")}
+          {!byAccent && view !== "source" && renderInputs("ipa")}
           {view !== "phonetics" && (
             <div className="word-synthesis-optional word-pronunciation-row">
               <div className="word-synthesis-source-label word-synthesis-source-heading">
                 <Typography.Text className="word-pronunciation-label">
-                  {t("creation_speech_source")}
+                  {byAccent && dialect === "common"
+                    ? t("accent_voice_settings")
+                    : t("creation_speech_source")}
                 </Typography.Text>
                 <Button
                   className="word-synthesis-ups-toggle"
@@ -562,10 +567,14 @@ export function V3SynthesisInputs({
                     )
                   }
                 >
+                  {byAccent &&
+                    t(upsExpanded ? "panel_collapse" : "panel_expand")}{" "}
                   UPS
                 </Button>
               </div>
-              {upsState !== "unmounted" && (
+              {byAccent && legacyWarning("ipa")}
+              {byAccent && upsExpanded && legacyWarning("ups")}
+              {!byAccent && upsState !== "unmounted" && (
                 <div
                   className="word-synthesis-ups-fields"
                   hidden={!upsExpanded}
@@ -628,6 +637,7 @@ export function V3SynthesisInputs({
                   return (
                     <section
                       className="word-synthesis-source-actions"
+                      data-accent={side}
                       key={side}
                       aria-label={t("creation_accent_source", {
                         side: sideLabel
@@ -638,8 +648,25 @@ export function V3SynthesisInputs({
                           className="word-synthesis-source-title"
                           type="secondary"
                         >
-                          {sideLabel}
+                          {inContentWindow
+                            ? t(
+                                side === "uk"
+                                  ? "british_short"
+                                  : "american_short"
+                              )
+                            : sideLabel}
                         </Typography.Text>
+                      )}
+                      {byAccent && renderCandidate("ipa", side)}
+                      {byAccent && upsState !== "unmounted" && (
+                        <div
+                          className="word-synthesis-ups-fields"
+                          hidden={!upsExpanded}
+                          aria-hidden={!upsExpanded}
+                          inert={!upsExpanded}
+                        >
+                          {renderCandidate("ups", side)}
+                        </div>
                       )}
                       {currentSource === "none" && (
                         <Typography.Text type="secondary">
@@ -969,7 +996,13 @@ export function V3SynthesisInputs({
                                     {descriptionId && (
                                       <span
                                         id={descriptionId}
-                                        className="word-synthesis-choice-values"
+                                        className={
+                                          byAccent &&
+                                          (option.value === "ipa" ||
+                                            option.value === "ups")
+                                            ? "sr-only"
+                                            : "word-synthesis-choice-values"
+                                        }
                                       >
                                         {sourceValue}
                                         {option.text && spellingFileName && " "}

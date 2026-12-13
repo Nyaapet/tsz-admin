@@ -3989,12 +3989,226 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     return true;
   });
 
-  const localPoolContent =
+  const hasLocalPool =
     speechSettingsEnabled &&
     recommendationArea &&
     mode !== "actual-pron" &&
-    !contentReadOnly ? (
+    !contentReadOnly;
+  const settingsDialog = Boolean(
+    hasLocalPool &&
+    dialog &&
+    locale &&
+    !collapseVoiceSettings &&
+    (mode === "spelling-settings" || mode === "phoneme-settings")
+  );
+  const markup = (
+    <>
+      <MarkupPanel
+        singleWord={mode === "spelling-settings" && tokens.length < 2}
+        precision={precision}
+        resetLiaison={
+          precision && selectedLiaison ? (
+            <BowlReset
+              compact
+              bowl={selectedLiaison.bowl}
+              disabled={readOnly}
+              onCommit={commitBowl}
+            />
+          ) : undefined
+        }
+        onRemoveLiaison={() => {
+          if (selectedLiaisonIndex === undefined) return;
+          removeLiaison(selectedLiaisonIndex);
+          openToolAndArm("text");
+        }}
+        mode={mode}
+        contentReadOnly={contentReadOnly}
+        hideTextEditor={hideTextEditor}
+        selectionText={
+          textSelection
+            ? Array.from(text)
+                .slice(textSelection.start, textSelection.end)
+                .join("")
+            : undefined
+        }
+        associationContent={associationContent || undefined}
+        associationAnchor={linkAnchor}
+        selectedLinkRanges={selectedLink?.source_segments ?? linkSegments}
+        linkedRanges={(mode === "voice-trial" ? speechLinks : links).flatMap(
+          (link) => link.source_segments
+        )}
+        onWordRange={selectWord}
+        text={text}
+        marks={marks}
+        brush={brush}
+        draft={draft}
+        readOnly={fullyReadOnly}
+        textReadOnly={textReadOnly || contentReadOnly}
+        onRoleRange={handleRoleRange}
+        onTextSelection={setTextSelection}
+        roleAnchorStart={roleAnchor?.start}
+        onGapClick={handleGapClick}
+        onInspectPause={inspectPause}
+        selectedPauseGap={pauseGap}
+        actions={renderActions?.(
+          !blockingError &&
+            audioReadyForCompletion &&
+            pendingText === undefined &&
+            !pendingConflict &&
+            conflictCount === 0 &&
+            !associationPickerOpen &&
+            linkWords.length === 0 &&
+            !draft.start &&
+            !draft.end &&
+            !generatingVersion &&
+            !pendingUploads.some((item) => !item.error),
+          prepareComplete,
+          captureResult
+        )}
+        onCaretChange={(position) => {
+          setCaretPosition(position);
+          if (brush.kind === "none") setPauseGap(gapAtCaret(position));
+        }}
+        onLetterClick={handleLetterClick}
+        onLiaisonClick={handleLiaisonClick}
+        selectedLiaisonIndex={selectedLiaisonIndex}
+        bowlEdit={
+          brush.kind === "liaison-adjust"
+            ? {
+                target: bowlTarget,
+                preview: activeBowlPreview,
+                onGeometry: setMeasuredArc,
+                drag:
+                  precision && selectedLiaison && !readOnly
+                    ? {
+                        bowl: selectedLiaison.bowl,
+                        onPreview: previewBowl,
+                        onCommit: commitBowl
+                      }
+                    : undefined
+              }
+            : undefined
+        }
+        onClearAll={clearAll}
+        inputLabel={
+          contextLabel === "语音编辑器" ? t("voice_editor") : contextLabel
+        }
+        inputDataAttributes={inputDataAttributes}
+        inputPlaceholder={
+          contentReadOnly
+            ? t("text_is_read_only_links_can_be_edited")
+            : textReadOnly
+              ? t("enter_text_in_the_external_input_first")
+              : (placeholder ??
+                (mode === "grammar"
+                  ? t("grammar_structure_example")
+                  : undefined))
+        }
+        onTextChange={(nextText, coalesce) =>
+          changeText(nextText, false, coalesce)
+        }
+        canUndo={past.length > 0}
+        canRedo={future.length > 0}
+        onUndo={undo}
+        onRedo={redo}
+        tools={
+          mode === "association" ||
+          (mode === "grammar" && renderAssociationPicker)
+            ? tools
+                .filter(
+                  (tool) =>
+                    !hasLocalPool ||
+                    (tool.key !== "voices" && tool.key !== "uploads")
+                )
+                .flatMap<DropdownTool>((tool) =>
+                  tool.key === "roles"
+                    ? [
+                        ...(mode === "grammar" && !contentReadOnly
+                          ? [tool]
+                          : []),
+                        ...(mode === "grammar"
+                          ? (["word"] as const)
+                          : (["word", "phrase"] as const)
+                        ).map((targetKind): DropdownTool => ({
+                          key: `association-${targetKind}`,
+                          disabled: linksReadOnly,
+                          label:
+                            targetKind === "word"
+                              ? t("link_word")
+                              : t("link_phrase"),
+                          icon: <LinkIcon />,
+                          active:
+                            brush.kind === "association" &&
+                            brush.targetKind === targetKind,
+                          placement: "topLeft",
+                          stayOpen: true,
+                          content: (
+                            <div className="tsz-ve-pop">
+                              <div className="tsz-ve-pop-hint">
+                                {!renderAssociationPicker
+                                  ? t(
+                                      "this_backend_does_not_support_text_links_yet_existing_links_are_retained"
+                                    )
+                                  : targetKind === "word"
+                                    ? t(
+                                        "click_an_unlinked_word_then_select_its_target"
+                                      )
+                                    : linkWords.length > 0
+                                      ? t("selected_words", {
+                                          p0: linkWords.length,
+                                          p1: linkSegments
+                                            .map((segment) => segment.surface)
+                                            .join(" … ")
+                                        })
+                                      : t(
+                                          "click_at_least_two_unlinked_words_in_order_they_can_be_non_adjacent_click_a"
+                                        )}
+                              </div>
+                              {renderAssociationPicker &&
+                                targetKind === "phrase" && (
+                                  <Button
+                                    size="small"
+                                    disabled={
+                                      linksReadOnly || linkWords.length < 2
+                                    }
+                                    onClick={() => {
+                                      setOpenTool(undefined);
+                                      setAssociationPickerOpen(true);
+                                    }}
+                                  >
+                                    {t("select_linked_phrase")}
+                                  </Button>
+                                )}
+                            </div>
+                          )
+                        }))
+                      ]
+                    : [tool]
+                )
+            : tools.filter(
+                (tool) =>
+                  !hasLocalPool ||
+                  (tool.key !== "voices" && tool.key !== "uploads")
+              )
+        }
+        openTool={openTool}
+        onOpenToolChange={openToolAndArm}
+      />
+      {afterText}
+    </>
+  );
+  const localPool = hasLocalPool ? (
+    <div
+      className="tsz-ve-local-pool-scroll"
+      tabIndex={settingsDialog ? undefined : 0}
+    >
       <LocalVoicePool
+        editor={settingsDialog ? markup : undefined}
+        recommendationsLoading={
+          !!loadRecommendations &&
+          !recommendationsLoaded &&
+          !recommendationError
+        }
         audioAssets={assets}
         profile={voiceProfile}
         unavailableVersions={unavailableVersions}
@@ -4167,11 +4381,6 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
             : undefined
         }
       />
-    ) : undefined;
-
-  const localPool = localPoolContent ? (
-    <div className="tsz-ve-local-pool-scroll" tabIndex={0}>
-      {localPoolContent}
     </div>
   ) : undefined;
 
@@ -4434,197 +4643,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         )}
       </div>
 
-      <MarkupPanel
-        precision={precision}
-        resetLiaison={
-          precision && selectedLiaison ? (
-            <BowlReset
-              compact
-              bowl={selectedLiaison.bowl}
-              disabled={readOnly}
-              onCommit={commitBowl}
-            />
-          ) : undefined
-        }
-        onRemoveLiaison={() => {
-          if (selectedLiaisonIndex === undefined) return;
-          removeLiaison(selectedLiaisonIndex);
-          openToolAndArm("text");
-        }}
-        mode={mode}
-        contentReadOnly={contentReadOnly}
-        hideTextEditor={hideTextEditor}
-        selectionText={
-          textSelection
-            ? Array.from(text)
-                .slice(textSelection.start, textSelection.end)
-                .join("")
-            : undefined
-        }
-        associationContent={associationContent || undefined}
-        associationAnchor={linkAnchor}
-        selectedLinkRanges={selectedLink?.source_segments ?? linkSegments}
-        linkedRanges={(mode === "voice-trial" ? speechLinks : links).flatMap(
-          (link) => link.source_segments
-        )}
-        onWordRange={selectWord}
-        text={text}
-        marks={marks}
-        brush={brush}
-        draft={draft}
-        readOnly={fullyReadOnly}
-        textReadOnly={textReadOnly || contentReadOnly}
-        onRoleRange={handleRoleRange}
-        onTextSelection={setTextSelection}
-        roleAnchorStart={roleAnchor?.start}
-        onGapClick={handleGapClick}
-        onInspectPause={inspectPause}
-        selectedPauseGap={pauseGap}
-        actions={renderActions?.(
-          !blockingError &&
-            audioReadyForCompletion &&
-            pendingText === undefined &&
-            !pendingConflict &&
-            conflictCount === 0 &&
-            !associationPickerOpen &&
-            linkWords.length === 0 &&
-            !draft.start &&
-            !draft.end &&
-            !generatingVersion &&
-            !pendingUploads.some((item) => !item.error),
-          prepareComplete,
-          captureResult
-        )}
-        onCaretChange={(position) => {
-          setCaretPosition(position);
-          if (brush.kind === "none") setPauseGap(gapAtCaret(position));
-        }}
-        onLetterClick={handleLetterClick}
-        onLiaisonClick={handleLiaisonClick}
-        selectedLiaisonIndex={selectedLiaisonIndex}
-        bowlEdit={
-          brush.kind === "liaison-adjust"
-            ? {
-                target: bowlTarget,
-                preview: activeBowlPreview,
-                onGeometry: setMeasuredArc,
-                drag:
-                  precision && selectedLiaison && !readOnly
-                    ? {
-                        bowl: selectedLiaison.bowl,
-                        onPreview: previewBowl,
-                        onCommit: commitBowl
-                      }
-                    : undefined
-              }
-            : undefined
-        }
-        onClearAll={clearAll}
-        inputLabel={
-          contextLabel === "语音编辑器" ? t("voice_editor") : contextLabel
-        }
-        inputDataAttributes={inputDataAttributes}
-        inputPlaceholder={
-          contentReadOnly
-            ? t("text_is_read_only_links_can_be_edited")
-            : textReadOnly
-              ? t("enter_text_in_the_external_input_first")
-              : (placeholder ??
-                (mode === "grammar"
-                  ? t("grammar_structure_example")
-                  : undefined))
-        }
-        onTextChange={(nextText, coalesce) =>
-          changeText(nextText, false, coalesce)
-        }
-        canUndo={past.length > 0}
-        canRedo={future.length > 0}
-        onUndo={undo}
-        onRedo={redo}
-        tools={
-          mode === "association" ||
-          (mode === "grammar" && renderAssociationPicker)
-            ? tools
-                .filter(
-                  (tool) =>
-                    !localPool ||
-                    (tool.key !== "voices" && tool.key !== "uploads")
-                )
-                .flatMap<DropdownTool>((tool) =>
-                  tool.key === "roles"
-                    ? [
-                        ...(mode === "grammar" && !contentReadOnly
-                          ? [tool]
-                          : []),
-                        ...(mode === "grammar"
-                          ? (["word"] as const)
-                          : (["word", "phrase"] as const)
-                        ).map((targetKind): DropdownTool => ({
-                          key: `association-${targetKind}`,
-                          disabled: linksReadOnly,
-                          label:
-                            targetKind === "word"
-                              ? t("link_word")
-                              : t("link_phrase"),
-                          icon: <LinkIcon />,
-                          active:
-                            brush.kind === "association" &&
-                            brush.targetKind === targetKind,
-                          placement: "topLeft",
-                          stayOpen: true,
-                          content: (
-                            <div className="tsz-ve-pop">
-                              <div className="tsz-ve-pop-hint">
-                                {!renderAssociationPicker
-                                  ? t(
-                                      "this_backend_does_not_support_text_links_yet_existing_links_are_retained"
-                                    )
-                                  : targetKind === "word"
-                                    ? t(
-                                        "click_an_unlinked_word_then_select_its_target"
-                                      )
-                                    : linkWords.length > 0
-                                      ? t("selected_words", {
-                                          p0: linkWords.length,
-                                          p1: linkSegments
-                                            .map((segment) => segment.surface)
-                                            .join(" … ")
-                                        })
-                                      : t(
-                                          "click_at_least_two_unlinked_words_in_order_they_can_be_non_adjacent_click_a"
-                                        )}
-                              </div>
-                              {renderAssociationPicker &&
-                                targetKind === "phrase" && (
-                                  <Button
-                                    size="small"
-                                    disabled={
-                                      linksReadOnly || linkWords.length < 2
-                                    }
-                                    onClick={() => {
-                                      setOpenTool(undefined);
-                                      setAssociationPickerOpen(true);
-                                    }}
-                                  >
-                                    {t("select_linked_phrase")}
-                                  </Button>
-                                )}
-                            </div>
-                          )
-                        }))
-                      ]
-                    : [tool]
-                )
-            : tools.filter(
-                (tool) =>
-                  !localPool ||
-                  (tool.key !== "voices" && tool.key !== "uploads")
-              )
-        }
-        openTool={openTool}
-        onOpenToolChange={openToolAndArm}
-      />
-      {afterText}
+      {!settingsDialog && markup}
       {localPool &&
         (collapseVoiceSettings ? (
           <details className="tsz-ve-voice-settings">

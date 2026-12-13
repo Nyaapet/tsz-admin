@@ -1430,11 +1430,6 @@ export const lexiconEditorMessages = {
     "確認，套用至草稿",
     "Confirm and apply to draft"
   ],
-  distinguish_spelling_question: [
-    "拼写有英美区别？",
-    "拼寫有英美區別？",
-    "Different British and American spellings?"
-  ],
   distinguish_spelling: [
     "拼写有英美区别",
     "拼寫有英美區別",
@@ -1505,11 +1500,6 @@ export const lexiconEditorMessages = {
     "統一使用所選拼寫及其拼寫標記、試聽設定，英美音標和發音分別保留。",
     "Use the selected spelling, its annotations and playback settings for both regions. Keep British and American transcriptions and pronunciations separate."
   ],
-  distinguish_phonetic_question: [
-    "音标有英美区别？",
-    "音標有英美區別？",
-    "Different British and American transcriptions?"
-  ],
   choose_common_pronunciation: [
     "选择统一发音",
     "選擇統一發音",
@@ -1535,11 +1525,6 @@ export const lexiconEditorMessages = {
     "音标有英美区别",
     "音標有英美區別",
     "Different British and American transcriptions"
-  ],
-  irregular_question: [
-    "词形不规则变化？",
-    "詞形是不規則變化？",
-    "Irregular form?"
   ],
   different_label_settings: [
     "各标签设置不同",
@@ -1612,6 +1597,15 @@ export const lexiconEditorMessages = {
     "同組已有相同類型的詞形共用此內容，無法重複指派",
     "A form of this type in the same group already shares this content and cannot be assigned again"
   ],
+  form_settings_title: ["词形与发音", "詞形與發音", "Form and pronunciation"],
+  convert_from_dict: ["从字典转换", "從詞典轉換", "From dictionary"],
+  convert_from_ipa: ["从 IPA 转换", "從 IPA 轉換", "From IPA"],
+  accent_voice_settings: [
+    "英美配音",
+    "英美配音",
+    "British and American voices"
+  ],
+  form_rules_title: ["词形规则", "詞形規則", "Form rules"],
   content_settings: [
     "词形 {{index}} 内容设置",
     "詞形 {{index}} 內容設定",
