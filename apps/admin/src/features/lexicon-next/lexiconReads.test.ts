@@ -158,3 +158,85 @@ describe("新版词库轻量读取", () => {
     await expect(client.entryStates([id], true)).rejects.toThrow();
   });
 });
+
+it("词形助手只接受本次提问、当前版本、目标字段和真实资料对应的修改", async () => {
+  const { client, post } = setup();
+  const value = { spelling: "made up", dict_phonetic: "/meɪd ʌp/" };
+  const input: import("@tsz/types").FormAssistantInput = {
+    request_id: id,
+    source_run_id: "source",
+    candidate_revision: 1,
+    generation: {
+      run_id: id,
+      base_revision: 1,
+      headword: "make up",
+      target: "en-GB",
+      snapshot_id: "snapshot",
+      sections: ["forms"],
+      existing_pos: [],
+      senses: [],
+      examples: []
+    },
+    target: {
+      pos: "verb",
+      form_type: "past_tense",
+      dialect: "us",
+      field: "dict_phonetic"
+    },
+    current: {
+      form_type: "past_tense",
+      is_regular: false,
+      uk: value,
+      us: value
+    },
+    question: "核对美音",
+    history: []
+  };
+  const change = {
+    dialect: "us",
+    field: "dict_phonetic",
+    before: value.dict_phonetic,
+    after: "/meɪd ˈʌp/"
+  };
+  const valid = {
+    request_id: id,
+    candidate_revision: 1,
+    result_type: "proposal",
+    answer: "调整重音",
+    changes: [change],
+    sources: []
+  };
+  const signal = new AbortController().signal;
+  post.mockResolvedValueOnce(valid);
+  await expect(client.askFormCandidate(id, input, signal)).resolves.toEqual(
+    valid
+  );
+  expect(post.mock.calls[0]?.[0]).toBe(
+    `/lexicon-next/entries/${id}/generation/assistant`
+  );
+  for (const bad of [
+    { request_id: "other" },
+    { candidate_revision: 2 },
+    { result_type: "answer" },
+    { changes: [] },
+    { changes: [change, change] },
+    { changes: [{ ...change, before: "stale" }] },
+    { changes: [{ ...change, dialect: "uk" }] },
+    { changes: [{ ...change, field: "actual_pron" }] },
+    {
+      sources: [
+        {
+          source: "dictionary",
+          status: "unavailable",
+          excerpt: "",
+          locator: ""
+        }
+      ]
+    }
+  ]) {
+    post.mockResolvedValueOnce({ ...valid, ...bad });
+    await expect(client.askFormCandidate(id, input, signal)).rejects.toThrow(
+      "本次提问不符"
+    );
+  }
+});

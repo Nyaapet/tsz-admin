@@ -9,3 +9,4 @@ export {
   type EntryState,
   type PublicationSummary
 } from "./lexicon-reads";
+export type { AskFormCandidate } from "./form-assistant";

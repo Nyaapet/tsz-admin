@@ -1,3 +1,4 @@
+import { formAssistant } from "./form-assistant";
 import {
   ClientResponseError,
   createLexiconNextEndpoints,
@@ -114,6 +115,7 @@ export function createLexiconWorkspace(
   let retryStatesAt = 0;
   return {
     ...original,
+    askFormCandidate: formAssistant(http),
     manualCapabilities,
     async entryStates(ids: readonly string[], sentences?: boolean) {
       if (Date.now() < retryStatesAt) return undefined;

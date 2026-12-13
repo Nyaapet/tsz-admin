@@ -483,3 +483,89 @@ describe("AI 候选本地导入", () => {
     }
   );
 });
+
+it("已有音标须逐项确认才能替换，带音频时即使传入替换键也保留", () => {
+  const before = structuredClone(candidates);
+  before[0]!.forms[0]!.us.dict_phonetic = "/bɛŋk/";
+  const original = planFormCandidates(empty(), before, catalog.items)
+    .forms as SharedFormsStepContentV3;
+  // A JSONB round-trip may reorder properties without changing any synthesis settings.
+  const originalVariants = original.contents[0]!.regional_variants;
+  if (originalVariants.mode !== "uk_us") throw new Error("expected uk_us");
+  const stored = originalVariants.us.pronunciations[0]!;
+  stored.synthesis = Object.fromEntries(
+    Object.entries(stored.synthesis!).reverse()
+  ) as typeof stored.synthesis;
+  const proposal = planFormCandidates(original, candidates, catalog.items);
+  expect(proposal.rows[0]?.conflicts).toEqual([
+    {
+      key: "noun:base:us",
+      dialect: "us",
+      before: "/bɛŋk/",
+      after: "/bæŋk/",
+      replaceable: true
+    }
+  ]);
+  expect(proposal.rows[0]?.us.dict_phonetic).toBe("/bɛŋk/");
+  const selected = new Set(["noun:base:us"]);
+  const applied = planFormCandidates(
+    original,
+    candidates,
+    catalog.items,
+    selected
+  );
+  expect(applied.rows[0]?.us.dict_phonetic).toBe("/bæŋk/");
+  const regions = original.contents[0]!.regional_variants;
+  if (regions.mode !== "uk_us") throw new Error("expected uk_us");
+  const reading = regions.us.pronunciations[0]!;
+  expect(reading.dict_phonetic).toBe("/bɛŋk/");
+  reading.audio_assets = [
+    { id: "recording" } as NonNullable<typeof reading.audio_assets>[number]
+  ];
+  const protectedPlan = planFormCandidates(
+    original,
+    candidates,
+    catalog.items,
+    selected
+  );
+  expect(protectedPlan.rows[0]?.conflicts?.[0]?.replaceable).toBe(false);
+  expect(protectedPlan.rows[0]?.us.dict_phonetic).toBe("/bɛŋk/");
+});
+
+it("重开后只改美音，显式确认才拆分无引用的英美共用读音", () => {
+  const original = planFormCandidates(empty(), candidates, catalog.items)
+    .forms as SharedFormsStepContentV3;
+  const next = structuredClone(candidates);
+  next[0]!.forms[0]!.us.dict_phonetic = "/bɛŋk/";
+  const preview = planFormCandidates(original, next, catalog.items);
+  expect(preview.changed).toBe(0);
+  expect(preview.rows[0]?.conflicts).toEqual([
+    {
+      key: "noun:base:us",
+      dialect: "us",
+      before: "/bæŋk/",
+      after: "/bɛŋk/",
+      replaceable: true,
+      split: true
+    }
+  ]);
+  const plan = planFormCandidates(
+    original,
+    next,
+    catalog.items,
+    new Set(["noun:base:us"])
+  );
+  expect(plan.changed).toBe(1);
+  expect(plan.rows[0]?.us.dict_phonetic).toBe("/bɛŋk/");
+  expect(plan.rows[0]?.uk.dict_phonetic).toBe("/bæŋk/");
+  const expanded = expandFormContents(plan.forms);
+  expect(expanded.pos[0]?.forms[0]?.regional_variants.mode).toBe("uk_us");
+  expect(expanded.pos[0]?.forms[1]?.regional_variants.mode).toBe("common");
+  const source = original.contents[0]!.regional_variants;
+  if (source.mode !== "common") throw new Error("expected common");
+  source.common.pronunciations[0]!.voice_profile = { voices: [] };
+  expect(
+    planFormCandidates(original, next, catalog.items, new Set(["noun:base:us"]))
+      .changed
+  ).toBe(0);
+});

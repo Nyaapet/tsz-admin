@@ -159,7 +159,8 @@ export function fillGeneratedDraft(
   sentenceResources: Record<string, NextSentence> = {},
   existingDialect: NextDialectSense[] = [],
   binding?: GenerationTarget,
-  sourceRunId = result.run_id
+  sourceRunId = result.run_id,
+  selectedPronunciations?: ReadonlySet<string>
 ) {
   const draft = structuredClone(current);
   // Only the clicked section may write, even when the supervisor returns prerequisites.
@@ -186,7 +187,8 @@ export function fillGeneratedDraft(
   const forms = planFormCandidates(
     draft.form_editor ?? emptyFormEditor(),
     proposals.forms,
-    catalog.items
+    catalog.items,
+    selectedPronunciations
   );
   if (forms.changed && isSharedForms(forms.forms))
     draft.form_editor = forms.forms;

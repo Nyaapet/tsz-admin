@@ -41,6 +41,14 @@ import { newWordNodeId } from "../word-model/primitives";
 import { editRichText } from "@tsz/voice-editor/core";
 
 export interface CandidateImportRow {
+  conflicts?: {
+    key: string;
+    dialect: Dialect;
+    before: string;
+    after: string;
+    replaceable: boolean;
+    split?: boolean;
+  }[];
   key: string;
   pos: string;
   form_type: string;
@@ -196,11 +204,83 @@ function fillVariant(
   if (!old.synthesis) old.synthesis = derived.synthesis;
 }
 
-/** A local snapshot only: preserve all existing nonempty fields and shared identities. */
+// JSONB does not preserve object key order. Retain every field in the comparison,
+// including optional speech and voice settings we must not overwrite.
+function synthesisKey(value: WordPronunciationV3["synthesis"]) {
+  return JSON.stringify(value, (_, node: unknown) =>
+    node && typeof node === "object" && !Array.isArray(node)
+      ? Object.fromEntries(
+          Object.entries(node).sort(([a], [b]) => a.localeCompare(b))
+        )
+      : node
+  );
+}
+
+// Only replace an unannotated reading whose derived fields still match the original IPA.
+function reviewVariant(
+  row: CandidateImportRow,
+  variant: FormContentVariantV3,
+  dialect: Dialect,
+  proposal: AssistantCandidateVariant,
+  selected: ReadonlySet<string> | undefined,
+  referenced: boolean,
+  split = false
+) {
+  const old = variant.pronunciations[0];
+  const before = old?.dict_phonetic || old?.dict_phonetic_rich?.text;
+  if (
+    old &&
+    before &&
+    proposal.dict_phonetic &&
+    before !== proposal.dict_phonetic
+  ) {
+    const key = row.key + ":" + dialect;
+    const previous = candidatePronunciation(
+      { spelling: variant.spelling, dict_phonetic: before },
+      split ? "common" : dialect,
+      old.style ?? "normal"
+    );
+    const next = candidatePronunciation(
+      proposal,
+      dialect,
+      old.style ?? "normal"
+    );
+    const replaceable =
+      !referenced &&
+      variant.pronunciations.length === 1 &&
+      !variant.spelling_speech &&
+      !old.voice_profile &&
+      !old.audio_assets?.length &&
+      !old.dict_phonetic_rich &&
+      !old.actual_pron_rich &&
+      (!old.actual_pron || old.actual_pron === previous.actual_pron) &&
+      !!next.actual_pron &&
+      (!old.synthesis ||
+        synthesisKey(old.synthesis) === synthesisKey(previous.synthesis));
+    (row.conflicts ??= []).push({
+      key,
+      dialect,
+      before,
+      after: proposal.dict_phonetic,
+      replaceable,
+      ...(split ? { split: true } : {})
+    });
+    if (replaceable && selected?.has(key)) {
+      old.dict_phonetic = proposal.dict_phonetic;
+      old.actual_pron = next.actual_pron;
+      old.synthesis = next.synthesis;
+      variant.origin = "manual";
+    }
+  }
+  if (!split) fillVariant(variant, proposal, dialect);
+}
+
+/** A local snapshot only. Recheck each explicitly selected conflict against the current draft. */
 export function planFormCandidates(
   current: FormsStepRepresentationV3,
   candidates: readonly AssistantCandidatePos[],
-  catalog: readonly PartOfSpeechCatalogItem[]
+  catalog: readonly PartOfSpeechCatalogItem[],
+  selected?: ReadonlySet<string>
 ) {
   let result: FormsStepRepresentationV3 = structuredClone(current);
   const rows: CandidateImportRow[] = [];
@@ -351,10 +431,51 @@ export function planFormCandidates(
             (value) => value.id === binding.content_id
           )!;
         }
+        const referenced =
+          !!content.pronunciation_slots?.length ||
+          regionalVariants(binding.regional_bindings).some(
+            (v) => v.component_usages?.length
+          );
         const before = JSON.stringify(content);
+        let splitting = false;
         if (!compatible(proposal, content.dialect_rules)) {
+          const regions = content.regional_variants;
           if (
-            !canAdaptEmptyContent ||
+            !canAdaptEmptyContent &&
+            regions.mode === "common" &&
+            proposal.uk.spelling === proposal.us.spelling &&
+            regions.common.spelling === proposal.uk.spelling &&
+            proposal.uk.dict_phonetic &&
+            proposal.us.dict_phonetic
+          ) {
+            // Split only after explicit consent. Check the common reading before
+            // normalizing so annotations, speech caches and references stay intact.
+            for (const side of ["uk", "us"] as const)
+              reviewVariant(
+                row,
+                regions.common,
+                side,
+                proposal[side],
+                undefined,
+                referenced,
+                true
+              );
+            splitting = !!row.conflicts?.some(
+              (c) => c.replaceable && selected?.has(c.key)
+            );
+            if (!splitting && row.conflicts?.length) {
+              const original = {
+                spelling: regions.common.spelling,
+                dict_phonetic: row.conflicts[0]!.before
+              };
+              row.uk = original;
+              row.us = original;
+              row.message = "candidate_filled";
+              continue;
+            }
+          }
+          if (
+            (!canAdaptEmptyContent && !splitting) ||
             content.regional_variants.mode === "uk_us_many"
           ) {
             row.message = "candidate_dialect_mismatch";
@@ -385,11 +506,50 @@ export function planFormCandidates(
           row.message = "candidate_many_spellings";
           continue;
         }
-        if (content.regional_variants.mode === "common")
-          fillVariant(content.regional_variants.common, proposal.uk, "common");
+        if (splitting && content.regional_variants.mode === "uk_us") {
+          for (const change of row.conflicts ?? []) {
+            if (
+              !change.replaceable ||
+              change.dialect === "common" ||
+              !selected?.has(change.key)
+            )
+              continue;
+            const variant = content.regional_variants[change.dialect];
+            const reading = variant.pronunciations[0]!;
+            const replacement = candidatePronunciation(
+              proposal[change.dialect],
+              change.dialect,
+              reading.style ?? "normal"
+            );
+            variant.pronunciations = [{ ...replacement, id: reading.id }];
+            variant.origin = "manual";
+          }
+        } else if (content.regional_variants.mode === "common")
+          reviewVariant(
+            row,
+            content.regional_variants.common,
+            "common",
+            proposal.uk,
+            selected,
+            referenced
+          );
         else {
-          fillVariant(content.regional_variants.uk, proposal.uk, "uk");
-          fillVariant(content.regional_variants.us, proposal.us, "us");
+          reviewVariant(
+            row,
+            content.regional_variants.uk,
+            "uk",
+            proposal.uk,
+            selected,
+            referenced
+          );
+          reviewVariant(
+            row,
+            content.regional_variants.us,
+            "us",
+            proposal.us,
+            selected,
+            referenced
+          );
         }
         row.changed = before !== JSON.stringify(content);
         row.message = row.changed
