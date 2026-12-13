@@ -377,14 +377,20 @@ export function EntryList({
     );
   async function restoreFeedback(entryIds: string[]) {
     const count = entryIds.length;
-    const results = await Promise.allSettled(
-      entryIds.map((id) => requests.workspaceEntry(id))
+    // The command has committed. A failed readback must not prompt a second restore.
+    const batch = await requests.entryStates?.(entryIds).catch(() => []);
+    const states = batch
+      ? batch.map((row) => row.status)
+      : (
+          await Promise.allSettled(
+            entryIds.map((id) => requests.workspaceEntry(id))
+          )
+        ).flatMap((result) =>
+          result.status === "fulfilled" ? [result.value.status] : []
+        );
+    const statuses = states.filter(
+      (status) => status === "draft" || status === "published"
     );
-    const statuses = results.flatMap((result) => {
-      if (result.status !== "fulfilled") return [];
-      const { status } = result.value;
-      return status === "draft" || status === "published" ? [status] : [];
-    });
     if (!count || statuses.length !== count) {
       return count > 1
         ? t("next_restored_count", { count })

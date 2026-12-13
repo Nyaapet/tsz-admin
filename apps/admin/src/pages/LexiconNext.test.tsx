@@ -2857,6 +2857,39 @@ describe("发布预检逐条确认", () => {
     expect(api.publish).not.toHaveBeenCalled();
   });
 
+  it("仅用例句版本回读拦截过期复核，避免重复下载完整草稿", async () => {
+    const { api, source, preview } = reviewRequests();
+    const entryStates = vi
+      .fn()
+      .mockImplementation(async (_ids: string[], sentences?: boolean) => [
+        {
+          entry_id: id,
+          medium_locale: entry.medium_locale,
+          revision: 2,
+          lifecycle_revision: 2,
+          status: "published",
+          has_unpublished_changes: true,
+          current: { id: "pub", revision: 1 },
+          ...(sentences
+            ? {
+                sentence_revisions: [
+                  { id: source.id, revision: source.revision + 1 }
+                ]
+              }
+            : {})
+        }
+      ]);
+    api.publicationPreview.mockResolvedValue(preview(2, [reviewItem]));
+    mount({ ...api, entryStates }, `/lexicon-next/${id}?step=preview`);
+    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    expect(
+      await screen.findByRole("button", { name: "比较服务器版本" })
+    ).toBeVisible();
+    expect(entryStates).toHaveBeenCalledWith([id], true);
+    expect(api.get).toHaveBeenCalledOnce();
+    expect(api.publication).not.toHaveBeenCalled();
+    expect(api.confirmReviewItem).not.toHaveBeenCalled();
+  });
   it("词条修订相同但关联例句已更新时隐藏旧正文和确认操作", async () => {
     const { api, source, saved, preview } = reviewRequests();
     api.get.mockResolvedValueOnce(saved).mockResolvedValue({
@@ -3651,6 +3684,52 @@ describe("新版词库手工闭环", () => {
       ).toHaveAttribute("data-v3-node-id", "second")
     );
     expect(api.save).not.toHaveBeenCalled();
+  });
+  it("编辑先读摘要，切到已发布才取完整快照，切回保留草稿", async () => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+    const summary = {
+      entry_id: id,
+      status: "published",
+      medium_locale: "zh-Hans",
+      revision: 1,
+      lifecycle_revision: 2,
+      has_unpublished_changes: false,
+      current: { id: "p1", revision: 1 }
+    };
+    const entryStates = vi.fn().mockResolvedValue([summary]);
+    api.publication.mockResolvedValue({
+      ...summary,
+      current: {
+        ...summary.current,
+        snapshot: {
+          draft: { ...entry.draft, headword: "frozen" },
+          sentence_resources: [],
+          relation_targets: []
+        }
+      }
+    });
+    mount({ ...api, entryStates }, `/lexicon-next/${id}?step=preview`);
+    const input = await screen.findByRole("textbox", { name: "词头" });
+    fireEvent.change(input, { target: { value: "unsaved" } });
+    expect(entryStates).toHaveBeenCalled();
+    expect(api.publication).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: "已发布版本" }));
+    await waitFor(() => expect(api.publication).toHaveBeenCalledOnce());
+    expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
+    expect(await screen.findByRole("textbox", { name: "词头" })).toHaveValue(
+      "unsaved"
+    );
+  });
+  it("生成探测未返回时可打开手工编辑器", async () => {
+    const api = requests();
+    const manualCapabilities = vi.fn().mockResolvedValue(caps);
+    api.capabilities.mockReturnValue(new Promise(() => {}));
+    mount({ ...api, manualCapabilities });
+    await waitForEntryReady();
+    expect(manualCapabilities).toHaveBeenCalledOnce();
+    expect(api.capabilities).toHaveBeenCalledOnce();
   });
   it("已发布直链等候、读取失败和无快照期间不展示可编辑草稿", async () => {
     const api = requests();
@@ -4869,7 +4948,7 @@ it.each([
 
 it("批量恢复按实际状态汇总草稿和已发布词条", async () => {
   grantListPermissions();
-  const api = requests();
+  const api = { ...requests(), entryStates: vi.fn() };
   const publishedId = crypto.randomUUID();
   api.workspaceList.mockResolvedValue({
     items: [
@@ -4879,12 +4958,10 @@ it("批量恢复按实际状态汇总草稿和已发布词条", async () => {
     pagination: { total: 2, page: 1, page_size: 20, total_pages: 1 }
   });
   api.command.mockResolvedValue({ entry_ids: [id, publishedId] });
-  api.workspaceEntry.mockImplementation(async (entryId) =>
-    listRow({
-      id: entryId,
-      status: entryId === publishedId ? "published" : "draft"
-    })
-  );
+  api.entryStates.mockResolvedValue([
+    { entry_id: id, status: "draft" },
+    { entry_id: publishedId, status: "published" }
+  ]);
   mount(api, "/lexicon-next/trash");
   fireEvent.click(
     await screen.findByRole("checkbox", { name: "选择「centre」" })
@@ -4899,6 +4976,8 @@ it("批量恢复按实际状态汇总草稿和已发布词条", async () => {
   expect(
     await screen.findByText("已恢复 2 个词条（草稿 1 个，已发布 1 个）")
   ).toBeVisible();
+  expect(api.entryStates).toHaveBeenCalledExactlyOnceWith([id, publishedId]);
+  expect(api.workspaceEntry).not.toHaveBeenCalled();
 });
 
 it("标注版本冲突保留输入且可取消，不能盲目重试覆盖", async () => {

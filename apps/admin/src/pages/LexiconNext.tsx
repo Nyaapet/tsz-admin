@@ -77,9 +77,14 @@ import {
 import { EntryAssistantTaskPanel } from "@/features/lexicon-next/EntryAssistantTaskPanel";
 import { GenerationPanel } from "@/features/lexicon-next/GenerationPanel";
 import { fillGeneratedDraft } from "@/features/lexicon-next/generatedDraft";
-import { HttpError, RequestTimeoutError } from "@tsz/api-client";
+import {
+  HttpError,
+  RequestTimeoutError,
+  type EntryState
+} from "@tsz/api-client";
 import type {
   NextDraft,
+  NextPublicationState,
   NextDetectionResult,
   NextEntry,
   NextWorkspaceEntry,
@@ -88,7 +93,7 @@ import type {
   VoiceProfileV3,
   WordCreationStep
 } from "@tsz/types";
-import { api, useAuthStore, usePermission } from "@/lib/auth";
+import { api, lexiconWorkspace, useAuthStore, usePermission } from "@/lib/auth";
 import { ContentRows } from "@/features/lexicon-next/ContentRows";
 import { DialectEditor } from "@/features/lexicon-next/DialectPairs";
 import type { NextDialectSense } from "@tsz/types";
@@ -145,10 +150,13 @@ export type LexiconNextRequests = Omit<
   typeof api.lexiconNext,
   "startEntryTask" | "getEntryTask" | "retryEntryTask" | "confirmReviewItem"
 > &
-  EntryAssistantRequests;
+  EntryAssistantRequests &
+  Partial<Pick<typeof lexiconWorkspace, "entryStates" | "manualCapabilities">>;
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
 
-function sentenceRevisionStamp(entry: NextEntry) {
+function sentenceRevisionStamp(entry: {
+  sentence_resources?: readonly { id: string; revision: number }[];
+}) {
   return JSON.stringify(
     (entry.sentence_resources ?? [])
       .map((row) => `${row.id}:${row.revision}`)
@@ -218,7 +226,7 @@ function editorStepFromSearch(search: string): WordCreationStep {
 }
 
 export function LexiconNextPage({
-  requests = api.lexiconNext
+  requests = lexiconWorkspace
 }: { requests?: LexiconNextRequests } = {}) {
   return (
     <App>
@@ -230,12 +238,26 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
   const { entryId } = useParams();
   const capability = useQuery({
     queryKey: ["admin-lexicon-next", "capabilities"],
-    queryFn: requests.capabilities,
+    queryFn: requests.manualCapabilities ?? requests.capabilities,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false
   });
+  const account = useAuthStore((state) => state.profile?.id);
+  const generation = useQuery({
+    queryKey: ["admin-lexicon-next", "generation-capabilities", account],
+    queryFn: requests.capabilities,
+    enabled:
+      !!requests.manualCapabilities &&
+      capability.isSuccess &&
+      !!entryId &&
+      entryId !== "trash",
+    // Once enabled, don't interrupt an in-progress generation on transient failures.
+    staleTime: (query) => (query.state.data?.generation ? Infinity : 15_000),
+    retry: false
+  });
+  const ai = requests.manualCapabilities ? generation.data : capability.data;
   const assistantTasksAvailable =
     capability.data != null &&
     "entry_assistant_tasks" in capability.data &&
@@ -302,15 +324,13 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               assistantTasksAvailable={assistantTasksAvailable}
               sentenceReviewAvailable={sentenceReviewAvailable}
               language={language}
-              generationAvailable={capability.data?.generation === true}
-              generationCandidatesAvailable={
-                capability.data?.generation_candidates === true
-              }
+              generationAvailable={ai?.generation === true}
+              generationCandidatesAvailable={ai?.generation_candidates === true}
               sectionCandidatesAvailable={
-                capability.data?.section_generation_candidates === true
+                ai?.section_generation_candidates === true
               }
               refreshReference={
-                capability.data?.dictionary_refresh === true
+                ai?.dictionary_refresh === true
                   ? requests.refreshDictionaryReference
                   : undefined
               }
@@ -338,7 +358,7 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               }
               equivalentSuggestionsAvailable={
                 capability.data?.equivalent_metadata === true &&
-                capability.data?.equivalent_suggestions === true
+                ai?.equivalent_suggestions === true
               }
               grammarAvailable={capability.data?.grammar_structures === true}
               grammarAudioAvailable={capability.data?.grammar_audio === true}
@@ -454,7 +474,13 @@ function EntryLoader({
   });
   const metadata = useQuery({
     queryKey: ["admin-lexicon-next", "workspace-entry", id],
-    queryFn: () => requests.workspaceEntry(id),
+    queryFn: async () => {
+      if (publishingAvailable && requests.entryStates) {
+        const rows = await requests.entryStates([id]);
+        if (rows?.[0]) return rows[0];
+      }
+      return requests.workspaceEntry(id);
+    },
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -545,6 +571,7 @@ function EntryLoader({
     <EntryEditor
       key={`${editorAccount}:${id}:${medium}`}
       initial={query.data}
+      initialSummary={"entry_id" in metadata.data ? metadata.data : undefined}
       suggestedPartOfSpeech={creationState?.lexiconNextSuggestedPartOfSpeech}
       entryMedium={query.data.medium_locale ?? medium}
       requests={requests}
@@ -585,6 +612,7 @@ function EntryEditor({
   sectionCandidatesAvailable,
   refreshReference,
   initial,
+  initialSummary,
   suggestedPartOfSpeech,
   entryMedium,
   requests,
@@ -638,6 +666,7 @@ function EntryEditor({
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   archived: boolean;
   initial: NextEntry;
+  initialSummary?: EntryState;
   suggestedPartOfSpeech?: readonly SuggestedPartOfSpeech[];
   entryMedium: string;
   requests: LexiconNextRequests;
@@ -667,9 +696,10 @@ function EntryEditor({
       )
     : undefined;
   const publishedSense = params.get("published_sense");
-  const [reviewVersion, setReviewVersion] = useState<"draft" | "published">(
-    publishedSense ? "published" : "draft"
-  );
+  const [selectedVersion, setReviewVersion] = useState<
+    "draft" | "published" | undefined
+  >(publishedSense ? "published" : undefined);
+  const reviewVersion = selectedVersion ?? "draft";
   const requestedStep = editorStepFromSearch(routeLocation.search);
   const [issueFocus, setIssueFocus] = useState<
     ReturnType<typeof publicationIssueLocation> | undefined
@@ -680,6 +710,7 @@ function EntryEditor({
   const [saved, setSaved] = useState(initial);
   const [assistantPreviewRequest, setAssistantPreviewRequest] = useState(0);
   const followReviewedTask = useRef<string | undefined>(undefined);
+  const canAccessSentence = usePermission("sentences.access");
   const savedSentenceRevisions = sentenceRevisionStamp(saved);
   const publicationRequests = useMemo<
     Pick<LexiconNextRequests, "publicationPreview" | "publish">
@@ -692,11 +723,26 @@ function EntryEditor({
           (preview.can_publish || preview.issues.some(isSentenceReviewIssue))
         ) {
           // Shared examples can change without advancing the entry revision.
-          const current = await requests.get(id);
+          const rows = canAccessSentence
+            ? await requests.entryStates?.([id], true)
+            : undefined;
+          const summary = rows?.[0];
+          const current =
+            rows === undefined
+              ? await requests.get(id)
+              : summary && {
+                  id: summary.entry_id,
+                  medium_locale: summary.medium_locale,
+                  revision: summary.revision,
+                  sentence_resources: summary.sentence_revisions
+                };
           if (
+            !current ||
             current.id !== id ||
             current.medium_locale !== entryMedium ||
             current.revision !== input.base_revision ||
+            (summary &&
+              summary.lifecycle_revision !== input.base_lifecycle_revision) ||
             sentenceRevisionStamp(current) !== savedSentenceRevisions
           ) {
             throw new HttpError(
@@ -711,7 +757,14 @@ function EntryEditor({
       },
       publish: requests.publish
     }),
-    [entryMedium, requests, savedSentenceRevisions, sentenceReviewAvailable, t]
+    [
+      canAccessSentence,
+      entryMedium,
+      requests,
+      savedSentenceRevisions,
+      sentenceReviewAvailable,
+      t
+    ]
   );
   const [draft, setDraft] = useState<NextDraft>(initial.draft);
   const [basicsDetection, setBasicsDetection] = useState<NextDetectionResult>();
@@ -792,21 +845,50 @@ function EntryEditor({
   const [saving, setBusy] = useState(false);
   const [publicationBusy, setPublicationBusy] = useState(false);
   const busy = saving || publicationBusy;
-  const canAccessSentence = usePermission("sentences.access");
-  const publication = useQuery({
-    queryKey: [
-      "admin-lexicon-next",
-      "publication",
-      saved.id,
-      profile?.id,
-      canAccessSentence
-    ],
-    queryFn: () => requests.publication(saved.id),
+  const viewingSnapshot = reviewVersion === "published";
+  const compact = !!requests.entryStates && !viewingSnapshot;
+  const publicationKey = [
+    "admin-lexicon-next",
+    "publication",
+    saved.id,
+    profile?.id,
+    canAccessSentence,
+    compact
+  ] as const;
+  // Metadata and publication status come from the same read on initial open.
+  // Never seed a later switch back to the draft with that old response.
+  const seed =
+    compact &&
+    selectedVersion === undefined &&
+    initialSummary?.revision === saved.revision
+      ? initialSummary
+      : undefined;
+  const publication = useQuery<EntryState | NextPublicationState>({
+    queryKey: publicationKey,
+    initialData: seed,
+    refetchOnMount: !seed,
+    queryFn: async () => {
+      if (compact) {
+        const rows = await requests.entryStates?.([saved.id]);
+        if (rows?.[0]) return rows[0];
+      }
+      return requests.publication(saved.id);
+    },
     enabled: publishingAvailable,
+    gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false
   });
+  // An uncertain publish and a successful publish both need the full, current
+  // server response. Never infer completion from the optimistic draft state.
+  async function refreshPublication() {
+    if (!compact) return publication.refetch();
+    await queryClient.cancelQueries({ queryKey: publicationKey, exact: true });
+    const data = await requests.publication(saved.id);
+    queryClient.setQueryData(publicationKey, data);
+    return { data, error: null };
+  }
   const lock = useRef(false);
   const [operationError, setError] = useState<
     string | DraftSaveConnectionError
@@ -1346,7 +1428,7 @@ function EntryEditor({
         error.status === 409 &&
         error.code === "entry_archived"
       ) {
-        queryClient.setQueryData<NextWorkspaceEntry>(
+        queryClient.setQueryData<NextWorkspaceEntry | EntryState>(
           ["admin-lexicon-next", "workspace-entry", saved.id],
           (current) => (current ? { ...current, status: "archived" } : current)
         );
@@ -1877,10 +1959,11 @@ function EntryEditor({
     saved.creation_detection,
     step
   ]);
-  const viewingSnapshot = reviewVersion === "published";
-  const publishedVersion = viewingSnapshot
-    ? publication.data?.current
-    : undefined;
+  const currentPublication = publication.data?.current;
+  const publishedVersion =
+    viewingSnapshot && currentPublication && "snapshot" in currentPublication
+      ? currentPublication
+      : undefined;
   const versionControl = (viewingSnapshot || publication.data?.current) && (
     <Segmented<"draft" | "published">
       aria-label={t("review_version")}
@@ -2081,7 +2164,7 @@ function EntryEditor({
                     void run(async () => {
                       const [remote, state, metadata] = await Promise.all([
                         requests.get(saved.id),
-                        publishingAvailable ? publication.refetch() : undefined,
+                        publishingAvailable ? refreshPublication() : undefined,
                         publishingAvailable
                           ? requests.workspaceEntry(saved.id)
                           : undefined
@@ -2513,7 +2596,9 @@ function EntryEditor({
                 });
               }}
               onBusyChange={setPublicationBusy}
-              onRefresh={publication.refetch}
+              onRefresh={
+                publication.isError ? publication.refetch : refreshPublication
+              }
               onLocateIssue={locateIssue}
               describeWarning={(issue) =>
                 publicationIssueLocation(
@@ -2532,11 +2617,11 @@ function EntryEditor({
               }
               onConflict={onPublicationConflict}
               onPublished={async (result) => {
-                const refreshed = await publication.refetch();
+                const refreshed = await refreshPublication();
                 if (refreshed.error) throw refreshed.error;
                 if (!refreshed.data)
                   throw new Error("无法读取发布状态，请重试。");
-                queryClient.setQueryData<NextWorkspaceEntry>(
+                queryClient.setQueryData<NextWorkspaceEntry | EntryState>(
                   ["admin-lexicon-next", "workspace-entry", saved.id],
                   (current) =>
                     current
@@ -2663,7 +2748,9 @@ function EntryEditor({
               }
               dialectSenses={
                 publishedVersion
-                  ? publication.data?.dialect_senses
+                  ? publication.data && "dialect_senses" in publication.data
+                    ? publication.data.dialect_senses
+                    : undefined
                   : dialectSenses
               }
               dialectDraft={reviewDraft}
