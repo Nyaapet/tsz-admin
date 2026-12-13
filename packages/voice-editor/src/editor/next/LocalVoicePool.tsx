@@ -25,7 +25,7 @@ import {
   Spin,
   Typography
 } from "@tsz/ui/admin/display";
-import { Checkbox, Input } from "@tsz/ui/admin/forms";
+import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { speechAccentGroup } from "@tsz/shared";
 import {
@@ -62,6 +62,7 @@ import {
   voiceSettingAccent
 } from "@nyaapet/tsz-frontend-core/voice/core";
 import { PoolVoiceName, PoolVoiceRate, PoolVoiceVolume } from "./VoiceDisplay";
+import { VoicePicker } from "./VoicePicker";
 import { VoiceDetail } from "./VoiceDetail";
 
 function voiceSides(t: VoiceEditorTranslation = defaultVoiceEditorTranslation) {
@@ -113,6 +114,10 @@ function pruneRecommendationSources(
 }
 
 export function LocalVoicePool({
+  editor,
+  textLayout,
+  recommendationsLoading,
+  onRetryRecommendations,
   profile,
   settings,
   sources,
@@ -147,6 +152,10 @@ export function LocalVoicePool({
   unavailableVersions,
   previousAudio = []
 }: {
+  editor?: ReactNode;
+  textLayout?: "wide" | "compact";
+  recommendationsLoading?: boolean;
+  onRetryRecommendations?: () => void;
   profile?: VoiceProfile | null;
   settings: VoiceSetting[];
   sources?: Partial<
@@ -523,7 +532,7 @@ export function LocalVoicePool({
         icon={<Volume2Icon />}
         data-accent={currentAccent ?? "other"}
         style={
-          disabled
+          disabled || textLayout
             ? undefined
             : {
                 color:
@@ -548,55 +557,65 @@ export function LocalVoicePool({
     const voice = voices.find((item) => item.id === setting.voice_id);
     return (
       <>
-        <span>{preview(setting, accent)}</span>
+        <span className="tsz-ve-row-preview">{preview(setting, accent)}</span>
         <PoolVoiceName voice={voice} fallback={setting.voice_id} />
         <PoolVoiceRate setting={setting} />
         <PoolVoiceVolume setting={setting} />
       </>
     );
   }
-  return (
-    <section className="tsz-ve-local-pool" aria-label={t("local_voice_pool")}>
-      {audioPending && (
-        <Alert
-          type={generatingVersion ? "info" : "warning"}
-          showIcon
-          title={
-            generatingVersion
-              ? t("generating_final_audio_for_selected_voices_please_wait")
-              : t(
-                  "some_final_audio_is_incomplete_retry_or_deselect_those_voices"
-                )
-          }
-          action={
-            <Button
-              size="small"
-              disabled={readOnly || !!generatingVersion}
-              onClick={onRetryAudio}
-            >
-              {t("retry_generating_final_audio")}
-            </Button>
-          }
-        />
-      )}
-      {(error || notice) && (
-        <Alert
-          type={error ? "warning" : "info"}
-          title={error || notice}
-          showIcon
-        />
-      )}
-      {conflicts.length > 0 && (
-        <Alert type="warning" title="同一官方音色只能保留一个配置" />
-      )}
+
+  function recommendationChoice(
+    item: VoiceRecommendation,
+    selected: VoiceRecommendation[],
+    side: "uk" | "us"
+  ) {
+    const checked = selected.some((source) => source.id === item.id);
+    return {
+      checked,
+      disabled:
+        readOnly ||
+        (!checked &&
+          !isVoiceRecommendationAvailable(
+            {
+              ...item,
+              setting: effectiveVoiceSetting(
+                item.setting,
+                voices.find((voice) => voice.id === item.setting.voice_id)
+              )
+            },
+            voices,
+            item.locale,
+            content,
+            nativeAuditionLocale
+          )),
+      onChange: (enabled: boolean) =>
+        selectRecommendation(
+          enabled
+            ? [...selected, item]
+            : selected.filter((source) => source.id !== item.id),
+          side
+        )
+    };
+  }
+  const [activeSide, setActiveSide] = useState<"uk" | "us">("uk");
+  const accent = textLayout
+    ? (sides.find((side) => side.key === activeSide) ?? sides[0])
+    : undefined;
+  const visibleSides = accent ? [accent] : sides;
+  const picked = accent ? selectedRecommendations(accent.key) : [];
+  const player = (
+    <>
       <div className="tsz-ve-pool-current-header">
         <div className="tsz-ve-pool-heading">
           <Typography.Title level={5}>
-            {t(
-              grammarParameters
-                ? "dubbing_parameters"
-                : "current_voice_settings"
-            )}
+            {accent
+              ? t("active_voice_heading")
+              : t(
+                  grammarParameters
+                    ? "dubbing_parameters"
+                    : "current_voice_settings"
+                )}
           </Typography.Title>
           <Popover
             title={t("voice_and_playback_rules")}
@@ -626,24 +645,35 @@ export function LocalVoicePool({
             />
           </Popover>
         </div>
-        <Tooltip
-          title={t(
-            "clear_custom_voice_settings_for_this_text_and_restore_default_recommendatio"
-          )}
-        >
+        {accent ? (
           <Button
-            className="tsz-ve-pool-restore"
-            type="link"
+            type="text"
+            size="small"
             disabled={readOnly}
-            onClick={() => onRestore()}
+            onClick={() => onRestore(accent.key)}
           >
-            {t(
-              grammarParameters
-                ? "restore_all_defaults"
-                : "restore_default_recommendations"
-            )}
+            {t("restore_accent_defaults", { p0: accent.label })}
           </Button>
-        </Tooltip>
+        ) : (
+          <Tooltip
+            title={t(
+              "clear_custom_voice_settings_for_this_text_and_restore_default_recommendatio"
+            )}
+          >
+            <Button
+              className="tsz-ve-pool-restore"
+              type="link"
+              disabled={readOnly}
+              onClick={() => onRestore()}
+            >
+              {t(
+                grammarParameters
+                  ? "restore_all_defaults"
+                  : "restore_default_recommendations"
+              )}
+            </Button>
+          </Tooltip>
+        )}
       </div>
       {auditionStatus && (
         <Space wrap role="status" aria-live="polite">
@@ -656,52 +686,69 @@ export function LocalVoicePool({
         </Space>
       )}
       <div className="tsz-ve-pool-scroll">
-        <div className="tsz-ve-pool-sides" data-single={!!locale}>
-          {voiceSides(t)
-            .filter((side) => !locale || locale === side.locale)
-            .map((side) => {
-              const selected = current.filter((setting) => {
-                return setting.enabled && sideOf(setting) === side.key;
-              });
-              return (
-                <section
-                  key={side.key}
-                  aria-label={t("selected_voices", { p0: side.label })}
-                >
-                  <div className="tsz-ve-pool-accent-heading">
-                    <Typography.Text
-                      className="tsz-ve-pool-side-title"
-                      data-accent={side.key}
-                      strong
-                    >
-                      {side.label}
-                    </Typography.Text>
-                    <Typography.Text
-                      type="secondary"
-                      className="tsz-ve-pool-source"
-                    >
-                      {inheritedFor(side.key)
-                        ? (() => {
-                            const source = sources?.[side.key];
-                            const recommendation =
-                              source?.kind === "recommendation"
-                                ? recommendations.find(
-                                    (item) =>
-                                      item.id === source.recommendation_id
-                                  )
-                                : selectedRecommendations(side.key)[0];
-                            return source?.kind === "catalog" ||
-                              (!source && !recommendation)
-                              ? t("inherited_catalog_source")
-                              : t("inherited_recommendation_source", {
+        <div
+          className="tsz-ve-pool-sides"
+          data-single={visibleSides.length === 1}
+        >
+          {visibleSides.map((side) => {
+            const selected = current.filter((setting) => {
+              return setting.enabled && sideOf(setting) === side.key;
+            });
+            return (
+              <section
+                key={side.key}
+                aria-label={t("selected_voices", { p0: side.label })}
+              >
+                <div className="tsz-ve-pool-accent-heading">
+                  <Typography.Text
+                    className="tsz-ve-pool-side-title"
+                    data-accent={side.key}
+                    strong
+                  >
+                    {side.label}
+                  </Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    className="tsz-ve-pool-source"
+                  >
+                    {inheritedFor(side.key)
+                      ? (() => {
+                          const source = sources?.[side.key];
+                          const recommendation =
+                            source?.kind === "recommendation"
+                              ? recommendations.find(
+                                  (item) => item.id === source.recommendation_id
+                                )
+                              : selectedRecommendations(side.key)[0];
+                          if (
+                            accent &&
+                            source?.kind !== "catalog" &&
+                            (recommendation ||
+                              source?.kind === "recommendation")
+                          ) {
+                            return (
+                              <span title={recommendation?.groupName}>
+                                {t("inherited_preset", {
                                   p0:
-                                    recommendation?.groupName ??
-                                    t("recommended_voices"),
-                                  p1: recommendation?.name ?? ""
-                                });
-                          })()
-                        : t("local_voice_settings")}
-                    </Typography.Text>
+                                    recommendation?.name ||
+                                    t("recommended_voices")
+                                })}
+                              </span>
+                            );
+                          }
+                          return source?.kind === "catalog" ||
+                            (!source && !recommendation)
+                            ? t("inherited_catalog_source")
+                            : t("inherited_recommendation_source", {
+                                p0:
+                                  recommendation?.groupName ??
+                                  t("recommended_voices"),
+                                p1: recommendation?.name ?? ""
+                              });
+                        })()
+                      : t("local_voice_settings")}
+                  </Typography.Text>
+                  {!accent && (
                     <Button
                       size="small"
                       type="link"
@@ -710,47 +757,53 @@ export function LocalVoicePool({
                     >
                       {t("restore_accent_defaults", { p0: side.label })}
                     </Button>
+                  )}
+                </div>
+                {!accent && !!selected.length && (
+                  <div className="tsz-ve-pool-row tsz-ve-pool-head">
+                    <span>{t("no")}</span>
+                    <span>{t("probability")}</span>
+                    <span>{t("order")}</span>
+                    <span>{t("audition")}</span>
+                    <span>{t("voice")}</span>
+                    <span>{t("rate")}</span>
+                    <span>{t("volume")}</span>
+                    <span>{t("edit")}</span>
                   </div>
-                  {!!selected.length && (
-                    <div className="tsz-ve-pool-row tsz-ve-pool-head">
-                      <span>{t("no")}</span>
-                      <span>{t("probability")}</span>
-                      <span>{t("order")}</span>
-                      <span>{t("audition")}</span>
-                      <span>{t("voice")}</span>
-                      <span>{t("rate")}</span>
-                      <span>{t("volume")}</span>
-                      <span>{t("edit")}</span>
-                    </div>
-                  )}
-                  {!selected.length && (
-                    <EmptyState description={t("no_voices_selected")}>
-                      {!grammarParameters &&
-                        t(
-                          "select_a_recommendation_below_or_add_voices_from_the_full_catalogue"
-                        )}
-                    </EmptyState>
-                  )}
-                  {selected.map((setting, rank) => {
-                    const key = voiceSettingKey(setting);
-                    const probability = probabilities.get(key);
-                    const voice = voices.find((v) => v.id === setting.voice_id);
-                    return (
+                )}
+                {!selected.length && (
+                  <EmptyState description={t("no_voices_selected")}>
+                    {!grammarParameters &&
+                      t(
+                        "select_a_recommendation_below_or_add_voices_from_the_full_catalogue"
+                      )}
+                  </EmptyState>
+                )}
+                {selected.map((setting, rank) => {
+                  const key = voiceSettingKey(setting);
+                  const probability = probabilities.get(key);
+                  const voice = voices.find((v) => v.id === setting.voice_id);
+                  return (
+                    <div
+                      key={key}
+                      aria-label={t("pool", {
+                        p0: side.label,
+                        p1: setting.version_name ?? setting.voice_id
+                      })}
+                    >
                       <div
-                        key={key}
-                        aria-label={t("pool", {
-                          p0: side.label,
-                          p1: setting.version_name ?? setting.voice_id
-                        })}
+                        className={
+                          accent ? "tsz-ve-active-voice" : "tsz-ve-pool-row"
+                        }
                       >
-                        <div className="tsz-ve-pool-row">
-                          <span>{rank + 1}</span>
-                          <span data-label={t("probability")}>
-                            {probability === undefined
-                              ? "—"
-                              : `${(probability * 100).toFixed(1)}%`}
-                          </span>
-                          <Space size={0}>
+                        {!accent && <span>{rank + 1}</span>}
+                        <span data-label={t("probability")}>
+                          {probability === undefined
+                            ? "—"
+                            : `${(probability * 100).toFixed(1)}%`}
+                        </span>
+                        {(!accent || selected.length > 1) && (
+                          <Space size={0} className="tsz-ve-voice-order">
                             {([-1, 1] as const).map((direction) => (
                               <Button
                                 key={direction}
@@ -792,77 +845,78 @@ export function LocalVoicePool({
                               />
                             ))}
                           </Space>
-                          {renderIdentity(setting, side.locale)}
-                          <Space>
-                            <Button
-                              type="text"
-                              size="small"
-                              icon={<PencilIcon />}
-                              aria-label={t("edit_2", {
-                                p0: setting.version_name ?? setting.voice_id
-                              })}
-                              disabled={
-                                readOnly ||
-                                !!generatingVersion ||
-                                !voices.some((v) => v.id === setting.voice_id)
-                              }
-                              onClick={() => edit(setting)}
-                            />
-                            <Button
-                              type="text"
-                              size="small"
-                              danger
-                              icon={<Trash2Icon />}
-                              aria-label={t("remove", {
-                                p0: setting.version_name ?? setting.voice_id
-                              })}
-                              disabled={readOnly || !!generatingVersion}
-                              onClick={() =>
-                                removeSelectedVoice(setting, side.key)
-                              }
-                            />
-                          </Space>
-                        </div>
-                        {adapter?.generateAudio && !setting.audio_asset_id && (
-                          <Typography.Text type="secondary">
-                            {generatingVersion === key
-                              ? t("generating_final_audio")
-                              : t(
-                                  generateOnComplete
-                                    ? "generate_audio_on_completion"
-                                    : "final_audio_not_generated"
-                                )}
-                          </Typography.Text>
                         )}
-                        {probability === undefined && (
-                          <Typography.Text type="warning">
-                            {(voice && phonemeIssue(voice)) ||
-                              t(
-                                "this_voice_its_parameters_or_the_text_reading_is_unavailable_configuration"
-                              )}
-                          </Typography.Text>
-                        )}
-                        {!voices.some(
-                          (voice) => voice.id === setting.voice_id
-                        ) && (
+                        {renderIdentity(setting, side.locale)}
+                        <Space className="tsz-ve-voice-actions">
                           <Button
+                            type="text"
                             size="small"
-                            type="link"
-                            disabled={readOnly}
+                            icon={<PencilIcon />}
+                            aria-label={t("edit_2", {
+                              p0: setting.version_name ?? setting.voice_id
+                            })}
+                            disabled={
+                              readOnly ||
+                              !!generatingVersion ||
+                              !voices.some((v) => v.id === setting.voice_id)
+                            }
+                            onClick={() => edit(setting)}
+                          >
+                            {accent ? t("edit_parameters") : null}
+                          </Button>
+                          <Button
+                            type="text"
+                            size="small"
+                            danger
+                            icon={<Trash2Icon />}
+                            aria-label={t("remove", {
+                              p0: setting.version_name ?? setting.voice_id
+                            })}
+                            disabled={readOnly || !!generatingVersion}
                             onClick={() =>
                               removeSelectedVoice(setting, side.key)
                             }
-                          >
-                            {t("deselect")}{" "}
-                            {setting.version_name ?? setting.voice_id}
-                          </Button>
-                        )}
+                          />
+                        </Space>
                       </div>
-                    );
-                  })}
-                </section>
-              );
-            })}
+                      {adapter?.generateAudio && !setting.audio_asset_id && (
+                        <Typography.Text type="secondary">
+                          {generatingVersion === key
+                            ? t("generating_final_audio")
+                            : t(
+                                generateOnComplete
+                                  ? "generate_audio_on_completion"
+                                  : "final_audio_not_generated"
+                              )}
+                        </Typography.Text>
+                      )}
+                      {probability === undefined && (
+                        <Typography.Text type="warning">
+                          {(voice && phonemeIssue(voice)) ||
+                            t(
+                              "this_voice_its_parameters_or_the_text_reading_is_unavailable_configuration"
+                            )}
+                        </Typography.Text>
+                      )}
+                      {!voices.some(
+                        (voice) => voice.id === setting.voice_id
+                      ) && (
+                        <Button
+                          size="small"
+                          type="link"
+                          disabled={readOnly}
+                          onClick={() => removeSelectedVoice(setting, side.key)}
+                        >
+                          {t("deselect")}{" "}
+                          {setting.version_name ?? setting.voice_id}
+                        </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            );
+          })}
         </div>
       </div>
       {current
@@ -923,326 +977,416 @@ export function LocalVoicePool({
             </Button>
           </div>
         ))}
+    </>
+  );
+  const catalogHelp = (
+    <Popover
+      title={t("selection_and_audition_guidance")}
+      placement="bottomLeft"
+      trigger={["hover", "focus"]}
+      content={
+        <div className="tsz-ve-pool-help-content">
+          <Typography.Paragraph type="secondary">
+            {t(
+              "select_voices_to_use_for_this_text_auditioning_does_not_change_selections"
+            )}
+          </Typography.Paragraph>
+          {!content.text.trim() && (
+            <Typography.Paragraph type="secondary">
+              {t(
+                "with_empty_text_auditions_use_hello_this_is_a_voice_preview_this_is_not_wri"
+              )}
+            </Typography.Paragraph>
+          )}
+          {locale && (
+            <Typography.Paragraph type="secondary">
+              {t(
+                nativeAuditionLocale
+                  ? "voice_pool_scope_native_help"
+                  : "voice_pool_scope_help",
+                {
+                  accent: locale === "en-GB" ? t("british") : t("american")
+                }
+              )}
+            </Typography.Paragraph>
+          )}
+        </div>
+      }
+    >
+      <Button
+        type="text"
+        icon={<CircleHelpIcon />}
+        aria-label={t("selection_and_audition_guidance")}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      />
+    </Popover>
+  );
+  const catalog = (
+    <div className="tsz-ve-pool-catalog-body">
+      {accent && loading && (
+        <Spin size="small" aria-label={t("loading_voice_catalogue")} />
+      )}
       <div className="tsz-ve-pool-scroll">
         <div
-          className="tsz-ve-pool-recommendation-section"
-          data-single={!!locale}
+          className="tsz-ve-pool-catalog-sides"
+          data-single={visibleSides.length === 1}
         >
-          {sides.map((side) => {
-            const selected = selectedRecommendations(side.key);
-            const items = recommendations.filter(
-              (item) => item.locale === side.locale && !item.fallbackOnly
-            );
-            return (
-              <section
-                key={side.key}
-                aria-label={`${side.label} ${t("local_recommendation")}`}
-              >
-                <Typography.Title level={5}>
-                  {side.label} {t("recommended_voices")}
-                </Typography.Title>
-                <div className="tsz-ve-pool-recommendation-row tsz-ve-pool-head">
-                  <span>
-                    {t(
-                      grammarParameters
-                        ? "recommendation"
-                        : "local_recommendation"
-                    )}
-                  </span>
-                  <span>{t("source_group")}</span>
-                  <span>{t("audition")}</span>
-                  <span>{t("voice")}</span>
-                  <span>{t("rate")}</span>
-                  <span>{t("volume")}</span>
-                </div>
-                <div
-                  role="group"
-                  aria-label={`${side.label} ${t("local_recommendation")}`}
-                >
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="tsz-ve-pool-recommendation-row"
-                    >
-                      <Checkbox
-                        checked={selected.some(
-                          (source) => source.id === item.id
-                        )}
-                        onChange={(event) =>
-                          selectRecommendation(
-                            event.target.checked
-                              ? [...selected, item]
-                              : selected.filter(
-                                  (source) => source.id !== item.id
-                                ),
-                            side.key
-                          )
-                        }
-                        disabled={
-                          readOnly ||
-                          (!selected.some((source) => source.id === item.id) &&
-                            !isVoiceRecommendationAvailable(
-                              {
-                                ...item,
-                                setting: effectiveVoiceSetting(
-                                  item.setting,
-                                  voices.find(
-                                    (voice) =>
-                                      voice.id === item.setting.voice_id
-                                  )
-                                )
-                              },
-                              voices,
-                              item.locale,
-                              content,
-                              nativeAuditionLocale
-                            ))
-                        }
-                      >
-                        {item.name}
-                      </Checkbox>
-                      <span>{item.groupName}</span>
-                      {renderIdentity(
-                        {
-                          ...item.setting,
-                          version_name: item.name,
-                          version_id: item.id
-                        },
-                        item.locale
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </div>
-      <details className="tsz-ve-pool-catalog-disclosure">
-        <summary>
-          <span className="tsz-ve-pool-heading">
-            <span>
-              {t(
-                grammarParameters ? "voice_catalogue" : "full_voice_catalogue"
-              )}
-            </span>
-            <Popover
-              title={t("selection_and_audition_guidance")}
-              placement="bottomLeft"
-              trigger={["hover", "focus"]}
-              content={
-                <div className="tsz-ve-pool-help-content">
-                  <Typography.Paragraph type="secondary">
-                    {t(
-                      "select_voices_to_use_for_this_text_auditioning_does_not_change_selections"
-                    )}
-                  </Typography.Paragraph>
-                  {!content.text.trim() && (
-                    <Typography.Paragraph type="secondary">
-                      {t(
-                        "with_empty_text_auditions_use_hello_this_is_a_voice_preview_this_is_not_wri"
-                      )}
-                    </Typography.Paragraph>
-                  )}
-                  {locale && (
-                    <Typography.Paragraph type="secondary">
-                      {t(
-                        nativeAuditionLocale
-                          ? "voice_pool_scope_native_help"
-                          : "voice_pool_scope_help",
-                        {
-                          accent:
-                            locale === "en-GB" ? t("british") : t("american")
-                        }
-                      )}
-                    </Typography.Paragraph>
-                  )}
-                </div>
-              }
+          {visibleSides.map((side) => (
+            <div
+              key={side.key}
+              className="tsz-ve-pool-catalog"
+              role="group"
+              aria-label={`${side.label} ${t("full_voice_catalogue")}`}
             >
-              <Button
-                type="text"
-                icon={<CircleHelpIcon />}
-                aria-label={t("selection_and_audition_guidance")}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                }}
-              />
-            </Popover>
-          </span>
-          <span className="tsz-ve-pool-catalog-toggle">
-            {loading && (
-              <Spin size="small" aria-label={t("loading_voice_catalogue")} />
-            )}
-            <span className="tsz-ve-pool-catalog-expand">
-              {t("expand")} <ChevronDownIcon />
-            </span>
-            <span className="tsz-ve-pool-catalog-collapse">
-              {t("collapse")} <ChevronUpIcon />
-            </span>
-          </span>
-        </summary>
-        <div className="tsz-ve-pool-catalog-body">
-          <div className="tsz-ve-pool-scroll">
-            <div className="tsz-ve-pool-catalog-sides" data-single={!!locale}>
-              {sides.map((side) => (
-                <div
-                  key={side.key}
-                  className="tsz-ve-pool-catalog"
-                  role="group"
-                  aria-label={`${side.label} ${t("full_voice_catalogue")}`}
-                >
-                  <Checkbox
-                    checked={!hasCatalogSelection(side.key)}
-                    disabled={readOnly}
-                    className="tsz-ve-pool-catalog-clear"
-                    onChange={() => clearCatalog(side.key)}
+              <Checkbox
+                checked={!hasCatalogSelection(side.key)}
+                disabled={readOnly}
+                className="tsz-ve-pool-catalog-clear"
+                onChange={() => clearCatalog(side.key)}
+              >
+                {t("no_catalog_voice")}
+              </Checkbox>
+              {["female", "male"].map((gender) => {
+                const key = `${side.key}-${gender}`;
+                const columnVoices = voices.filter(
+                  (voice) =>
+                    speechAccentGroup(voice.locale, voice.accent) ===
+                      side.key &&
+                    (voice.gender === gender ||
+                      (gender === "male" && voice.gender === "neutral"))
+                );
+                const isVisible = (voice: VoiceOption) =>
+                  !excluded.has(providerVoiceKey(voice.id, voices)) &&
+                  `${voice.displayName ?? voice.label} ${voice.providerVoiceId ?? voice.id}`
+                    .toLowerCase()
+                    .includes((search[key] ?? "").trim().toLowerCase());
+                return (
+                  <section
+                    key={key}
+                    aria-label={t("catalogue", {
+                      p0: side.label,
+                      p1: gender === "female" ? t("female") : t("male")
+                    })}
                   >
-                    {t("no_catalog_voice")}
-                  </Checkbox>
-                  {["female", "male"].map((gender) => {
-                    const key = `${side.key}-${gender}`;
-                    const columnVoices = voices.filter(
-                      (voice) =>
-                        speechAccentGroup(voice.locale, voice.accent) ===
-                          side.key &&
-                        (voice.gender === gender ||
-                          (gender === "male" && voice.gender === "neutral"))
-                    );
-                    const isVisible = (voice: VoiceOption) =>
-                      !excluded.has(providerVoiceKey(voice.id, voices)) &&
-                      `${voice.displayName ?? voice.label} ${voice.providerVoiceId ?? voice.id}`
-                        .toLowerCase()
-                        .includes((search[key] ?? "").trim().toLowerCase());
-                    return (
-                      <section
-                        key={key}
-                        aria-label={t("catalogue", {
+                    <div className="tsz-ve-pool-catalog-column-head">
+                      <Typography.Text
+                        className="tsz-ve-pool-side-title"
+                        data-accent={side.key}
+                        strong
+                      >
+                        {side.label} ·{" "}
+                        {gender === "female" ? t("female") : t("male")}
+                      </Typography.Text>
+                      <Input
+                        type="search"
+                        className="tsz-ve-pool-catalog-search"
+                        prefix={<SearchIcon size={14} aria-hidden="true" />}
+                        size="small"
+                        aria-label={t("search_catalogue", {
                           p0: side.label,
                           p1: gender === "female" ? t("female") : t("male")
                         })}
-                      >
-                        <div className="tsz-ve-pool-catalog-column-head">
-                          <Typography.Text
-                            className="tsz-ve-pool-side-title"
-                            data-accent={side.key}
-                            strong
-                          >
-                            {side.label} ·{" "}
-                            {gender === "female" ? t("female") : t("male")}
-                          </Typography.Text>
-                          <Input
-                            type="search"
-                            className="tsz-ve-pool-catalog-search"
-                            prefix={<SearchIcon size={14} aria-hidden="true" />}
-                            size="small"
-                            aria-label={t("search_catalogue", {
-                              p0: side.label,
-                              p1: gender === "female" ? t("female") : t("male")
-                            })}
-                            placeholder={t("search_voices")}
-                            value={search[key] ?? ""}
-                            allowClear
-                            onChange={(event) => {
-                              const list = columns.current.get(key);
-                              if (list) {
-                                if (!search[key] && event.target.value)
-                                  unfilteredPositions.current.set(
-                                    key,
-                                    list.scrollTop
-                                  );
-                                positions.current.set(key, list.scrollTop);
-                              }
-                              setSearch((previous) => ({
-                                ...previous,
-                                [key]: event.target.value
-                              }));
-                            }}
-                          />
-                        </div>
-                        <div
-                          className="tsz-ve-pool-catalog-list"
-                          ref={(element) => {
-                            if (element) columns.current.set(key, element);
-                            else columns.current.delete(key);
-                          }}
-                          onScroll={(event) =>
-                            positions.current.set(
-                              key,
-                              event.currentTarget.scrollTop
-                            )
+                        placeholder={t("search_voices")}
+                        value={search[key] ?? ""}
+                        allowClear
+                        onChange={(event) => {
+                          const list = columns.current.get(key);
+                          if (list) {
+                            if (!search[key] && event.target.value)
+                              unfilteredPositions.current.set(
+                                key,
+                                list.scrollTop
+                              );
+                            positions.current.set(key, list.scrollTop);
                           }
-                        >
-                          {!loading && !columnVoices.some(isVisible) && (
-                            <EmptyState
-                              description={
-                                search[key]?.trim()
-                                  ? t("no_matching_voices")
-                                  : t("no_voices_available")
+                          setSearch((previous) => ({
+                            ...previous,
+                            [key]: event.target.value
+                          }));
+                        }}
+                      />
+                    </div>
+                    <div
+                      className="tsz-ve-pool-catalog-list"
+                      ref={(element) => {
+                        if (element) columns.current.set(key, element);
+                        else columns.current.delete(key);
+                      }}
+                      onScroll={(event) =>
+                        positions.current.set(
+                          key,
+                          event.currentTarget.scrollTop
+                        )
+                      }
+                    >
+                      {!loading && !columnVoices.some(isVisible) && (
+                        <EmptyState
+                          description={
+                            search[key]?.trim()
+                              ? t("no_matching_voices")
+                              : t("no_voices_available")
+                          }
+                        />
+                      )}
+                      {columnVoices.map((voice) => (
+                        <div key={voice.id} hidden={!isVisible(voice)}>
+                          <div className="tsz-ve-pool-catalog-item-head">
+                            <Checkbox
+                              checked={isCatalogSelected(voice)}
+                              aria-label={t("select", {
+                                p0: voice.displayName ?? voice.label
+                              })}
+                              disabled={
+                                readOnly ||
+                                (!!phonemeIssue(voice) && !isSelected(voice))
                               }
-                            />
+                              onChange={() => toggle(voice)}
+                            >
+                              <PoolVoiceName
+                                voice={voice}
+                                fallback={voice.id}
+                              />
+                            </Checkbox>
+                            {preview(
+                              {
+                                voice_id: voice.id,
+                                enabled: true,
+                                rate_percent: 0,
+                                ...voice.defaultSettings
+                              },
+                              side.locale,
+                              true
+                            )}
+                          </div>
+                          <Typography.Text
+                            code
+                            title={voice.providerVoiceId ?? voice.id}
+                            className="tsz-ve-pool-provider-id"
+                            copyable={{
+                              text: voice.providerVoiceId ?? voice.id
+                            }}
+                          >
+                            <span className="tsz-ve-pool-provider-value">
+                              {voice.providerVoiceId ?? voice.id}
+                            </span>
+                          </Typography.Text>
+                          {phonemeIssue(voice) && (
+                            <Typography.Text type="secondary">
+                              {phonemeIssue(voice)}
+                            </Typography.Text>
                           )}
-                          {columnVoices.map((voice) => (
-                            <div key={voice.id} hidden={!isVisible(voice)}>
-                              <div className="tsz-ve-pool-catalog-item-head">
-                                <Checkbox
-                                  checked={isCatalogSelected(voice)}
-                                  aria-label={t("select", {
-                                    p0: voice.displayName ?? voice.label
-                                  })}
-                                  disabled={
-                                    readOnly ||
-                                    (!!phonemeIssue(voice) &&
-                                      !isSelected(voice))
-                                  }
-                                  onChange={() => toggle(voice)}
-                                >
-                                  <PoolVoiceName
-                                    voice={voice}
-                                    fallback={voice.id}
-                                  />
-                                </Checkbox>
-                                {preview(
-                                  {
-                                    voice_id: voice.id,
-                                    enabled: true,
-                                    rate_percent: 0,
-                                    ...voice.defaultSettings
-                                  },
-                                  side.locale,
-                                  true
-                                )}
-                              </div>
-                              <Typography.Text
-                                code
-                                title={voice.providerVoiceId ?? voice.id}
-                                className="tsz-ve-pool-provider-id"
-                                copyable={{
-                                  text: voice.providerVoiceId ?? voice.id
-                                }}
-                              >
-                                <span className="tsz-ve-pool-provider-value">
-                                  {voice.providerVoiceId ?? voice.id}
-                                </span>
-                              </Typography.Text>
-                              {phonemeIssue(voice) && (
-                                <Typography.Text type="secondary">
-                                  {phonemeIssue(voice)}
-                                </Typography.Text>
-                              )}
-                            </div>
-                          ))}
                         </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              ))}
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <section
+      className="tsz-ve-local-pool"
+      data-settings={accent?.key}
+      data-text-layout={textLayout}
+      aria-label={t("local_voice_pool")}
+    >
+      {audioPending && (
+        <Alert
+          type={generatingVersion ? "info" : "warning"}
+          showIcon
+          title={
+            generatingVersion
+              ? t("generating_final_audio_for_selected_voices_please_wait")
+              : t(
+                  "some_final_audio_is_incomplete_retry_or_deselect_those_voices"
+                )
+          }
+          action={
+            <Button
+              size="small"
+              disabled={readOnly || !!generatingVersion}
+              onClick={onRetryAudio}
+            >
+              {t("retry_generating_final_audio")}
+            </Button>
+          }
+        />
+      )}
+      {(error || notice) && (
+        <Alert
+          type={error ? "warning" : "info"}
+          title={error || notice}
+          showIcon
+        />
+      )}
+      {conflicts.length > 0 && (
+        <Alert type="warning" title="同一官方音色只能保留一个配置" />
+      )}
+
+      {accent && sides.length > 1 && (
+        <div className="tsz-ve-accent-switch">
+          <Segmented<"uk" | "us">
+            aria-label={t("voice_accent_picker")}
+            value={accent.key}
+            options={sides.map((side) => ({
+              value: side.key,
+              label:
+                side.label +
+                " (" +
+                current.filter(
+                  (item) => item.enabled && sideOf(item) === side.key
+                ).length +
+                ")"
+            }))}
+            onChange={(key) => {
+              if (auditionActive) onStopAudition();
+              setActiveSide(key);
+            }}
+          />
+          <Button
+            disabled={readOnly}
+            type="link"
+            size="small"
+            onClick={() => onRestore()}
+          >
+            {t("restore_all_defaults")}
+          </Button>
+        </div>
+      )}
+      {accent ? (
+        <div className="tsz-ve-settings-layout">
+          {editor && <div className="tsz-ve-settings-text">{editor}</div>}
+          <div className="tsz-ve-selected">{player}</div>
+          <VoicePicker
+            key={accent.key}
+            accent={accent.label}
+            recommendations={recommendations.filter(
+              (item) => item.locale === accent.locale && !item.fallbackOnly
+            )}
+            voices={voices}
+            loading={!!recommendationsLoading}
+            onRetry={onRetryRecommendations}
+            getChoice={(item) => recommendationChoice(item, picked, accent.key)}
+            preview={(setting) => preview(setting, accent.locale)}
+            catalog={catalog}
+            help={catalogHelp}
+          />
+        </div>
+      ) : (
+        <>
+          {player}
+          <div className="tsz-ve-pool-scroll">
+            <div
+              className="tsz-ve-pool-recommendation-section"
+              data-single={!!locale}
+            >
+              {sides.map((side) => {
+                const selected = selectedRecommendations(side.key);
+                const items = recommendations.filter(
+                  (item) => item.locale === side.locale && !item.fallbackOnly
+                );
+                return (
+                  <section
+                    key={side.key}
+                    aria-label={`${side.label} ${t("local_recommendation")}`}
+                  >
+                    <Typography.Title level={5}>
+                      {side.label} {t("recommended_voices")}
+                    </Typography.Title>
+                    <div className="tsz-ve-pool-recommendation-row tsz-ve-pool-head">
+                      <span>
+                        {t(
+                          grammarParameters
+                            ? "recommendation"
+                            : "local_recommendation"
+                        )}
+                      </span>
+                      <span>{t("source_group")}</span>
+                      <span>{t("audition")}</span>
+                      <span>{t("voice")}</span>
+                      <span>{t("rate")}</span>
+                      <span>{t("volume")}</span>
+                    </div>
+                    <div
+                      role="group"
+                      aria-label={`${side.label} ${t("local_recommendation")}`}
+                    >
+                      {items.map((item) => {
+                        const choice = recommendationChoice(
+                          item,
+                          selected,
+                          side.key
+                        );
+                        return (
+                          <div
+                            key={item.id}
+                            className="tsz-ve-pool-recommendation-row"
+                          >
+                            <Checkbox
+                              checked={choice.checked}
+                              disabled={choice.disabled}
+                              onChange={(e) =>
+                                choice.onChange(e.target.checked)
+                              }
+                            >
+                              {item.name}
+                            </Checkbox>
+                            <span>{item.groupName}</span>
+                            {renderIdentity(
+                              {
+                                ...item.setting,
+                                version_name: item.name,
+                                version_id: item.id
+                              },
+                              item.locale
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
           </div>
-        </div>
-      </details>
+          <details className="tsz-ve-pool-catalog-disclosure">
+            <summary>
+              <span className="tsz-ve-pool-heading">
+                <span>
+                  {t(
+                    grammarParameters
+                      ? "voice_catalogue"
+                      : "full_voice_catalogue"
+                  )}
+                </span>
+                {catalogHelp}
+              </span>
+              <span className="tsz-ve-pool-catalog-toggle">
+                {loading && (
+                  <Spin
+                    size="small"
+                    aria-label={t("loading_voice_catalogue")}
+                  />
+                )}
+                <span className="tsz-ve-pool-catalog-expand">
+                  {t("expand")} <ChevronDownIcon />
+                </span>
+                <span className="tsz-ve-pool-catalog-collapse">
+                  {t("collapse")} <ChevronUpIcon />
+                </span>
+              </span>
+            </summary>
+            {catalog}
+          </details>
+        </>
+      )}
       {detail &&
         detail.sourceKey === sourceKey &&
         detail.baseline ===

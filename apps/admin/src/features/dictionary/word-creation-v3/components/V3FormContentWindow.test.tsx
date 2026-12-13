@@ -130,3 +130,39 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "展开" }));
   expect(screen.getByRole("textbox")).toHaveValue("center");
 });
+
+it("内容增高时自动给底部操作留出空间，用户拖动后保留手动位置", () => {
+  render(
+    <V3FormContentWindow title="词形内容设置" footer="操作" onClose={vi.fn()}>
+      <input aria-label="词形" defaultValue="sky" />
+    </V3FormContentWindow>
+  );
+  const panel = screen.getByRole("dialog");
+  const handle = screen.getAllByRole("button", {
+    name: "拖动词形内容设置"
+  })[0]!;
+  expect(parseFloat(panel.style.top)).toBe(48);
+  vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ width: 1060, height: 868 })
+  );
+  fireEvent(window, new Event("resize"));
+  expect(parseFloat(panel.style.top)).toBe(16);
+  drag(handle, 100);
+  fireEvent(window, new Event("resize"));
+  expect(parseFloat(panel.style.top)).toBe(116);
+});
+
+it("窄屏占满视口时不显示遮挡表单的边缘拖动按钮", () => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ width: 390, height: 800 })
+  );
+  render(
+    <V3FormContentWindow title="词形内容设置" footer="操作" onClose={vi.fn()}>
+      <input aria-label="词形" />
+    </V3FormContentWindow>
+  );
+  expect(
+    screen.getAllByRole("button", { name: "拖动词形内容设置" })
+  ).toHaveLength(2);
+});

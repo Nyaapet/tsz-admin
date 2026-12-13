@@ -214,6 +214,52 @@ export const voiceEditorMessages = {
     "按選擇轉換為新池",
     "Convert using selections"
   ],
+  active_voice_heading: ["当前配音", "目前配音", "Current voices"],
+  voice_accent_picker: ["配音口音", "配音口音", "Voice accent"],
+  voice_source_picker: ["选择音色来源", "選擇音色來源", "Voice source"],
+  search_recommendations: [
+    "搜索推荐配音",
+    "搜尋推薦配音",
+    "Search voice recommendations"
+  ],
+  search_recommendations_hint: [
+    "搜索音色、推荐或分组",
+    "搜尋音色、推薦或分組",
+    "Voice, preset or group"
+  ],
+  recommendation_count: ["共 {{p0}} 项", "共 {{p0}} 項", "Total: {{p0}}"],
+  matching_recommendations: [
+    "找到 {{p0}} 项",
+    "找到 {{p0}} 項",
+    "Matches: {{p0}}"
+  ],
+  loading_recommendations: [
+    "正在加载推荐配音",
+    "正在載入推薦配音",
+    "Loading recommendations"
+  ],
+  unnamed_recommendation: [
+    "未命名推荐",
+    "未命名推薦",
+    "Unnamed recommendation"
+  ],
+  inherited_preset: [
+    "继承推荐 · {{p0}}",
+    "繼承推薦 · {{p0}}",
+    "Inherited · {{p0}}"
+  ],
+  recommendation_load_failed: [
+    "推荐配音加载失败，可重试或从完整音色目录选择。",
+    "推薦配音載入失敗，可重試或從完整音色目錄選擇。",
+    "Recommendations failed to load. Retry or select a voice from the full catalogue."
+  ],
+  recommended_label: ["推荐名称", "推薦名稱", "Preset"],
+  empty_recommendations: [
+    "暂无推荐配音，可在完整音色目录中选择。",
+    "暫無推薦配音，可在完整音色目錄中選擇。",
+    "No recommendations. Choose a voice from the full catalogue."
+  ],
+  edit_parameters: ["修改参数", "修改參數", "Edit settings"],
   current_voice_settings: [
     "已获取的配音设置",
     "已獲取的配音設定",
@@ -265,9 +311,9 @@ export const voiceEditorMessages = {
   edit: ["修改", "修改", "Edit"],
   no_voices_selected: ["暂无已选音色", "暫無已選音色", "No voices selected"],
   select_a_recommendation_below_or_add_voices_from_the_full_catalogue: [
-    "选择下方推荐配音，或从完整目录添加音色。",
-    "選擇下方推薦配音，或從完整目錄新增音色。",
-    "Select a recommendation below or add voices from the full catalogue."
+    "选择推荐配音，或从完整音色目录添加。",
+    "選擇推薦配音，或從完整音色目錄新增。",
+    "Select a recommendation or add voices from the full catalogue."
   ],
   pool: ["{{p0}}池 {{p1}}", "{{p0}}池 {{p1}}", "{{p0}} pool {{p1}}"],
   move_up: ["上移", "上移", "Move up"],

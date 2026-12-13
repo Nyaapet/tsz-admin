@@ -50,6 +50,7 @@ export interface MarkupPanelProps extends Pick<
   | "bowlEdit"
 > {
   mode: VoiceEditorProps["mode"];
+  singleWord?: boolean;
   precision?: boolean;
   resetLiaison?: ReactNode;
   onRemoveLiaison?: () => void;
@@ -84,6 +85,7 @@ export interface MarkupPanelProps extends Pick<
 
 export function MarkupPanel({
   mode,
+  singleWord,
   precision,
   onRemoveLiaison,
   resetLiaison,
@@ -391,8 +393,10 @@ export function MarkupPanel({
       (marks.liaisons.length > 0 ||
         Object.keys(marks.pauses).length > 0 ||
         brush.kind === "erase");
+    const hidePause = singleWord && !pause?.active && !showErase;
     const showToolbar =
       !isIpa &&
+      !hidePause &&
       (pause || showErase || visibleTools.some((tool) => tool.key !== "text"));
     const formatTools = headerTools.filter(contextual);
     const showRoles =
@@ -442,7 +446,13 @@ export function MarkupPanel({
               </>
             )
           }
-          hint={!isIpa ? status : undefined}
+          hint={
+            hidePause || (mode === "spelling-settings" && pause?.active)
+              ? null
+              : !isIpa
+                ? status
+                : undefined
+          }
           clear={
             !isIpa && marked > 0 ? (
               <Button

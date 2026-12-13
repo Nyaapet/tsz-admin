@@ -178,6 +178,7 @@ export function V3FormContentModal({
     editorRef.current = next;
     setEditor(next);
   };
+  const [spellingHost, setSpellingHost] = useState<HTMLDivElement | null>(null);
   const [labels, setLabels] = useState(() => structuredClone(forms));
   const [error, setError] = useState<FormContentIssue>(null);
   const [choosing, setChoosing] = useState(false);
@@ -785,6 +786,7 @@ export function V3FormContentModal({
         : null;
   const contentWindow = (
     <V3FormContentWindow
+      spelling={regionalChoice ? undefined : previewSpelling}
       title={
         regionalChoice
           ? choiceTitle
@@ -828,7 +830,10 @@ export function V3FormContentModal({
       {outerFailure && !leavePrompt && (
         <Alert type="error" showIcon title={outerFailure} />
       )}
-      <div className="v3-content-modal">
+      <div
+        className="v3-content-modal"
+        data-regional={current.regional_variants.mode !== "common" || undefined}
+      >
         {!onlineDraft && (
           <V3FormsAudioTasks
             forms={{ ...labels, contents: [current] }}
@@ -843,220 +848,233 @@ export function V3FormContentModal({
             }}
           />
         )}
-        {rows.length > 0 && (
-          <div className="v3-content-rules">
-            <div className="v3-content-rule-row">
-              <div className="v3-content-rule-control">
-                <Typography.Text strong>
-                  1. {t("distinguish_spelling_question")}
-                </Typography.Text>
-                <Switch
-                  aria-label={t("distinguish_spelling")}
-                  disabled={!edit || Boolean(regionalChoice)}
-                  checked={rules.spelling_mode === "distinguish"}
-                  onChange={(checked) =>
-                    changeRules({
-                      spelling_mode: checked ? "distinguish" : "unified",
-                      phonetic_mode: "distinguish"
-                    })
-                  }
-                />
-              </div>
-            </div>
-            <div className="v3-content-rule-row">
-              <div className="v3-content-rule-control">
-                <Typography.Text strong>
-                  2. {t("distinguish_phonetic_question")}
-                </Typography.Text>
-                <Switch
-                  aria-label={t("distinguish_phonetic")}
-                  checked={rules.phonetic_mode === "distinguish"}
-                  disabled={
-                    !edit ||
-                    rules.spelling_mode === "distinguish" ||
-                    Boolean(regionalChoice)
-                  }
-                  onChange={(checked) =>
-                    changeRules({
-                      ...rules,
-                      phonetic_mode: checked ? "distinguish" : "unified"
-                    })
-                  }
-                />
-              </div>
-              <V3ReferenceBadge
-                nodeIds={referenceForms.flatMap(formNodeIds)}
-                label={t("form_pronunciation")}
-              />
-            </div>
-            <div className="v3-content-rule-row">
-              <div className="v3-content-rule-control">
-                <Typography.Text strong>
-                  3. {t("irregular_question")}
-                </Typography.Text>
-                <Switch
-                  aria-label={t("irregular")}
-                  disabled={!edit || Boolean(regionalChoice)}
-                  aria-describedby={
-                    regularity === undefined ? regularityHintId : undefined
-                  }
-                  checked={regularity === false}
-                  unCheckedChildren={
-                    regularity === undefined ? t("not_unified") : undefined
-                  }
-                  onChange={(checked) => changeRegularity(!checked)}
-                />
-              </div>
-              {regularity === undefined && (
-                <Typography.Text id={regularityHintId} type="secondary">
-                  {t("different_label_settings")}
-                </Typography.Text>
-              )}
-            </div>
-          </div>
-        )}
-        <div className="v3-content-labels">
-          <Typography.Text strong>{t("form_labels")}</Typography.Text>
-          <Space wrap className="v3-content-label-list">
-            {rows.map(({ pos, binding, group }) => {
-              const sameType = group.members.flatMap((member) =>
-                pos.forms.filter(
-                  (row) =>
-                    row.id === member.form_id &&
-                    row.form_type === binding.form_type
-                )
-              );
-              const number =
-                sameType.length > 1 ? sameType.indexOf(binding) + 1 : undefined;
-              return (
-                <Tag
-                  key={binding.id}
-                  className="v3-content-label"
-                  title={t("group_number", {
-                    group: pos.form_groups.indexOf(group) + 1
-                  })}
-                >
-                  {partOfSpeechLabel(pos.pos)}
-                  {label(binding.form_type)}
-                  {number && <sup>{number}</sup>}
-                  {edit && (
-                    <Tooltip title={removalReason(binding.id)}>
-                      <Button
-                        size="small"
-                        type="text"
-                        icon={<XIcon />}
-                        disabled={
-                          Boolean(regionalChoice) ||
-                          Boolean(removalReason(binding.id))
-                        }
-                        onClick={() => removeLabel(binding.id)}
-                        aria-label={t("remove_form_label", {
-                          group: partOfSpeechLabel(pos.pos),
-                          type: label(binding.form_type),
-                          scope: number ? ` ${number}` : ""
-                        })}
-                      />
-                    </Tooltip>
-                  )}
-                </Tag>
-              );
-            })}
-            {edit && (
-              <Button
-                type="dashed"
-                aria-label={t("add_label")}
-                icon={<PlusIcon />}
-                disabled={rows.length === 0 || Boolean(regionalChoice)}
-                onClick={() => {
-                  setAssignmentError(null);
-                  setAssignment(labels);
-                  setChoosing(true);
-                }}
-              >
-                {t("add_label")}
-              </Button>
-            )}
-          </Space>
-        </div>
-        {rows.length === 0 ? (
-          <Alert type="warning" title={t("content_marked_deleted")} />
-        ) : (
-          <>
-            {error && <Alert type="error" showIcon title={issueText(error)} />}
-            <div
-              className={`v3-content-editor${regionalChoice ? " v3-regional-merge" : ""}`}
-              data-selected-region={regionalChoice ? primaryRegion : undefined}
-            >
-              {regionalChoice && (
-                <p className="v3-regional-merge-help">
-                  {t(
-                    choosingPronunciation
-                      ? "common_pronunciation_help"
-                      : "primary_spelling_help"
-                  )}
-                </p>
-              )}
-              <V3ConcreteFormRow
-                content={editor}
-                form={editor.pos[0]!.forms[0]!}
-                dialectRules={rules}
-                formLabel={t("form")}
-                showRegularity={false}
-                presentation="content"
-                dialectActions={
-                  regionalChoice
-                    ? { uk: dialectAction("uk"), us: dialectAction("us") }
-                    : undefined
-                }
-                referenceForms={referenceForms}
-                referenceVariantIds={
-                  current.regional_variants.mode === "uk_us_many"
-                    ? new Map(
-                        regionalVariants(current.regional_variants).map(
-                          (slot) => [
-                            slot.id,
-                            rows.flatMap(({ binding }) =>
-                              regionalVariants(binding.regional_bindings)
-                                .filter(
-                                  (row) => row.content_slot_id === slot.id
-                                )
-                                .map((row) => row.id)
-                            )
-                          ]
-                        )
-                      )
-                    : undefined
-                }
-                multipleSpellingsAvailable={multipleSpellingsAvailable}
-                spellingRemovalReason={(slotId) => {
-                  const nodeIds = rows.flatMap(({ binding }) =>
-                    regionalVariants(binding.regional_bindings)
-                      .filter((row) => row.content_slot_id === slotId)
-                      .flatMap((row) => [
-                        row.id,
-                        ...row.pronunciations.map((item) => item.id)
-                      ])
-                  );
-                  if (!nodeIds.length) return undefined;
-                  if (referenceGuard.index.status !== "loaded")
-                    return t("load_links_before_spelling");
-                  return nodesBlockingReferenceCount(
-                    referenceGuard.index,
-                    nodeIds
+        <aside
+          className="v3-content-preferences"
+          aria-label={t("form_settings_title")}
+        >
+          {rows.length > 0 && current.regional_variants.mode === "common" && (
+            <div ref={setSpellingHost} className="v3-content-spelling" />
+          )}
+          <div className="v3-content-labels">
+            <h3>{t("form_labels")}</h3>
+            <Space wrap className="v3-content-label-list">
+              {rows.map(({ pos, binding, group }) => {
+                const sameType = group.members.flatMap((member) =>
+                  pos.forms.filter(
+                    (row) =>
+                      row.id === member.form_id &&
+                      row.form_type === binding.form_type
                   )
-                    ? t("unlink_before_spelling")
+                );
+                const number =
+                  sameType.length > 1
+                    ? sameType.indexOf(binding) + 1
                     : undefined;
-                }}
-                formTypeDisabled
-                formTypeOptions={["base"]}
-                membershipCount={1}
-                idFactory={newWordNodeId}
-                issues={localIssues}
-                onChange={applyEditor}
-              />
+                return (
+                  <Tag
+                    key={binding.id}
+                    className="v3-content-label"
+                    title={t("group_number", {
+                      group: pos.form_groups.indexOf(group) + 1
+                    })}
+                  >
+                    {partOfSpeechLabel(pos.pos)}
+                    {label(binding.form_type)}
+                    {number && <sup>{number}</sup>}
+                    {edit && (
+                      <Tooltip title={removalReason(binding.id)}>
+                        <Button
+                          size="small"
+                          type="text"
+                          icon={<XIcon />}
+                          disabled={
+                            Boolean(regionalChoice) ||
+                            Boolean(removalReason(binding.id))
+                          }
+                          onClick={() => removeLabel(binding.id)}
+                          aria-label={t("remove_form_label", {
+                            group: partOfSpeechLabel(pos.pos),
+                            type: label(binding.form_type),
+                            scope: number ? ` ${number}` : ""
+                          })}
+                        />
+                      </Tooltip>
+                    )}
+                  </Tag>
+                );
+              })}
+              {edit && (
+                <Button
+                  className="v3-label-add"
+                  type="text"
+                  aria-label={t("add_label")}
+                  icon={<PlusIcon />}
+                  disabled={rows.length === 0 || Boolean(regionalChoice)}
+                  onClick={() => {
+                    setAssignmentError(null);
+                    setAssignment(labels);
+                    setChoosing(true);
+                  }}
+                >
+                  {t("add_label")}
+                </Button>
+              )}
+            </Space>
+          </div>
+          {rows.length > 0 && (
+            <div className="v3-content-rules">
+              <h3>{t("form_rules_title")}</h3>
+              <div className="v3-content-rule-row">
+                <div className="v3-content-rule-control">
+                  <Typography.Text>{t("distinguish_spelling")}</Typography.Text>
+                  <Switch
+                    aria-label={t("distinguish_spelling")}
+                    disabled={!edit || Boolean(regionalChoice)}
+                    checked={rules.spelling_mode === "distinguish"}
+                    onChange={(checked) =>
+                      changeRules({
+                        spelling_mode: checked ? "distinguish" : "unified",
+                        phonetic_mode: "distinguish"
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="v3-content-rule-row">
+                <div className="v3-content-rule-control">
+                  <Typography.Text>{t("distinguish_phonetic")}</Typography.Text>
+                  <Switch
+                    aria-label={t("distinguish_phonetic")}
+                    checked={rules.phonetic_mode === "distinguish"}
+                    disabled={
+                      !edit ||
+                      rules.spelling_mode === "distinguish" ||
+                      Boolean(regionalChoice)
+                    }
+                    onChange={(checked) =>
+                      changeRules({
+                        ...rules,
+                        phonetic_mode: checked ? "distinguish" : "unified"
+                      })
+                    }
+                  />
+                </div>
+                <V3ReferenceBadge
+                  nodeIds={referenceForms.flatMap(formNodeIds)}
+                  label={t("form_pronunciation")}
+                />
+              </div>
+              <div className="v3-content-rule-row">
+                <div className="v3-content-rule-control">
+                  <Typography.Text>{t("irregular")}</Typography.Text>
+                  <Switch
+                    aria-label={t("irregular")}
+                    disabled={!edit || Boolean(regionalChoice)}
+                    aria-describedby={
+                      regularity === undefined ? regularityHintId : undefined
+                    }
+                    checked={regularity === false}
+                    unCheckedChildren={
+                      regularity === undefined ? t("not_unified") : undefined
+                    }
+                    onChange={(checked) => changeRegularity(!checked)}
+                  />
+                </div>
+                {regularity === undefined && (
+                  <Typography.Text id={regularityHintId} type="secondary">
+                    {t("different_label_settings")}
+                  </Typography.Text>
+                )}
+              </div>
             </div>
-          </>
-        )}
+          )}
+        </aside>
+        <div className="v3-content-main">
+          {rows.length === 0 ? (
+            <Alert type="warning" title={t("content_marked_deleted")} />
+          ) : (
+            <>
+              {error && (
+                <Alert type="error" showIcon title={issueText(error)} />
+              )}
+              <div
+                className={`v3-content-editor${regionalChoice ? " v3-regional-merge" : ""}`}
+                data-selected-region={
+                  regionalChoice ? primaryRegion : undefined
+                }
+              >
+                {regionalChoice && (
+                  <p className="v3-regional-merge-help">
+                    {t(
+                      choosingPronunciation
+                        ? "common_pronunciation_help"
+                        : "primary_spelling_help"
+                    )}
+                  </p>
+                )}
+                <V3ConcreteFormRow
+                  content={editor}
+                  form={editor.pos[0]!.forms[0]!}
+                  dialectRules={rules}
+                  formLabel={t("form")}
+                  showRegularity={false}
+                  presentation="content"
+                  spellingHost={spellingHost}
+                  dialectActions={
+                    regionalChoice
+                      ? { uk: dialectAction("uk"), us: dialectAction("us") }
+                      : undefined
+                  }
+                  referenceForms={referenceForms}
+                  referenceVariantIds={
+                    current.regional_variants.mode === "uk_us_many"
+                      ? new Map(
+                          regionalVariants(current.regional_variants).map(
+                            (slot) => [
+                              slot.id,
+                              rows.flatMap(({ binding }) =>
+                                regionalVariants(binding.regional_bindings)
+                                  .filter(
+                                    (row) => row.content_slot_id === slot.id
+                                  )
+                                  .map((row) => row.id)
+                              )
+                            ]
+                          )
+                        )
+                      : undefined
+                  }
+                  multipleSpellingsAvailable={multipleSpellingsAvailable}
+                  spellingRemovalReason={(slotId) => {
+                    const nodeIds = rows.flatMap(({ binding }) =>
+                      regionalVariants(binding.regional_bindings)
+                        .filter((row) => row.content_slot_id === slotId)
+                        .flatMap((row) => [
+                          row.id,
+                          ...row.pronunciations.map((item) => item.id)
+                        ])
+                    );
+                    if (!nodeIds.length) return undefined;
+                    if (referenceGuard.index.status !== "loaded")
+                      return t("load_links_before_spelling");
+                    return nodesBlockingReferenceCount(
+                      referenceGuard.index,
+                      nodeIds
+                    )
+                      ? t("unlink_before_spelling")
+                      : undefined;
+                  }}
+                  formTypeDisabled
+                  formTypeOptions={["base"]}
+                  membershipCount={1}
+                  idFactory={newWordNodeId}
+                  issues={localIssues}
+                  onChange={applyEditor}
+                />
+              </div>
+            </>
+          )}
+        </div>
       </div>
       <Modal
         open={leavePrompt}

@@ -1,3 +1,4 @@
+import { VoiceDialog } from "../dialog";
 import { OnlineVoiceDraftContext } from "../onlineVoiceDraft";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { LocalVoicePool } from "./LocalVoicePool";
@@ -2106,3 +2107,166 @@ it("单侧编辑仍可取消保留的未归类音色，不把它当成另一侧�
     })
   );
 });
+
+it("词形配音按音色搜索后继续勾选，保留筛选范围外的选择", async () => {
+  const onProfile = vi.fn();
+  const choices = [
+    recommendation("a", "自然发音"),
+    recommendation("b", "慢读")
+  ];
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <Harness
+        initial={pool([])}
+        recommendations={choices}
+        mode="spelling-settings"
+        locale="en-GB"
+        onProfile={onProfile}
+      />
+    </VoiceDialog.Provider>
+  );
+  const first = await screen.findByRole("checkbox", { name: "自然发音" });
+  fireEvent.click(first);
+  const query = screen.getByRole("searchbox", { name: "搜索推荐配音" });
+  fireEvent.change(query, { target: { value: "beta" } });
+  expect(screen.queryByRole("checkbox", { name: "自然发音" })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "慢读" }));
+  fireEvent.change(query, { target: { value: "" } });
+  expect(screen.getByRole("checkbox", { name: "自然发音" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "慢读" })).toBeChecked();
+  expect(
+    onProfile.mock.lastCall?.[0].voices
+      .filter((v: VoiceSetting) => v.enabled)
+      .map((v: VoiceSetting) => v.voice_id)
+  ).toEqual(["a", "b"]);
+});
+
+it.each(["sky", "blue sky"])("拼写配音 %s 按词间空隙提供停顿操作", (text) => {
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <Harness
+        mode="spelling-settings"
+        locale="en-GB"
+        content={{ version: 2, text, annotations: [] }}
+      />
+    </VoiceDialog.Provider>
+  );
+  const pause = screen.queryByRole("button", { name: "停顿" });
+  if (text === "sky") {
+    expect(pause).toBeNull();
+    expect(screen.queryByText(/点击词间插入位/)).toBeNull();
+  } else {
+    expect(pause).toBeEnabled();
+    fireEvent.click(pause!);
+    expect(screen.getByLabelText("停顿 0.5 秒")).toBeEnabled();
+  }
+});
+
+it("推荐失败后音色解析成功仍能重试，重试不改变当前配音", async () => {
+  const load = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue([recommendation("b", "慢读")]);
+  const onProfile = vi.fn();
+  const resolveVoices = vi
+    .fn()
+    .mockResolvedValue({ voices: [version("a")], source: { kind: "local" } });
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <VoiceEditor
+        mode="spelling-settings"
+        locale="en-GB"
+        value={{ version: 2, text: "sky", annotations: [] }}
+        onChange={vi.fn()}
+        voiceProfile={pool([version("a")])}
+        onVoiceProfileChange={onProfile}
+        previewAdapter={{ ...adapter(), resolveVoices }}
+        loadRecommendations={load}
+        recommendationArea="meaning"
+      />
+    </VoiceDialog.Provider>
+  );
+  await waitFor(() => expect(resolveVoices).toHaveBeenCalled());
+  fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+  expect(
+    await screen.findByRole("checkbox", { name: "慢读" })
+  ).not.toBeChecked();
+  expect(load).toHaveBeenLastCalledWith(
+    expect.objectContaining({ refresh: true })
+  );
+  expect(onProfile).not.toHaveBeenCalled();
+});
+
+it("单口音弹窗恢复默认只重置当前口音", async () => {
+  const onProfile = vi.fn();
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <Harness mode="spelling-settings" locale="en-GB" onProfile={onProfile} />
+    </VoiceDialog.Provider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "恢复英式默认" }));
+  expect(onProfile).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      voices: [version("us")],
+      dubbing: expect.objectContaining({
+        uk: { mode: "inherit" },
+        us: { mode: "local" }
+      })
+    })
+  );
+});
+
+it.each([
+  ["spelling-settings", "sky", "compact"],
+  ["spelling-settings", "under the clear blue sky", "compact"],
+  ["spelling-settings", "I saw the evening sky turn red.", "wide"],
+  ["phoneme-settings", "extraordinarily difficult pronunciation", "wide"],
+  ["phoneme-settings", "blue\nsky", "wide"]
+] as const)("配音弹窗 %s 根据 %s 的长度选择正文布局", (mode, text, layout) => {
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <Harness
+        mode={mode}
+        locale="en-GB"
+        content={{ version: 2, text, annotations: [] }}
+      />
+    </VoiceDialog.Provider>
+  );
+  expect(
+    screen.getByRole("region", { name: "局部配音音色池" })
+  ).toHaveAttribute("data-text-layout", layout);
+});
+
+it.each(["association", "grammar"] as const)(
+  "可编辑例句 %s 保留通栏正文、翻译和配音筛选",
+  async (mode) => {
+    const load = vi.fn().mockResolvedValue([recommendation("a", "自然发音")]);
+    render(
+      <VoiceDialog.Provider value={{ history: null, actions: null }}>
+        <VoiceEditor
+          mode={mode}
+          textRole="example"
+          contextLabel="英文例句"
+          locale="en-GB"
+          value={{ version: 2, text: "Look up.", annotations: [] }}
+          onChange={vi.fn()}
+          voiceProfile={pool([version("a")])}
+          onVoiceProfileChange={vi.fn()}
+          previewAdapter={adapter()}
+          loadRecommendations={load}
+          recommendationArea="example"
+          afterText={<div>向上看。</div>}
+        />
+      </VoiceDialog.Provider>
+    );
+    const region = screen.getByRole("region", { name: "局部配音音色池" });
+    expect(region).toHaveAttribute("data-text-layout", "wide");
+    const query = await screen.findByRole("searchbox", {
+      name: "搜索推荐配音"
+    });
+    fireEvent.change(query, { target: { value: "alpha" } });
+    expect(screen.getByRole("checkbox", { name: "自然发音" })).toBeVisible();
+    expect(screen.getByDisplayValue("Look up.")).toBeVisible();
+    expect(screen.getByText("向上看。")).toBeVisible();
+  }
+);

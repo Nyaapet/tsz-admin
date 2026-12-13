@@ -2067,9 +2067,11 @@ it("第 2 条美式 IPA 移除推荐后，取消不落草稿，完成重开保�
     return within(await phonemeDialog(label));
   }
   async function removeRecommendation(dialog: ReturnType<typeof within>) {
+    fireEvent.click(dialog.getByRole("radio", { name: "完整音色目录" }));
     const aria = await dialog.findByRole("checkbox", { name: "选用 Aria" });
     await waitFor(() => expect(aria).toBeEnabled());
     if (aria.getAttribute("aria-checked") !== "true") fireEvent.click(aria);
+    fireEvent.click(dialog.getByRole("radio", { name: "推荐配音" }));
     const natural = await dialog.findByRole("checkbox", { name: "自然发音" });
     await waitFor(() => expect(natural).toBeEnabled());
     if (natural.getAttribute("aria-checked") !== "true")
@@ -2079,6 +2081,7 @@ it("第 2 条美式 IPA 移除推荐后，取消不落草稿，完成重开保�
       await dialog.findByRole("button", { name: "移除 自然发音" })
     );
     expect(natural).not.toBeChecked();
+    fireEvent.click(dialog.getByRole("radio", { name: "完整音色目录" }));
     expect(dialog.getByRole("checkbox", { name: "选用 Aria" })).toBeChecked();
   }
 
@@ -2112,6 +2115,7 @@ it("第 2 条美式 IPA 移除推荐后，取消不落草稿，完成重开保�
     await dialog.findByRole("checkbox", { name: "自然发音" })
   ).not.toBeChecked();
   expect(dialog.queryByRole("checkbox", { name: "不使用推荐配音" })).toBeNull();
+  fireEvent.click(dialog.getByRole("radio", { name: "完整音色目录" }));
   expect(dialog.getByRole("checkbox", { name: "选用 Aria" })).toBeChecked();
 });
 

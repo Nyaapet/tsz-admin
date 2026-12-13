@@ -6,16 +6,317 @@
   border-bottom: 1px solid var(--ui-color-border-secondary);
 }
 
-.v3-regional-merge .word-form-matrix-shared-header > span {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--ui-space-2);
-}
-
 .v3-regional-merge[data-selected-region="uk"]
   :is(.v3-spelling-list-uk, .word-shared-pronunciation-uk),
 .v3-regional-merge[data-selected-region="us"]
   :is(.v3-spelling-list-us, .word-shared-pronunciation-us) {
   outline: var(--ui-focus-ring);
   outline-offset: -2px;
+}
+
+/* 每条发音独立排版，英美并排时按各栏可用宽度换行。 */
+.word-pronunciation-editor[data-content-reading] {
+  display: block;
+  container: reading / inline-size;
+  margin: 0;
+}
+.word-pronunciation-editor[data-content-reading] + .word-pronunciation-editor {
+  margin-top: var(--ui-space-4);
+  padding-top: var(--ui-space-5);
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+[data-content-reading] .word-pronunciation-actions {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--ui-space-2);
+  padding: 0 0 var(--ui-space-4);
+}
+[data-content-reading] .word-pronunciation-actions h3 {
+  white-space: nowrap;
+}
+[data-content-reading] .word-pronunciation-actions .word-pronunciation-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+[data-content-reading] .word-pronunciation-actions .word-pronunciation-label {
+  font-weight: var(--ui-font-weight-regular);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  padding-inline-start: var(--ui-space-4);
+  margin-inline-start: var(--ui-space-2);
+  border-inline-start: 1px solid var(--ui-color-border);
+}
+[data-content-reading]
+  .word-pronunciation-actions
+  .word-pronunciation-add.ui-btn {
+  width: auto;
+  padding-inline: var(--ui-space-2);
+  margin-inline-start: auto;
+  color: var(--ui-color-primary);
+  font-size: var(--ui-font-size-compact);
+}
+[data-content-reading] .word-pronunciation-actions .ui-btn {
+  height: var(--ui-control-height);
+  width: var(--ui-control-height);
+}
+[data-content-reading] .word-pronunciation-drag-handle:disabled,
+[data-content-reading] .word-pronunciation-remove:disabled {
+  display: none;
+}
+[data-content-reading] .word-pronunciation-actions .word-field-help {
+  flex-basis: 100%;
+}
+[data-content-reading] .word-pronunciation-content {
+  padding: 0;
+  border: 0;
+  gap: var(--ui-space-5);
+}
+[data-content-reading] .word-pronunciation-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  padding: 0;
+}
+[data-content-reading]
+  .word-pronunciation-fields
+  > .word-pronunciation-synthesis {
+  grid-column: 1/-1;
+}
+[data-content-reading]
+  .word-pronunciation-floating-fields
+  > .word-pronunciation-row,
+[data-content-reading] .word-synthesis-candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-2);
+}
+[data-content-reading]
+  .word-pronunciation-floating-fields
+  > .word-pronunciation-row
+  > .word-pronunciation-label,
+[data-content-reading] .word-synthesis-candidate > .word-pronunciation-label {
+  position: static;
+  padding: 0;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  line-height: var(--ui-line-height-tight);
+  white-space: normal;
+}
+[data-content-reading]
+  .word-pronunciation-fields
+  textarea.tsz-phonetics.ui-input {
+  font-size: var(--ui-font-size-reading);
+}
+[data-content-reading] .word-synthesis-source-label .word-pronunciation-label {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-content-reading] .word-synthesis-source-actions {
+  padding: var(--ui-space-3);
+  gap: var(--ui-space-3);
+  align-content: start;
+  background: var(--ui-color-bg-container);
+  --source-accent: var(--ui-color-primary);
+}
+[data-content-reading] .word-synthesis-source-actions[data-accent="us"] {
+  --source-accent: var(--word-us);
+}
+[data-content-reading] .word-synthesis-source-title {
+  margin: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-3)) 0;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  background: color-mix(
+    in srgb,
+    var(--source-accent) 7%,
+    var(--ui-color-bg-container)
+  );
+  color: color-mix(in srgb, var(--source-accent) 74%, var(--ui-color-text));
+  border-radius: var(--ui-border-radius-lg) var(--ui-border-radius-lg) 0 0;
+  font-size: var(--ui-font-size);
+}
+[data-content-reading] .word-synthesis-choice {
+  order: -2;
+}
+[data-content-reading] .word-synthesis-choice-details {
+  order: -1;
+}
+[data-content-reading] .word-synthesis-source-option:hover {
+  background: var(--ui-color-fill-alter);
+}
+[data-content-reading]
+  .word-synthesis-source-option:has(.ui-radio-wrapper-checked) {
+  background: color-mix(
+    in srgb,
+    var(--source-accent) 6%,
+    var(--ui-color-bg-container)
+  );
+}
+[data-content-reading]
+  .word-synthesis-choice-content
+  .word-synthesis-choice-tag {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-weight: var(--ui-font-weight-medium);
+}
+[data-content-reading]
+  .word-synthesis-source-option:has(.ui-radio-wrapper-checked)
+  .word-synthesis-choice-content
+  .word-synthesis-choice-tag {
+  background: transparent;
+  color: var(--ui-color-text);
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-content-reading] .word-synthesis-choice .ui-radio-input {
+  color: var(--source-accent);
+}
+[data-content-reading]
+  .word-synthesis-source-option
+  > .word-pronunciation-play-action {
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+}
+@container reading (max-width:600px) {
+  [data-content-reading] .word-pronunciation-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-content-reading] .word-pronunciation-actions {
+    gap: var(--ui-space-1);
+  }
+  [data-content-reading] .word-pronunciation-actions .word-pronunciation-label {
+    padding-inline-start: var(--ui-space-2);
+    margin-inline-start: var(--ui-space-1);
+  }
+  [data-content-reading] .word-synthesis-choice-content {
+    flex-wrap: wrap;
+    gap: var(--ui-space-1) var(--ui-space-2);
+  }
+}
+@container reading (max-width:445px) {
+  [data-content-reading] .word-pronunciation-actions .word-pronunciation-row {
+    order: 1;
+    flex-basis: 100%;
+  }
+  [data-content-reading] .word-pronunciation-actions .word-pronunciation-label {
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  [data-content-reading]
+    .word-pronunciation-actions
+    .word-pronunciation-style-select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+[data-content-reading]
+  .word-synthesis-source-option
+  > .word-synthesis-source-settings {
+  width: var(--ui-control-height);
+  height: var(--ui-control-height);
+  flex-basis: var(--ui-control-height);
+}
+[data-content-reading] .word-synthesis-source-settings .lucide,
+[data-content-reading] .word-pronunciation-play-action .lucide {
+  width: var(--ui-font-size-section);
+  height: var(--ui-font-size-section);
+}
+[data-content-reading]
+  .word-synthesis-source-option
+  > .word-pronunciation-play-action:disabled {
+  color: var(--ui-color-text-disabled);
+}
+
+.v3-content-modal:not([data-regional])
+  [data-content-reading]
+  .word-pronunciation-actions
+  h3 {
+  font-size: var(--ui-font-size-subheading);
+}
+[data-content-reading] .word-synthesis-source-heading {
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+[data-content-reading]
+  .word-synthesis-source-actions
+  textarea.ui-input.tsz-phonetics {
+  font-size: var(--ui-font-size-reading);
+}
+[data-content-reading] .word-synthesis-choice-content {
+  font-size: var(--ui-font-size);
+  min-height: var(--ui-control-height-sm);
+}
+[data-content-reading] .v3-voice-inline-list {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+[data-content-reading] .word-synthesis-source-option {
+  gap: 6px;
+  padding: var(--ui-space-1) var(--ui-space-2);
+}
+.v3-content-modal[data-regional]
+  .word-pronunciation-editor[data-content-reading] {
+  padding: var(--ui-space-3);
+  background: var(--ui-color-bg-container);
+  border-radius: var(--ui-border-radius-lg);
+}
+.v3-content-modal[data-regional] .word-synthesis-source-actions {
+  padding: 0;
+  border: 0;
+}
+@container reading (min-width:601px) {
+  [data-content-reading]
+    .word-pronunciation-fields
+    > .word-pronunciation-row
+    > .word-pronunciation-label {
+    font-size: var(--ui-font-size);
+    color: var(--ui-color-text);
+  }
+}
+
+[data-content-reading] .word-synthesis-control > .v3-accent-convert.ui-btn {
+  width: auto;
+  flex-shrink: 0;
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  padding-inline: var(--ui-space-3);
+}
+[data-content-reading]
+  .word-synthesis-control
+  > .v3-accent-convert.ui-btn:hover:not(:disabled) {
+  color: var(--ui-color-primary);
+}
+.v3-content-modal:not([data-regional]) .word-form-matrix-shared-cell {
+  overflow: visible;
+}
+.v3-content-modal:not([data-regional])
+  [data-content-reading]
+  .word-pronunciation-actions {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--ui-color-bg-container);
+  padding-top: var(--ui-space-3);
+  margin-top: calc(-1 * var(--ui-space-3));
+}
+.v3-content-modal:not([data-regional])
+  [data-content-reading]
+  .word-pronunciation-content {
+  scroll-margin-top: var(--ui-space-10);
+}
+.v3-content-modal:not([data-regional])
+  [data-content-reading]
+  :is(input, textarea, button) {
+  scroll-margin-top: 80px;
+}
+
+[data-content-reading]
+  .word-synthesis-source-option:has(.ui-radio-wrapper-disabled)
+  .word-synthesis-choice-content {
+  color: var(--ui-color-text-secondary);
 }

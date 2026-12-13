@@ -28,11 +28,13 @@ const VISIBLE_EDGE = 48;
 /** 收起只隐藏内容，保持本地草稿、语音任务及嵌套弹窗的挂载。 */
 export function V3FormContentWindow({
   title,
+  spelling,
   children,
   footer,
   onClose
 }: {
   title: string;
+  spelling?: string;
   children: ReactNode;
   footer: ReactNode;
   onClose: () => void;
@@ -45,6 +47,7 @@ export function V3FormContentWindow({
   const [collapsed, setCollapsed] = useState(false);
   const [horizontalEdge, setHorizontalEdge] = useState<"left" | "right">();
   const point = useRef<Point | undefined>(undefined);
+  const moved = useRef(false);
   const drag = useRef<
     | {
         id: number;
@@ -65,13 +68,30 @@ export function V3FormContentWindow({
       "--v3-content-window-viewport-height",
       `${height}px`
     );
+    // 窄屏展开态由 CSS 全屏定位，不需要额外的拖回控件。
+    if (window.innerWidth <= 767 && !node.classList.contains("is-collapsed")) {
+      setHorizontalEdge(undefined);
+      return;
+    }
     const rect = node.getBoundingClientRect();
+    // 展开 UPS、增加读法或缩小视口时，自动定位的窗口仍须完整可见。
+    // 拖动或键盘移动过的窗口允许移出边界，沿用下方的拖回区域。
+    if (next) moved.current = true;
     const requested = next ??
-      point.current ?? {
-        x: left + (width - GAP * 2 - rect.width) / 2,
+      (moved.current ? point.current : undefined) ?? {
+        x: Math.max(
+          left,
+          Math.min(
+            point.current?.x ?? left + (width - GAP * 2 - rect.width) / 2,
+            left + width - GAP * 2 - rect.width
+          )
+        ),
         y: Math.max(
           top,
-          Math.min(top + 32, top + height - GAP * 2 - rect.height)
+          Math.min(
+            point.current?.y ?? top + 32,
+            top + height - GAP * 2 - rect.height
+          )
         )
       };
     const current = {
@@ -200,7 +220,15 @@ export function V3FormContentWindow({
             aria-label={t("drag_item", { label: title })}
             {...dragHandlers}
           >
-            <span id={id}>{title}</span>
+            <span
+              id={id}
+              className={spelling && !collapsed ? "sr-only" : undefined}
+            >
+              {title}
+            </span>
+            {spelling && !collapsed && (
+              <span aria-hidden>{t("form_settings_title")}</span>
+            )}
           </button>
           <Button
             type="text"

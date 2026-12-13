@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { LocalLexiconError } from "../../i18n/local-error-messages";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { regionalVariants } from "@tsz/shared";
@@ -203,6 +204,7 @@ export interface V3ConcreteFormRowProps {
   onChange: (next: DraftFormsStepContentV3) => void;
   showMatrixHeader?: boolean;
   presentation?: "matrix" | "content";
+  spellingHost?: HTMLElement | null;
   dialectActions?: Partial<Record<"uk" | "us", ReactNode>>;
   multipleSpellingsAvailable?: boolean;
   spellingRemovalReason?: (slotId: string) => string | undefined;
@@ -382,6 +384,7 @@ interface V3DialectFormCellProps {
   idFactory: V3IdFactory;
   onChange: (next: DraftFormsStepContentV3) => void;
   variantId?: string;
+  inContentWindow?: boolean;
   spellingActions?: ReactNode;
   spellingLabel?: string;
   dialect: "uk" | "us";
@@ -407,6 +410,7 @@ function V3DialectFormCell({
   referenceForms,
   referenceVariantIds,
   variantId,
+  inContentWindow,
   spellingActions,
   spellingLabel
 }: V3DialectFormCellProps) {
@@ -581,6 +585,7 @@ function V3DialectFormCell({
         />
         <SpellingConflictNote literals={conflictLiteralList} />
         <V3PronunciationList
+          inContentWindow={inContentWindow}
           onSpellingSettings={(request) =>
             spellingSettingsRef.current?.(request)
           }
@@ -602,10 +607,12 @@ function V3DialectFormCell({
 const SPELLING_DRAG_TYPE = "application/x-tsz-spelling";
 
 function V3DialectSpellingList({
+  heading,
   multipleSpellingsAvailable,
   spellingRemovalReason,
   ...props
 }: V3DialectFormCellProps & {
+  heading: ReactNode;
   multipleSpellingsAvailable: boolean;
   spellingRemovalReason?: (slotId: string) => string | undefined;
 }) {
@@ -628,6 +635,7 @@ function V3DialectSpellingList({
     );
   return (
     <div className={`v3-spelling-list v3-spelling-list-${dialect}`}>
+      {heading}
       {rows.map((variant, index) => {
         const removalReason =
           rows.length <= 1
@@ -802,6 +810,7 @@ export function V3ConcreteFormRow({
   onChange,
   showMatrixHeader = true,
   presentation = "matrix",
+  spellingHost,
   dialectActions,
   showRegularity = true,
   multipleSpellingsAvailable = false,
@@ -888,6 +897,112 @@ export function V3ConcreteFormRow({
         )
       )
     : [];
+  // 共用拼写在弹窗侧栏展示，保留与各读法共享的设置引用和校验定位。
+  const commonSpelling = commonVariant && (
+    <div className="word-shared-form-spelling">
+      <Flex align="center" justify="space-between" gap="small" wrap>
+        <SpellingLabel htmlFor={spellingInput} inputRef={spellingRef}>
+          {t("spelling")}
+        </SpellingLabel>
+        <SpellingRegularity
+          visible={showRegularity}
+          content={content}
+          form={form}
+          dialectRules={dialectRules}
+          variant={commonVariant}
+          label={t("common_spelling_label", { label: formLabel })}
+          onChange={onChange}
+        />
+      </Flex>
+      <V3VoiceTextField
+        id={spellingInput}
+        mode="spelling"
+        spellingTextOnly
+        spellingAudioScope={spellingAudioScope(variants)}
+        spellingContentByAccent={
+          commonVariant.spelling_speech?.content_by_accent
+        }
+        spellingSettingsRef={spellingSettingsRef}
+        spellingSettingsHint={
+          <SpellingSettingsHint
+            count={spellingReadingCount}
+            labelCount={referenceForms?.length}
+          />
+        }
+        inputRef={spellingRef}
+        requiredError={
+          spellingRequired && !commonVariant.spelling.trim()
+            ? t("panel_enter_the_form_spelling_first")
+            : undefined
+        }
+        invalid={
+          commonConflictLiterals.length > 0 ||
+          issues.some(
+            (issue) =>
+              issue.node_location.variant_id === commonVariant.id &&
+              (issue.field === "spelling" ||
+                issue.field === "spelling_rich" ||
+                issue.field === "spelling_speech")
+          )
+        }
+        ariaLabel={t("common_spelling_label", { label: formLabel })}
+        field="spelling"
+        nodeId={commonVariant.id}
+        audioUploadEnabled
+        audioAssets={commonVariant.spelling_speech?.audio_assets}
+        onAudioAssetsChange={(assets) =>
+          onChange(
+            updateSpellingAudioAssets(content, [commonVariant.id], assets)
+          )
+        }
+        onCommit={(result, side) => {
+          const next = side
+            ? updateSpellingAccentContent(
+                content,
+                [commonVariant.id],
+                side,
+                toRichTextV2(result.value)
+              )
+            : updateVariantSpelling(
+                content,
+                commonVariant.id,
+                toRichTextV2(result.value)
+              );
+          onChange(
+            updateSpellingAudioAssets(
+              updateSpellingVoiceProfile(
+                next,
+                [commonVariant.id],
+                result.voiceProfile ?? { voices: [] }
+              ),
+              [commonVariant.id],
+              result.audioAssets ?? []
+            )
+          );
+        }}
+        voiceProfile={commonVariant.spelling_speech?.voice_profile}
+        onVoiceProfileChange={(profile) =>
+          onChange(
+            updateSpellingVoiceProfile(content, [commonVariant.id], profile)
+          )
+        }
+        onChange={(next) =>
+          onChange(updateVariantSpelling(content, commonVariant.id, next))
+        }
+        placeholder={t("spelling")}
+        value={spellingEditorValue(commonVariant)}
+      />
+      <SpellingConflictNote literals={commonConflictLiterals} />
+    </div>
+  );
+  const dialectHeading = (dialect: "uk" | "us") =>
+    presentation === "content" &&
+    showMatrixHeader && (
+      <div className="v3-content-accent" data-accent={dialect}>
+        {t(dialect === "uk" ? "british_short" : "american_short")}
+        {dialectActions?.[dialect]}
+      </div>
+    );
   return (
     <div
       className={`v3-concrete-form-row${showMatrixHeader ? "" : " v3-concrete-form-row-continuation"}${presentation === "content" ? " v3-content-form-row" : ""}`}
@@ -901,25 +1016,10 @@ export function V3ConcreteFormRow({
             : "word-form-matrix-distinguish"
         }`}
       >
-        {showMatrixHeader ? (
+        {showMatrixHeader && presentation === "matrix" ? (
           <>
-            {presentation === "matrix" ? (
-              <div className="word-form-matrix-type-header">
-                {t("form_type")}
-              </div>
-            ) : null}
-            {presentation === "content" ? (
-              <div className="word-form-matrix-shared-header">
-                <span className="word-form-matrix-shared-header-uk">
-                  {t("british_short")}
-                  {dialectActions?.uk}
-                </span>
-                <span className="word-form-matrix-shared-header-us">
-                  {t("american_short")}
-                  {dialectActions?.us}
-                </span>
-              </div>
-            ) : commonVariant ? (
+            <div className="word-form-matrix-type-header">{t("form_type")}</div>
+            {commonVariant ? (
               <div className="word-form-matrix-shared-header">
                 <span className="word-form-matrix-shared-header-common">
                   {t("common")}
@@ -967,114 +1067,13 @@ export function V3ConcreteFormRow({
             className={`word-form-matrix-shared-cell${lastRow ? " word-form-matrix-last-row" : ""}`}
             data-v3-node-id={commonVariant.id}
           >
-            <div className="word-shared-form-spelling">
-              <Flex align="center" justify="space-between" gap="small" wrap>
-                <SpellingLabel htmlFor={spellingInput} inputRef={spellingRef}>
-                  {t("spelling")}
-                </SpellingLabel>
-                <SpellingRegularity
-                  visible={showRegularity}
-                  content={content}
-                  form={form}
-                  dialectRules={dialectRules}
-                  variant={commonVariant}
-                  label={t("common_spelling_label", { label: formLabel })}
-                  onChange={onChange}
-                />
-              </Flex>
-              <V3VoiceTextField
-                id={spellingInput}
-                mode="spelling"
-                spellingTextOnly
-                spellingAudioScope={spellingAudioScope(variants)}
-                spellingContentByAccent={
-                  commonVariant.spelling_speech?.content_by_accent
-                }
-                spellingSettingsRef={spellingSettingsRef}
-                spellingSettingsHint={
-                  <SpellingSettingsHint
-                    count={spellingReadingCount}
-                    labelCount={referenceForms?.length}
-                  />
-                }
-                inputRef={spellingRef}
-                requiredError={
-                  spellingRequired && !commonVariant.spelling.trim()
-                    ? t("panel_enter_the_form_spelling_first")
-                    : undefined
-                }
-                invalid={
-                  commonConflictLiterals.length > 0 ||
-                  issues.some(
-                    (issue) =>
-                      issue.node_location.variant_id === commonVariant.id &&
-                      (issue.field === "spelling" ||
-                        issue.field === "spelling_rich" ||
-                        issue.field === "spelling_speech")
-                  )
-                }
-                ariaLabel={t("common_spelling_label", { label: formLabel })}
-                field="spelling"
-                nodeId={commonVariant.id}
-                audioUploadEnabled
-                audioAssets={commonVariant.spelling_speech?.audio_assets}
-                onAudioAssetsChange={(assets) =>
-                  onChange(
-                    updateSpellingAudioAssets(
-                      content,
-                      [commonVariant.id],
-                      assets
-                    )
-                  )
-                }
-                onCommit={(result, side) => {
-                  const next = side
-                    ? updateSpellingAccentContent(
-                        content,
-                        [commonVariant.id],
-                        side,
-                        toRichTextV2(result.value)
-                      )
-                    : updateVariantSpelling(
-                        content,
-                        commonVariant.id,
-                        toRichTextV2(result.value)
-                      );
-                  onChange(
-                    updateSpellingAudioAssets(
-                      updateSpellingVoiceProfile(
-                        next,
-                        [commonVariant.id],
-                        result.voiceProfile ?? { voices: [] }
-                      ),
-                      [commonVariant.id],
-                      result.audioAssets ?? []
-                    )
-                  );
-                }}
-                voiceProfile={commonVariant.spelling_speech?.voice_profile}
-                onVoiceProfileChange={(profile) =>
-                  onChange(
-                    updateSpellingVoiceProfile(
-                      content,
-                      [commonVariant.id],
-                      profile
-                    )
-                  )
-                }
-                onChange={(next) =>
-                  onChange(
-                    updateVariantSpelling(content, commonVariant.id, next)
-                  )
-                }
-                placeholder={t("spelling")}
-                value={spellingEditorValue(commonVariant)}
-              />
-              <SpellingConflictNote literals={commonConflictLiterals} />
-            </div>
+            {spellingHost === undefined
+              ? commonSpelling
+              : spellingHost && createPortal(commonSpelling, spellingHost)}
             <div className="word-shared-pronunciation-grid word-shared-pronunciation-grid-single">
               <div className="word-shared-pronunciation word-shared-pronunciation-common">
                 <V3PronunciationList
+                  inContentWindow={presentation === "content"}
                   onSpellingSettings={(request) =>
                     spellingSettingsRef.current?.(request)
                   }
@@ -1233,7 +1232,9 @@ export function V3ConcreteFormRow({
                     data-v3-node-id={variant.id}
                     key={variant.id}
                   >
+                    {dialectHeading(variant.dialect)}
                     <V3PronunciationList
+                      inContentWindow={presentation === "content"}
                       onSpellingSettings={(request) =>
                         (independentSpellingSpeech && variant.dialect === "us"
                           ? usSpellingSettingsRef
@@ -1256,6 +1257,8 @@ export function V3ConcreteFormRow({
           dialectRules.spelling_mode === "distinguish" ? (
           (["uk", "us"] as const).map((dialect) => (
             <V3DialectSpellingList
+              heading={dialectHeading(dialect)}
+              inContentWindow
               key={dialect}
               content={content}
               dialectRules={dialectRules}

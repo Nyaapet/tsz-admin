@@ -641,6 +641,16 @@ describe("当前词条关联与离开保护", () => {
         )
       ).toBeChecked()
     );
+    const accents = within(
+      screen.getByRole("radiogroup", { name: "配音口音" })
+    );
+    fireEvent.click(accents.getByRole("radio", { name: /美式/ }));
+    expect(screen.getByRole("checkbox", { name: "美式慢读" })).toBeChecked();
+    const search = screen.getByRole("searchbox", { name: "搜索推荐配音" });
+    fireEvent.change(search, { target: { value: "美式" } });
+    expect(screen.queryByRole("checkbox", { name: "慢读" })).toBeNull();
+    fireEvent.click(accents.getByRole("radio", { name: /英式/ }));
+    expect(screen.getByRole("checkbox", { name: "慢读" })).toBeChecked();
     expect(screen.getByLabelText("例句正文")).toHaveValue("A new sentence.");
     fireEvent.click(sentenceSaveButton());
     await waitFor(() => expect(api.sentences.update).toHaveBeenCalled());
