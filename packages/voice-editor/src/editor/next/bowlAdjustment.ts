@@ -38,11 +38,11 @@ export function bowlAdjustment(view: BowlView | undefined, target: BowlTarget) {
   };
 }
 
-// 新建和恢复推荐时按当前字号换算；保存后仍按字形可用空间等比缩放。
+// 新建和恢复推荐都使用每侧滑杆的下限，由排版引擎换算实际位移。
 export function recommendedBowl(view?: BowlView): LiaisonBowl {
   if (!view) return {};
-  const left_tip_pct = bowlAdjustment(view, "left_tip_pct").percent(-5);
-  const right_tip_pct = bowlAdjustment(view, "right_tip_pct").percent(-5);
+  const { min: left_tip_pct } = bowlAdjustment(view, "left_tip_pct");
+  const { min: right_tip_pct } = bowlAdjustment(view, "right_tip_pct");
   return {
     ...(left_tip_pct && { left_tip_pct }),
     ...(right_tip_pct && { right_tip_pct })
