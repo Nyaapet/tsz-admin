@@ -69,6 +69,7 @@ import { env } from "@/lib/env";
 // 样式随组件一起引入：V3 这条路径此前从没挂过语音编辑器，不引的话两层各画各的、完全错位。
 import "@tsz/voice-editor/styles.css";
 import "./V3VoiceTextField.css";
+import { usesCompactPronunciation } from "@tsz/voice-editor/dialog";
 import { VoiceEditorModal } from "./VoiceEditorModal";
 import { RequiredFieldFeedback } from "../../RequiredFieldFeedback";
 import {
@@ -1462,7 +1463,12 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       )}
       {editing && (
         <VoiceEditorModal
-          width={actualPron || textOnly ? 640 : 960}
+          width={
+            (actualPron && !usesCompactPronunciation(editorState.value.text)) ||
+            textOnly
+              ? 640
+              : 960
+          }
           title={
             spellingSettings
               ? t("spelling_speech_settings", {

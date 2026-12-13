@@ -3570,3 +3570,75 @@ it.each(["spelling", "grammar", "association"] as const)(
     );
   }
 );
+
+it("可先选中目标词缝，再为该位置设置停顿", async () => {
+  const changed = vi.fn();
+  render(
+    <V3VoiceTextField
+      ariaLabel="语法正文"
+      mode="grammar"
+      nodeId="pause-gap-first"
+      field="content"
+      value={{ version: 2, text: "one two three", annotations: [] }}
+      onChange={changed}
+    />
+  );
+  fireEvent.click(screen.getByLabelText("打开语法正文编辑器"));
+  const modal = await screen.findByRole("dialog");
+  const dialog = within(modal);
+  fireEvent.click(await dialog.findByRole("button", { name: "停顿" }));
+  const gap = modal.querySelectorAll(".tsz-ve-gap")[1]!;
+  fireEvent.mouseDown(gap);
+  expect(gap).toHaveClass("is-pause-selected");
+  fireEvent.click(dialog.getByLabelText("停顿 0.5 秒"));
+  fireEvent.click(dialog.getByLabelText("完成语法正文编辑"));
+  await waitFor(() =>
+    expect(changed).toHaveBeenCalledWith(
+      {
+        version: 2,
+        text: "one two three",
+        annotations: [{ type: "pause", at: 7, duration_ms: 500 }]
+      },
+      undefined
+    )
+  );
+});
+
+it.each(["已有音标", "从空白粘贴"])(
+  "%s 时长音标用紧凑字号和较宽弹窗给连读弧留出一行",
+  async (source) => {
+    const text =
+      "ɡɪv ə mæn ə fɪʃ ən ju fid ɪm fɚ ə deɪ titʃ ə mæn tə fɪʃ ən ju fid ɪm fɚ ə ˈlaɪftaɪm";
+    render(
+      <V3VoiceTextField
+        ariaLabel="实际发音"
+        mode="actual-pron"
+        nodeId="long-ipa"
+        field="actual_pron"
+        value={{
+          version: 2,
+          text: source === "已有音标" ? text : "",
+          annotations: []
+        }}
+        onChange={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByLabelText("打开实际发音编辑器"));
+    const modal = await screen.findByRole("dialog");
+    const input = await within(modal).findByRole("textbox", {
+      name: "实际发音"
+    });
+    if (source === "从空白粘贴") {
+      expect(modal).toHaveStyle({ width: "640px" });
+      fireEvent.input(input, {
+        target: { value: text },
+        inputType: "insertFromPaste"
+      });
+    }
+    expect(modal).toHaveStyle({ width: "960px" });
+    expect(input.closest(".tsz-ve-ipa")).toHaveAttribute(
+      "data-compact",
+      "true"
+    );
+  }
+);

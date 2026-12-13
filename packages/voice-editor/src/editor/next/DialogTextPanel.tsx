@@ -12,6 +12,7 @@ import {
 import { useVoiceEditorTranslation } from "../i18n";
 import type { MarkupPanelProps } from "./MarkupPanel";
 import { LiaisonIcon } from "./ToolPanels";
+import { usesCompactPronunciation } from "../dialog";
 import "./dialogText.css";
 
 const common = ["ə", "æ", "ɪ", "ʌ", "ɑː", "ɔː", "ʊ", "ŋ", "θ", "ð"];
@@ -172,6 +173,9 @@ export function DialogTextPanel({
   return (
     <div
       ref={container}
+      data-compact={
+        phonetic && usesCompactPronunciation(text) ? true : undefined
+      }
       className={`tsz-ve-dialog-editor tsz-ve-editing-area ${phonetic ? "tsz-ve-ipa" : "tsz-ve-prose"}`}
     >
       {historyHost ? createPortal(history, historyHost) : history}

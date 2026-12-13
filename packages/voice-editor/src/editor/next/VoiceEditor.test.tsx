@@ -700,20 +700,35 @@ describe("VoiceEditor 标注带", () => {
       "actual-pron",
       "body",
       "var(--tsz-font-phonetics)",
-      "calc(var(--ui-font-size-display) * 1.8)"
+      "calc(var(--ui-font-size-display) * 1.8)",
+      "sɡaɪ"
+    ],
+    [
+      "actual-pron",
+      "body",
+      "var(--tsz-font-phonetics)",
+      "var(--ui-font-size-reading)"
     ],
     ["dict-phonetic", "body", "var(--tsz-font-phonetics)", "26px"],
     ["association", "body", "var(--tsz-font-text)", "26px"],
     ["pronunciation", "body", "var(--tsz-font-text)", "26px"]
   ] as const)(
     "%s / %s 输入层与标注层使用一致的字体和字号",
-    (mode, textRole, family, size) => {
+    (mode, textRole, family, size, shortText?: string) => {
       const style = document.createElement("style");
       style.textContent = stylesSource + pronunciationSource;
       document.head.append(style);
       try {
         const { container } = render(
-          <VoiceEditor {...props({ mode, textRole })} />
+          <VoiceEditor
+            {...props({
+              mode,
+              textRole,
+              ...(shortText && {
+                value: { version: 2, text: shortText, annotations: [] }
+              })
+            })}
+          />
         );
         for (const selector of [".tsz-ve-strip", ".tsz-ve-canvas-input"]) {
           const computed = getComputedStyle(container.querySelector(selector)!);

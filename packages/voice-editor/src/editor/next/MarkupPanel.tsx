@@ -297,6 +297,7 @@ export function MarkupPanel({
     ) : (
       <span key={tool.key}>{trigger(tool, false)}</span>
     );
+  const pausePlacement = openTool === "pause" && brush.kind === "none";
   const strip = (
     <AnnotationStrip
       directLiaison={
@@ -304,6 +305,7 @@ export function MarkupPanel({
         !contentReadOnly &&
         !readOnly &&
         !draft.start &&
+        !pausePlacement &&
         (brush.kind === "none" || brush.kind === "liaison-adjust")
       }
       onReturnToText={() => onOpenToolChange("text")}
@@ -327,7 +329,7 @@ export function MarkupPanel({
       onTextSelection={onTextSelection}
       onCaretChange={onCaretChange}
       onInspectPause={onInspectPause}
-      pausePlacement={openTool === "pause" && brush.kind === "none"}
+      pausePlacement={pausePlacement}
       selectedPauseGap={selectedPauseGap}
       roleAnchorStart={roleAnchorStart}
       onGapClick={onGapClick}

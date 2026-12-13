@@ -58,7 +58,18 @@
   font-size: calc(var(--ui-font-size-display) * 1.8);
   line-height: 2.2;
   letter-spacing: 0.055em;
+}
+.tsz-ve-dialog-editor
+  .tsz-ve-canvas:not(.has-inline-layout)
+  .tsz-ve-canvas-input {
   caret-color: var(--ui-color-primary);
+}
+.tsz-ve-editor
+  .tsz-ve-ipa[data-compact]
+  .tsz-ve-canvas
+  :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
+  font-size: var(--ui-font-size-reading);
+  letter-spacing: normal;
 }
 .tsz-ve-ipa .tsz-ve-canvas-input::placeholder {
   font-size: var(--ui-font-size-subheading);
@@ -300,7 +311,6 @@
   padding: var(--ui-space-4) var(--ui-space-2) var(--ui-space-5);
   line-height: 2.25;
   font-size: var(--ui-font-size-heading);
-  caret-color: var(--ui-color-primary);
 }
 .tsz-ve-editor .tsz-ve-prose .tsz-ve-canvas .tsz-ve-strip {
   min-height: 112px;
