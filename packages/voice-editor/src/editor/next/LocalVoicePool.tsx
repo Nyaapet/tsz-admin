@@ -26,7 +26,7 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
-import { Dropdown, Popover, Tooltip } from "@tsz/ui/admin/overlays";
+import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { speechAccentGroup } from "@tsz/shared";
 import {
   useEffect,
@@ -116,6 +116,7 @@ function pruneRecommendationSources(
 export function LocalVoicePool({
   editor,
   recommendationsLoading,
+  onRetryRecommendations,
   profile,
   settings,
   sources,
@@ -152,6 +153,7 @@ export function LocalVoicePool({
 }: {
   editor?: ReactNode;
   recommendationsLoading?: boolean;
+  onRetryRecommendations?: () => void;
   profile?: VoiceProfile | null;
   settings: VoiceSetting[];
   sources?: Partial<
@@ -553,11 +555,7 @@ export function LocalVoicePool({
     const voice = voices.find((item) => item.id === setting.voice_id);
     return (
       <>
-        {editor ? (
-          <span className="tsz-ve-row-preview">{preview(setting, accent)}</span>
-        ) : (
-          preview(setting, accent)
-        )}
+        <span className="tsz-ve-row-preview">{preview(setting, accent)}</span>
         <PoolVoiceName voice={voice} fallback={setting.voice_id} />
         <PoolVoiceRate setting={setting} />
         <PoolVoiceVolume setting={setting} />
@@ -642,33 +640,14 @@ export function LocalVoicePool({
           </Popover>
         </div>
         {accent ? (
-          <Dropdown
-            trigger={["click"]}
-            menu={{
-              items: [
-                {
-                  key: "side",
-                  label: t("restore_this_accent", { p0: accent.label }),
-                  onClick: () => onRestore(accent.key)
-                },
-                {
-                  key: "all",
-                  label: t("restore_entry_voices"),
-                  onClick: () => onRestore()
-                }
-              ]
-            }}
+          <Button
+            type="text"
+            size="small"
+            disabled={readOnly}
+            onClick={() => onRestore(accent.key)}
           >
-            <Button
-              type="text"
-              size="small"
-              disabled={readOnly}
-              icon={<ChevronDownIcon />}
-              iconPlacement="end"
-            >
-              {t("restore_voice_defaults")}
-            </Button>
-          </Dropdown>
+            {t("restore_accent_defaults", { p0: accent.label })}
+          </Button>
         ) : (
           <Tooltip
             title={t(
@@ -1256,6 +1235,7 @@ export function LocalVoicePool({
             )}
             voices={voices}
             loading={!!recommendationsLoading}
+            onRetry={onRetryRecommendations}
             getChoice={(item) => recommendationChoice(item, picked, accent.key)}
             preview={(setting) => preview(setting, accent.locale)}
             catalog={catalog}

@@ -247,15 +247,10 @@ export const voiceEditorMessages = {
     "繼承推薦 · {{p0}}",
     "Inherited · {{p0}}"
   ],
-  restore_this_accent: [
-    "仅恢复{{p0}}配音",
-    "僅恢復{{p0}}配音",
-    "Restore {{p0}} voices only"
-  ],
-  restore_entry_voices: [
-    "恢复本条全部默认推荐",
-    "恢復本條全部預設推薦",
-    "Restore all defaults for this entry"
+  recommendation_load_failed: [
+    "推荐配音加载失败，可重试或从完整音色目录选择。",
+    "推薦配音載入失敗，可重試或從完整音色目錄選擇。",
+    "Recommendations failed to load. Retry or select a voice from the full catalogue."
   ],
   recommended_label: ["推荐名称", "推薦名稱", "Preset"],
   empty_recommendations: [
@@ -263,7 +258,6 @@ export const voiceEditorMessages = {
     "暫無推薦配音，可在完整音色目錄中選擇。",
     "No recommendations. Choose a voice from the full catalogue."
   ],
-  restore_voice_defaults: ["恢复默认", "恢復預設", "Restore defaults"],
   edit_parameters: ["修改参数", "修改參數", "Edit settings"],
   current_voice_settings: [
     "已获取的配音设置",

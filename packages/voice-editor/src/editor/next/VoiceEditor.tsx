@@ -262,7 +262,16 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const [recommendations, setRecommendations] = useState<VoiceRecommendation[]>(
     []
   );
-  const [recommendationsLoaded, setRecommendationsLoaded] = useState(false);
+  const [recommendationStatus, setRecommendationStatus] = useState<
+    "idle" | "loading" | "loaded" | "failed"
+  >("idle");
+  const recommendationsLoaded = recommendationStatus === "loaded";
+  const recommendationLoadError =
+    recommendationStatus === "failed"
+      ? t(
+          "could_not_load_group_recommendations_you_can_still_select_voices_below"
+        )
+      : "";
   const [recommendationRefresh, setRecommendationRefresh] = useState(0);
   const visibleRecommendations = recommendations.filter(
     (item) => !item.fallbackOnly
@@ -293,7 +302,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     recommendationRequest.current?.abort();
     setRefreshingRecommendations(false);
     setRecommendations([]);
-    setRecommendationsLoaded(false);
+    setRecommendationStatus(
+      loadRecommendations && recommendationArea ? "loading" : "idle"
+    );
     setRecommendationId(undefined);
     setRecommendationError("");
     if (!loadRecommendations || !recommendationArea) return;
@@ -307,16 +318,11 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       .then((items) => {
         if (!controller.signal.aborted) {
           setRecommendations(items);
-          setRecommendationsLoaded(true);
+          setRecommendationStatus("loaded");
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setRecommendationError(
-            createVoiceEditorMessage(
-              "could_not_load_group_recommendations_you_can_still_select_voices_below"
-            )
-          );
+        if (!controller.signal.aborted) setRecommendationStatus("failed");
       });
     return () => controller.abort();
   }, [recommendationArea, locale, loadRecommendations, recommendationRefresh]);
@@ -1736,6 +1742,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     voiceProfile == null &&
     Boolean(text.trim()) &&
     !recommendationError &&
+    !recommendationLoadError &&
     (!recommendationsLoaded || voicesLoading || voices.length > 0);
   const voiceSavePending =
     initialVoiceProfilePending ||
@@ -3671,8 +3678,11 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   ? t("american_voice")
                   : t("voice")}
             </div>
-            {recommendationError && (
-              <Alert type="warning" title={recommendationError} />
+            {(recommendationError || recommendationLoadError) && (
+              <Alert
+                type="warning"
+                title={recommendationError || recommendationLoadError}
+              />
             )}
             {voiceSettings.some(
               (setting) =>
@@ -4204,10 +4214,11 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     >
       <LocalVoicePool
         editor={settingsDialog ? markup : undefined}
-        recommendationsLoading={
-          !!loadRecommendations &&
-          !recommendationsLoaded &&
-          !recommendationError
+        recommendationsLoading={recommendationStatus === "loading"}
+        onRetryRecommendations={
+          recommendationLoadError
+            ? () => setRecommendationRefresh((value) => value + 1)
+            : undefined
         }
         audioAssets={assets}
         profile={voiceProfile}
@@ -4265,7 +4276,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         auditionStatus={auditionStatus}
         auditionActive={!!(pendingVoiceId || playingVoiceId)}
         onStopAudition={stopAudition}
-        error={recommendationError}
+        error={
+          recommendationError || (settingsDialog ? "" : recommendationLoadError)
+        }
         pendingUpload={pendingUploads.some((item) => !item.error)}
         generatingVersion={generatingVersion}
         audioPending={automaticAudioPending}

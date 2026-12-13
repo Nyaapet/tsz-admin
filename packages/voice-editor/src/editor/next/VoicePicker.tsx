@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
-import { EmptyState, Spin } from "@tsz/ui/admin/display";
+import { Button, EmptyState, Spin } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
 import type {
   VoiceOption,
@@ -16,6 +16,7 @@ interface Props {
   recommendations: VoiceRecommendation[];
   voices: VoiceOption[];
   loading: boolean;
+  onRetry?: () => void;
   getChoice: (item: VoiceRecommendation) => {
     checked: boolean;
     disabled: boolean;
@@ -31,6 +32,7 @@ export function VoicePicker({
   recommendations,
   voices,
   loading,
+  onRetry,
   getChoice,
   preview,
   catalog,
@@ -165,7 +167,11 @@ export function VoicePicker({
             );
           })}
           {!visible.length &&
-            (loading ? (
+            (onRetry ? (
+              <EmptyState description={t("recommendation_load_failed")}>
+                <Button onClick={onRetry}>{t("try_again")}</Button>
+              </EmptyState>
+            ) : loading ? (
               <Spin size="small" aria-label={t("loading_recommendations")} />
             ) : (
               <EmptyState

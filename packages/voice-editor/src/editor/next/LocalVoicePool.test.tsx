@@ -2161,3 +2161,57 @@ it.each(["sky", "blue sky"])("拼写配音 %s 按词间空隙提供停顿操作"
     expect(screen.getByLabelText("停顿 0.5 秒")).toBeEnabled();
   }
 });
+
+it("推荐失败后音色解析成功仍能重试，重试不改变当前配音", async () => {
+  const load = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue([recommendation("b", "慢读")]);
+  const onProfile = vi.fn();
+  const resolveVoices = vi
+    .fn()
+    .mockResolvedValue({ voices: [version("a")], source: { kind: "local" } });
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <VoiceEditor
+        mode="spelling-settings"
+        locale="en-GB"
+        value={{ version: 2, text: "sky", annotations: [] }}
+        onChange={vi.fn()}
+        voiceProfile={pool([version("a")])}
+        onVoiceProfileChange={onProfile}
+        previewAdapter={{ ...adapter(), resolveVoices }}
+        loadRecommendations={load}
+        recommendationArea="meaning"
+      />
+    </VoiceDialog.Provider>
+  );
+  await waitFor(() => expect(resolveVoices).toHaveBeenCalled());
+  fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+  expect(
+    await screen.findByRole("checkbox", { name: "慢读" })
+  ).not.toBeChecked();
+  expect(load).toHaveBeenLastCalledWith(
+    expect.objectContaining({ refresh: true })
+  );
+  expect(onProfile).not.toHaveBeenCalled();
+});
+
+it("单口音弹窗恢复默认只重置当前口音", async () => {
+  const onProfile = vi.fn();
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <Harness mode="spelling-settings" locale="en-GB" onProfile={onProfile} />
+    </VoiceDialog.Provider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "恢复英式默认" }));
+  expect(onProfile).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      voices: [version("us")],
+      dubbing: expect.objectContaining({
+        uk: { mode: "inherit" },
+        us: { mode: "local" }
+      })
+    })
+  );
+});
