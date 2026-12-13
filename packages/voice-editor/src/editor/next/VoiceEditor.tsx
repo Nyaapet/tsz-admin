@@ -4004,13 +4004,24 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     recommendationArea &&
     mode !== "actual-pron" &&
     !contentReadOnly;
+  const sentenceDialog =
+    recommendationArea === "example" &&
+    (mode === "grammar" || mode === "association");
   const settingsDialog = Boolean(
     hasLocalPool &&
     dialog &&
-    locale &&
+    (locale === "en-GB" || locale === "en-US") &&
     !collapseVoiceSettings &&
-    (mode === "spelling-settings" || mode === "phoneme-settings")
+    (sentenceDialog ||
+      mode === "spelling-settings" ||
+      mode === "phoneme-settings")
   );
+  // 例句可边写边标注，始终留在通栏，避免输入期间改变光标和工具的位置。
+  const wideText =
+    sentenceDialog ||
+    tokens.length > 5 ||
+    text.trim().length > 32 ||
+    /[\r\n]/.test(text);
   const markup = (
     <>
       <MarkupPanel
@@ -4214,6 +4225,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     >
       <LocalVoicePool
         editor={settingsDialog ? markup : undefined}
+        wideText={wideText}
         recommendationsLoading={recommendationStatus === "loading"}
         onRetryRecommendations={
           recommendationLoadError

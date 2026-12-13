@@ -2215,3 +2215,58 @@ it("单口音弹窗恢复默认只重置当前口音", async () => {
     })
   );
 });
+
+it.each([
+  ["spelling-settings", "sky", "compact"],
+  ["spelling-settings", "under the clear blue sky", "compact"],
+  ["spelling-settings", "I saw the evening sky turn red.", "wide"],
+  ["phoneme-settings", "extraordinarily difficult pronunciation", "wide"],
+  ["phoneme-settings", "blue\nsky", "wide"]
+] as const)("配音弹窗 %s 根据 %s 的长度选择正文布局", (mode, text, layout) => {
+  render(
+    <VoiceDialog.Provider value={{ history: null, actions: null }}>
+      <Harness
+        mode={mode}
+        locale="en-GB"
+        content={{ version: 2, text, annotations: [] }}
+      />
+    </VoiceDialog.Provider>
+  );
+  expect(
+    screen.getByRole("region", { name: "局部配音音色池" })
+  ).toHaveAttribute("data-text-layout", layout);
+});
+
+it.each(["association", "grammar"] as const)(
+  "可编辑例句 %s 保留通栏正文、翻译和配音筛选",
+  async (mode) => {
+    const load = vi.fn().mockResolvedValue([recommendation("a", "自然发音")]);
+    render(
+      <VoiceDialog.Provider value={{ history: null, actions: null }}>
+        <VoiceEditor
+          mode={mode}
+          textRole="example"
+          contextLabel="英文例句"
+          locale="en-GB"
+          value={{ version: 2, text: "Look up.", annotations: [] }}
+          onChange={vi.fn()}
+          voiceProfile={pool([version("a")])}
+          onVoiceProfileChange={vi.fn()}
+          previewAdapter={adapter()}
+          loadRecommendations={load}
+          recommendationArea="example"
+          afterText={<div>向上看。</div>}
+        />
+      </VoiceDialog.Provider>
+    );
+    const region = screen.getByRole("region", { name: "局部配音音色池" });
+    expect(region).toHaveAttribute("data-text-layout", "wide");
+    const query = await screen.findByRole("searchbox", {
+      name: "搜索推荐配音"
+    });
+    fireEvent.change(query, { target: { value: "alpha" } });
+    expect(screen.getByRole("checkbox", { name: "自然发音" })).toBeVisible();
+    expect(screen.getByDisplayValue("Look up.")).toBeVisible();
+    expect(screen.getByText("向上看。")).toBeVisible();
+  }
+);

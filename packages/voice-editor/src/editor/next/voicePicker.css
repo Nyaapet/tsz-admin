@@ -1,4 +1,4 @@
-/* 单口音设置弹窗：左侧保留正文与已选参数，右侧筛选候选项。 */
+/* 单口音设置弹窗：短词放在已选参数上方，长句横跨两栏。 */
 .tsz-ve-editor[data-dialog] .tsz-ve-local-pool[data-settings] {
   --voice-accent: var(--ui-color-primary);
   --voice-wash: var(--ui-color-primary-bg);
@@ -35,16 +35,20 @@
   gap: var(--ui-space-3);
   grid-template-columns: minmax(0, 1fr);
 }
-.tsz-ve-selected .tsz-ve-ipa-stage {
+.tsz-ve-settings-text {
+  min-width: 0;
+  grid-column: 1/-1;
+}
+.tsz-ve-settings-text .tsz-ve-ipa-stage {
   background: var(--voice-wash);
   border: 1px solid color-mix(in srgb, var(--voice-accent) 15%, transparent);
   padding: var(--ui-space-2);
 }
-.tsz-ve-selected .tsz-ve-dialog-tools {
+.tsz-ve-settings-text .tsz-ve-dialog-tools {
   margin-bottom: var(--ui-space-2);
 }
 .tsz-ve-editor
-  .tsz-ve-selected
+  .tsz-ve-settings-text
   .tsz-ve-prose
   .tsz-ve-sound-stage
   .tsz-ve-canvas
@@ -55,13 +59,36 @@
   min-height: 0;
 }
 .tsz-ve-editor[data-mode="spelling-settings"]
-  .tsz-ve-selected
+  [data-text-layout="compact"]
+  .tsz-ve-settings-text
   .tsz-ve-sound-stage
   .tsz-ve-canvas
   :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
   font-family: var(--tsz-font-words);
   font-size: var(--ui-font-size-display);
   font-weight: var(--ui-font-weight-semibold);
+}
+[data-text-layout="wide"] .tsz-ve-settings-text .tsz-ve-ipa-stage {
+  border-inline-start: 3px solid var(--voice-accent);
+}
+.tsz-ve-editor
+  [data-text-layout="wide"]
+  .tsz-ve-settings-text
+  .tsz-ve-prose
+  .tsz-ve-canvas
+  :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
+  text-align: start;
+  font-size: var(--ui-font-size-heading);
+  line-height: 2;
+  padding: var(--ui-space-2);
+  min-height: 2lh;
+}
+[data-text-layout="wide"]
+  .tsz-ve-settings-text
+  .tsz-ve-sound-stage
+  .tsz-ve-ipa-hint {
+  text-align: start;
+  justify-content: flex-start;
 }
 .tsz-ve-selected .tsz-ve-pool-scroll {
   margin: 0;
@@ -315,6 +342,23 @@
   text-align: center;
 }
 @container voice-settings (min-width:811px) {
+  [data-text-layout="compact"] .tsz-ve-settings-layout {
+    grid-template-rows: max-content 1fr;
+    row-gap: var(--ui-space-3);
+  }
+  [data-text-layout="compact"] .tsz-ve-settings-text {
+    grid-column: 1;
+  }
+  [data-text-layout="compact"] .tsz-ve-chooser {
+    grid-area: 1/2/3/3;
+  }
+  [data-text-layout="wide"] .tsz-ve-settings-layout {
+    row-gap: var(--ui-space-4);
+  }
+  [data-text-layout="wide"] .tsz-ve-suggestion-list {
+    max-height: clamp(184px, 26dvh, 276px);
+  }
+
   .tsz-ve-selected .tsz-ve-pool-scroll {
     max-height: max(350px, 48dvh);
     overflow: auto;

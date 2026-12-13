@@ -115,6 +115,7 @@ function pruneRecommendationSources(
 
 export function LocalVoicePool({
   editor,
+  wideText,
   recommendationsLoading,
   onRetryRecommendations,
   profile,
@@ -152,6 +153,7 @@ export function LocalVoicePool({
   previousAudio = []
 }: {
   editor?: ReactNode;
+  wideText?: boolean;
   recommendationsLoading?: boolean;
   onRetryRecommendations?: () => void;
   profile?: VoiceProfile | null;
@@ -1187,6 +1189,7 @@ export function LocalVoicePool({
     <section
       className="tsz-ve-local-pool"
       data-settings={accent?.key}
+      data-text-layout={accent ? (wideText ? "wide" : "compact") : undefined}
       aria-label={t("local_voice_pool")}
     >
       {audioPending && (
@@ -1224,10 +1227,8 @@ export function LocalVoicePool({
 
       {accent ? (
         <div className="tsz-ve-settings-layout">
-          <div className="tsz-ve-selected">
-            {editor}
-            {player}
-          </div>
+          <div className="tsz-ve-settings-text">{editor}</div>
+          <div className="tsz-ve-selected">{player}</div>
           <VoicePicker
             accent={accent.label}
             recommendations={recommendations.filter(
