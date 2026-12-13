@@ -3034,7 +3034,7 @@ function EntryEditor({
           selectedPronunciations
         ) => {
           if (!grammarCatalog.data)
-            throw new Error("词性目录尚未加载，请稍后重试。");
+            throw new Error(t("local_candidate_catalog_loading"));
           const next = fillGeneratedDraft(
             draft,
             result,
@@ -3051,7 +3051,7 @@ function EntryEditor({
           );
           const nextCount = draftNodeCount(next.draft);
           if (nextCount > 500 && nextCount > draftNodeCount(draft))
-            throw new Error("草稿内容已超出数量限制，请缩小生成范围。");
+            throw new Error(t("local_candidate_draft_limit"));
           if (
             !Object.keys(next.dialect).length &&
             !next.resources.length &&

@@ -1,3 +1,4 @@
+import { LocalLexiconError } from "../i18n/local-error-messages";
 import type { LexiconEditorKey } from "../i18n/editor";
 import { primaryRegionalVariant, regionalVariants } from "@tsz/shared";
 import type {
@@ -295,14 +296,14 @@ export function planFormCandidates(
           !item.allowed_form_types?.includes(form.form_type)
       )
     )
-      throw new Error("词性目录已变化，请刷新后重新生成");
+      throw new LocalLexiconError("local_candidate_catalog_changed");
     let inline: DraftFormsStepContentV3 = structuredClone(
       expandFormContents(result)
     );
     const isNew = !inline.pos.some((pos) => pos.pos === candidate.pos);
     if (isNew) {
       const added = addPartOfSpeech(inline, item);
-      if (!added.ok) throw new Error("无法添加候选词性");
+      if (!added.ok) throw new LocalLexiconError("local_candidate_add_pos");
       inline = added.value;
       const pos = inline.pos.find((pos) => pos.pos === candidate.pos)!;
       pos.form_groups[0]!.dialect_rules = rulesFor(candidate.forms);
@@ -381,7 +382,7 @@ export function planFormCandidates(
           group.id,
           proposal.form_type
         );
-        if (!added.ok) throw new Error("无法添加候选词形");
+        if (!added.ok) throw new LocalLexiconError("local_candidate_add_form");
         layout = added.value;
         pos = layout.pos.find((value) => value.pos_id === pos.pos_id)!;
         target = pos.forms.at(-1)!;
@@ -396,7 +397,8 @@ export function planFormCandidates(
           for (const variant of regionalVariants(target.regional_variants))
             variant.is_regular = proposal.is_regular;
         let prepared = applyFormsStructure(result, layout);
-        if (!isSharedForms(prepared)) throw new Error("共享词形不可用");
+        if (!isSharedForms(prepared))
+          throw new LocalLexiconError("local_candidate_shared_forms");
         let binding = prepared.pos
           .flatMap((value) => value.forms)
           .find((form) => form.id === target!.id)!;

@@ -1,3 +1,4 @@
+import { useFormGenerationTranslation } from "./formGenerationMessages";
 import { useState } from "react";
 import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
 import { Checkbox } from "@tsz/ui/admin/forms";
@@ -21,7 +22,8 @@ export function FormApplyPreview({
   disabled: boolean;
 }) {
   const [selected, setSelected] = useState(new Set<string>());
-  const { t } = useLexiconEditorTranslation();
+  const { t: editor } = useLexiconEditorTranslation();
+  const { t } = useFormGenerationTranslation();
   const pos = usePartOfSpeechLabel();
   const form = useFormTypeLabel();
   const changed = (row: CandidateImportRow) =>
@@ -38,18 +40,18 @@ export function FormApplyPreview({
   return (
     <Modal
       open
-      title="预览配置"
+      title={t("review_preview")}
       width={640}
       onCancel={cancel}
       footer={
         <Space wrap>
-          <Button onClick={cancel}>返回核对</Button>
+          <Button onClick={cancel}>{t("review_return")}</Button>
           <Button
             type="primary"
             disabled={disabled || !count}
             onClick={() => confirm(selected)}
           >
-            确认写入草稿
+            {t("review_confirm")}
           </Button>
         </Space>
       }
@@ -58,23 +60,23 @@ export function FormApplyPreview({
       <div className="form-apply">
         <div role="status" className="form-apply-summary">
           <strong>
-            {count ? "将写入 " + count + " 条词形" : "暂无可写入的修改"}
+            {count ? t("review_to_apply", { count }) : t("review_no_changes")}
           </strong>
           {preserved > 0 && (
             <Typography.Text type="secondary">
-              保留 {preserved} 条
+              {t("review_preserved", { count: preserved })}
             </Typography.Text>
           )}
         </div>
         {rows.map((row) => {
           const replacing = row.conflicts?.some((c) => selected.has(c.key));
           const status = replacing
-            ? "替换音标"
+            ? t("review_replace_ipa")
             : !row.changed
-              ? "保留"
+              ? t("review_keep")
               : row.message === "candidate_fill"
-                ? "补全"
-                : "新增";
+                ? t("review_complete")
+                : t("review_add");
           return (
             <div className="form-apply-row" key={row.key}>
               <div className="form-apply-title">
@@ -102,7 +104,7 @@ export function FormApplyPreview({
                 {(["uk", "us"] as const).map((side) => (
                   <div key={side}>
                     <Typography.Text type="secondary">
-                      {side === "uk" ? "英" : "美"}
+                      {t(side === "uk" ? "review_uk" : "review_us")}
                     </Typography.Text>{" "}
                     <span className="tsz-phonetics">
                       {pronunciation(row, side)}
@@ -114,7 +116,7 @@ export function FormApplyPreview({
                 row.message &&
                 row.message !== "candidate_filled" && (
                   <Typography.Text type="secondary">
-                    {t(row.message)}
+                    {editor(row.message)}
                   </Typography.Text>
                 )}
               {row.conflicts?.map((c) => (
@@ -129,21 +131,26 @@ export function FormApplyPreview({
                       setSelected(next);
                     }}
                   >
-                    {c.replaceable
-                      ? c.split
-                        ? "拆分英美读音并替换"
-                        : "替换"
-                      : "保留"}
-                    {c.dialect === "common"
-                      ? "英美"
-                      : c.dialect === "uk"
-                        ? "英式"
-                        : "美式"}
-                    音标　{c.before} → {c.after}
+                    {t(
+                      c.replaceable
+                        ? c.split
+                          ? "review_split_sound"
+                          : "review_replace_sound"
+                        : "review_keep_sound",
+                      {
+                        dialect:
+                          c.dialect === "common"
+                            ? t("review_common")
+                            : editor(
+                                c.dialect === "uk" ? "dialect_uk" : "dialect_us"
+                              )
+                      }
+                    )}
+                    　{c.before} → {c.after}
                   </Checkbox>
                   {!c.replaceable && (
                     <Typography.Text type="secondary">
-                      此读音已有配置，请在词形编辑器中核对。
+                      {t("review_protected")}
                     </Typography.Text>
                   )}
                 </div>
@@ -152,7 +159,7 @@ export function FormApplyPreview({
           );
         })}
         <Typography.Text type="secondary">
-          写入后，请返回词条编辑器保存草稿。
+          {t("review_save_hint")}
         </Typography.Text>
       </div>
     </Modal>

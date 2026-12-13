@@ -1,3 +1,4 @@
+import { useFormGenerationTranslation } from "./formGenerationMessages";
 import { expandFormContents } from "@tsz/shared";
 import type { SharedFormsStepContentV3 } from "@tsz/types";
 import { Card } from "@tsz/ui/admin/display";
@@ -10,6 +11,7 @@ export function ConfiguredFormsPreview({
 }: {
   editor: SharedFormsStepContentV3;
 }) {
+  const { t } = useFormGenerationTranslation();
   const label = useFormTypeLabel();
   const posLabel = usePartOfSpeechLabel();
   const { pos } = expandFormContents(editor);
@@ -23,12 +25,12 @@ export function ConfiguredFormsPreview({
             size="small"
             title={
               <h2 className="v3-form-group-heading">
-                当前草稿词形 · {posLabel(part.pos)}
+                {t("review_draft_forms")} · {posLabel(part.pos)}
               </h2>
             }
           >
             <V3FormContentOverview
-              caption="当前草稿词形"
+              caption={t("review_draft_forms")}
               group={{ id: part.pos_id }}
               rows={part.forms.map((form) => ({
                 membershipId: form.id,

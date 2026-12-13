@@ -1958,7 +1958,8 @@ it("重开语法面板只读旧候选，显式使用或刷新，并随方言切�
 
 async function openEditableForms(
   ask: import("@tsz/api-client").AskFormCandidate,
-  generate: import("@/pages/LexiconNext").LexiconNextRequests["generate"] = vi.fn()
+  generate: import("@/pages/LexiconNext").LexiconNextRequests["generate"] = vi.fn(),
+  locale: "zh-Hans" | "zh-Hant" | "en-US" = "zh-Hans"
 ) {
   vi.stubGlobal("crypto", webcrypto);
   const forms = ["base", "past_tense", "past_participle"].map((form_type) => {
@@ -1970,46 +1971,137 @@ async function openEditableForms(
   });
   const onFill = vi.fn((_result: NextAgentResult) => true);
   render(
-    <GenerationPanel
-      entryId="entry"
-      revision={1}
-      draft={{ ...draft, headword: "make up" }}
-      catalog={partOfSpeechCatalogFixture}
-      medium="zh-Hans"
-      target="en-GB"
-      sections={["forms"]}
-      contextVersion="1"
-      examples={[]}
-      disabled={false}
-      generate={generate}
-      lookup={async (_, input) => ({
-        candidate: {
-          source_run_id: "source",
-          generated_at: "2026-12-13T00:00:00Z",
-          result: {
-            ...result(input),
-            steps: [{ section: "forms", state: "completed", error: "" }],
-            proposals: {
-              ...result(input).proposals,
-              definitions: [],
-              forms: [{ pos: "verb", forms }]
+    <InterfaceI18nProvider locale={locale}>
+      <GenerationPanel
+        entryId="entry"
+        revision={1}
+        draft={{ ...draft, headword: "make up" }}
+        catalog={partOfSpeechCatalogFixture}
+        medium="zh-Hans"
+        target="en-GB"
+        sections={["forms"]}
+        contextVersion="1"
+        examples={[]}
+        disabled={false}
+        generate={generate}
+        lookup={async (_, input) => ({
+          candidate: {
+            source_run_id: "source",
+            generated_at: "2026-12-13T00:00:00Z",
+            result: {
+              ...result(input),
+              steps: [{ section: "forms", state: "completed", error: "" }],
+              proposals: {
+                ...result(input).proposals,
+                definitions: [],
+                forms: [{ pos: "verb", forms }]
+              }
             }
           }
-        }
-      })}
-      askFormCandidate={ask}
-      onFill={onFill}
-    >
-      <SectionAI section="forms" />
-    </GenerationPanel>
+        })}
+        askFormCandidate={ask}
+        onFill={onFill}
+      >
+        <SectionAI section="forms" />
+      </GenerationPanel>
+    </InterfaceI18nProvider>
   );
-  fireEvent.click(screen.getByRole("button", { name: "AI 生成词形与发音" }));
+  fireEvent.click(screen.getByRole("button"));
   fireEvent.click(
-    await screen.findByRole("button", { name: "询问过去分词美式音标" })
+    await screen.findByRole("button", {
+      name:
+        locale === "en-US"
+          ? "Ask about the American pronunciation of past_participle"
+          : locale === "zh-Hant"
+            ? "詢問過去分詞美式音標"
+            : "询问过去分词美式音标"
+    })
   );
   return { onFill, forms };
 }
 
+it.each([
+  {
+    locale: "en-US",
+    heading: "British pronunciation",
+    ask: "Check pronunciation",
+    edit: "Edit past_participle",
+    spelling: "American spelling",
+    apply: "Apply to candidate",
+    invalid: "Check the spelling",
+    cancel: "Cancel edit",
+    preview: "Preview changes",
+    confirm: "Apply to draft",
+    region: "Review past_participle",
+    discard: "Discard suggestion",
+    reset: "Reset all",
+    stay: "Continue reviewing",
+    retry: "Reset all changes?"
+  },
+  {
+    locale: "zh-Hant",
+    heading: "英式發音",
+    ask: "檢查發音",
+    edit: "編輯過去分詞",
+    spelling: "美式拼寫",
+    apply: "套用至候選",
+    invalid: "請檢查拼寫",
+    cancel: "取消編輯",
+    preview: "預覽配置",
+    confirm: "確認寫入草稿",
+    region: "過去分詞核對",
+    discard: "放棄建議",
+    reset: "恢復原始結果",
+    stay: "繼續核對",
+    retry: "恢復原始結果？"
+  }
+] as const)("逐条核对及确认操作跟随界面语言 $locale", async (copy) => {
+  const ask = vi.fn<import("@tsz/api-client").AskFormCandidate>(
+    async (_, q) => ({
+      request_id: q.request_id,
+      candidate_revision: q.candidate_revision,
+      answer: "Keep this response verbatim.",
+      sources: [],
+      result_type: "proposal",
+      changes: [
+        {
+          dialect: "us",
+          field: "dict_phonetic",
+          before: "/meɪd ʌp/",
+          after: "/meɪd ˈʌp/"
+        }
+      ]
+    })
+  );
+  const { onFill } = await openEditableForms(ask, vi.fn(), copy.locale);
+  const click = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+  expect(
+    screen.getByRole("columnheader", { name: copy.heading })
+  ).toBeVisible();
+  expect(screen.getByRole("region", { name: copy.region })).toBeVisible();
+  click(copy.ask);
+  await screen.findByText("Keep this response verbatim.");
+  expect(ask.mock.calls[0]?.[1]).toMatchObject({
+    question: copy.ask,
+    target: { dialect: "us", field: "dict_phonetic" }
+  });
+  click(copy.reset);
+  expect(screen.getByText(copy.retry)).toBeVisible();
+  click(copy.stay);
+  click(copy.discard);
+  click(copy.edit);
+  fireEvent.change(screen.getByRole("textbox", { name: copy.spelling }), {
+    target: { value: " " }
+  });
+  click(copy.apply);
+  expect(screen.getByRole("alert")).toHaveTextContent(copy.invalid);
+  click(copy.cancel);
+  click(copy.preview);
+  expect(onFill).not.toHaveBeenCalled();
+  click(copy.confirm);
+  expect(onFill).toHaveBeenCalledOnce();
+});
 it("同拼写的词形独立追问，采纳仅调整美音，确认配置前不写草稿", async () => {
   const ask = vi.fn<import("@tsz/api-client").AskFormCandidate>(
     async (_, q) => ({

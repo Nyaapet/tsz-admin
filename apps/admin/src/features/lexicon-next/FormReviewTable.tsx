@@ -1,3 +1,5 @@
+import { useFormGenerationTranslation } from "./formGenerationMessages";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { Button, Card, Tabs, Typography } from "@tsz/ui/admin/display";
 import { Dropdown } from "@tsz/ui/admin/overlays";
 import { ChevronDown } from "lucide-react";
@@ -13,6 +15,7 @@ import {
 } from "./FormConversation";
 
 function Spelling({ row, label }: { row: ReviewRow; label: string }) {
+  const { t } = useFormGenerationTranslation();
   const { uk, us } = row.current;
   const ask = (dialect: "uk" | "us") =>
     row.open({ dialect, field: "spelling" });
@@ -22,8 +25,8 @@ function Spelling({ row, label }: { row: ReviewRow; label: string }) {
         trigger={["click"]}
         menu={{
           items: [
-            { key: "uk", label: "询问英式拼写" },
-            { key: "us", label: "询问美式拼写" }
+            { key: "uk", label: t("review_uk_spelling") },
+            { key: "us", label: t("review_us_spelling") }
           ],
           onClick: ({ key }) => ask(key === "uk" ? "uk" : "us")
         }}
@@ -32,7 +35,7 @@ function Spelling({ row, label }: { row: ReviewRow; label: string }) {
           type="text"
           size="small"
           disabled={row.disabled}
-          aria-label={"询问" + label + "拼写"}
+          aria-label={t("review_ask_spelling", { label })}
           className="form-review-value"
         >
           <strong className="tsz-words">{uk.spelling}</strong>
@@ -48,14 +51,15 @@ function Spelling({ row, label }: { row: ReviewRow; label: string }) {
           type="text"
           size="small"
           className="form-review-value"
-          aria-label={
-            "询问" + label + (side === "uk" ? "英式" : "美式") + "拼写"
-          }
+          aria-label={t(
+            side === "uk" ? "review_ask_uk_spelling" : "review_ask_us_spelling",
+            { label }
+          )}
           disabled={row.disabled}
           onClick={() => ask(side)}
         >
           <Typography.Text type="secondary">
-            {side === "uk" ? "英" : "美"}
+            {t(side === "uk" ? "review_uk" : "review_us")}
           </Typography.Text>
           <strong className="tsz-words">{row.current[side].spelling}</strong>
         </Button>
@@ -76,20 +80,33 @@ function Sound({
   const { spelling, dict_phonetic: ipa } = row.current[side];
   const result = convertDictionaryToUnified(ipa, spelling, side, "citation");
   const value = result.ok ? result.value : ipa;
-  const name = side === "uk" ? "英式" : "美式";
+  const { t } = useFormGenerationTranslation();
+  const { t: editor } = useLexiconEditorTranslation();
+  const name = editor(side === "uk" ? "dialect_uk" : "dialect_us");
   return (
     <Button
       type="text"
       size="small"
       disabled={row.disabled}
       className="form-review-value"
-      aria-label={"询问" + label + name + "音标"}
-      title={name + "词典音标 · " + (ipa || "待补充")}
+      aria-label={t(
+        side === "uk" ? "review_ask_uk_sound" : "review_ask_us_sound",
+        { label }
+      )}
+      title={
+        t(side === "uk" ? "review_uk_ipa" : "review_us_ipa") +
+        " · " +
+        (ipa || t("review_missing"))
+      }
       onClick={() => row.open({ dialect: side, field: "dict_phonetic" })}
     >
       <span className="form-review-mobile-label">{name}</span>
       <span className="tsz-phonetics">
-        {value ? (value.startsWith("/") ? value : "/" + value + "/") : "待补充"}
+        {value
+          ? value.startsWith("/")
+            ? value
+            : "/" + value + "/"
+          : t("review_missing")}
       </span>
     </Button>
   );
@@ -102,6 +119,8 @@ export function FormReviewTable({
   review: FormReview;
   title: string;
 }) {
+  const { t } = useFormGenerationTranslation();
+  const { t: editor } = useLexiconEditorTranslation();
   const posLabel = usePartOfSpeechLabel();
   const formLabel = useFormTypeLabel();
   const label = (r: ReviewRow) => formLabel(r.current.form_type);
@@ -114,7 +133,9 @@ export function FormReviewTable({
     ).length;
     return {
       key: pos,
-      label: posLabel(pos) + (waiting ? " · " + waiting + " 待确认" : ""),
+      label:
+        posLabel(pos) +
+        (waiting ? " · " + t("review_pending_count", { count: waiting }) : ""),
       children: (
         <Card
           size="small"
@@ -122,12 +143,15 @@ export function FormReviewTable({
           title={
             <h2>
               {posLabel(pos)}
-              <span>{rows.length} 个词形</span>
+              <span>{t("review_form_count", { count: rows.length })}</span>
             </h2>
           }
           extra={
             <Typography.Text type="secondary">
-              {saved > 0 ? "已配置 " + saved + " 条 · " : ""}逐字正音
+              {saved > 0
+                ? t("review_configured", { count: saved }) + " · "
+                : ""}
+              {editor("reading_citation")}
             </Typography.Text>
           }
         >
@@ -153,7 +177,7 @@ export function FormReviewTable({
             columns={[
               {
                 key: "type",
-                title: "词形",
+                title: t("entry_ai_form_column"),
                 width: "19%",
                 render: (_, row) => (
                   <div className="form-review-type">
@@ -164,28 +188,28 @@ export function FormReviewTable({
               },
               {
                 key: "spelling",
-                title: "拼写",
+                title: t("review_spelling"),
                 width: "23%",
                 render: (_, row) => <Spelling row={row} label={label(row)} />
               },
               {
                 key: "uk",
-                title: "英式发音",
+                title: t("review_uk_sound"),
                 render: (_, row) => (
                   <Sound row={row} label={label(row)} side="uk" />
                 )
               },
               {
                 key: "us",
-                title: "美式发音",
+                title: t("review_us_sound"),
                 render: (_, row) => (
                   <Sound row={row} label={label(row)} side="us" />
                 )
               },
               {
                 key: "actions",
-                title: "操作",
-                width: 136,
+                title: editor("actions"),
+                width: 148,
                 align: "right",
                 render: (_, row) => (
                   <ReviewActions row={row} label={label(row)} />

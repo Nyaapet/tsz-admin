@@ -1,3 +1,4 @@
+import { LocalLexiconError } from "@/features/dictionary/i18n/local-error-messages";
 import { configuredForms } from "./configuredForms";
 import { ConfiguredFormsPreview } from "./ConfiguredFormsPreview";
 import { useFormReview } from "./useFormReview";
@@ -57,6 +58,7 @@ import {
 import { useFormGenerationTranslation } from "./formGenerationMessages";
 import {
   RELATION_TYPES,
+  formTypeLabel,
   relationLabel
 } from "@/features/dictionary/word-creation-v3/presentation";
 
@@ -75,25 +77,6 @@ function equivalentWords(draft: NextDraft, senseId: string, medium: string) {
 }
 
 const entryTarget: GenerationTarget = { section: "all" };
-const statuses: Record<string, string> = {
-  pending: "待生成",
-  running: "生成中",
-  failed: "失败",
-  completed: "已完成"
-};
-const failureReasons: Record<string, string> = {
-  result_unknown: "上次调用结果未知",
-  provider_error: "模型服务未完成请求",
-  invalid_output: "候选内容未通过校验",
-  missing_senses: "缺少可用词义",
-  missing_examples: "缺少可用例句"
-};
-const sourceStatus: Record<string, string> = {
-  found: "已取得参考",
-  no_match: "无匹配",
-  unavailable: "未能取得资料",
-  not_configured: "未配置"
-};
 type Run = {
   entryId: string;
   snapshot: string;
@@ -225,6 +208,32 @@ export function GenerationPanel({
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const { t: tForms } = useFormGenerationTranslation();
+  const statuses: Record<string, string> = {
+    pending: tForms("review_queued"),
+    running: tForms("review_generating"),
+    failed: tForms("review_generation_error"),
+    completed: tForms("review_completed")
+  };
+  const failureReasons: Record<string, string> = {
+    result_unknown: tForms("review_last_unknown"),
+    provider_error: tForms("review_incomplete"),
+    invalid_output: tForms("review_invalid_result"),
+    missing_senses: tForms("review_missing_senses"),
+    missing_examples: tForms("review_missing_examples")
+  };
+  const sourceStatus: Record<string, string> = {
+    found: tForms("entry_ai_source_found"),
+    no_match: tForms("entry_ai_source_no_match"),
+    unavailable: tForms("entry_ai_source_unavailable"),
+    not_configured: tForms("entry_ai_source_not_configured")
+  };
+  function reviewError(error: unknown, fallback: string) {
+    return error instanceof LocalLexiconError
+      ? t(error.key)
+      : error instanceof Error
+        ? error.message
+        : fallback;
+  }
   const [open, setOpen] = useState(false);
   const [formApplied, setFormApplied] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
@@ -513,7 +522,7 @@ export function GenerationPanel({
           return;
         if (candidate) {
           if (!matches(candidate.result, run))
-            throw new Error("候选与当前草稿不匹配。");
+            throw new Error(tForms("review_mismatch"));
           const result = validateCandidates(candidate.result, run, draft);
           setLastCandidate({
             result,
@@ -564,7 +573,7 @@ export function GenerationPanel({
       latest.current.disabled ||
       !matches(result, run)
     ) {
-      setFeedback("草稿或编辑状态已变化，请重新生成。");
+      setFeedback(tForms("review_state_changed"));
       return;
     }
     try {
@@ -595,7 +604,7 @@ export function GenerationPanel({
           latest.current.snapshot !== run.snapshot ||
           latest.current.disabled
         ) {
-          setFeedback("草稿或编辑状态已变化，请重新生成。");
+          setFeedback(tForms("review_state_changed"));
           return;
         }
         const registers = new Set(catalog.registers.map(({ id }) => id));
@@ -642,16 +651,15 @@ export function GenerationPanel({
         setFormApplied(!!selectedPronunciations);
       }
       const summary = changed
-        ? "已回填到草稿，请核对后保存。"
-        : "已有内容已保留，本次没有可补全的字段。";
+        ? tForms("review_filled")
+        : tForms("review_nothing_to_fill");
       setFeedback(
         typeof outcome !== "boolean" && outcome.skippedForms.length
           ? { summary, skippedForms: outcome.skippedForms }
           : summary
       );
     } catch (e) {
-      if (!signal?.aborted)
-        setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
+      if (!signal?.aborted) setError(reviewError(e, t("entry_ai_fill_failed")));
     }
   }
 
@@ -711,14 +719,13 @@ export function GenerationPanel({
           latest.current.snapshot !== run.snapshot ||
           latest.current.disabled
         ) {
-          setFeedback("草稿或编辑状态已变化，请重新生成。");
+          setFeedback(tForms("review_state_changed"));
           setResume(undefined);
           return;
         }
         const response = await generate(entryId, run.input, controller.signal);
         if (controller.signal.aborted) return;
-        if (!matches(response, run))
-          throw new Error("返回结果与当前草稿不匹配。");
+        if (!matches(response, run)) throw new Error(tForms("review_mismatch"));
         const next = validateCandidates(response, run, draft);
         const attempt = { result: next, run };
         setGeneration(attempt);
@@ -728,7 +735,7 @@ export function GenerationPanel({
             latest.current.snapshot !== run.snapshot ||
             latest.current.disabled
           ) {
-            setFeedback("草稿或编辑状态已变化，请重新生成。");
+            setFeedback(tForms("review_state_changed"));
             return;
           }
           if (!Object.values(next.proposals).some((rows) => rows.length)) {
@@ -737,7 +744,7 @@ export function GenerationPanel({
               section !== "relations" &&
               !isEnglishDefinition(binding)
             )
-              setFeedback("本次没有可回填的候选。");
+              setFeedback(tForms("review_empty_result"));
             return;
           }
           if (!requiresCandidateReview(binding))
@@ -757,7 +764,9 @@ export function GenerationPanel({
         ) {
           setResume(undefined);
         }
-        setError(e instanceof Error ? e.message : "生成失败，请重试。");
+        setError(
+          e instanceof Error ? e.message : tForms("review_generation_failed")
+        );
       }
     } finally {
       if (active.current === controller) {
@@ -883,6 +892,13 @@ export function GenerationPanel({
     locked || pending || applyingCandidate || !!preview || !open
   );
   const reviewing = !!editable && !!generation;
+  // Let the label provider translate built-in names without replacing custom catalog labels.
+  const formTypes =
+    i18n.language === "zh-Hant" && selection.section === "forms"
+      ? catalog?.form_types?.filter(
+          (item) => item.short_name_zh !== formTypeLabel(item.code)
+        )
+      : catalog?.form_types;
   const reviewDirty = reviewing && review.dirty;
   useLayoutEffect(() => {
     onReviewDirty?.(reviewDirty);
@@ -898,12 +914,11 @@ export function GenerationPanel({
         review.forms,
         catalog.items
       );
-      if (!plan.rows.length)
-        throw new Error("当前词形结构无法配置，请在词形编辑器中核对。");
+      if (!plan.rows.length) throw new Error(tForms("review_structure_error"));
       setError("");
       setPreview({ generation: value, rows: plan.rows });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "无法预览配置，请重试。");
+      setError(reviewError(e, tForms("review_preview_error")));
     }
   }
   const refresh = candidateMode && !!result?.done && !resumable;
@@ -975,10 +990,10 @@ export function GenerationPanel({
     <Button
       onClick={() => {
         active.current?.abort();
-        setFeedback("已停止后续板块，可继续本次生成。");
+        setFeedback(tForms("review_stopped"));
       }}
     >
-      {scopedLayout ? tForms("entry_ai_form_stop") : "停止"}
+      {scopedLayout ? tForms("entry_ai_form_stop") : t("assistant_stop")}
     </Button>
   );
   const returnToEditor =
@@ -998,7 +1013,7 @@ export function GenerationPanel({
             disabled={locked || pending || review.busy}
             onClick={() => setConfirm("reset")}
           >
-            恢复原始结果
+            {tForms("review_reset")}
           </Button>
         </>
       )}
@@ -1025,7 +1040,7 @@ export function GenerationPanel({
             ? pendingScopedActionLabel
             : scopedActionLabel
           : resumable && !pending
-            ? "继续生成"
+            ? tForms("entry_ai_form_resume")
             : refresh
               ? t("entry_ai_refresh")
               : selection.section === "all"
@@ -1046,12 +1061,12 @@ export function GenerationPanel({
           loading={applyingCandidate}
           onClick={() => prepareFill(generation)}
         >
-          {reviewing ? "预览配置" : t("entry_ai_use_candidates")}
+          {reviewing ? tForms("review_preview") : t("entry_ai_use_candidates")}
         </Button>
       )}
       {returnToEditor && (
         <Button type="primary" onClick={() => setOpen(false)}>
-          返回编辑器保存
+          {tForms("review_back")}
         </Button>
       )}
       {!scopedLayout && pending && stopGeneration}
@@ -1064,17 +1079,13 @@ export function GenerationPanel({
       {visible && open && reviewing && confirm && (
         <Modal
           open
-          title={
-            confirm === "close"
-              ? "放弃未配置的词形调整？"
-              : confirm === "refresh"
-                ? "重新生成全部词形？"
-                : "恢复原始结果？"
-          }
+          title={tForms(`review_${confirm}_title`)}
           onCancel={() => setConfirm(undefined)}
           footer={
             <Space>
-              <Button onClick={() => setConfirm(undefined)}>继续核对</Button>
+              <Button onClick={() => setConfirm(undefined)}>
+                {tForms("review_continue")}
+              </Button>
               <Button
                 danger
                 disabled={pending || applyingCandidate}
@@ -1088,18 +1099,14 @@ export function GenerationPanel({
                   if (confirm === "close") setOpen(false);
                 }}
               >
-                {confirm === "close"
-                  ? "放弃并关闭"
-                  : confirm === "refresh"
-                    ? "重新生成全部"
-                    : "确认恢复"}
+                {tForms(`review_${confirm}_action`)}
               </Button>
             </Space>
           }
         >
           {confirm === "refresh"
-            ? "生成成功后会替换本次调整和对话。"
-            : "未配置的调整和对话将被清除，词条草稿保持原样。"}
+            ? tForms("review_refresh_warning")
+            : tForms("review_discard_warning")}
         </Modal>
       )}
       {visible &&
@@ -1108,7 +1115,7 @@ export function GenerationPanel({
         preview &&
         preview.generation === generation && (
           <PartOfSpeechLabelsProvider items={catalog?.items}>
-            <FormTypeLabelsProvider items={catalog?.form_types}>
+            <FormTypeLabelsProvider items={formTypes}>
               <FormApplyPreview
                 rows={preview.rows}
                 error={error}
@@ -1188,16 +1195,14 @@ export function GenerationPanel({
                   {reviewing && (review.busy || review.dirty) ? (
                     <Typography.Text role="status">
                       {review.busy
-                        ? "正在核对词形…"
+                        ? tForms("review_busy")
                         : review.waiting
-                          ? "还有 " +
-                            review.waiting +
-                            " 条待确认，请先处理建议或完成编辑"
-                          : "已调整 " + review.changed + " 条，尚未写入草稿"}
+                          ? tForms("review_waiting", { count: review.waiting })
+                          : tForms("review_changed", { count: review.changed })}
                     </Typography.Text>
                   ) : returnToEditor ? (
                     <Typography.Text role="status">
-                      已写入草稿，尚未保存
+                      {tForms("review_applied")}
                     </Typography.Text>
                   ) : (
                     typeof feedback === "string" &&
@@ -1460,7 +1465,7 @@ export function GenerationPanel({
             !lookupPending &&
             draft.form_editor?.pos.length ? (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
-                <FormTypeLabelsProvider items={catalog?.form_types}>
+                <FormTypeLabelsProvider items={formTypes}>
                   <ConfiguredFormsPreview editor={draft.form_editor} />
                 </FormTypeLabelsProvider>
               </PartOfSpeechLabelsProvider>
@@ -1468,21 +1473,21 @@ export function GenerationPanel({
             {reviewing && !source && !pending && !lookingUp && (
               <Alert
                 type="warning"
-                title="暂时无法确认生成来源，仍可手动编辑。"
+                title={tForms("review_source_error")}
                 action={
                   <Button
                     size="small"
                     disabled={locked}
                     onClick={() => setLookupAttempt((n) => n + 1)}
                   >
-                    重新读取来源
+                    {tForms("review_reload_source")}
                   </Button>
                 }
               />
             )}
             {previewSection && generation && showPreview && (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
-                <FormTypeLabelsProvider items={catalog?.form_types}>
+                <FormTypeLabelsProvider items={formTypes}>
                   <GenerationResult
                     key={generation.result.run_id}
                     headword={generation.run.input.headword}
@@ -1564,7 +1569,7 @@ export function GenerationPanel({
                   undefined
                 }
               >
-                <summary>板块进度与来源</summary>
+                <summary>{tForms("review_progress")}</summary>
                 {!scopedLayout && generatedTime}
                 <ul>
                   {result.steps.map((s) => (
@@ -1572,8 +1577,11 @@ export function GenerationPanel({
                       {t(`entry_ai_${s.section}`)} ·{" "}
                       {statuses[s.state] ?? s.state}
                       {s.state === "completed" &&
-                        `（${result.proposals[s.section].length} 项）`}
-                      {s.error && ` · ${failureReasons[s.error] ?? "未能生成"}`}
+                        tForms("review_items", {
+                          count: result.proposals[s.section].length
+                        })}
+                      {s.error &&
+                        ` · ${failureReasons[s.error] ?? tForms("review_no_generation")}`}
                       {!scopedLayout &&
                         s.state === "failed" &&
                         s.section !== "dialect" &&
@@ -1595,7 +1603,9 @@ export function GenerationPanel({
                               );
                             }}
                           >
-                            重新生成{t(`entry_ai_${s.section}`)}
+                            {tForms("review_regenerate_section", {
+                              section: t(`entry_ai_${s.section}`)
+                            })}
                           </Button>
                         )}
                     </li>

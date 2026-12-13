@@ -1,3 +1,4 @@
+import type { FormReviewKey } from "./formReviewMessages";
 import { useEffect, useRef, useState } from "react";
 import { HttpError, type AskFormCandidate } from "@tsz/api-client";
 import { convertDictionaryToUnified } from "@tsz/shared";
@@ -10,14 +11,14 @@ import type {
 } from "@tsz/types";
 
 type Turn = { question: string; response: FormAssistantResponse };
-type Version = { form: Form; kind: "手动修改" | "AI 已调整" };
+type Version = { form: Form; kind: "manual" | "ai" };
 type Row = {
   versions: Version[];
   revision: number;
   turns: Turn[];
   question: string;
   pending?: string;
-  error?: string;
+  error?: FormReviewKey;
   proposal?: Form;
   editing?: Form;
 };
@@ -25,7 +26,7 @@ type Selection = { key: string; scope?: FormField };
 type Session = { id: string; active?: Selection; rows: Record<string, Row> };
 const empty: Row = { versions: [], revision: 0, turns: [], question: "" };
 
-function validate(form: Form, headword: string) {
+function validate(form: Form, headword: string): FormReviewKey | undefined {
   for (const side of ["uk", "us"] as const) {
     const { spelling, dict_phonetic: ipa } = form[side];
     if (
@@ -33,18 +34,14 @@ function validate(form: Form, headword: string) {
       spelling.length > 100 ||
       spelling !== spelling.trim()
     )
-      return "请检查拼写，不能留空或带首尾空格。";
+      return "review_invalid_spelling";
     if (
       ipa &&
       (ipa !== ipa.trim() ||
         ipa.length > 200 ||
         !convertDictionaryToUnified(ipa, spelling, side, "citation").ok)
     )
-      return (
-        "无法转换" +
-        (side === "uk" ? "英式" : "美式") +
-        "词典音标，请核对后重试。"
-      );
+      return side === "uk" ? "review_invalid_uk" : "review_invalid_us";
   }
   if (
     form.form_type === "base" &&
@@ -52,7 +49,7 @@ function validate(form: Form, headword: string) {
       (v) => v.toLowerCase() === headword.trim().toLowerCase()
     )
   )
-    return "原形至少有一侧拼写应与当前词条一致。";
+    return "review_invalid_base";
 }
 
 export function useFormReview(
@@ -217,12 +214,12 @@ export function useFormReview(
               error:
                 e instanceof HttpError &&
                 (e.status === 503 || e.code === "idempotency_conflict")
-                  ? "提问可能已受理，请勿重复发送。可以继续手动编辑。"
+                  ? "review_unknown"
                   : e instanceof HttpError && e.status === 409
-                    ? "候选或草稿已变化，请重新打开并核对。"
+                    ? "review_stale"
                     : e instanceof HttpError && e.status === 429
-                      ? "请求过于频繁，请稍后重试。"
-                      : "暂时无法获取答复。请先核对请求状态，或手动编辑。"
+                      ? "review_limit"
+                      : "review_failed"
             },
             requestId
           );

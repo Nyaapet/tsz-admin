@@ -1,15 +1,11 @@
+import { useFormGenerationTranslation } from "./formGenerationMessages";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { useLayoutEffect, useRef } from "react";
 import { ArrowRight, Send, Sparkles, X } from "lucide-react";
 import type { FormField } from "@tsz/types";
 import type { ReviewRow } from "./useFormReview";
-
-const dialects = { uk: "英式", us: "美式" };
-const fields = { spelling: "拼写", dict_phonetic: "词典音标" };
-function fieldName(scope: FormField) {
-  return dialects[scope.dialect] + fields[scope.field];
-}
 
 export function ReviewActions({
   row,
@@ -18,6 +14,8 @@ export function ReviewActions({
   row: ReviewRow;
   label: string;
 }) {
+  const { t } = useFormGenerationTranslation();
+  const { t: editor } = useLexiconEditorTranslation();
   const { data, disabled } = row;
   return (
     <Space size={4}>
@@ -26,36 +24,46 @@ export function ReviewActions({
         size="small"
         disabled={disabled}
         icon={<Sparkles />}
-        aria-label={"询问" + label}
+        aria-label={t("review_ask_row", { label })}
         aria-expanded={!!row.active}
         onClick={() => (row.active && !data.editing ? row.close() : row.open())}
       >
         {row.active && !data.editing
-          ? "收起"
+          ? editor("collapse")
           : data.turns.length
-            ? "对话 " + data.turns.length
-            : "提问"}
+            ? t("review_turns", { count: data.turns.length })
+            : t("review_ask")}
       </Button>
       <Button
         type="link"
         size="small"
         disabled={disabled}
-        aria-label={"编辑" + label}
+        aria-label={t("review_edit_row", { label })}
         onClick={row.edit}
       >
-        编辑
+        {editor("panel_edit")}
       </Button>
     </Space>
   );
 }
 
 export function ReviewStatus({ row }: { row: ReviewRow }) {
+  const { t } = useFormGenerationTranslation();
   const { data } = row;
-  if (data.pending) return <Tag color="processing">回答中</Tag>;
+  if (data.pending)
+    return <Tag color="processing">{t("review_answering")}</Tag>;
   if (data.editing || data.proposal)
-    return <Tag color="warning">{data.editing ? "编辑中" : "待确认"}</Tag>;
+    return (
+      <Tag color="warning">
+        {t(data.editing ? "review_editing" : "review_pending")}
+      </Tag>
+    );
   const version = data.versions.at(-1);
-  return version ? <Tag color="processing">{version.kind}</Tag> : null;
+  return version ? (
+    <Tag color="processing">
+      {t(version.kind === "manual" ? "review_manual" : "review_ai")}
+    </Tag>
+  ) : null;
 }
 
 export function FormConversation({
@@ -65,6 +73,13 @@ export function FormConversation({
   row: ReviewRow;
   label: string;
 }) {
+  const { t } = useFormGenerationTranslation();
+  const { t: editor } = useLexiconEditorTranslation();
+  function fieldName({ field, dialect }: FormField) {
+    return field === "spelling"
+      ? editor(dialect === "uk" ? "british_spelling" : "american_spelling")
+      : t(dialect === "uk" ? "review_uk_ipa" : "review_us_ipa");
+  }
   const { active, data, disabled, current } = row;
   const thread = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -88,7 +103,7 @@ export function FormConversation({
       ref={panel}
       className="form-review"
       role="region"
-      aria-label={label + "核对"}
+      aria-label={t("review_region", { label })}
     >
       <div className="form-review-header">
         <Space wrap>
@@ -103,7 +118,7 @@ export function FormConversation({
                 disabled={disabled}
                 onClick={row.undo}
               >
-                撤销
+                {editor("panel_undo")}
               </Button>
               <Button
                 size="small"
@@ -111,7 +126,7 @@ export function FormConversation({
                 disabled={disabled}
                 onClick={row.restore}
               >
-                恢复本条
+                {t("review_restore_row")}
               </Button>
             </>
           )}
@@ -119,7 +134,7 @@ export function FormConversation({
         <Button
           type="text"
           size="small"
-          aria-label="收起核对"
+          aria-label={t("review_collapse")}
           icon={<X />}
           onClick={row.close}
         />
@@ -163,15 +178,15 @@ export function FormConversation({
                 row.update({ editing: undefined, error: undefined })
               }
             >
-              取消编辑
+              {t("review_cancel_edit")}
             </Button>
             <Button
               size="small"
               disabled={disabled}
               type="primary"
-              onClick={() => row.apply(editing, "手动修改")}
+              onClick={() => row.apply(editing, "manual")}
             >
-              应用到候选
+              {t("review_apply_edit")}
             </Button>
           </Space>
         </>
@@ -179,13 +194,13 @@ export function FormConversation({
         <>
           {row.configured && (
             <details>
-              <summary>查看原始生成结果</summary>
+              <summary>{t("review_original")}</summary>
               <div>
-                英式　{row.original.uk.spelling}　
+                {editor("dialect_uk")}　{row.original.uk.spelling}　
                 {row.original.uk.dict_phonetic}
               </div>
               <div>
-                美式　{row.original.us.spelling}　
+                {editor("dialect_us")}　{row.original.us.spelling}　
                 {row.original.us.dict_phonetic}
               </div>
               <Button
@@ -195,7 +210,7 @@ export function FormConversation({
                   row.update({ editing: row.original, error: undefined })
                 }
               >
-                基于原始结果编辑
+                {t("review_edit_original")}
               </Button>
             </details>
           )}
@@ -203,20 +218,22 @@ export function FormConversation({
             ref={thread}
             className="form-review-thread"
             role="log"
-            aria-label="对话记录"
+            aria-label={t("review_history")}
           >
             {data.turns.map(({ question, response }) => (
               <div className="form-review-turn" key={response.request_id}>
                 <Typography.Text type="secondary">{question}</Typography.Text>
                 <div>
                   {response.result_type === "insufficient_evidence" && (
-                    <Tag color="warning">依据不足</Tag>
+                    <Tag color="warning">{t("review_evidence")}</Tag>
                   )}
                   {response.answer}
                 </div>
                 {response.sources.length > 0 && (
                   <details>
-                    <summary>参考依据（{response.sources.length}）</summary>
+                    <summary>
+                      {t("review_sources", { count: response.sources.length })}
+                    </summary>
                     {response.sources.map((s, index) => (
                       <p key={index}>
                         {s.source} · {s.locator}
@@ -231,24 +248,26 @@ export function FormConversation({
                     <Typography.Text type="secondary">
                       {response.changes
                         .map((c) => fieldName(c) + " → " + c.after)
-                        .join("，")}
+                        .join(" · ")}
                     </Typography.Text>
                   )}
               </div>
             ))}
             {pending && (
               <div role="status">
-                正在核对{scope ? fieldName(scope) : label}…
+                {t("review_checking", {
+                  label: scope ? fieldName(scope) : label
+                })}
               </div>
             )}
           </div>
           {proposal && (
             <div className="form-review-diff">
-              <strong>建议修改{label}</strong>
+              <strong>{t("review_suggest", { label })}</strong>
               {diff?.map((c) => (
                 <div key={fieldName(c)} className="form-review-change">
                   <span>{fieldName(c)}</span>
-                  <del>{c.before || "空"}</del>
+                  <del>{c.before || t("review_empty")}</del>
                   <ArrowRight size={15} aria-hidden="true" />
                   <strong>{c.after}</strong>
                 </div>
@@ -261,7 +280,7 @@ export function FormConversation({
                     row.update({ proposal: undefined, error: undefined })
                   }
                 >
-                  放弃建议
+                  {t("review_discard")}
                 </Button>
                 <Button
                   size="small"
@@ -270,36 +289,39 @@ export function FormConversation({
                     row.update({ editing: proposal, error: undefined })
                   }
                 >
-                  编辑建议
+                  {t("review_edit_proposal")}
                 </Button>
                 <Button
                   size="small"
                   disabled={disabled || !!pending}
                   type="primary"
-                  onClick={() => row.apply(proposal, "AI 已调整")}
+                  onClick={() => row.apply(proposal, "ai")}
                 >
-                  采纳修改
+                  {t("review_accept")}
                 </Button>
               </Space>
             </div>
           )}
           <Space wrap size={4} className="form-review-quick">
-            {["解释原因", "核对词典", "检查发音", "重新生成本条"].map(
-              (action) => (
-                <Button
-                  key={action}
-                  size="small"
-                  disabled={!row.canAsk || !!pending}
-                  onClick={() => void row.send(action)}
-                >
-                  {action}
-                </Button>
-              )
-            )}
+            {[
+              t("review_explain"),
+              t("review_dictionary"),
+              t("review_sound"),
+              t("review_regenerate")
+            ].map((action) => (
+              <Button
+                key={action}
+                size="small"
+                disabled={!row.canAsk || !!pending}
+                onClick={() => void row.send(action)}
+              >
+                {action}
+              </Button>
+            ))}
           </Space>
           <div className="form-review-compose">
             <Input.TextArea
-              aria-label="向 AI 提问"
+              aria-label={t("review_input")}
               autoFocus
               onKeyDown={(e) => {
                 if (
@@ -319,15 +341,15 @@ export function FormConversation({
               value={data.question}
               placeholder={
                 proposal
-                  ? "继续调整这条建议…"
-                  : "询问" +
-                    (scope ? fieldName(scope) : label) +
-                    "，或说明想怎么改…"
+                  ? t("review_follow_up")
+                  : t("review_prompt", {
+                      label: scope ? fieldName(scope) : label
+                    })
               }
               onChange={(e) => row.update({ question: e.target.value })}
             />
             {pending ? (
-              <Button onClick={row.stop}>停止</Button>
+              <Button onClick={row.stop}>{editor("assistant_stop")}</Button>
             ) : (
               <Button
                 icon={<Send />}
@@ -335,13 +357,13 @@ export function FormConversation({
                 disabled={!row.canAsk || !data.question.trim()}
                 onClick={() => void row.send(data.question)}
               >
-                发送
+                {editor("assistant_send")}
               </Button>
             )}
           </div>
         </>
       )}
-      {data.error && <Alert type="error" title={data.error} />}
+      {data.error && <Alert type="error" title={t(data.error)} />}
     </div>
   );
 }
