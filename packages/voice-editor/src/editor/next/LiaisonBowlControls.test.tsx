@@ -209,18 +209,30 @@ it("端点按实测边界校验，最大位移的读数也在可输入范围内"
   expect(input).toHaveValue("-2.56");
 });
 
-it("根据每端的可用空间默认下移 5 px，空间不足时止于边界", () => {
-  const view = prepareBowl(
-    { x: 5, tipY: 16, contactY: 26 },
-    { x: 60, tipY: 16, contactY: 19 },
-    50,
-    35,
-    [],
-    6,
-    2
-  )({}).view;
-  expect(recommendedBowl(view)).toEqual({
-    left_tip_pct: -50,
-    right_tip_pct: -100
-  });
-});
+it.each([
+  {
+    leftContact: 26,
+    rightContact: 19,
+    expected: { left_tip_pct: -100, right_tip_pct: -100 }
+  },
+  { leftContact: 16, rightContact: 19, expected: { right_tip_pct: -100 } }
+])(
+  "推荐端点取各自下限，无法下移时保持原位 ($leftContact, $rightContact)",
+  ({ leftContact, rightContact, expected }) => {
+    const pose = prepareBowl(
+      { x: 5, tipY: 16, contactY: leftContact },
+      { x: 60, tipY: 16, contactY: rightContact },
+      50,
+      35,
+      [],
+      6,
+      2
+    );
+    const bowl = recommendedBowl(pose({}).view);
+
+    expect(bowl).toEqual(expected);
+    const { view } = pose(bowl);
+    expect(view.left.y).toBe(leftContact);
+    expect(view.right.y).toBe(rightContact);
+  }
+);
