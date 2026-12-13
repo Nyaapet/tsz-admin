@@ -154,7 +154,7 @@ index 3fb4ade..707683f 100644
  }
  export interface InkZone {
 diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/liaisonBowl.js
-index 712de8f..18759ea 100644
+index 712de8f..37d8b7d 100644
 --- a/dist/voice-editor/marks/liaisonBowl.js
 +++ b/dist/voice-editor/marks/liaisonBowl.js
 @@ -15,24 +15,32 @@ function weights(u) {
@@ -195,7 +195,7 @@ index 712de8f..18759ea 100644
              const w = o.p + MAX_SIDE * o.s;
              if (w < 1)
                  down = Math.min(down, Math.max(0, (cap * w - o.rise) / (1 - w)));
-@@ -56,21 +64,49 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+@@ -56,37 +64,74 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
                  touching: value === -100 && range.touchesInk
              };
          });
@@ -209,6 +209,7 @@ index 712de8f..18759ea 100644
 -                    floor = Math.max(floor, (o.rise - shift * (1 - w)) / w);
 -                else if (o.rise > shift)
 -                    floor = Infinity;
+-            }
 +        const shifts = tips.map((t) => midY - t.y);
 +        function requiredRise(points, deltas) {
 +            let floor = Math.max(minimum, ...deltas);
@@ -222,10 +223,22 @@ index 712de8f..18759ea 100644
 +                }
 +            return floor;
 +        }
++        // 用居中布局确定整弧高度，横移只改变可用行程和两侧的弯曲程度。
++        const original = tips.map((t) => t.delta);
++        const floor = requiredRise(centered, original);
+         const flat = Math.min(cap, floor), high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)), room = high - flat;
+         const recommended = clamp(em * 0.13 + span * 0.24, flat + room * 0.24, flat + room * 0.74), amount = (bowl.curve_pct ?? 0) / 100;
+         const peak = recommended +
+             amount * (amount < 0 ? recommended - flat : high - recommended);
+-        const shoulders = tips.map(({ delta }, i) => {
+-            let height = SIDE * (flat - delta);
++        const centerFits = requiredRise(pointsAt(midpoint), shifts) <= peak + 0.001;
 +        // 分别求左右可用行程。百分比始终覆盖可用范围，碰到字形后反向拖动无需空走。
 +        function available(direction) {
 +            const fits = (distance) => requiredRise(pointsAt(midpoint + direction * distance), shifts) <=
-+                cap + 0.01;
++                peak + 0.001;
++            if (!centerFits)
++                return 0;
 +            if (fits(travel))
 +                return travel;
 +            let lo = 0, hi = travel;
@@ -235,7 +248,7 @@ index 712de8f..18759ea 100644
 +                    lo = mid;
 +                else
 +                    hi = mid;
-             }
++            }
 +            return lo;
 +        }
 +        const leftRoom = available(-1), rightRoom = available(1);
@@ -243,19 +256,21 @@ index 712de8f..18759ea 100644
 +        const center = midpoint + (pct / 100) * (pct < 0 ? leftRoom : rightRoom);
 +        const moved = center !== midpoint;
 +        const points = moved ? pointsAt(center) : centered;
-+        const deltas = moved ? shifts : tips.map((t) => t.delta);
-+        const floor = requiredRise(points, deltas);
-         const flat = Math.min(cap, floor), high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)), room = high - flat;
-         const recommended = clamp(em * 0.13 + span * 0.24, flat + room * 0.24, flat + room * 0.74), amount = (bowl.curve_pct ?? 0) / 100;
-         const peak = recommended +
-             amount * (amount < 0 ? recommended - flat : high - recommended);
--        const shoulders = tips.map(({ delta }, i) => {
++        const deltas = moved ? shifts : original;
++        const shoulderBase = moved
++            ? Math.min(peak, requiredRise(points, deltas))
++            : flat;
 +        const shoulders = deltas.map((delta, i) => {
-             let height = SIDE * (flat - delta);
++            let height = SIDE * (shoulderBase - delta);
              for (const o of points[i])
                  if (o.s > 0)
-@@ -80,13 +116,14 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
-                 SIDE * (peak - flat));
+-                    height = Math.max(height, (o.rise - delta * (1 - o.p) - flat * o.p) / o.s);
++                    height = Math.max(height, (o.rise - delta * (1 - o.p) - shoulderBase * o.p) / o.s);
+             return (delta +
+-                Math.min(height, MAX_SIDE * (flat - delta)) +
+-                SIDE * (peak - flat));
++                Math.min(height, MAX_SIDE * (shoulderBase - delta)) +
++                SIDE * (peak - shoulderBase));
          });
          const round = (n) => Math.round(n * 100) / 100;
 -        const at = (x, rise) => `${round(x)} ${round(base(x) - rise)}`;
