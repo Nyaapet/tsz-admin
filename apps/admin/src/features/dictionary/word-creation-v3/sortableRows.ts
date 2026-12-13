@@ -33,7 +33,7 @@ export interface SortableRowsController {
   handleDragStart: (event: DragEvent<HTMLElement>, sourceIndex: number) => void;
   handleDragEnd: () => void;
   handleDragOver: (event: DragEvent<HTMLElement>, targetIndex: number) => void;
-  handleDragLeave: () => void;
+  handleDragLeave: (event?: DragEvent<HTMLElement>) => void;
   handleDrop: (event: DragEvent<HTMLElement>, targetIndex: number) => void;
   handleKeyDown: (
     event: KeyboardEvent<HTMLElement>,
@@ -142,7 +142,15 @@ export function useSortableRows<T>({
       setDraggingTabWidth(undefined);
     },
     handleDragOver,
-    handleDragLeave: () => setDragOverIndex(undefined),
+    handleDragLeave: (event) => {
+      // 在同一行的输入框、选择器之间移动也会冒泡 dragleave。
+      if (
+        event?.relatedTarget instanceof Node &&
+        event.currentTarget.contains(event.relatedTarget)
+      )
+        return;
+      setDragOverIndex(undefined);
+    },
     handleDrop,
     handleKeyDown
   };
@@ -166,20 +174,21 @@ export function sortableTabOffset(
 
 /**
  * 拖动中／被拖过的行各自的状态类名。`is-drag-over-before|after` 按拖动方向给出插入侧，
- * 具体画成什么由各自的样式表决定（行是 outline，标签页是左右插入线）。
+ * 只标记本组内会改变顺序的落点，具体样式由各列表决定。
  */
 export function sortableRowClass(
   baseClass: string,
   sorting: SortableRowsController,
   index: number
 ) {
-  const dragging = sorting.draggingIndex === index;
-  const dragOver = sorting.dragOverIndex === index;
-  const position =
-    dragOver && sorting.draggingIndex !== undefined
-      ? sorting.draggingIndex < index
-        ? " is-drag-over-after"
-        : " is-drag-over-before"
-      : "";
+  const { draggingIndex, dragOverIndex } = sorting;
+  const dragging = draggingIndex === index;
+  const dragOver =
+    draggingIndex !== undefined && !dragging && dragOverIndex === index;
+  const position = dragOver
+    ? draggingIndex < index
+      ? " is-drag-over-after"
+      : " is-drag-over-before"
+    : "";
   return `${baseClass}${dragging ? " is-dragging" : ""}${dragOver ? " is-drag-over" : ""}${position}`;
 }

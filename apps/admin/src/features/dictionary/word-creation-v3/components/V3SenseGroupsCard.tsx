@@ -206,12 +206,14 @@ export function V3SenseGroupsCard({
       <div className="word-sense-group-list">
         {/* 列名只出一次：每行都重复「中文 / 英文」会把下一行的输入框推远，
             行与行之间的留白就跟着不对称了。 */}
-        <div className="word-sense-group-heads">
-          <span />
-          <span>{t("chinese")}</span>
-          <span>{t("english")}</span>
-          <span />
-        </div>
+        {groups.length > 0 && (
+          <div className="word-sense-group-heads">
+            <span />
+            <span>{t("chinese")}</span>
+            <span>{t("english")}</span>
+            <span />
+          </div>
+        )}
         {groups.map((group, groupIndex) => (
           <div
             className={sortableRowClass(

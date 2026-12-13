@@ -1,6 +1,6 @@
 import { DialectPreview } from "./DialectPairs";
 import type { NextDialectSense } from "@tsz/types";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { RelationsPreview } from "./Relations";
 import { PhraseComponentSummary } from "./PhraseComponentWords";
 import { SentenceExamplesPreview } from "./SenseSentenceExamples";
@@ -333,6 +333,125 @@ function SenseMetadataSummary({
   ].filter(Boolean);
   return items.length ? <p>{items.join(" · ")}</p> : null;
 }
+/** 滚动只更新目录，避免重绘正文和播放器。 */
+function SenseIndex({
+  headingId,
+  senses,
+  posBySense,
+  focusSense
+}: {
+  headingId: string;
+  senses: NextEntryView["senses"];
+  posBySense: ReadonlyMap<string, string | null | undefined>;
+  focusSense?: string | null;
+}) {
+  const { t } = useLexiconEditorTranslation();
+  const [active, setActive] = useState(focusSense);
+  const current = senses.some((s) => s.id === active) ? active : senses[0]?.id;
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const cards = senses.map((s) =>
+      document.getElementById(`${headingId}-card-${s.id}`)
+    );
+    const first = cards[0];
+    const last = cards.at(-1);
+    if (!first || !last) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!first.getClientRects().length) return;
+      const line =
+        (parseFloat(getComputedStyle(first).scrollMarginTop) || 0) + 1;
+      // 按卡片纵向位置二分，长词条每帧只测量少量节点。
+      let lo = 0,
+        hi = cards.length - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (cards[mid]!.getBoundingClientRect().top <= line) lo = mid;
+        else hi = mid - 1;
+      }
+      // 页尾空间不足时，目录点击目标无法贴顶，优先保留仍在视口内的目标。
+      if (
+        last.getBoundingClientRect().bottom <= window.innerHeight &&
+        first.getBoundingClientRect().top < line
+      ) {
+        const focused = cards.findIndex(
+          (card) => card === document.activeElement
+        );
+        const rect = cards[focused]?.getBoundingClientRect();
+        lo = rect && rect.top >= line - 2 ? focused : cards.length - 1;
+      }
+      setActive(senses[lo]?.id);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const observer = new ResizeObserver(schedule);
+    if (first.parentElement) observer.observe(first.parentElement);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [senses, headingId]);
+  useEffect(() => {
+    const list = nav.current;
+    const item = list?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!item || !list || list.scrollHeight <= list.clientHeight) return;
+    const bounds = list.getBoundingClientRect();
+    const rect = item.getBoundingClientRect();
+    if (rect.top < bounds.top) list.scrollTop += rect.top - bounds.top;
+    else if (rect.bottom > bounds.bottom)
+      list.scrollTop += rect.bottom - bounds.bottom;
+  }, [current]);
+  return (
+    <nav
+      ref={nav}
+      className="lexicon-review-index"
+      aria-label={t("review_sense_index")}
+    >
+      <span>{t("review_sense_index")}</span>
+      {senses.map((sense, index) => {
+        const pos = posBySense.get(sense.id);
+        const gloss =
+          sense.equivalents.find((row) => row.text.trim())?.text ||
+          sense.medium_definitions.find((row) => row.text.trim())?.text ||
+          sense.target_definitions.find((row) => row.text.trim())?.text;
+        return (
+          <Button
+            type="text"
+            aria-label={t("review_sense", { index: index + 1 })}
+            size="small"
+            key={sense.id}
+            aria-current={sense.id === current ? "location" : undefined}
+            onClick={() => {
+              setActive(sense.id);
+              const card = document.getElementById(
+                `${headingId}-card-${sense.id}`
+              );
+              card?.scrollIntoView({ block: "start" });
+              card?.focus({ preventScroll: true });
+            }}
+          >
+            <span className="lexicon-review-index-line">
+              <strong>{t("review_sense", { index: index + 1 })}</strong>
+              {pos && <span>{pos}</span>}
+            </span>
+            {gloss && (
+              <span className="lexicon-review-index-gloss" title={gloss}>
+                {gloss}
+              </span>
+            )}
+          </Button>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function Preview({
   relationTargets,
   dialectSenses,
@@ -494,49 +613,12 @@ export function Preview({
             }
           >
             {showIndex && (
-              <nav
-                className="lexicon-review-index"
-                aria-label={t("review_sense_index")}
-              >
-                <span>{t("review_sense_index")}</span>
-                {view.senses.map((sense, index) => {
-                  const pos = posBySense.get(sense.id);
-                  const gloss =
-                    sense.equivalents.find((row) => row.text.trim())?.text ||
-                    sense.medium_definitions.find((row) => row.text.trim())
-                      ?.text;
-                  return (
-                    <Button
-                      type="text"
-                      aria-label={t("review_sense", { index: index + 1 })}
-                      size="small"
-                      key={sense.id}
-                      onClick={() => {
-                        const card = document.getElementById(
-                          `${headingId}-card-${sense.id}`
-                        );
-                        card?.scrollIntoView({ block: "start" });
-                        card?.focus({ preventScroll: true });
-                      }}
-                    >
-                      <span className="lexicon-review-index-line">
-                        <strong>
-                          {t("review_sense", { index: index + 1 })}
-                        </strong>
-                        {pos && <span>{pos}</span>}
-                      </span>
-                      {gloss && (
-                        <span
-                          className="lexicon-review-index-gloss"
-                          title={gloss}
-                        >
-                          {gloss}
-                        </span>
-                      )}
-                    </Button>
-                  );
-                })}
-              </nav>
+              <SenseIndex
+                headingId={headingId}
+                senses={view.senses}
+                posBySense={posBySense}
+                focusSense={focusSense}
+              />
             )}
             <div className="lexicon-review-senses">
               {!view.senses.length && (

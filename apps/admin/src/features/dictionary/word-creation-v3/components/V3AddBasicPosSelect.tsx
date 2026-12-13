@@ -1,7 +1,7 @@
 import { localizedCatalogName } from "../../part-of-speech/catalog";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { CirclePlusIcon, PlusIcon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Alert, Button } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import { Dropdown } from "@tsz/ui/admin/overlays";
 import { useAdminDisabled } from "@tsz/ui/admin/context";
@@ -21,6 +21,7 @@ export interface V3AddBasicPosSelectProps {
   forms: DraftFormsStepContentV3;
   isError?: boolean;
   isPending?: boolean;
+  onRetry?: () => void;
   onAdd: (item: PartOfSpeechCatalogItem) => void;
 }
 
@@ -32,6 +33,7 @@ export function V3AddBasicPosSelect({
   forms,
   isError = false,
   isPending = false,
+  onRetry,
   onAdd
 }: V3AddBasicPosSelectProps) {
   const { t, i18n } = useLexiconEditorTranslation();
@@ -44,6 +46,26 @@ export function V3AddBasicPosSelect({
       !usedPosCodes.has(item.code) && (!entryKind || item.kind === entryKind)
   );
 
+  if (
+    buttonTrigger &&
+    !adminDisabled &&
+    !isPending &&
+    !isError &&
+    !availableItems.length
+  )
+    return (
+      <Alert
+        type="info"
+        title={t("no_matching_pos")}
+        action={
+          onRetry && (
+            <Button size="small" onClick={onRetry}>
+              {t("retry")}
+            </Button>
+          )
+        }
+      />
+    );
   if (buttonTrigger) {
     const label = t("add_pos_button");
     const buttonDisabled = disabled || availableItems.length === 0;

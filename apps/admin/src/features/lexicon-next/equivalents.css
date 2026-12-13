@@ -72,7 +72,8 @@
 .lexicon-next-equivalent-table th {
   background: var(--ui-color-fill-alter);
   font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-semibold);
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-medium);
 }
 .equivalent-col-score {
   width: 128px;

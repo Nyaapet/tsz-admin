@@ -2,7 +2,7 @@ import {
   useLexiconEditorTranslation,
   LexiconEditorText
 } from "@/features/dictionary/i18n/editor";
-import { Button, Tabs } from "@tsz/ui/admin/display";
+import { Button, EmptyState, Tabs } from "@tsz/ui/admin/display";
 import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { CircleMinusIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -35,7 +35,7 @@ export function V3BasicPosTabs({
   onChange,
   sorting,
   addControl,
-  emptyToolbar = false,
+  emptyMessage,
   deleteDescription,
   className
 }: {
@@ -44,16 +44,21 @@ export function V3BasicPosTabs({
   onChange?: (key: string) => void;
   sorting: SortableRowsController;
   addControl?: ReactNode;
-  emptyToolbar?: boolean;
+  emptyMessage?: string;
   deleteDescription?: ReactNode;
   className?: string;
 }) {
   const { t } = useLexiconEditorTranslation();
   const { modal } = App.useApp();
-  if (emptyToolbar) {
+  if (emptyMessage) {
     return (
       <div>
-        <div className="word-forms-empty-pos-toolbar">{addControl}</div>
+        <EmptyState
+          className="word-forms-empty-pos-toolbar"
+          description={emptyMessage}
+        >
+          {addControl}
+        </EmptyState>
         {items[0]?.children}
       </div>
     );

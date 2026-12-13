@@ -6,6 +6,7 @@ import "./sentences.css";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   dialectHeadword,
+  preferredLocaleRows,
   draftNodeCount,
   remainingComponentUsages,
   ensureMeaningTemplates,
@@ -195,6 +196,7 @@ export function MeaningsStep({
         [])
     ])
   ];
+  const missingPosMessage = "请先指定基本词性，再录入内容。";
   const showEmptyAddButton = formEditorAvailable && codes.length === 0;
   if (!codes.length) codes.push("");
   const activePos = codes.includes(selectedPos ?? "")
@@ -315,7 +317,13 @@ export function MeaningsStep({
         <Typography.Title level={2}>{t("meanings_title")}</Typography.Title>
       </div>
       {(formEditorAvailable || grammarAvailable) && catalog.isError && (
-        <Alert type="error" title={t("catalog_unavailable")} />
+        <Alert
+          type="error"
+          title={t("catalog_unavailable")}
+          action={
+            <Button onClick={() => void catalog.refetch()}>{t("retry")}</Button>
+          }
+        />
       )}
       {senseGroupsAvailable && (
         <AdminControls componentDisabled={disabled}>
@@ -351,12 +359,13 @@ export function MeaningsStep({
         onChange={setSelectedPos}
         sorting={posSorting}
         deleteDescription={removePosDescription}
-        emptyToolbar={showEmptyAddButton}
+        emptyMessage={showEmptyAddButton ? missingPosMessage : undefined}
         addControl={
           formEditorAvailable && (
             <AdminControls componentDisabled={disabled}>
               <V3AddBasicPosSelect
                 buttonTrigger={showEmptyAddButton}
+                onRetry={() => void catalog.refetch()}
                 compact={!showEmptyAddButton}
                 catalog={catalog.data}
                 forms={forms}
@@ -401,11 +410,9 @@ export function MeaningsStep({
                     onConfirm: () => removePos(formPos.pos_id)
                   }
                 : undefined,
-            children: (
+            children: showEmptyAddButton ? null : (
               <Flex vertical gap={16}>
-                {!code && (
-                  <Alert type="info" title="请先指定基本词性，再录入内容。" />
-                )}
+                {!code && <Alert type="info" title={missingPosMessage} />}
                 {grammarAvailable && (
                   <GrammarStructures
                     rows={value.grammar_structures ?? []}
@@ -510,9 +517,10 @@ export function MeaningsStep({
                             (row) => row.locale === medium && row.text.trim()
                           )?.text ||
                           sense.definitions.find(
-                            (row) =>
-                              [medium, target].includes(row.locale) &&
-                              row.text.trim()
+                            (row) => row.locale === medium && row.text.trim()
+                          )?.text ||
+                          preferredLocaleRows(sense.definitions, target).find(
+                            (row) => row.text.trim()
                           )?.text ||
                           "未填写释义";
                         const senseLabel = t("review_sense", {
@@ -569,7 +577,7 @@ export function MeaningsStep({
                             >
                               <Flex
                                 vertical
-                                gap={8}
+                                gap={12}
                                 aria-hidden={!isExpanded}
                                 inert={!isExpanded}
                               >

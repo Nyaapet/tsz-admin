@@ -5,6 +5,7 @@ import { boundFormGroupIds, setFormGroupBindings } from "../meaningsModel";
 import {
   Alert,
   Badge,
+  Button,
   Empty,
   Flex,
   Space,
@@ -73,6 +74,7 @@ import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 const POS_DRAG_TYPE = "application/x-tsz-v3-pos";
 
 interface PartOfSpeechCatalogState {
+  refetch?: () => Promise<unknown>;
   data?: PartOfSpeechCatalogResponse;
   isError: boolean;
   isPending: boolean;
@@ -305,6 +307,7 @@ export function V3FormsAndPronunciationStep({
   });
   const fetchLocalCatalog = partOfSpeechCatalog === undefined;
   const catalog = partOfSpeechCatalog ?? localCatalog;
+  const retryCatalog = partOfSpeechCatalog?.refetch;
   useEffect(() => {
     if (!fetchLocalCatalog) return;
     let cancelled = false;
@@ -365,6 +368,7 @@ export function V3FormsAndPronunciationStep({
   const addPosSelect = (
     <V3AddBasicPosSelect
       buttonTrigger={showEmptyAddButton}
+      onRetry={retryCatalog}
       compact={value.pos.length > 0}
       catalog={catalog.data}
       entryKind={entryKind}
@@ -419,7 +423,7 @@ export function V3FormsAndPronunciationStep({
             key: "empty",
             label: t("pos"),
             disabled: true,
-            children: emptyPosPanel
+            children: showEmptyAddButton ? null : emptyPosPanel
           }
         ]
       : value.pos.map((pos) => {
@@ -564,7 +568,18 @@ export function V3FormsAndPronunciationStep({
           </div>
           <V3VoiceNotice value={value} />
           {catalog.isError && (
-            <Alert showIcon title={t("catalog_unavailable")} type="error" />
+            <Alert
+              showIcon
+              title={t("catalog_unavailable")}
+              type="error"
+              action={
+                retryCatalog && (
+                  <Button onClick={() => void retryCatalog()}>
+                    {t("retry")}
+                  </Button>
+                )
+              }
+            />
           )}
           {unscopedIssueMessages.length > 0 && (
             <Alert
@@ -585,7 +600,7 @@ export function V3FormsAndPronunciationStep({
             addControl={addPosSelect}
             className="word-forms-tabs"
             deleteDescription={deletePosDescription}
-            emptyToolbar={showEmptyAddButton}
+            emptyMessage={showEmptyAddButton ? t("no_pos") : undefined}
             items={tabItems}
             key={value.pos.map((pos) => pos.pos_id).join(":")}
             onChange={onActivePosChange}

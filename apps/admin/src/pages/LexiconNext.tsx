@@ -2299,7 +2299,7 @@ function EntryEditor({
                 </ContentEditPermissions.Provider>
               </VoiceSaveContext.Provider>
               {step === "forms" && (
-                <V3StepActions>
+                <V3StepActions className="lexicon-next-step-actions">
                   <Button
                     loading={busy}
                     disabled={
@@ -2314,7 +2314,7 @@ function EntryEditor({
                     disabled={busy || formContentOpen}
                     onClick={() => changeStep("meanings")}
                   >
-                    下一步：词义与译词
+                    下一步：词义与例句
                   </Button>
                 </V3StepActions>
               )}
@@ -2419,7 +2419,7 @@ function EntryEditor({
             onChange={setDraft}
           />
           {step === "meanings" && (
-            <V3StepActions>
+            <V3StepActions className="lexicon-next-step-actions">
               <Button
                 type="text"
                 disabled={busy}
@@ -2721,7 +2721,10 @@ function EntryEditor({
           />
         )}
         {step === "basics" && (
-          <V3StepActions status={busy ? "正在保存草稿" : undefined}>
+          <V3StepActions
+            className="lexicon-next-step-actions"
+            status={busy ? "正在保存草稿" : undefined}
+          >
             <Button
               type="primary"
               disabled={busy || formContentOpen}

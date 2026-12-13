@@ -252,7 +252,7 @@ export function ContentRows({
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
-      {!visible.length && (
+      {!visible.length && disabled && (
         <SenseEmptyState
           icon={definition ? BookOpen : Languages}
           description={t("panel_no_yet", { p0: label })}
