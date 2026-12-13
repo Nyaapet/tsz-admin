@@ -8,8 +8,15 @@ import type {
   BowlTarget,
   BowlView
 } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
-import { ArrowDownIcon, ArrowUpIcon, MinusIcon, PlusIcon } from "lucide-react";
-import { bowlAdjustment } from "./bowlAdjustment";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  MinusIcon,
+  PlusIcon
+} from "lucide-react";
+import { bowlAdjustment, recommendedBowl } from "./bowlAdjustment";
 
 function displayPixels(value: number, min: number, max: number) {
   const rounded = Number(value.toFixed(1));
@@ -113,14 +120,13 @@ export function LiaisonBowlControls(props: Props) {
   const view = arc?.pose?.(preview ?? bowl ?? {}).view;
   const blocked = bowlAdjustment(view, target).blocked;
   const targets = [
-    { value: "curve_pct", label: t("bowl_curve") },
     { value: "left_tip_pct", label: t("bowl_left") },
+    { value: "curve_pct", label: t("bowl_curve") },
+    { value: "apex_pct", label: t("bowl_apex") },
     { value: "right_tip_pct", label: t("bowl_right") }
   ] as const;
 
-  const ranges = compact
-    ? [targets[1], targets[0], targets[2]]
-    : targets.filter((x) => x.value === target);
+  const ranges = compact ? targets : targets.filter((x) => x.value === target);
   const controls = ranges.map((item) => (
     <BowlRange
       key={item.value}
@@ -166,15 +172,23 @@ export function BowlReset({
   bowl,
   disabled,
   onCommit,
-  compact
-}: Pick<Props, "bowl" | "disabled" | "onCommit" | "compact">) {
+  compact,
+  arc
+}: Pick<Props, "bowl" | "disabled" | "onCommit" | "compact" | "arc">) {
   const { t } = useVoiceEditorTranslation();
+  const defaults = compact ? recommendedBowl(arc?.pose?.({}).view) : {};
+  const unchanged =
+    bowl &&
+    !bowl.curve_pct &&
+    !bowl.apex_pct &&
+    (bowl.left_tip_pct ?? 0) === (defaults.left_tip_pct ?? 0) &&
+    (bowl.right_tip_pct ?? 0) === (defaults.right_tip_pct ?? 0);
   return (
     <Button
       size="small"
       type={compact ? "text" : "default"}
-      disabled={disabled || Boolean(bowl && !Object.values(bowl).some(Boolean))}
-      onClick={() => onCommit({})}
+      disabled={disabled || unchanged || (compact && !arc?.pose)}
+      onClick={() => onCommit(defaults)}
     >
       {bowl ? (compact ? t("ipa_reset") : t("bowl_reset")) : t("bowl_use")}
     </Button>
@@ -198,6 +212,7 @@ function BowlRange({
   const value = preview ?? bowl ?? {};
   const n = value[target] ?? 0;
   const curve = target === "curve_pct";
+  const apex = target === "apex_pct";
 
   const {
     tip,
@@ -219,16 +234,17 @@ function BowlRange({
   }
   const step = (direction: number) => {
     const increase = direction > 0;
-    const name = curve
-      ? t(increase ? "bowl_rounder" : "bowl_flatter")
-      : t(increase ? "ipa_raise" : "ipa_lower", { target: label });
-    const Icon = curve
-      ? increase
-        ? PlusIcon
-        : MinusIcon
-      : increase
-        ? ArrowUpIcon
-        : ArrowDownIcon;
+    const name = apex
+      ? t(increase ? "bowl_apex_right" : "bowl_apex_left")
+      : curve
+        ? t(increase ? "bowl_rounder" : "bowl_flatter")
+        : t(increase ? "ipa_raise" : "ipa_lower", { target: label });
+    const [decreaseIcon, increaseIcon] = apex
+      ? ([ArrowLeftIcon, ArrowRightIcon] as const)
+      : curve
+        ? ([MinusIcon, PlusIcon] as const)
+        : ([ArrowDownIcon, ArrowUpIcon] as const);
+    const Icon = increase ? increaseIcon : decreaseIcon;
     return (
       <Button
         type="text"
@@ -238,7 +254,7 @@ function BowlRange({
         icon={<Icon />}
         disabled={blocked || (increase ? n >= max : n <= min)}
         onClick={() =>
-          commitInput((tip?.delta ?? n) + direction * (curve ? 5 : 1))
+          commitInput((tip?.delta ?? n) + direction * (tip ? 1 : 5))
         }
       />
     );
@@ -290,7 +306,7 @@ function BowlRange({
       <div className="tsz-ve-bowl-value">
         <span>{label}</span>
         {compact && step(-1)}
-        {!arc?.split && (curve || tip) ? (
+        {!arc?.split && (curve || apex || tip) ? (
           <LiaisonAdjustmentInput
             key={target}
             value={tip ? displayPixels(tip.delta, inputMin, inputMax) : n}
@@ -300,7 +316,7 @@ function BowlRange({
             label={
               tip
                 ? t("bowl_tip_pixels", { target: label })
-                : t("bowl_curve_percent")
+                : t(apex ? "bowl_apex_percent" : "bowl_curve_percent")
             }
             disabled={blocked}
             inputRef={inputRef}
@@ -334,14 +350,22 @@ function BowlRange({
       {!compact && (
         <div className="tsz-ve-bowl-scale">
           <span>
-            {curve
-              ? t("bowl_flatter")
-              : tip?.touchesInk
-                ? t("bowl_touch")
-                : t("bowl_lower")}
+            {apex
+              ? t("bowl_apex_left")
+              : curve
+                ? t("bowl_flatter")
+                : tip?.touchesInk
+                  ? t("bowl_touch")
+                  : t("bowl_lower")}
           </span>
           <span>{t("bowl_recommended")}</span>
-          <span>{curve ? t("bowl_rounder") : t("bowl_raise")}</span>
+          <span>
+            {apex
+              ? t("bowl_apex_right")
+              : curve
+                ? t("bowl_rounder")
+                : t("bowl_raise")}
+          </span>
         </div>
       )}
     </div>

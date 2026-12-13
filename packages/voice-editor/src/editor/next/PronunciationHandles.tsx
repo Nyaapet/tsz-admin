@@ -25,8 +25,11 @@ export function PronunciationHandles({
   const drag = useRef<
     | {
         pointer: number;
-        start: number;
-        toPercent: (dy: number) => number;
+        startX: number;
+        startY: number;
+        startDelta: number;
+        startOffset: number;
+        axis?: "x" | "y";
         latest?: LiaisonBowl;
       }
     | undefined
@@ -37,8 +40,9 @@ export function PronunciationHandles({
     onPreview();
   }
   const middle = useRef<SVGGElement>(null);
-  // 直接在共享引擎绘制的路径上取中点。左右端点不等高时，弧长中点会偏离横向中心。
+  // 未转换的旧弧没有碗形弧顶，只在旧路径上量取中点。
   useLayoutEffect(() => {
+    if (bowl || preview) return;
     const handle = middle.current;
     const path = handle
       ?.closest(".tsz-ve-strip")
@@ -56,23 +60,27 @@ export function PronunciationHandles({
       "transform",
       `translate(${x},${path.getPointAtLength(hi).y})`
     );
-  }, [arc]);
+  }, [arc, bowl, preview]);
   if (!arc.tips || !arc.pose || arc.split) return null;
   const view = arc.pose(preview ?? bowl ?? {}).view;
+  const horizontalRange = bowlAdjustment(view, "apex_pct");
   const radius = Math.min(12, (view.right.x - view.left.x) / 3);
   return (
     <svg className="tsz-ve-arc-layer tsz-ve-ipa-handles" aria-hidden="true">
       {(["left_tip_pct", "right_tip_pct", "curve_pct"] as const).map(
         (target) => {
           const { tip, blocked, percent } = bowlAdjustment(view, target);
-          if (blocked) return null;
+          if (blocked && (tip || horizontalRange.blocked)) return null;
+          const point = tip ?? (bowl || preview ? view.apex : undefined);
           return (
             <g
               key={target}
               ref={tip ? undefined : middle}
-              transform={tip ? `translate(${tip.x},${tip.y})` : undefined}
+              transform={point ? `translate(${point.x},${point.y})` : undefined}
             >
-              {!tip && <circle className="tsz-ve-tip" r="3.5" />}
+              {(!tip || tip.touching) && (
+                <circle className="tsz-ve-tip" r="3.5" />
+              )}
               <circle
                 r={radius}
                 className="tsz-ve-ipa-grip"
@@ -84,21 +92,36 @@ export function PronunciationHandles({
                   e.currentTarget.setPointerCapture(e.pointerId);
                   drag.current = {
                     pointer: e.pointerId,
-                    start: e.clientY,
-                    toPercent: (dy) =>
-                      percent(
-                        tip ? tip.delta + dy : (bowl?.curve_pct ?? 0) + dy * 5
-                      )
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    startDelta: tip?.delta ?? 0,
+                    startOffset: view.apex.x - (view.left.x + view.right.x) / 2,
+                    axis: tip ? "y" : undefined
                   };
                 }}
                 onPointerMove={(e) => {
                   const gesture = drag.current;
                   if (!gesture || gesture.pointer !== e.pointerId) return;
-                  const pct = gesture.toPercent(gesture.start - e.clientY);
+                  const dx = e.clientX - gesture.startX;
+                  const dy = gesture.startY - e.clientY;
+                  // 锁定首个明显的拖动方向，避免横移时手抖改变整弧高度。
+                  if (!gesture.axis) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) < 2) return;
+                    gesture.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+                  }
+                  const horizontal = gesture.axis === "x";
+                  if (horizontal ? horizontalRange.blocked : blocked) return;
+                  const field = horizontal ? "apex_pct" : target;
+                  const initial = bowl?.[field] ?? 0;
+                  const offset = gesture.startOffset + dx;
+                  const travel = offset < 0 ? view.apex.left : view.apex.right;
+                  const pct = horizontal
+                    ? horizontalRange.percent(
+                        travel ? (offset / travel) * 100 : 0
+                      )
+                    : percent(tip ? gesture.startDelta + dy : initial + dy * 5);
                   gesture.latest =
-                    pct === (bowl?.[target] ?? 0)
-                      ? undefined
-                      : { ...bowl, [target]: pct };
+                    pct === initial ? undefined : { ...bowl, [field]: pct };
                   onPreview(gesture.latest);
                 }}
                 onPointerUp={(e) => {

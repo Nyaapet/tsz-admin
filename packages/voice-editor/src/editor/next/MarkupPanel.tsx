@@ -47,6 +47,7 @@ export interface MarkupPanelProps extends Pick<
   | "onInspectPause"
   | "selectedPauseGap"
   | "selectedLiaisonIndex"
+  | "measureBowlRef"
   | "bowlEdit"
 > {
   mode: VoiceEditorProps["mode"];
@@ -113,6 +114,7 @@ export function MarkupPanel({
   onGapClick,
   onLetterClick,
   onLiaisonClick,
+  measureBowlRef,
   bowlEdit,
   selectedLiaisonIndex,
   onClearAll,
@@ -337,6 +339,7 @@ export function MarkupPanel({
       onGapClick={onGapClick}
       onLetterClick={onLetterClick}
       onLiaisonClick={onLiaisonClick}
+      measureBowlRef={measureBowlRef}
       bowlEdit={bowlEdit}
       selectedLiaisonIndex={selectedLiaisonIndex}
     />

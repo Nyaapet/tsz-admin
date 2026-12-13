@@ -87,6 +87,9 @@
   touch-action: none;
   fill: transparent;
 }
+.tsz-ve-ipa-grip[data-target="curve_pct"] {
+  cursor: move;
+}
 .tsz-ve-ipa-grip:hover,
 .tsz-ve-ipa-grip:active {
   fill: color-mix(in srgb, var(--ui-color-primary) 13%, transparent);
@@ -151,8 +154,8 @@
 }
 .tsz-ve-precision-ranges {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(100%, 486px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 644px);
 }
 .tsz-ve-precision .tsz-ve-bowl-range {
   min-width: 0;
@@ -249,13 +252,7 @@
   margin-left: auto;
   height: var(--ui-control-height);
 }
-@container ipa (max-width:520px) {
-  .tsz-ve-ipa-keys > span {
-    display: none;
-  }
-  .tsz-ve-ipa-stage {
-    padding: var(--ui-space-2);
-  }
+@container ipa (max-width:670px) {
   .tsz-ve-precision .tsz-ve-bowl-range {
     padding: 0 var(--ui-space-1);
   }
@@ -268,6 +265,23 @@
   }
   .tsz-ve-precision .tsz-ve-bowl-value .ui-btn {
     width: 100%;
+  }
+}
+@container ipa (max-width:440px) {
+  .tsz-ve-precision-ranges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--ui-space-3);
+  }
+  .tsz-ve-precision .tsz-ve-bowl-range:nth-child(odd) {
+    border-left: 0;
+  }
+}
+@container ipa (max-width:520px) {
+  .tsz-ve-ipa-keys > span {
+    display: none;
+  }
+  .tsz-ve-ipa-stage {
+    padding: var(--ui-space-2);
   }
   .tsz-ve-editor
     .tsz-ve-ipa

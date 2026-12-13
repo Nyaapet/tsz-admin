@@ -1519,7 +1519,7 @@ describe("VoiceEditor 文本与落盘", () => {
     ]);
   });
 
-  it("实际发音拖动端点只在松手时提交，取消和撤销保留其余调整", () => {
+  function renderPronunciationArc() {
     const pose = prepareBowl(
       { x: 5, tipY: 16 },
       { x: 60, tipY: 16 },
@@ -1549,6 +1549,52 @@ describe("VoiceEditor 文本与落盘", () => {
     });
     const { container } = render(<VoiceEditor {...view} />);
     fireEvent.mouseDown(container.querySelector(".tsz-ve-arc-hit")!);
+    return { container, view, mark, initial };
+  }
+
+  it("弧顶横拖只调整水平偏移，支持一步撤销和方向键微调", () => {
+    const { container, view, mark, initial } = renderPronunciationArc();
+    const handle = container.querySelector<SVGCircleElement>(
+      '.tsz-ve-ipa-grip[data-target="curve_pct"]'
+    )!;
+    handle.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(handle, {
+      button: 0,
+      pointerId: 1,
+      clientX: 40,
+      clientY: 20
+    });
+    fireEvent.pointerMove(handle, {
+      pointerId: 1,
+      clientX: 31.75,
+      clientY: 21
+    });
+    expect(screen.getByLabelText("弧顶水平偏移百分比")).toHaveValue("-50");
+    expect(view.onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { ...initial, apex_pct: -50 } }
+    ]);
+    fireEvent.click(button("上一步"));
+    expect(applied(view).annotations).toEqual([mark]);
+    fireEvent.click(button("弧顶右移"));
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { ...initial, apex_pct: 5 } }
+    ]);
+    fireEvent.keyDown(screen.getByRole("slider", { name: "弧顶" }), {
+      key: "Home"
+    });
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { ...initial, apex_pct: -100 } }
+    ]);
+    fireEvent.click(button("恢复推荐"));
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { left_tip_pct: -100, right_tip_pct: -100 } }
+    ]);
+  });
+
+  it("实际发音拖动端点只在松手时提交，取消和撤销保留其余调整", () => {
+    const { container, view, mark, initial } = renderPronunciationArc();
     const left = container.querySelector<SVGCircleElement>(
       '.tsz-ve-ipa-grip[data-target="left_tip_pct"]'
     )!;

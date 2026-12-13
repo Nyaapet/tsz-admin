@@ -9,10 +9,12 @@ import {
 import type {
   MouseEvent as ReactMouseEvent,
   KeyboardEvent as ReactKeyboardEvent,
-  ReactNode
+  ReactNode,
+  Ref
 } from "react";
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import { PronunciationHandles, type BowlDrag } from "./PronunciationHandles";
+import { recommendedBowl } from "./bowlAdjustment";
 import { SelectionPanel } from "./SelectionPanel";
 import { associationWords } from "@nyaapet/tsz-frontend-core/voice/core/text-links";
 import {
@@ -20,12 +22,15 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useImperativeHandle,
   useRef,
   useState
 } from "react";
 import {
   LiaisonArcLayer,
   collectLiaisonGlyphs,
+  buildLiaisonArcs,
+  createGlyphMeasurer,
   useLiaisonArcs,
   type LiaisonLinkElements
 } from "@nyaapet/tsz-frontend-core/voice/marks";
@@ -40,6 +45,7 @@ import {
   unitAt,
   type LiaisonAnchor,
   type LiaisonDraft,
+  type LiaisonLink,
   type MarkState
 } from "./tokens";
 
@@ -101,6 +107,7 @@ export interface AnnotationStripProps {
   onLetterClick: (anchor: LiaisonAnchor) => void;
   onLiaisonClick: (index: number, target?: BowlTarget) => void;
   directLiaison?: boolean;
+  measureBowlRef?: Ref<(link: LiaisonLink) => LiaisonBowl>;
   onReturnToText?: () => void;
   bowlEdit?: {
     drag?: BowlDrag;
@@ -156,6 +163,7 @@ export function AnnotationStrip({
   onLetterClick,
   onLiaisonClick,
   directLiaison,
+  measureBowlRef,
   onReturnToText,
   bowlEdit,
   selectedLiaisonIndex
@@ -197,9 +205,7 @@ export function AnnotationStrip({
    * target、text、roles 都要进依赖：改字、切画笔或字重变化都会影响位置和墨迹高度，
    * 而容器宽度不变、ResizeObserver 不会触发，弧线不重算就会错位。
    */
-  const collectLinks = useCallback((): Array<
-    LiaisonLinkElements | undefined
-  > => {
+  const collectLink = useCallback((link: LiaisonLink) => {
     const elementsOf = (anchor: LiaisonAnchor) => {
       const letters: HTMLElement[] = [];
       for (let point = anchor.start; point < anchor.end; point += 1) {
@@ -209,12 +215,35 @@ export function AnnotationStrip({
       const glyphs = letters.flatMap(collectLiaisonGlyphs);
       return glyphs.length ? { glyphs } : undefined;
     };
-    return marks.liaisons.map((link) => {
-      const start = elementsOf(link.start);
-      const end = elementsOf(link.end);
-      return start && end ? { ...link, start, end } : undefined;
-    });
+    const start = elementsOf(link.start);
+    const end = elementsOf(link.end);
+    return start && end ? { ...link, start, end } : undefined;
+  }, []);
+
+  // 在新增提交前测量，避免先写入空弧再补一次端点，造成两次撤销。
+  useImperativeHandle(
+    measureBowlRef,
+    () => (link) => {
+      const container = containerRef.current;
+      const elements = collectLink(link);
+      if (!container || !elements) return {};
+      const { arcs } = buildLiaisonArcs(
+        container,
+        [elements],
+        createGlyphMeasurer(container),
+        0
+      );
+      return recommendedBowl(arcs[0]?.pose?.({}).view);
+    },
+    [collectLink]
+  );
+
+  const collectLinks = useCallback((): Array<
+    LiaisonLinkElements | undefined
+  > => {
+    return marks.liaisons.map(collectLink);
   }, [
+    collectLink,
     marks.liaisons,
     marks.roles,
     marks.pauses,

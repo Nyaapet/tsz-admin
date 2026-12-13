@@ -1,3 +1,4 @@
+import { recommendedBowl } from "./bowlAdjustment";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
@@ -206,4 +207,20 @@ it("端点按实测边界校验，最大位移的读数也在可输入范围内"
   expect(commit).toHaveBeenCalledTimes(2);
   expect(commit).toHaveBeenLastCalledWith({ right_tip_pct: -100 });
   expect(input).toHaveValue("-2.56");
+});
+
+it("根据每端的可用空间默认下移 5 px，空间不足时止于边界", () => {
+  const view = prepareBowl(
+    { x: 5, tipY: 16, contactY: 26 },
+    { x: 60, tipY: 16, contactY: 19 },
+    50,
+    35,
+    [],
+    6,
+    2
+  )({}).view;
+  expect(recommendedBowl(view)).toEqual({
+    left_tip_pct: -50,
+    right_tip_pct: -100
+  });
 });
