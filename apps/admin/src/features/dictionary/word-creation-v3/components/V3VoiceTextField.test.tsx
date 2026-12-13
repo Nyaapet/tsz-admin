@@ -3412,8 +3412,14 @@ it("词形文本入口保留展示标注和配音资产，保存失败可重试"
   for (const name of ["停顿", "配音", "特殊读法", "音频"])
     expect(screen.queryByRole("button", { name })).toBeNull();
   expect(screen.queryByLabelText("局部配音音色池")).toBeNull();
+  expect(screen.queryByText("添加连读")).toBeNull();
+  const text = screen.getByLabelText<HTMLTextAreaElement>("词形文本");
+  text.focus();
+  text.setSelectionRange(0, 3);
+  fireEvent.mouseUp(text);
+  fireEvent.select(text);
   expect(screen.getByLabelText("斜体")).toBeVisible();
-  expect(screen.getByLabelText("连读")).toBeVisible();
+  expect(screen.getByText("添加连读")).toBeVisible();
   const complete = screen.getByLabelText("保存词形文本修改");
   await waitFor(() => expect(complete).toBeEnabled());
   fireEvent.click(complete);
@@ -3510,3 +3516,57 @@ it("词形文本改字后宿主保存等待唯一所有者生成，旧音频引�
     expect.anything()
   );
 });
+
+it.each(["spelling", "grammar", "association"] as const)(
+  "%s 弹窗选中后才展开连读，微调与删除可独立撤销并回写",
+  async (mode) => {
+    const changed = vi.fn();
+    render(
+      <V3VoiceTextField
+        ariaLabel="正文"
+        mode={mode}
+        nodeId="annotation"
+        field="content"
+        spellingTextOnly={mode === "spelling"}
+        value={VALUE}
+        onChange={changed}
+      />
+    );
+    fireEvent.click(screen.getByLabelText("打开正文编辑器"));
+    const dialog = within(await screen.findByRole("dialog"));
+    await dialog.findByLabelText("标注工具栏");
+    const input = dialog.getByLabelText<HTMLTextAreaElement>("正文");
+    expect(dialog.queryByText("连读起点")).toBeNull();
+    expect(dialog.queryByText("添加连读")).toBeNull();
+    input.focus();
+    input.setSelectionRange(3, 8);
+    fireEvent.mouseUp(input);
+    fireEvent.select(input);
+    fireEvent.click(dialog.getByText("添加连读"));
+    for (const name of ["左端点", "整弧", "右端点"])
+      expect(dialog.getByRole("slider", { name })).toBeInTheDocument();
+    fireEvent.click(dialog.getByText("删除连读"));
+    expect(dialog.queryByText("删除连读")).toBeNull();
+    fireEvent.click(dialog.getByLabelText("上一步"));
+    expect(changed).not.toHaveBeenCalled();
+    fireEvent.click(dialog.getByLabelText("完成正文编辑"));
+    await waitFor(() =>
+      expect(changed).toHaveBeenCalledWith(
+        {
+          ...VALUE,
+          annotations: [
+            {
+              type: "liaison",
+              start: 3,
+              end: 8,
+              start_len: 1,
+              end_len: 1,
+              bowl: {}
+            }
+          ]
+        },
+        mode === "association" ? [] : undefined
+      )
+    );
+  }
+);

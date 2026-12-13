@@ -1080,6 +1080,31 @@ export const voiceEditorMessages = {
     "語法結構 {{p0}}",
     "Grammar structure {{p0}}"
   ],
+  ipa_select_hint: [
+    "直接输入，或拖选音标添加连读",
+    "直接輸入，或拖選音標新增連讀",
+    "Type or select phonetic symbols to add a liaison"
+  ],
+  ipa_adjust_hint: [
+    "上下拖动圆点，或用下方箭头微调",
+    "上下拖動圓點，或用下方箭頭微調",
+    "Drag the handles vertically or use the arrows below"
+  ],
+  ipa_raise: ["{{target}}上移", "{{target}}上移", "Raise {{target}}"],
+  ipa_lower: ["{{target}}下移", "{{target}}下移", "Lower {{target}}"],
+  ipa_reset: ["恢复推荐", "恢復推薦", "Reset arc"],
+  dialog_selected_characters: [
+    "已选中 {{p0}} 个字符",
+    "已選取 {{p0}} 個字元",
+    "Selected characters: {{p0}}"
+  ],
+  ipa_add: ["添加连读", "新增連讀", "Add liaison"],
+  ipa_remove: ["删除连读", "刪除連讀", "Remove liaison"],
+  ipa_count: ["{{p0}} 处连读", "{{p0}} 處連讀", "Liaisons: {{p0}}"],
+  ipa_common: ["常用音标", "常用音標", "IPA"],
+  ipa_done: ["完成", "完成", "Done"],
+  ipa_more: ["更多", "更多", "More"],
+  ipa_less: ["收起", "收合", "Less"],
   liaison: ["连读", "連讀", "Liaison"],
   adjust_liaison_arc: ["微调连读弧", "微調連讀弧", "Adjust liaison arc"],
   select_liaison_arc: ["选择连读弧", "選擇連讀弧", "Select liaison arc"],

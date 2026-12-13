@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useSentenceTranslation } from "./i18n";
 import {
   useLexiconEditorTranslation,
@@ -10,7 +11,6 @@ import { useCallback, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Alert, Button, List, Space, Typography } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client";
 import type { SharedSentence, SentencePublication } from "@tsz/types";
 import { api } from "@/lib/auth";
@@ -147,7 +147,7 @@ export function SentencePublicationModal({
     }
   };
   return (
-    <Modal
+    <LexiconEditorModal
       open
       title={publicationTitles(t)[action]}
       width={800}
@@ -322,6 +322,6 @@ export function SentencePublicationModal({
         )}
         {error && <Alert type="error" title={error} />}
       </Space>
-    </Modal>
+    </LexiconEditorModal>
   );
 }

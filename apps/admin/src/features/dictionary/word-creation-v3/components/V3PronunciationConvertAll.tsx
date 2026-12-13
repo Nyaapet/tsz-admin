@@ -1,8 +1,9 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useEffect, useState } from "react";
 import { ArrowLeftRightIcon, Undo2Icon } from "lucide-react";
 import { Button, Flex, Typography } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App } from "@tsz/ui/admin/overlays";
 import type { Dialect, WordPronunciationV3 } from "@tsz/types";
 import { useContentEditPermissions } from "../../contentEditPermissions";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
@@ -111,7 +112,8 @@ export function V3PronunciationConvertAll({
           }}
         />
       )}
-      <Modal
+      <LexiconEditorModal
+        className="lexicon-conversion"
         open={Boolean(pending)}
         title={t("panel_convert_all")}
         okText={t("creation_apply_conversion")}
@@ -163,7 +165,7 @@ export function V3PronunciationConvertAll({
                 />
                 <Input.TextArea
                   aria-label={`${fieldLabel(row.field)} ${t("conversion_proposed_value")}`}
-                  className="tsz-phonetics"
+                  className="tsz-phonetics lexicon-proposed-value"
                   readOnly
                   autoSize
                   value={row.after}
@@ -172,7 +174,7 @@ export function V3PronunciationConvertAll({
             </Flex>
           ))}
         </Flex>
-      </Modal>
+      </LexiconEditorModal>
     </>
   );
 }

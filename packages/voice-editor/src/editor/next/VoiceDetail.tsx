@@ -203,7 +203,7 @@ export function VoiceDetail({
           <PoolVoiceName voice={voice} fallback={voice.id} />
         </>
       }
-      width={1200}
+      width={960}
       destroyOnHidden
       mask={{ closable: false }}
       onCancel={() => {

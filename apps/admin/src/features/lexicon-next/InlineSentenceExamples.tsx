@@ -552,7 +552,6 @@ function InlineSentenceCard({
         open={!!advanced}
         title={`编辑${localeLabels[target]}例句`}
         width={960}
-        footer={null}
         onCancel={() => setAdvanced(undefined)}
       >
         {advanced && (

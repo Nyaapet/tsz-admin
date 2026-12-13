@@ -746,10 +746,9 @@ export function V3PhonemeSpeechSettings({
       )}
       {open && (
         <VoiceEditorModal
-          width={1200}
+          width={960}
           title={t("creation_phoneme_dialog", { label })}
           open
-          footer={null}
           onCancel={() => {
             if (!savingRef.current) setOpen(false);
           }}

@@ -1,7 +1,18 @@
-import { Modal, type ModalProps } from "@tsz/ui/admin/overlays";
-import { useRef, useState, type PointerEvent } from "react";
+import type { ModalProps } from "@tsz/ui/admin/overlays";
+import { VoiceDialog } from "@tsz/voice-editor/dialog";
+import { LexiconEditorModal } from "../../LexiconEditorModal";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-export function VoiceEditorModal({ title, ...props }: ModalProps) {
+export function VoiceEditorModal({
+  title,
+  children,
+  renderEditorFooter,
+  ...props
+}: Omit<ModalProps, "footer"> & {
+  renderEditorFooter?: (actions: ReactNode) => ReactNode;
+}) {
+  const [history, setHistory] = useState<HTMLDivElement | null>(null);
+  const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const drag = useRef<{
     x: number;
@@ -26,21 +37,17 @@ export function VoiceEditorModal({ title, ...props }: ModalProps) {
     );
     setPosition(next);
   };
+  const controls = <div ref={setActions} className="lexicon-dialog-actions" />;
   return (
-    <Modal
+    <LexiconEditorModal
       width={960}
       destroyOnHidden
       mask={{ closable: false }}
-      styles={{ body: { maxHeight: "70vh", overflowY: "auto" } }}
+      footer={renderEditorFooter ? renderEditorFooter(controls) : controls}
       {...props}
       title={
         <div
-          style={{
-            cursor: "move",
-            touchAction: "none",
-            paddingRight: 32,
-            userSelect: "none"
-          }}
+          className="lexicon-dialog-grip"
           onPointerDown={(event) => {
             if (event.button !== 0) return;
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -73,6 +80,11 @@ export function VoiceEditorModal({ title, ...props }: ModalProps) {
           {node}
         </div>
       )}
-    />
+    >
+      <div ref={setHistory} className="lexicon-dialog-history" />
+      <VoiceDialog.Provider value={{ history, actions }}>
+        {children}
+      </VoiceDialog.Provider>
+    </LexiconEditorModal>
   );
 }

@@ -1,0 +1,160 @@
+/* 正文滚动，标题和操作保留在窗口内。标注工具展开时不改变正文的起点。 */
+.ui-modal.lexicon-editor-modal {
+  top: max(var(--ui-space-4), min(6vh, 56px));
+  max-width: calc(100vw - 32px);
+}
+.ui-modal-centered .lexicon-editor-modal {
+  top: 0;
+}
+.lexicon-editor-modal .ui-modal-container {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 112px);
+  max-height: calc(100dvh - clamp(48px, 12vh, 112px));
+  box-sizing: border-box;
+  border-radius: var(--ui-border-radius-xl);
+}
+.lexicon-editor-modal .ui-modal-header,
+.lexicon-editor-modal .ui-modal-footer {
+  flex-shrink: 0;
+}
+.lexicon-editor-modal .ui-modal-title {
+  font-size: var(--ui-font-size-subheading);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.lexicon-editor-modal .ui-modal-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ui-space-1);
+  margin: calc(-1 * var(--ui-space-1));
+}
+.lexicon-editor-modal .ui-modal-footer {
+  border-top: 1px solid var(--ui-color-border-secondary);
+  padding-top: var(--ui-space-4);
+  margin-top: var(--ui-space-4);
+}
+.lexicon-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  width: 100%;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.lexicon-dialog-grip {
+  min-width: 0;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.lexicon-dialog-actions > .ui-space {
+  flex-wrap: wrap;
+  max-width: 100%;
+  justify-content: flex-end;
+}
+.lexicon-dialog-actions .v3-voice-text-editor-done {
+  width: auto;
+  margin-inline-start: auto;
+}
+.lexicon-dialog-actions .ui-btn {
+  height: var(--ui-control-height-comfortable);
+  font-size: var(--ui-font-size);
+}
+.lexicon-editor-modal .ui-modal-body > .ui-form-vertical,
+.lexicon-editor-modal .entry-annotation-content,
+.lexicon-editor-modal .v3-label-assignment-columns,
+.lexicon-editor-modal .lexicon-reference-search,
+.lexicon-editor-modal .lexicon-copy-mapping {
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-color-info-border);
+  border-radius: var(--ui-border-radius-lg);
+  background: color-mix(
+    in srgb,
+    var(--ui-color-primary-bg) 45%,
+    var(--ui-color-bg-container)
+  );
+}
+.lexicon-editor-modal .entry-annotation-content {
+  max-height: none;
+  overflow: visible;
+}
+.lexicon-editor-modal .ui-form-vertical > .ui-form-item:last-child {
+  margin-bottom: 0;
+}
+.lexicon-editor-modal .ui-form-vertical .ui-form-item-label label {
+  font-weight: var(--ui-font-weight-medium);
+}
+.lexicon-editor-modal .ui-modal-body > .ui-alert {
+  margin-bottom: var(--ui-space-3);
+}
+@media (max-width: 600px) {
+  .lexicon-editor-modal .ui-modal-container {
+    padding: var(--ui-space-4) var(--ui-space-3);
+  }
+  .lexicon-editor-modal .ui-modal-footer {
+    padding-top: var(--ui-space-3);
+    margin-top: var(--ui-space-3);
+  }
+
+  .lexicon-dialog-actions > .ui-space,
+  .lexicon-editor-modal .ui-modal-footer > .ui-space {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .lexicon-editor-modal .ui-modal-body > .ui-form-vertical,
+  .lexicon-editor-modal .entry-annotation-content,
+  .lexicon-editor-modal .v3-label-assignment-columns,
+  .lexicon-editor-modal .lexicon-reference-search,
+  .lexicon-editor-modal .lexicon-copy-mapping {
+    padding: var(--ui-space-3);
+  }
+}
+
+/* 历史操作独立于标题，避免读屏将按钮名称读入对话框名称。 */
+.lexicon-dialog-grip {
+  padding-inline-end: 108px;
+}
+.lexicon-dialog-history {
+  position: absolute;
+  inset-inline-end: 56px;
+  top: 18px;
+}
+.lexicon-editor-modal .ui-modal-body:has(.lexicon-dialog-history) {
+  position: static;
+}
+.lexicon-dialog-actions .v3-voice-text-editor-done > .ui-space-item {
+  min-width: 0;
+}
+.lexicon-editor-modal .ui-modal-footer:has(.lexicon-dialog-actions:empty) {
+  display: none;
+}
+@media (max-width: 480px) {
+  .lexicon-dialog-history {
+    top: 16px;
+    inset-inline-end: 48px;
+  }
+  .lexicon-dialog-grip {
+    padding-inline-end: 88px;
+  }
+}
+
+.lexicon-editor-modal .lexicon-copy-mapping .ui-select {
+  width: 100%;
+  min-width: 0;
+}
+.lexicon-editor-modal.lexicon-conversion
+  .ui-modal-body
+  .tsz-phonetics.ui-input {
+  font-size: var(--ui-font-size-reading);
+  background: var(--ui-color-fill-alter);
+}
+.lexicon-editor-modal.lexicon-conversion
+  .ui-modal-body
+  .lexicon-proposed-value.ui-input {
+  background: var(--ui-color-primary-bg);
+  border-color: var(--ui-color-info-border);
+}

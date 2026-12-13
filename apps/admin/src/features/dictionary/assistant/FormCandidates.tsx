@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import {
   useLexiconEditorTranslation,
   useLexiconEditorMessageState,
@@ -17,7 +18,7 @@ import {
   Tag,
   Typography
 } from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App } from "@tsz/ui/admin/overlays";
 import { Checkbox } from "@tsz/ui/admin/forms";
 import { Table } from "@tsz/ui/admin/table";
 import { ImportIcon, RotateCwIcon } from "lucide-react";
@@ -190,7 +191,7 @@ export function FormCandidates({
       >
         {t("candidate_generate")}
       </Button>
-      <Modal
+      <LexiconEditorModal
         title={t("candidate_preview")}
         centered
         styles={{
@@ -198,7 +199,7 @@ export function FormCandidates({
         }}
         open={open}
         onCancel={close}
-        width="min(960px, calc(100vw - 32px))"
+        width={960}
         footer={
           <Space wrap>
             <Button aria-label={t("candidate_cancel")} onClick={close}>
@@ -318,7 +319,7 @@ export function FormCandidates({
             </>
           )}
         </Flex>
-      </Modal>
+      </LexiconEditorModal>
     </>
   );
 }

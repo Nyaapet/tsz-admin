@@ -12,6 +12,7 @@
     "./reader": "./src/reader/index.ts",
     "./online-draft": "./src/editor/onlineVoiceDraft.ts",
     "./editor": "./src/editor/index.ts",
+    "./dialog": "./src/editor/dialog.ts",
     "./styles.css": "./src/styles.css",
     "./fonts.css": "./src/fonts.css",
     "./reader.css": "./src/reader.css"

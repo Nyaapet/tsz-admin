@@ -253,6 +253,8 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   const { t, i18n } = useLexiconEditorTranslation();
   const spellingAudioLocales = spellingAudioScope?.activeLocales;
   const requiredErrorId = useId();
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const actualPron = mode === "actual-pron";
   const defaultVoiceStatusId = useId();
   const onlineDraft = useOnlineVoiceDraft();
   const businessSave = useVoiceSave();
@@ -1239,36 +1241,44 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
           />
         )}
         {showSaveButton && (
-          <Space className="v3-voice-text-editor-done" size={6}>
-            {showDone && (
-              <Button
-                size="small"
-                aria-label={t("panel_cancel_editing", { p0: ariaLabel })}
-                disabled={doneLoading || saving}
-                onClick={cancelEditing}
-              >
-                {t("panel_cancel")}
-              </Button>
+          <>
+            {actualPron && (
+              <span className="v3-ipa-shortcut">
+                {/Mac/i.test(navigator.platform) ? "⌘" : "Ctrl"} + Enter
+              </span>
             )}
-            <Button
-              type="primary"
-              size="small"
-              aria-label={
-                businessSave || onSave
-                  ? t("panel_save_changes", { p0: ariaLabel })
-                  : t("panel_complete_editing", { p0: ariaLabel })
-              }
-              loading={doneLoading || saving}
-              disabled={doneDisabled || readOnly || !canComplete}
-              onClick={() => {
-                if (prepareComplete()) void completeEditing(captureResult);
-              }}
-            >
-              {businessSave || onSave
-                ? t("panel_save_changes_2")
-                : t("panel_done")}
-            </Button>
-          </Space>
+            <Space className="v3-voice-text-editor-done" size={6}>
+              {showDone && (
+                <Button
+                  size="small"
+                  aria-label={t("panel_cancel_editing", { p0: ariaLabel })}
+                  disabled={doneLoading || saving}
+                  onClick={cancelEditing}
+                >
+                  {t("panel_cancel")}
+                </Button>
+              )}
+              <Button
+                ref={saveButton}
+                type="primary"
+                size="small"
+                aria-label={
+                  businessSave || onSave
+                    ? t("panel_save_changes", { p0: ariaLabel })
+                    : t("panel_complete_editing", { p0: ariaLabel })
+                }
+                loading={doneLoading || saving}
+                disabled={doneDisabled || readOnly || !canComplete}
+                onClick={() => {
+                  if (prepareComplete()) void completeEditing(captureResult);
+                }}
+              >
+                {businessSave || onSave
+                  ? t("panel_save_changes_2")
+                  : t("panel_done")}
+              </Button>
+            </Space>
+          </>
         )}
       </>
     ) : (
@@ -1280,7 +1290,27 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
         contentReadOnly && !associationsReadOnly ? false : undefined
       }
     >
-      <div className="v3-voice-text-editor" style={{ minWidth: 0 }}>
+      <div
+        className="v3-voice-text-editor"
+        style={{ minWidth: 0 }}
+        onKeyDown={
+          actualPron
+            ? (event) => {
+                if (
+                  event.key === "Enter" &&
+                  (event.ctrlKey || event.metaKey) &&
+                  !event.nativeEvent.isComposing &&
+                  !event.defaultPrevented &&
+                  event.target instanceof HTMLTextAreaElement
+                ) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  saveButton.current?.click();
+                }
+              }
+            : undefined
+        }
+      >
         {feedbackHolder}
         {displayedSaveError && (
           <Alert
@@ -1293,9 +1323,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
             }
           />
         )}
-        <Suspense
-          fallback={<div style={{ paddingBottom: 32 }}>{fallback}</div>}
-        >
+        <Suspense fallback={<div className="v3-voice-loading">{fallback}</div>}>
           <VoiceEditor<TLink>
             key={`${nodeId}:${editorSession}`}
             renderActions={renderActions}
@@ -1434,7 +1462,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       )}
       {editing && (
         <VoiceEditorModal
-          {...(area ? { width: 1200 } : {})}
+          width={actualPron || textOnly ? 640 : 960}
           title={
             spellingSettings
               ? t("spelling_speech_settings", {
@@ -1447,7 +1475,6 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
               : (editorTitle ?? t("panel_edit_2", { p0: ariaLabel }))
           }
           open={editing}
-          footer={null}
           onCancel={cancelEditing}
           closable={!doneLoading && !saving}
           keyboard={!doneLoading && !saving && !draftPending}

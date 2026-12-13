@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { RichTextV2 } from "@tsz/types";
@@ -7,14 +8,18 @@ vi.mock("@nyaapet/tsz-frontend-core/voice/marks", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("@nyaapet/tsz-frontend-core/voice/marks")
   >()),
-  useLiaisonArcs: (_container: unknown, collect: () => unknown[]) => ({
-    arcs: collect().map((_, index) => ({
-      key: String(index),
-      index,
-      d: "M 0 0 Q 10 -10 20 0"
-    })),
-    strokeWidth: 2
-  })
+  useLiaisonArcs: (_container: unknown, collect: () => unknown[]) =>
+    useMemo(
+      () => ({
+        arcs: collect().map((_, index) => ({
+          key: String(index),
+          index,
+          d: "M 0 0 Q 10 -10 20 0"
+        })),
+        strokeWidth: 2
+      }),
+      [collect]
+    )
 }));
 
 const value: RichTextV2 = {
@@ -71,7 +76,7 @@ it("拼写选区可叠加斜体和多字符连读，清除连读保留斜体且�
 });
 
 it.each(["spelling", "actual-pron"] as const)(
-  "%s 可一次性连读、退出清除并继续改字，实际发音没有斜体工具",
+  "%s 可一次性连读、退出标注并继续改字，实际发音没有斜体工具",
   (mode) => {
     const changed = vi.fn();
     render(<VoiceEditor mode={mode} value={value} onChange={changed} />);
@@ -81,13 +86,18 @@ it.each(["spelling", "actual-pron"] as const)(
       expect(screen.queryByRole("button", { name: "停顿" })).toBeNull();
     else expect(button("停顿")).toBeInTheDocument();
     select(5, 8);
-    fireEvent.click(button("一次性添加"));
+    fireEvent.click(button(mode === "actual-pron" ? "添加连读" : "一次性添加"));
     expect(changed.mock.lastCall?.[0].annotations).toEqual([
       { type: "liaison", bowl: {}, start: 5, end: 8, start_len: 1, end_len: 1 }
     ]);
-    fireEvent.click(button("清除模式"));
-    fireEvent.keyDown(button("清除模式"), { key: "Escape" });
-    expect(button("清除模式")).toHaveAttribute("aria-pressed", "false");
+    if (mode === "actual-pron") {
+      expect(screen.queryByRole("button", { name: "清除模式" })).toBeNull();
+      fireEvent.click(button("完成"));
+    } else {
+      fireEvent.click(button("清除模式"));
+      fireEvent.keyDown(button("清除模式"), { key: "Escape" });
+      expect(button("清除模式")).toHaveAttribute("aria-pressed", "false");
+    }
     fireEvent.change(screen.getByLabelText("语音编辑器"), {
       target: { value: "boiled potatoes today" }
     });
@@ -154,8 +164,14 @@ it.each(["spelling", "actual-pron"] as const)(
     render(
       <VoiceEditor mode={mode} readOnly value={value} onChange={changed} />
     );
-    expect(button("清除模式")).toBeDisabled();
-    expect(button("一次性添加")).toBeDisabled();
+    if (mode === "actual-pron") {
+      select(3, 6);
+      expect(screen.queryByRole("button", { name: "添加连读" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "更多" })).toBeNull();
+    } else {
+      expect(button("清除模式")).toBeDisabled();
+      expect(button("一次性添加")).toBeDisabled();
+    }
     expect(changed).not.toHaveBeenCalled();
   }
 );
@@ -222,4 +238,46 @@ it("拼写可添加、清除与撤销停顿，清除不删除斜体或正文", (
     duration_ms: 500
   });
   expect(screen.getByRole("button", { name: "音频" })).toBeInTheDocument();
+});
+
+it("实际发音按选区插入音标，光标跟随，撤销恢复原文", () => {
+  const changed = vi.fn();
+  render(<VoiceEditor mode="actual-pron" value={value} onChange={changed} />);
+  select(1, 3);
+  fireEvent.click(button("更多"));
+  fireEvent.click(button("aɪ"));
+  const input = screen.getByLabelText<HTMLTextAreaElement>("语音编辑器");
+  expect(input).toHaveValue("baɪled potatoes");
+  expect(input.selectionStart).toBe(3);
+  fireEvent.click(button("上一步"));
+  expect(input).toHaveValue(value.text);
+});
+
+it("实际发音分步标注后可直接删除选中的弧，未完成时禁止保存", () => {
+  const changed = vi.fn();
+  render(
+    <VoiceEditor
+      mode="actual-pron"
+      value={value}
+      onChange={changed}
+      renderActions={(ready) => <button disabled={!ready}>保存</button>}
+    />
+  );
+  expect(screen.queryByRole("button", { name: "添加连读" })).toBeNull();
+  select(3, 6);
+  fireEvent.click(button("连读起点"));
+  expect(button("保存")).toBeDisabled();
+  select(7, 9);
+  fireEvent.click(button("连读终点"));
+  expect(button("保存")).toBeEnabled();
+  const input = screen.getByLabelText<HTMLTextAreaElement>("语音编辑器");
+  expect(input.selectionStart).toBe(input.selectionEnd);
+
+  expect(changed.mock.lastCall?.[0].annotations).toEqual([
+    { type: "liaison", bowl: {}, start: 3, end: 9, start_len: 3, end_len: 2 }
+  ]);
+  fireEvent.click(button("删除连读"));
+  expect(changed.mock.lastCall?.[0]).toEqual(value);
+  fireEvent.click(button("上一步"));
+  expect(changed.mock.lastCall?.[0].annotations).toHaveLength(1);
 });

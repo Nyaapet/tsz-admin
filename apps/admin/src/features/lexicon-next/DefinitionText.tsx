@@ -178,10 +178,9 @@ export function DefinitionText({
         </Button>
       </Space.Compact>
       <VoiceEditorModal
-        width={1200}
+        width={960}
         open={draft !== undefined}
         title={label}
-        footer={null}
         keyboard={!dirty && !applying}
         closable={!applying}
         onCancel={() => {

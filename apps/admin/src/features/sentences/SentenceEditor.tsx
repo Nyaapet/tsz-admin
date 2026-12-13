@@ -591,14 +591,7 @@ export function SentenceEditor({
     <PronunciationPreviewProvider>
       <VoiceEditorModal
         open
-        centered
         width={960}
-        styles={{
-          body: {
-            maxHeight: "min(70vh, calc(100dvh - 160px))",
-            overflowY: "auto"
-          }
-        }}
         title={
           <V3EditorTitle
             index={rowIndex}
@@ -606,7 +599,7 @@ export function SentenceEditor({
             details={dialectLabel(row.dialect, t)}
           />
         }
-        footer={
+        renderEditorFooter={(actions) => (
           <div className="sentence-editor-footer">
             <Typography.Text
               type="secondary"
@@ -636,7 +629,9 @@ export function SentenceEditor({
               >
                 {t("panel_cancel")}
               </Button>
-              {!env.VOICE_EDITOR && (
+              {env.VOICE_EDITOR ? (
+                actions
+              ) : (
                 <Button
                   type="primary"
                   aria-label={t("panel_save_example")}
@@ -649,7 +644,7 @@ export function SentenceEditor({
               )}
             </Space>
           </div>
-        }
+        )}
         onCancel={close}
         closable={!saving}
         keyboard={!saving}

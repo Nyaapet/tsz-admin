@@ -1,0 +1,270 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Button } from "@tsz/ui/admin/display";
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  Redo2Icon,
+  Undo2Icon,
+  Trash2Icon,
+  MoveVerticalIcon
+} from "lucide-react";
+import { useVoiceEditorTranslation } from "../i18n";
+import type { MarkupPanelProps } from "./MarkupPanel";
+import { LiaisonIcon } from "./ToolPanels";
+import "./dialogText.css";
+
+const common = ["ə", "æ", "ɪ", "ʌ", "ɑː", "ɔː", "ʊ", "ŋ", "θ", "ð"];
+const extra = [
+  "ɡ",
+  "ʃ",
+  "ʒ",
+  "ɜː",
+  "ɒ",
+  "ɛ",
+  "eɪ",
+  "aɪ",
+  "ɔɪ",
+  "əʊ",
+  "aʊ",
+  "ɪə",
+  "eə",
+  "ʊə",
+  "iː",
+  "uː",
+  "tʃ",
+  "dʒ",
+  "ˈ",
+  "ˌ",
+  "ː"
+];
+
+type Props = Pick<
+  MarkupPanelProps,
+  | "actions"
+  | "onUndo"
+  | "onRedo"
+  | "canUndo"
+  | "canRedo"
+  | "onOpenToolChange"
+  | "onTextChange"
+  | "readOnly"
+  | "textReadOnly"
+  | "text"
+  | "onRemoveLiaison"
+  | "resetLiaison"
+> & {
+  historyHost?: HTMLElement | null;
+  settings: boolean;
+  phonetic: boolean;
+  clear?: ReactNode;
+  toolbar?: ReactNode;
+  annotation?: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+  count?: number;
+  selection?: ReactNode;
+  adjustment?: ReactNode;
+};
+
+export function DialogTextPanel({
+  settings,
+  phonetic,
+  clear,
+  toolbar,
+  annotation,
+  hint,
+  children,
+  historyHost,
+  actions,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+  onOpenToolChange,
+  onTextChange,
+  readOnly,
+  textReadOnly,
+  text,
+  count,
+  selection,
+  adjustment,
+  resetLiaison,
+  onRemoveLiaison
+}: Props) {
+  const { t } = useVoiceEditorTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const input = () => container.current?.querySelector("textarea");
+  const adjusting = Boolean(adjustment);
+  useLayoutEffect(() => {
+    // 成线后收起原生选区，避免下一次输入覆盖刚刚标记的文字。
+    const field = container.current?.querySelector("textarea");
+    if (adjusting && field && field.selectionStart !== field.selectionEnd)
+      field.setSelectionRange(field.selectionEnd, field.selectionEnd);
+  }, [adjusting]);
+  const insertion = useRef<{ value: string; caret: number } | null>(null);
+  useLayoutEffect(() => {
+    const field = container.current?.querySelector("textarea");
+    if (field && !field.readOnly) field.focus({ preventScroll: true });
+  }, []);
+  useLayoutEffect(() => {
+    const pending = insertion.current;
+    insertion.current = null;
+    if (pending?.value === text)
+      input()?.setSelectionRange(pending.caret, pending.caret);
+  });
+  function insert(symbol: string) {
+    const field = input();
+    if (!field || field.readOnly) return;
+    const { selectionStart: start, selectionEnd: end } = field;
+    const value = text.slice(0, start) + symbol + text.slice(end);
+    field.focus({ preventScroll: true });
+    if (value === text) {
+      field.setSelectionRange(start + symbol.length, start + symbol.length);
+      return;
+    }
+    insertion.current = { value, caret: start + symbol.length };
+    onTextChange(value, false);
+  }
+  function finish() {
+    onOpenToolChange("text");
+    const field = input();
+    field?.focus({ preventScroll: true });
+    field?.setSelectionRange(field.selectionEnd, field.selectionEnd);
+  }
+  const history = (
+    <span
+      className="tsz-ve-ipa-history"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <Button
+        type="text"
+        size="small"
+        title={t("undo")}
+        aria-label={t("previous_step")}
+        disabled={readOnly || !canUndo}
+        onClick={onUndo}
+        icon={<Undo2Icon />}
+      />
+      <Button
+        type="text"
+        size="small"
+        title={t("redo")}
+        aria-label={t("next_step")}
+        disabled={readOnly || !canRedo}
+        onClick={onRedo}
+        icon={<Redo2Icon />}
+      />
+      {clear}
+    </span>
+  );
+  const symbolButton = (symbol: string) => (
+    <Button
+      key={symbol}
+      size="small"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => insert(symbol)}
+    >
+      {symbol}
+    </Button>
+  );
+  return (
+    <div
+      ref={container}
+      className={`tsz-ve-dialog-editor tsz-ve-editing-area ${phonetic ? "tsz-ve-ipa" : "tsz-ve-prose"}`}
+    >
+      {historyHost ? createPortal(history, historyHost) : history}
+      {toolbar && <div className="tsz-ve-dialog-tools">{toolbar}</div>}
+      <div
+        className={
+          settings ? "tsz-ve-ipa-stage tsz-ve-sound-stage" : "tsz-ve-ipa-stage"
+        }
+      >
+        {!readOnly && (
+          <div
+            className={
+              settings ? "tsz-ve-top-tools tsz-ve-ipa-hint" : "tsz-ve-ipa-hint"
+            }
+          >
+            {adjustment ? (
+              <>
+                <MoveVerticalIcon size={15} />
+                {t("ipa_adjust_hint")}
+              </>
+            ) : (
+              (hint ?? t("ipa_select_hint"))
+            )}
+          </div>
+        )}
+        {children}
+        {!readOnly && (
+          <div role="toolbar" aria-label={t("annotation_toolbar")}>
+            {adjustment ||
+              ((annotation || selection) && (
+                <div className="tsz-ve-ipa-selection">
+                  {annotation}
+                  {selection}
+                </div>
+              ))}
+            {count !== undefined && (
+              <div className="tsz-ve-ipa-actions">
+                <span>
+                  <LiaisonIcon />
+                  {t("ipa_count", { p0: count })}
+                </span>
+                {adjustment ? (
+                  <>
+                    {resetLiaison}
+                    <Button
+                      danger
+                      type="text"
+                      size="small"
+                      icon={<Trash2Icon />}
+                      onClick={onRemoveLiaison}
+                    >
+                      {t("ipa_remove")}
+                    </Button>
+                    <Button type="link" size="small" onClick={finish}>
+                      {t("ipa_done")}
+                    </Button>
+                  </>
+                ) : count > 0 && !selection ? (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => onOpenToolChange("liaison-adjust")}
+                  >
+                    {t("adjust_liaison_arc")}
+                  </Button>
+                ) : null}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {phonetic && !readOnly && !textReadOnly && (
+        <div className="tsz-ve-ipa-keys">
+          <span>{t("ipa_common")}</span>
+          {common.map(symbolButton)}
+          <Button
+            size="small"
+            className="tsz-ve-ipa-expand"
+            aria-expanded={expanded}
+            icon={expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {t(expanded ? "ipa_less" : "ipa_more")}
+          </Button>
+          {expanded && <div>{extra.map(symbolButton)}</div>}
+        </div>
+      )}
+      {actions &&
+        (historyHost ? (
+          actions
+        ) : (
+          <div className="tsz-ve-editor-actions">{actions}</div>
+        ))}
+    </div>
+  );
+}

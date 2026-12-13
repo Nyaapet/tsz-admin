@@ -1,3 +1,4 @@
+import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, RotateCwIcon } from "lucide-react";
@@ -18,7 +19,7 @@ import {
   Space
 } from "@tsz/ui/admin/display";
 import { Form, Input, InputNumber } from "@tsz/ui/admin/forms";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App } from "@tsz/ui/admin/overlays";
 import type { TableColumnsType } from "@tsz/ui/admin/table";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
@@ -249,7 +250,7 @@ export function LexiconTaxonomyManagement({
           />
         )}
       </Card>
-      <Modal
+      <LexiconEditorModal
         open={open}
         title={t(editing ? "taxonomy_edit" : "taxonomy_add", { kind: label })}
         okText={t("save_spaced")}
@@ -334,7 +335,7 @@ export function LexiconTaxonomyManagement({
             />
           </Form.Item>
         </Form>
-      </Modal>
+      </LexiconEditorModal>
     </Flex>
   );
 }

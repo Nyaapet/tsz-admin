@@ -2,7 +2,10 @@ import { useVoiceEditorTranslation } from "../i18n";
 import { EraserIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
 import { Tooltip } from "@tsz/ui/admin/overlays";
-import { useId, useState, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode } from "react";
+import { DialogTextPanel } from "./DialogTextPanel";
+import { VoiceDialog } from "../dialog";
+import { createPortal } from "react-dom";
 import { AnnotationStrip, type AnnotationStripProps } from "./AnnotationStrip";
 import type { VoiceEditorProps } from "@nyaapet/tsz-frontend-core/voice/types";
 import type { Brush } from "./roles";
@@ -47,6 +50,9 @@ export interface MarkupPanelProps extends Pick<
   | "bowlEdit"
 > {
   mode: VoiceEditorProps["mode"];
+  precision?: boolean;
+  resetLiaison?: ReactNode;
+  onRemoveLiaison?: () => void;
 
   selectionText?: string;
   text: string;
@@ -78,6 +84,9 @@ export interface MarkupPanelProps extends Pick<
 
 export function MarkupPanel({
   mode,
+  precision,
+  onRemoveLiaison,
+  resetLiaison,
 
   selectionText,
   associationContent,
@@ -115,10 +124,22 @@ export function MarkupPanel({
   onRedo,
   tools,
   openTool,
-  actions,
+  actions: providedActions,
   onOpenToolChange
 }: MarkupPanelProps) {
   const { t } = useVoiceEditorTranslation();
+  const dialog = useContext(VoiceDialog);
+  const actions =
+    dialog?.actions && providedActions
+      ? createPortal(providedActions, dialog.actions)
+      : providedActions;
+  const soundSettings = Boolean(
+    dialog &&
+    (mode === "phoneme-settings" ||
+      mode === "spelling-settings" ||
+      mode === "dict-phonetic")
+  );
+  const focused = precision || soundSettings;
   const grammarMode = mode === "grammar";
   const associationMode = mode === "association";
   const composedMode = grammarMode || associationMode;
@@ -127,7 +148,7 @@ export function MarkupPanel({
     associationMode ||
     mode === "spelling" ||
     mode === "spelling-settings" ||
-    mode === "actual-pron" ||
+    focused ||
     mode === "phoneme-settings" ||
     mode === "voice-trial";
   const selectionToolsLabel = associationMode
@@ -207,6 +228,7 @@ export function MarkupPanel({
     (mode === "voice-trial" ? (linkedRanges?.length ?? 0) : 0);
   const trigger = (tool: DropdownTool, inline: boolean) => {
     const isVoices = inline && tool.key === "voices";
+    const isPause = focused && tool.key === "pause";
     const button = (
       <Button
         size="small"
@@ -218,9 +240,11 @@ export function MarkupPanel({
         aria-expanded={
           isVoices
             ? voicesExpanded
-            : tool.content
-              ? inline || openTool === tool.key
-              : undefined
+            : isPause
+              ? Boolean(tool.active)
+              : tool.content
+                ? inline || openTool === tool.key
+                : undefined
         }
         aria-controls={isVoices ? voicesPanelId : undefined}
         disabled={readOnly || tool.disabled}
@@ -273,6 +297,196 @@ export function MarkupPanel({
     ) : (
       <span key={tool.key}>{trigger(tool, false)}</span>
     );
+  const strip = (
+    <AnnotationStrip
+      directLiaison={
+        precision &&
+        !contentReadOnly &&
+        !readOnly &&
+        !draft.start &&
+        (brush.kind === "none" || brush.kind === "liaison-adjust")
+      }
+      onReturnToText={() => onOpenToolChange("text")}
+      showSpeechMarks={mode === "voice-trial"}
+      associationContent={associationContent}
+      associationAnchor={associationAnchor}
+      selectedLinkRanges={selectedLinkRanges}
+      linkedRanges={linkedRanges}
+      onWordRange={onWordRange}
+      inputLabel={inputLabel}
+      inputDataAttributes={inputDataAttributes}
+      inputPlaceholder={inputPlaceholder}
+      onTextChange={onTextChange}
+      text={text}
+      marks={marks}
+      brush={brush}
+      draft={draft}
+      readOnly={readOnly}
+      textReadOnly={textReadOnly}
+      onRoleRange={onRoleRange}
+      onTextSelection={onTextSelection}
+      onCaretChange={onCaretChange}
+      onInspectPause={onInspectPause}
+      pausePlacement={openTool === "pause" && brush.kind === "none"}
+      selectedPauseGap={selectedPauseGap}
+      roleAnchorStart={roleAnchorStart}
+      onGapClick={onGapClick}
+      onLetterClick={onLetterClick}
+      onLiaisonClick={onLiaisonClick}
+      bowlEdit={bowlEdit}
+      selectedLiaisonIndex={selectedLiaisonIndex}
+    />
+  );
+  // 弹窗常驻停顿入口，点击后再展开时长，避免占用正文下方的标注区。
+  const pause = focused
+    ? bottomTools.find((tool) => tool.key === "pause")
+    : undefined;
+  const rows = bottomTools.filter((tool) => tool !== pause || tool.active);
+  const lowerTools = (
+    <>
+      {rows.length > 0 && (
+        <div className="tsz-ve-bottom-tools">
+          {rows.map((tool) => (
+            <div
+              key={tool.key}
+              className="tsz-ve-tool-row"
+              data-tool={tool.key}
+            >
+              {tool !== pause && (
+                <>
+                  {trigger(tool, true)}
+                  <span className="tsz-ve-toolbar-divider" aria-hidden />
+                </>
+              )}
+              {tool.key === "voices" && uploadTool && renderTool(uploadTool)}
+              <div
+                className="tsz-ve-tool-content"
+                id={tool.key === "voices" ? voicesPanelId : undefined}
+                hidden={tool.key === "voices" && !voicesExpanded}
+              >
+                {tool.content}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {secondaryTools.length > 0 && (
+        <div className="tsz-ve-footer">
+          <div className="tsz-ve-secondary-tools">
+            {secondaryTools.map(renderTool)}
+          </div>
+        </div>
+      )}
+    </>
+  );
+  if (focused && !hideTextEditor) {
+    const isIpa = mode === "actual-pron";
+    const contextual = (tool: DropdownTool) =>
+      tool.key === "reading" || tool.key in FORMAT_SHORTCUTS;
+    const visibleTools = headerTools.filter((tool) => !contextual(tool));
+    const showErase =
+      eraseTool &&
+      (marks.liaisons.length > 0 ||
+        Object.keys(marks.pauses).length > 0 ||
+        brush.kind === "erase");
+    const showToolbar =
+      !isIpa &&
+      (pause || showErase || visibleTools.some((tool) => tool.key !== "text"));
+    const formatTools = headerTools.filter(contextual);
+    const showRoles =
+      grammarMode && selectionText && !draft.start && !contentReadOnly;
+    const showFormats = selectionText && formatTools.length > 0 && !draft.start;
+    const status = selectionText
+      ? t("dialog_selected_characters", {
+          p0: Array.from(selectionText).length
+        })
+      : mode === "phoneme-settings"
+        ? t(
+            "select_gaps_in_the_form_spelling_to_add_pauses_edit_phoneme_text_in_the_ext"
+          )
+        : soundSettings
+          ? t("select_pause_choose_a_duration_and_click_a_word_gap")
+          : contentReadOnly
+            ? t("text_is_read_only_select_words_or_phrases_to_edit_their_links")
+            : brush.kind === "erase"
+              ? t(
+                  "clear_mode_click_existing_liaison_marks_or_pauses_to_remove_them"
+                )
+              : t("select_text_to_annotate");
+    return (
+      <>
+        <DialogTextPanel
+          phonetic={isIpa}
+          settings={soundSettings}
+          toolbar={
+            showToolbar && (
+              <>
+                {visibleTools.map(renderTool)}
+                {pause && trigger(pause, true)}
+                {showErase && renderTool(eraseTool)}
+              </>
+            )
+          }
+          annotation={
+            (showFormats || showRoles) && (
+              <>
+                {showFormats && (
+                  <div className="tsz-ve-dialog-format">
+                    {formatTools.map(renderTool)}
+                  </div>
+                )}
+                {showRoles &&
+                  topTools.find((tool) => tool.key === "roles")?.content}
+              </>
+            )
+          }
+          hint={!isIpa ? status : undefined}
+          clear={
+            !isIpa && marked > 0 ? (
+              <Button
+                type="text"
+                size="small"
+                aria-label={t("clear_annotations")}
+                title={t("clear_annotations")}
+                disabled={readOnly || contentReadOnly}
+                icon={<EraserIcon />}
+                onClick={onClearAll}
+              />
+            ) : undefined
+          }
+          historyHost={dialog?.history}
+          actions={actions}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          readOnly={readOnly}
+          textReadOnly={textReadOnly || contentReadOnly}
+          text={text}
+          onTextChange={onTextChange}
+          onOpenToolChange={onOpenToolChange}
+          count={
+            soundSettings || contentReadOnly ? undefined : marks.liaisons.length
+          }
+          selection={
+            (selectionText || draft.start) &&
+            topTools.find((tool) => tool.key === "liaison")?.content
+          }
+          adjustment={
+            selectedLiaisonIndex !== undefined &&
+            brush.kind === "liaison-adjust"
+              ? topTools.find((tool) => tool.key === "liaison-adjust")?.content
+              : undefined
+          }
+          resetLiaison={resetLiaison}
+          onRemoveLiaison={onRemoveLiaison}
+        >
+          {strip}
+        </DialogTextPanel>
+        <div className="tsz-ve-dialog-options">{lowerTools}</div>
+      </>
+    );
+  }
   return (
     <div className="tsz-ve-markup">
       {!hideTextEditor && (
@@ -422,36 +636,7 @@ export function MarkupPanel({
               )}
           </div>
           <div className="tsz-ve-editing-area">
-            <AnnotationStrip
-              showSpeechMarks={mode === "voice-trial"}
-              associationContent={associationContent}
-              associationAnchor={associationAnchor}
-              selectedLinkRanges={selectedLinkRanges}
-              linkedRanges={linkedRanges}
-              onWordRange={onWordRange}
-              inputLabel={inputLabel}
-              inputDataAttributes={inputDataAttributes}
-              inputPlaceholder={inputPlaceholder}
-              onTextChange={onTextChange}
-              text={text}
-              marks={marks}
-              brush={brush}
-              draft={draft}
-              readOnly={readOnly}
-              textReadOnly={textReadOnly}
-              onRoleRange={onRoleRange}
-              onTextSelection={onTextSelection}
-              onCaretChange={onCaretChange}
-              onInspectPause={onInspectPause}
-              pausePlacement={openTool === "pause" && brush.kind === "none"}
-              selectedPauseGap={selectedPauseGap}
-              roleAnchorStart={roleAnchorStart}
-              onGapClick={onGapClick}
-              onLetterClick={onLetterClick}
-              onLiaisonClick={onLiaisonClick}
-              bowlEdit={bowlEdit}
-              selectedLiaisonIndex={selectedLiaisonIndex}
-            />
+            {strip}
             {actions && <div className="tsz-ve-editor-actions">{actions}</div>}
           </div>
         </>
@@ -459,37 +644,7 @@ export function MarkupPanel({
       {hideTextEditor && actions && (
         <div className="tsz-ve-editor-actions">{actions}</div>
       )}
-      {bottomTools.length > 0 && (
-        <div className="tsz-ve-bottom-tools">
-          {bottomTools.map((tool) => (
-            <div
-              key={tool.key}
-              className="tsz-ve-tool-row"
-              data-tool={tool.key}
-            >
-              {trigger(tool, true)}
-              <span className="tsz-ve-toolbar-divider" aria-hidden />
-              {tool.key === "voices" && uploadTool && renderTool(uploadTool)}
-              <div
-                className="tsz-ve-tool-content"
-                id={tool.key === "voices" ? voicesPanelId : undefined}
-                hidden={tool.key === "voices" && !voicesExpanded}
-              >
-                {tool.content}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {secondaryTools.length > 0 && (
-        <div className="tsz-ve-footer">
-          {secondaryTools.length > 0 && (
-            <div className="tsz-ve-secondary-tools">
-              {secondaryTools.map(renderTool)}
-            </div>
-          )}
-        </div>
-      )}
+      {lowerTools}
     </div>
   );
 }
