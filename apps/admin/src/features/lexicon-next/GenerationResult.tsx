@@ -1,3 +1,5 @@
+import { FormReviewTable } from "./FormReviewTable";
+import type { FormReview } from "./useFormReview";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -435,7 +437,7 @@ type GenerationResultProps = {
   sources: NextAgentSource[];
   refreshReference?: RefreshReference;
 } & (
-  | { section: "forms"; forms?: AssistantCandidatePos[] }
+  | { section: "forms"; forms?: AssistantCandidatePos[]; review?: FormReview }
   | { section: "grammar"; grammar: NextAgentGrammar[]; target: string }
   | {
       section: "groups";
@@ -537,7 +539,11 @@ export function GenerationResult(props: GenerationResultProps) {
     if (!props.forms) return props.sources.length ? reference : null;
     return switchableViews(
       props.forms.length ? (
-        <FormCandidatePreview forms={props.forms} title={title} />
+        props.review ? (
+          <FormReviewTable review={props.review} title={title} />
+        ) : (
+          <FormCandidatePreview forms={props.forms} title={title} />
+        )
       ) : (
         <Card size="small">
           <Empty description={empty} />

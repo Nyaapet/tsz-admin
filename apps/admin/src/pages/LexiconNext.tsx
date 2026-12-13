@@ -151,7 +151,12 @@ export type LexiconNextRequests = Omit<
   "startEntryTask" | "getEntryTask" | "retryEntryTask" | "confirmReviewItem"
 > &
   EntryAssistantRequests &
-  Partial<Pick<typeof lexiconWorkspace, "entryStates" | "manualCapabilities">>;
+  Partial<
+    Pick<
+      typeof lexiconWorkspace,
+      "entryStates" | "manualCapabilities" | "askFormCandidate"
+    >
+  >;
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
 
 function sentenceRevisionStamp(entry: {
@@ -1327,10 +1332,12 @@ function EntryEditor({
     setLocked(busy || formContentOpen);
     return () => setLocked(false);
   }, [busy, formContentOpen, setLocked]);
+  const [reviewDirty, setReviewDirty] = useState(false);
+  const unsaved = dirty || reviewDirty;
   const leaveState = useRef({
     busy,
     formContentBlocksNavigation,
-    dirty,
+    dirty: unsaved,
     target,
     medium: selectedMedium
   });
@@ -1338,11 +1345,11 @@ function EntryEditor({
     leaveState.current = {
       busy,
       formContentBlocksNavigation,
-      dirty,
+      dirty: unsaved,
       target,
       medium: selectedMedium
     };
-  }, [busy, formContentBlocksNavigation, dirty, selectedMedium, target]);
+  }, [busy, formContentBlocksNavigation, unsaved, selectedMedium, target]);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     const current = leaveState.current;
     const nextSearch = new URLSearchParams(nextLocation.search);
@@ -1367,13 +1374,13 @@ function EntryEditor({
     if (blocker.state === "unblocked") setDiscarding(false);
     if (
       blocker.state === "blocked" &&
-      !dirty &&
+      !unsaved &&
       !busy &&
       !formContentBlocksNavigation
     ) {
       blocker.proceed();
     }
-  }, [blocker, busy, dirty, formContentBlocksNavigation]);
+  }, [blocker, busy, unsaved, formContentBlocksNavigation]);
   async function discardAndLeave() {
     if (blocker.state !== "blocked") return;
     if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
@@ -3008,6 +3015,8 @@ function EntryEditor({
           grammarCatalog.data?.catalog_version
         ])}
         generate={requests.generate}
+        askFormCandidate={requests.askFormCandidate}
+        onReviewDirty={setReviewDirty}
         lookup={
           generationCandidatesAvailable
             ? requests.generationCandidates
@@ -3017,9 +3026,15 @@ function EntryEditor({
         equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
         loadEquivalentCatalog={requests.equivalentCatalog}
         refreshReference={refreshReference}
-        onFill={(result, binding, exampleIds, sourceRunId) => {
+        onFill={(
+          result,
+          binding,
+          exampleIds,
+          sourceRunId,
+          selectedPronunciations
+        ) => {
           if (!grammarCatalog.data)
-            throw new Error("词性目录尚未加载，请稍后重试。");
+            throw new Error(t("local_candidate_catalog_loading"));
           const next = fillGeneratedDraft(
             draft,
             result,
@@ -3031,11 +3046,12 @@ function EntryEditor({
             sentenceWorkspace.resources,
             dialectSenses,
             binding,
-            sourceRunId
+            sourceRunId,
+            selectedPronunciations
           );
           const nextCount = draftNodeCount(next.draft);
           if (nextCount > 500 && nextCount > draftNodeCount(draft))
-            throw new Error("草稿内容已超出数量限制，请缩小生成范围。");
+            throw new Error(t("local_candidate_draft_limit"));
           if (
             !Object.keys(next.dialect).length &&
             !next.resources.length &&

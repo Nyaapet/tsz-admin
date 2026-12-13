@@ -3,3 +3,8 @@ export type {
   NextSentenceReferencingEntries,
   NextSentenceReferencingEntry
 } from "./sentence-referencing-entries";
+export type {
+  FormField,
+  FormAssistantInput,
+  FormAssistantResponse
+} from "./form-assistant";

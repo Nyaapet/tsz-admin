@@ -1,3 +1,10 @@
+import { LocalLexiconError } from "@/features/dictionary/i18n/local-error-messages";
+import { configuredForms } from "./configuredForms";
+import { ConfiguredFormsPreview } from "./ConfiguredFormsPreview";
+import { useFormReview } from "./useFormReview";
+import { FormApplyPreview } from "./FormApplyPreview";
+import { emptyFormEditor } from "./FormsStep";
+import type { AskFormCandidate } from "@tsz/api-client";
 import {
   useEffect,
   useEffectEvent,
@@ -24,7 +31,7 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Modal, Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
 import { Bot, Sparkles } from "lucide-react";
 import {
@@ -44,10 +51,14 @@ import { recommendDefinitionGrammar } from "./definitionSuggestion";
 import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
-import type { CandidateImportRow } from "@/features/dictionary/assistant/formCandidatesModel";
+import {
+  planFormCandidates,
+  type CandidateImportRow
+} from "@/features/dictionary/assistant/formCandidatesModel";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
 import {
   RELATION_TYPES,
+  formTypeLabel,
   relationLabel
 } from "@/features/dictionary/word-creation-v3/presentation";
 
@@ -66,25 +77,6 @@ function equivalentWords(draft: NextDraft, senseId: string, medium: string) {
 }
 
 const entryTarget: GenerationTarget = { section: "all" };
-const statuses: Record<string, string> = {
-  pending: "待生成",
-  running: "生成中",
-  failed: "失败",
-  completed: "已完成"
-};
-const failureReasons: Record<string, string> = {
-  result_unknown: "上次调用结果未知",
-  provider_error: "模型服务未完成请求",
-  invalid_output: "候选内容未通过校验",
-  missing_senses: "缺少可用词义",
-  missing_examples: "缺少可用例句"
-};
-const sourceStatus: Record<string, string> = {
-  found: "已取得参考",
-  no_match: "无匹配",
-  unavailable: "未能取得资料",
-  not_configured: "未配置"
-};
 type Run = {
   entryId: string;
   snapshot: string;
@@ -95,6 +87,7 @@ type Run = {
 type Generation = {
   result: NextAgentResult;
   run: Run;
+  configured?: NextAgentResult["proposals"]["forms"];
   generatedAt?: string;
   sourceRunId?: string;
 };
@@ -175,6 +168,8 @@ export function GenerationPanel({
   examples,
   disabled,
   generate,
+  askFormCandidate,
+  onReviewDirty,
   lookup,
   sectionCandidatesAvailable = false,
   equivalentSuggestionsAvailable = false,
@@ -196,6 +191,8 @@ export function GenerationPanel({
   examples: { id: string; text: string }[];
   disabled: boolean;
   generate: LexiconNextRequests["generate"];
+  askFormCandidate?: AskFormCandidate;
+  onReviewDirty?: (dirty: boolean) => void;
   lookup?: LexiconNextRequests["generationCandidates"];
   sectionCandidatesAvailable?: boolean;
   equivalentSuggestionsAvailable?: boolean;
@@ -205,12 +202,40 @@ export function GenerationPanel({
     result: NextAgentResult,
     binding: GenerationTarget,
     exampleIds: string[],
-    sourceRunId: string
+    sourceRunId: string,
+    selectedPronunciations?: ReadonlySet<string>
   ) => boolean | { changed: boolean; skippedForms: CandidateImportRow[] };
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const { t: tForms } = useFormGenerationTranslation();
+  const statuses: Record<string, string> = {
+    pending: tForms("review_queued"),
+    running: tForms("review_generating"),
+    failed: tForms("review_generation_error"),
+    completed: tForms("review_completed")
+  };
+  const failureReasons: Record<string, string> = {
+    result_unknown: tForms("review_last_unknown"),
+    provider_error: tForms("review_incomplete"),
+    invalid_output: tForms("review_invalid_result"),
+    missing_senses: tForms("review_missing_senses"),
+    missing_examples: tForms("review_missing_examples")
+  };
+  const sourceStatus: Record<string, string> = {
+    found: tForms("entry_ai_source_found"),
+    no_match: tForms("entry_ai_source_no_match"),
+    unavailable: tForms("entry_ai_source_unavailable"),
+    not_configured: tForms("entry_ai_source_not_configured")
+  };
+  function reviewError(error: unknown, fallback: string) {
+    return error instanceof LocalLexiconError
+      ? t(error.key)
+      : error instanceof Error
+        ? error.message
+        : fallback;
+  }
   const [open, setOpen] = useState(false);
+  const [formApplied, setFormApplied] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
   const [generated, setGeneration] = useState<Generation>();
   const [retryFillRunId, setRetryFillRunId] = useState<string>();
@@ -426,24 +451,85 @@ export function GenerationPanel({
     } satisfies Run;
   }
 
+  const appliedScope = useRef<
+    { entry: string; headword: string; pos: string[] } | undefined
+  >(undefined);
   const readCandidate = useEffectEvent(
     async (signal: AbortSignal, completed?: Generation) => {
       if (!lookup) return;
-      setLookingUp(!completed);
+      // A refresh may fail or stop before its first response. Keep the
+      // previous run and review session until we have usable replacements.
+      if (
+        !completed &&
+        selection.section === "forms" &&
+        currentCandidate &&
+        askFormCandidate
+      ) {
+        if (currentCandidate.sourceRunId) return;
+        completed = currentCandidate;
+      }
+      setLookingUp(true);
       setLookupError(false);
       try {
-        const run = completed?.run ?? (await prepareRun(selection));
+        let run = completed?.run ?? (await prepareRun(selection));
         if (signal.aborted) return;
         // force_refresh belongs only to the generation request.
         const { force_refresh: _refresh, ...query } = run.input;
-        const { candidate } = await lookup(entryId, query, signal);
+        let { candidate } = await lookup(entryId, query, signal);
+        // Applying forms adds parts of speech. The original candidate was indexed
+        // with the pre-fill list. Rebind only the scope, never the old revision.
+        if (
+          !signal.aborted &&
+          !candidate &&
+          !completed &&
+          run.binding.section === "forms" &&
+          !run.binding.pos &&
+          query.existing_pos.length
+        ) {
+          const applied = appliedScope.current;
+          const previous =
+            applied?.entry === entryId && applied.headword === query.headword
+              ? applied.pos
+              : [];
+          if (
+            previous.length < query.existing_pos.length &&
+            previous.every((pos) => query.existing_pos.includes(pos))
+          ) {
+            const input = { ...query, existing_pos: previous };
+            const prior = await lookup(entryId, input, signal);
+            if (
+              prior.candidate?.result.proposals.forms.every((part) =>
+                query.existing_pos.includes(part.pos)
+              )
+            ) {
+              candidate = prior.candidate;
+              run = { ...run, input };
+            }
+          }
+        }
         if (signal.aborted) return;
-        if (completed && candidate?.source_run_id !== run.input.run_id) return;
+        if (
+          completed &&
+          candidate?.source_run_id !== run.input.run_id &&
+          !(
+            candidate &&
+            run.binding.section === "forms" &&
+            !run.input.force_refresh &&
+            JSON.stringify(completed.result.proposals.forms) ===
+              JSON.stringify(candidate.result.proposals.forms)
+          )
+        )
+          return;
         if (candidate) {
           if (!matches(candidate.result, run))
-            throw new Error("候选与当前草稿不匹配。");
+            throw new Error(tForms("review_mismatch"));
+          const result = validateCandidates(candidate.result, run, draft);
           setLastCandidate({
-            result: validateCandidates(candidate.result, run, draft),
+            result,
+            configured:
+              !completed && run.binding.section === "forms" && askFormCandidate
+                ? configuredForms(draft, result.proposals.forms)
+                : undefined,
             run,
             generatedAt: candidate.generated_at,
             sourceRunId: candidate.source_run_id
@@ -477,7 +563,8 @@ export function GenerationPanel({
 
   async function fill(
     { result, run, sourceRunId = result.run_id }: Generation,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    selectedPronunciations?: ReadonlySet<string>
   ) {
     setError("");
     setFeedback("");
@@ -486,7 +573,7 @@ export function GenerationPanel({
       latest.current.disabled ||
       !matches(result, run)
     ) {
-      setFeedback("草稿或编辑状态已变化，请重新生成。");
+      setFeedback(tForms("review_state_changed"));
       return;
     }
     try {
@@ -517,7 +604,7 @@ export function GenerationPanel({
           latest.current.snapshot !== run.snapshot ||
           latest.current.disabled
         ) {
-          setFeedback("草稿或编辑状态已变化，请重新生成。");
+          setFeedback(tForms("review_state_changed"));
           return;
         }
         const registers = new Set(catalog.registers.map(({ id }) => id));
@@ -549,20 +636,30 @@ export function GenerationPanel({
         result,
         run.binding,
         run.exampleIds,
-        sourceRunId
+        sourceRunId,
+        ...(selectedPronunciations ? [selectedPronunciations] : [])
       );
+      if (selectedPronunciations) setPreview(undefined);
       const changed = typeof outcome === "boolean" ? outcome : outcome.changed;
+      if (changed && run.binding.section === "forms") {
+        appliedScope.current = {
+          entry: entryId,
+          headword: run.input.headword,
+          pos: run.input.existing_pos
+        };
+        review.reset();
+        setFormApplied(!!selectedPronunciations);
+      }
       const summary = changed
-        ? "已回填到草稿，请核对后保存。"
-        : "已有内容已保留，本次没有可补全的字段。";
+        ? tForms("review_filled")
+        : tForms("review_nothing_to_fill");
       setFeedback(
         typeof outcome !== "boolean" && outcome.skippedForms.length
           ? { summary, skippedForms: outcome.skippedForms }
           : summary
       );
     } catch (e) {
-      if (!signal?.aborted)
-        setError(e instanceof Error ? e.message : t("entry_ai_fill_failed"));
+      if (!signal?.aborted) setError(reviewError(e, t("entry_ai_fill_failed")));
     }
   }
 
@@ -606,6 +703,7 @@ export function GenerationPanel({
       );
     }
     setPending(true);
+    setFormApplied(false);
     setError("");
     setFeedback("");
     if (!old) {
@@ -621,14 +719,13 @@ export function GenerationPanel({
           latest.current.snapshot !== run.snapshot ||
           latest.current.disabled
         ) {
-          setFeedback("草稿或编辑状态已变化，请重新生成。");
+          setFeedback(tForms("review_state_changed"));
           setResume(undefined);
           return;
         }
         const response = await generate(entryId, run.input, controller.signal);
         if (controller.signal.aborted) return;
-        if (!matches(response, run))
-          throw new Error("返回结果与当前草稿不匹配。");
+        if (!matches(response, run)) throw new Error(tForms("review_mismatch"));
         const next = validateCandidates(response, run, draft);
         const attempt = { result: next, run };
         setGeneration(attempt);
@@ -638,7 +735,7 @@ export function GenerationPanel({
             latest.current.snapshot !== run.snapshot ||
             latest.current.disabled
           ) {
-            setFeedback("草稿或编辑状态已变化，请重新生成。");
+            setFeedback(tForms("review_state_changed"));
             return;
           }
           if (!Object.values(next.proposals).some((rows) => rows.length)) {
@@ -647,7 +744,7 @@ export function GenerationPanel({
               section !== "relations" &&
               !isEnglishDefinition(binding)
             )
-              setFeedback("本次没有可回填的候选。");
+              setFeedback(tForms("review_empty_result"));
             return;
           }
           if (!requiresCandidateReview(binding))
@@ -667,7 +764,9 @@ export function GenerationPanel({
         ) {
           setResume(undefined);
         }
-        setError(e instanceof Error ? e.message : "生成失败，请重试。");
+        setError(
+          e instanceof Error ? e.message : tForms("review_generation_failed")
+        );
       }
     } finally {
       if (active.current === controller) {
@@ -712,6 +811,7 @@ export function GenerationPanel({
       setLastCandidate(undefined);
     }
     setSelection(binding);
+    setFormApplied(false);
     setLookupError(false);
     setFeedback("");
     setError("");
@@ -771,6 +871,56 @@ export function GenerationPanel({
       ? generated
       : undefined;
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
+  const editable =
+    selection.section === "forms" && canUse && askFormCandidate && catalog;
+  // A cached advance response carries the new request ID. Only lookup
+  // establishes the original source ID accepted by the assistant.
+  const source = editable ? generation?.sourceRunId : undefined;
+  const [preview, setPreview] = useState<{
+    generation: Generation;
+    rows: CandidateImportRow[];
+  }>();
+  const [confirm, setConfirm] = useState<"close" | "refresh" | "reset">();
+  if (preview && preview.generation !== generation) setPreview(undefined);
+  const review = useFormReview(
+    entryId,
+    editable ? generation?.run.input : undefined,
+    source,
+    generation?.result.proposals.forms ?? [],
+    generation?.configured,
+    askFormCandidate,
+    locked || pending || applyingCandidate || !!preview || !open
+  );
+  const reviewing = !!editable && !!generation;
+  // Let the label provider translate built-in names without replacing custom catalog labels.
+  const formTypes =
+    i18n.language === "zh-Hant" && selection.section === "forms"
+      ? catalog?.form_types?.filter(
+          (item) => item.short_name_zh !== formTypeLabel(item.code)
+        )
+      : catalog?.form_types;
+  const reviewDirty = reviewing && review.dirty;
+  useLayoutEffect(() => {
+    onReviewDirty?.(reviewDirty);
+  }, [onReviewDirty, reviewDirty]);
+  function prepareFill(value: Generation) {
+    if (!reviewing || !catalog) {
+      void fill(value);
+      return;
+    }
+    try {
+      const plan = planFormCandidates(
+        draft.form_editor ?? emptyFormEditor(),
+        review.forms,
+        catalog.items
+      );
+      if (!plan.rows.length) throw new Error(tForms("review_structure_error"));
+      setError("");
+      setPreview({ generation: value, rows: plan.rows });
+    } catch (e) {
+      setError(reviewError(e, tForms("review_preview_error")));
+    }
+  }
   const refresh = candidateMode && !!result?.done && !resumable;
 
   const relationsLayout = selection.section === "relations";
@@ -840,15 +990,33 @@ export function GenerationPanel({
     <Button
       onClick={() => {
         active.current?.abort();
-        setFeedback("已停止后续板块，可继续本次生成。");
+        setFeedback(tForms("review_stopped"));
       }}
     >
-      {scopedLayout ? tForms("entry_ai_form_stop") : "停止"}
+      {scopedLayout ? tForms("entry_ai_form_stop") : t("assistant_stop")}
     </Button>
   );
+  const returnToEditor =
+    formApplied &&
+    selection.section === "forms" &&
+    !error &&
+    !pending &&
+    !review.dirty &&
+    !review.busy;
   const generationActions = (
     <Space wrap>
       {scopedLayout && pending && stopGeneration}
+      {reviewing && review.dirty && (
+        <>
+          <Button
+            type="text"
+            disabled={locked || pending || review.busy}
+            onClick={() => setConfirm("reset")}
+          >
+            {tForms("review_reset")}
+          </Button>
+        </>
+      )}
       <Button
         type={scopedLayout && !canUse ? "primary" : undefined}
         loading={pending}
@@ -856,18 +1024,23 @@ export function GenerationPanel({
           locked ||
           pending ||
           applyingCandidate ||
+          (reviewing && review.busy) ||
           missingGroupSenses ||
           missingGloss ||
           invalidEquivalentBatch
         }
-        onClick={() => void start(selection, resumable, refresh && lookupMode)}
+        onClick={() =>
+          reviewing && review.dirty
+            ? setConfirm("refresh")
+            : void start(selection, resumable, refresh && lookupMode)
+        }
       >
         {scopedLayout
           ? pending
             ? pendingScopedActionLabel
             : scopedActionLabel
           : resumable && !pending
-            ? "继续生成"
+            ? tForms("entry_ai_form_resume")
             : refresh
               ? t("entry_ai_refresh")
               : selection.section === "all"
@@ -878,12 +1051,22 @@ export function GenerationPanel({
       </Button>
       {canUse && (
         <Button
-          type="primary"
-          disabled={locked || pending || applyingCandidate}
+          type={returnToEditor ? undefined : "primary"}
+          disabled={
+            locked ||
+            pending ||
+            applyingCandidate ||
+            (reviewing && (review.busy || !!review.waiting))
+          }
           loading={applyingCandidate}
-          onClick={() => void fill(generation)}
+          onClick={() => prepareFill(generation)}
         >
-          {t("entry_ai_use_candidates")}
+          {reviewing ? tForms("review_preview") : t("entry_ai_use_candidates")}
+        </Button>
+      )}
+      {returnToEditor && (
+        <Button type="primary" onClick={() => setOpen(false)}>
+          {tForms("review_back")}
         </Button>
       )}
       {!scopedLayout && pending && stopGeneration}
@@ -893,6 +1076,71 @@ export function GenerationPanel({
   return (
     <GenerationContext.Provider value={actions}>
       {children}
+      {visible && open && reviewing && confirm && (
+        <Modal
+          open
+          title={tForms(`review_${confirm}_title`)}
+          onCancel={() => setConfirm(undefined)}
+          footer={
+            <Space>
+              <Button onClick={() => setConfirm(undefined)}>
+                {tForms("review_continue")}
+              </Button>
+              <Button
+                danger
+                disabled={pending || applyingCandidate}
+                onClick={() => {
+                  setConfirm(undefined);
+                  if (confirm === "refresh") {
+                    void start(selection, resumable, refresh && lookupMode);
+                    return;
+                  }
+                  review.reset();
+                  if (confirm === "close") setOpen(false);
+                }}
+              >
+                {tForms(`review_${confirm}_action`)}
+              </Button>
+            </Space>
+          }
+        >
+          {confirm === "refresh"
+            ? tForms("review_refresh_warning")
+            : tForms("review_discard_warning")}
+        </Modal>
+      )}
+      {visible &&
+        open &&
+        reviewing &&
+        preview &&
+        preview.generation === generation && (
+          <PartOfSpeechLabelsProvider items={catalog?.items}>
+            <FormTypeLabelsProvider items={formTypes}>
+              <FormApplyPreview
+                rows={preview.rows}
+                error={error}
+                disabled={locked || pending || applyingCandidate}
+                cancel={() => setPreview(undefined)}
+                confirm={(selected) => {
+                  void fill(
+                    {
+                      ...generation,
+                      result: {
+                        ...generation.result,
+                        proposals: {
+                          ...generation.result.proposals,
+                          forms: review.forms
+                        }
+                      }
+                    },
+                    undefined,
+                    selected
+                  );
+                }}
+              />
+            </FormTypeLabelsProvider>
+          </PartOfSpeechLabelsProvider>
+        )}
       {visible && (
         <Drawer
           title={
@@ -913,7 +1161,11 @@ export function GenerationPanel({
           }
           open={open}
           onClose={() => {
-            if (!applying.current) setOpen(false);
+            if (!applying.current) {
+              if (reviewing && (review.dirty || review.busy))
+                setConfirm("close");
+              else setOpen(false);
+            }
           }}
           size={
             relationsLayout || englishDefinitionLayout
@@ -940,8 +1192,25 @@ export function GenerationPanel({
                 <div
                   className={scopedLayout ? "lexicon-scoped-footer" : undefined}
                 >
-                  {typeof feedback === "string" && feedback && (
-                    <Typography.Text role="status">{feedback}</Typography.Text>
+                  {reviewing && (review.busy || review.dirty) ? (
+                    <Typography.Text role="status">
+                      {review.busy
+                        ? tForms("review_busy")
+                        : review.waiting
+                          ? tForms("review_waiting", { count: review.waiting })
+                          : tForms("review_changed", { count: review.changed })}
+                    </Typography.Text>
+                  ) : returnToEditor ? (
+                    <Typography.Text role="status">
+                      {tForms("review_applied")}
+                    </Typography.Text>
+                  ) : (
+                    typeof feedback === "string" &&
+                    feedback && (
+                      <Typography.Text role="status">
+                        {feedback}
+                      </Typography.Text>
+                    )
                   )}
                   <div className="lexicon-meaning-actions">
                     {generationActions}
@@ -957,7 +1226,18 @@ export function GenerationPanel({
             size="middle"
             className="lexicon-generation-drawer"
           >
-            {scopedLayout ? (
+            {reviewing ? (
+              <div className="form-review-context">
+                <strong className="tsz-words" lang={target}>
+                  {draft.headword}
+                </strong>
+                {scopedProgress ? (
+                  <Tag color="processing">{scopedProgress}</Tag>
+                ) : (
+                  generatedTime
+                )}
+              </div>
+            ) : scopedLayout ? (
               <Card size="small">
                 <div className="lexicon-scoped-context">
                   <div className="lexicon-scoped-headword">
@@ -1153,32 +1433,61 @@ export function GenerationPanel({
                 <Skeleton title={false} />
               </Card>
             )}
-            {scopedLayout && !pending && (error || scopedStepFailed) && (
-              <Alert
-                type="error"
-                title={
-                  error ||
-                  (englishDefinitionLayout
-                    ? tForms("entry_ai_definition_failed", {
-                        section: sectionLabel
-                      })
-                    : tForms(
-                        relationsLayout
-                          ? "entry_ai_relation_failed"
-                          : "entry_ai_form_failed"
-                      ))
-                }
-              />
-            )}
+            {scopedLayout &&
+              !preview &&
+              !pending &&
+              (error || scopedStepFailed) && (
+                <Alert
+                  type="error"
+                  title={
+                    error ||
+                    (englishDefinitionLayout
+                      ? tForms("entry_ai_definition_failed", {
+                          section: sectionLabel
+                        })
+                      : tForms(
+                          relationsLayout
+                            ? "entry_ai_relation_failed"
+                            : "entry_ai_form_failed"
+                        ))
+                  }
+                />
+              )}
             {scopedLayout && !pending && noNewCandidates && (
               <Alert
                 type="info"
                 title={tForms("entry_ai_form_no_new_candidates")}
               />
             )}
+            {selection.section === "forms" &&
+            !generation &&
+            !pending &&
+            !lookupPending &&
+            draft.form_editor?.pos.length ? (
+              <PartOfSpeechLabelsProvider items={catalog?.items}>
+                <FormTypeLabelsProvider items={formTypes}>
+                  <ConfiguredFormsPreview editor={draft.form_editor} />
+                </FormTypeLabelsProvider>
+              </PartOfSpeechLabelsProvider>
+            ) : null}
+            {reviewing && !source && !pending && !lookingUp && (
+              <Alert
+                type="warning"
+                title={tForms("review_source_error")}
+                action={
+                  <Button
+                    size="small"
+                    disabled={locked}
+                    onClick={() => setLookupAttempt((n) => n + 1)}
+                  >
+                    {tForms("review_reload_source")}
+                  </Button>
+                }
+              />
+            )}
             {previewSection && generation && showPreview && (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
-                <FormTypeLabelsProvider items={catalog?.form_types}>
+                <FormTypeLabelsProvider items={formTypes}>
                   <GenerationResult
                     key={generation.result.run_id}
                     headword={generation.run.input.headword}
@@ -1239,6 +1548,7 @@ export function GenerationPanel({
                             }
                           : {
                               section: "forms",
+                              review: reviewing ? review : undefined,
                               forms:
                                 scopedLayout &&
                                 scopedStepFailed &&
@@ -1259,7 +1569,7 @@ export function GenerationPanel({
                   undefined
                 }
               >
-                <summary>板块进度与来源</summary>
+                <summary>{tForms("review_progress")}</summary>
                 {!scopedLayout && generatedTime}
                 <ul>
                   {result.steps.map((s) => (
@@ -1267,8 +1577,11 @@ export function GenerationPanel({
                       {t(`entry_ai_${s.section}`)} ·{" "}
                       {statuses[s.state] ?? s.state}
                       {s.state === "completed" &&
-                        `（${result.proposals[s.section].length} 项）`}
-                      {s.error && ` · ${failureReasons[s.error] ?? "未能生成"}`}
+                        tForms("review_items", {
+                          count: result.proposals[s.section].length
+                        })}
+                      {s.error &&
+                        ` · ${failureReasons[s.error] ?? tForms("review_no_generation")}`}
                       {!scopedLayout &&
                         s.state === "failed" &&
                         s.section !== "dialect" &&
@@ -1290,7 +1603,9 @@ export function GenerationPanel({
                               );
                             }}
                           >
-                            重新生成{t(`entry_ai_${s.section}`)}
+                            {tForms("review_regenerate_section", {
+                              section: t(`entry_ai_${s.section}`)
+                            })}
                           </Button>
                         )}
                     </li>
