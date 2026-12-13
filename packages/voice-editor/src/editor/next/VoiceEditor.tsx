@@ -388,6 +388,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     link: LiaisonLink;
     bowl: LiaisonBowl;
   }>();
+  const measureBowlRef = useRef<((link: LiaisonLink) => LiaisonBowl) | null>(
+    null
+  );
   const [measuredArc, setMeasuredArc] = useState<LiaisonArc>();
   const selectedLiaison =
     selectedLiaisonIndex === undefined
@@ -2503,6 +2506,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       );
       return;
     }
+    const bowl = measureBowlRef.current?.(link) ?? {};
     const gaps = Object.keys(marks.pauses)
       .map(Number)
       .filter((gap) => crossesGap(link, gap));
@@ -2510,7 +2514,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       setOpenTool(undefined);
       setPendingConflict({
         kind: "liaison",
-        link: { ...link, bowl: {} },
+        link: { ...link, bowl },
         gaps
       });
       return;
@@ -2519,7 +2523,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       ...current,
       marks: {
         ...current.marks,
-        liaisons: [...current.marks.liaisons, { ...link, bowl: {} }]
+        liaisons: [...current.marks.liaisons, { ...link, bowl }]
       }
     }));
     resetTransient();
@@ -4037,10 +4041,16 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       <MarkupPanel
         singleWord={mode === "spelling-settings" && tokens.length < 2}
         precision={precision}
+        measureBowlRef={precision ? measureBowlRef : undefined}
         resetLiaison={
           precision && selectedLiaison ? (
             <BowlReset
               compact
+              arc={
+                measuredArc?.index === selectedLiaisonIndex
+                  ? measuredArc
+                  : undefined
+              }
               bowl={selectedLiaison.bowl}
               disabled={readOnly}
               onCommit={commitBowl}

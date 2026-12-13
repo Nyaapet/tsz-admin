@@ -1,0 +1,288 @@
+diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client/admin-word-v3.runtime-schema.json
+index 4292eb6..ab1c531 100644
+--- a/dist/api-client/admin-word-v3.runtime-schema.json
++++ b/dist/api-client/admin-word-v3.runtime-schema.json
+@@ -1,7 +1,7 @@
+ {
+     "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
+-    "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
+-    "_source_sha256": "4fd9b284fb57435c85e261252d978343ddced60f471540430fb92093623ed4dc",
++    "_source": "/Users/darwish/.codex/worktrees/liaison-apex/tsz-rust/docs/openapi.json",
++    "_source_sha256": "6fe583de4ff254558f0064f6e5216b53cd7fa63afe61ec2d5bb8950c664874c8",
+     "roots": [
+         "LexiconTaxonomy",
+         "LexiconTaxonomyKind",
+@@ -3681,6 +3681,7 @@
+         "LiaisonBowl": {
+             "type": "object",
+             "properties": {
++                "apex_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
+                 "curve_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
+                 "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
+                 "right_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 }
+diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
+index ca003b2..1bdeea5 100644
+--- a/dist/contracts/admin.contract.json
++++ b/dist/contracts/admin.contract.json
+@@ -553,7 +553,7 @@
+     "#/components/schemas/LexiconFormCandidatesResponse": "05ab21f9df8ae26e0b6f3c2c7b6fba3f6a0a21dca625e3726408a1a1d9dba820",
+     "#/components/schemas/LexiconTaxonomy": "a0b29af44de75dfbfe04cf11c97355ae863cecd5d2425e169b8f179ae68c0518",
+     "#/components/schemas/LexiconTaxonomyKind": "86305bcb01a413747f84655d59609f34031f492b22f463c3fad0f9952022ce4d",
+-    "#/components/schemas/LiaisonBowl": "0f3aec8fea9a50559d3c933fbe4ea868bf14751a5a90755f6cee817bf447af19",
++    "#/components/schemas/LiaisonBowl": "ad1560b54822400fff8da6ad648a147fc649e3ad5b63560f85c0a6c33e2da0f7",
+     "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
+     "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
+     "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",
+diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snapshot.json
+index d5c341a..97bf664 100644
+--- a/dist/contracts/openapi.snapshot.json
++++ b/dist/contracts/openapi.snapshot.json
+@@ -1,7 +1,7 @@
+ {
+   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
+-  "_source": "/Users/darwish/.codex/worktrees/zentao-293-dedicated-forms/tsz-rust/docs/openapi.json",
+-  "_generatedAt": "2026-12-11T07:22:14.403Z",
++  "_source": "/Users/darwish/.codex/worktrees/liaison-apex/tsz-rust/docs/openapi.json",
++  "_generatedAt": "2026-12-13T14:15:38.591Z",
+   "paths": {
+     "/admin/admins": ["get", "post"],
+     "/admin/admins/create-code": ["post"],
+@@ -71,6 +71,7 @@
+     "/admin/lexicon-next/workspace/entries": ["get"],
+     "/admin/lexicon-next/workspace/entries/{id}": ["get"],
+     "/admin/lexicon-next/workspace/entries/{id}/annotation": ["patch"],
++    "/admin/lexicon-next/workspace/entry-states": ["get"],
+     "/admin/lexicon-next/workspace/stats": ["get"],
+     "/admin/lexicon-next/workspace/updaters": ["get"],
+     "/admin/lexicon/assistant": ["post"],
+@@ -4436,6 +4437,15 @@
+         "422": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+     },
++    "get /admin/lexicon-next/workspace/entry-states": {
++      "request": null,
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextEntryStates" },
++        "400": { "$ref": "#/components/schemas/ProblemDetails" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
+     "get /admin/lexicon-next/workspace/stats": {
+       "request": null,
+       "responses": {
+@@ -10005,6 +10015,14 @@
+       "type": "object",
+       "description": "显式碗形布局。空对象表示推荐；缺少 bowl 的旧弧继续按原算法绘制。",
+       "properties": {
++        "apex_pct": {
++          "type": "integer",
++          "format": "int32",
++          "description": "弧顶在可移动范围内的水平偏移，负值向左，正值向右。",
++          "default": 0,
++          "maximum": 100,
++          "minimum": -100
++        },
+         "curve_pct": {
+           "type": "integer",
+           "format": "int32",
+diff --git a/dist/contracts/web.contract.json b/dist/contracts/web.contract.json
+index acb5847..641489a 100644
+--- a/dist/contracts/web.contract.json
++++ b/dist/contracts/web.contract.json
+@@ -315,7 +315,7 @@
+     "#/components/schemas/LearningTranslationQuestion": "9ce20a565e4998ceedf339d8ee8f5ae6feda99e46d6260e96bd74669ce93a56c",
+     "#/components/schemas/LearningTranslationReceipt": "d7603e96fc39bad1c8ef936e8b499a5e7a7c04cb22feec1b4feda9612af90a93",
+     "#/components/schemas/LearningTranslationSummary": "57caf6fded52567b63b27e2d9509a7cffc3a036a2e70f351e195f5bb91dfc580",
+-    "#/components/schemas/LiaisonBowl": "0f3aec8fea9a50559d3c933fbe4ea868bf14751a5a90755f6cee817bf447af19",
++    "#/components/schemas/LiaisonBowl": "ad1560b54822400fff8da6ad648a147fc649e3ad5b63560f85c0a6c33e2da0f7",
+     "#/components/schemas/LibraryAction": "a7c50ffc73313b8dd56e419e4d5680226e8ff649ad4d3c85e9b6ee7edb906ad8",
+     "#/components/schemas/LibraryCrumb": "b9419fdc9ec8fb91ea3c23602445de54ceeada57bcc20f75ed545342997ad703",
+     "#/components/schemas/LibraryFolderInput": "0fa8b4a4ba561b9fd53ac79772767dfea66ee44a52eabbd260720e155c3190b3",
+diff --git a/dist/types/rich-text.d.ts b/dist/types/rich-text.d.ts
+index 4d24e18..ecacd3b 100644
+--- a/dist/types/rich-text.d.ts
++++ b/dist/types/rich-text.d.ts
+@@ -25,6 +25,7 @@ export type RichTextEmphasisLevel = "strong" | "function" | "core" | "grammar";
+ /** 百分比均相对当前字形的可用范围；空对象保留碗形推荐态。 */
+ export interface LiaisonBowl {
+     curve_pct?: number;
++    apex_pct?: number;
+     left_tip_pct?: number;
+     right_tip_pct?: number;
+ }
+diff --git a/dist/voice-editor/core/liaison.d.ts b/dist/voice-editor/core/liaison.d.ts
+index 32856cf..3cd02e9 100644
+--- a/dist/voice-editor/core/liaison.d.ts
++++ b/dist/voice-editor/core/liaison.d.ts
+@@ -16,7 +16,7 @@ export interface LiaisonAnchorSpans {
+ export type LiaisonAdjustment = Pick<Extract<RichTextAnnotation, {
+     type: "liaison";
+ }>, "left_offset_pct" | "right_offset_pct" | "bowl">;
+-export declare const BOWL_FIELDS: readonly ["curve_pct", "left_tip_pct", "right_tip_pct"];
++export declare const BOWL_FIELDS: readonly ["curve_pct", "apex_pct", "left_tip_pct", "right_tip_pct"];
+ export declare const LIAISON_ADJUSTMENT_LIMITS: {
+     readonly left_offset_pct: 100;
+     readonly right_offset_pct: 100;
+diff --git a/dist/voice-editor/core/liaison.js b/dist/voice-editor/core/liaison.js
+index f70a084..a237387 100644
+--- a/dist/voice-editor/core/liaison.js
++++ b/dist/voice-editor/core/liaison.js
+@@ -3,6 +3,7 @@ export function liaisonAnchorKey(liaison) {
+ }
+ export const BOWL_FIELDS = [
+     "curve_pct",
++    "apex_pct",
+     "left_tip_pct",
+     "right_tip_pct"
+ ];
+diff --git a/dist/voice-editor/marks/liaisonBowl.d.ts b/dist/voice-editor/marks/liaisonBowl.d.ts
+index 3fb4ade..707683f 100644
+--- a/dist/voice-editor/marks/liaisonBowl.d.ts
++++ b/dist/voice-editor/marks/liaisonBowl.d.ts
+@@ -13,6 +13,12 @@ export interface BowlTip {
+ export interface BowlView {
+     left: BowlTip;
+     right: BowlTip;
++    apex: {
++        x: number;
++        y: number;
++        left: number;
++        right: number;
++    };
+     blocked: boolean;
+ }
+ export interface InkZone {
+diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/liaisonBowl.js
+index 712de8f..37d8b7d 100644
+--- a/dist/voice-editor/marks/liaisonBowl.js
++++ b/dist/voice-editor/marks/liaisonBowl.js
+@@ -15,24 +15,32 @@ function weights(u) {
+ }
+ /** Precompute the fixed ink and row limits; a slider gesture only changes the pose. */
+ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+-    const span = right.x - left.x, center = (left.x + right.x) / 2;
++    const span = right.x - left.x, midpoint = (left.x + right.x) / 2;
++    // 两侧各留至少 20% 的跨度，避免极值处一侧曲线退化。
++    const travel = span * 0.3;
+     const base = (x) => left.tipY + ((right.tipY - left.tipY) * (x - left.x)) / span;
+-    const points = [left, right].map((_, side) => zones.flatMap((zone) => {
++    const midY = base(midpoint);
++    // 原居中弧沿两端连线起拱。偏移后以水平线为基准，使两段在弧顶水平相切。
++    const pointsAt = (center, horizontal = true) => [left, right].map((_, side) => zones.flatMap((zone) => {
+         const lo = Math.max(zone.left, side ? center : left.x), hi = Math.min(zone.right, side ? right.x : center);
+         if (hi <= lo)
+             return [];
+-        const u = ((side ? right.x - hi : lo - left.x) * 2) / span;
++        const u = side
++            ? (right.x - hi) / (right.x - center)
++            : (lo - left.x) / (center - left.x);
+         return [
+             {
+                 ...weights(clamp(u, 0, 1)),
+-                rise: Math.max(base(lo), base(hi)) - zone.maxY
++                rise: (horizontal ? midY : Math.max(base(lo), base(hi))) - zone.maxY
+             }
+         ];
+     }));
++    // 端点的可调范围固定在居中时，横移弧顶不能带动端点。
++    const centered = pointsAt(midpoint, false);
+     const bounds = [left, right].map((tip, i) => {
+         const contact = Math.max(0, tip.contactY === undefined ? gap - stroke / 2 : tip.contactY - tip.tipY);
+         let down = contact;
+-        for (const o of points[i]) {
++        for (const o of centered[i]) {
+             const w = o.p + MAX_SIDE * o.s;
+             if (w < 1)
+                 down = Math.min(down, Math.max(0, (cap * w - o.rise) / (1 - w)));
+@@ -56,37 +64,74 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+                 touching: value === -100 && range.touchesInk
+             };
+         });
+-        let floor = Math.max(0, ...tips.map((t) => t.delta)) +
++        const minimum = Math.max(0, ...tips.map((t) => t.delta)) +
+             clamp(span * 0.075, em * 0.11, em * 0.36);
+-        for (const [side, pts] of points.entries())
+-            for (const o of pts) {
+-                const w = o.p + MAX_SIDE * o.s, shift = tips[side].delta;
+-                if (w > 0)
+-                    floor = Math.max(floor, (o.rise - shift * (1 - w)) / w);
+-                else if (o.rise > shift)
+-                    floor = Infinity;
+-            }
++        const shifts = tips.map((t) => midY - t.y);
++        function requiredRise(points, deltas) {
++            let floor = Math.max(minimum, ...deltas);
++            for (const [side, pts] of points.entries())
++                for (const o of pts) {
++                    const w = o.p + MAX_SIDE * o.s, shift = deltas[side];
++                    if (w > 0)
++                        floor = Math.max(floor, (o.rise - shift * (1 - w)) / w);
++                    else if (o.rise > shift)
++                        floor = Infinity;
++                }
++            return floor;
++        }
++        // 用居中布局确定整弧高度，横移只改变可用行程和两侧的弯曲程度。
++        const original = tips.map((t) => t.delta);
++        const floor = requiredRise(centered, original);
+         const flat = Math.min(cap, floor), high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)), room = high - flat;
+         const recommended = clamp(em * 0.13 + span * 0.24, flat + room * 0.24, flat + room * 0.74), amount = (bowl.curve_pct ?? 0) / 100;
+         const peak = recommended +
+             amount * (amount < 0 ? recommended - flat : high - recommended);
+-        const shoulders = tips.map(({ delta }, i) => {
+-            let height = SIDE * (flat - delta);
++        const centerFits = requiredRise(pointsAt(midpoint), shifts) <= peak + 0.001;
++        // 分别求左右可用行程。百分比始终覆盖可用范围，碰到字形后反向拖动无需空走。
++        function available(direction) {
++            const fits = (distance) => requiredRise(pointsAt(midpoint + direction * distance), shifts) <=
++                peak + 0.001;
++            if (!centerFits)
++                return 0;
++            if (fits(travel))
++                return travel;
++            let lo = 0, hi = travel;
++            for (let i = 0; i < 10; i++) {
++                const mid = (lo + hi) / 2;
++                if (fits(mid))
++                    lo = mid;
++                else
++                    hi = mid;
++            }
++            return lo;
++        }
++        const leftRoom = available(-1), rightRoom = available(1);
++        const pct = bowl.apex_pct ?? 0;
++        const center = midpoint + (pct / 100) * (pct < 0 ? leftRoom : rightRoom);
++        const moved = center !== midpoint;
++        const points = moved ? pointsAt(center) : centered;
++        const deltas = moved ? shifts : original;
++        const shoulderBase = moved
++            ? Math.min(peak, requiredRise(points, deltas))
++            : flat;
++        const shoulders = deltas.map((delta, i) => {
++            let height = SIDE * (shoulderBase - delta);
+             for (const o of points[i])
+                 if (o.s > 0)
+-                    height = Math.max(height, (o.rise - delta * (1 - o.p) - flat * o.p) / o.s);
++                    height = Math.max(height, (o.rise - delta * (1 - o.p) - shoulderBase * o.p) / o.s);
+             return (delta +
+-                Math.min(height, MAX_SIDE * (flat - delta)) +
+-                SIDE * (peak - flat));
++                Math.min(height, MAX_SIDE * (shoulderBase - delta)) +
++                SIDE * (peak - shoulderBase));
+         });
+         const round = (n) => Math.round(n * 100) / 100;
+-        const at = (x, rise) => `${round(x)} ${round(base(x) - rise)}`;
+-        const d = `M ${at(left.x, tips[0].delta)} C ${at(left.x, shoulders[0])}, ${at(center - (CROWN * span) / 2, peak)}, ${at(center, peak)} C ${at(center + (CROWN * span) / 2, peak)}, ${at(right.x, shoulders[1])}, ${at(right.x, tips[1].delta)}`;
++        const at = (x, rise) => `${round(x)} ${round((moved ? midY : base(x)) - rise)}`;
++        const d = `M ${at(left.x, deltas[0])} C ${at(left.x, shoulders[0])}, ${at(center - CROWN * (center - left.x), peak)}, ${at(center, peak)} C ${at(center + CROWN * (right.x - center), peak)}, ${at(right.x, shoulders[1])}, ${at(right.x, deltas[1])}`;
+         return {
+             d,
+             view: {
+                 left: tips[0],
+                 right: tips[1],
++                apex: { x: center, y: midY - peak, left: leftRoom, right: rightRoom },
+                 blocked: floor > cap + 0.01 || room < 0.35
+             }
+         };
