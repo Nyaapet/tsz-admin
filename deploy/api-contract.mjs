@@ -104,10 +104,26 @@ export async function verifyApiContract({ sha, spec }) {
     await readFile(new URL(localContractFile, import.meta.url), "utf8")
   );
   verifyConsumerContract(document, localContract, "admin");
+  const checkedFiles = ["admin.contract.json", localContractFile];
+  // The workspace falls back to the original reads on a 404. As soon as
+  // this path is present its method, wire types and auth must match exactly.
+  if (
+    Object.hasOwn(
+      document.paths,
+      "/api/v1/admin/lexicon-next/workspace/entry-states"
+    )
+  ) {
+    const readsFile = "lexicon-reads.contract.json";
+    const reads = JSON.parse(
+      await readFile(new URL(readsFile, import.meta.url), "utf8")
+    );
+    verifyConsumerContract(document, reads, "admin");
+    checkedFiles.push(readsFile);
+  }
   return {
     api_sha: sha,
     spec_sha256: createHash("sha256").update(spec).digest("hex"),
     consumer: "admin",
-    checked_files: ["admin.contract.json", localContractFile]
+    checked_files: checkedFiles
   };
 }

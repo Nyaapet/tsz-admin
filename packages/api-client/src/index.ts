@@ -4,3 +4,8 @@ export {
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
 } from "./sentence-referencing-entries";
+export {
+  createLexiconWorkspace,
+  type EntryState,
+  type PublicationSummary
+} from "./lexicon-reads";

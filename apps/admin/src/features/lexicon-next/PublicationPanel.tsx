@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
-import { HttpError } from "@tsz/api-client";
+import { HttpError, type PublicationSummary } from "@tsz/api-client";
 import type {
   NextPublication,
   NextPublicationIssue,
@@ -80,7 +80,7 @@ export function PublicationPanel({
   accountId?: string;
   active?: boolean;
   revision: number;
-  state?: NextPublicationState;
+  state?: PublicationSummary;
   loading: boolean;
   stateError: unknown;
   dirty: boolean;

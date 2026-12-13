@@ -12,6 +12,7 @@ import { env } from "./env";
 import { readTestResourceRun } from "@tsz/shared";
 import { createHttpClient } from "@tsz/api-client/http";
 import {
+  createLexiconWorkspace,
   getDeepSeekBalance,
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
@@ -87,6 +88,12 @@ const adminReadClient = createHttpClient({
       void authRuntime.refreshProfile().catch(() => undefined);
   }
 });
+
+export const lexiconWorkspace = createLexiconWorkspace(
+  adminReadClient,
+  api.lexiconNext,
+  tokens.getSessionGeneration
+);
 
 export function fetchDeepSeekBalance(options?: { signal?: AbortSignal }) {
   return getDeepSeekBalance(adminReadClient, options);
