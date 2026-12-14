@@ -146,9 +146,9 @@ export const nextEditorMessages = {
     "You do not have permission to create entries"
   ],
   next_editor_create_input: [
-    "按输入“{{surface}}”创建，内置词典结果仅供参考。",
-    "依輸入「{{surface}}」建立詞條，內建詞典結果僅供參考。",
-    "Create “{{surface}}” as entered. Dictionary results are for reference."
+    "按输入“{{surface}}”创建。匹配到可用词性时，草稿会预填这些词性和适用的词形模板。发布前请补全空项或移除不需要的词性。",
+    "依輸入「{{surface}}」建立詞條。比對到可用詞性時，草稿會預填這些詞性和適用的詞形範本。發布前請補齊空項或移除不需要的詞性。",
+    "Create “{{surface}}” as entered. The draft includes any supported parts of speech matched by the dictionary and applicable form templates. Complete empty fields or remove unwanted parts of speech before publishing."
   ],
   next_editor_confirm_create: ["确认创建", "確認建立", "Confirm creation"],
   next_editor_open_entry: ["打开词条", "開啟詞條", "Open entry"],
@@ -268,6 +268,26 @@ export const nextEditorMessages = {
     "本地草稿基于版本 {{base}}，服务器当前为版本 {{current}}，请先比较版本。",
     "本機草稿基於版本 {{base}}，伺服器目前為版本 {{current}}。請先比較版本。",
     "Your local draft is based on revision {{base}}. The server has revision {{current}}. Compare versions before continuing."
+  ],
+  next_editor_keep_switch: [
+    "保留草稿并切换",
+    "保留草稿並切換",
+    "Keep draft and switch"
+  ],
+  next_editor_keep_switch_help: [
+    "切换英美变体会保留当前词条草稿，不会提交到服务器。",
+    "切換英美變體會保留目前的詞條草稿，不會提交到伺服器。",
+    "Switching between British and American English keeps the entry draft without saving it to the server."
+  ],
+  next_editor_switch_failed: [
+    "无法备份草稿，请重试或先保存完整草稿。",
+    "無法備份草稿，請重試或先儲存完整草稿。",
+    "Could not back up the draft. Retry or save the full draft first."
+  ],
+  next_editor_check_audio_notice: [
+    "主动检查发布或重试时，系统可能按配置生成正式词形配音并使用语音合成额度。仅查询进度不会触发生成。",
+    "主動檢查發布或重試時，系統可能依設定產生正式詞形配音並使用語音合成額度。僅查詢進度不會觸發生成。",
+    "Checking publication or retrying audio preparation may generate production audio for word forms and use speech synthesis quota, depending on settings. Checking progress alone does not start generation."
   ],
   next_editor_clear_failed: [
     "无法清除本地草稿，请重试。",

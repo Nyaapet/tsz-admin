@@ -3,7 +3,10 @@ import {
   lexiconLocaleLabel,
   type LexiconEditorTranslation
 } from "@/features/dictionary/i18n/editor";
-import { relationLabel } from "@/features/dictionary/word-creation-v3/presentation";
+import {
+  partOfSpeechLabel,
+  relationLabel
+} from "@/features/dictionary/word-creation-v3/presentation";
 import { regionalVariants } from "@tsz/shared";
 import type { NextDraft, NextSentence, WordCreationStep } from "@tsz/types";
 import {
@@ -247,7 +250,9 @@ export function publicationIssueLocation(
   const senseLabel =
     sense &&
     [
-      posSenses.length !== draft.senses.length && sense.part_of_speech,
+      posSenses.length !== draft.senses.length &&
+        sense.part_of_speech &&
+        partOfSpeechLabel(sense.part_of_speech, t, sense.part_of_speech),
       t("next_editor_issue_meaning", { index: posSenses.indexOf(sense) + 1 })
     ]
       .filter(Boolean)
@@ -265,38 +270,46 @@ export function publicationIssueLocation(
         ? "follow_along_demo_us"
         : "follow_along_demo_uk";
   }
-  if (issue.field === "audio_assets") {
-    if (definition && sense) {
-      const number =
-        sense.definitions
-          .filter((row) => row.locale === definition.locale)
-          .indexOf(definition) + 1;
-      warningLabel = `${senseLabel} · ${t("next_editor_definition_for_locale", { locale: localized(definition.locale) })} ${number}`;
-      if (definition.locale === "en") {
-        const regionalLocales = new Set(
-          sense.definitions.map((row) => row.locale)
-        );
-        definitionLocale = [target, "en-GB", "en-US"].find(
-          (locale) =>
-            (locale === "en-GB" || locale === "en-US") &&
-            !regionalLocales.has(locale)
-        );
-      }
-      canLocate = !!definitionLocale && editors?.definitions !== false;
-    } else if (grammar && matchedGrammarVariant) {
-      const number =
-        draft
-          .grammar_structures!.filter(
-            (row) => row.part_of_speech === grammar.part_of_speech
-          )
-          .indexOf(grammar) + 1;
-      focusField = "variants";
-      canLocate =
-        (matchedGrammarVariant.locale === "en-GB" ||
-          matchedGrammarVariant.locale === "en-US") &&
-        editors?.grammar !== false;
-      warningLabel = `${grammar.part_of_speech} · ${t("next_editor_issue_grammar", { locale: localized(matchedGrammarVariant.locale), index: number })}`;
-    } else if (formVariant && formLocale) {
+  if (definition && sense) {
+    const number =
+      sense.definitions
+        .filter((row) => row.locale === definition.locale)
+        .indexOf(definition) + 1;
+    const rowLabel = t(
+      definition.locale.startsWith("zh")
+        ? "next_editor_explanation_for_locale"
+        : "next_editor_definition_for_locale",
+      { locale: localized(definition.locale) }
+    );
+    warningLabel = `${senseLabel} · ${rowLabel} ${number}`;
+    if (definition.locale === "en") {
+      const regionalLocales = new Set(
+        sense.definitions.map((row) => row.locale)
+      );
+      definitionLocale = [target, "en-GB", "en-US"].find(
+        (locale) =>
+          (locale === "en-GB" || locale === "en-US") &&
+          !regionalLocales.has(locale)
+      );
+    }
+    canLocate = !!definitionLocale && editors?.definitions !== false;
+  } else if (grammar) {
+    const number =
+      draft
+        .grammar_structures!.filter(
+          (row) => row.part_of_speech === grammar.part_of_speech
+        )
+        .indexOf(grammar) + 1;
+    if (issue.field === "audio_assets") focusField = "variants";
+    canLocate =
+      (variant?.locale === "en-GB" || variant?.locale === "en-US") &&
+      editors?.grammar !== false;
+    const region =
+      matchedGrammarVariant ??
+      (issue.field === "variants" ? variant : undefined);
+    warningLabel = `${partOfSpeechLabel(grammar.part_of_speech, t, grammar.part_of_speech)} · ${t("next_editor_issue_grammar", { locale: region ? localized(region.locale) : "", index: number }).trim()}`;
+  } else if (issue.field === "audio_assets") {
+    if (formVariant && formLocale) {
       const number =
         formVariant.pronunciations.findIndex((row) => row.id === focusNodeId) +
         1;
@@ -317,7 +330,9 @@ export function publicationIssueLocation(
     warningLabel = `${senseLabel} · ${type} · ${relation.pending_target_headword ?? t("related_words")}`;
   } else if (issue.field === "dialect_pairs" && sense) {
     warningLabel = `${senseLabel} · ${t("next_editor_issue_dialect_pair")}`;
-  }
+  } else if (sense?.id === issue.node_id) warningLabel = senseLabel;
+  else if (formPos)
+    warningLabel = partOfSpeechLabel(formPos.pos, t, formPos.pos);
   const nodeLocale =
     definitionLocale ?? variant?.locale ?? formLocale ?? legacyForm?.locale;
   return {

@@ -293,6 +293,52 @@ export async function clearNextLocalDraft(key: NextLocalDraftKey) {
   );
 }
 
+function ownsSnapshot(
+  current: NextLocalDraftSnapshot | undefined,
+  writerId: string,
+  restored: NextLocalDraftSnapshot | undefined
+) {
+  return (
+    current?.writer_id === writerId ||
+    (restored &&
+      current?.updated_at === restored.updated_at &&
+      JSON.stringify(current) === JSON.stringify(restored))
+  );
+}
+
+// Move the active edit in one transaction. A separate draft at the destination
+// must still go through the normal restore/discard prompt.
+export async function switchLocalDraftTarget(
+  key: NextLocalDraftKey,
+  target: string,
+  snapshot: NextLocalDraftSnapshot & { writer_id: string },
+  restored: NextLocalDraftSnapshot | undefined
+) {
+  const source = storageKey(key);
+  const destination = storageKey({ ...key, target_locale: target });
+  const previous = await withStore("readwrite", (store) => {
+    const readSource = store.get(source);
+    const readDestination = store.get(destination);
+    readDestination.onsuccess = () => {
+      const current = normalizeStoredSnapshot(readSource.result);
+      const owned =
+        !current || ownsSnapshot(current, snapshot.writer_id, restored);
+      if (readDestination.result !== undefined) {
+        if (!owned) store.transaction.abort();
+        else store.put(normalizeStoredSnapshot(snapshot), source);
+        return;
+      }
+      store.put(
+        normalizeStoredSnapshot({ ...snapshot, target_locale: target }),
+        destination
+      );
+      if (owned) store.delete(source);
+    };
+    return readDestination;
+  });
+  return previous === undefined;
+}
+
 export async function discardEditedLocalDraft(
   key: NextLocalDraftKey,
   writerId: string,
@@ -304,12 +350,7 @@ export async function discardEditedLocalDraft(
     request.onsuccess = () => {
       const current: NextLocalDraftSnapshot | undefined =
         normalizeStoredSnapshot(request.result);
-      if (
-        current?.writer_id === writerId ||
-        (restored &&
-          current?.updated_at === restored.updated_at &&
-          JSON.stringify(current) === JSON.stringify(restored))
-      ) {
+      if (ownsSnapshot(current, writerId, restored)) {
         store.delete(id);
       }
     };
