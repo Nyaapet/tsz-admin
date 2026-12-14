@@ -7227,6 +7227,7 @@ function unifiedSentenceRequests(
 it.each([
   {
     locale: "en-US",
+    steps: "Entry editing steps",
     meanings: "Meanings and examples",
     edit: "Edit British English example text",
     body: "British English example text",
@@ -7239,6 +7240,7 @@ it.each([
   },
   {
     locale: "zh-Hant",
+    steps: "詞條編輯步驟",
     meanings: "詞義與例句",
     edit: "編輯英式英語例句原文",
     body: "英式英語例句原文",
@@ -7251,8 +7253,16 @@ it.each([
   }
 ] as const)("例句行内编辑与引用子面板随界面语言切换 $locale", async (copy) => {
   const { api, source } = unifiedSentenceRequests(false, copy.locale);
-  const linked = { ...source, id: "link-for-review" };
-  const variant = linked.draft.variants[0]!;
+  const variant = {
+    ...source.draft.variants[0]!,
+    id: "link-for-review-uk",
+    translations: []
+  };
+  const linked = {
+    ...source,
+    id: "link-for-review",
+    draft: { ...source.draft, variants: [variant] }
+  };
   api.sentences.mockResolvedValue({
     items: [
       {
@@ -7271,35 +7281,31 @@ it.each([
   });
   api.sentence.mockResolvedValue(linked);
   await screen.findByTestId("lexicon-next-editor");
-  fireEvent.click(button(copy.meanings));
-  fireEvent.click(await screen.findByRole("button", { name: copy.edit }));
-  const editor = await screen.findByRole("textbox", { name: copy.body });
+  const steps = within(screen.getByRole("navigation", { name: copy.steps }));
+  fireEvent.click(steps.getByRole("button", { name: copy.meanings }));
+  fireEvent.click(await screen.findByLabelText(copy.edit));
+  const editDialog = await screen.findByRole("dialog");
+  const editor = await within(editDialog).findByRole("textbox", {
+    name: copy.body
+  });
   fireEvent.change(editor, { target: { value: "Revised British." } });
-  const apply = button(copy.apply);
+  const apply = within(editDialog).getByRole("button", { name: copy.apply });
   await waitFor(() => expect(apply).toBeEnabled());
   fireEvent.click(apply);
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("textbox", { name: copy.body })
-    ).not.toBeInTheDocument()
-  );
-  fireEvent.click(button(copy.picker));
+  await waitFor(() => expect(editDialog).not.toBeInTheDocument());
+  fireEvent.click(textAction(copy.picker));
+  const pickerDialog = await screen.findByRole("dialog");
+  const picker = within(pickerDialog);
+  expect(picker.getByRole("textbox", { name: copy.search })).toBeVisible();
   expect(
-    await screen.findByRole("textbox", { name: copy.search })
+    picker.getByRole("columnheader", { name: copy.references })
   ).toBeVisible();
-  expect(
-    await screen.findByRole("columnheader", { name: copy.references })
-  ).toBeVisible();
-  fireEvent.click(button(copy.link));
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("textbox", { name: copy.search })
-    ).not.toBeInTheDocument()
-  );
+  fireEvent.click(await picker.findByRole("button", { name: copy.link }));
+  await waitFor(() => expect(pickerDialog).not.toBeInTheDocument());
   expect(api.sentence).toHaveBeenCalledWith(linked.id);
   expect(api.save).not.toHaveBeenCalled();
 
-  fireEvent.click(button(copy.save));
+  fireEvent.click(textAction(copy.save));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
   const submission = api.save.mock.calls[0]![1];
   expect(submission.draft.senses[0]?.sentence_ids).toEqual([
