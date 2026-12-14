@@ -846,6 +846,7 @@ it("创建后词形步骤的自动词性草稿保护面包屑离开", async () =
     target: { value: "watershed" }
   });
   fireEvent.click(button("词典检测"));
+  expect(await screen.findByText(/词性.*词形模板.*移除/)).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
   await screen.findByTestId("lexicon-next-editor");
   await waitFor(() =>
@@ -903,7 +904,7 @@ it("保存请求进行中，浏览器返回不能绕过语言锁", async () => {
   ).toHaveTextContent("美式英语");
 });
 
-it("有未保存修改时切换目标语言需要确认离开", async () => {
+it("有未保存修改时切换目标语言需要确认保留草稿", async () => {
   const api = requests();
   const { router } = mount(api, `/lexicon-next/${id}?target_locale=en-GB`);
   await waitForEntryReady();
@@ -924,7 +925,7 @@ it("有未保存修改时切换目标语言需要确认离开", async () => {
 
   await chooseLanguage("美式英语");
   fireEvent.click(
-    await screen.findByRole("button", { name: "放弃修改并离开" })
+    await screen.findByRole("button", { name: "保留草稿并切换" })
   );
   await waitFor(() =>
     expect(router.state.location.search).toContain("target_locale=en-US")
@@ -3488,13 +3489,13 @@ describe("新版词库手工闭环", () => {
     await edit("简体中文译词", "中心");
     await chooseLanguage("美式英语");
     fireEvent.click(
-      await screen.findByRole("button", { name: "放弃修改并离开" })
+      await screen.findByRole("button", { name: "保留草稿并切换" })
     );
     await edit("美式英语词形", "center");
     await edit("美式英语释义", "the center");
     await chooseLanguage("英式英语");
     fireEvent.click(
-      await screen.findByRole("button", { name: "放弃修改并离开" })
+      await screen.findByRole("button", { name: "保留草稿并切换" })
     );
     fireEvent.click(stepButton(/词形与发音/));
     expect(screen.getByRole("textbox", { name: "英式英语词形 1" })).toHaveValue(
@@ -4143,6 +4144,17 @@ describe("新版词库手工闭环", () => {
               }
             ],
             equivalents: []
+          },
+          {
+            id: "second-sense",
+            part_of_speech: "noun",
+            definitions: ["first", "second"].map((id) => ({
+              id,
+              locale: "zh-Hans",
+              style: "definition",
+              text: id
+            })),
+            equivalents: []
           }
         ]
       }
@@ -4159,7 +4171,17 @@ describe("新版词库手工闭环", () => {
       revision: entry.revision,
       lifecycle_revision: 1,
       preview_token: "a".repeat(64),
-      issues: [],
+      issues: [
+        "us-definition",
+        "uk-definition",
+        "first",
+        "second",
+        "unknown"
+      ].map((node_id) => ({
+        node_id,
+        field: "level",
+        message: "请选择释义等级"
+      })),
       warnings: [
         "us-definition",
         "uk-definition",
@@ -4171,16 +4193,28 @@ describe("新版词库手工闭环", () => {
         field: "audio_assets",
         message: "部分内容缺少音频，将按文本发布。"
       })),
-      can_publish: true
+      can_publish: false
     });
     const { router } = mount(
       api,
       `/lexicon-next/${id}?step=preview&target_language=en&target_locale=en-US&medium_locale=zh-Hans`
     );
+    expect(await screen.findByText(/正式词形配音.*额度.*查询/)).toBeVisible();
     fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
     const warningList = within(
       await screen.findByRole("region", { name: "发布检查结果" })
     );
+    expect(
+      warningList
+        .getAllByRole("button", { name: "请选择释义等级" })
+        .map((button) => button.closest("li")?.textContent)
+    ).toEqual([
+      "词义 1 · 美式英语释义 1 · 请选择释义等级",
+      "词义 1 · 英式英语释义 1 · 请选择释义等级",
+      "词义 2 · 简体中文解释 1 · 请选择释义等级",
+      "词义 2 · 简体中文解释 2 · 请选择释义等级",
+      "请选择释义等级"
+    ]);
     for (const location of [
       /通用英语释义/,
       /通用英语语法结构/,
@@ -5924,14 +5958,14 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
   });
   await chooseLanguage("英式英语");
   fireEvent.click(
-    await screen.findByRole("button", { name: "放弃修改并离开" })
+    await screen.findByRole("button", { name: "保留草稿并切换" })
   );
   expect(screen.getByRole("textbox", { name: "英式英语释义 1" })).toHaveValue(
     "a centre"
   );
   await chooseLanguage("美式英语");
   fireEvent.click(
-    await screen.findByRole("button", { name: "放弃修改并离开" })
+    await screen.findByRole("button", { name: "保留草稿并切换" })
   );
   await chooseLanguage("繁体中文");
   fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
@@ -7439,12 +7473,12 @@ it("例句弹窗编辑和草稿预览零写入，统一保存提交英美两侧�
   expect(screen.getByLabelText("译文 2 简体中文正文")).toHaveValue("");
   await chooseLanguage("美式英语");
   fireEvent.click(
-    await screen.findByRole("button", { name: "放弃修改并离开" })
+    await screen.findByRole("button", { name: "保留草稿并切换" })
   );
   await editSentenceOriginal("美式英语", "Local American.");
   await chooseLanguage("英式英语");
   fireEvent.click(
-    await screen.findByRole("button", { name: "放弃修改并离开" })
+    await screen.findByRole("button", { name: "保留草稿并切换" })
   );
   expect(
     await screen.findByLabelText("编辑英式英语例句原文")
@@ -8036,6 +8070,7 @@ it("发布缺项可切到缺失方言并聚焦对应语法编辑入口", async (
   const problem = await screen.findByRole("button", {
     name: "请完整填写语法结构的英美内容"
   });
+  expect(problem.closest("li")).toHaveTextContent("名词 · 美式英语语法结构 1");
   await waitFor(() => expect(problem).toBeEnabled());
   fireEvent.click(problem);
   await waitFor(() =>

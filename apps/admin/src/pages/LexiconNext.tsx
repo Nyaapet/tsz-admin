@@ -140,6 +140,7 @@ import { v3IssueMessage } from "@/features/dictionary/word-creation-v3/presentat
 import {
   clearNextLocalDraft,
   discardEditedLocalDraft,
+  switchLocalDraftTarget,
   NEXT_LOCAL_DRAFT_SCHEMA_VERSION,
   readNextLocalDraft,
   type NextLocalDraftKey,
@@ -982,6 +983,8 @@ function EntryEditor({
     [initial.id, medium, profile?.id, target]
   );
   const [localWriterId] = useState(newWordNodeId);
+  const pendingSource = useRef<NextLocalDraftKey>(undefined);
+  const transferredSnapshot = useRef<string>(undefined);
   const restoredLocalSnapshot = useRef<NextLocalDraftSnapshot>(undefined);
   const localWriteTimer = useRef<number>(undefined);
   const [discarding, setDiscarding] = useState(false);
@@ -1228,7 +1231,11 @@ function EntryEditor({
       .then((snapshot) => {
         if (
           active &&
-          snapshot?.draft_schema_version === NEXT_DRAFT_SCHEMA_VERSION
+          snapshot?.draft_schema_version === NEXT_DRAFT_SCHEMA_VERSION &&
+          !(
+            snapshot.writer_id === localWriterId &&
+            snapshot.updated_at === transferredSnapshot.current
+          )
         ) {
           setLocalSnapshot(snapshot);
           setLocalSnapshotKey(localKeyIdentity);
@@ -1244,24 +1251,25 @@ function EntryEditor({
     return () => {
       active = false;
     };
-  }, [localDraftKey, localKeyIdentity]);
-  const writeLocalDraft = useEffectEvent(() => {
-    if (!localDraftKey || localSnapshotLoadedKey !== localKeyIdentity) return;
-    const snapshot: NextLocalDraftSnapshot = {
+  }, [localDraftKey, localKeyIdentity, localWriterId]);
+  function makeSnapshot(key: NextLocalDraftKey) {
+    return {
+      ...key,
       snapshot_version: 1,
       writer_id: localWriterId,
-      account_id: localDraftKey.account_id,
-      entry_id: localDraftKey.entry_id,
-      target_locale: localDraftKey.target_locale,
-      medium_locale: localDraftKey.medium_locale,
       base_revision: conflictBaseRevision ?? saved.revision,
       draft_schema_version: NEXT_DRAFT_SCHEMA_VERSION,
       draft: draftRef.current,
       edited_pairs: editedPairs,
       sentence_resources: Object.values(sentenceWorkspace.resources),
       updated_at: new Date().toISOString()
-    };
-    void writeNextLocalDraft(localDraftKey, snapshot).catch(() => undefined);
+    } satisfies NextLocalDraftSnapshot;
+  }
+  const writeLocalDraft = useEffectEvent(() => {
+    if (!localDraftKey || localSnapshotLoadedKey !== localKeyIdentity) return;
+    void writeNextLocalDraft(localDraftKey, makeSnapshot(localDraftKey)).catch(
+      () => undefined
+    );
   });
   useEffect(() => {
     if (
@@ -1303,6 +1311,7 @@ function EntryEditor({
     }
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
+    pendingSource.current = undefined;
     restoredLocalSnapshot.current = snapshot;
     replaceDraft(
       repairReadingSpellingDraft(withoutRetiredContrasts(snapshot.draft))
@@ -1345,11 +1354,30 @@ function EntryEditor({
       setError(undefined);
     }
   }
-  function discardLocalSnapshot() {
+  async function discardLocalSnapshot() {
+    const source = pendingSource.current;
+    if (source && source.target_locale !== target && currentLocalSnapshot) {
+      setDiscarding(true);
+      try {
+        await switchLocalDraftTarget(
+          source,
+          target,
+          makeSnapshot(source),
+          undefined,
+          currentLocalSnapshot
+        );
+        pendingSource.current = undefined;
+      } catch {
+        message.error(t("next_editor_clear_failed"));
+        return;
+      } finally {
+        setDiscarding(false);
+      }
+    } else if (localDraftKey) {
+      void clearNextLocalDraft(localDraftKey).catch(() => undefined);
+    }
     setLocalSnapshot(undefined);
     setLocalSnapshotKey(undefined);
-    if (localDraftKey)
-      void clearNextLocalDraft(localDraftKey).catch(() => undefined);
   }
   useEffect(() => {
     if (!dirty && !conflict) setError(undefined);
@@ -1427,8 +1455,22 @@ function EntryEditor({
       blocker.proceed();
     }
   }, [blocker, busy, unsaved, formContentBlocksNavigation]);
-  async function discardAndLeave() {
-    if (blocker.state !== "blocked") return;
+  const blockedSearch =
+    blocker.state === "blocked"
+      ? new URLSearchParams(blocker.location.search)
+      : undefined;
+  const nextTarget = blockedSearch?.get("target_locale");
+  const switchTarget =
+    blocker.state === "blocked" &&
+    blocker.location.pathname === routeLocation.pathname &&
+    blockedSearch?.get("medium_locale") === selectedMedium &&
+    nextTarget &&
+    nextTarget !== target &&
+    language.target_locales.includes(nextTarget)
+      ? nextTarget
+      : undefined;
+  async function confirmNavigation() {
+    if (blocker.state !== "blocked" || busy || discarding) return;
     if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
       return;
     if (
@@ -1440,14 +1482,31 @@ function EntryEditor({
       window.clearTimeout(localWriteTimer.current);
       setDiscarding(true);
       try {
-        await discardEditedLocalDraft(
-          localDraftKey,
-          localWriterId,
-          restoredLocalSnapshot.current
-        );
+        if (switchTarget) {
+          const snapshot = makeSnapshot(localDraftKey);
+          const moved = await switchLocalDraftTarget(
+            localDraftKey,
+            switchTarget,
+            snapshot,
+            restoredLocalSnapshot.current
+          );
+          pendingSource.current = moved ? undefined : localDraftKey;
+          transferredSnapshot.current = moved ? snapshot.updated_at : undefined;
+        } else
+          await discardEditedLocalDraft(
+            localDraftKey,
+            localWriterId,
+            restoredLocalSnapshot.current
+          );
       } catch {
         setDiscarding(false);
-        message.error(t("next_editor_clear_failed"));
+        message.error(
+          t(
+            switchTarget
+              ? "next_editor_switch_failed"
+              : "next_editor_clear_failed"
+          )
+        );
         return;
       }
     }
@@ -2313,14 +2372,14 @@ function EntryEditor({
               <Space>
                 <Button
                   onClick={() => restoreLocalSnapshot(currentLocalSnapshot)}
-                  disabled={busy || formContentOpen}
+                  disabled={busy || discarding || formContentOpen}
                 >
                   {t("next_editor_restore_local")}
                 </Button>
                 <Button
                   danger
-                  onClick={discardLocalSnapshot}
-                  disabled={busy || formContentOpen}
+                  onClick={() => void discardLocalSnapshot()}
+                  disabled={busy || discarding || formContentOpen}
                 >
                   {t("next_editor_discard_local")}
                 </Button>
@@ -3009,16 +3068,28 @@ function EntryEditor({
                 {t("next_editor_continue")}
               </Button>
               <Button
-                danger
-                disabled={busy || discarding}
-                onClick={() => void discardAndLeave()}
+                danger={!switchTarget}
+                disabled={
+                  busy ||
+                  discarding ||
+                  (!!switchTarget && !!localDraftKey && !localSnapshotChecked)
+                }
+                onClick={() => void confirmNavigation()}
               >
-                {t("next_editor_discard_leave")}
+                {t(
+                  switchTarget
+                    ? "next_editor_keep_switch"
+                    : "next_editor_discard_leave"
+                )}
               </Button>
             </Space>
           }
         >
-          {t("next_editor_leave_help")}
+          {t(
+            switchTarget
+              ? "next_editor_keep_switch_help"
+              : "next_editor_leave_help"
+          )}
         </Modal>
       </div>
     </EntryLayout>

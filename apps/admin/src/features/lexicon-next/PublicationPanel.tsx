@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useRef,
   useState,
   type ReactNode
@@ -106,6 +107,7 @@ export function PublicationPanel({
 }) {
   const { t } = useLexiconEditorTranslation();
   const [resuming, setResuming] = useState(false);
+  const issueId = useId();
   const [pollError, setPollError] = useState<string>();
   const [record, setPreview] = useState<{
     value: NextPublicationPreviewWithReadiness;
@@ -515,6 +517,7 @@ export function PublicationPanel({
           </Space>
         )}
       </PageHeader>
+      {!viewingSnapshot && <p>{t("next_editor_check_audio_notice")}</p>}
       {!viewingSnapshot && dirty && (
         <Alert type="warning" title={t("next_editor_save_before_publish")} />
       )}
@@ -647,14 +650,21 @@ export function PublicationPanel({
               description={
                 <ul>
                   {contentIssues.map((issue, index) => {
+                    const label = describeWarning?.(issue)?.label;
                     const message =
                       issue.field === "equivalents"
                         ? t("next_editor_add_explanation_or_equivalent")
                         : issue.message;
                     return (
                       <li key={`${issue.node_id}:${issue.field}:${index}`}>
+                        {label && (
+                          <span id={`${issueId}-${index}`}>{label} · </span>
+                        )}
                         {onLocateIssue ? (
                           <Button
+                            aria-describedby={
+                              label ? `${issueId}-${index}` : undefined
+                            }
                             type="link"
                             onClick={() => onLocateIssue(issue)}
                           >
