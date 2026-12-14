@@ -11,7 +11,6 @@ import {
   CalendarDaysIcon,
   SettingsIcon,
   Volume2Icon,
-  UsersIcon,
   UserIcon
 } from "lucide-react";
 import { Menu, type MenuProps } from "@tsz/ui/admin/overlays";
@@ -82,12 +81,6 @@ const GROUPS: Group[] = [
       pageLeaf(ADMIN_PAGE_ROUTES.admins, "nav_admins"),
       pageLeaf(ADMIN_PAGE_ROUTES.permissions, "nav_permissions")
     ]
-  },
-  {
-    key: "grp-class",
-    icon: <UsersIcon />,
-    label: "nav_classes",
-    leaves: [pageLeaf(ADMIN_PAGE_ROUTES.campuses, "nav_campuses")]
   },
   {
     key: "grp-dict",

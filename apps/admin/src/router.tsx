@@ -167,13 +167,6 @@ export const router = createBrowserRouter([
             })
           },
           {
-            ...ADMIN_PAGE_ROUTES.campuses,
-            lazy: async () => ({
-              Component: (await import("@/features/campuses/Campuses"))
-                .CampusesPage
-            })
-          },
-          {
             ...ADMIN_PAGE_ROUTES.teacherApplications,
             lazy: async () => ({
               Component: (
