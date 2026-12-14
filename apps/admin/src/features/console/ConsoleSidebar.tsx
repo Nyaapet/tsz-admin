@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { hasAdminPermission, hasAnyAdminPermission } from "@tsz/shared/auth";
+import { readTestResourceRun } from "@tsz/shared";
 import { useAuthStore } from "@/lib/auth";
 import {
   ConsoleNavigationPanel,
@@ -90,6 +91,10 @@ const GROUPS: Group[] = [
       pageLeaf(
         { ...ADMIN_PAGE_ROUTES.lexiconNext, path: "lexicon-next" },
         "nav_lexicon_next"
+      ),
+      pageLeaf(
+        ADMIN_PAGE_ROUTES.multiSelectReviews,
+        "nav_multi_select_reviews"
       ),
       pageLeaf(ADMIN_PAGE_ROUTES.words, "nav_words"),
       pageLeaf(ADMIN_PAGE_ROUTES.wordsTrash, "nav_trash"),
@@ -185,6 +190,7 @@ const GROUPS: Group[] = [
  */
 function buildNav(
   profile: AdminProfile | null,
+  inBatch: boolean,
   t: ReturnType<typeof useAdminTranslation>["t"]
 ): ConsoleNavigationItem[] {
   const visible = (l: Leaf): boolean =>
@@ -201,6 +207,7 @@ function buildNav(
   ];
   for (const g of GROUPS) {
     const children = g.leaves
+      .filter((item) => inBatch || item.label !== "nav_multi_select_reviews")
       .filter(visible)
       .map((l) => ({ key: l.key, label: t(l.label), disabled: l.disabled }));
     if (children.length > 0) {
@@ -226,7 +233,11 @@ export function ConsoleSidebar({
   const pathname = useLocation().pathname;
   const navigate = useNavigate();
   const profile = useAuthStore((s) => s.profile);
-  const nav = useMemo(() => buildNav(profile, t), [profile, t]);
+  const inBatch = !!readTestResourceRun();
+  const nav = useMemo(
+    () => buildNav(profile, inBatch, t),
+    [profile, inBatch, t]
+  );
 
   const onClick: MenuProps["onClick"] = ({ key }) => {
     // 占位项以 todo: 前缀标记（且已 disabled，正常点不到），保险起见再拦一次。

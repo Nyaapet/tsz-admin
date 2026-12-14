@@ -13,6 +13,7 @@ import { readTestResourceRun } from "@tsz/shared";
 import { createHttpClient } from "@tsz/api-client/http";
 import {
   createLexiconWorkspace,
+  createReviewQuestions,
   getDeepSeekBalance,
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
@@ -88,6 +89,11 @@ const adminReadClient = createHttpClient({
       void authRuntime.refreshProfile().catch(() => undefined);
   }
 });
+
+export const reviewQuestions = createReviewQuestions(
+  adminReadClient,
+  readTestResourceRun
+);
 
 export const lexiconWorkspace = createLexiconWorkspace(
   adminReadClient,
