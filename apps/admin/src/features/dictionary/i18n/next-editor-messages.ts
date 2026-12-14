@@ -285,9 +285,9 @@ export const nextEditorMessages = {
     "Could not back up the draft. Retry or save the full draft first."
   ],
   next_editor_check_audio_notice: [
-    "主动检查发布或重试时，系统可能按配置生成正式词形配音并使用语音合成额度。仅查询进度不会触发生成。",
-    "主動檢查發布或重試時，系統可能依設定產生正式詞形配音並使用語音合成額度。僅查詢進度不會觸發生成。",
-    "Checking publication or retrying audio preparation may generate production audio for word forms and use speech synthesis quota, depending on settings. Checking progress alone does not start generation."
+    "复核或重试可能提交例句审核、生成正式词形配音并使用语音合成额度。查看状态只查询已有结果。",
+    "查看狀態只查詢已有結果。複核或重試可能提交例句審核、產生正式詞形配音並使用語音合成額度。",
+    "Viewing status only checks existing results. Review or retry may submit examples for review and use speech synthesis quota to generate word form audio."
   ],
   next_editor_clear_failed: [
     "无法清除本地草稿，请重试。",
@@ -804,7 +804,21 @@ export const nextEditorMessages = {
     "重試準備詞形音訊",
     "Retry form audio preparation"
   ],
-  next_editor_check_publication: ["检查发布", "檢查發布", "Check publication"],
+  next_editor_check_status: [
+    "查看检查状态",
+    "查看檢查狀態",
+    "View check status"
+  ],
+  next_editor_test_run: [
+    "测试批次 {{run}}",
+    "測試批次 {{run}}",
+    "Test run {{run}}"
+  ],
+  next_editor_check_publication: [
+    "复核并准备配音",
+    "複核並準備配音",
+    "Review and prepare audio"
+  ],
   next_editor_read_publication_failed: [
     "无法读取发布状态",
     "無法讀取發布狀態",
