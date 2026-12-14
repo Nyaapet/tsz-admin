@@ -1365,8 +1365,14 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
+    await screen.findByText("发现未提交的本地草稿", undefined, {
+      timeout: 3000
+    });
     fireEvent.click(
       await screen.findByRole("button", { name: "放弃本地草稿" })
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("发现未提交的本地草稿")).toBeNull()
     );
     const save = screen.getByRole("button", { name: "保存完整草稿" });
     await waitFor(() => expect(save).toBeEnabled());
