@@ -1,4 +1,3 @@
-import { campusResources } from "@/features/campuses/i18n";
 import { teacherResources } from "@/features/teacher-certification/i18n";
 import { coinResources } from "@/features/coins/i18n";
 import { contentResources } from "@/features/content/i18n";
@@ -42,7 +41,6 @@ it("按模块加载的资源保持键、插值及复数形式完整", () => {
     aiResources,
     contentResources,
     coinResources,
-    campusResources,
     teacherResources
   ];
   for (const resources of modules) {

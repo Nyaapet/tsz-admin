@@ -24,7 +24,6 @@ beforeEach(() => useAuthStore.getState().setProfile(profile));
 describe("菜单之外的直链门禁", () => {
   it.each([
     "/ai-ledger/",
-    "/campuses/",
     "/permissions/",
     "/Permissions",
     "/Users",

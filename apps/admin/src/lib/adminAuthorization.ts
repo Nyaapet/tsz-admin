@@ -93,7 +93,6 @@ export function bindAdminAuthorizationCache(
     if (before?.role === "super_admin" && after?.role !== "super_admin") {
       for (const root of [
         "admin-coins",
-        "admin-campuses",
         "admin-admins",
         "admin-roles",
         "permission-system",
