@@ -46,6 +46,7 @@ import { Modal, Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
 import { Bot, Sparkles } from "lucide-react";
 import {
+  builtInDictionary,
   externalDictionaries,
   GenerationContext,
   isEnglishDefinition,
@@ -1849,7 +1850,11 @@ export function GenerationPanel({
                     .filter(
                       (source) =>
                         !previewSection ||
-                        !externalDictionaries.has(source.source)
+                        (!externalDictionaries.has(source.source) &&
+                          !(
+                            previewSection === "forms" &&
+                            source.source === builtInDictionary.source
+                          ))
                     )
                     .map((s, i) => (
                       <li key={`${s.source}-${i}`}>
