@@ -151,8 +151,13 @@ import "./lexicon-next.css";
 
 export type LexiconNextRequests = Omit<
   typeof api.lexiconNext,
-  "startEntryTask" | "getEntryTask" | "retryEntryTask" | "confirmReviewItem"
+  | "startEntryTask"
+  | "getEntryTask"
+  | "retryEntryTask"
+  | "confirmReviewItem"
+  | "publicationPreview"
 > &
+  Pick<typeof lexiconWorkspace, "publicationPreview"> &
   EntryAssistantRequests &
   Partial<
     Pick<

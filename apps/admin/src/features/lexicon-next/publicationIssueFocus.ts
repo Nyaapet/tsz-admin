@@ -259,6 +259,12 @@ export function publicationIssueLocation(
   let canLocate = true;
   let definitionLocale = definition?.locale;
   let focusField = issue.field;
+  if (issue.field === "follow_along_readiness" && issue.target_locale) {
+    focusField =
+      issue.target_locale === "en-US"
+        ? "follow_along_demo_us"
+        : "follow_along_demo_uk";
+  }
   if (issue.field === "audio_assets") {
     if (definition && sense) {
       const number =
@@ -332,6 +338,7 @@ export function publicationIssueLocation(
     senseId: sense?.id,
     formId: form?.id,
     locale:
+      issue.target_locale ??
       /en-(GB|US)/.exec(issue.message)?.[0] ??
       (nodeLocale?.startsWith("en-") ? nodeLocale : target)
   };

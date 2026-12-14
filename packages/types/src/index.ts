@@ -8,3 +8,7 @@ export type {
   FormAssistantInput,
   FormAssistantResponse
 } from "./form-assistant";
+export type {
+  NextFollowAlongReadiness,
+  NextPublicationPreviewWithReadiness
+} from "./publication-readiness";

@@ -673,6 +673,35 @@ export function V3SynthesisInputs({
                           {t("creation_no_pronunciation_audio")}
                         </Typography.Text>
                       )}
+                      {onlineDraft &&
+                        inContentWindow &&
+                        currentSource === "spelling" &&
+                        spelling.trim() &&
+                        recordings.length === 0 &&
+                        !effectiveSpellingSpeech?.audio_assets?.some(
+                          (asset) => speechAccentGroup(asset.locale) === side
+                        ) &&
+                        (candidate.source === undefined ? (
+                          <Button
+                            size="small"
+                            type="link"
+                            disabled={!canEdit}
+                            data-v3-node-id={pronunciation.id}
+                            data-v3-field={`follow_along_demo_${side}`}
+                            onClick={() =>
+                              writeCandidate(side, {
+                                ...candidate,
+                                source: "spelling"
+                              })
+                            }
+                          >
+                            {t("panel_follow_along_keep_default")}
+                          </Button>
+                        ) : (
+                          <Typography.Text type="secondary">
+                            {t("panel_follow_along_prepare_at_publication")}
+                          </Typography.Text>
+                        ))}
                       <Radio.Group
                         name={`synthesis-source-${pronunciation.id}-${side}`}
                         data-v3-node-id={pronunciation.id}
