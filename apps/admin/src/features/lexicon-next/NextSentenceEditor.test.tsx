@@ -140,6 +140,7 @@ it("英文独立例句的译文校验和保存操作随界面语言切换", asyn
   const original = await screen.findByRole("textbox", {
     name: "British English example"
   });
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
   fireEvent.change(original, { target: { value: "The rain has stopped." } });
   fireEvent.click(screen.getByRole("button", { name: "Add translation" }));
   fireEvent.click(screen.getByRole("button", { name: "Save example" }));

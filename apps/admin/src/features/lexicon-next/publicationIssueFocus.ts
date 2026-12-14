@@ -1,4 +1,9 @@
-import { localeLabels } from "./model";
+import {
+  defaultLexiconEditorTranslation,
+  lexiconLocaleLabel,
+  type LexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
+import { relationLabel } from "@/features/dictionary/word-creation-v3/presentation";
 import { regionalVariants } from "@tsz/shared";
 import type { NextDraft, NextSentence, WordCreationStep } from "@tsz/types";
 import {
@@ -19,7 +24,8 @@ function sentenceIssueLocation(
   draft: NextDraft,
   issue: EntryAssistantIssue,
   resources: Record<string, NextSentence>,
-  canLocate: boolean
+  canLocate: boolean,
+  t: LexiconEditorTranslation
 ) {
   const review = isSentenceReviewIssue(issue);
   if (
@@ -67,18 +73,22 @@ function sentenceIssueLocation(
   );
   const name = [
     samePos.length !== draft.senses.length && sense.part_of_speech,
-    `词义 ${samePos.indexOf(sense) + 1}`
+    t("next_editor_issue_meaning", { index: samePos.indexOf(sense) + 1 })
   ]
     .filter(Boolean)
     .join(" · ");
   const kind = translation
-    ? "译文"
+    ? t("next_sentence_translation_label")
     : review
-      ? "用法"
+      ? t("next_sentence_usage_label")
       : issue.field === "translations"
-        ? "译文"
+        ? t("next_sentence_translation_label")
         : "";
-  const label = `${name} · ${localeLabels[variant.locale]}例句 ${sense.sentence_ids!.indexOf(sentence.id) + 1}${kind ? ` · ${kind}` : ""}`;
+  const exampleLabel = t("next_sentence_reference_label", {
+    locale: lexiconLocaleLabel(variant.locale, t),
+    index: sense.sentence_ids!.indexOf(sentence.id) + 1
+  });
+  const label = [name, exampleLabel, kind].filter(Boolean).join(" · ");
   const definition = (
     sense.definitions.find((row) => row.locale === variant.locale) ??
     sense.definitions.find((row) => row.locale === "en")
@@ -123,13 +133,15 @@ export function publicationIssueLocation(
     sentences: boolean;
     forms: boolean;
     relations: boolean;
-  }
+  },
+  t: LexiconEditorTranslation = defaultLexiconEditorTranslation
 ) {
   const example = sentenceIssueLocation(
     draft,
     issue,
     sentenceResources,
-    editors?.sentences !== false
+    editors?.sentences !== false,
+    t
   );
   if (example) return example;
   const sense = draft.senses.find(
@@ -236,11 +248,11 @@ export function publicationIssueLocation(
     sense &&
     [
       posSenses.length !== draft.senses.length && sense.part_of_speech,
-      `词义 ${posSenses.indexOf(sense) + 1}`
+      t("next_editor_issue_meaning", { index: posSenses.indexOf(sense) + 1 })
     ]
       .filter(Boolean)
       .join(" · ");
-  const localized = (locale: string) => localeLabels[locale] ?? locale;
+  const localized = (locale: string) => lexiconLocaleLabel(locale, t);
   const legacyForm = draft.forms.find((row) => row.id === issue.node_id);
   const relation = sense?.relations?.find((row) => row.id === issue.node_id);
   let warningLabel: string | undefined;
@@ -253,7 +265,7 @@ export function publicationIssueLocation(
         sense.definitions
           .filter((row) => row.locale === definition.locale)
           .indexOf(definition) + 1;
-      warningLabel = `${senseLabel} · ${localized(definition.locale)}释义 ${number}`;
+      warningLabel = `${senseLabel} · ${t("next_editor_definition_for_locale", { locale: localized(definition.locale) })} ${number}`;
       if (definition.locale === "en") {
         const regionalLocales = new Set(
           sense.definitions.map((row) => row.locale)
@@ -277,26 +289,28 @@ export function publicationIssueLocation(
         (matchedGrammarVariant.locale === "en-GB" ||
           matchedGrammarVariant.locale === "en-US") &&
         editors?.grammar !== false;
-      warningLabel = `${grammar.part_of_speech} · ${localized(matchedGrammarVariant.locale)}语法结构 ${number}`;
+      warningLabel = `${grammar.part_of_speech} · ${localized(matchedGrammarVariant.locale)} ${t("grammar_index", { index: number })}`;
     } else if (formVariant && formLocale) {
       const number =
         formVariant.pronunciations.findIndex((row) => row.id === focusNodeId) +
         1;
-      warningLabel = `${localized(formLocale)}词形发音 · ${formVariant.spelling} · 读法 ${number}`;
+      warningLabel = t("next_editor_issue_form_reading", {
+        locale: localized(formLocale),
+        spelling: formVariant.spelling,
+        index: number
+      });
       focusField = "actual_pron";
       canLocate = editors?.forms !== false;
     } else if (legacyForm) {
       canLocate = false;
-      warningLabel = `${localized(legacyForm.locale)}词形 · ${legacyForm.text}`;
+      warningLabel = `${t("next_editor_forms_for_locale", { locale: localized(legacyForm.locale) })} · ${legacyForm.text}`;
     }
   } else if (issue.field === "relations" && relation) {
-    const type = { derivative: "派生词", synonym: "近义词", antonym: "反义词" }[
-      relation.relation
-    ];
+    const type = relationLabel(relation.relation, t);
     canLocate = editors?.relations !== false;
-    warningLabel = `${senseLabel} · ${type} · ${relation.pending_target_headword ?? "拓展词"}`;
+    warningLabel = `${senseLabel} · ${type} · ${relation.pending_target_headword ?? t("related_words")}`;
   } else if (issue.field === "dialect_pairs" && sense) {
-    warningLabel = `${senseLabel} · 英美配对`;
+    warningLabel = `${senseLabel} · ${t("next_editor_issue_dialect_pair")}`;
   }
   const nodeLocale =
     definitionLocale ?? variant?.locale ?? formLocale ?? legacyForm?.locale;
@@ -390,25 +404,27 @@ export function focusPublicationIssue(
     const region =
       location.issue.field === "definitions"
         ? Array.from(
-            scope?.querySelectorAll<HTMLElement>('[role="region"]') ?? []
-          ).find(
-            (node) =>
-              node.getAttribute("aria-label") ===
-              `${localeLabels[location.locale]}释义`
-          )
+            scope?.querySelectorAll<HTMLElement>("[data-definition-locale]") ??
+              []
+          ).find((node) => node.dataset.definitionLocale === location.locale)
         : undefined;
-    region
-      ?.querySelector<HTMLElement>(
-        '.word-sense-section-title[aria-expanded="false"]'
-      )
-      ?.click();
+    const expandDefinition = region?.querySelector<HTMLElement>(
+      '.word-sense-section-title[aria-expanded="false"]'
+    );
+    if (expandDefinition && frame++ < 10) {
+      expandDefinition.click();
+      requestAnimationFrame(attempt);
+      return;
+    }
     const field =
       (region ?? scope)?.querySelector<HTMLElement>(
         `[data-v3-field="${location.focusField.replace(/[^a-z_]/g, "")}"]`
       ) ??
       scope ??
       (location.step === "forms" && !location.formId && !location.warning
-        ? document.querySelector<HTMLElement>('[aria-label="添加基本词性"]')
+        ? document.querySelector<HTMLElement>(
+            ".word-add-basic-pos-select input:not([disabled]), button.word-add-basic-pos-button:not([disabled])"
+          )
         : location.issue.field === "headword"
           ? document.querySelector<HTMLElement>(
               'input[data-v3-field="headword"]'

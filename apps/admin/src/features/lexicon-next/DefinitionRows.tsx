@@ -66,6 +66,7 @@ export function DefinitionRows({
   });
   const content = (
     <SenseSection
+      definitionLocale={locale}
       headerAction={
         <SectionAI
           section="definitions"

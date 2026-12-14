@@ -1,4 +1,11 @@
 export const nextSentenceMessages = {
+  next_sentence_reference_label: [
+    "{{locale}}例句 {{index}}",
+    "{{locale}}例句 {{index}}",
+    "{{locale}} example {{index}}"
+  ],
+  next_sentence_translation_label: ["译文", "譯文", "Translation"],
+  next_sentence_usage_label: ["用法", "用法", "Usage"],
   next_sentence_confirm_selection: ["确认", "確認", "Confirm"],
   next_sentence_all_general: [
     "通用（全选）",

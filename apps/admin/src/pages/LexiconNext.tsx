@@ -1914,7 +1914,9 @@ function EntryEditor({
       draft,
       audioIssue,
       target,
-      sentenceWorkspace.resources
+      sentenceWorkspace.resources,
+      undefined,
+      t
     );
     const linked =
       issue.sentence_id && sentenceWorkspace.resources[issue.sentence_id];
@@ -2612,7 +2614,8 @@ function EntryEditor({
                           sentences: sentenceDraftsAvailable,
                           forms: formEditorAvailable,
                           relations: relationsAvailable
-                        }
+                        },
+                        t
                       ).review
                   : undefined
               }
@@ -2645,7 +2648,8 @@ function EntryEditor({
                     sentences: sentenceDraftsAvailable,
                     forms: formEditorAvailable,
                     relations: relationsAvailable
-                  }
+                  },
+                  t
                 ).warning
               }
               onConflict={onPublicationConflict}

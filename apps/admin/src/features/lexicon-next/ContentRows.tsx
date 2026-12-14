@@ -231,6 +231,7 @@ export function ContentRows({
       ))}
       <Button
         block={grouped}
+        data-v3-field={definition ? "definitions" : undefined}
         type={grouped ? "dashed" : "default"}
         className={grouped ? "word-section-add-button" : undefined}
         icon={<Plus aria-hidden="true" />}
@@ -253,6 +254,7 @@ export function ContentRows({
   );
   return grouped ? (
     <SenseSection
+      definitionLocale={definition ? locale : undefined}
       headerAction={
         <SectionAI
           section={definition ? "definitions" : "equivalents"}

@@ -1,4 +1,25 @@
 export const nextEditorMessages = {
+  next_editor_issue_meaning: [
+    "词义 {{index}}",
+    "詞義 {{index}}",
+    "Meaning {{index}}"
+  ],
+  next_editor_issue_form_reading: [
+    "{{locale}}词形发音 · {{spelling}} · 读法 {{index}}",
+    "{{locale}}詞形發音 · {{spelling}} · 讀法 {{index}}",
+    "{{locale}} pronunciation · {{spelling}} · Reading {{index}}"
+  ],
+  next_editor_issue_dialect_pair: [
+    "英美配对",
+    "英美配對",
+    "British and American pairing"
+  ],
+  next_editor_apply_text: ["应用正文", "套用正文", "Apply text"],
+  next_editor_apply_and_generate_audio: [
+    "应用并生成配音",
+    "套用並產生配音",
+    "Apply and generate audio"
+  ],
   next_editor_detection_mismatch: [
     "检测结果与当前输入不一致，请重新检测。",
     "偵測結果與目前輸入不一致，請重新偵測。",

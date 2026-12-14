@@ -11,7 +11,10 @@ import { Alert, Button, Skeleton, Space, Tag } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { ChevronDown, Languages, Plus, Trash2 } from "lucide-react";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import {
   commonnessUnits,
@@ -22,7 +25,6 @@ import {
   setEquivalentScore,
   sortedEquivalents
 } from "./equivalents";
-import { localeLabels } from "./model";
 import "./equivalents.css";
 
 function TaxonomyPicker({
@@ -168,7 +170,7 @@ export function EquivalentRows({
     });
   const remove = (id: string) =>
     onChange({ equivalents: sense.equivalents.filter((row) => row.id !== id) });
-  const title = t("eq_title", { language: localeLabels[locale] ?? locale });
+  const title = t("eq_title", { language: lexiconLocaleLabel(locale, t) });
   const missing =
     catalog &&
     visible.some(
@@ -226,7 +228,7 @@ export function EquivalentRows({
       }
       label={title}
       count={visible.length}
-      unit="条"
+      unit={t("next_editor_content_unit")}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >

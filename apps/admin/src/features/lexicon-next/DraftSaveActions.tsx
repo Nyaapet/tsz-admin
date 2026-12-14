@@ -1,5 +1,6 @@
 import { Button, Space } from "@tsz/ui/admin/display";
 import { Tooltip } from "@tsz/ui/admin/overlays";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 
 export function DraftSaveActions({
   saving,
@@ -7,8 +8,8 @@ export function DraftSaveActions({
   canGenerate,
   onCancel,
   onApply,
-  textLabel = "应用正文",
-  audioLabel = "应用并生成配音"
+  textLabel,
+  audioLabel
 }: {
   saving: boolean;
   disabled: boolean;
@@ -18,18 +19,19 @@ export function DraftSaveActions({
   textLabel?: string;
   audioLabel?: string;
 }) {
+  const { t } = useLexiconEditorTranslation();
   return (
     <Space wrap>
       <Button disabled={saving} onClick={onCancel}>
-        取消
+        {t("cancel")}
       </Button>
       {canGenerate && (
-        <Tooltip title="生成配音会使用语音合成额度">
+        <Tooltip title={t("next_editor_audio_quota")}>
           <Button
             disabled={disabled || saving}
             onClick={() => void onApply(true)}
           >
-            {audioLabel}
+            {audioLabel ?? t("next_editor_apply_and_generate_audio")}
           </Button>
         </Tooltip>
       )}
@@ -39,7 +41,7 @@ export function DraftSaveActions({
         disabled={disabled || saving}
         onClick={() => void onApply(false)}
       >
-        {textLabel}
+        {textLabel ?? t("next_editor_apply_text")}
       </Button>
     </Space>
   );
