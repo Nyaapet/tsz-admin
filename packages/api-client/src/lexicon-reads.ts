@@ -1,3 +1,4 @@
+import { exampleAssistant, exampleCapabilities } from "./example-assistant";
 import { publicationPreviewWithReadiness } from "./publication-readiness";
 import { formAssistant } from "./form-assistant";
 import {
@@ -120,6 +121,8 @@ export function createLexiconWorkspace(
       ...args: Parameters<Endpoints["publicationPreview"]>
     ) => publicationPreviewWithReadiness(http, ...args),
     askFormCandidate: formAssistant(http),
+    askExampleCandidate: exampleAssistant(http),
+    capabilities: () => exampleCapabilities(http),
     manualCapabilities,
     async entryStates(ids: readonly string[], sentences?: boolean) {
       if (Date.now() < retryStatesAt) return undefined;

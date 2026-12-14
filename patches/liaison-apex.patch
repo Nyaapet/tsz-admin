@@ -21,9 +21,18 @@ index 4292eb6..ab1c531 100644
                  "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "right_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 }
 diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
-index ca003b2..d828da5 100644
+index ca003b2..2837ad3 100644
 --- a/dist/contracts/admin.contract.json
 +++ b/dist/contracts/admin.contract.json
+@@ -103,7 +103,7 @@
+     "get /api/v1/admin/coins/accounts/{owner_type}/{owner_id}/entries": "368db11226ffd0408dce0edcd7827713c1058d6ad41b0649a1c553a066b3c48c",
+     "get /api/v1/admin/coins/operations": "49a279c90cfab43a0dbbe4b0158fa230dbe04b33923e10d407c3635a2db34965",
+     "get /api/v1/admin/dashboard/overview": "153bf3bdd48d86b966811eef6094039a8a70f72f43b99e83cd08fd818a4e64e7",
+-    "get /api/v1/admin/lexicon-next/capabilities": "1ffee668c70ba35ca3656d7d19ddba36cbf7e870eaa5f2a986bbc1e705cce017",
++    "get /api/v1/admin/lexicon-next/capabilities": "0a4f57a04c92c0ddd4959b9e0d0faee5fd262f7026f72f86c546ca81d70bb664",
+     "get /api/v1/admin/lexicon-next/draft-schema": "37fb470f05208ed201adb30d659d2dc7eceaf7059bdbb725d25d0e94eaecb573",
+     "get /api/v1/admin/lexicon-next/entries": "2974bfffd7514012e75a6288a11e410c810e5fa3bc488930aa7ac63294742b45",
+     "get /api/v1/admin/lexicon-next/entries/{id}": "2298893605fd8d4e75c07873a3d18e69db8f3e0723430ea45292cd24e872247d",
 @@ -226,7 +226,7 @@
      "post /api/v1/admin/lexicon-next/entries/{id}/generation": "40260a6fd0f130b3b41fff9377130bd7efe03221cbae5cc38e14aa3e4ea20269",
      "post /api/v1/admin/lexicon-next/entries/{id}/generation/candidates": "ecf8396ea0ea206db0eed032d8bf5904cb57408ed3ddafc54948458568d33402",
@@ -50,16 +59,35 @@ index ca003b2..d828da5 100644
      "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
      "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
      "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",
-@@ -614,6 +615,8 @@
+@@ -570,7 +571,7 @@
+     "#/components/schemas/NextAgentExample": "fe040688a7252647611725663d647ca5962ebae11cae916569f87ec9962c1cd5",
+     "#/components/schemas/NextAgentGrammar": "0dfc9a59ba00afbe7186bf92e4e998e2f337b3b88bab3ef16682195ffa27315e",
+     "#/components/schemas/NextAgentGroup": "063121f8f028472717fb71f5ad81a24e00679071431cad635d7c5bfcb8c3a694",
+-    "#/components/schemas/NextAgentInput": "831f6996f0f8fa154480e442e81885fc1d97cc0a1c61f9cbd9cfaabd4d38770f",
++    "#/components/schemas/NextAgentInput": "0c68fe43efc72142db058fbb43fb4cb52194162fa504dd9811df6288d79ef814",
+     "#/components/schemas/NextAgentProposals": "d4484e3fd1e1c8ea3a91bad106397418bb695a87bcada270b9a12ea24cf527a5",
+     "#/components/schemas/NextAgentRelation": "431bbd4bfb5fb788e242e0de6e14be5674ca706b3aeea0e2a600ae89be556a7e",
+     "#/components/schemas/NextAgentRelationTarget": "aff5905f7a42251f0795cb4a58d0dfe06c88129dfea48df8128e7f48a8a5688e",
+@@ -584,7 +585,7 @@
+     "#/components/schemas/NextAnnotationInput": "92a35fbf3f55aebf17cbbfe6f9515165c3348d5fecf3e2f8e242726e1d4497fd",
+     "#/components/schemas/NextAnnotationResult": "da19ba32b74b6565f41e2b46f96711deadee006e6b0ab5c775793e9a7fa05149",
+     "#/components/schemas/NextAssessmentState": "0cc42bed74d91790c3865966ca2eccc604f1d1504b76bc0a6a1495eec73f7bbc",
+-    "#/components/schemas/NextCapabilities": "35c6dd2d9724da388d60ae8aeea60f0ab8fa1e812f666c549f3fc39818dcf994",
++    "#/components/schemas/NextCapabilities": "ffb9e67327d8e1cc311fd48d1c3824bd70411d38910c7bd50b8280f3c89a3662",
+     "#/components/schemas/NextDefinition": "6cabac4d65fcbacaa63f0af23972cdb1618010d4b46204a2ac740e6b3b892bd7",
+     "#/components/schemas/NextDefinitionStyle": "5303e0b3829913dd51755a3fe61a9f1dccdfde8f2ecb3d921f5d4fd0d41371f8",
+     "#/components/schemas/NextDetection": "e72aede4b2b45e53e8470ea31ef98500d8cf5e6e8a76da74592361dbcf17d106",
+@@ -614,6 +615,9 @@
      "#/components/schemas/NextEquivalentCatalog": "d4325024ee28dc3fd1ed5911b9d03dd927ea305124d84a8372d57287fd859adb",
      "#/components/schemas/NextEquivalentMetadata": "0cba29cdd457dbf7945edebb33437f2467663bb11443cce9ae82d1a7cb622037",
      "#/components/schemas/NextEquivalentScore": "39bdc320cbee72e5cd2e2ad6ac54c90b8e7b431f3250655f9d265b13faed0864",
++    "#/components/schemas/NextExampleOptions": "0ae37b988ffe793115564a1609c30eb4c86414ce0d96a7151676f3799a6ce040",
 +    "#/components/schemas/NextFollowAlongReadiness": "04ffcf31b430608ce9bf06e0013362083bbe6ff1e7ae1803fa5951d825bbc3ef",
 +    "#/components/schemas/NextFollowAlongState": "a859384288eac77724255da8d63e6d97b182c836fc7e9ea304dc4dec6d310046",
      "#/components/schemas/NextForm": "b34fc1954d5a5d055918e1df17c746d06521e6f4725f5e6d99abd61f99575b4a",
      "#/components/schemas/NextFormQuestionEligibility": "f55fed5158e03ffc37f136df4a2c87d60d17c1b9a2df5d43afb6adf85f99fbd5",
      "#/components/schemas/NextGenerationCandidate": "26f516ec0cd71cc85f4beb3f4697246d17d3d257491e21ad3d729b86d59fb015",
-@@ -633,7 +636,7 @@
+@@ -633,7 +637,7 @@
      "#/components/schemas/NextPublication": "8dc39da04fdde2902ccd7de268ff8b82ec35c97f6fa63d46371f7013e82a49ca",
      "#/components/schemas/NextPublicationBase": "09f2e2bd083a8fdf41e8fce6d3b30729ed49de7559bcd47510c4b63d9a16d6a1",
      "#/components/schemas/NextPublicationIssue": "a6a66d5a02ddafddb8e885ae317e834d8605dab82507faa4dc2e5243bd25e98d",

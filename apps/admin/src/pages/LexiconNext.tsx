@@ -162,7 +162,10 @@ export type LexiconNextRequests = Omit<
   Partial<
     Pick<
       typeof lexiconWorkspace,
-      "entryStates" | "manualCapabilities" | "askFormCandidate"
+      | "entryStates"
+      | "manualCapabilities"
+      | "askFormCandidate"
+      | "askExampleCandidate"
     >
   >;
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
@@ -346,6 +349,15 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               assistantTasksAvailable={assistantTasksAvailable}
               sentenceReviewAvailable={sentenceReviewAvailable}
               language={language}
+              askExampleCandidate={
+                ai &&
+                "example_review" in ai &&
+                ai.example_review === true &&
+                ai.section_generation_candidates &&
+                ai.generation_candidates
+                  ? requests.askExampleCandidate
+                  : undefined
+              }
               generationAvailable={ai?.generation === true}
               generationCandidatesAvailable={ai?.generation_candidates === true}
               sectionCandidatesAvailable={
@@ -429,6 +441,7 @@ function EntryLoader({
   language,
   generationAvailable,
   generationCandidatesAvailable,
+  askExampleCandidate,
   sectionCandidatesAvailable,
   refreshReference,
   formEditorAvailable,
@@ -472,6 +485,7 @@ function EntryLoader({
   publishingAvailable: boolean;
   generationAvailable: boolean;
   generationCandidatesAvailable: boolean;
+  askExampleCandidate?: LexiconNextRequests["askExampleCandidate"];
   sectionCandidatesAvailable: boolean;
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   id: string;
@@ -612,6 +626,7 @@ function EntryLoader({
       language={language}
       generationAvailable={generationAvailable}
       generationCandidatesAvailable={generationCandidatesAvailable}
+      askExampleCandidate={askExampleCandidate}
       sectionCandidatesAvailable={sectionCandidatesAvailable}
       refreshReference={refreshReference}
       archived={metadata.data.status === "archived"}
@@ -640,6 +655,7 @@ function EntryLoader({
 function EntryEditor({
   generationAvailable,
   generationCandidatesAvailable,
+  askExampleCandidate,
   sectionCandidatesAvailable,
   refreshReference,
   initial,
@@ -693,6 +709,7 @@ function EntryEditor({
   publishingAvailable: boolean;
   generationAvailable: boolean;
   generationCandidatesAvailable: boolean;
+  askExampleCandidate?: LexiconNextRequests["askExampleCandidate"];
   sectionCandidatesAvailable: boolean;
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   archived: boolean;
@@ -3047,6 +3064,25 @@ function EntryEditor({
           !!currentLocalSnapshot ||
           !localSnapshotChecked
         }
+        configuredExamples={
+          canAccessSentence
+            ? Object.values(sentenceWorkspace.resources).map((resource) => {
+                const variant = resource.draft.variants.find(
+                  (v) => v.locale === target
+                );
+                return {
+                  id: resource.id,
+                  text: variant?.content.text ?? "",
+                  level: variant?.level ?? "",
+                  translation:
+                    variant?.translations
+                      .filter((row) => row.locale === medium)
+                      .map((row) => row.content.text)
+                      .join(" / ") ?? ""
+                };
+              })
+            : undefined
+        }
         examples={existingExamples.map((s) => ({
           id: s.id,
           text: s.draft.variants.find((v) => v.locale === target)!.content.text
@@ -3065,6 +3101,7 @@ function EntryEditor({
             ? requests.generationCandidates
             : undefined
         }
+        askExampleCandidate={askExampleCandidate}
         sectionCandidatesAvailable={sectionCandidatesAvailable}
         equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
         loadEquivalentCatalog={requests.equivalentCatalog}

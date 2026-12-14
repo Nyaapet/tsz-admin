@@ -12,3 +12,9 @@ export type {
   NextFollowAlongReadiness,
   NextPublicationPreviewWithReadiness
 } from "./publication-readiness";
+export type {
+  ExampleValue,
+  NextExampleOptions,
+  ExampleAssistantInput,
+  ExampleAssistantResponse
+} from "./example-assistant";

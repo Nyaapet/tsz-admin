@@ -10,3 +10,4 @@ export {
   type PublicationSummary
 } from "./lexicon-reads";
 export type { AskFormCandidate } from "./form-assistant";
+export type { AskExampleCandidate } from "./example-assistant";

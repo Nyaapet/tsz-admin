@@ -2,9 +2,14 @@ import {
   defaultLexiconEditorTranslation,
   type LexiconEditorTranslation
 } from "@/features/dictionary/i18n/editor";
-import type { NextSentenceTranslation, NextSentenceVariant } from "@tsz/types";
+import type {
+  CEFRLevel,
+  NextSentenceTranslation,
+  NextSentenceVariant
+} from "@tsz/types";
 
-export const sentenceLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
+export const exampleLevels: CEFRLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+export const sentenceLevels: string[] = exampleLevels;
 export const sentenceStyles = {
   word_for_word: "next_sentence_style_literal",
   balanced_fluency: "next_sentence_style_fluent",
@@ -66,16 +71,24 @@ function alphabeticKey(text: string) {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
+export function compareExamples(
+  a: { text: string; level: string },
+  b: { text: string; level: string }
+) {
+  return (
+    sentenceLevels.indexOf(a.level) - sentenceLevels.indexOf(b.level) ||
+    exampleWordCount(a.text) - exampleWordCount(b.text) ||
+    alphabeticKey(a.text).localeCompare(alphabeticKey(b.text), "en")
+  );
+}
+
 export function sortExamples(rows: NextSentenceVariant[]) {
   return [...rows].sort(
     (a, b) =>
-      sentenceLevels.indexOf(a.level) - sentenceLevels.indexOf(b.level) ||
-      exampleWordCount(a.content.text) - exampleWordCount(b.content.text) ||
-      alphabeticKey(a.content.text).localeCompare(
-        alphabeticKey(b.content.text),
-        "en"
-      ) ||
-      a.id.localeCompare(b.id)
+      compareExamples(
+        { level: a.level, text: a.content.text },
+        { level: b.level, text: b.content.text }
+      ) || a.id.localeCompare(b.id)
   );
 }
 export function exampleLevelContext(

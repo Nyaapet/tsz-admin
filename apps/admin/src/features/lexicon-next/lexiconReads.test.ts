@@ -278,3 +278,78 @@ it("词形助手只接受本次提问、当前版本、目标字段和真实资�
     );
   }
 });
+
+it("只有生成探测协商例句助手，旧后端缺字段仍可手动核对", async () => {
+  const { get, client } = setup();
+  get
+    .mockResolvedValueOnce(capabilities)
+    .mockResolvedValueOnce({ ...capabilities, example_review: true })
+    .mockResolvedValueOnce(capabilities);
+  await client.manualCapabilities();
+  expect(await client.capabilities()).toMatchObject({ example_review: true });
+  expect(
+    new Headers(get.mock.calls[0]?.[1]?.headers).has(
+      "x-tsz-next-example-review"
+    )
+  ).toBe(false);
+  expect(
+    new Headers(get.mock.calls[1]?.[1]?.headers).get(
+      "x-tsz-next-example-review"
+    )
+  ).toBe("v1");
+  expect((await client.capabilities()).example_review).toBeUndefined();
+});
+it("逐句助手拒绝过期、重复、越界或错误等级的修改", async () => {
+  const { post, client } = setup();
+  const input: import("@tsz/types").ExampleAssistantInput = {
+    request_id: id,
+    source_run_id: id,
+    candidate_revision: 0,
+    generation: {
+      run_id: id,
+      snapshot_id: "a".repeat(64),
+      base_revision: 1,
+      headword: "test",
+      target: "en-GB",
+      sections: ["examples"],
+      senses: [{ pos: "noun", gloss: "测试" }],
+      existing_pos: [],
+      examples: []
+    },
+    target: { index: 0 },
+    current: { text: "A test.", level: "A1", translation: "" },
+    history: [],
+    question: "调整难度"
+  };
+  const signal = new AbortController().signal;
+  const change = { field: "level", before: "A1", after: "A2" };
+  const valid = {
+    request_id: id,
+    candidate_revision: 0,
+    result_type: "proposal",
+    answer: "调整为 A2",
+    changes: [change],
+    sources: []
+  };
+  post.mockResolvedValueOnce(valid);
+  await expect(client.askExampleCandidate(id, input, signal)).resolves.toEqual(
+    valid
+  );
+  expect(post.mock.calls[0]?.[0]).toBe(
+    `/lexicon-next/entries/${id}/generation/example-assistant`
+  );
+  for (const bad of [
+    { request_id: "old" },
+    { candidate_revision: 1 },
+    { changes: [change, change] },
+    { changes: [{ ...change, before: "B2" }] },
+    { changes: [{ ...change, after: "D1" }] },
+    { changes: [{ field: "sense", after: "bad" }] },
+    { result_type: "answer" }
+  ]) {
+    post.mockResolvedValueOnce({ ...valid, ...bad });
+    await expect(
+      client.askExampleCandidate(id, input, signal)
+    ).rejects.toThrow();
+  }
+});

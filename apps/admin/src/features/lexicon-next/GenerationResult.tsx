@@ -433,6 +433,7 @@ function GrammarCandidateTable({
 }
 
 type GenerationResultProps = {
+  exampleReview?: ReactNode;
   headword: string;
   sources: NextAgentSource[];
   refreshReference?: RefreshReference;
@@ -535,6 +536,8 @@ export function GenerationResult(props: GenerationResultProps) {
       ]}
     />
   );
+  if (props.section === "examples" && props.exampleReview)
+    return switchableViews(props.exampleReview);
   if (props.section === "forms") {
     if (!props.forms) return props.sources.length ? reference : null;
     return switchableViews(
