@@ -9,15 +9,13 @@ export const callPurposeLabels = {
 export function formatEstimatedCost(value: string | null | undefined): string {
   if (value == null || !/^\d+(\.\d+)?$/.test(value)) return "未知";
   const [integer = "0", fraction = ""] = value.split(".");
-  if (
-    BigInt(integer) === 0n &&
-    !/[1-9]/.test(fraction.slice(0, 6)) &&
-    /[1-9]/.test(fraction)
-  )
+  const yuan = BigInt(integer);
+  const microDigits = fraction.slice(0, 6);
+  if (yuan === 0n && !/[1-9]/.test(microDigits) && /[1-9]/.test(fraction))
     return "<¥0.000001";
   const micros =
-    BigInt(integer) * 1_000_000n +
-    BigInt(fraction.slice(0, 6).padEnd(6, "0")) +
+    yuan * 1_000_000n +
+    BigInt(microDigits.padEnd(6, "0")) +
     (Number(fraction[6] ?? "0") >= 5 ? 1n : 0n);
   const decimals = (micros % 1_000_000n)
     .toString()
