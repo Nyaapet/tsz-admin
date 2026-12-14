@@ -10,6 +10,7 @@ const messages = {
     "詞典參考",
     "Dictionary references"
   ],
+  entry_ai_source_builtin: ["内置词典", "內建詞典", "Built-in dictionary"],
   entry_ai_source_youdao: ["有道", "有道", "Youdao"],
   entry_ai_source_oxford: ["牛津", "牛津", "Oxford"],
   entry_ai_source_merriam: ["韦氏", "韋氏", "Merriam-Webster"],

@@ -1285,6 +1285,27 @@ it("用独立标签查看同一批生成候选和词典参考", async () => {
         steps: [{ section: "forms", state: "completed", error: "" }],
         sources: [
           {
+            source: "内置词典",
+            locator: "",
+            excerpt: JSON.stringify({
+              surface: "center",
+              kind: "word",
+              matches: [
+                {
+                  id: "1:verb",
+                  term: "center",
+                  part_of_speech: "verb",
+                  glosses: ["To place at the center"],
+                  forms: [{ text: "centering", tags: ["participle"] }],
+                  phonetics: [{ ipa: "/ˈsɛntɚ/", tags: ["US"] }],
+                  source_name: "Kaikki",
+                  source_version: "fixture"
+                }
+              ]
+            }),
+            status: "found"
+          },
+          {
             source: "有道",
             locator: "https://dict.youdao.com/w/eng/center/",
             excerpt:
@@ -1380,7 +1401,17 @@ it("用独立标签查看同一批生成候选和词典参考", async () => {
     within(youdao.getByRole("group", { name: "名词" })).getByText("复数")
   ).toBeVisible();
   const switcher = within(references.getByRole("group", { name: "词典参考" }));
-  expect(switcher.getAllByRole("button")).toHaveLength(4);
+  expect(switcher.getAllByRole("button")).toHaveLength(5);
+  fireEvent.click(switcher.getByRole("button", { name: "内置词典" }));
+  const builtIn = within(references.getByRole("group", { name: "内置词典" }));
+  expect(builtIn.getByText("动词")).toBeVisible();
+  expect(builtIn.getByText("centering")).toBeVisible();
+  expect(builtIn.getByText("/ˈsɛntɚ/")).toBeVisible();
+  expect(builtIn.getByText("To place at the center")).toBeVisible();
+  expect(
+    references.queryByRole("button", { name: "刷新内置词典资料" })
+  ).toBeNull();
+  fireEvent.click(switcher.getByRole("button", { name: "有道" }));
   fireEvent.click(references.getByRole("button", { name: "下一个词典" }));
   expect(references.getByText("名词")).toBeVisible();
   expect(

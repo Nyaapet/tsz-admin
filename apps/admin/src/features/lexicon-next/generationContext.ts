@@ -51,6 +51,11 @@ export const GenerationSense = createContext<
   { id: string; label: string } | undefined
 >(undefined);
 
+export const builtInDictionary = {
+  source: "内置词典",
+  label: "entry_ai_source_builtin"
+} as const;
+
 export const dictionaries = [
   { source: "有道", label: "entry_ai_source_youdao" },
   { source: "Oxford Learner’s Dictionaries", label: "entry_ai_source_oxford" },

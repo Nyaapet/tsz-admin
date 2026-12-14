@@ -16,6 +16,7 @@ import {
   Tabs,
   Tag
 } from "@tsz/ui/admin/display";
+import { validateRuntimeSchema } from "@tsz/api-client";
 import { convertDictionaryToUnified } from "@tsz/shared";
 import type {
   AssistantCandidatePos,
@@ -24,6 +25,7 @@ import type {
   NextAgentGroup,
   NextAgentInput,
   NextAgentSource,
+  NextDetectionResult,
   NextDictionarySource
 } from "@tsz/types";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
@@ -33,6 +35,7 @@ import {
   useSubPartOfSpeechLabel
 } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import {
+  builtInDictionary,
   dictionaries,
   externalDictionaries,
   isEnglishDefinition
@@ -41,6 +44,7 @@ import {
   MeaningCandidateTable,
   type MeaningCandidates
 } from "./MeaningCandidateTable";
+import { DictionaryDetectionMatches } from "./DictionaryDetectionCard";
 import { ReferenceEntryContent } from "./ReferenceEntryContent";
 import { dictionaryReferenceEntry } from "./referenceEntryModel";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
@@ -54,15 +58,29 @@ type RefreshReference = (
   signal: AbortSignal
 ) => Promise<NextAgentSource>;
 
+function readBuiltInReference(source?: NextAgentSource) {
+  if (source?.status !== "found") return undefined;
+  try {
+    const evidence: unknown = JSON.parse(source.excerpt);
+    if (validateRuntimeSchema("NextDetectionResult", evidence).valid)
+      return evidence as NextDetectionResult;
+  } catch {
+    // A stored reference can outlive the format that produced it.
+  }
+  return undefined;
+}
+
 function ReferenceSlider({
   sources,
   headword,
   showGrammar,
+  showBuiltIn,
   refreshReference
 }: {
   sources: NextAgentSource[];
   headword: string;
   showGrammar: boolean;
+  showBuiltIn: boolean;
   refreshReference?: RefreshReference;
 }) {
   const { t } = useFormGenerationTranslation();
@@ -79,9 +97,14 @@ function ReferenceSlider({
   const [pendingSource, setPendingSource] = useState<NextDictionarySource>();
   const activeRefresh = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => activeRefresh.current?.abort(), []);
-  const references = dictionaries.map(
+  const choices = showBuiltIn
+    ? [...dictionaries, builtInDictionary]
+    : dictionaries;
+  const references = choices.map(
     ({ source }) =>
-      refreshed[source]?.reference ??
+      (source === builtInDictionary.source
+        ? undefined
+        : refreshed[source]?.reference) ??
       sources.find((item) => item.source === source)
   );
   const grammarIndex = showGrammar
@@ -107,14 +130,20 @@ function ReferenceSlider({
   const move = (offset: number) =>
     setSelectedIndex((current) =>
       Math.min(
-        dictionaries.length - 1,
+        choices.length - 1,
         Math.max(0, (current ?? defaultIndex) + offset)
       )
     );
 
-  const dictionary = dictionaries[index]!;
+  const dictionary = choices[index]!;
   const row = references[index];
-  const status = row?.status;
+  const source = dictionary.source;
+  const isBuiltIn = source === builtInDictionary.source;
+  const builtIn = isBuiltIn ? readBuiltInReference(row) : undefined;
+  const status =
+    isBuiltIn && row?.status === "found" && !builtIn
+      ? "unavailable"
+      : row?.status;
   const statusLabel =
     status === "found"
       ? "entry_ai_source_found"
@@ -132,8 +161,12 @@ function ReferenceSlider({
   const refreshing = pendingSource === dictionary.source;
 
   async function refresh() {
-    if (!refreshReference || activeRefresh.current) return;
-    const source = dictionary.source;
+    if (
+      !refreshReference ||
+      activeRefresh.current ||
+      source === builtInDictionary.source
+    )
+      return;
     const controller = new AbortController();
     activeRefresh.current = controller;
     setSelectedIndex(index);
@@ -173,7 +206,7 @@ function ReferenceSlider({
       title={<h2 id={titleId}>{t("entry_ai_dictionary_references")}</h2>}
       extra={
         <Space size="small">
-          {refreshReference && (
+          {refreshReference && !isBuiltIn && (
             <Button
               type="text"
               aria-label={refreshLabel}
@@ -195,7 +228,7 @@ function ReferenceSlider({
             type="text"
             aria-label={t("entry_ai_reference_next")}
             icon={<ChevronRight aria-hidden="true" size={16} />}
-            disabled={index === dictionaries.length - 1}
+            disabled={index === choices.length - 1}
             onClick={() => move(1)}
           />
         </Space>
@@ -206,7 +239,7 @@ function ReferenceSlider({
         role="group"
         aria-labelledby={titleId}
       >
-        {dictionaries.map(({ source, label }, position) => (
+        {choices.map(({ source, label }, position) => (
           <Button
             key={source}
             type="text"
@@ -269,14 +302,18 @@ function ReferenceSlider({
             </a>
           )}
         </div>
-        {!refreshing && refreshed[dictionary.source]?.failed && (
+        {!isBuiltIn && !refreshing && refreshed[source]?.failed && (
           <Alert type="error" title={t("entry_ai_reference_refresh_failed")} />
         )}
-        <ReferenceEntryContent
-          source={row}
-          headword={headword}
-          showGrammar={showGrammar}
-        />
+        {isBuiltIn ? (
+          builtIn && <DictionaryDetectionMatches detection={builtIn} />
+        ) : (
+          <ReferenceEntryContent
+            source={row}
+            headword={headword}
+            showGrammar={showGrammar}
+          />
+        )}
       </div>
     </Card>
   );
@@ -520,6 +557,7 @@ export function GenerationResult(props: GenerationResultProps) {
       sources={props.sources}
       headword={props.headword}
       showGrammar={props.section === "grammar"}
+      showBuiltIn={props.section === "forms"}
       refreshReference={props.refreshReference}
     />
   );
