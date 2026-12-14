@@ -1,8 +1,10 @@
+import { exampleMessages } from "./exampleMessages";
 import { formReviewMessages } from "./formReviewMessages";
 import { useAdminModuleTranslation } from "@/i18n";
 
 const messages = {
   ...formReviewMessages,
+  ...exampleMessages,
   entry_ai_dictionary_references: [
     "词典参考",
     "詞典參考",

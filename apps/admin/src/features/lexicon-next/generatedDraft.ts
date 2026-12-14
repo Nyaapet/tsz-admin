@@ -177,7 +177,8 @@ export function fillGeneratedDraft(
           relations: [],
           dialect: section === "senses" ? result.proposals.dialect : [],
           examples: [],
-          translations: [],
+          translations:
+            section === "examples" ? result.proposals.translations : [],
           [section]: result.proposals[section]
         } as NextAgentResult["proposals"])
       : result.proposals;

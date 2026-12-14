@@ -2521,3 +2521,400 @@ it.each(["失败", "停止"])(
     expect(screen.getByText("这是原对话")).toBeVisible();
   }
 );
+
+function exampleResult(input: NextAgentInput) {
+  const view = result(input);
+  view.steps = [{ section: "examples", state: "completed", error: "" }];
+  view.proposals.definitions = [];
+  view.proposals.examples = [
+    { sense: 0, text: "See you tomorrow.", level: "B1" },
+    { sense: 0, text: "Come tomorrow.", level: "A2" },
+    { sense: 0, text: "Leave tomorrow.", level: "A1" }
+  ];
+  view.proposals.translations = [
+    { example: 0, text: "明天见。" },
+    { example: 1, text: "明天来。" },
+    { example: 2, text: "明天走。" }
+  ];
+  return view;
+}
+const exampleDraft: NextDraft = {
+  ...draft,
+  senses: [
+    {
+      id: "time",
+      part_of_speech: "adverb",
+      definitions: [],
+      equivalents: [{ id: "gloss", locale: "zh-Hans", text: "明天" }],
+      sentence_ids: ["shared"]
+    }
+  ]
+};
+function examplePanel() {
+  vi.stubGlobal("crypto", webcrypto);
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
+    exampleResult(input)
+  );
+  const lookup = vi.fn(async (_id: string, input: NextAgentInput) => ({
+    candidate: {
+      source_run_id: "cached",
+      generated_at: "2026-11-25T01:00:00Z",
+      result: exampleResult(input)
+    }
+  }));
+  const onFill = vi.fn((view: NextAgentResult) =>
+    fillGeneratedDraft(
+      exampleDraft,
+      view,
+      partOfSpeechCatalogFixture,
+      "en-GB",
+      "zh-Hans",
+      "editor",
+      [],
+      {},
+      [],
+      { section: "examples", senseId: "time" }
+    )
+  );
+  const props = {
+    entryId: "entry",
+    revision: 1,
+    draft: exampleDraft,
+    medium: "zh-Hans",
+    target: "en-GB",
+    contextVersion: "1",
+    examples: [],
+    disabled: false,
+    generate,
+    lookup,
+    sectionCandidatesAvailable: true,
+    onFill: (view: NextAgentResult) => !!onFill(view)
+  };
+  return { props, generate, lookup, onFill };
+}
+function exampleTrigger() {
+  return (
+    <GenerationSenseScope id="time" label="词义 1">
+      <SectionAI section="examples" />
+    </GenerationSenseScope>
+  );
+}
+it("按当前词义核对例句，排除已有共享例句，按原索引重排译文，预览后只写入所选行", async () => {
+  const { props, generate, onFill } = examplePanel();
+  render(
+    <GenerationPanel
+      {...props}
+      sections={["examples"]}
+      configuredExamples={[
+        {
+          id: "shared",
+          text: "See you tomorrow.",
+          level: "B1",
+          translation: "明天见。"
+        }
+      ]}
+    >
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(await dialog.findByText("明天")).toBeVisible();
+  expect(
+    await dialog.findByRole("checkbox", { name: "See you tomorrow." })
+  ).toBeDisabled();
+  expect(generate).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole("checkbox", { name: "Leave tomorrow." }));
+  fireEvent.click(dialog.getByRole("button", { name: "预览配置" }));
+  expect(onFill).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "确认写入草稿" }));
+  const filled = onFill.mock.results[0]!.value;
+  expect(filled.resources).toHaveLength(1);
+  expect(filled.resources[0].draft.variants[0]).toMatchObject({
+    content: { text: "Come tomorrow." },
+    translations: [{ content: { text: "明天来。" } }]
+  });
+  expect(filled.draft.senses[0].sentence_ids[0]).toBe("shared");
+  expect(dialog.getByRole("button", { name: "返回编辑器保存" })).toBeEnabled();
+});
+it("例句改写后须重新核对译文，撤销恢复原文，草稿版本变化取消预览", async () => {
+  const { props, onFill } = examplePanel();
+  function panel(revision: number) {
+    return (
+      <GenerationPanel {...props} revision={revision} sections={["examples"]}>
+        {exampleTrigger()}
+      </GenerationPanel>
+    );
+  }
+  const page = render(panel(1));
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(
+    await dialog.findByRole("button", { name: "编辑Come tomorrow." })
+  );
+  fireEvent.change(dialog.getByLabelText("例句正文"), {
+    target: { value: "Please come tomorrow." }
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "应用到候选" }));
+  expect(dialog.getByRole("button", { name: "预览配置" })).toBeDisabled();
+  fireEvent.click(dialog.getByRole("button", { name: "撤销修改" }));
+  expect(
+    dialog.getByRole("checkbox", { name: "Come tomorrow." })
+  ).toBeChecked();
+  fireEvent.click(dialog.getByRole("button", { name: "预览配置" }));
+  page.rerender(panel(2));
+  expect(screen.queryByRole("button", { name: "确认写入草稿" })).toBeNull();
+  expect(onFill).not.toHaveBeenCalled();
+});
+it("生成偏好和逐句提问绑定原始候选，采纳后不改其他例句", async () => {
+  const { props, generate, onFill } = examplePanel();
+  const ask = vi.fn<import("@tsz/api-client").AskExampleCandidate>(
+    async (_id, input) => ({
+      request_id: input.request_id,
+      candidate_revision: input.candidate_revision,
+      result_type: "proposal",
+      answer: "更礼貌",
+      sources: [],
+      changes: [
+        {
+          field: "text",
+          before: "Come tomorrow.",
+          after: "Please come tomorrow."
+        },
+        { field: "translation", before: "明天来。", after: "请明天来。" }
+      ]
+    })
+  );
+  const lookup = vi.fn(async (_id: string, input: NextAgentInput) => ({
+    candidate:
+      (input as import("@tsz/types").ExampleAssistantInput["generation"])
+        .example_options?.scene === "校园"
+        ? {
+            source_run_id: input.run_id,
+            generated_at: "2026-11-25T01:00:00Z",
+            result: exampleResult(input)
+          }
+        : null
+  }));
+  render(
+    <GenerationPanel
+      {...props}
+      sections={["examples"]}
+      lookup={lookup}
+      askExampleCandidate={ask}
+    >
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByText("生成偏好"));
+  fireEvent.change(dialog.getByLabelText("场景要求"), {
+    target: { value: "校园" }
+  });
+  fireEvent.click(dialog.getByRole("checkbox", { name: "同时生成译文" }));
+  const start = dialog.getByRole("button", { name: "开始生成" });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  const question = await dialog.findByRole("button", {
+    name: "询问Come tomorrow."
+  });
+  await waitFor(() => expect(question).toBeEnabled());
+  expect(generate.mock.calls[0]?.[1]).toMatchObject({
+    example_options: { scene: "校园", translate: true }
+  });
+  fireEvent.click(question);
+  const input = dialog.getByLabelText("向 AI 提问");
+  fireEvent.change(input, { target: { value: "改得更礼貌" } });
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true, keyCode: 229 });
+  expect(ask).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: "Enter" });
+  const accept = await dialog.findByRole("button", { name: "采纳修改" });
+  expect(ask.mock.calls[0]?.[1]).toMatchObject({
+    target: { index: 1 },
+    generation: { example_options: { scene: "校园" } }
+  });
+  expect(dialog.getByRole("button", { name: "预览配置" })).toBeDisabled();
+  fireEvent.click(accept);
+  fireEvent.click(dialog.getByRole("button", { name: "预览配置" }));
+  fireEvent.click(screen.getByRole("button", { name: "确认写入草稿" }));
+  expect(
+    onFill.mock.calls[0]?.[0].proposals.examples.map((e) => e.text)
+  ).toEqual(["Leave tomorrow.", "Please come tomorrow.", "See you tomorrow."]);
+  expect(onFill.mock.calls[0]?.[0].proposals.translations[1]).toEqual({
+    example: 1,
+    text: "请明天来。"
+  });
+});
+
+it("偏好升级后仍可读原范围的旧候选，重试失败保留本次修改和提问来源", async () => {
+  const { props, generate } = examplePanel();
+  const lookup = vi.fn(
+    async (
+      _id: string,
+      input: import("@tsz/types").ExampleAssistantInput["generation"]
+    ) => ({
+      candidate: input.example_options
+        ? null
+        : {
+            source_run_id: "legacy",
+            generated_at: "2026-11-25T01:00:00Z",
+            result: exampleResult(input)
+          }
+    })
+  );
+  generate.mockRejectedValue(new Error("无法生成"));
+  const ask = vi.fn<import("@tsz/api-client").AskExampleCandidate>();
+  render(
+    <GenerationPanel
+      {...props}
+      sections={["examples"]}
+      askExampleCandidate={ask}
+      lookup={lookup}
+    >
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(
+    await dialog.findByRole("button", { name: "编辑Come tomorrow." })
+  );
+  fireEvent.change(dialog.getByLabelText("例句正文"), {
+    target: { value: "Please come tomorrow." }
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "应用到候选" }));
+  fireEvent.click(dialog.getByRole("button", { name: "译文无误" }));
+  fireEvent.click(dialog.getByRole("button", { name: "重新生成" }));
+  fireEvent.click(screen.getByRole("button", { name: "重新生成全部" }));
+  expect(await dialog.findByText("无法生成")).toBeVisible();
+  expect(
+    dialog.getByRole("checkbox", { name: "Please come tomorrow." })
+  ).toBeChecked();
+  expect(
+    dialog.getByRole("button", { name: "询问Please come tomorrow." })
+  ).toBeEnabled();
+  expect(generate).toHaveBeenCalledTimes(1);
+});
+it("逐句助手停止后忽略迟到响应，切换候选不会串用对话", async () => {
+  const { props } = examplePanel();
+  const response = deferred<import("@tsz/types").ExampleAssistantResponse>();
+  const ask = vi
+    .fn<import("@tsz/api-client").AskExampleCandidate>()
+    .mockReturnValueOnce(response.promise);
+  render(
+    <GenerationPanel
+      {...props}
+      sections={["examples"]}
+      askExampleCandidate={ask}
+    >
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(
+    await dialog.findByRole("button", { name: "询问Come tomorrow." })
+  );
+  const input = dialog.getByLabelText("向 AI 提问");
+  fireEvent.change(input, { target: { value: "解释原因" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(dialog.getByRole("button", { name: "预览配置" })).toBeDisabled();
+  fireEvent.click(dialog.getByRole("button", { name: /^停止/ }));
+  expect(ask.mock.calls[0]?.[2].aborted).toBe(true);
+  fireEvent.click(dialog.getByRole("button", { name: "询问Leave tomorrow." }));
+  expect(dialog.getByLabelText("向 AI 提问")).toHaveValue("");
+  await act(async () =>
+    response.resolve({
+      request_id: ask.mock.calls[0]![1].request_id,
+      candidate_revision: 0,
+      result_type: "answer",
+      answer: "迟到内容",
+      changes: [],
+      sources: []
+    })
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "询问Come tomorrow." }));
+  expect(dialog.getByLabelText("向 AI 提问")).toHaveValue("解释原因");
+  expect(dialog.queryByText("迟到内容")).toBeNull();
+});
+
+it("筛选全选只影响当前等级，预览保留草稿实际译文和等级，不把同批重复写入", async () => {
+  const { props, onFill } = examplePanel();
+  const lookup = async (_id: string, input: NextAgentInput) => {
+    const view = exampleResult(input);
+    view.proposals.examples.push({
+      sense: 0,
+      text: "COME  tomorrow.",
+      level: "B2"
+    });
+    return {
+      candidate: {
+        source_run_id: "cached",
+        generated_at: "2026-11-25T01:00:00Z",
+        result: view
+      }
+    };
+  };
+  render(
+    <GenerationPanel
+      {...props}
+      sections={["examples"]}
+      lookup={lookup}
+      configuredExamples={[
+        {
+          id: "shared",
+          text: "See you tomorrow.",
+          level: "C1",
+          translation: "明日再见。"
+        }
+      ]}
+    >
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(await dialog.findByRole("button", { name: "A1 · 1" }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: "全选" }));
+  fireEvent.click(dialog.getByRole("button", { name: "预览配置" }));
+  const preview = within(
+    screen
+      .getByRole("button", { name: "确认写入草稿" })
+      .closest<HTMLElement>('[role="dialog"]')!
+  );
+  expect(preview.getByText("明日再见。")).toBeVisible();
+  expect(preview.getByText("C1")).toBeVisible();
+  fireEvent.click(preview.getByRole("button", { name: "确认写入草稿" }));
+  expect(onFill.mock.calls[0]?.[0].proposals.examples).toEqual([
+    { sense: 0, text: "Come tomorrow.", level: "A2" }
+  ]);
+});
+
+it("无效例句结果在抽屉内显示失败原因，允许重试且旧候选仍可核对", async () => {
+  const { props, generate } = examplePanel();
+  generate.mockImplementation(async (_, input) => {
+    const view = exampleResult(input);
+    view.steps = [
+      { section: "examples", state: "failed", error: "invalid_output" }
+    ];
+    view.proposals.examples = [];
+    view.proposals.translations = [];
+    return view;
+  });
+  render(
+    <GenerationPanel {...props} sections={["examples"]}>
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(await dialog.findByRole("button", { name: "重新生成" }));
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "候选内容未通过校验"
+  );
+  expect(dialog.getByRole("button", { name: "重试生成" })).toBeEnabled();
+  expect(
+    dialog.getByRole("checkbox", { name: "Come tomorrow." })
+  ).toBeChecked();
+});

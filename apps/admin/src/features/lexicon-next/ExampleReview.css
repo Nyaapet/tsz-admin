@@ -1,0 +1,106 @@
+.example-gloss {
+  margin-block-start: var(--ui-space-2);
+  overflow-wrap: anywhere;
+}
+.example-current,
+.example-row {
+  border-block-start: 1px solid var(--ui-color-border-secondary);
+}
+.example-current {
+  margin-block-start: var(--ui-space-3);
+  padding-block-start: var(--ui-space-3);
+}
+.example-current summary,
+.example-preferences summary {
+  cursor: pointer;
+  font-weight: var(--ui-font-weight-medium);
+}
+.example-current .example-line {
+  margin-block-start: var(--ui-space-3);
+}
+.example-row,
+.example-filters {
+  padding: var(--ui-space-3) var(--ui-space-4);
+}
+.example-line,
+.example-filters {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.example-review-text {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--tsz-font-fallback);
+}
+.example-review-text > div {
+  font-size: var(--ui-font-size-reading);
+}
+.example-review-text mark,
+.example-filters [aria-pressed="true"] {
+  color: var(--ui-color-primary);
+  background: var(--ui-color-primary-bg);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.example-actions {
+  margin-inline-start: auto;
+}
+.example-fields {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--ui-space-2);
+}
+.example-fields > :last-child {
+  grid-column: 2;
+}
+.example-row .form-review {
+  margin-block-start: var(--ui-space-2);
+  background: var(--ui-color-fill-alter);
+}
+@media (width <= 600px) {
+  .example-review-text {
+    flex-basis: 55%;
+  }
+  .example-fields {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.example-preferences-body {
+  margin-block-start: var(--ui-space-4);
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+.example-option {
+  display: contents;
+}
+@media (width <= 520px) {
+  .example-preferences-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.example-context {
+  display: grid;
+  gap: var(--ui-space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+.example-original summary {
+  cursor: pointer;
+  margin-block-start: var(--ui-space-2);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.example-options-summary {
+  margin-inline-start: var(--ui-space-3);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-regular);
+}
+.example-filters {
+  align-items: center;
+  justify-content: space-between;
+}
