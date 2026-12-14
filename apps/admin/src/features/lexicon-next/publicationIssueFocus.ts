@@ -289,7 +289,7 @@ export function publicationIssueLocation(
         (matchedGrammarVariant.locale === "en-GB" ||
           matchedGrammarVariant.locale === "en-US") &&
         editors?.grammar !== false;
-      warningLabel = `${grammar.part_of_speech} · ${localized(matchedGrammarVariant.locale)} ${t("grammar_index", { index: number })}`;
+      warningLabel = `${grammar.part_of_speech} · ${t("next_editor_issue_grammar", { locale: localized(matchedGrammarVariant.locale), index: number })}`;
     } else if (formVariant && formLocale) {
       const number =
         formVariant.pronunciations.findIndex((row) => row.id === focusNodeId) +

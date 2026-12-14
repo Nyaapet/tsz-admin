@@ -1,4 +1,9 @@
 export const nextEditorMessages = {
+  next_editor_issue_grammar: [
+    "{{locale}}语法结构 {{index}}",
+    "{{locale}}文法結構 {{index}}",
+    "{{locale}} grammar pattern {{index}}"
+  ],
   next_editor_issue_meaning: [
     "词义 {{index}}",
     "詞義 {{index}}",
