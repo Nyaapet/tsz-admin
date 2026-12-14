@@ -89,6 +89,29 @@ const adminReadClient = createHttpClient({
   }
 });
 
+export interface Campus {
+  id: string;
+  name: string;
+  enabled: boolean;
+}
+
+export const campusApi = {
+  list(q: string, page: number, pageSize: number, signal: AbortSignal) {
+    const params = new URLSearchParams({
+      q,
+      page: String(page),
+      page_size: String(pageSize)
+    });
+    return adminReadClient.get<{ items: Campus[]; total: number }>(
+      `/campuses?${params}`,
+      { signal }
+    );
+  },
+  create: (name: string) => adminReadClient.post<Campus>("/campuses", { name }),
+  update: (id: string, patch: { name: string } | { enabled: boolean }) =>
+    adminReadClient.patch<Campus>(`/campuses/${encodeURIComponent(id)}`, patch)
+};
+
 export const lexiconWorkspace = createLexiconWorkspace(
   adminReadClient,
   api.lexiconNext,

@@ -87,14 +87,7 @@ const GROUPS: Group[] = [
     key: "grp-class",
     icon: <UsersIcon />,
     label: "nav_classes",
-    leaves: [
-      {
-        key: "todo:classes",
-        label: "nav_classes",
-        perm: "classes.access",
-        disabled: true
-      }
-    ]
+    leaves: [pageLeaf(ADMIN_PAGE_ROUTES.campuses, "nav_campuses")]
   },
   {
     key: "grp-dict",
