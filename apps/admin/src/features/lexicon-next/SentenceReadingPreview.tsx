@@ -1,3 +1,5 @@
+import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useRef, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type {
@@ -53,6 +55,7 @@ function TranslationChoice({
   sessions: Map<string, Session>;
   scope: string;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const [state, setState] = useState<Session>(() => {
     const saved = sessions.get(scope);
     if (saved) return saved;
@@ -78,7 +81,11 @@ function TranslationChoice({
   };
   const row = rows.find((row) => row.id === state.current);
   if (!row)
-    return <span className="lexicon-next-muted">当前媒介语译文待补充</span>;
+    return (
+      <span className="lexicon-next-muted">
+        {t("next_sentence_no_translation")}
+      </span>
+    );
   const style = translationStyle(row);
   const freedom = row.metadata?.freedom ?? 0;
   const stops = [
@@ -114,7 +121,7 @@ function TranslationChoice({
     <div>
       <div className="next-sentence-translation">
         <Button
-          aria-label="切换译文"
+          aria-label={t("next_sentence_switch_translation")}
           disabled={rows.length < 2}
           onClick={() => {
             const next = nextTranslation(
@@ -132,7 +139,11 @@ function TranslationChoice({
             });
           }}
         >
-          <Tag>{style ? sentenceStyles[style] : "自由度无效"}</Tag>
+          <Tag>
+            {style
+              ? t(sentenceStyles[style])
+              : t("next_sentence_translation_invalid_freedom")}
+          </Tag>
           <RichTextReadOnly value={row.content} />
         </Button>
         {row.metadata && (
@@ -174,7 +185,9 @@ function TranslationChoice({
             }}
           >
             <Slider
-              ariaLabelForHandle={`译文自由度：${freedom}%`}
+              ariaLabelForHandle={t("next_sentence_freedom_value", {
+                value: freedom
+              })}
               min={0}
               max={100}
               step={0.1}
@@ -191,7 +204,9 @@ function TranslationChoice({
       </div>
       {state.missing && (
         <p className="lexicon-next-muted">
-          {sentenceStyles[state.missing]}待补，暂显示已有译文。
+          {t("next_sentence_style_missing", {
+            style: t(sentenceStyles[state.missing])
+          })}
         </p>
       )}
     </div>
@@ -215,6 +230,7 @@ export function SentenceReadingPreview({
   requests: LexiconNextRequests;
   onEditLevel?: (variantId: string) => void;
 }) {
+  const { t, i18n } = useLexiconEditorTranslation();
   const actor = useAuthStore((s) => s.profile);
   const canRead = usePermission("sentences.access");
   const canCreate = usePermission("sentences.create");
@@ -242,14 +258,15 @@ export function SentenceReadingPreview({
     staleTime: 5 * 60 * 1000,
     retry: false
   });
-  if (!canRead) return <Alert type="warning" title="没有例句查看权限" />;
+  if (!canRead)
+    return <Alert type="warning" title={t("next_sentence_no_read")} />;
   if (!resources && queries.some((q) => q.isPending))
     return <Skeleton active paragraph={{ rows: 3 }} />;
   if (!resources && queries.some((q) => q.isError))
     return (
       <Alert
         type="error"
-        title="例句加载失败"
+        title={t("next_sentence_preview_load_failed")}
         action={
           <Button
             onClick={() =>
@@ -258,7 +275,7 @@ export function SentenceReadingPreview({
               )
             }
           >
-            重试
+            {t("retry")}
           </Button>
         }
       />
@@ -318,30 +335,33 @@ export function SentenceReadingPreview({
   const names = (row: NextSentenceVariant) =>
     (["register_ids", "domain_ids"] as const).flatMap(
       (field) =>
-        row.metadata?.[field].map((id) => ({
-          id,
-          name:
-            catalog.data?.[
-              field === "register_ids" ? "registers" : "domains"
-            ].find((item) => item.id === id)?.name_zh ??
-            (catalog.isPending
-              ? "正在读取标签"
-              : catalog.isError
-                ? "标签目录不可用"
-                : "配置不存在")
-        })) ?? []
+        row.metadata?.[field].map((id) => {
+          const option = catalog.data?.[
+            field === "register_ids" ? "registers" : "domains"
+          ].find((item) => item.id === id);
+          return {
+            id,
+            name: option
+              ? localizedCatalogName(option, i18n.language)
+              : catalog.isPending
+                ? t("next_sentence_loading_tags")
+                : catalog.isError
+                  ? t("next_sentence_tags_unavailable")
+                  : t("next_sentence_missing_option")
+          };
+        }) ?? []
     );
   return (
     <EntryDialectContext.Provider
       value={target === "en-GB" ? "en-GB" : "en-US"}
     >
       <PronunciationPreviewProvider readOnly>
-        <div aria-label="多维例句预览">
+        <div aria-label={t("next_sentence_preview")}>
           <div className="next-sentence-fields">
             <label>
-              英语阅读水平
+              {t("next_sentence_reading_level")}
               <Select
-                aria-label="英语阅读水平"
+                aria-label={t("next_sentence_reading_level")}
                 value={reading}
                 options={sentenceLevels.map((value) => ({
                   value,
@@ -352,18 +372,26 @@ export function SentenceReadingPreview({
             </label>
             {(["registers", "domains"] as const).map((kind) => (
               <label key={kind}>
-                {kind === "registers" ? "语体色彩" : "行业领域"}
+                {kind === "registers"
+                  ? t("next_sentence_register")
+                  : t("next_sentence_domain")}
                 <Select
                   mode="multiple"
-                  aria-label={`筛选${kind === "registers" ? "语体色彩" : "行业领域"}`}
+                  aria-label={t("next_sentence_filter_label", {
+                    label: t(
+                      kind === "registers"
+                        ? "next_sentence_register"
+                        : "next_sentence_domain"
+                    )
+                  })}
                   value={kind === "registers" ? registers : domains}
-                  placeholder="全部"
+                  placeholder={t("next_sentence_all")}
                   loading={catalog.isPending}
                   disabled={!catalog.data}
                   options={
                     catalog.data?.[kind].map((row) => ({
                       value: row.id,
-                      label: row.name_zh
+                      label: localizedCatalogName(row, i18n.language)
                     })) ?? []
                   }
                   onChange={kind === "registers" ? setRegisters : setDomains}
@@ -374,13 +402,15 @@ export function SentenceReadingPreview({
           {catalog.isError && (
             <Alert
               type="error"
-              title="语体与领域目录加载失败"
+              title={t("next_sentence_catalog_failed")}
               action={
-                <Button onClick={() => void catalog.refetch()}>重试</Button>
+                <Button onClick={() => void catalog.refetch()}>
+                  {t("retry")}
+                </Button>
               }
             />
           )}
-          <Space wrap role="group" aria-label="例句等级">
+          <Space wrap role="group" aria-label={t("next_sentence_level")}>
             {sentenceLevels.map((grade) => (
               <Button
                 key={grade}
@@ -394,18 +424,18 @@ export function SentenceReadingPreview({
           </Space>
           {levels.fallback && (
             <p className="lexicon-next-muted">
-              当前阅读水平暂无可用例句，显示最近等级。
+              {t("next_sentence_level_fallback")}
             </p>
           )}
           {ungraded.length > 0 && (
             <Alert
               type="info"
-              title={`有 ${ungraded.length} 条例句待设等级`}
+              title={t("next_sentence_ungraded", { count: ungraded.length })}
               action={
                 onEditLevel &&
                 firstEditable && (
                   <Button onClick={() => onEditLevel(firstEditable.id)}>
-                    设置例句等级
+                    {t("next_sentence_set_level")}
                   </Button>
                 )
               }
@@ -415,8 +445,8 @@ export function SentenceReadingPreview({
             <Empty
               description={
                 variants.length
-                  ? "当前筛选条件下暂无例句"
-                  : "当前目标语言尚未填写例句"
+                  ? t("next_sentence_no_filter_results")
+                  : t("next_sentence_no_target_examples")
               }
             />
           )}
@@ -442,7 +472,7 @@ export function SentenceReadingPreview({
                     playbackOnly
                     assetOnly
                     dialect={target === "en-GB" ? "uk" : "us"}
-                    ariaLabelPrefix="例句"
+                    ariaLabelPrefix={t("next_sentence_example")}
                     content={toRichTextV2(row.content)}
                     voiceProfile={row.voice_profile}
                     audioAssets={row.audio_assets}
@@ -475,7 +505,7 @@ export function SentenceReadingPreview({
                 setPage({ context: pageContext, shown: shown + 3 })
               }
             >
-              更多例句
+              {t("next_sentence_more")}
             </Button>
           )}
         </div>

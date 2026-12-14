@@ -10,6 +10,7 @@ import {
 import { beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
+import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { App } from "@tsz/ui/admin/overlays";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
@@ -100,34 +101,63 @@ beforeEach(() => {
   speech.generate.mockReset();
   speech.preview.mockReset();
 });
-function setup(detailsAvailable = false, input = source) {
+function setup(
+  detailsAvailable = false,
+  input = source,
+  locale: "zh-Hans" | "en-US" = "zh-Hans"
+) {
   const saveSentence = vi.fn().mockResolvedValue(source);
   const sentence = vi.fn();
   const onSaved = vi.fn();
   const onClose = vi.fn();
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <App>
-        <NextSentenceEditor
-          source={input}
-          detailsAvailable={detailsAvailable}
-          target="en-GB"
-          medium="zh-Hans"
-          requests={
-            {
-              saveSentence,
-              sentence,
-              equivalentCatalog: async () => ({ registers: [], domains: [] })
-            } as unknown as LexiconNextRequests
-          }
-          onSaved={onSaved}
-          onClose={onClose}
-        />
-      </App>
-    </QueryClientProvider>
+    <InterfaceI18nProvider locale={locale}>
+      <QueryClientProvider client={new QueryClient()}>
+        <App>
+          <NextSentenceEditor
+            source={input}
+            detailsAvailable={detailsAvailable}
+            target="en-GB"
+            medium="zh-Hans"
+            requests={
+              {
+                saveSentence,
+                sentence,
+                equivalentCatalog: async () => ({ registers: [], domains: [] })
+              } as unknown as LexiconNextRequests
+            }
+            onSaved={onSaved}
+            onClose={onClose}
+          />
+        </App>
+      </QueryClientProvider>
+    </InterfaceI18nProvider>
   );
   return { saveSentence, sentence, onSaved, onClose };
 }
+it("英文独立例句的译文校验和保存操作随界面语言切换", async () => {
+  const { saveSentence } = setup(true, source, "en-US");
+  const original = await screen.findByRole("textbox", {
+    name: "British English example"
+  });
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeVisible();
+  fireEvent.change(original, { target: { value: "The rain has stopped." } });
+  fireEvent.click(screen.getByRole("button", { name: "Add translation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save example" }));
+  expect(
+    await screen.findByText(
+      "A translation cannot be blank. Remove translations you do not need."
+    )
+  ).toBeVisible();
+  expect(saveSentence).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Remove translation" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save example" }));
+  await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
+  expect(saveSentence.mock.calls[0]![1]).toMatchObject({
+    expected_revision: 3,
+    variant: { content: { text: "The rain has stopped." } }
+  });
+});
 it("独立例句默认保存文字，无需生成配音", async () => {
   const { saveSentence } = setup();
   const editor = await screen.findByRole("textbox", { name: "英式英语例句" });

@@ -17,7 +17,7 @@ import { createStableVariantIdFactory } from "@/features/dictionary/word-creatio
 import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api";
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
-import { removePosDescription } from "./model";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SpeechSettingsProvider } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import type { RegisterFormContentLeaveGuard } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 
@@ -58,6 +58,7 @@ export function FormsStep({
     onGoToMeanings: () => void;
   };
 }) {
+  const { t } = useLexiconEditorTranslation();
   const partOfSpeechCatalog = usePartOfSpeechCatalog();
   const [activePosId, setActivePosId] = useState<string>();
   // 新增词性先回写结构，再报告选中 ID；此时父级 props 可能尚未更新。
@@ -117,7 +118,7 @@ export function FormsStep({
             showEmptyPosHint={false}
             emptyAddPosButton
             showPronunciationGuide={false}
-            deletePosDescription={removePosDescription}
+            deletePosDescription={t("next_editor_remove_pos")}
             activePosId={
               value.pos.find((pos) => pos.pos === selectedPos)?.pos_id ??
               (!onSelectedPosChange &&

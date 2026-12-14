@@ -1,3 +1,8 @@
+import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
+import {
+  useLexiconEditorTranslation,
+  lexiconLocaleLabel
+} from "@/features/dictionary/i18n/editor";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { InlineSentenceExamples } from "./InlineSentenceExamples";
 import { useSentenceDraftWorkspace } from "./sentenceDrafts";
@@ -19,7 +24,6 @@ import { Input } from "@tsz/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { MessageSquareText, Plus, Trash2 } from "lucide-react";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SenseEmptyState } from "./SenseEmptyState";
 import { AdminTable } from "@/components/AdminTable";
 import { useAuthStore, usePermission } from "@/lib/auth";
@@ -35,7 +39,6 @@ import {
 } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import "./sentences.css";
-import { localeLabels } from "./model";
 const sentenceKey = (actor: string | undefined, id: string) => [
   "admin-lexicon-next",
   "sentence",
@@ -56,6 +59,7 @@ function SentenceResource({
   requests: LexiconNextRequests;
   actions?: (source: NextSentence) => React.ReactNode;
 }) {
+  const { t, i18n } = useLexiconEditorTranslation();
   const actor = useAuthStore((s) => s.profile);
   const canRead = usePermission("sentences.access");
   const query = useQuery({
@@ -73,14 +77,17 @@ function SentenceResource({
     staleTime: 5 * 60 * 1000,
     retry: false
   });
-  if (!canRead) return <Alert type="warning" title="没有例句查看权限" />;
+  if (!canRead)
+    return <Alert type="warning" title={t("next_sentence_no_read")} />;
   if (query.isPending) return <Skeleton active paragraph={{ rows: 2 }} />;
   if (query.isError)
     return (
       <Alert
         type="error"
         title={query.error.message}
-        action={<Button onClick={() => void query.refetch()}>重试</Button>}
+        action={
+          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
+        }
       />
     );
   const source = query.data;
@@ -97,7 +104,9 @@ function SentenceResource({
               playbackOnly
               assetOnly
               dialect={target === "en-GB" ? "uk" : "us"}
-              ariaLabelPrefix={`${localeLabels[target]}例句`}
+              ariaLabelPrefix={t("next_sentence_for_locale", {
+                locale: lexiconLocaleLabel(target, t)
+              })}
               content={toRichTextV2(variant.content)}
               voiceProfile={variant.voice_profile}
               audioAssets={variant.audio_assets}
@@ -112,26 +121,32 @@ function SentenceResource({
               {catalog.isError && (
                 <Alert
                   type="error"
-                  title="语体与领域目录加载失败"
+                  title={t("next_sentence_catalog_failed")}
                   action={
-                    <Button onClick={() => void catalog.refetch()}>重试</Button>
+                    <Button onClick={() => void catalog.refetch()}>
+                      {t("retry")}
+                    </Button>
                   }
                 />
               )}
               <Space wrap>
                 {(["register_ids", "domain_ids"] as const).flatMap((field) =>
-                  variant.metadata![field].map((id) => (
-                    <Tag key={id}>
-                      {catalog.data?.[
-                        field === "register_ids" ? "registers" : "domains"
-                      ].find((row) => row.id === id)?.name_zh ??
-                        (catalog.isPending
-                          ? "正在读取标签"
-                          : catalog.isError
-                            ? "标签目录不可用"
-                            : "配置不存在")}
-                    </Tag>
-                  ))
+                  variant.metadata![field].map((id) => {
+                    const option = catalog.data?.[
+                      field === "register_ids" ? "registers" : "domains"
+                    ].find((row) => row.id === id);
+                    return (
+                      <Tag key={id}>
+                        {option
+                          ? localizedCatalogName(option, i18n.language)
+                          : catalog.isPending
+                            ? t("next_sentence_loading_tags")
+                            : catalog.isError
+                              ? t("next_sentence_tags_unavailable")
+                              : t("next_sentence_missing_option")}
+                      </Tag>
+                    );
+                  })
                 )}
               </Space>
             </>
@@ -143,8 +158,8 @@ function SentenceResource({
                 <Space>
                   <Tag>
                     {translationStyle(row)
-                      ? sentenceStyles[translationStyle(row)!]
-                      : "自由度无效"}
+                      ? t(sentenceStyles[translationStyle(row)!])
+                      : t("next_sentence_translation_invalid_freedom")}
                   </Tag>
                   {row.metadata != null && (
                     <span>{(row.metadata.freedom ?? 0).toFixed(1)}%</span>
@@ -155,7 +170,11 @@ function SentenceResource({
             ))}
         </>
       ) : (
-        <span>尚未填写{localeLabels[target]}例句</span>
+        <span>
+          {t("next_sentence_no_example_for_locale", {
+            locale: lexiconLocaleLabel(target, t)
+          })}
+        </span>
       )}
       {actions?.(source)}
     </Flex>
@@ -180,6 +199,7 @@ export function SentenceExamplesPreview({
   requests: LexiconNextRequests;
   onEditLevel?: (variantId: string) => void;
 }) {
+  const { t } = useLexiconEditorTranslation();
   if (detailsAvailable && ids?.length)
     return (
       <SentenceReadingPreview
@@ -197,7 +217,7 @@ export function SentenceExamplesPreview({
       value={target === "en-GB" ? "en-GB" : "en-US"}
     >
       <PronunciationPreviewProvider>
-        <Flex vertical gap={16} aria-label="多维例句">
+        <Flex vertical gap={16} aria-label={t("next_sentence_section_title")}>
           {ids.map((id) => (
             <SentenceResource
               key={id}
@@ -227,6 +247,7 @@ function SentencePicker({
   onSelect: (id: string) => void | Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const [selecting, setSelecting] = useState(false);
   const [selectionError, setSelectionError] = useState<string>();
   const actor = useAuthStore((s) => s.profile);
@@ -254,7 +275,9 @@ function SentencePicker({
   return (
     <LexiconEditorModal
       open
-      title={`引用${localeLabels[target]}例句`}
+      title={t("next_sentence_pick_for_locale", {
+        locale: lexiconLocaleLabel(target, t)
+      })}
       width={960}
       footer={null}
       onCancel={selecting ? undefined : onClose}
@@ -264,13 +287,13 @@ function SentencePicker({
         <div className="lexicon-reference-search">
           <Space.Compact block>
             <Input
-              aria-label="搜索例句"
+              aria-label={t("next_sentence_search")}
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               onPressEnter={() => setSelection({ keyword, page: 1 })}
             />
             <Button onClick={() => setSelection({ keyword, page: 1 })}>
-              搜索
+              {t("next_sentence_search_action")}
             </Button>
           </Space.Compact>
         </div>
@@ -279,7 +302,9 @@ function SentencePicker({
           <Alert
             type="error"
             title={query.error.message}
-            action={<Button onClick={() => void query.refetch()}>重试</Button>}
+            action={
+              <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
+            }
           />
         )}
         {!query.isError && (
@@ -291,7 +316,7 @@ function SentencePicker({
             dataSource={query.data?.items ?? []}
             columns={[
               {
-                title: "例句",
+                title: t("next_sentence_example"),
                 key: "content",
                 render: (_, row) => (
                   <RichTextReadOnly
@@ -300,10 +325,13 @@ function SentencePicker({
                   />
                 )
               },
-              { title: "等级", dataIndex: "level" },
-              { title: "引用数", dataIndex: "reference_count" },
+              { title: t("next_editor_level"), dataIndex: "level" },
               {
-                title: "操作",
+                title: t("next_sentence_reference_count"),
+                dataIndex: "reference_count"
+              },
+              {
+                title: t("actions"),
                 key: "action",
                 render: (_, row) => (
                   <Button
@@ -316,13 +344,15 @@ function SentencePicker({
                           setSelectionError(
                             e instanceof Error
                               ? e.message
-                              : "无法读取例句，请重试"
+                              : t("next_sentence_load_failed")
                           )
                         )
                         .finally(() => setSelecting(false));
                     }}
                   >
-                    {ids.includes(row.id) ? "已引用" : "引用"}
+                    {ids.includes(row.id)
+                      ? t("next_sentence_linked")
+                      : t("next_sentence_link")}
                   </Button>
                 )
               }
@@ -406,9 +436,9 @@ export function SenseSentenceExamples({
   return (
     <>
       <SenseSectionTitle
-        label="多维例句"
+        label={t("next_sentence_section_title")}
         count={ids.length}
-        unit="条"
+        unit={t("next_editor_content_unit")}
         collapsed={collapsed}
         onToggle={() => setCollapsed((v) => !v)}
       />
@@ -441,7 +471,7 @@ export function SenseSentenceExamples({
                           }
                           onClick={() => setEditing({ source })}
                         >
-                          编辑例句
+                          {t("next_sentence_edit")}
                         </Button>
                         <Button
                           danger
@@ -451,7 +481,7 @@ export function SenseSentenceExamples({
                             onChange(ids.filter((value) => value !== id))
                           }
                         >
-                          移除引用
+                          {t("next_sentence_unreference")}
                         </Button>
                       </Space>
                     )}
@@ -459,7 +489,9 @@ export function SenseSentenceExamples({
                 ))}
               </PronunciationPreviewProvider>
             </EntryDialectContext.Provider>
-            {!canRead && <Alert type="warning" title="没有例句查看权限" />}
+            {!canRead && (
+              <Alert type="warning" title={t("next_sentence_no_read")} />
+            )}
             {canRead && !ids.length && (
               <SenseEmptyState
                 icon={MessageSquareText}
@@ -472,13 +504,13 @@ export function SenseSentenceExamples({
                 disabled={disabled || !validTarget || !canCreate || !canRead}
                 onClick={() => setEditing({ source: null })}
               >
-                添加例句
+                {t("panel_add_example")}
               </Button>
               <Button
                 disabled={disabled || !validTarget || !canRead}
                 onClick={() => setPicking(true)}
               >
-                引用已有例句
+                {t("next_sentence_pick_existing")}
               </Button>
             </Space>
           </Flex>

@@ -43,14 +43,17 @@ import {
   PronunciationPreviewProvider
 } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { V3SortableRowIndex } from "@/features/dictionary/word-creation-v3/components/V3SortableRowIndex";
 import {
   reorderVisibleRows,
   sortableRowClass,
   useSortableRows
 } from "@/features/dictionary/word-creation-v3/sortableRows";
-import { localeLabels, newGrammarStructure } from "./model";
+import { newGrammarStructure } from "./model";
 import "@tsz/voice-editor/styles.css";
 const VoiceEditor = lazy(() =>
   import("@tsz/voice-editor/editor").then((module) => ({
@@ -72,11 +75,12 @@ function NextGrammarFormPicker({
   target: string;
   medium?: string;
 }) {
+  const { t } = useLexiconEditorTranslation();
   return (
     <Flex vertical gap="small">
       {pickerProps.selected && (
         <Button size="small" onClick={() => pickerProps.onSelect(undefined)}>
-          清除关联
+          {t("next_editor_clear_grammar_links")}
         </Button>
       )}
       <NextTargetPicker
@@ -127,6 +131,7 @@ function GrammarText({
   onChange: (value: NextGrammarVariant) => void;
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const [draft, setDraft] = useState<NextGrammarVariant>();
   const [applying, setApplying] = useState(false);
   const applyingRef = useRef(false);
@@ -184,10 +189,10 @@ function GrammarText({
       }
       return new Promise<boolean>((resolve) =>
         modal.confirm({
-          title: "放弃语法结构修改？",
-          content: "尚未完成的正文、标注和配音修改将被丢弃。",
-          okText: "放弃修改",
-          cancelText: "继续编辑",
+          title: t("next_editor_discard_grammar"),
+          content: t("next_editor_discard_grammar_help"),
+          okText: t("next_editor_discard_edits"),
+          cancelText: t("next_editor_continue"),
           onOk: () => {
             setDraft(undefined);
             resolve(true);
@@ -197,7 +202,7 @@ function GrammarText({
       );
     });
     return () => registerLeaveGuard(undefined);
-  }, [draft, dirty, modal, registerLeaveGuard]);
+  }, [draft, dirty, modal, registerLeaveGuard, t]);
   return (
     <>
       <Space.Compact block>
@@ -226,7 +231,7 @@ function GrammarText({
           block
           icon={<Pencil />}
           iconPlacement="end"
-          aria-label={`编辑${label}`}
+          aria-label={t("next_editor_edit_label", { label })}
           data-v3-field="variants"
           data-v3-node-id={variant.id}
           disabled={disabled}
@@ -242,7 +247,7 @@ function GrammarText({
                 : "lexicon-next-grammar-empty"
             }
             value={variant.content}
-            emptyText="未填写语法结构"
+            emptyText={t("next_editor_grammar_not_entered")}
           />
         </Button>
       </Space.Compact>
@@ -263,12 +268,16 @@ function GrammarText({
             title={
               audio.error instanceof Error
                 ? audio.error.message
-                : "配音生成未完成，请重试"
+                : t("next_editor_audio_incomplete")
             }
           />
         )}
         {draft && (
-          <Suspense fallback={<span role="status">正在加载编辑器</span>}>
+          <Suspense
+            fallback={
+              <span role="status">{t("next_editor_loading_editor")}</span>
+            }
+          >
             <GrammarVoiceEditor
               mode="grammar"
               readOnly={disabled || applying}
@@ -382,7 +391,7 @@ function GrammarText({
                     message.error(
                       error instanceof Error
                         ? error.message
-                        : "无法完成语法结构编辑，请检查配音设置"
+                        : t("next_editor_grammar_editor_failed")
                     );
                   } finally {
                     applyingRef.current = false;
@@ -454,7 +463,8 @@ export function GrammarStructures({
       title={
         <div className="lexicon-next-section-caption">
           <h2 id={headingId} className="lexicon-next-section-title">
-            语法结构 · {localeLabels[target] ?? target}
+            {t("next_editor_grammar_structure")} ·{" "}
+            {lexiconLocaleLabel(target, t)}
           </h2>
           <SectionAI section="grammar" pos={pos} disabled={disabled || !pos} />
         </div>
@@ -462,8 +472,8 @@ export function GrammarStructures({
     >
       {visibleRows.length > 0 && (
         <div className="lexicon-next-grammar-heading" aria-hidden="true">
-          <span>细分词性</span>
-          <span>语法结构</span>
+          <span>{t("sub_pos")}</span>
+          <span>{t("next_editor_grammar_structure")}</span>
         </div>
       )}
       {visibleRows.map((row, index) => {
@@ -491,21 +501,21 @@ export function GrammarStructures({
               sorting={sorting}
             />
             <Select
-              aria-label={`语法结构 ${index + 1} 细分词性`}
+              aria-label={t("next_editor_grammar_subpos", { index: index + 1 })}
               data-v3-field="sub_pos"
               disabled={disabled}
-              placeholder="请选择细分词性"
+              placeholder={t("next_editor_select_subpos")}
               value={row.sub_pos || undefined}
               options={[
                 ...(!catalog?.sub_pos_required
-                  ? [{ value: "", label: "不指定细分词性" }]
+                  ? [{ value: "", label: t("next_editor_no_subpos") }]
                   : []),
                 ...(row.sub_pos &&
                 !subParts.some((part) => part.code === row.sub_pos)
                   ? [
                       {
                         value: row.sub_pos,
-                        label: "已失效的细分词性",
+                        label: t("next_editor_invalid_subpos"),
                         disabled: true
                       }
                     ]
@@ -532,7 +542,10 @@ export function GrammarStructures({
                 target={target}
                 medium={medium}
                 registerLeaveGuard={registerLeaveGuard}
-                label={`语法结构 ${index + 1} ${localeLabels[target] ?? target}内容`}
+                label={t("next_editor_grammar_content_for_locale", {
+                  index: index + 1,
+                  locale: lexiconLocaleLabel(target, t)
+                })}
                 disabled={disabled}
                 onChange={(variant) =>
                   onChange((rows) =>
@@ -551,7 +564,10 @@ export function GrammarStructures({
               />
             ) : (
               <Button
-                aria-label={`编辑语法结构 ${index + 1} ${localeLabels[target] ?? target}内容`}
+                aria-label={t("next_editor_edit_grammar_content", {
+                  index: index + 1,
+                  locale: lexiconLocaleLabel(target, t)
+                })}
                 disabled={disabled}
                 onClick={() =>
                   onChange((rows) =>
@@ -587,7 +603,9 @@ export function GrammarStructures({
                   )
                 }
               >
-                添加{localeLabels[target]}内容
+                {t("next_editor_add_locale_content", {
+                  locale: lexiconLocaleLabel(target, t)
+                })}
               </Button>
             )}
             <Button
@@ -595,17 +613,17 @@ export function GrammarStructures({
               type="text"
               danger
               disabled={disabled || visibleRows.length <= 1}
-              aria-label={`删除语法结构 ${index + 1}`}
+              aria-label={t("next_editor_delete_grammar", { index: index + 1 })}
               onClick={() => {
                 const count = referenceCount(row.id);
                 const remove = () =>
                   onChange((rows) => rows.filter((item) => item.id !== row.id));
                 if (count)
                   modal.confirm({
-                    title: "删除语法结构？",
-                    content: `将清除 ${count} 条释义的语法结构关联，释义正文保留。`,
-                    okText: "删除",
-                    cancelText: "取消",
+                    title: t("next_editor_delete_grammar_title"),
+                    content: t("next_editor_delete_grammar_help", { count }),
+                    okText: t("delete"),
+                    cancelText: t("cancel"),
                     okButtonProps: { danger: true },
                     onOk: remove
                   });
@@ -624,7 +642,7 @@ export function GrammarStructures({
         disabled={disabled || !pos}
         onClick={() => onChange((rows) => [...rows, newGrammarStructure(pos)])}
       >
-        添加语法结构
+        {t("next_editor_add_grammar")}
       </Button>
     </Card>
   );

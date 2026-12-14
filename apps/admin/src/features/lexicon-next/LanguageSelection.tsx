@@ -1,4 +1,8 @@
 import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
+import {
   createContext,
   useContext,
   useCallback,
@@ -20,7 +24,6 @@ import { Alert, Button, Spin } from "@tsz/ui/admin/display";
 import type { AdminLexiconLanguages, NextLanguageCapability } from "@tsz/types";
 import { useAuthStore } from "@/lib/auth";
 import { accountLanguagePreferences } from "./accountLanguagePreferences";
-import { localeLabels } from "./model";
 
 const PREFERENCE_PREFIX = "tsz:admin:lexicon-languages:v1:";
 
@@ -56,6 +59,7 @@ export function LexiconLanguages({
   language: NextLanguageCapability;
   children: ReactNode;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const accountId = useAuthStore((state) => state.profile?.id);
   const profileLanguageKey = useAuthStore((state) =>
     JSON.stringify(state.profile?.preferences?.lexicon_languages)
@@ -219,32 +223,32 @@ export function LexiconLanguages({
     <div
       className="lexicon-next-languages"
       role="group"
-      aria-label="智能词库语言"
+      aria-label={t("next_editor_language_group")}
     >
       <label htmlFor="lexicon-target-locale">
-        <span>目标语言</span>
+        <span>{t("next_editor_target_language")}</span>
         <Select
           id="lexicon-target-locale"
-          aria-label="目标语言"
+          aria-label={t("next_editor_target_language")}
           value={target}
           disabled={locked || !accountReady}
           options={language.target_locales.map((value) => ({
             value,
-            label: localeLabels[value] ?? value
+            label: lexiconLocaleLabel(value, t)
           }))}
           onChange={(value) => change("target_locale", value)}
         />
       </label>
       <label htmlFor="lexicon-medium-locale">
-        <span>媒介语言</span>
+        <span>{t("next_editor_medium_language")}</span>
         <Select
           id="lexicon-medium-locale"
-          aria-label="媒介语言"
+          aria-label={t("next_editor_medium_language")}
           value={medium}
           disabled={locked || !accountReady}
           options={language.medium_locales.map((value) => ({
             value,
-            label: localeLabels[value] ?? value
+            label: lexiconLocaleLabel(value, t)
           }))}
           onChange={(value) => change("medium_locale", value)}
         />
@@ -254,13 +258,17 @@ export function LexiconLanguages({
   const readError = account.status === "error" && loadedScope === scopeKey && (
     <Alert
       type="error"
-      title="读取账号语言选择失败"
+      title={t("next_editor_language_read_failed")}
       description={account.error}
-      action={<Button onClick={() => void refreshAccount()}>重试读取</Button>}
+      action={
+        <Button onClick={() => void refreshAccount()}>
+          {t("next_editor_language_retry_read")}
+        </Button>
+      }
     />
   );
   if (!ready || (!accountReady && needsRestore))
-    return readError || <Spin aria-label="正在读取账号语言选择" />;
+    return readError || <Spin aria-label={t("next_editor_language_loading")} />;
   return (
     <LanguageContext.Provider
       value={{
@@ -274,17 +282,17 @@ export function LexiconLanguages({
     >
       {header ? createPortal(selectors, header) : selectors}
       {account.status === "unsupported" && (
-        <Alert type="info" title="当前服务只能在本浏览器记住语言选择" />
+        <Alert type="info" title={t("next_editor_language_local")} />
       )}
       {readError}
       {account.error && account.status !== "error" && (
         <Alert
           type="error"
-          title="语言选择尚未保存到账号"
+          title={t("next_editor_language_save_failed")}
           description={account.error}
           action={
             <Button onClick={() => accountLanguagePreferences.retry()}>
-              重试保存语言
+              {t("next_editor_language_retry_save")}
             </Button>
           }
         />

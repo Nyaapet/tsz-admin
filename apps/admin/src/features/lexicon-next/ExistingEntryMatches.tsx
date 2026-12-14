@@ -1,3 +1,4 @@
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   EmptyState,
   Button,
@@ -27,6 +28,7 @@ export function ExistingEntryMatches({
   onPageChange: (page: number) => void;
   assistantAction?: (entry: NextWorkspaceEntry) => ReactNode;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const posLabel = usePartOfSpeechLabel();
   const matches = assistantAction
     ? [
@@ -51,15 +53,22 @@ export function ExistingEntryMatches({
       ref={region}
       tabIndex={-1}
       className="lexicon-next-existing-matches"
-      aria-label="智能词库匹配结果"
+      aria-label={t("next_editor_matching_results")}
     >
       <Card
-        title="智能词库"
+        title={t("next_editor_lexicon")}
         extra={
           <Space>
-            {loading && <Spin size="small" aria-label="正在读取匹配词条" />}
+            {loading && (
+              <Spin
+                size="small"
+                aria-label={t("next_editor_loading_matches")}
+              />
+            )}
             <span>
-              {Math.max(result.pagination.total, matches.length)} 条匹配
+              {t("next_editor_dictionary_match_count", {
+                count: Math.max(result.pagination.total, matches.length)
+              })}
             </span>
           </Space>
         }
@@ -82,9 +91,15 @@ export function ExistingEntryMatches({
                           entry.status === "draft" ? "processing" : "default"
                         }
                       >
-                        {entry.status === "draft" ? "草稿" : "垃圾桶"}
+                        {entry.status === "draft"
+                          ? t("panel_draft")
+                          : t("next_editor_trash")}
                       </Tag>
-                      <Tag>{entry.kind === "word" ? "单词" : "短语"}</Tag>
+                      <Tag>
+                        {entry.kind === "word"
+                          ? t("next_editor_word")
+                          : t("next_editor_phrase")}
+                      </Tag>
                       {entry.part_of_speech.map((pos) => (
                         <Tag key={pos}>{posLabel(pos)}</Tag>
                       ))}
@@ -96,7 +111,9 @@ export function ExistingEntryMatches({
                         href={`/lexicon-next/${entry.id}${languageSearch ? `?${languageSearch}` : ""}`}
                         disabled={disabled}
                       >
-                        {entry.status === "draft" ? "继续创建" : "查看词条"}
+                        {entry.status === "draft"
+                          ? t("next_editor_continue_create")
+                          : t("next_editor_view_entry")}
                       </Button>
                     </Space>
                   </div>
@@ -108,7 +125,7 @@ export function ExistingEntryMatches({
             })}
           </div>
         ) : (
-          <EmptyState description="未找到智能词库中的匹配词条。" />
+          <EmptyState description={t("next_editor_no_matched_entries")} />
         )}
         {result.pagination.total_pages > 1 && (
           <Pagination

@@ -12,12 +12,14 @@ interface SenseSectionProps {
   onToggle: () => void;
   extra?: ReactNode;
   headerAction?: ReactNode;
+  definitionLocale?: string;
   children: ReactNode;
 }
 
 export function SenseSection({
   children,
   headerAction,
+  definitionLocale,
   ...props
 }: SenseSectionProps) {
   return (
@@ -25,6 +27,7 @@ export function SenseSection({
       size="small"
       role="region"
       aria-label={props.label}
+      data-definition-locale={definitionLocale}
       className={`word-sense-section word-sense-section-card${props.collapsed ? " is-collapsed" : ""}`}
       title={<SenseSectionTitle {...props} />}
       extra={headerAction}

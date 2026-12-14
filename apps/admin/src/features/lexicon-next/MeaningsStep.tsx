@@ -41,12 +41,15 @@ import type {
   PartOfSpeechCatalogItem
 } from "@tsz/types";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { GrammarStructures } from "./GrammarStructures";
 import { grammarSelectMatchesSense } from "./model";
 import { DefinitionRows } from "./DefinitionRows";
 import { ContentRows } from "./ContentRows";
-import { localeLabels, removePosDescription, replaceFormEditor } from "./model";
+import { replaceFormEditor } from "./model";
 import { emptyFormEditor } from "./FormsStep";
 import { DEFAULT_DEFINITION_PLAN } from "@/features/dictionary/word-creation-v3/meaningsModel";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
@@ -196,7 +199,7 @@ export function MeaningsStep({
         [])
     ])
   ];
-  const missingPosMessage = "请先指定基本词性，再录入内容。";
+  const missingPosMessage = t("next_editor_pos_first");
   const showEmptyAddButton = formEditorAvailable && codes.length === 0;
   if (!codes.length) codes.push("");
   const activePos = codes.includes(selectedPos ?? "")
@@ -208,7 +211,7 @@ export function MeaningsStep({
       ? localizedCatalogName(item, i18n.language)
       : code
         ? partOfSpeechLabel(code, t)
-        : "未指定词性";
+        : t("next_editor_pos_unspecified");
   };
   function updateForms(next: DraftFormsStepContentV3) {
     onChange((current) => {
@@ -358,7 +361,7 @@ export function MeaningsStep({
         activeKey={activePos}
         onChange={setSelectedPos}
         sorting={posSorting}
-        deleteDescription={removePosDescription}
+        deleteDescription={t("next_editor_remove_pos")}
         emptyMessage={showEmptyAddButton ? missingPosMessage : undefined}
         addControl={
           formEditorAvailable && (
@@ -393,8 +396,8 @@ export function MeaningsStep({
               !formEditorAvailable && !code ? (
                 <Select
                   id={fallbackPosId}
-                  aria-label="选择基本词性"
-                  placeholder="选择基本词性"
+                  aria-label={t("next_editor_select_pos")}
+                  placeholder={t("next_editor_select_pos")}
                   disabled={disabled}
                   options={partOfSpeechCodes.map((value) => ({
                     value,
@@ -522,7 +525,7 @@ export function MeaningsStep({
                           preferredLocaleRows(sense.definitions, target).find(
                             (row) => row.text.trim()
                           )?.text ||
-                          "未填写释义";
+                          t("dialect_pair_missing");
                         const senseLabel = t("review_sense", {
                           index: index + 1
                         });
@@ -586,11 +589,13 @@ export function MeaningsStep({
                                   <AdminControls componentDisabled={disabled}>
                                     {!sense.part_of_speech && (
                                       <Space wrap>
-                                        <span>词性</span>
+                                        <span>{t("pos")}</span>
                                         <Select
                                           data-v3-field="part_of_speech"
                                           aria-label={`${senseLabel} ${t("pos")}`}
-                                          placeholder="未指定词性"
+                                          placeholder={t(
+                                            "next_editor_pos_unspecified"
+                                          )}
                                           options={partOfSpeechCodes.map(
                                             (value) => ({
                                               value,
@@ -621,11 +626,13 @@ export function MeaningsStep({
                                   </AdminControls>
                                 ) : (
                                   <Space wrap>
-                                    <span>词性</span>
+                                    <span>{t("pos")}</span>
                                     <Select
                                       data-v3-field="part_of_speech"
                                       aria-label={`${senseLabel} ${t("pos")}`}
-                                      placeholder="未指定词性"
+                                      placeholder={t(
+                                        "next_editor_pos_unspecified"
+                                      )}
                                       allowClear
                                       value={sense.part_of_speech ?? undefined}
                                       disabled={disabled}
@@ -641,11 +648,13 @@ export function MeaningsStep({
                                     />
                                     {grammarAvailable && (
                                       <>
-                                        <span>细分词性</span>
+                                        <span>{t("sub_pos")}</span>
                                         <Select
                                           aria-label={`${senseLabel} ${t("sub_pos")}`}
                                           disabled={disabled}
-                                          placeholder="请选择细分词性"
+                                          placeholder={t(
+                                            "next_editor_select_subpos"
+                                          )}
                                           value={sense.sub_pos || undefined}
                                           options={(() => {
                                             const item =
@@ -660,7 +669,9 @@ export function MeaningsStep({
                                                 ? [
                                                     {
                                                       value: "",
-                                                      label: "不指定细分词性"
+                                                      label: t(
+                                                        "next_editor_no_subpos"
+                                                      )
                                                     }
                                                   ]
                                                 : []),
@@ -672,7 +683,9 @@ export function MeaningsStep({
                                                 ? [
                                                     {
                                                       value: sense.sub_pos,
-                                                      label: "已失效的细分词性",
+                                                      label: t(
+                                                        "next_editor_invalid_subpos"
+                                                      ),
                                                       disabled: true
                                                     }
                                                   ]
@@ -749,7 +762,17 @@ export function MeaningsStep({
                                         rows={sense.definitions}
                                         locale={locale}
                                         grammarLocale={target}
-                                        label={`${localeLabels[locale]}${locale === target ? "释义" : "解释"}`}
+                                        label={t(
+                                          locale === target
+                                            ? "next_editor_definition_for_locale"
+                                            : "next_editor_explanation_for_locale",
+                                          {
+                                            locale: lexiconLocaleLabel(
+                                              locale,
+                                              t
+                                            )
+                                          }
+                                        )}
                                         disabled={contentDisabled}
                                         remaining={remainingNodes}
                                         grammars={
@@ -792,7 +815,12 @@ export function MeaningsStep({
                                       grouped
                                       rows={sense.definitions}
                                       locale={target}
-                                      label={`${localeLabels[target]}释义`}
+                                      label={t(
+                                        "next_editor_definition_for_locale",
+                                        {
+                                          locale: lexiconLocaleLabel(target, t)
+                                        }
+                                      )}
                                       definition
                                       definitionTemplates={definitionPlan.filter(
                                         (plan) => plan.language === "en"
@@ -823,7 +851,12 @@ export function MeaningsStep({
                                       grouped
                                       rows={sense.definitions}
                                       locale={medium}
-                                      label={`${localeLabels[medium]}解释`}
+                                      label={t(
+                                        "next_editor_explanation_for_locale",
+                                        {
+                                          locale: lexiconLocaleLabel(medium, t)
+                                        }
+                                      )}
                                       definition
                                       definitionTemplates={definitionPlan.filter(
                                         (plan) => plan.language === "zh"
@@ -964,7 +997,10 @@ export function MeaningsStep({
                                     grouped
                                     rows={sense.equivalents}
                                     locale={medium}
-                                    label={`${localeLabels[medium]}译词`}
+                                    label={t(
+                                      "next_editor_equivalent_for_locale",
+                                      { locale: lexiconLocaleLabel(medium, t) }
+                                    )}
                                     disabled={contentDisabled}
                                     onChange={(equivalents) =>
                                       updateSense(sense.id, { equivalents })
@@ -1036,7 +1072,7 @@ export function MeaningsStep({
                       setExpanded((current) => ({ ...current, [code]: id }));
                     }}
                   >
-                    添加词义
+                    {t("add_sense")}
                   </Button>
                 </div>
               </Flex>

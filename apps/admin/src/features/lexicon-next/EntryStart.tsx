@@ -157,7 +157,7 @@ export function EntryStart({
       result.kind !== kind ||
       matches.surface.normalize("NFKC") !== expected
     ) {
-      throw new Error("检测结果与当前输入不一致，请重新检测。");
+      throw new Error(t("next_editor_detection_mismatch"));
     }
     return { detection: { ...result, surface: normalized }, matches };
   }
@@ -186,7 +186,11 @@ export function EntryStart({
       setEntryMatches(result.matches);
     } catch (error) {
       if (current === generation.current)
-        setError(error instanceof Error ? error.message : "检测失败，请重试。");
+        setError(
+          error instanceof Error
+            ? error.message
+            : t("next_editor_detection_failed")
+        );
     } finally {
       lock.current = false;
       if (current === generation.current) setBusy(undefined);
@@ -215,12 +219,14 @@ export function EntryStart({
       if (
         result.surface.normalize("NFKC") !== detection.surface.normalize("NFKC")
       )
-        throw new Error("检测结果与当前输入不一致，请重新检测。");
+        throw new Error(t("next_editor_detection_mismatch"));
       setEntryMatches(result);
     } catch (error) {
       if (current === generation.current)
         setError(
-          error instanceof Error ? error.message : "读取已有词条失败，请重试。"
+          error instanceof Error
+            ? error.message
+            : t("next_editor_existing_read_failed")
         );
     } finally {
       lock.current = false;
@@ -323,21 +329,22 @@ export function EntryStart({
         } catch (annotationError) {
           try {
             const latest = await requests.workspaceEntry(createdId);
-            if (latest.id !== createdId) throw new Error("词条不匹配");
+            if (latest.id !== createdId)
+              throw new Error(t("next_editor_entry_mismatch"));
             if ((latest.annotation ?? null) !== requested) {
               if (latest.annotation_revision !== intent.annotationRevision) {
                 setUncertain(true);
-                setError("词条标注已发生变化，请返回词库核实后再处理。");
+                setError(t("next_editor_annotation_conflict"));
               } else {
                 setError(
-                  `词条已创建，但标注保存失败：${annotationError instanceof Error ? annotationError.message : "请求失败，请重试。"}${recoverableAfterReload ? "" : " 浏览器无法保存重试进度，刷新前请先到词库核实。"}`
+                  `${t("next_editor_annotation_failed", { detail: annotationError instanceof Error ? annotationError.message : t("next_editor_request_failed") })}${recoverableAfterReload ? "" : " " + t("next_editor_retry_check_before_refresh")}`
                 );
               }
               return;
             }
           } catch {
             setUncertain(true);
-            setError("词条已创建，但无法确认标注状态，请返回词库核实。");
+            setError(t("next_editor_annotation_unknown"));
             return;
           }
         }
@@ -357,17 +364,17 @@ export function EntryStart({
         const detail =
           error instanceof HttpError && error.status < 500
             ? error.message
-            : "创建结果未确认，请重试本次创建。";
+            : t("next_editor_create_try_again");
         setError(
           recoverableAfterReload
             ? detail
-            : `${detail} 浏览器无法保存重试进度，只能在本表单继续，刷新前请先到词库核实。`
+            : `${detail} ${t("next_editor_create_retry_in_form")}`
         );
         return;
       }
       setUncertain(true);
       setError(
-        `${error instanceof Error ? error.message : "请求失败。"} 创建结果未确认，请返回词库核实，勿重复创建。`
+        `${error instanceof Error ? error.message : t("next_editor_simple_request_failed")} ${t("next_editor_create_check_lexicon")}`
       );
     } finally {
       lock.current = false;
@@ -416,7 +423,7 @@ export function EntryStart({
         snapshotKey(adminId, "lexicon-create:" + JSON.stringify(input))
       )
     ) {
-      setError("请先完成本次创建，再从词条编辑页启动助手。");
+      setError(t("next_editor_create_assistant_first"));
       return;
     }
     let intent: CreateIntent | undefined;
@@ -467,16 +474,16 @@ export function EntryStart({
           }
           match = candidates.values().next().value;
           if (!match && found.matches.annotation_required) {
-            setError("已有词条冲突暂不可用，请重新检测。");
+            setError(t("next_editor_existing_conflict"));
             return;
           }
         }
         if (match && !canStartFor(match)) {
-          setError("当前账号没有对匹配词条启动助手的权限。");
+          setError(t("next_editor_assistant_match_permission"));
           return;
         }
         if (!match && !createIdempotency) {
-          setError("当前服务不支持安全重试创建，请先手工创建草稿。");
+          setError(t("next_editor_create_retry_unavailable"));
           return;
         }
         intent = {
@@ -505,7 +512,7 @@ export function EntryStart({
       if (recovering || assistant.baseRevision === undefined) {
         const latest = await requests.get(intent.entryId);
         if (latest.id !== intent.entryId || latest.medium_locale !== medium)
-          throw new Error("词条已变化，请打开词条核对。");
+          throw new Error(t("next_editor_entry_changed"));
         if (
           !canAdminResourceAction(
             useAuthStore.getState().profile,
@@ -514,7 +521,7 @@ export function EntryStart({
             latest.owner_id
           )
         )
-          throw new Error("当前账号没有对该词条启动助手的权限。");
+          throw new Error(t("next_editor_assistant_entry_permission"));
         if (recoveringCreate || assistant.baseRevision === undefined) {
           assistant.baseRevision = latest.revision;
           recoverableAfterReload = storeCreateIntent(
@@ -552,7 +559,7 @@ export function EntryStart({
           { ifAvailable: true },
           (lock) => {
             if (lock) return prepareAndStart();
-            setError("另一个标签页正在启动词条助手，请稍后查看词条。");
+            setError(t("next_editor_assistant_other_tab"));
           }
         );
       } else {
@@ -576,14 +583,16 @@ export function EntryStart({
         );
       }
       const detail =
-        error instanceof Error ? error.message : "请求失败，请重试。";
+        error instanceof Error
+          ? error.message
+          : t("next_editor_request_failed");
       const prefix = intent?.entryId
-        ? "助手启动未完成。"
+        ? t("next_editor_assistant_start_unconfirmed")
         : intent
-          ? "创建结果未确认。"
+          ? t("next_editor_create_unconfirmed")
           : "";
       setError(
-        `${prefix}${detail}${recoverableAfterReload ? "" : " 浏览器无法保存重试进度，请在当前页面重试。"}`
+        `${prefix}${detail}${recoverableAfterReload ? "" : " " + t("next_editor_retry_here")}`
       );
     } finally {
       lock.current = false;
@@ -596,7 +605,7 @@ export function EntryStart({
       return;
     const intent = pendingIntent;
     if (intent && !intent.entryId && !intent.requestId) {
-      setError("创建结果未确认，请返回词库核实，勿重复创建。");
+      setError(t("next_editor_create_check_lexicon"));
       return;
     }
     if (intent && (!intent.entryId || intent.annotation === undefined)) {
@@ -617,7 +626,7 @@ export function EntryStart({
         return;
       }
       if (!intent && !matches.length) {
-        setError("已有词头冲突暂不可用，请重新检测。");
+        setError(t("next_editor_headword_conflict"));
         return;
       }
       setAnnotationDialog({
@@ -661,17 +670,17 @@ export function EntryStart({
     <EntryLayout step="basics" exists={false} languageSearch={languageSearch}>
       <Modal
         open={blocker.state === "blocked"}
-        title="请求尚未完成"
+        title={t("next_editor_busy")}
         closable={false}
         footer={
           <Button
             onClick={() => blocker.state === "blocked" && blocker.reset()}
           >
-            继续编辑
+            {t("next_editor_continue")}
           </Button>
         }
       >
-        请等待当前请求完成后再离开。
+        {t("next_editor_wait_request")}
       </Modal>
       <div
         className={`lexicon-next lexicon-next-create word-basics-workflow${detection ? " is-detected" : ""}`}
@@ -682,7 +691,9 @@ export function EntryStart({
             {t("assistant_step_basics")}
           </Typography.Title>
         </div>
-        {!canCreate && <Alert type="info" title="当前账号没有创建词条权限" />}
+        {!canCreate && (
+          <Alert type="info" title={t("next_editor_create_forbidden")} />
+        )}
         {error && <Alert type="error" showIcon title={error} />}
         <Card
           className="word-basics-input-card"
@@ -768,8 +779,7 @@ export function EntryStart({
             <DictionaryDetectionCard detection={detection} />
             <div className="lexicon-next-create-actions">
               <span>
-                按输入“<span className="tsz-words">{detection.surface}</span>
-                ”创建，内置词典结果仅供参考。
+                {t("next_editor_create_input", { surface: detection.surface })}
               </span>
               <Button
                 type="primary"
@@ -785,13 +795,13 @@ export function EntryStart({
                 aria-busy={busy === "create"}
                 onClick={requestCreate}
               >
-                确认创建
+                {t("next_editor_confirm_create")}
               </Button>
               {pendingAssistant?.entryId && !busy && (
                 <Button
                   href={`/lexicon-next/${pendingAssistant.entryId}?${languageSearch}`}
                 >
-                  打开词条
+                  {t("next_editor_open_entry")}
                 </Button>
               )}
               {pendingIntent && !pendingIntent.assistant && !busy && (
@@ -803,7 +813,7 @@ export function EntryStart({
                     void detect();
                   }}
                 >
-                  放弃本次重试并重新检测
+                  {t("next_editor_discard_retry")}
                 </Button>
               )}
             </div>

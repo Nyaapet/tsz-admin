@@ -1,5 +1,9 @@
+import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
+import {
+  useLexiconEditorTranslation,
+  lexiconLocaleLabel
+} from "@/features/dictionary/i18n/editor";
 import { SectionAI } from "./GenerationActions";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   lazy,
   Suspense,
@@ -76,7 +80,6 @@ import {
   scopedSentenceVariant,
   useSentenceDraftWorkspace
 } from "./sentenceDrafts";
-import { localeLabels } from "./model";
 import "./sentences.css";
 const VoiceEditor = lazy(() =>
   import("@tsz/voice-editor/editor").then((m) => ({ default: m.VoiceEditor }))
@@ -93,12 +96,14 @@ function Taxonomy({
   onChange
 }: {
   values: string[];
-  options: { id: string; name_zh: string }[];
+  options: { id: string; name_zh: string; name_en: string }[];
   label: string;
   disabled: boolean;
   onChange: (ids: string[]) => void;
 }) {
+  const { t, i18n } = useLexiconEditorTranslation();
   const [open, setOpen] = useState(false);
+  const singleOption = options.find((option) => option.id === values[0]);
   const all = options.length > 0 && options.every((v) => values.includes(v.id));
   return (
     <label className="next-sentence-taxonomy">
@@ -118,7 +123,7 @@ function Taxonomy({
                 onChange(e.target.checked ? options.map((v) => v.id) : [])
               }
             >
-              通用（全选）
+              {t("next_sentence_all_general")}
             </Checkbox>
             {options.map((v) => (
               <Checkbox
@@ -133,28 +138,29 @@ function Taxonomy({
                   )
                 }
               >
-                {v.name_zh}
+                {localizedCatalogName(v, i18n.language)}
               </Checkbox>
             ))}
             <Button size="small" onClick={() => setOpen(false)}>
-              确认
+              {t("next_sentence_confirm_selection")}
             </Button>
           </div>
         }
       >
         <Button
-          aria-label={`选择${label}`}
+          aria-label={t("next_sentence_choose", { label })}
           disabled={disabled}
           aria-expanded={open}
         >
           {all
-            ? "通用"
+            ? t("next_sentence_general")
             : !values.length
-              ? "未选择"
+              ? t("next_editor_unselected")
               : values.length === 1
-                ? (options.find((v) => v.id === values[0])?.name_zh ??
-                  "配置不存在")
-                : "部分选择"}
+                ? singleOption
+                  ? localizedCatalogName(singleOption, i18n.language)
+                  : t("next_sentence_missing_option")
+                : t("next_sentence_partly_selected")}
           <ChevronDown size={14} />
         </Button>
       </Popover>
@@ -181,6 +187,7 @@ function InlineSentenceCard({
   onRemove: () => void;
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const fieldId = useId();
   const workspace = useSentenceDraftWorkspace()!;
   const actor = useAuthStore((s) => s.profile);
@@ -237,9 +244,9 @@ function InlineSentenceCard({
       }
       return new Promise<boolean>((resolve) =>
         modal.confirm({
-          title: "放弃尚未应用的例句修改？",
-          okText: "放弃修改",
-          cancelText: "继续编辑",
+          title: t("next_sentence_discard_unapplied"),
+          okText: t("next_editor_discard_edits"),
+          cancelText: t("next_editor_continue"),
           onOk: () => {
             setAdvanced(undefined);
             resolve(true);
@@ -249,7 +256,7 @@ function InlineSentenceCard({
       );
     });
     return () => registerLeaveGuard(undefined);
-  }, [advanced, advancedDirty, modal, registerLeaveGuard]);
+  }, [advanced, advancedDirty, modal, registerLeaveGuard, t]);
   const setAdvancedValue = (patch: Partial<NextSentenceVariant>) =>
     setAdvanced((current) => (current ? { ...current, ...patch } : current));
   useLayoutEffect(() => {
@@ -261,8 +268,8 @@ function InlineSentenceCard({
     ?.draft.variants.find((v) => v.locale === target);
   const fieldError = workspace.attempted
     ? !value.content.text.trim()
-      ? "请填写例句原文，或移除空白例句。"
-      : sentenceError(cleanSentenceVariant(value))
+      ? t("next_sentence_original_required")
+      : sentenceError(cleanSentenceVariant(value), t)
     : undefined;
   const changed =
     !original ||
@@ -291,14 +298,16 @@ function InlineSentenceCard({
       <div className="next-sentence-entry-content">
         <div className="next-sentence-field-heading">
           <label htmlFor={`${fieldId}-original`}>
-            {localeLabels[target]}原文
+            {t("next_sentence_original", {
+              locale: lexiconLocaleLabel(target, t)
+            })}
           </label>
           <Button
             type="text"
             danger
             size="small"
-            aria-label="移除引用"
-            title="移除引用"
+            aria-label={t("next_sentence_unreference")}
+            title={t("next_sentence_unreference")}
             disabled={disabled}
             icon={<Trash2 />}
             onClick={onRemove}
@@ -306,7 +315,11 @@ function InlineSentenceCard({
         </div>
         <Space.Compact block>
           {changed ? (
-            <Button icon={<Volume2 />} disabled aria-label="例句修改待保存" />
+            <Button
+              icon={<Volume2 />}
+              disabled
+              aria-label={t("next_sentence_pending_save")}
+            />
           ) : (
             <PronunciationPreviewControls
               pronunciationId={value.id}
@@ -314,7 +327,7 @@ function InlineSentenceCard({
               playbackOnly
               assetOnly
               dialect={target === "en-GB" ? "uk" : "us"}
-              ariaLabelPrefix="例句"
+              ariaLabelPrefix={t("next_sentence_example")}
               content={toRichTextV2(value.content)}
               voiceProfile={value.voice_profile}
               audioAssets={value.audio_assets}
@@ -327,7 +340,9 @@ function InlineSentenceCard({
             block
             icon={<Pencil />}
             iconPlacement="end"
-            aria-label={`编辑${localeLabels[target]}例句原文`}
+            aria-label={t("next_sentence_edit_original", {
+              locale: lexiconLocaleLabel(target, t)
+            })}
             aria-invalid={workspace.attempted && !value.content.text.trim()}
             disabled={!editable}
             onClick={openOriginalEditor}
@@ -335,33 +350,37 @@ function InlineSentenceCard({
             <RichTextReadOnly
               className={`next-sentence-original-content ${value.content.text ? "lexicon-next-sentence-text is-reading-size" : "is-empty"}`}
               value={value.content}
-              emptyText={`输入${localeLabels[target]}例句`}
+              emptyText={t("next_sentence_enter_example", {
+                locale: lexiconLocaleLabel(target, t)
+              })}
             />
           </Button>
         </Space.Compact>
         {source.revision > 0 && (
           <span className="next-sentence-shared">
-            保存将同步更新引用此例句的所有词义。
+            {t("next_sentence_shared_save")}
           </span>
         )}
         {catalog.isError && (
           <Alert
             type="error"
-            title="语体与领域目录加载失败"
+            title={t("next_sentence_catalog_failed")}
             action={
-              <Button onClick={() => void catalog.refetch()}>重试</Button>
+              <Button onClick={() => void catalog.refetch()}>
+                {t("retry")}
+              </Button>
             }
           />
         )}
         <div className="next-sentence-taxonomies">
           <label className="next-sentence-grade">
-            <span>难度级别</span>
+            <span>{t("next_sentence_difficulty")}</span>
             <Select
-              aria-label="例句等级"
+              aria-label={t("next_sentence_level")}
               data-v3-field="level"
               virtual={false}
               value={value.level || undefined}
-              placeholder="请选择等级"
+              placeholder={t("next_sentence_select_level")}
               aria-invalid={workspace.attempted && !value.level}
               status={workspace.attempted && !value.level ? "error" : undefined}
               disabled={!editable}
@@ -373,7 +392,7 @@ function InlineSentenceCard({
             />
           </label>
           <Taxonomy
-            label="语体色彩"
+            label={t("next_sentence_register")}
             values={metadata.register_ids}
             options={catalog.data?.registers ?? []}
             disabled={!editable || !catalog.data}
@@ -382,7 +401,7 @@ function InlineSentenceCard({
             }
           />
           <Taxonomy
-            label="行业领域"
+            label={t("next_sentence_domain")}
             values={metadata.domain_ids}
             options={catalog.data?.domains ?? []}
             disabled={!editable || !catalog.data}
@@ -416,7 +435,10 @@ function InlineSentenceCard({
                 <div className="next-sentence-translation-heading">
                   <div className="next-sentence-translation-label">
                     <label htmlFor={`${fieldId}-translation-${row.id}`}>
-                      {localeLabels[medium]}译文 {index + 1}
+                      {t("next_sentence_translation_for_locale_index", {
+                        locale: lexiconLocaleLabel(medium, t),
+                        index: index + 1
+                      })}
                     </label>
                     {index === 0 && (
                       <SectionAI
@@ -425,15 +447,21 @@ function InlineSentenceCard({
                         disabled={!editable}
                       />
                     )}
-                    <Tag>{kind ? sentenceStyles[kind] : "自由度无效"}</Tag>
+                    <Tag>
+                      {kind
+                        ? t(sentenceStyles[kind])
+                        : t("next_sentence_translation_invalid_freedom")}
+                    </Tag>
                   </div>
                   <div className="next-sentence-inline-freedom">
                     <label htmlFor={`${fieldId}-freedom-${row.id}`}>
-                      自由度
+                      {t("next_sentence_freedom")}
                     </label>
                     <div className="next-sentence-freedom-slider">
                       <Slider
-                        ariaLabelForHandle={`译文 ${index + 1} 自由度滑块`}
+                        ariaLabelForHandle={t("next_sentence_freedom_slider", {
+                          index: index + 1
+                        })}
                         min={0}
                         max={100}
                         step={0.1}
@@ -446,7 +474,9 @@ function InlineSentenceCard({
                       id={`${fieldId}-freedom-${row.id}`}
                       suffix="%"
                       controls={false}
-                      aria-label={`译文 ${index + 1} 自由度`}
+                      aria-label={t("next_sentence_freedom_index", {
+                        index: index + 1
+                      })}
                       aria-invalid={
                         workspace.attempted &&
                         freedom != null &&
@@ -474,7 +504,9 @@ function InlineSentenceCard({
                     size="small"
                     danger
                     icon={<Trash2 />}
-                    aria-label={`移除译文 ${index + 1}`}
+                    aria-label={t("next_sentence_remove_translation_index", {
+                      index: index + 1
+                    })}
                     disabled={!editable}
                     onClick={() =>
                       update({
@@ -492,7 +524,10 @@ function InlineSentenceCard({
                     data-v3-node-id={row.id}
                     data-v3-field="translations"
                     rows={2}
-                    aria-label={`译文 ${index + 1} ${localeLabels[medium]}正文`}
+                    aria-label={t("next_sentence_translation_body", {
+                      index: index + 1,
+                      locale: lexiconLocaleLabel(medium, t)
+                    })}
                     aria-invalid={
                       workspace.attempted &&
                       !row.content.text.trim() &&
@@ -542,24 +577,32 @@ function InlineSentenceCard({
           })
         }
       >
-        添加译文
+        {t("next_sentence_add_translation")}
       </Button>
       {fieldError && <Alert type="error" title={fieldError} />}
       {!editable && !disabled && (
-        <span className="lexicon-next-muted">没有此例句的编辑权限。</span>
+        <span className="lexicon-next-muted">{t("next_sentence_no_edit")}</span>
       )}
       <VoiceEditorModal
         open={!!advanced}
-        title={`编辑${localeLabels[target]}例句`}
+        title={t("next_sentence_edit_for_locale", {
+          locale: lexiconLocaleLabel(target, t)
+        })}
         width={960}
         onCancel={() => setAdvanced(undefined)}
       >
         {advanced && (
-          <Suspense fallback={<span role="status">正在加载编辑器</span>}>
+          <Suspense
+            fallback={
+              <span role="status">{t("next_editor_loading_editor")}</span>
+            }
+          >
             <SentenceVoiceEditor
               mode="grammar"
               textRole="example"
-              contextLabel={`${localeLabels[target]}例句原文`}
+              contextLabel={t("next_sentence_original_for_locale", {
+                locale: lexiconLocaleLabel(target, t)
+              })}
               locale={target as "en-GB" | "en-US"}
               recommendationArea="example"
               value={toRichTextV2(advanced.content)}
@@ -620,7 +663,9 @@ function InlineSentenceCard({
               allowTextOnlyCompletion
               renderActions={(ready, prepare, capture) => (
                 <Space>
-                  <Button onClick={() => setAdvanced(undefined)}>取消</Button>
+                  <Button onClick={() => setAdvanced(undefined)}>
+                    {t("cancel")}
+                  </Button>
                   <Button
                     type="primary"
                     disabled={!ready}
@@ -644,11 +689,11 @@ function InlineSentenceCard({
                         });
                         setAdvanced(undefined);
                       } catch {
-                        setLocalError("例句编辑尚未完成，请检查标注后重试。");
+                        setLocalError(t("next_sentence_edit_incomplete"));
                       }
                     }}
                   >
-                    应用修改
+                    {t("next_sentence_apply")}
                   </Button>
                   {localError && <span role="alert">{localError}</span>}
                 </Space>
@@ -697,9 +742,9 @@ export function InlineSentenceExamples({
   return (
     <SenseSection
       headerAction={<SectionAI section="examples" disabled={disabled} />}
-      label="多维例句"
+      label={t("next_sentence_section_title")}
       count={ids.length}
-      unit="条"
+      unit={t("next_editor_content_unit")}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
@@ -709,7 +754,7 @@ export function InlineSentenceExamples({
         <PronunciationPreviewProvider>
           <div className="next-sentence-inline-list">
             {!canRead ? (
-              <Alert type="warning" title="没有例句查看权限" />
+              <Alert type="warning" title={t("next_sentence_no_read")} />
             ) : (
               ids.map((id) =>
                 workspace.resources[id] ? (
@@ -728,7 +773,7 @@ export function InlineSentenceExamples({
                   <Alert
                     key={id}
                     type="error"
-                    title="关联例句未加载，请重新加载词条。"
+                    title={t("next_sentence_linked_not_loaded")}
                   />
                 )
               )
@@ -753,7 +798,7 @@ export function InlineSentenceExamples({
                 setCollapsed(false);
               }}
             >
-              添加例句
+              {t("panel_add_example")}
             </Button>
             <Button
               type="dashed"
@@ -762,7 +807,7 @@ export function InlineSentenceExamples({
               disabled={disabled || !canRead}
               onClick={onPick}
             >
-              引用已有例句
+              {t("next_sentence_pick_existing")}
             </Button>
           </div>
         </PronunciationPreviewProvider>

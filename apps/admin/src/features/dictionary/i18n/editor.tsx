@@ -1,3 +1,5 @@
+import { nextSentenceMessages } from "./next-sentence-messages";
+import { nextEditorMessages } from "./next-editor-messages";
 import { equivalentMessages } from "./equivalent-messages";
 import { ClientResponseError } from "@tsz/api-client";
 import { localLexiconErrorMessages } from "./local-error-messages";
@@ -9,6 +11,8 @@ import { lexiconEditorPanelMessages } from "./editor-panel-messages";
 import { useAdminModuleTranslation } from "@/i18n";
 
 export const lexiconEditorMessages = {
+  ...nextEditorMessages,
+  ...nextSentenceMessages,
   draft_save_connection_failure: [
     "草稿保存结果未确认，修改已保留。请检查网络后重试。",
     "草稿儲存結果未確認，修改已保留。請檢查網路後重試。",
@@ -1789,4 +1793,22 @@ export function lexiconRequestError(
     : error instanceof Error
       ? error.message
       : createLexiconEditorMessage(fallback);
+}
+
+const lexiconLocaleKeys: Readonly<Partial<Record<string, LexiconEditorKey>>> = {
+  "en-GB": "british",
+  "en-US": "american",
+  en: "next_editor_english",
+  "zh-Hans": "next_editor_zh_hans",
+  "zh-Hant": "next_editor_zh_hant"
+};
+
+export function lexiconLocaleLabel(
+  locale: string,
+  t: LexiconEditorTranslation
+): string {
+  const key = Object.hasOwn(lexiconLocaleKeys, locale)
+    ? lexiconLocaleKeys[locale]
+    : undefined;
+  return key ? t(key) : locale;
 }
