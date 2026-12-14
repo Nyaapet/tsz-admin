@@ -143,8 +143,11 @@ export function ContentRows({
           <Space>
             {definition && grammars !== undefined && (
               <Select
-                aria-label={`${label} ${index + 1} 语法结构`}
-                placeholder="请选择语法结构"
+                aria-label={t("next_editor_row_grammar", {
+                  label,
+                  index: index + 1
+                })}
+                placeholder={t("select_grammar")}
                 disabled={disabled}
                 value={(row as NextDefinition).grammar_structure_id}
                 status={
@@ -163,17 +166,17 @@ export function ContentRows({
                     ? [
                         {
                           value: (row as NextDefinition).grammar_structure_id!,
-                          label: "细分词性不匹配，请重新选择",
+                          label: t("next_editor_subpos_mismatch"),
                           disabled: true
                         }
                       ]
                     : []),
                   ...grammars.map((g, i) => ({
                     value: g.id,
-                    label: `${i + 1}. ${grammarText(g, grammarLocale) || "未填写当前方言内容"}`
+                    label: `${i + 1}. ${grammarText(g, grammarLocale) || t("next_editor_no_dialect_content")}`
                   }))
                 ]}
-                notFoundContent="请先为当前细分词性添加语法结构"
+                notFoundContent={t("next_editor_subpos_grammar_first")}
                 onChange={(grammar_structure_id: string) =>
                   updateRow({ ...row, grammar_structure_id })
                 }
@@ -181,18 +184,30 @@ export function ContentRows({
             )}
             {"style" in row && (
               <Select
-                aria-label={`${label} ${index + 1} 格式`}
+                aria-label={t("next_editor_row_format", {
+                  label,
+                  index: index + 1
+                })}
                 value={row.style}
                 disabled={disabled}
                 options={[
-                  { value: "definition", label: "定义" },
-                  { value: "sentence", label: "整句释义" }
+                  {
+                    value: "definition",
+                    label: t("next_editor_definition_mode")
+                  },
+                  {
+                    value: "sentence",
+                    label: t("next_editor_definition_style_sentence")
+                  }
                 ]}
                 onChange={(style) => updateRow({ ...row, style })}
               />
             )}
             <Button
-              aria-label={`删除${label} ${index + 1}`}
+              aria-label={t("next_editor_delete_row", {
+                label,
+                index: index + 1
+              })}
               icon={<Trash2 aria-hidden="true" />}
               danger={grouped}
               type={grouped ? "text" : "default"}
@@ -232,7 +247,7 @@ export function ContentRows({
           ])
         }
       >
-        添加{label}
+        {t("next_editor_add_row", { label })}
       </Button>
     </>
   );
@@ -248,7 +263,7 @@ export function ContentRows({
       }
       label={label}
       count={visible.length}
-      unit="条"
+      unit={t("next_editor_content_unit")}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
@@ -263,7 +278,11 @@ export function ContentRows({
   ) : (
     <section className="lexicon-next-rows" aria-label={label}>
       <h4>{label}</h4>
-      {!visible.length && <p className="lexicon-next-muted">尚无{label}</p>}
+      {!visible.length && (
+        <p className="lexicon-next-muted">
+          {t("next_editor_no_rows", { label })}
+        </p>
+      )}
       {content}
     </section>
   );

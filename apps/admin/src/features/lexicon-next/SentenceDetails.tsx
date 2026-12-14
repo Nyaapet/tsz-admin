@@ -1,3 +1,5 @@
+import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { NextSentenceVariant } from "@tsz/types";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card } from "@tsz/ui/admin/display";
@@ -15,6 +17,7 @@ export function SentenceMetadataFields({
   disabled: boolean;
   onChange: (value: NextSentenceVariant) => void;
 }) {
+  const { t, i18n } = useLexiconEditorTranslation();
   const catalog = useQuery({
     queryKey: ["admin-lexicon-next", "equivalent-catalog"],
     queryFn: requests.equivalentCatalog,
@@ -28,7 +31,7 @@ export function SentenceMetadataFields({
   };
   return (
     <Card
-      title="原文信息"
+      title={t("next_sentence_source_details")}
       size="small"
       extra={
         <Button
@@ -37,15 +40,17 @@ export function SentenceMetadataFields({
           loading={catalog.isFetching}
           onClick={() => void catalog.refetch()}
         >
-          刷新目录
+          {t("next_sentence_refresh_catalog")}
         </Button>
       }
     >
       {catalog.isError && (
         <Alert
           type="error"
-          title="语体与领域目录加载失败"
-          action={<Button onClick={() => void catalog.refetch()}>重试</Button>}
+          title={t("next_sentence_catalog_failed")}
+          action={
+            <Button onClick={() => void catalog.refetch()}>{t("retry")}</Button>
+          }
         />
       )}
       <div className="next-sentence-fields">
@@ -54,7 +59,10 @@ export function SentenceMetadataFields({
             catalog.data?.[
               field === "register_ids" ? "registers" : "domains"
             ] ?? [];
-          const label = field === "register_ids" ? "语体色彩" : "行业领域";
+          const label =
+            field === "register_ids"
+              ? t("next_sentence_register")
+              : t("next_sentence_domain");
           const missing = metadata[field].some(
             (id) => !rows.some((row) => row.id === id)
           );
@@ -68,12 +76,15 @@ export function SentenceMetadataFields({
                 loading={catalog.isPending}
                 disabled={disabled || !catalog.data}
                 options={[
-                  ...rows.map((row) => ({ value: row.id, label: row.name_zh })),
+                  ...rows.map((row) => ({
+                    value: row.id,
+                    label: localizedCatalogName(row, i18n.language)
+                  })),
                   ...metadata[field]
                     .filter((id) => !rows.some((row) => row.id === id))
                     .map((id) => ({
                       value: id,
-                      label: "配置不存在",
+                      label: t("next_sentence_missing_option"),
                       disabled: true
                     }))
                 ]}
@@ -85,7 +96,7 @@ export function SentenceMetadataFields({
                 }
               />
               {missing && catalog.data && (
-                <span role="alert">所选配置不存在，请重新加载目录。</span>
+                <span role="alert">{t("next_sentence_metadata_stale")}</span>
               )}
             </label>
           );

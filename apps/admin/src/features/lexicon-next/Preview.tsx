@@ -13,7 +13,11 @@ import {
   PronunciationPreviewProvider
 } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  type LexiconEditorTranslation,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import {
   FormTypeLabelsProvider,
@@ -36,7 +40,7 @@ import type {
   NextPublication,
   NextSentence
 } from "@tsz/types";
-import { draftForms, localeLabels } from "./model";
+import { draftForms } from "./model";
 import "./preview.css";
 import "./sentences.css";
 
@@ -49,19 +53,24 @@ function Lines({
   missing: string;
   textClassName?: string;
 }) {
+  const { t } = useLexiconEditorTranslation();
   return rows.length ? (
     <ul>
       {rows.map((row) => (
         <li key={row.id}>
           <span className="lexicon-next-muted">
-            {localeLabels[row.locale] ?? row.locale}：
+            {lexiconLocaleLabel(row.locale, t)}：
           </span>
-          <span className={textClassName}>{row.text || "（空白）"}</span>
+          <span className={textClassName}>
+            {row.text || t("next_editor_empty_brackets")}
+          </span>
         </li>
       ))}
     </ul>
   ) : (
-    <p className="lexicon-next-muted">缺少{missing}</p>
+    <p className="lexicon-next-muted">
+      {t("next_editor_missing_section", { section: missing })}
+    </p>
   );
 }
 function PublishedExamples({
@@ -107,18 +116,19 @@ function PublishedExamples({
 }
 
 function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
+  const { t } = useLexiconEditorTranslation();
   return rows.length ? (
     <dl className="lexicon-review-forms">
       {[...new Set(rows.map((row) => row.locale))].map((locale) => (
         <div key={locale}>
-          <dt>{localeLabels[locale] ?? locale}</dt>
+          <dt>{lexiconLocaleLabel(locale, t)}</dt>
           <dd>
             <ul>
               {rows
                 .filter((row) => row.locale === locale)
                 .map((row) => (
                   <li key={row.id} className="tsz-words">
-                    {row.text || "（空白）"}
+                    {row.text || t("next_editor_empty_brackets")}
                   </li>
                 ))}
             </ul>
@@ -127,7 +137,9 @@ function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
       ))}
     </dl>
   ) : (
-    <p className="lexicon-next-muted">缺少词形</p>
+    <p className="lexicon-next-muted">
+      {t("next_editor_missing_section", { section: t("next_editor_forms") })}
+    </p>
   );
 }
 function PublishedFormQuestions({
@@ -221,6 +233,7 @@ function Definitions({
   issues?: NextGrammarIssue[];
   grammarCatalogStatus?: "loading" | "error";
 }) {
+  const { t } = useLexiconEditorTranslation();
   return rows.length ? (
     <ul className="lexicon-review-definitions">
       {rows.map((row) => {
@@ -255,55 +268,62 @@ function Definitions({
                   <RichTextReadOnly
                     className="lexicon-next-sentence-text is-reading-size"
                     value={content}
-                    emptyText="（空白）"
+                    emptyText={t("next_editor_empty_brackets")}
                   />
                 </>
               ) : (
-                <span>{row.text || "（空白）"}</span>
+                <span>{row.text || t("next_editor_empty_brackets")}</span>
               )}
             </div>
             <span className="lexicon-next-muted">
-              {localeLabels[row.locale] ?? row.locale} · {row.level ?? "未评估"}{" "}
-              · {row.style === "sentence" ? "整句" : "定义"} ·{" "}
+              {lexiconLocaleLabel(row.locale, t)} ·{" "}
+              {row.level ?? t("next_editor_preview_no_level")} ·{" "}
+              {row.style === "sentence"
+                ? t("next_editor_style_sentence")
+                : t("next_editor_definition_mode")}{" "}
+              ·{" "}
               {row.grammar_unbound
-                ? "不绑定"
+                ? t("next_editor_grammar_unbound")
                 : row.grammar_structure_id
                   ? issues?.some(
                       (issue) =>
                         issue.node_id === row.id &&
                         issue.field === "grammar_structure_id"
                     )
-                    ? "语法引用失效"
+                    ? t("next_editor_grammar_broken")
                     : grammarCatalogStatus === "loading"
-                      ? "正在校验语法引用"
+                      ? t("next_editor_grammar_checking")
                       : grammarCatalogStatus === "error"
-                        ? "语法引用未校验"
-                        : "已关联语法"
-                  : "未选择语法"}
+                        ? t("next_editor_grammar_unchecked")
+                        : t("next_editor_grammar_linked")
+                  : t("next_editor_grammar_unselected")}
             </span>
           </li>
         );
       })}
     </ul>
   ) : (
-    <p className="lexicon-next-muted">缺少{missing}</p>
+    <p className="lexicon-next-muted">
+      {t("next_editor_missing_section", { section: missing })}
+    </p>
   );
 }
 function SenseGroups({ groups }: { groups: NextDraft["sense_groups"] }) {
+  const { t } = useLexiconEditorTranslation();
   return groups?.length ? (
-    <section aria-label="语义区间">
-      <h4>语义区间</h4>
+    <section aria-label={t("sense_groups")}>
+      <h4>{t("sense_groups")}</h4>
       <ul>
         {groups.map((group) => (
           <li key={group.id} className="lexicon-next-sense-group">
             <div>
-              {group.name_zh || "（未填写中文）"}
+              {group.name_zh || t("next_editor_blank_chinese")}
               {group.subtitle_zh?.trim() && (
                 <div className="lexicon-next-muted">{group.subtitle_zh}</div>
               )}
             </div>
             <div className="tsz-words">
-              {group.name_en || "（未填写英文）"}
+              {group.name_en || t("next_editor_blank_english")}
               {group.subtitle_en?.trim() && (
                 <div className="lexicon-next-muted">{group.subtitle_en}</div>
               )}
@@ -314,10 +334,14 @@ function SenseGroups({ groups }: { groups: NextDraft["sense_groups"] }) {
     </section>
   ) : null;
 }
-function senseGroupName(groups: NextDraft["sense_groups"], id?: string) {
+function senseGroupName(
+  t: LexiconEditorTranslation,
+  groups: NextDraft["sense_groups"],
+  id?: string
+) {
   const group = groups?.find((row) => row.id === id);
   return group
-    ? ` · ${group.name_zh || group.name_en || "未填写语义区间"}`
+    ? ` · ${group.name_zh || group.name_en || t("next_editor_group_missing")}`
     : "";
 }
 function SenseMetadataSummary({
@@ -325,11 +349,17 @@ function SenseMetadataSummary({
 }: {
   sense: Pick<NextSense, "level" | "frequency" | "depends_on_context">;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const items = [
-    sense.level && `词义等级：${sense.level}`,
-    sense.frequency !== undefined && `词频：${sense.frequency}%`,
+    sense.level && t("next_editor_meaning_level", { level: sense.level }),
+    sense.frequency !== undefined &&
+      t("next_editor_frequency", { frequency: sense.frequency }),
     sense.depends_on_context !== undefined &&
-      `是否依赖语境：${sense.depends_on_context ? "是" : "否"}`
+      t("next_editor_context", {
+        answer: t(
+          sense.depends_on_context ? "next_editor_yes" : "next_editor_no"
+        )
+      })
   ].filter(Boolean);
   return items.length ? <p>{items.join(" · ")}</p> : null;
 }
@@ -575,8 +605,10 @@ export function Preview({
           {view.grammar_structures && grammarCatalogStatus === "error" && (
             <Alert
               type="error"
-              title="语法目录读取失败"
-              action={<Button onClick={retryGrammarCatalog}>重试</Button>}
+              title={t("next_editor_grammar_catalog_failed")}
+              action={
+                <Button onClick={retryGrammarCatalog}>{t("retry")}</Button>
+              }
             />
           )}
           {warnings.length > 0 && (
@@ -585,11 +617,11 @@ export function Preview({
               showIcon
               title={
                 warnings.length === 1 ? (
-                  "语法结构尚未完整配置"
+                  t("next_editor_grammar_incomplete")
                 ) : (
                   <details className="lexicon-review-warning">
                     <summary>
-                      <span>语法结构尚未完整配置</span>{" "}
+                      <span>{t("next_editor_grammar_incomplete")}</span>{" "}
                       <span>
                         {t("summary_items_count", { count: warnings.length })}
                       </span>
@@ -651,6 +683,7 @@ export function Preview({
                           )}
                           <span className="lexicon-review-group">
                             {senseGroupName(
+                              t,
                               view.sense_groups,
                               sense.sense_group_id
                             )}
@@ -693,7 +726,7 @@ export function Preview({
                             <h3>{t("snapshot_definition_en")}</h3>
                             <Definitions
                               rows={sense.target_definitions}
-                              missing="英文释义"
+                              missing={t("snapshot_definition_en")}
                               issues={view.grammar_issues}
                               grammarCatalogStatus={grammarCatalogStatus}
                             />
@@ -702,7 +735,7 @@ export function Preview({
                             <h3>{t("review_explanation")}</h3>
                             <Definitions
                               rows={sense.medium_definitions}
-                              missing="中文解释"
+                              missing={t("review_explanation")}
                               issues={view.grammar_issues}
                               grammarCatalogStatus={grammarCatalogStatus}
                             />
@@ -785,14 +818,17 @@ export function Preview({
                         (g) => g.id === id
                       );
                       return grammar ? (
-                        <div key={id} aria-label="语法结构">
+                        <div
+                          key={id}
+                          aria-label={t("next_editor_grammar_structure")}
+                        >
                           <h3>{t("grammar")}</h3>
                           {grammar.variants.map((variant) => (
                             <RichTextReadOnly
                               className="tsz-words"
                               key={variant.id}
                               value={variant.content}
-                              emptyText="未填写语法结构"
+                              emptyText={t("next_editor_grammar_not_entered")}
                             />
                           ))}
                         </div>
@@ -823,6 +859,7 @@ export function DraftSummary({
   target?: string;
   medium?: string;
 }) {
+  const { t } = useLexiconEditorTranslation();
   return (
     <PronunciationPreviewProvider readOnly>
       <div className="lexicon-next-preview">
@@ -830,15 +867,15 @@ export function DraftSummary({
         <SenseGroups groups={draft.sense_groups} />
         <Lines
           rows={draftForms(draft)}
-          missing="词形"
+          missing={t("next_editor_forms")}
           textClassName="tsz-words"
         />
         {draft.grammar_structures?.map((grammar, index) => (
           <section key={grammar.id}>
-            <h4>语法结构 {index + 1}</h4>
+            <h4>{t("grammar_index", { index: index + 1 })}</h4>
             {grammar.variants.map((variant) => (
               <div key={variant.id}>
-                {localeLabels[variant.locale]}：
+                {lexiconLocaleLabel(variant.locale, t)}：
                 <RichTextReadOnly
                   className="tsz-words"
                   value={variant.content}
@@ -850,8 +887,11 @@ export function DraftSummary({
         {draft.senses.map((sense, index) => (
           <section key={sense.id}>
             <h4>
-              词义 {index + 1} · {sense.part_of_speech ?? "未指定词性"}
-              {senseGroupName(draft.sense_groups, sense.sense_group_id)}
+              {t("next_editor_meaning_pos", {
+                index: index + 1,
+                pos: sense.part_of_speech ?? t("next_editor_pos_unspecified")
+              })}
+              {senseGroupName(t, draft.sense_groups, sense.sense_group_id)}
             </h4>
             <SenseMetadataSummary sense={sense} />
             <DialectPreview
@@ -860,7 +900,10 @@ export function DraftSummary({
               medium={medium}
               locale={target}
             />
-            <Definitions rows={sense.definitions} missing="释义" />
+            <Definitions
+              rows={sense.definitions}
+              missing={t("next_editor_definition")}
+            />
             <DraftEquivalentSummary sense={sense} />
             <PhraseComponentSummary rows={sense.component_usages ?? []} />
             {sense.sentence_ids?.flatMap(
@@ -868,8 +911,11 @@ export function DraftSummary({
                 sentenceResources?.[id]?.draft.variants.map((variant) => (
                   <div key={`${id}:${variant.locale}`}>
                     <span>
-                      {localeLabels[variant.locale]} · {variant.level} ·
-                      例句版本 {sentenceResources![id]!.revision}
+                      {lexiconLocaleLabel(variant.locale, t)} · {variant.level}{" "}
+                      ·
+                      {t("next_editor_example_revision", {
+                        revision: sentenceResources![id]!.revision
+                      })}
                     </span>
                     <RichTextReadOnly
                       className="lexicon-next-sentence-text is-reading-size"
@@ -878,8 +924,11 @@ export function DraftSummary({
                     {variant.translations.map((row) => (
                       <div key={row.id}>
                         <span>
-                          {localeLabels[row.locale]} ·
-                          {`自由度 ${row.metadata?.freedom ?? 0}%`}：
+                          {lexiconLocaleLabel(row.locale, t)} ·
+                          {t("next_editor_freedom", {
+                            value: row.metadata?.freedom ?? 0
+                          })}
+                          ：
                         </span>
                         <RichTextReadOnly value={row.content} />
                       </div>
@@ -903,6 +952,7 @@ export function DraftSummary({
 }
 
 function DraftEquivalentSummary({ sense }: { sense: NextSense }) {
+  const { t } = useLexiconEditorTranslation();
   const locales = [
     ...new Set([
       ...sense.equivalents.map((row) => row.locale),
@@ -913,7 +963,7 @@ function DraftEquivalentSummary({ sense }: { sense: NextSense }) {
     locales.map((locale) => (
       <div key={locale}>
         <span className="lexicon-next-muted">
-          {localeLabels[locale] ?? locale}
+          {lexiconLocaleLabel(locale, t)}
         </span>
         <EquivalentPreview
           rows={sense.equivalents.filter((row) => row.locale === locale)}

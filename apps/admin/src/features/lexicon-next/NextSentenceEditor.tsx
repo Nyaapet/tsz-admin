@@ -1,3 +1,7 @@
+import {
+  useLexiconEditorTranslation,
+  lexiconLocaleLabel
+} from "@/features/dictionary/i18n/editor";
 import { DraftSaveActions } from "./DraftSaveActions";
 import {
   deferUnboundDraftVoice,
@@ -36,7 +40,6 @@ import {
 import { env } from "@/lib/env";
 import { usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
-import { localeLabels } from "./model";
 import "@tsz/voice-editor/styles.css";
 const VoiceEditor = lazy(() =>
   import("@tsz/voice-editor/editor").then((module) => ({
@@ -83,6 +86,7 @@ function TranslationField({
   onOpenChange: (open: boolean) => void;
   onChange: (row: NextSentenceTranslation) => void;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState(value.content);
   return (
@@ -95,16 +99,20 @@ function TranslationField({
           setOpen(true);
           onOpenChange(true);
         }}
-        aria-label={`编辑${sentenceStyles[value.style]}`}
+        aria-label={t("next_editor_edit_label", {
+          label: t(sentenceStyles[value.style])
+        })}
       >
         <RichTextReadOnly
           value={value.content}
-          emptyText={`未填写${sentenceStyles[value.style]}`}
+          emptyText={t("next_sentence_empty_value", {
+            label: t(sentenceStyles[value.style])
+          })}
         />
       </Button>
       <VoiceEditorModal
         open={open}
-        title={sentenceStyles[value.style]}
+        title={t(sentenceStyles[value.style])}
         width={800}
         onCancel={() => {
           setOpen(false);
@@ -112,7 +120,11 @@ function TranslationField({
         }}
       >
         {open && (
-          <Suspense fallback={<span role="status">正在加载编辑器</span>}>
+          <Suspense
+            fallback={
+              <span role="status">{t("next_editor_loading_editor")}</span>
+            }
+          >
             <VoiceEditor
               value={toRichTextV2(content)}
               onChange={setContent}
@@ -127,7 +139,7 @@ function TranslationField({
                       onOpenChange(false);
                     }}
                   >
-                    取消
+                    {t("cancel")}
                   </Button>
                   <Button
                     type="primary"
@@ -142,7 +154,7 @@ function TranslationField({
                       onOpenChange(false);
                     }}
                   >
-                    完成译文
+                    {t("next_sentence_finish_translation")}
                   </Button>
                 </Space>
               )}
@@ -193,6 +205,7 @@ export function NextSentenceEditor({
     }
     return variant;
   };
+  const { t } = useLexiconEditorTranslation();
   const [base, setBase] = useState(source);
   const [id] = useState(() => source?.id ?? crypto.randomUUID());
   const [draft, setDraft] = useState<NextSentenceVariant>(() =>
@@ -242,10 +255,10 @@ export function NextSentenceEditor({
   const confirmLeave = () => {
     return new Promise<boolean>((resolve) =>
       modal.confirm({
-        title: "放弃例句修改？",
-        content: "尚未完成的正文、译文和配音修改将被丢弃。",
-        okText: "放弃修改",
-        cancelText: "继续编辑",
+        title: t("next_sentence_discard"),
+        content: t("next_sentence_discard_help"),
+        okText: t("next_editor_discard_edits"),
+        cancelText: t("next_editor_continue"),
         onOk: () => resolve(true),
         onCancel: () => resolve(false)
       })
@@ -265,7 +278,11 @@ export function NextSentenceEditor({
   const translations = (
     <Flex vertical gap={8}>
       <Flex align="center" justify="space-between" wrap>
-        <strong>{localeLabels[medium]}译文</strong>
+        <strong>
+          {t("next_sentence_translation_for_locale", {
+            locale: lexiconLocaleLabel(medium, t)
+          })}
+        </strong>
         <Button
           type="link"
           size="small"
@@ -290,25 +307,29 @@ export function NextSentenceEditor({
             }))
           }
         >
-          添加译文
+          {t("next_sentence_add_translation")}
         </Button>
       </Flex>
       {draft.translations.map((row, index) => (
         <Flex vertical key={row.id} gap={6}>
           <Flex align="center" justify="space-between" wrap gap={8}>
             <Flex align="center" wrap gap={8}>
-              <span>译文 {index + 1}</span>
+              <span>
+                {t("next_sentence_translation_index", { index: index + 1 })}
+              </span>
               {detailsAvailable ? (
                 <>
                   <div className="next-sentence-freedom">
                     <Tag>
                       {translationStyle(row)
-                        ? sentenceStyles[translationStyle(row)!]
-                        : "自由度无效"}
+                        ? t(sentenceStyles[translationStyle(row)!])
+                        : t("next_sentence_translation_invalid_freedom")}
                     </Tag>
-                    <span>自由度</span>
+                    <span>{t("next_sentence_freedom")}</span>
                     <InputNumber
-                      aria-label={`译文 ${index + 1} 自由度`}
+                      aria-label={t("next_sentence_freedom_index", {
+                        index: index + 1
+                      })}
                       min={0}
                       max={100}
                       step={0.1}
@@ -335,7 +356,9 @@ export function NextSentenceEditor({
                     />
                     <span>%</span>
                     <Slider
-                      ariaLabelForHandle={`译文 ${index + 1} 自由度滑块`}
+                      ariaLabelForHandle={t("next_sentence_freedom_slider", {
+                        index: index + 1
+                      })}
                       min={0}
                       max={100}
                       step={0.1}
@@ -363,13 +386,13 @@ export function NextSentenceEditor({
                 </>
               ) : (
                 <Select
-                  aria-label="译文风格"
+                  aria-label={t("next_sentence_translation_style")}
                   value={row.style}
                   disabled={applying}
                   options={Object.entries(sentenceStyles).map(
                     ([value, label]) => ({
                       value,
-                      label
+                      label: t(label)
                     })
                   )}
                   onChange={(style) =>
@@ -397,7 +420,7 @@ export function NextSentenceEditor({
                 }))
               }
             >
-              移除译文
+              {t("next_sentence_remove_translation")}
             </Button>
           </Flex>
           <div className="next-sentence-translation">
@@ -422,7 +445,9 @@ export function NextSentenceEditor({
   return (
     <VoiceEditorModal
       open
-      title={`${localeLabels[target]}例句`}
+      title={t("next_sentence_for_locale", {
+        locale: lexiconLocaleLabel(target, t)
+      })}
       width={960}
       keyboard={!dirty && !applying}
       closable={!applying}
@@ -430,14 +455,10 @@ export function NextSentenceEditor({
     >
       <Flex vertical gap={16}>
         {base && (
-          <Alert
-            type="info"
-            showIcon
-            title="保存将同步更新引用此例句的所有词义。"
-          />
+          <Alert type="info" showIcon title={t("next_sentence_shared_save")} />
         )}
         {!saveAllowed && (
-          <Alert type="warning" title="当前没有保存权限，已保留修改。" />
+          <Alert type="warning" title={t("next_sentence_save_forbidden")} />
         )}
         {error && (
           <Alert
@@ -449,10 +470,10 @@ export function NextSentenceEditor({
                 disabled={applying}
                 onClick={() =>
                   modal.confirm({
-                    title: "重新加载例句？",
-                    content: "将丢弃尚未保存的修改并读取服务器版本。",
-                    okText: "重新加载",
-                    cancelText: "继续编辑",
+                    title: t("next_sentence_reload_title"),
+                    content: t("next_sentence_reload_help"),
+                    okText: t("next_sentence_reload"),
+                    cancelText: t("next_editor_continue"),
                     onOk: async () => {
                       try {
                         const current = await requests.sentence(id);
@@ -465,14 +486,14 @@ export function NextSentenceEditor({
                         setError(
                           reason instanceof Error
                             ? reason.message
-                            : "无法读取例句，请重试"
+                            : t("next_sentence_load_failed")
                         );
                       }
                     }
                   })
                 }
               >
-                重新加载
+                {t("next_sentence_reload")}
               </Button>
             }
           />
@@ -486,12 +507,12 @@ export function NextSentenceEditor({
           />
         )}
         <Space>
-          <span>例句等级</span>
+          <span>{t("next_sentence_level")}</span>
           <Select
-            aria-label="例句等级"
+            aria-label={t("next_sentence_level")}
             disabled={applying}
             value={draft.level || undefined}
-            placeholder="请选择等级"
+            placeholder={t("next_sentence_select_level")}
             options={sentenceLevels.map((value) => ({
               value,
               label: value
@@ -499,7 +520,11 @@ export function NextSentenceEditor({
             onChange={(level) => setDraft((current) => ({ ...current, level }))}
           />
         </Space>
-        <Suspense fallback={<span role="status">正在加载编辑器</span>}>
+        <Suspense
+          fallback={
+            <span role="status">{t("next_editor_loading_editor")}</span>
+          }
+        >
           <SentenceVoiceEditor
             mode="grammar"
             textRole="example"
@@ -507,7 +532,9 @@ export function NextSentenceEditor({
             readOnly={applying}
             value={content}
             contextKey={draft.id}
-            contextLabel={`${localeLabels[target]}例句`}
+            contextLabel={t("next_sentence_for_locale", {
+              locale: lexiconLocaleLabel(target, t)
+            })}
             locale={target}
             recommendationArea="example"
             speechSettingsEnabled
@@ -587,13 +614,11 @@ export function NextSentenceEditor({
                     );
                   const variant = latest.current.draft;
                   const invalid = !sentenceLevels.includes(variant.level)
-                    ? "请选择例句等级。"
-                    : detailsAvailable && sentenceError(variant);
+                    ? t("next_sentence_level_required")
+                    : detailsAvailable && sentenceError(variant, t);
                   if (invalid) throw new Error(invalid);
                   if (withAudio && !(await latest.current.generate()))
-                    throw new Error(
-                      "配音生成未完成，请重试或取消对应音色后完成。"
-                    );
+                    throw new Error(t("next_sentence_audio_incomplete"));
                   const previous = base?.draft.variants.find(
                     (value) => value.locale === target
                   );
@@ -629,14 +654,14 @@ export function NextSentenceEditor({
                   });
                   if (deferredVoice)
                     void message.warning(
-                      "例句文字已保存，请重新选择可用音色。"
+                      t("next_sentence_saved_without_voice")
                     );
                   onSaved(saved);
                 } catch (reason) {
                   setError(
                     reason instanceof Error
                       ? reason.message
-                      : "无法保存例句，请重试"
+                      : t("next_sentence_save_failed")
                   );
                 } finally {
                   applyingRef.current = false;
@@ -652,8 +677,8 @@ export function NextSentenceEditor({
                   canGenerate={generationAvailable}
                   onCancel={() => void requestClose(confirmDiscardOnClose)}
                   onApply={apply}
-                  textLabel="保存例句"
-                  audioLabel="生成配音并保存"
+                  textLabel={t("panel_save_example")}
+                  audioLabel={t("next_sentence_generate_and_save")}
                 />
               );
             }}

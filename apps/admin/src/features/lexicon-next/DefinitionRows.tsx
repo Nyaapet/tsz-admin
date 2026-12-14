@@ -76,7 +76,7 @@ export function DefinitionRows({
       }
       label={label}
       count={visible.length}
-      unit="条"
+      unit={t("next_editor_content_unit")}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
@@ -96,22 +96,26 @@ export function DefinitionRows({
             <thead role="rowgroup">
               <tr role="row">
                 <th role="columnheader" scope="col">
-                  排序
+                  {t("next_editor_sort")}
                 </th>
                 <th role="columnheader" scope="col">
-                  等级
+                  {t("next_editor_level")}
                 </th>
                 <th role="columnheader" scope="col">
-                  方式
+                  {t("next_editor_mode")}
                 </th>
                 <th role="columnheader" scope="col">
-                  正文{english && "与配音"}
+                  {t(
+                    english
+                      ? "next_editor_definition_text_audio"
+                      : "next_editor_definition_text"
+                  )}
                 </th>
                 <th role="columnheader" scope="col">
-                  语法结构
+                  {t("next_editor_grammar_structure")}
                 </th>
                 <th role="columnheader" scope="col">
-                  操作
+                  {t("actions")}
                 </th>
               </tr>
             </thead>
@@ -138,20 +142,25 @@ export function DefinitionRows({
                     <td role="cell">
                       <SortableDragHandle
                         index={index}
-                        label={`拖动${name}`}
-                        singleItemTitle="至少两条释义才能排序"
+                        label={t("next_editor_drag_row", { label: name })}
+                        singleItemTitle={t("next_editor_sort_minimum")}
                         sorting={sorting}
                         dragImageSelector=".lexicon-next-definition-row"
                       />
                     </td>
                     <td role="cell">
                       <Select
-                        aria-label={`${name} 等级`}
+                        aria-label={t("next_editor_labeled_level", {
+                          label: name
+                        })}
                         data-v3-field="level"
                         value={row.level ?? ""}
                         disabled={disabled}
                         options={[
-                          { value: "", label: "未评估" },
+                          {
+                            value: "",
+                            label: t("next_editor_preview_no_level")
+                          },
                           ...["A1", "A2", "B1", "B2", "C1", "C2"].map(
                             (value) => ({ value, label: value })
                           )
@@ -167,12 +176,20 @@ export function DefinitionRows({
                     </td>
                     <td role="cell">
                       <Select
-                        aria-label={`${name} 方式`}
+                        aria-label={t("next_editor_labeled_mode", {
+                          label: name
+                        })}
                         value={row.style}
                         disabled={disabled}
                         options={[
-                          { value: "definition", label: "定义" },
-                          { value: "sentence", label: "整句" }
+                          {
+                            value: "definition",
+                            label: t("next_editor_definition_mode")
+                          },
+                          {
+                            value: "sentence",
+                            label: t("next_editor_style_sentence")
+                          }
                         ]}
                         onChange={(style) => update({ ...row, style })}
                       />
@@ -185,7 +202,7 @@ export function DefinitionRows({
                             locale === "en-US" ? "en-US" : "en-GB"
                           }
                           label={name}
-                          placeholder={`输入${label}`}
+                          placeholder={t("next_editor_enter_label", { label })}
                           disabled={disabled}
                           registerLeaveGuard={registerLeaveGuard}
                           onChange={(next) =>
@@ -207,7 +224,7 @@ export function DefinitionRows({
                       ) : (
                         <Input.TextArea
                           aria-label={name}
-                          placeholder={`输入${label}`}
+                          placeholder={t("next_editor_enter_label", { label })}
                           value={row.text}
                           disabled={disabled}
                           autoSize={{ maxRows: 8 }}
@@ -217,11 +234,16 @@ export function DefinitionRows({
                         />
                       )}
                     </td>
-                    <td role="cell" data-label="语法结构">
+                    <td
+                      role="cell"
+                      data-label={t("next_editor_grammar_structure")}
+                    >
                       {grammars !== undefined ? (
                         <>
                           <Select
-                            aria-label={`${name} 语法结构`}
+                            aria-label={t("next_editor_grammar_label", {
+                              label: name
+                            })}
                             data-v3-field="grammar_structure_id"
                             value={
                               row.grammar_unbound
@@ -231,20 +253,23 @@ export function DefinitionRows({
                             status={invalidGrammar ? "error" : undefined}
                             disabled={disabled || grammarDisabled}
                             options={[
-                              { value: "", label: "未选择" },
-                              { value: "unbound", label: "不绑定" },
+                              { value: "", label: t("next_editor_unselected") },
+                              {
+                                value: "unbound",
+                                label: t("next_editor_grammar_unbound")
+                              },
                               ...(invalidGrammar
                                 ? [
                                     {
                                       value: row.grammar_structure_id!,
-                                      label: "语法引用失效，请重新选择",
+                                      label: t("next_editor_grammar_reselect"),
                                       disabled: true
                                     }
                                   ]
                                 : []),
                               ...grammars.map((g, i) => ({
                                 value: g.id,
-                                label: `${i + 1}. ${grammarText(g, grammarLocale) || "未填写当前方言内容"}`
+                                label: `${i + 1}. ${grammarText(g, grammarLocale) || t("next_editor_no_dialect_content")}`
                               }))
                             ]}
                             onChange={(id) => {
@@ -257,12 +282,14 @@ export function DefinitionRows({
                             }}
                           />
                           {invalidGrammar && (
-                            <span role="alert">语法引用失效，请重新选择</span>
+                            <span role="alert">
+                              {t("next_editor_grammar_reselect")}
+                            </span>
                           )}
                         </>
                       ) : (
                         <span className="lexicon-next-muted">
-                          语法选择暂不可用
+                          {t("next_editor_grammar_selection_unavailable")}
                         </span>
                       )}
                     </td>
@@ -272,7 +299,9 @@ export function DefinitionRows({
                         size="small"
                         danger
                         icon={<Trash2 aria-hidden />}
-                        aria-label={`删除${name}`}
+                        aria-label={t("next_editor_delete_label", {
+                          label: name
+                        })}
                         disabled={disabled}
                         onClick={() =>
                           onChange((current) =>
@@ -314,7 +343,7 @@ export function DefinitionRows({
       >
         {usingShared
           ? t("definition_specific_add", { accent })
-          : `添加${label}`}
+          : t("next_editor_add_row", { label })}
       </Button>
       {!!shared.length && !usingShared && (
         <details className="lexicon-definition-shared">

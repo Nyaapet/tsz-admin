@@ -1,4 +1,9 @@
 import {
+  defaultLexiconEditorTranslation,
+  type LexiconEditorTranslation,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
+import {
   createContext,
   useContext,
   useLayoutEffect,
@@ -98,11 +103,14 @@ export function sentenceChanges(
     });
   });
 }
-export function draftSentenceError(changes: NextSentenceDraftChange[]) {
+export function draftSentenceError(
+  changes: NextSentenceDraftChange[],
+  t: LexiconEditorTranslation = defaultLexiconEditorTranslation
+) {
   for (const change of changes) {
     if (!change.variant.content.text.trim())
-      return "请填写例句原文，或移除空白例句。";
-    const error = sentenceError(change.variant);
+      return t("next_sentence_original_required");
+    const error = sentenceError(change.variant, t);
     if (error) return error;
   }
 }
@@ -134,6 +142,7 @@ export function useSentenceDrafts(
   medium: string,
   target = "en-GB"
 ) {
+  const { t } = useLexiconEditorTranslation();
   const actor = useAuthStore((state) => state.profile);
   const canGenerate = usePermission("speech.generate");
   const audioAvailable =
@@ -257,7 +266,7 @@ export function useSentenceDrafts(
     attempted,
     validate() {
       setAttempted(true);
-      return draftSentenceError(latest.current);
+      return draftSentenceError(latest.current, t);
     },
     base: allBase,
     resources,

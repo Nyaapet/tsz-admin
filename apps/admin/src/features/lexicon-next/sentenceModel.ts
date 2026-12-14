@@ -1,10 +1,14 @@
+import {
+  defaultLexiconEditorTranslation,
+  type LexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import type { NextSentenceTranslation, NextSentenceVariant } from "@tsz/types";
 
 export const sentenceLevels = ["A1", "A2", "B1", "B2", "C1", "C2"];
 export const sentenceStyles = {
-  word_for_word: "直译",
-  balanced_fluency: "意译",
-  adapted_creation: "创译"
+  word_for_word: "next_sentence_style_literal",
+  balanced_fluency: "next_sentence_style_fluent",
+  adapted_creation: "next_sentence_style_adapted"
 } as const;
 export function freedomCategory(value: number) {
   if (
@@ -33,12 +37,17 @@ export function normalizeTranslationFreedom(
     metadata: { ...row.metadata, freedom, sources: row.metadata?.sources ?? [] }
   };
 }
-export function sentenceError(variant: NextSentenceVariant) {
-  if (!sentenceLevels.includes(variant.level)) return "请选择例句等级。";
+export function sentenceError(
+  variant: NextSentenceVariant,
+  t: LexiconEditorTranslation = defaultLexiconEditorTranslation
+) {
+  if (!sentenceLevels.includes(variant.level))
+    return t("next_sentence_level_required");
   for (const row of variant.translations) {
-    if (!row.content.text.trim()) return "译文不能为空；不需要的译文请移除";
+    if (!row.content.text.trim())
+      return t("next_sentence_translation_required");
     if (row.metadata?.freedom != null && !freedomCategory(row.metadata.freedom))
-      return "翻译自由度须为 0–100%，最多一位小数";
+      return t("next_sentence_freedom_invalid");
   }
 }
 export function exampleWordCount(text: string) {

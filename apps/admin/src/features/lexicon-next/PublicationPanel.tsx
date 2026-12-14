@@ -258,7 +258,9 @@ export function PublicationPanel({
         } catch (failure) {
           if (!current || version !== checkVersion.current) return;
           setPollError(
-            failure instanceof Error ? failure.message : "无法查询音频准备状态"
+            failure instanceof Error
+              ? failure.message
+              : t("next_editor_audio_poll_failed")
           );
           if (failure instanceof HttpError && failure.status === 409)
             onConflict();
@@ -286,6 +288,7 @@ export function PublicationPanel({
     ready,
     requests,
     revision,
+    t,
     viewingSnapshot
   ]);
 
@@ -307,7 +310,9 @@ export function PublicationPanel({
       if (version !== checkVersion.current) return;
       if (failure instanceof HttpError && failure.status < 500) remember(false);
       setError(
-        failure instanceof Error ? failure.message : "发布检查失败，请重试。"
+        failure instanceof Error
+          ? failure.message
+          : t("next_editor_publish_check_failed")
       );
       if (failure instanceof HttpError && failure.status === 409) onConflict();
     } finally {
@@ -443,9 +448,7 @@ export function PublicationPanel({
         if (failure.status === 409) onConflict();
       }
       setError(
-        definitive
-          ? failure.message
-          : "发布结果尚未确认。请重试确认结果，期间保留当前内容。"
+        definitive ? failure.message : t("next_editor_publish_unconfirmed")
       );
     } finally {
       lock.current = false;
@@ -466,7 +469,9 @@ export function PublicationPanel({
                 loading={pending && !command}
                 onClick={() => void check()}
               >
-                {failed ? "重试准备词形音频" : "检查发布"}
+                {failed
+                  ? t("next_editor_audio_prepare_retry")
+                  : t("next_editor_check_publication")}
               </Button>
               {dirty && saveAction}
             </>
@@ -476,55 +481,64 @@ export function PublicationPanel({
         {stateError ? (
           <Alert
             type="error"
-            title="无法读取发布状态"
+            title={t("next_editor_read_publication_failed")}
             description={
-              stateError instanceof Error ? stateError.message : "请求失败"
+              stateError instanceof Error
+                ? stateError.message
+                : t("next_editor_simple_request_failed")
             }
-            action={<Button onClick={() => void onRefresh()}>重试</Button>}
+            action={
+              <Button onClick={() => void onRefresh()}>{t("retry")}</Button>
+            }
           />
         ) : loading ? (
-          <p role="status">正在读取发布状态</p>
+          <p role="status">{t("next_editor_read_publication")}</p>
         ) : (
           <Space wrap>
             <Tag color={state?.status === "published" ? "success" : "default"}>
               {state?.status === "published"
-                ? "已发布"
+                ? t("panel_published")
                 : state?.status === "archived"
-                  ? "已归档"
-                  : "未发布"}
+                  ? t("next_editor_archived_status")
+                  : t("next_editor_unpublished_status")}
             </Tag>
             {state?.current && (
-              <span>已发布草稿版本 {state.current.revision}</span>
+              <span>
+                {t("next_editor_published_revision", {
+                  revision: state.current.revision
+                })}
+              </span>
             )}
             {state?.current && state.has_unpublished_changes && (
-              <Tag color="warning">有未发布修改</Tag>
+              <Tag color="warning">{t("next_editor_unpublished_changes")}</Tag>
             )}
           </Space>
         )}
       </PageHeader>
       {!viewingSnapshot && dirty && (
-        <Alert type="warning" title="请先保存完整草稿，再检查发布。" />
+        <Alert type="warning" title={t("next_editor_save_before_publish")} />
       )}
       {!viewingSnapshot && !canPublish && (
         <Alert
           type="info"
-          title={
-            publishPermissionReason ??
-            "发布需要本人词条的发布权限，或超级管理员权限。"
-          }
+          title={publishPermissionReason ?? t("next_editor_publish_permission")}
         />
       )}
       {!viewingSnapshot && error && <Alert type="error" title={error} />}
       {!viewingSnapshot && (preview || command || resuming) && (
-        <div role="region" aria-label="发布检查结果">
+        <div role="region" aria-label={t("next_editor_publish_results")}>
           {resuming && !pollError && (
-            <p role="status">正在查询已发起的词形音频准备</p>
+            <p role="status">{t("next_editor_audio_prepare_poll")}</p>
           )}
           {unprepared && <Alert type="info" title={unprepared.message} />}
           {!!preparationIssues?.length && (
             <Alert
               type={failed ? "error" : "info"}
-              title={failed ? "词形音频准备失败" : "词形音频准备中"}
+              title={
+                failed
+                  ? t("next_editor_audio_prepare_failed")
+                  : t("next_editor_audio_preparing")
+              }
               description={
                 <ul>
                   {preparationIssues.map((issue, index) => (
@@ -553,7 +567,7 @@ export function PublicationPanel({
               title={pollError}
               action={
                 <Button onClick={() => setPollError(undefined)}>
-                  重新查询准备状态
+                  {t("next_editor_audio_recheck")}
                 </Button>
               }
             />
@@ -629,13 +643,13 @@ export function PublicationPanel({
           {!!contentIssues?.length && (
             <Alert
               type="error"
-              title="请补齐以下内容后重新检查"
+              title={t("next_editor_publish_requirements")}
               description={
                 <ul>
                   {contentIssues.map((issue, index) => {
                     const message =
                       issue.field === "equivalents"
-                        ? "请填写所属媒介语言的解释或常见译词"
+                        ? t("next_editor_add_explanation_or_equivalent")
                         : issue.message;
                     return (
                       <li key={`${issue.node_id}:${issue.field}:${index}`}>
@@ -659,7 +673,7 @@ export function PublicationPanel({
           {!!preview?.warnings.length && (
             <Alert
               type="warning"
-              title="发布提醒"
+              title={t("next_editor_publish_reminder")}
               description={
                 <ul>
                   {preview.warnings.map((issue, index) => {
@@ -691,7 +705,9 @@ export function PublicationPanel({
             <Alert
               type="success"
               showIcon
-              title={`检查通过，将发布已保存的草稿版本 ${preview.revision}。`}
+              title={t("next_editor_publish_ready", {
+                revision: preview.revision
+              })}
             />
           )}
           {/* 确认操作放在检查结果之后，避免检查返回时承接同一位置的第二次点击。 */}
@@ -702,7 +718,9 @@ export function PublicationPanel({
               disabled={pending || (!command && (!ready || !canPublish))}
               onClick={() => void publish()}
             >
-              {command ? "重试确认发布结果" : "确认发布"}
+              {command
+                ? t("next_editor_publish_retry_result")
+                : t("next_editor_confirm_publish")}
             </Button>
           )}
         </div>

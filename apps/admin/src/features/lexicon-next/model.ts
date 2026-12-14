@@ -1,3 +1,8 @@
+import {
+  defaultLexiconEditorTranslation,
+  lexiconLocaleLabel,
+  type LexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { regionalVariants, speechAccentGroup } from "@tsz/shared";
 import { commonnessUnits, equivalentKey } from "./equivalents";
 import type {
@@ -21,9 +26,6 @@ export const localeLabels: Record<string, string> = {
   "zh-Hans": "简体中文",
   "zh-Hant": "繁体中文"
 };
-
-export const removePosDescription =
-  "会移除此词性下的词形、语法结构和所有语言的词义、解释及译词。保存后生效。";
 
 export function newGrammarStructure(
   pos: string,
@@ -499,24 +501,25 @@ export function remainingComponentUsages(
 
 export function draftProblem(
   draft: NextDraft,
-  equivalentMetadataAvailable = false
+  equivalentMetadataAvailable = false,
+  t: LexiconEditorTranslation = defaultLexiconEditorTranslation
 ): string | null {
-  if (draftNodeCount(draft) > 500) return "草稿内容已超出数量限制。";
+  if (draftNodeCount(draft) > 500) return t("next_editor_draft_over_limit");
   if (equivalentMetadataAvailable) {
     for (const sense of draft.senses) {
       const keys = new Set<string>();
       for (const row of sense.equivalents) {
         const key = row.locale + ":" + equivalentKey(row.text);
-        if (keys.has(key)) return "当前词义与媒介语言内已有该译词。";
+        if (keys.has(key)) return t("next_editor_duplicate_equivalent");
         keys.add(key);
         if (
           row.metadata?.commonness.some(
             (score) => commonnessUnits(score.score) === undefined
           )
         )
-          return "请输入 0.1–99.9，最多一位小数。";
+          return t("next_editor_commonness_invalid");
         if (sense.no_equivalents?.includes(row.locale))
-          return "无译词声明不能与已有译词并存。";
+          return t("next_editor_no_equivalents_conflict");
       }
     }
   }
@@ -526,13 +529,13 @@ export function draftProblem(
       sense.level !== undefined &&
       !/^(A1|A2|B1|B2|C1|C2)$/u.test(sense.level)
     )
-      return `词义 ${index + 1} 请选择有效的词义等级。`;
+      return t("next_editor_invalid_meaning_level", { index: index + 1 });
     if (
       sense.frequency !== undefined &&
       (!/^\d+(?:\.\d{1,2})?$/u.test(sense.frequency) ||
         Number(sense.frequency) > 100)
     )
-      return `词义 ${index + 1} 词频必须为 0–100，最多两位小数。`;
+      return t("next_editor_invalid_frequency", { index: index + 1 });
   }
   for (const group of draft.sense_groups ?? []) {
     if (
@@ -540,7 +543,7 @@ export function draftProblem(
         (name) => [...name].length > 200 || /\p{Cc}/u.test(name)
       )
     )
-      return "语义区间名称最多 200 个字符，且不能包含换行或控制字符。";
+      return t("next_editor_sense_group_name_invalid");
     if (
       [group.subtitle_zh, group.subtitle_en].some(
         (subtitle) =>
@@ -548,7 +551,7 @@ export function draftProblem(
           ([...subtitle].length > 200 || /\p{Cc}/u.test(subtitle))
       )
     )
-      return "语义区间副标题最多 200 个字符，且不能包含换行或控制字符。";
+      return t("next_editor_sense_group_subtitle_invalid");
   }
   const texts: {
     text: string;
@@ -556,22 +559,34 @@ export function draftProblem(
     max: number;
     multiline?: boolean;
   }[] = [
-    { text: draft.headword, label: "词头", max: 200 },
+    { text: draft.headword, label: t("review_headword"), max: 200 },
     ...draft.forms.map((row) => ({
       ...row,
-      label: `${localeLabels[row.locale] ?? row.locale}词形`,
+      label: t("next_editor_forms_for_locale", {
+        locale: lexiconLocaleLabel(row.locale, t)
+      }),
       max: 200
     })),
     ...draft.senses.flatMap((sense, index) => [
       ...sense.definitions.map((row) => ({
         ...row,
-        label: `词义 ${index + 1} · ${localeLabels[row.locale] ?? row.locale}释义`,
+        label: t("next_editor_meaning_field", {
+          index: index + 1,
+          field: t("next_editor_definition_for_locale", {
+            locale: lexiconLocaleLabel(row.locale, t)
+          })
+        }),
         max: 5000,
         multiline: true
       })),
       ...sense.equivalents.map((row) => ({
         ...row,
-        label: `词义 ${index + 1} · ${localeLabels[row.locale] ?? row.locale}译词`,
+        label: t("next_editor_meaning_field", {
+          index: index + 1,
+          field: t("next_editor_equivalent_for_locale", {
+            locale: lexiconLocaleLabel(row.locale, t)
+          })
+        }),
         max: 200
       }))
     ])
@@ -580,17 +595,25 @@ export function draftProblem(
     (row) => !row.text.trim() || [...row.text].length > row.max
   );
   if (invalid)
-    return `${invalid.label}不能为空，且最多 ${invalid.max} 个字符；不需要的行请删除。`;
+    return t("next_editor_text_required", {
+      label: invalid.label,
+      max: invalid.max
+    });
   const control = texts.find((row) =>
     /\p{Cc}/u.test(row.multiline ? row.text.replace(/[\r\n]/g, "") : row.text)
   );
   if (control)
-    return `${control.label}${control.multiline ? "不能包含制表符或其他控制字符。" : "必须为单行，且不能包含制表符或其他控制字符。"}`;
+    return t(
+      control.multiline
+        ? "next_editor_multiline_control"
+        : "next_editor_singleline_control",
+      { label: control.label }
+    );
   if (
     texts.length - 1 + draft.senses.length + (draft.sense_groups?.length ?? 0) >
     500
   )
-    return "草稿最多包含 500 个内容节点，请删除多余内容。";
+    return t("next_editor_node_limit");
   return null;
 }
 

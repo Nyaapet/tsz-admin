@@ -1,10 +1,14 @@
+import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import type { ReactNode } from "react";
 import type { NextDraft, NextForm, WordCreationStep } from "@tsz/types";
 import { groupRelations } from "@/features/dictionary/word-creation-v3/relationGroups";
 import { WordCreationLayout } from "@/features/dictionary/word-creation/WordCreationLayout";
 import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/components/V3ProductProgressList";
 import { Tag } from "@tsz/ui/admin/display";
-import { draftForms, localeLabels } from "./model";
+import { draftForms } from "./model";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";
 import "./sentences.css";
 
@@ -29,31 +33,32 @@ export function EntryLayout({
   publicationStatus?: "draft" | "published" | "archived";
   languageSearch?: string;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const senses = draft?.senses ?? [];
   const definitions = senses.flatMap((sense) => sense.definitions);
   const equivalents = draft?.senses.flatMap((sense) => sense.equivalents) ?? [];
   const groups = [
     {
       key: "forms",
-      label: "英语词形",
+      label: t("next_editor_english_forms"),
       rows: draft ? draftForms(draft) : [],
       locales: ["en-GB", "en-US"]
     },
     {
       key: "definitions",
-      label: "英文释义",
+      label: t("snapshot_definition_en"),
       rows: definitions,
       locales: ["en-GB", "en-US"]
     },
     {
       key: "meanings",
-      label: "中文解释",
+      label: t("review_explanation"),
       rows: definitions,
       locales: ["zh-Hans", "zh-Hant"]
     },
     {
       key: "equivalents",
-      label: "中文译词",
+      label: t("review_equivalents"),
       rows: equivalents,
       locales: ["zh-Hans", "zh-Hant"]
     }
@@ -88,7 +93,10 @@ export function EntryLayout({
             ),
       details: rows.map((row) => ({
         key: row.id,
-        label: `${localeLabels[row.locale] ?? row.locale}：${row.text}`
+        label: t("next_editor_locale_details", {
+          locale: lexiconLocaleLabel(row.locale, t),
+          text: row.text
+        })
       })),
       value: rows.length
     };
@@ -97,7 +105,7 @@ export function EntryLayout({
     progress.unshift({
       key: "sense_groups",
       index: 0,
-      label: "语义区间",
+      label: t("sense_groups"),
       completed:
         draft.sense_groups.length > 0 &&
         draft.sense_groups.every((group) =>
@@ -108,7 +116,7 @@ export function EntryLayout({
         label:
           [group.name_zh.trim(), group.name_en.trim()]
             .filter(Boolean)
-            .join(" · ") || "待填写语义区间"
+            .join(" · ") || t("next_editor_group_missing")
       })),
       value: draft.sense_groups.length
     });
@@ -123,7 +131,7 @@ export function EntryLayout({
     progress.push({
       key: "relations",
       index: progress.length + 1,
-      label: "拓展词",
+      label: t("related_words"),
       completed:
         senses.length > 0 &&
         senses.every(
@@ -139,9 +147,7 @@ export function EntryLayout({
       value: relations.length,
       details: (["derivative", "synonym", "antonym"] as const).map((kind) => ({
         key: kind,
-        label: { derivative: "派生词", synonym: "近义词", antonym: "反义词" }[
-          kind
-        ],
+        label: t(`next_editor_${kind}`),
         count: relations.filter((group) => group[0]!.relation === kind).length
       }))
     });
@@ -154,22 +160,24 @@ export function EntryLayout({
       allowBasicsStep={exists}
       dictionary={{
         path: `/lexicon-next${languageSearch ? `?${languageSearch}` : ""}`,
-        label: "智能词库",
-        back: "返回智能词库"
+        label: t("next_editor_lexicon"),
+        back: t("next_editor_back_lexicon")
       }}
       stepLabels={{
-        basics: { title: "创建新词条" },
-        forms: { title: "词形与发音" },
-        meanings: { title: "词义与例句" },
-        preview: { title: "预览并发布" }
+        basics: { title: t("next_editor_start_entry") },
+        forms: { title: t("forms_title") },
+        meanings: { title: t("meanings_title") },
+        preview: { title: t("next_editor_preview_publish") }
       }}
       presentation={{
         wordExists: exists,
-        breadcrumbTitle: exists ? "编辑词条" : "创建词条",
+        breadcrumbTitle: exists
+          ? t("next_editor_edit_entry")
+          : t("summary_basics"),
         completedSteps: [],
         summaryHeadword: (
           <strong className="word-summary-headword tsz-words">
-            {draft?.headword || "新词条"}
+            {draft?.headword || t("next_editor_new_entry")}
           </strong>
         ),
         status: (
@@ -177,10 +185,10 @@ export function EntryLayout({
             color={publicationStatus === "published" ? "success" : "default"}
           >
             {publicationStatus === "published"
-              ? "已发布"
+              ? t("panel_published")
               : publicationStatus === "archived"
-                ? "已归档"
-                : "草稿"}
+                ? t("next_editor_archived_status")
+                : t("panel_draft")}
           </Tag>
         ),
         progressBadge: `${progress.filter((row) => row.completed).length}/${progress.length}`,

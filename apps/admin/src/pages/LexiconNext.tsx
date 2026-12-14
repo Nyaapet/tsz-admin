@@ -103,7 +103,6 @@ import {
   draftNodeCount,
   draftProblem,
   generalSense,
-  localeLabels,
   normalizeGrammarVariants,
   previewDraft,
   repairReadingSpellingDraft,
@@ -115,7 +114,11 @@ import {
   useLexiconLanguages
 } from "@/features/lexicon-next/LanguageSelection";
 import { EntryList } from "@/features/lexicon-next/EntryList";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  type LexiconEditorTranslation,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { EntryLayout } from "@/features/lexicon-next/EntryLayout";
 import { EntryBasicsSnapshot } from "@/features/lexicon-next/EntryBasicsSnapshot";
 import {
@@ -169,14 +172,20 @@ function sentenceRevisionStamp(entry: {
   );
 }
 
-function failure(error: unknown, preserveDraft = false) {
+function failure(
+  error: unknown,
+  t: LexiconEditorTranslation,
+  preserveDraft = false
+) {
   if (preserveDraft && error instanceof HttpError && error.status === 422) {
     const issue = error.field_issues[0];
-    return `草稿未保存，修改已保留。${
-      issue ? v3IssueMessage(issue) : "请处理待填写项后重试。"
-    }`;
+    return t("next_editor_validation_failed", {
+      detail: issue ? v3IssueMessage(issue, t) : t("next_editor_fix_required")
+    });
   }
-  return error instanceof Error ? error.message : "请求失败，请重试。";
+  return error instanceof Error
+    ? error.message
+    : t("next_editor_request_failed");
 }
 
 class DraftSaveConnectionError extends Error {
@@ -240,6 +249,7 @@ export function LexiconNextPage({
   );
 }
 function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
+  const { t } = useLexiconEditorTranslation();
   const { entryId } = useParams();
   const capability = useQuery({
     queryKey: ["admin-lexicon-next", "capabilities"],
@@ -290,19 +300,21 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
   const workspace = (
     <div className="lexicon-next-workspace">
       {capability.isPending ? (
-        <Spin aria-label="正在读取智能词库能力" />
+        <Spin aria-label={t("next_editor_loading_capabilities")} />
       ) : !supported ? (
         <Alert
           type="warning"
           showIcon
-          title="智能词库手工编辑暂不可用"
+          title={t("next_editor_manual_unavailable")}
           description={
             capability.error
-              ? failure(capability.error)
-              : "当前服务尚未开放按媒介语言归属的英语草稿。"
+              ? failure(capability.error, t)
+              : t("next_editor_manual_language")
           }
           action={
-            <Button onClick={() => void capability.refetch()}>重新检查</Button>
+            <Button onClick={() => void capability.refetch()}>
+              {t("next_editor_check_again")}
+            </Button>
           }
         />
       ) : (
@@ -492,6 +504,7 @@ function EntryLoader({
     staleTime: Infinity,
     gcTime: 0
   });
+  const { t } = useLexiconEditorTranslation();
   const draftSchema = useQuery({
     queryKey: ["admin-lexicon-next", "draft-schema"],
     queryFn: requests.draftSchema,
@@ -502,14 +515,16 @@ function EntryLoader({
     gcTime: 30 * 60 * 1000
   });
   if (query.isPending || metadata.isPending || draftSchema.isPending)
-    return <Spin aria-label="正在打开词条" />;
+    return <Spin aria-label={t("next_editor_opening")} />;
   if (metadata.isError)
     return (
       <Alert
         type="error"
-        title="无法读取词条状态"
-        description={failure(metadata.error)}
-        action={<Button onClick={() => void metadata.refetch()}>重试</Button>}
+        title={t("next_editor_state_failed")}
+        description={failure(metadata.error, t)}
+        action={
+          <Button onClick={() => void metadata.refetch()}>{t("retry")}</Button>
+        }
       />
     );
   if (query.error)
@@ -517,9 +532,11 @@ function EntryLoader({
       <Alert
         type="error"
         showIcon
-        title="无法打开智能词库词条"
-        description={failure(query.error)}
-        action={<Button onClick={() => void query.refetch()}>重试</Button>}
+        title={t("next_editor_open_failed")}
+        description={failure(query.error, t)}
+        action={
+          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
+        }
       />
     );
   if (draftSchema.isError)
@@ -527,10 +544,12 @@ function EntryLoader({
       <Alert
         type="error"
         showIcon
-        title="无法确认草稿版本兼容性"
-        description="为避免本地新增字段被服务器丢弃，当前服务暂不能安全编辑。请升级服务后重试。"
+        title={t("next_editor_compatibility_unknown")}
+        description={t("next_editor_compatibility_unknown_help")}
         action={
-          <Button onClick={() => void draftSchema.refetch()}>重试</Button>
+          <Button onClick={() => void draftSchema.refetch()}>
+            {t("retry")}
+          </Button>
         }
       />
     );
@@ -543,12 +562,14 @@ function EntryLoader({
       <Alert
         type="warning"
         showIcon
-        title="当前服务不支持此草稿版本"
-        description="为避免新增字段被服务器丢弃，当前词条暂不能编辑。请升级服务后再试。"
+        title={t("next_editor_incompatible")}
+        description={t("next_editor_incompatible_help")}
       />
     );
   if (query.data.target_language !== "en")
-    return <Alert type="warning" title="当前编辑器尚未开放此目标语言" />;
+    return (
+      <Alert type="warning" title={t("next_editor_language_unavailable")} />
+    );
   const preserveEditor = location.state?.lexiconMediumSwitch === true;
   const creationState =
     location.state as LexiconNextCreationNavigationState | null;
@@ -559,13 +580,13 @@ function EntryLoader({
     return (
       <Alert
         type="warning"
-        title="该词条不属于当前媒介语言"
+        title={t("next_editor_medium_mismatch")}
         action={
           query.data.medium_locale && (
             <Button
               onClick={() => navigate(`/lexicon-next/${id}?${selection}`)}
             >
-              进入词条所属语言
+              {t("next_editor_switch_medium")}
             </Button>
           )
         }
@@ -1043,11 +1064,11 @@ function EntryEditor({
   const writable =
     !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
   const readOnlyReason = archived
-    ? "此词条已归档，请先从垃圾桶恢复后再编辑。"
+    ? t("next_editor_archived")
     : !canEdit
-      ? "此词条只读：需要编辑权限。"
+      ? t("next_editor_read_only")
       : saved.owner_id !== profile?.id && !editOthers
-        ? "此词条只读：编辑他人词条还需要相应授权。"
+        ? t("next_editor_read_only_owner")
         : undefined;
   const disabled = busy || !writable || !!currentLocalSnapshot;
   const dirty =
@@ -1289,7 +1310,10 @@ function EntryEditor({
     if (snapshot.base_revision !== saved.revision) {
       setConflictBaseRevision(snapshot.base_revision);
       setError(
-        `本地草稿基于版本 ${snapshot.base_revision}，服务器当前为版本 ${saved.revision}，请先比较版本。`
+        t("next_editor_restore_conflict", {
+          base: snapshot.base_revision,
+          current: saved.revision
+        })
       );
     } else {
       // 新稿不继承上一份旧草稿的冲突，但仍保留当前保存基线已知的服务端冲突。
@@ -1401,7 +1425,7 @@ function EntryEditor({
         );
       } catch {
         setDiscarding(false);
-        message.error("无法清除本地草稿，请重试。");
+        message.error(t("next_editor_clear_failed"));
         return;
       }
     }
@@ -1440,9 +1464,7 @@ function EntryEditor({
           (current) => (current ? { ...current, status: "archived" } : current)
         );
         setConflictBaseRevision(undefined);
-        setError(
-          "词条已被归档。本地草稿已保留；请先在垃圾桶恢复词条，再重新打开编辑。"
-        );
+        setError(t("next_editor_archived_error"));
         await Promise.all(
           ["list", "stats"].map((key) =>
             queryClient.invalidateQueries({
@@ -1456,9 +1478,7 @@ function EntryEditor({
         error.problem?.field === "dialect_changes"
       ) {
         setPeerConflict(true);
-        setError(
-          "对方词义已变化。可重新选择，或只重载方言配对；其他草稿编辑会保留。"
-        );
+        setError(t("next_editor_pair_conflict"));
       } else if (
         options.preserveDraft &&
         error instanceof HttpError &&
@@ -1470,17 +1490,17 @@ function EntryEditor({
         // Older servers share a fieldless conflict between audio and other save checks.
         const recovery =
           error.meta?.code === "speech_recommendation_changed"
-            ? "配音推荐已变化，请重新解析并生成音频后再保存。"
+            ? t("next_editor_voice_conflict")
             : error.message;
         setPeerConflict(false);
-        setError(`本地草稿已保留。${recovery}`);
+        setError(t("next_editor_kept_error", { detail: recovery }));
       } else if (error instanceof HttpError && error.status === 409) {
         setConflictBaseRevision((current) => current ?? saved.revision);
-        setError("服务器版本已更新。本地草稿已保留，请先比较版本。");
+        setError(t("next_editor_server_conflict"));
       } else if (error instanceof HttpError && error.status === 403) {
-        setError("没有保存权限。本地草稿已保留，请联系管理员核实权限。");
+        setError(t("next_editor_forbidden"));
       } else {
-        setError(failure(error, options.preserveDraft));
+        setError(failure(error, t, options.preserveDraft));
       }
       return false;
     } finally {
@@ -1514,7 +1534,7 @@ function EntryEditor({
           flushSync(() => setDraft(repaired));
         }
         const validation =
-          draftProblem(draftRef.current, equivalentMetadataAvailable) ||
+          draftProblem(draftRef.current, equivalentMetadataAvailable, t) ||
           (sentenceDraftsAvailable && sentenceWorkspace.validate());
         if (validation) {
           requestAnimationFrame(() =>
@@ -1538,7 +1558,11 @@ function EntryEditor({
           draftRef.current = normalized;
           setDraft(normalized);
         }
-        const problem = draftProblem(normalized, equivalentMetadataAvailable);
+        const problem = draftProblem(
+          normalized,
+          equivalentMetadataAvailable,
+          t
+        );
         if (problem) throw new Error(problem);
         const { changes, incomplete } = withSentenceAudio
           ? await sentenceWorkspace.generateAudio()
@@ -1548,7 +1572,7 @@ function EntryEditor({
             };
         if (withSentenceAudio && !changes.length) {
           sentenceWorkspace.reset();
-          void message.warning("例句配音仍未完成，请稍后重试。");
+          void message.warning(t("next_editor_audio_pending"));
           return;
         }
         let deferredVoice = false;
@@ -1623,14 +1647,12 @@ function EntryEditor({
         );
         if (getEntryTask)
           void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
-        if (deferredVoice)
-          void message.warning(
-            "文字已保存，请为未配音的内容重新选择可用音色。"
-          );
+        if (deferredVoice) void message.warning(t("next_editor_text_saved"));
         else if (incomplete)
-          void message.warning("已保存生成成功的配音，剩余例句可重试。");
-        else if (withSentenceAudio) void message.success("例句配音已保存");
-        else void message.success("草稿已保存");
+          void message.warning(t("next_editor_partial_audio_saved"));
+        else if (withSentenceAudio)
+          void message.success(t("next_editor_audio_saved"));
+        else void message.success(t("next_editor_saved"));
         await afterSave?.(result);
       },
       { preserveDraft: true }
@@ -1710,7 +1732,7 @@ function EntryEditor({
           assistantRequest.current = undefined;
           setConflictBaseRevision((current) => current ?? entry.revision);
         }
-        setAssistantError(failure(error));
+        setAssistantError(failure(error, t));
       }
     };
     try {
@@ -1815,7 +1837,7 @@ function EntryEditor({
             void assistantDraft.refetch();
           }
         }
-        setAssistantError(failure(error));
+        setAssistantError(failure(error, t));
       }
     };
     try {
@@ -1930,7 +1952,7 @@ function EntryEditor({
       setBasicsDetectionError(
         saved.creation_detection
           ? undefined
-          : new Error("当前账号没有内置词典检测权限。")
+          : new Error(t("next_editor_dictionary_forbidden"))
       );
       setBasicsDetectionLoading(false);
       return () => {
@@ -1964,7 +1986,8 @@ function EntryEditor({
     canCreate,
     requests,
     saved.creation_detection,
-    step
+    step,
+    t
   ]);
   const currentPublication = publication.data?.current;
   const publishedVersion =
@@ -1999,7 +2022,7 @@ function EntryEditor({
       disabled={busy || !writable || !dirty || conflict || formContentOpen}
       onClick={saveDraft}
     >
-      保存完整草稿
+      {t("next_editor_save_full")}
     </Button>
   );
   const assistantDraftState =
@@ -2082,7 +2105,9 @@ function EntryEditor({
         {entryMedium !== selectedMedium && (
           <Alert
             type="info"
-            title={`当前词条归属${localeLabels[entryMedium] ?? entryMedium}，仍按该媒介语编辑和保存。`}
+            title={t("next_editor_entry_medium", {
+              locale: lexiconLocaleLabel(entryMedium, t)
+            })}
           />
         )}
         {getEntryTask && (
@@ -2090,7 +2115,7 @@ function EntryEditor({
             task={assistantTask}
             loading={taskQuery.isPending}
             refreshing={taskQuery.isFetching}
-            error={taskQuery.error ? failure(taskQuery.error) : undefined}
+            error={taskQuery.error ? failure(taskQuery.error, t) : undefined}
             draftState={assistantDraftState}
             onRefresh={() => void taskQuery.refetch()}
             onRetry={
@@ -2118,7 +2143,7 @@ function EntryEditor({
             type="error"
             showIcon
             title={t("entry_ai_task_sync_error")}
-            description={failure(assistantDraft.error)}
+            description={failure(assistantDraft.error, t)}
             action={
               <Button
                 disabled={busy}
@@ -2137,7 +2162,7 @@ function EntryEditor({
           <Alert
             type="error"
             showIcon
-            title={error ?? "服务器版本已更新。本地草稿已保留，请先比较版本。"}
+            title={error ?? t("next_editor_server_conflict")}
             action={
               peerConflict && !conflict ? (
                 <Button
@@ -2162,7 +2187,7 @@ function EntryEditor({
                     })
                   }
                 >
-                  只重载方言配对
+                  {t("next_editor_reload_pairs")}
                 </Button>
               ) : conflict ? (
                 <Button
@@ -2187,7 +2212,7 @@ function EntryEditor({
                     })
                   }
                 >
-                  比较服务器版本
+                  {t("next_editor_compare_server")}
                 </Button>
               ) : (
                 saveConnectionError &&
@@ -2211,20 +2236,20 @@ function EntryEditor({
           sentenceWorkspace.hasPendingAudio && (
             <Alert
               type="warning"
-              title="例句配音待补"
+              title={t("next_editor_example_audio_needed")}
               action={
                 sentenceWorkspace.audioQueue.length > 0 && (
                   <Button
                     disabled={disabled || dirty || conflict || formContentOpen}
                     onClick={() => void save(undefined, undefined, true)}
                   >
-                    生成例句配音
+                    {t("next_editor_generate_example_audio")}
                   </Button>
                 )
               }
               description={
                 sentenceWorkspace.audioQueue.length > 0
-                  ? "生成配音会使用语音合成额度。"
+                  ? t("next_editor_audio_quota")
                   : undefined
               }
             />
@@ -2235,7 +2260,7 @@ function EntryEditor({
             showIcon
             closable
             onClose={() => setRichTextRepairNotice(false)}
-            title="已清理历史失配标注，正文和录音已保留。"
+            title={t("next_editor_repair_notice")}
           />
         )}
         {staleSentenceRestoreNotice && (
@@ -2244,8 +2269,8 @@ function EntryEditor({
             showIcon
             closable
             onClose={() => setStaleSentenceRestoreNotice(false)}
-            title="已保留服务器上的新版例句"
-            description="本地草稿中的过期例句未恢复。如有未保存的例句修改，请在新版例句上重新编辑。"
+            title={t("next_editor_stale_examples")}
+            description={t("next_editor_stale_examples_help")}
           />
         )}
         {currentLocalSnapshot && (
@@ -2254,24 +2279,26 @@ function EntryEditor({
             showIcon
             title={
               currentLocalSnapshot.base_revision === saved.revision
-                ? "发现未提交的本地草稿"
-                : `发现基于版本 ${currentLocalSnapshot.base_revision} 的本地草稿`
+                ? t("next_editor_local_found")
+                : t("next_editor_local_found_revision", {
+                    revision: currentLocalSnapshot.base_revision
+                  })
             }
-            description="本地草稿保存在当前浏览器中，请选择是否恢复。"
+            description={t("next_editor_local_help")}
             action={
               <Space>
                 <Button
                   onClick={() => restoreLocalSnapshot(currentLocalSnapshot)}
                   disabled={busy || formContentOpen}
                 >
-                  恢复本地草稿
+                  {t("next_editor_restore_local")}
                 </Button>
                 <Button
                   danger
                   onClick={discardLocalSnapshot}
                   disabled={busy || formContentOpen}
                 >
-                  放弃本地草稿
+                  {t("next_editor_discard_local")}
                 </Button>
               </Space>
             }
@@ -2397,30 +2424,27 @@ function EntryEditor({
                     }
                     onClick={saveDraft}
                   >
-                    保存草稿
+                    {t("save_draft")}
                   </Button>
                   <Button
                     type="primary"
                     disabled={busy || formContentOpen}
                     onClick={() => changeStep("meanings")}
                   >
-                    下一步：词义与例句
+                    {t("next_editor_next_meanings")}
                   </Button>
                 </V3StepActions>
               )}
             </>
           ) : (
-            <Alert
-              type="warning"
-              title="当前服务尚未支持词性与发音编辑，请更新服务后重试。"
-            />
+            <Alert type="warning" title={t("next_editor_forms_unavailable")} />
           )}
           {draft.forms.length > 0 && (
             <Collapse
               items={[
                 {
                   key: "legacy-forms",
-                  label: "已有词形",
+                  label: t("next_editor_existing_forms"),
                   children: (
                     <>
                       {["en", "en-GB", "en-US"].map((locale) => (
@@ -2429,7 +2453,9 @@ function EntryEditor({
                           rows={draft.forms}
                           textClassName="tsz-words"
                           locale={locale}
-                          label={`${localeLabels[locale]}词形`}
+                          label={t("next_editor_forms_for_locale", {
+                            locale: lexiconLocaleLabel(locale, t)
+                          })}
                           disabled={disabled || !draft.form_editor?.pos.length}
                           onChange={(forms) =>
                             setDraft((current) => ({ ...current, forms }))
@@ -2515,14 +2541,14 @@ function EntryEditor({
                 disabled={busy}
                 onClick={() => changeStep("forms")}
               >
-                上一步
+                {t("previous")}
               </Button>
               <Button
                 loading={busy}
                 disabled={!writable || !dirty || conflict || formContentOpen}
                 onClick={saveDraft}
               >
-                保存完整草稿
+                {t("next_editor_save_full")}
               </Button>
               <Button
                 type="primary"
@@ -2530,7 +2556,7 @@ function EntryEditor({
                 disabled={busy}
                 onClick={() => changeStep("preview")}
               >
-                下一步：预览
+                {t("next_editor_next_preview")}
               </Button>
             </V3StepActions>
           )}
@@ -2627,7 +2653,7 @@ function EntryEditor({
                 const refreshed = await refreshPublication();
                 if (refreshed.error) throw refreshed.error;
                 if (!refreshed.data)
-                  throw new Error("无法读取发布状态，请重试。");
+                  throw new Error(t("next_editor_publication_state_failed"));
                 queryClient.setQueryData<NextWorkspaceEntry | EntryState>(
                   ["admin-lexicon-next", "workspace-entry", saved.id],
                   (current) =>
@@ -2650,9 +2676,9 @@ function EntryEditor({
                   refreshed.data.current?.id === result.id &&
                   refreshed.data.status === "published"
                 ) {
-                  void message.success("词条已发布");
+                  void message.success(t("next_editor_published"));
                 } else {
-                  void message.info("发布请求已完成，词条当前状态已变化。");
+                  void message.info(t("next_editor_publication_changed"));
                 }
               }}
             />
@@ -2664,7 +2690,7 @@ function EntryEditor({
               />
               <Alert
                 type="info"
-                title="当前服务尚未开放新版发布，请更新服务后重试。"
+                title={t("next_editor_publication_unavailable")}
               />
             </>
           )}
@@ -2776,7 +2802,7 @@ function EntryEditor({
             items={[
               {
                 key: "preview",
-                label: "当前草稿预览（含未保存修改）",
+                label: t("next_editor_unsaved_preview"),
                 children: (
                   <Preview
                     catalog={grammarCatalog.data}
@@ -2817,20 +2843,20 @@ function EntryEditor({
         {step === "basics" && (
           <V3StepActions
             className="lexicon-next-step-actions"
-            status={busy ? "正在保存草稿" : undefined}
+            status={busy ? t("next_editor_saving") : undefined}
           >
             <Button
               type="primary"
               disabled={busy || formContentOpen}
               onClick={() => changeStep("forms")}
             >
-              下一步：词形与发音
+              {t("next_editor_next_forms")}
             </Button>
           </V3StepActions>
         )}
         <Modal
           open={!!remote}
-          title="比较草稿"
+          title={t("next_editor_compare_title")}
           width={960}
           onCancel={() => setRemote(undefined)}
           footer={
@@ -2841,10 +2867,12 @@ function EntryEditor({
                 onClick={() => {
                   if (!remote || contentLeaveGuard.current) return;
                   modal.confirm({
-                    title: "保留本地草稿并覆盖服务器版本？",
-                    content: `确认后，本地草稿会以服务器版本 ${remote.revision} 为保存基线，下一次保存将覆盖服务器草稿。`,
-                    okText: "保留本地并继续",
-                    cancelText: "取消",
+                    title: t("next_editor_keep_title"),
+                    content: t("next_editor_keep_help", {
+                      revision: remote.revision
+                    }),
+                    okText: t("next_editor_keep_confirm"),
+                    cancelText: t("cancel"),
                     onOk: () => {
                       if (!remote || contentLeaveGuard.current) return;
                       sentenceWorkspace.keepEditsAgainstComparedSentences(
@@ -2858,17 +2886,17 @@ function EntryEditor({
                   });
                 }}
               >
-                保留本地草稿并继续保存
+                {t("next_editor_keep_action")}
               </Button>
               <Button
                 danger
                 disabled={busy || formContentOpen}
                 onClick={() =>
                   modal.confirm({
-                    title: "放弃本地修改并重载？",
-                    content: "本地未保存内容将被服务器版本替换。",
-                    okText: "放弃并重载",
-                    cancelText: "取消",
+                    title: t("next_editor_discard_reload_title"),
+                    content: t("next_editor_discard_reload_help"),
+                    okText: t("next_editor_discard_reload_confirm"),
+                    cancelText: t("cancel"),
                     onOk: () => {
                       if (remote && !contentLeaveGuard.current) {
                         setEditedPairs({});
@@ -2887,7 +2915,7 @@ function EntryEditor({
                   })
                 }
               >
-                放弃本地修改并重载
+                {t("next_editor_discard_reload_action")}
               </Button>
             </Space>
           }
@@ -2896,7 +2924,9 @@ function EntryEditor({
             <div className="lexicon-next-columns">
               <section>
                 <h3>
-                  本地草稿 · 基于版本 {conflictBaseRevision ?? saved.revision}
+                  {t("next_editor_compare_local", {
+                    revision: conflictBaseRevision ?? saved.revision
+                  })}
                 </h3>
                 <DraftSummary
                   dialectSenses={dialectSenses}
@@ -2912,7 +2942,11 @@ function EntryEditor({
                 />
               </section>
               <section>
-                <h3>服务器 · 版本 {remote.revision}</h3>
+                <h3>
+                  {t("next_editor_compare_remote", {
+                    revision: remote.revision
+                  })}
+                </h3>
                 <DraftSummary
                   dialectSenses={remote.dialect_senses}
                   draft={remote.draft}
@@ -2933,7 +2967,7 @@ function EntryEditor({
         </Modal>
         <Modal
           open={blocker.state === "blocked"}
-          title={busy ? "请求尚未完成" : "有未保存修改"}
+          title={busy ? t("next_editor_busy") : t("next_editor_unsaved")}
           closable={false}
           footer={
             <Space>
@@ -2946,19 +2980,19 @@ function EntryEditor({
                   }
                 }}
               >
-                继续编辑
+                {t("next_editor_continue")}
               </Button>
               <Button
                 danger
                 disabled={busy || discarding}
                 onClick={() => void discardAndLeave()}
               >
-                放弃修改并离开
+                {t("next_editor_discard_leave")}
               </Button>
             </Space>
           }
         >
-          当前有未保存修改。选择“继续编辑”保留草稿，或选择“放弃修改并离开”。
+          {t("next_editor_leave_help")}
         </Modal>
       </div>
     </EntryLayout>

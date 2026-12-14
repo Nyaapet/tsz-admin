@@ -13,7 +13,7 @@ export function DictionaryDetectionCard({
 }) {
   const posLabel = usePartOfSpeechLabel();
   const partOfSpeechCatalog = usePartOfSpeechCatalog();
-  const { i18n } = useLexiconEditorTranslation();
+  const { t, i18n } = useLexiconEditorTranslation();
   const [expandedGlosses, setExpandedGlosses] = useState<Set<string>>(
     new Set()
   );
@@ -21,11 +21,19 @@ export function DictionaryDetectionCard({
   return (
     <Card
       className="word-detection-result-card"
-      title="内置词典"
+      title={t("next_editor_dictionary")}
       extra={
         <Space>
-          <Tag>{detection.kind === "word" ? "单词" : "短语"}</Tag>
-          <span>{detection.matches.length} 条匹配</span>
+          <Tag>
+            {detection.kind === "word"
+              ? t("next_editor_word")
+              : t("next_editor_phrase")}
+          </Tag>
+          <span>
+            {t("next_editor_dictionary_match_count", {
+              count: detection.matches.length
+            })}
+          </span>
         </Space>
       }
     >
@@ -82,13 +90,15 @@ export function DictionaryDetectionCard({
                   }}
                 >
                   {expandedGlosses.has(match.id)
-                    ? "收起"
-                    : `展开全部（共 ${match.glosses.length} 条）`}
+                    ? t("collapse")
+                    : t("next_editor_dictionary_expand", {
+                        count: match.glosses.length
+                      })}
                 </Button>
               )}
               {match.forms.length > 0 && (
                 <dl>
-                  <dt>词形</dt>
+                  <dt>{t("next_editor_forms")}</dt>
                   <dd>
                     {match.forms.map((form, index) => (
                       <span
@@ -109,7 +119,7 @@ export function DictionaryDetectionCard({
           ))}
         </div>
       ) : (
-        <EmptyState description="未找到内置词典匹配，可继续创建空白草稿。" />
+        <EmptyState description={t("next_editor_dictionary_no_match_create")} />
       )}
     </Card>
   );

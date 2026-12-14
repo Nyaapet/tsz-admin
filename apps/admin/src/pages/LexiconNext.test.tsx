@@ -186,7 +186,8 @@ afterEach(() => {
 function mount(
   api: LexiconNextRequests,
   path = `/lexicon-next/${id}`,
-  staleTime = 0
+  staleTime = 0,
+  locale: "zh-Hans" | "en-US" | "zh-Hant" = "zh-Hans"
 ) {
   const client = new QueryClient({
     defaultOptions: {
@@ -206,7 +207,7 @@ function mount(
     { initialEntries: [path] }
   );
   const rendered = render(
-    <InterfaceI18nProvider resources={adminShellResources}>
+    <InterfaceI18nProvider locale={locale} resources={adminShellResources}>
       <QueryClientProvider client={client}>
         <header>
           <div id="console-header-tools" />
@@ -249,6 +250,106 @@ async function waitForEntryReady() {
     expect(languages.getByRole("combobox", { name: "媒介语言" })).toBeEnabled()
   );
 }
+
+it.each([
+  {
+    locale: "en-US",
+    save: "Save draft",
+    next: "Next: Meanings and examples",
+    saved: "Draft saved",
+    full: "Save full draft",
+    previous: "Previous step",
+    preview: "Next: Preview",
+    headword: "Headword",
+    conflict:
+      "The server version has changed. Your local draft was kept. Compare versions before continuing.",
+    compare: "Compare server version",
+    dialog: "Compare drafts"
+  },
+  {
+    locale: "zh-Hant",
+    save: "儲存草稿",
+    next: "下一步：詞義與例句",
+    saved: "草稿已儲存",
+    full: "儲存完整草稿",
+    previous: "上一步",
+    preview: "下一步：預覽",
+    headword: "詞頭",
+    conflict: "伺服器版本已更新。本機草稿已保留，請先比較版本。",
+    compare: "比較伺服器版本",
+    dialog: "比較草稿"
+  }
+] as const)(
+  "主编辑器的保存、步骤切换和冲突处理跟随界面语言 $locale",
+  async (copy) => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+    mount(api, undefined, 0, copy.locale);
+
+    const save = await screen.findByRole("button", {
+      name: copy.save
+    });
+    expect(save).toBeDisabled();
+    const add = await screen.findByRole("button", {
+      name: copy.locale === "en-US" ? "Add part of speech" : "新增詞性"
+    });
+    fireEvent.click(add);
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: copy.locale === "en-US" ? /^noun$/i : "名词"
+      })
+    );
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    expect(await screen.findByText(copy.saved)).toBeVisible();
+    expect(api.save).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({ expected_revision: 1 })
+    );
+
+    fireEvent.click(button(copy.next));
+    expect(button(copy.previous)).toBeVisible();
+    expect(button(copy.full)).toBeDisabled();
+
+    api.save.mockRejectedValueOnce(new HttpError(409, "rejected"));
+    fireEvent.click(button(copy.preview));
+    fireEvent.change(screen.getByRole("textbox", { name: copy.headword }), {
+      target: { value: "local centre" }
+    });
+    fireEvent.click(button(copy.full));
+    expect(await screen.findByText(copy.conflict)).toBeVisible();
+    await waitFor(() => expect(button(copy.compare)).toBeEnabled());
+    fireEvent.click(button(copy.compare));
+    expect(await screen.findByText(copy.dialog)).toBeVisible();
+  }
+);
+
+it("英文新建词条时检测反馈与确认操作采用英文", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+  mount(api, "/lexicon-next/new", 0, "en-US");
+
+  const surface = await screen.findByRole("searchbox", { name: "Entry text" });
+  fireEvent.change(surface, { target: { value: "centre" } });
+  fireEvent.keyDown(surface, { key: "Enter" });
+  expect(
+    await screen.findByText(
+      "No dictionary matches. You can create a blank draft."
+    )
+  ).toBeVisible();
+  expect(
+    screen.getByText("No matching entries in the smart lexicon.")
+  ).toBeVisible();
+  const confirm = await screen.findByRole("button", {
+    name: "Confirm creation"
+  });
+  expect(api.create).not.toHaveBeenCalled();
+  fireEvent.click(confirm);
+  await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
+  expect(
+    await screen.findByRole("button", { name: "Save draft" })
+  ).toBeVisible();
+});
 
 it("编辑器不展示词条类型和草稿版本状态", async () => {
   mount(requests());
@@ -6894,7 +6995,10 @@ it("可展开词条列表中的完整常见词义，操作入口仍可用", asyn
   expect(api.command).not.toHaveBeenCalled();
 });
 
-function unifiedSentenceRequests(dialectPairs = false) {
+function unifiedSentenceRequests(
+  dialectPairs = false,
+  locale: "zh-Hans" | "en-US" | "zh-Hant" = "zh-Hans"
+) {
   vi.spyOn(
     voiceEditorSource.adminVoicePreviewAdapter,
     "listVoices"
@@ -7114,10 +7218,104 @@ function unifiedSentenceRequests(dialectPairs = false) {
   });
   const { unmount } = mount(
     api,
-    `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`
+    `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`,
+    0,
+    locale
   );
   return { api, source, saved, unmount };
 }
+it.each([
+  {
+    locale: "en-US",
+    meanings: "Meanings and examples",
+    edit: "Edit British English example text",
+    body: "British English example text",
+    apply: "Apply changes",
+    picker: "Link an existing example",
+    search: "Search examples",
+    references: "References",
+    link: "Link",
+    save: "Save full draft"
+  },
+  {
+    locale: "zh-Hant",
+    meanings: "詞義與例句",
+    edit: "編輯英式英語例句原文",
+    body: "英式英語例句原文",
+    apply: "套用修改",
+    picker: "引用現有例句",
+    search: "搜尋例句",
+    references: "引用數",
+    link: "引用",
+    save: "儲存完整草稿"
+  }
+] as const)("例句行内编辑与引用子面板随界面语言切换 $locale", async (copy) => {
+  const { api, source } = unifiedSentenceRequests(false, copy.locale);
+  const linked = { ...source, id: "link-for-review" };
+  const variant = linked.draft.variants[0]!;
+  api.sentences.mockResolvedValue({
+    items: [
+      {
+        id: linked.id,
+        owner_id: linked.owner_id,
+        revision: linked.revision,
+        updated_at: linked.updated_at,
+        reference_count: 0,
+        locale: variant.locale,
+        level: variant.level,
+        content: variant.content,
+        translation_count: 0
+      }
+    ],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  api.sentence.mockResolvedValue(linked);
+  await screen.findByTestId("lexicon-next-editor");
+  fireEvent.click(button(copy.meanings));
+  fireEvent.click(await screen.findByRole("button", { name: copy.edit }));
+  const editor = await screen.findByRole("textbox", { name: copy.body });
+  fireEvent.change(editor, { target: { value: "Revised British." } });
+  const apply = button(copy.apply);
+  await waitFor(() => expect(apply).toBeEnabled());
+  fireEvent.click(apply);
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("textbox", { name: copy.body })
+    ).not.toBeInTheDocument()
+  );
+  fireEvent.click(button(copy.picker));
+  expect(
+    await screen.findByRole("textbox", { name: copy.search })
+  ).toBeVisible();
+  expect(
+    await screen.findByRole("columnheader", { name: copy.references })
+  ).toBeVisible();
+  fireEvent.click(button(copy.link));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("textbox", { name: copy.search })
+    ).not.toBeInTheDocument()
+  );
+  expect(api.sentence).toHaveBeenCalledWith(linked.id);
+  expect(api.save).not.toHaveBeenCalled();
+
+  fireEvent.click(button(copy.save));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  const submission = api.save.mock.calls[0]![1];
+  expect(submission.draft.senses[0]?.sentence_ids).toEqual([
+    source.id,
+    linked.id
+  ]);
+  expect(submission.sentence_changes).toEqual([
+    expect.objectContaining({
+      id: source.id,
+      variant: expect.objectContaining({
+        content: expect.objectContaining({ text: "Revised British." })
+      })
+    })
+  ]);
+});
+
 it("行内例句等级可通过列表选项点击选择，方向键选择的等级随草稿保存", async () => {
   const { api } = unifiedSentenceRequests();
   await waitForEntryReady();
