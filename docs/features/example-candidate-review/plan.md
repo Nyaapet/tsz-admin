@@ -1,6 +1,6 @@
 # 多维例句候选核对与逐句助手
 
-目标为词义下的例句抽屉提供与词形与发音相同的生成、核对、预览、写入流程。依据本次对话已确认设计。任务分支 codex/example-candidate-review，整合基线为 Admin 3fd4455e、Rust 4da88f0、Agent 0b93113、共享契约 17461ddf。仅本地实施，无数据库迁移。
+目标为词义下的例句抽屉提供与词形与发音相同的生成、核对、预览、写入流程。依据本次对话已确认设计。任务分支 codex/example-candidate-review，整合基线为 Admin 3fd4455e、Rust 4da88f0、Agent 0b93113、共享契约 17461ddf。无数据库迁移。
 
 ## 范围及验收
 
@@ -12,7 +12,7 @@
 
 - Rust 对携带 x-tsz-next-example-review: v1 的能力查询返回可选 example_review 布尔值，取决于 Agent availability.example_review。旧端省略时仅开放基础核对。现有生成和候选查询 NextAgentInput 增加可选 example_options，映射为 Agent scope.example_options，仅 sections=["examples"]、单词义、空 examples。对象字段均必填 count 为 1–12，levels 为不重复 CEFR 数组（空代表自动），scene、requirements 各最多 500 字符，translate 布尔。偏好参与候选键。译文用已有 proposals.translations 按原始例句索引关联，目标为媒介语。
 - POST /api/v1/admin/lexicon-next/entries/{id}/generation/example-assistant → Agent POST /v2/lexicon/example-assistant。沿用 form-assistant 的权限、限流、来源、幂等、历史、结果类别与错误规则，使用 x-tsz-next-section-candidates: v1。generation 为上述单词义输入（不强制刷新），Agent 侧为重建的 lexicon.Input。request_id、source_run_id、candidate_revision、question、history 同词形。target 为 {index:非负整数}（原始候选下标），current 为 {text,level,translation}，正文和译文最长 500 字符，空译文用空字符串。响应沿用词形助手结构，changes 元素为 {field:"text"|"level"|"translation",before:string,after:string}，不允许空新值、重复字段、旧值不符或无变化。仅 proposal 带非空变更。禁止自动重试不明计费请求。
-- 服务上线顺序为 Agent、Rust、Admin。旧服务不开放新增选项，旧调用不发新字段。未授权发布、提交及推送。
+- 服务上线顺序为 Agent、Rust、Admin。旧服务不开放新增选项，旧调用不发新字段。
 
 ## 本地验收记录
 
@@ -26,4 +26,4 @@
 
 保留校区管理的三项接口和班级任务契约。Admin 沿用主线锁定的共享包 0.3.10 与现有 pnpm 补丁，用原契约生成器按已安装版本的全部消费端点更新 Admin 契约，未变更校验逻辑。冻结安装通过，锁文件仅改变补丁哈希。后续正式升级共享包时核对并移除已包含的补丁。
 
-整合后 Admin 定向测试 307 项、共享客户端测试 850 项通过，生产构建、界面规范与共享包一致性检查通过。Rust 主线仅更新部署演练脚本，Agent 和例句应用逻辑不变，沿用上次服务联调结果。后台三份契约对本地 Rust 工作树均通过，分别移除校区和例句助手端点时均能拒绝。当前 CI 固定的 Rust 4da88f0 尚无本次改动，校验不通过。Rust 配套提交推送后需更新 `deploy/api-target.json` 并复跑预检。未提交、推送或部署。
+整合后 Admin 定向测试 307 项、共享客户端测试 850 项通过，生产构建、界面规范与共享包一致性检查通过。Rust 主线仅更新部署演练脚本，Agent 和例句应用逻辑不变，沿用上次服务联调结果。后台三份契约对本地 Rust 工作树均通过，分别移除校区和例句助手端点时均能拒绝。Admin 的 API 预检固定至本次 Rust 配套提交 `7eaf05dbf9c83d99c12eddf46762ea430b1dc957`。

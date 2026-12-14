@@ -103,9 +103,9 @@ export const exampleMessages = {
   example_busy: ["正在核对例句…", "正在核對例句…", "Reviewing example…"],
   example_original: ["查看原始例句", "查看原始例句", "Show original example"],
   example_restore: ["恢复本句", "恢復本句", "Restore example"],
-  example_gloss_required: [
-    "请先填写当前词义的释义或译词。",
-    "請先填寫目前詞義的釋義或譯詞。",
-    "Add a definition or equivalent for this sense first."
+  example_gloss_hint: [
+    "补充当前词义的释义或译词，有助于生成更贴合词义的例句。",
+    "補充目前詞義的釋義或譯詞，有助於產生更貼合詞義的例句。",
+    "Adding a definition or equivalent helps the examples match this sense."
   ]
 } as const;

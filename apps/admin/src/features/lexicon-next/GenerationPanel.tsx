@@ -1426,10 +1426,7 @@ export function GenerationPanel({
                     />
                   )}
                   {exampleSense && !exampleSense.gloss.trim() && (
-                    <Alert
-                      type="warning"
-                      title={tForms("example_gloss_required")}
-                    />
+                    <Alert type="info" title={tForms("example_gloss_hint")} />
                   )}
                   {!exampleSense && (
                     <Alert
