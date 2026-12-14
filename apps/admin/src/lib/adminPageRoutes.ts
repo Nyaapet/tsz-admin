@@ -43,6 +43,7 @@ export const ADMIN_PAGE_ROUTES = {
   },
   voices: { path: "voices", handle: voiceRouteHandle },
   voiceLibrary: { path: "voices/library", handle: voiceRouteHandle },
+  campuses: { path: "campuses", handle: { superOnly: true } },
   users: { path: "users", handle: { permission: "users.access" } },
   teacherApplications: {
     path: "teacher-applications",
