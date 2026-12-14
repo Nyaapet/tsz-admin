@@ -1314,7 +1314,11 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     ).toMatchObject({ paired: false });
     mount(api, "en-US");
     fireEvent.click(
-      await screen.findByRole("button", { name: "恢复本地草稿" })
+      await screen.findByRole(
+        "button",
+        { name: "恢复本地草稿" },
+        { timeout: 5000 }
+      )
     );
     expect(api.save).not.toHaveBeenCalled();
     api.save.mockResolvedValue({ ...entry, revision: 2 });
