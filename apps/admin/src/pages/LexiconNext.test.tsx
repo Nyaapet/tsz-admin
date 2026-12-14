@@ -2733,7 +2733,9 @@ describe("发布预检逐条确认", () => {
         return next;
       });
       mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
-      fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "复核并准备配音" })
+      );
       expect(await screen.findByText(missingAudio.message)).toBeVisible();
       expect(
         screen.queryByRole("button", { name: "确认发布" })
@@ -2766,10 +2768,10 @@ describe("发布预检逐条确认", () => {
         screen.queryByRole("button", { name: /确认此项/ })
       ).not.toBeInTheDocument();
       fireEvent.click(button("保存完整草稿"));
-      await waitFor(() => expect(button("检查发布")).toBeEnabled());
+      await waitFor(() => expect(button("复核并准备配音")).toBeEnabled());
       expect(api.save).toHaveBeenCalledOnce();
       expect(api.publish).not.toHaveBeenCalled();
-      fireEvent.click(button("检查发布"));
+      fireEvent.click(button("复核并准备配音"));
       expect(
         await screen.findByText("我们在市中心见面。", {
           selector: ".lexicon-review-example dd"
@@ -2836,7 +2838,7 @@ describe("发布预检逐条确认", () => {
       base_lifecycle_revision: 2,
       poll_only: true
     });
-    fireEvent.click(button("检查发布"));
+    fireEvent.click(button("复核并准备配音"));
     await waitFor(() =>
       expect(api.publicationPreview).toHaveBeenNthCalledWith(2, id, {
         base_revision: 2,
@@ -2860,7 +2862,9 @@ describe("发布预检逐条确认", () => {
         })
     );
     mount(api, `/lexicon-next/${id}?step=preview`);
-    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "复核并准备配音" })
+    );
     await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledOnce());
     await act(() => {
       const profile = useAuthStore.getState().profile!;
@@ -2983,7 +2987,9 @@ describe("发布预检逐条确认", () => {
       ]);
     api.publicationPreview.mockResolvedValue(preview(2, [reviewItem]));
     mount({ ...api, entryStates }, `/lexicon-next/${id}?step=preview`);
-    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "复核并准备配音" })
+    );
     expect(
       await screen.findByRole("button", { name: "比较服务器版本" })
     ).toBeVisible();
@@ -3000,7 +3006,9 @@ describe("发布预检逐条确认", () => {
     });
     api.publicationPreview.mockResolvedValue(preview(2, [reviewItem]));
     mount(api, `/lexicon-next/${id}?step=preview`);
-    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "复核并准备配音" })
+    );
     expect(
       await screen.findByRole("button", { name: "比较服务器版本" })
     ).toBeVisible();
@@ -3855,7 +3863,9 @@ describe("新版词库手工闭环", () => {
     const assertReadOnly = () => {
       expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
       expect(screen.queryByRole("button", { name: "保存完整草稿" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "检查发布" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "复核并准备配音" })
+      ).toBeNull();
     };
     assertReadOnly();
     await act(async () => reject(new Error("状态请求失败")));
@@ -4068,7 +4078,7 @@ describe("新版词库手工闭环", () => {
         .closest("[tabindex]")
     ).toHaveFocus();
     expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "检查发布" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "复核并准备配音" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
     fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
       target: { value: "local edit" }
@@ -4200,7 +4210,9 @@ describe("新版词库手工闭环", () => {
       `/lexicon-next/${id}?step=preview&target_language=en&target_locale=en-US&medium_locale=zh-Hans`
     );
     expect(await screen.findByText(/正式词形配音.*额度.*查询/)).toBeVisible();
-    fireEvent.click(await screen.findByRole("button", { name: "检查发布" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "复核并准备配音" })
+    );
     const warningList = within(
       await screen.findByRole("region", { name: "发布检查结果" })
     );
@@ -4268,7 +4280,7 @@ describe("新版词库手工闭环", () => {
     await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
     await screen.findByText("草稿已保存");
     expect(api.publication).toHaveBeenCalledTimes(2);
-    fireEvent.click(button("检查发布"));
+    fireEvent.click(button("复核并准备配音"));
     await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledOnce());
     expect(api.publicationPreview).toHaveBeenCalledWith(id, {
       poll_only: false,
@@ -7923,15 +7935,15 @@ it("其他标签页只改变发布生命周期时，比较重载后使用新版�
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.click(button("检查发布"));
+  fireEvent.click(button("复核并准备配音"));
   await screen.findByRole("button", { name: "比较服务器版本" });
   await waitFor(() => expect(button("比较服务器版本")).toBeEnabled());
   fireEvent.click(button("比较服务器版本"));
   await screen.findByText("服务器 · 版本 1");
   fireEvent.click(button("放弃本地修改并重载"));
   fireEvent.click(await screen.findByRole("button", { name: "放弃并重载" }));
-  await waitFor(() => expect(button("检查发布")).toBeEnabled());
-  fireEvent.click(button("检查发布"));
+  await waitFor(() => expect(button("复核并准备配音")).toBeEnabled());
+  fireEvent.click(button("复核并准备配音"));
   await waitFor(() => expect(api.publicationPreview).toHaveBeenCalledTimes(2));
   expect(api.publicationPreview).toHaveBeenLastCalledWith(id, {
     poll_only: false,
@@ -8066,7 +8078,7 @@ it("发布缺项可切到缺失方言并聚焦对应语法编辑入口", async (
   const { router } = mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.click(button("检查发布"));
+  fireEvent.click(button("复核并准备配音"));
   const problem = await screen.findByRole("button", {
     name: "请完整填写语法结构的英美内容"
   });
@@ -8651,5 +8663,5 @@ it("旧词形弹窗保存后采用服务端结果，立即可以检查发布", a
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.save).toHaveBeenCalledOnce();
   fireEvent.click(stepButton(/^预览/));
-  await waitFor(() => expect(button("检查发布")).toBeEnabled());
+  await waitFor(() => expect(button("复核并准备配音")).toBeEnabled());
 });

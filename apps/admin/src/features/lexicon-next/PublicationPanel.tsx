@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
+import { readTestResourceRun } from "@tsz/shared";
 import { HttpError, type PublicationSummary } from "@tsz/api-client";
 import type {
   NextPublication,
@@ -106,6 +107,7 @@ export function PublicationPanel({
   previewRequest?: number;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const testRun = readTestResourceRun();
   const [resuming, setResuming] = useState(false);
   const issueId = useId();
   const [pollError, setPollError] = useState<string>();
@@ -118,6 +120,7 @@ export function PublicationPanel({
   const consumedPreviewRequest = useRef(0);
   const [command, setCommand] = useState<NextPublishInput>();
   const [pending, setPending] = useState(false);
+  const [checking, setChecking] = useState<"status" | "prepare">();
   const [error, setError] = useState<string>();
   const lock = useRef(false);
   const checkVersion = useRef(0);
@@ -136,6 +139,7 @@ export function PublicationPanel({
   const previewScope = JSON.stringify([
     entryId,
     accountId,
+    testRun,
     versionKey,
     sentenceRevisionKey,
     canPublish
@@ -294,7 +298,7 @@ export function PublicationPanel({
     viewingSnapshot
   ]);
 
-  async function check(pollOnly = false) {
+  async function check(pollOnly: boolean) {
     if (lock.current || !ready || !base || command) return;
     lock.current = true;
     setPending(true);
@@ -302,6 +306,7 @@ export function PublicationPanel({
     setPreview(undefined);
     const version = ++checkVersion.current;
     setResuming(false);
+    setChecking(pollOnly ? "status" : "prepare");
     if (!pollOnly) remember(true);
     setPollError(undefined);
     try {
@@ -319,6 +324,7 @@ export function PublicationPanel({
       if (failure instanceof HttpError && failure.status === 409) onConflict();
     } finally {
       lock.current = false;
+      setChecking(undefined);
       setPending(false);
     }
   }
@@ -468,8 +474,15 @@ export function PublicationPanel({
               <Button
                 type={dirty || checked || command ? "default" : "primary"}
                 disabled={!ready || pending || !!command || preparing}
-                loading={pending && !command}
-                onClick={() => void check()}
+                loading={checking === "status"}
+                onClick={() => void check(true)}
+              >
+                {t("next_editor_check_status")}
+              </Button>
+              <Button
+                disabled={!ready || pending || !!command || preparing}
+                loading={checking === "prepare"}
+                onClick={() => void check(false)}
               >
                 {failed
                   ? t("next_editor_audio_prepare_retry")
@@ -504,6 +517,11 @@ export function PublicationPanel({
                   ? t("next_editor_archived_status")
                   : t("next_editor_unpublished_status")}
             </Tag>
+            {testRun && (
+              <Tag color="warning">
+                {t("next_editor_test_run", { run: testRun })}
+              </Tag>
+            )}
             {state?.current && (
               <span>
                 {t("next_editor_published_revision", {

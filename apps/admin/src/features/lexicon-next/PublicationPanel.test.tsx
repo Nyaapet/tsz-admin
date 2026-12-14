@@ -69,8 +69,44 @@ function props() {
     onConflict: vi.fn()
   };
 }
+it("查看状态只轮询，明确准备后才允许启动配音", async () => {
+  const p = props();
+  p.requests.publicationPreview.mockResolvedValueOnce({
+    ...preview,
+    can_publish: false,
+    issues: [
+      {
+        node_id: "entry",
+        field: "form_audio_unprepared",
+        message: "尚未准备配音"
+      }
+    ]
+  });
+  render(<PublicationPanel {...p} />);
+  fireEvent.click(screen.getByRole("button", { name: "查看检查状态" }));
+  await screen.findByText("尚未准备配音");
+  expect(p.requests.publicationPreview.mock.calls).toEqual([
+    [
+      "entry",
+      {
+        poll_only: true,
+        base_revision: 2,
+        base_lifecycle_revision: 1
+      }
+    ]
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
+  await screen.findByRole("button", { name: "确认发布" });
+  expect(p.requests.publicationPreview).toHaveBeenNthCalledWith(
+    2,
+    "entry",
+    expect.objectContaining({ poll_only: false })
+  );
+  expect(p.requests.publish).not.toHaveBeenCalled();
+});
+
 async function check() {
-  fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+  fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
   await screen.findByRole("button", { name: "确认发布" });
 }
 
@@ -167,7 +203,7 @@ describe("逐条确认例句", () => {
         describeReview={describeReview}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
     const first = await screen.findByRole("button", {
       name: /确认此项.*英式英语/
     });
@@ -232,7 +268,7 @@ describe("逐条确认例句", () => {
         describeReview={describeReview}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
     const confirm = await screen.findByRole("button", {
       name: /确认此项.*美式英语/
     });
@@ -331,7 +367,7 @@ describe("新版发布确认", () => {
     const locate = vi.fn();
     render(<PublicationPanel {...p} onLocateIssue={locate} />);
     expect(p.requests.publicationPreview).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
     await screen.findByText("正在准备词形音频");
     expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
     const retry = await screen.findByRole(
@@ -374,7 +410,7 @@ describe("新版发布确认", () => {
       ]
     });
     const first = render(<PublicationPanel {...p} accountId="author" />);
-    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
     await screen.findByText("正在准备词形音频");
     first.unmount();
     const other = render(<PublicationPanel {...p} accountId="another" />);
@@ -403,13 +439,15 @@ describe("新版发布确认", () => {
       ]
     });
     render(<PublicationPanel {...p} onLocateIssue={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
     expect(await screen.findByText("请检查发布以准备词形配音")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "请检查发布以准备词形配音" })
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
-    expect(screen.getByRole("button", { name: "检查发布" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "复核并准备配音" })
+    ).toBeEnabled();
   });
   it("请求未结束时拒绝重复点击，未知结果按原请求重试，回读失败也保持同一身份", async () => {
     const p = props();
@@ -453,11 +491,17 @@ describe("新版发布确认", () => {
     await check();
     view.rerender(<PublicationPanel {...p} dirty />);
     expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
-    expect(screen.getByRole("button", { name: "检查发布" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "复核并准备配音" })
+    ).toBeDisabled();
     view.rerender(<PublicationPanel {...p} canPublish={false} />);
-    expect(screen.getByRole("button", { name: "检查发布" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "复核并准备配音" })
+    ).toBeDisabled();
     view.rerender(<PublicationPanel {...p} stateError={new Error("failed")} />);
-    expect(screen.getByRole("button", { name: "检查发布" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "复核并准备配音" })
+    ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
     expect(p.onRefresh).toHaveBeenCalledTimes(1);
     expect(p.requests.publish).not.toHaveBeenCalled();
@@ -495,7 +539,7 @@ describe("新版发布确认", () => {
     );
     const locate = vi.fn();
     render(<PublicationPanel {...p} onLocateIssue={locate} />);
-    fireEvent.click(screen.getByRole("button", { name: "检查发布" }));
+    fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "请选择词义等级" })
     );
