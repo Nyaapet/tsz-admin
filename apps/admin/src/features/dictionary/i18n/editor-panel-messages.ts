@@ -1,4 +1,54 @@
 export const lexiconEditorPanelMessages = {
+  panel_follow_along_readiness: [
+    "本次发布的跟读示范音",
+    "本次發布的跟讀示範音",
+    "Read-aloud audio in this release"
+  ],
+  panel_follow_along_missing: [
+    "{{accent}}原形缺少正式示范音",
+    "{{accent}}原形缺少正式示範音",
+    "No {{accent}} demonstration for the base form"
+  ],
+  panel_follow_along_not_prepared: [
+    "{{accent}}示范音尚未生成",
+    "{{accent}}示範音尚未產生",
+    "{{accent}} demonstration not generated"
+  ],
+  panel_follow_along_preparing: [
+    "正在准备{{accent}}示范音",
+    "正在準備{{accent}}示範音",
+    "Preparing {{accent}} demonstration"
+  ],
+  panel_follow_along_ready: [
+    "{{accent}}可跟读",
+    "{{accent}}可跟讀",
+    "{{accent}} ready for read-aloud"
+  ],
+  panel_follow_along_unavailable: [
+    "{{accent}}示范音暂不可用于跟读",
+    "{{accent}}示範音暫不可用於跟讀",
+    "{{accent}} demonstration unavailable for read-aloud"
+  ],
+  panel_follow_along_configure_uk: [
+    "配置英式示范音",
+    "設定英式示範音",
+    "Configure British demonstration"
+  ],
+  panel_follow_along_configure_us: [
+    "配置美式示范音",
+    "設定美式示範音",
+    "Configure American demonstration"
+  ],
+  panel_follow_along_keep_default: [
+    "保留当前音色并配置正式配音",
+    "保留目前音色並設定正式配音",
+    "Keep the current voice for published audio"
+  ],
+  panel_follow_along_prepare_at_publication: [
+    "应用到草稿后，正式配音将在检查发布时生成。",
+    "套用至草稿後，正式配音將在檢查發布時產生。",
+    "Apply to draft. Published audio will be generated during the publication check."
+  ],
   panel_legacy_rich_text_repaired: [
     "检测到历史标注与正文不一致，已自动清理标注，文本和录音已保留。",
     "偵測到歷史標註與正文不一致，已自動清理標註，文字與錄音已保留。",

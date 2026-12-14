@@ -1,3 +1,4 @@
+import { publicationPreviewWithReadiness } from "./publication-readiness";
 import { formAssistant } from "./form-assistant";
 import {
   ClientResponseError,
@@ -115,6 +116,9 @@ export function createLexiconWorkspace(
   let retryStatesAt = 0;
   return {
     ...original,
+    publicationPreview: (
+      ...args: Parameters<Endpoints["publicationPreview"]>
+    ) => publicationPreviewWithReadiness(http, ...args),
     askFormCandidate: formAssistant(http),
     manualCapabilities,
     async entryStates(ids: readonly string[], sentences?: boolean) {

@@ -5,7 +5,8 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor
+  waitFor,
+  within
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type {
@@ -198,6 +199,39 @@ it("智能词库应用草稿仅保存编辑结果", async () => {
   expect(save).toHaveBeenCalledOnce();
   expect(speech.generate).not.toHaveBeenCalled();
 });
+it("explicitly saves the inherited spelling source for one accent without changing the other", async () => {
+  const save = vi.fn(async () => true);
+  const { applied } = setup(undefined, [], false, {
+    loadCatalogOnMount: false,
+    onlineDraft: true,
+    save,
+    pronunciation: {
+      synthesis: {
+        alphabet: "ipa",
+        ipa: "",
+        ups: "",
+        use_spelling: true,
+        uk: { source: "none", ipa: "", ups: "" },
+        us: { ipa: "", ups: "" }
+      }
+    }
+  });
+  const us = screen.getByRole("region", { name: "美式配音来源" });
+  fireEvent.click(
+    within(us).getByRole("button", { name: "保留当前音色并配置正式配音" })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
+  await waitFor(() => expect(applied).toHaveBeenCalledOnce());
+  const saved = applied.mock.calls[0]![0] as SharedFormsStepContentV3;
+  const regional = saved.contents[0]!.regional_variants;
+  if (regional.mode !== "common") throw new Error("fixture changed");
+  expect(regional.common.pronunciations[0]?.synthesis).toMatchObject({
+    uk: { source: "none" },
+    us: { source: "spelling" }
+  });
+  expect(speech.generate).not.toHaveBeenCalled();
+});
+
 it.each([
   ["ipa", false],
   ["ups", false],

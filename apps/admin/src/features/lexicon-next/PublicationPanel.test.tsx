@@ -74,6 +74,34 @@ async function check() {
   await screen.findByRole("button", { name: "确认发布" });
 }
 
+it("shows follow-along readiness separately from text publication and locates the missing base audio", async () => {
+  const p = props();
+  p.requests.publicationPreview.mockResolvedValueOnce({
+    ...preview,
+    follow_along_readiness: [
+      { locale: "en-GB", state: "ready" },
+      {
+        locale: "en-US",
+        state: "missing_source",
+        form_id: "base",
+        pronunciation_id: "reading"
+      }
+    ]
+  });
+  const locate = vi.fn();
+  render(<PublicationPanel {...p} onLocateIssue={locate} />);
+  await check();
+  expect(screen.getByText("英式可跟读")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "配置美式示范音" }));
+  expect(locate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      node_id: "reading",
+      target_locale: "en-US",
+      field: "follow_along_readiness"
+    })
+  );
+});
+
 describe("逐条确认例句", () => {
   const usage = {
     node_id: "gb-variant",

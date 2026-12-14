@@ -42,6 +42,44 @@ describe("新版词库轻量读取", () => {
     expect(manual!.get("x-tsz-next-create-idempotency")).toBe("v1");
     expect(manual!.get("x-tsz-next-definitions")).toBe("v1");
   });
+  it("negotiates readiness without requiring the new field from older servers", async () => {
+    const { client, post } = setup();
+    const legacy = {
+      entry_id: id,
+      revision: 1,
+      lifecycle_revision: 1,
+      preview_token: "a".repeat(64),
+      can_publish: true,
+      issues: [],
+      warnings: []
+    };
+    const readiness = [
+      { locale: "en-GB", state: "ready" },
+      { locale: "en-US", state: "missing_source", form_id: id }
+    ];
+    const input = { base_revision: 1, base_lifecycle_revision: 1 };
+    post
+      .mockResolvedValueOnce(legacy)
+      .mockResolvedValueOnce({ ...legacy, follow_along_readiness: readiness })
+      .mockResolvedValueOnce({
+        ...legacy,
+        follow_along_readiness: [readiness[0], readiness[0]]
+      });
+    await expect(client.publicationPreview(id, input)).resolves.toEqual(legacy);
+    await expect(client.publicationPreview(id, input)).resolves.toEqual({
+      ...legacy,
+      follow_along_readiness: readiness
+    });
+    expect(
+      new Headers(post.mock.calls[0]?.[2]?.headers).get(
+        "x-tsz-follow-along-readiness"
+      )
+    ).toBe("v1");
+    await expect(client.publicationPreview(id, input)).rejects.toThrow(
+      "跟读发布检查响应"
+    );
+  });
+
   it("生成探测失败时仍可直接创建和保存，写入遵守手工协商结果", async () => {
     const { client, get, post, put } = setup();
     get

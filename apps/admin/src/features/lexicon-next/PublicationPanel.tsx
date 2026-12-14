@@ -13,7 +13,7 @@ import type {
   NextPublication,
   NextPublicationIssue,
   NextPublicationBase,
-  NextPublicationPreview,
+  NextPublicationPreviewWithReadiness,
   NextPublicationState,
   NextPublishInput
 } from "@tsz/types";
@@ -108,7 +108,7 @@ export function PublicationPanel({
   const [resuming, setResuming] = useState(false);
   const [pollError, setPollError] = useState<string>();
   const [record, setPreview] = useState<{
-    value: NextPublicationPreview;
+    value: NextPublicationPreviewWithReadiness;
     scope: string;
   }>();
   const [reviewingItem, setReviewingItem] = useState<string>();
@@ -156,7 +156,7 @@ export function PublicationPanel({
     [storageKey, versionKey]
   );
   const acceptPreview = useCallback(
-    (next: NextPublicationPreview) => {
+    (next: NextPublicationPreviewWithReadiness) => {
       if (
         next.entry_id !== entryId ||
         next.revision !== revision ||
@@ -669,6 +669,57 @@ export function PublicationPanel({
                 </ul>
               }
             />
+          )}
+          {preview?.follow_along_readiness && (
+            <Card
+              size="small"
+              title={<h2>{t("panel_follow_along_readiness")}</h2>}
+            >
+              <ul>
+                {preview.follow_along_readiness.map((row) => {
+                  const british = row.locale === "en-GB";
+                  const accent = t(british ? "dialect_uk" : "dialect_us");
+                  const status = {
+                    missing_source: "panel_follow_along_missing",
+                    not_prepared: "panel_follow_along_not_prepared",
+                    preparing: "panel_follow_along_preparing",
+                    ready: "panel_follow_along_ready",
+                    unavailable: "panel_follow_along_unavailable"
+                  } as const;
+                  const nodeId = row.pronunciation_id ?? row.form_id;
+                  const mayConfigure =
+                    nodeId &&
+                    row.state !== "ready" &&
+                    row.state !== "preparing";
+                  return (
+                    <li key={row.locale}>
+                      <span>{t(status[row.state], { accent })}</span>
+                      {row.message && <p>{row.message}</p>}
+                      {onLocateIssue && mayConfigure && (
+                        <Button
+                          type="link"
+                          size="small"
+                          onClick={() =>
+                            onLocateIssue({
+                              node_id: nodeId,
+                              field: "follow_along_readiness",
+                              target_locale: row.locale,
+                              message: t(status[row.state], { accent })
+                            })
+                          }
+                        >
+                          {t(
+                            british
+                              ? "panel_follow_along_configure_uk"
+                              : "panel_follow_along_configure_us"
+                          )}
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           )}
           {!!preview?.warnings.length && (
             <Alert
