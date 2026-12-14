@@ -18,3 +18,4 @@ export type {
   ExampleAssistantInput,
   ExampleAssistantResponse
 } from "./example-assistant";
+export type * from "./private-reviews";

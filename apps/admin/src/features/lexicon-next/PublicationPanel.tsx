@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode
 } from "react";
+import { Link } from "react-router-dom";
+import { AdminText } from "@/i18n";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import { readTestResourceRun } from "@tsz/shared";
@@ -470,6 +472,14 @@ export function PublicationPanel({
         actions={
           !viewingSnapshot && (
             <>
+              {testRun && state?.current && !dirty && !pending && (
+                <Link
+                  className="ui-btn"
+                  to={`/lexicon-next/multi-select-reviews?target=${entryId}`}
+                >
+                  <AdminText message="nav_multi_select_reviews" />
+                </Link>
+              )}
               {!dirty && saveAction}
               <Button
                 type={dirty || checked || command ? "default" : "primary"}

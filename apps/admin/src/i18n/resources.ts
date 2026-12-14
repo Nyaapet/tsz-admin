@@ -6,6 +6,7 @@ export const adminShellMessages = {
   nav_admins: ["管理员管理", "管理員管理", "Administrators"],
   nav_permissions: ["权限管理", "權限管理", "Permissions"],
   nav_dictionary: ["词库管理", "詞庫管理", "Lexicon"],
+  nav_multi_select_reviews: ["多选题审核", "多選題審核", "Multi-select review"],
   nav_lexicon_next: ["智能词库", "智慧詞庫", "Entries"],
   nav_words: ["旧版智能词库", "舊版智慧詞庫", "Legacy entries"],
   nav_trash: ["垃圾桶", "垃圾桶", "Trash"],
