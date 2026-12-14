@@ -1335,6 +1335,56 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     }
   });
 
+  it("放弃目标变体的独立备份后，保存原稿不会留下来源变体的旧备份", async () => {
+    const api = requests();
+    const key = {
+      account_id: accountId,
+      entry_id: entryId,
+      target_locale: "en-US",
+      medium_locale: "zh-Hans"
+    };
+    await localDraftStore.writeNextLocalDraft(key, {
+      ...key,
+      snapshot_version: 1,
+      base_revision: 1,
+      draft_schema_version: 1,
+      draft: { ...entry.draft, headword: "independent" },
+      edited_pairs: {},
+      sentence_resources: [],
+      updated_at: "2026-11-18T00:00:00.000Z"
+    });
+    const { router } = mount(api);
+    fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+    await act(() =>
+      router.navigate(
+        `/lexicon-next/${entryId}?target_locale=en-US&medium_locale=zh-Hans&step=meanings`
+      )
+    );
+    const confirm = await screen.findByRole("button", {
+      name: "保留草稿并切换"
+    });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "放弃本地草稿" })
+    );
+    const save = screen.getByRole("button", { name: "保存完整草稿" });
+    await waitFor(() => expect(save).toBeEnabled());
+    api.save.mockResolvedValue({ ...entry, revision: 2 });
+    fireEvent.click(save);
+    await screen.findByText("草稿已保存");
+    expect(api.save.mock.calls[0]![1].dialect_changes).toMatchObject([
+      { sense_id: senseId, target: null }
+    ]);
+    for (const target_locale of ["en-GB", "en-US"]) {
+      await waitFor(async () =>
+        expect(
+          await localDraftStore.readNextLocalDraft({ ...key, target_locale })
+        ).toBeUndefined()
+      );
+    }
+  });
+
   it("恢复另一语言变体的当前版本草稿时不沿用上一份草稿的旧基线", async () => {
     const api = requests();
     api.get.mockResolvedValue({ ...entry, revision: 2 });

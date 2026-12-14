@@ -312,7 +312,8 @@ export async function switchLocalDraftTarget(
   key: NextLocalDraftKey,
   target: string,
   snapshot: NextLocalDraftSnapshot & { writer_id: string },
-  restored: NextLocalDraftSnapshot | undefined
+  restored: NextLocalDraftSnapshot | undefined,
+  discardDestination?: NextLocalDraftSnapshot
 ) {
   const source = storageKey(key);
   const destination = storageKey({ ...key, target_locale: target });
@@ -323,7 +324,16 @@ export async function switchLocalDraftTarget(
       const current = normalizeStoredSnapshot(readSource.result);
       const owned =
         !current || ownsSnapshot(current, snapshot.writer_id, restored);
-      if (readDestination.result !== undefined) {
+      if (discardDestination) {
+        // Only replace the exact backup the editor offered to discard.
+        if (
+          JSON.stringify(normalizeStoredSnapshot(readDestination.result)) !==
+          JSON.stringify(discardDestination)
+        ) {
+          store.transaction.abort();
+          return;
+        }
+      } else if (readDestination.result !== undefined) {
         if (!owned) store.transaction.abort();
         else store.put(normalizeStoredSnapshot(snapshot), source);
         return;
@@ -336,7 +346,7 @@ export async function switchLocalDraftTarget(
     };
     return readDestination;
   });
-  return previous === undefined;
+  return !!discardDestination || previous === undefined;
 }
 
 export async function discardEditedLocalDraft(

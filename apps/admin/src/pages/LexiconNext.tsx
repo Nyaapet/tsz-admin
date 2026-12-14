@@ -966,6 +966,7 @@ function EntryEditor({
     [initial.id, medium, profile?.id, target]
   );
   const [localWriterId] = useState(newWordNodeId);
+  const pendingSource = useRef<NextLocalDraftKey>(undefined);
   const transferredSnapshot = useRef<string>(undefined);
   const restoredLocalSnapshot = useRef<NextLocalDraftSnapshot>(undefined);
   const localWriteTimer = useRef<number>(undefined);
@@ -1293,6 +1294,7 @@ function EntryEditor({
     }
   }
   function restoreLocalSnapshot(snapshot: NextLocalDraftSnapshot) {
+    pendingSource.current = undefined;
     restoredLocalSnapshot.current = snapshot;
     replaceDraft(
       repairReadingSpellingDraft(withoutRetiredContrasts(snapshot.draft))
@@ -1335,11 +1337,30 @@ function EntryEditor({
       setError(undefined);
     }
   }
-  function discardLocalSnapshot() {
+  async function discardLocalSnapshot() {
+    const source = pendingSource.current;
+    if (source && source.target_locale !== target && currentLocalSnapshot) {
+      setDiscarding(true);
+      try {
+        await switchLocalDraftTarget(
+          source,
+          target,
+          makeSnapshot(source),
+          undefined,
+          currentLocalSnapshot
+        );
+        pendingSource.current = undefined;
+      } catch {
+        message.error(t("next_editor_clear_failed"));
+        return;
+      } finally {
+        setDiscarding(false);
+      }
+    } else if (localDraftKey) {
+      void clearNextLocalDraft(localDraftKey).catch(() => undefined);
+    }
     setLocalSnapshot(undefined);
     setLocalSnapshotKey(undefined);
-    if (localDraftKey)
-      void clearNextLocalDraft(localDraftKey).catch(() => undefined);
   }
   useEffect(() => {
     if (!dirty && !conflict) setError(undefined);
@@ -1452,6 +1473,7 @@ function EntryEditor({
             snapshot,
             restoredLocalSnapshot.current
           );
+          pendingSource.current = moved ? undefined : localDraftKey;
           transferredSnapshot.current = moved ? snapshot.updated_at : undefined;
         } else
           await discardEditedLocalDraft(
@@ -2333,14 +2355,14 @@ function EntryEditor({
               <Space>
                 <Button
                   onClick={() => restoreLocalSnapshot(currentLocalSnapshot)}
-                  disabled={busy || formContentOpen}
+                  disabled={busy || discarding || formContentOpen}
                 >
                   {t("next_editor_restore_local")}
                 </Button>
                 <Button
                   danger
-                  onClick={discardLocalSnapshot}
-                  disabled={busy || formContentOpen}
+                  onClick={() => void discardLocalSnapshot()}
+                  disabled={busy || discarding || formContentOpen}
                 >
                   {t("next_editor_discard_local")}
                 </Button>
