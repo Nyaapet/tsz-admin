@@ -8,6 +8,7 @@ export const adminShellMessages = {
   nav_dictionary: ["词库管理", "詞庫管理", "Lexicon"],
   nav_multi_select_reviews: ["多选题审核", "多選題審核", "Multi-select review"],
   nav_lexicon_next: ["智能词库", "智慧詞庫", "Entries"],
+  nav_lexicon_studio: ["AI 词库工作台", "AI 詞庫工作台", "AI lexicon studio"],
   nav_words: ["旧版智能词库", "舊版智慧詞庫", "Legacy entries"],
   nav_trash: ["垃圾桶", "垃圾桶", "Trash"],
   nav_registers: ["语体色彩", "語體色彩", "Registers"],

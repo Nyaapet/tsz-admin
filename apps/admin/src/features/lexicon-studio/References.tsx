@@ -1,0 +1,304 @@
+import { ImageStrip } from "./ImageStrip";
+import { collectImages, isImage, type LocalImage } from "./images";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject
+} from "react";
+import { Button, Alert, Space } from "@tsz/ui/admin/display";
+import { Input } from "@tsz/ui/admin/forms";
+import { Modal } from "@tsz/ui/admin/overlays";
+import { FileText, Plus, X, BookmarkPlus } from "lucide-react";
+import { accepts, type Reference } from "./model";
+import { EntrySource } from "./EntrySource";
+import { extract, fileTypes } from "./extract";
+import { useStudioT } from "./messages";
+
+type Props = {
+  fileInput: RefObject<HTMLInputElement | null>;
+  images: LocalImage[];
+  setImages: (next: LocalImage[]) => void;
+  references: Reference[];
+  library: Reference[];
+  change: (next: Reference[]) => void;
+  pin: (value: Reference) => void;
+  disabled: boolean;
+  children: (attach: ReactNode, reading: boolean) => ReactNode;
+};
+export function References({
+  fileInput: input,
+  images,
+  setImages,
+  references,
+  library,
+  change,
+  pin,
+  disabled,
+  children
+}: Props) {
+  const t = useStudioT();
+
+  const [reading, setReading] = useState(false);
+  const [issue, setIssue] = useState<"badFile" | "imageLimit" | "limit">();
+  const currentRead = useRef<symbol | undefined>(undefined);
+  useEffect(
+    () => () => {
+      currentRead.current = undefined;
+    },
+    []
+  );
+  const [pending, setPending] = useState<Reference[]>([]);
+  const [index, setIndex] = useState<number>();
+  const current = pending[0];
+  const merged =
+    index === undefined
+      ? [...references, ...pending]
+      : references.map((r, i) => (i === index && current ? current : r));
+  const valid = accepts(merged);
+  const close = () => {
+    setPending([]);
+    setIndex(undefined);
+  };
+  async function add(files: File[]) {
+    if (
+      disabled ||
+      reading ||
+      currentRead.current ||
+      pending.length ||
+      !files.length
+    )
+      return;
+    const token = Symbol();
+    currentRead.current = token;
+    setIssue(undefined);
+    setReading(true);
+    const pictures = files.filter(isImage);
+    const docs = files.filter((f) => !isImage(f));
+    try {
+      if (docs.length + references.length > 8) {
+        setIssue("limit");
+        return;
+      }
+      let combined = images;
+      if (pictures.length) {
+        try {
+          combined = await collectImages(images, pictures);
+        } catch {
+          if (currentRead.current === token) setIssue("imageLimit");
+          return;
+        }
+      }
+      const next: Reference[] = [];
+      for (const file of docs)
+        next.push({ name: file.name.slice(0, 160), text: await extract(file) });
+      if (currentRead.current !== token) return;
+      if (pictures.length) setImages(combined);
+      setPending(next);
+    } catch {
+      if (currentRead.current === token) setIssue("badFile");
+    } finally {
+      if (currentRead.current === token) {
+        currentRead.current = undefined;
+        setReading(false);
+      }
+    }
+  }
+  const [page, setPage] = useState(0);
+  const item = pending[page];
+  const [dragging, setDragging] = useState(false);
+  return (
+    <div
+      className="studio-composer"
+      data-dragging={dragging}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDragging(false);
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          if (!disabled) setDragging(true);
+        }
+      }}
+      onDrop={(e) => {
+        setDragging(false);
+        if (e.dataTransfer.files.length) {
+          e.preventDefault();
+          void add([...e.dataTransfer.files]);
+        }
+      }}
+      onPaste={(e) => {
+        if (e.clipboardData.files.length) {
+          e.preventDefault();
+          void add([...e.clipboardData.files]);
+        }
+      }}
+    >
+      {dragging && <div className="studio-drop">{t("attachmentHint")}</div>}
+      <input
+        ref={input}
+        type="file"
+        accept={fileTypes}
+        multiple
+        hidden
+        onChange={(e) => {
+          void add([...(e.target.files ?? [])]);
+          e.target.value = "";
+        }}
+      />
+      {issue && (
+        <Alert
+          type="error"
+          title={t(issue)}
+          description={issue === "badFile" ? t("limit") : undefined}
+          action={
+            <Button onClick={() => input.current?.click()}>{t("retry")}</Button>
+          }
+        />
+      )}
+      {reading && <div role="status">{t("reading")}</div>}
+      {images.length > 0 && (
+        <div className="studio-upload">
+          <ImageStrip
+            items={images}
+            originals={images}
+            disabled={disabled || reading}
+            remove={(id) => setImages(images.filter((p) => p.id !== id))}
+          />
+          <div className="studio-image-note" title={t("imageNotice")}>
+            {images.length === 1 && <strong>{images[0]!.name}</strong>}
+            <span>{t("attachmentDetail")}</span>
+          </div>
+        </div>
+      )}
+      {references.length > 0 && (
+        <div className="studio-refs" aria-label={t("source")}>
+          {references.map((ref, i) => (
+            <div className="studio-file" key={i}>
+              <Button
+                type="text"
+                size="small"
+                disabled={disabled || reading}
+                icon={<FileText />}
+                onClick={() => {
+                  setIndex(i);
+                  setPage(0);
+                  setPending([ref]);
+                }}
+              >
+                {ref.name}
+              </Button>
+              {!library.some(
+                (r) => r.text === ref.text && ref.name === r.name
+              ) && (
+                <Button
+                  size="small"
+                  type="text"
+                  disabled={disabled}
+                  title={t("pin")}
+                  aria-label={t("pin") + " " + ref.name}
+                  icon={<BookmarkPlus />}
+                  onClick={() => pin(ref)}
+                />
+              )}
+              <Button
+                type="text"
+                size="small"
+                disabled={disabled || reading}
+                aria-label={t("remove") + " " + ref.name}
+                icon={<X />}
+                onClick={() => change(references.filter((_, j) => i !== j))}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {children(
+        <>
+          <Button
+            type="text"
+            disabled={
+              reading ||
+              disabled ||
+              (references.length >= 8 && images.length >= 8)
+            }
+            aria-label={t("attach")}
+            title={t("attach")}
+            icon={<Plus />}
+            className="studio-attach"
+            onClick={() => {
+              setPage(0);
+              input.current?.click();
+            }}
+          />
+          <EntrySource
+            disabled={disabled || reading || references.length >= 8}
+            choose={(r) => {
+              setPage(0);
+              setPending([r]);
+            }}
+          />
+        </>,
+        reading || pending.length > 0
+      )}
+      <Modal
+        open={!!current}
+        width={640}
+        title={t("review")}
+        onCancel={() => {
+          close();
+          setPage(0);
+        }}
+        onOk={() => {
+          if (valid) {
+            change(
+              merged.map((r) => ({ name: r.name.trim(), text: r.text.trim() }))
+            );
+            close();
+            setPage(0);
+          }
+        }}
+        okText={t("confirm")}
+        cancelText={t("cancel")}
+        okButtonProps={{ disabled: !valid }}
+      >
+        {item && (
+          <Space direction="vertical" className="studio-ref-review">
+            <div>{t("sourceNote")}</div>
+            {pending.length > 1 && (
+              <Space wrap>
+                {pending.map((ref, i) => (
+                  <Button
+                    disabled={i === page}
+                    key={i}
+                    onClick={() => setPage(i)}
+                  >
+                    {ref.name}
+                  </Button>
+                ))}
+              </Space>
+            )}
+            <strong>
+              {item.name} · {item.text.length} / 12000
+            </strong>
+            <Input.TextArea
+              aria-label={t("review")}
+              value={item.text}
+              rows={12}
+              onChange={(e) =>
+                setPending(
+                  pending.map((r, i) =>
+                    i === page ? { ...r, text: e.target.value } : r
+                  )
+                )
+              }
+            />
+            <div role="status">{t("limit")}</div>
+          </Space>
+        )}
+      </Modal>
+    </div>
+  );
+}

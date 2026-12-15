@@ -13,6 +13,10 @@ export const ADMIN_PAGE_ROUTES = {
   reviews: { path: "reviews", handle: { permission: "wordlists.access" } },
   coins: { path: "coins", handle: { permission: "coins.access" } },
   myCoins: { path: "account/coins", handle: {} },
+  lexiconStudio: {
+    path: "lexicon-next/studio",
+    handle: { anyPermission: ["words.edit"] }
+  },
   multiSelectReviews: {
     path: "lexicon-next/multi-select-reviews",
     handle: { permission: "words.access" }

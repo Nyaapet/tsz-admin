@@ -112,6 +112,13 @@ export const router = createBrowserRouter([
           },
           ...wordRoutes,
           {
+            ...ADMIN_PAGE_ROUTES.lexiconStudio,
+            lazy: async () => ({
+              Component: (await import("@/features/lexicon-studio/StudioPage"))
+                .StudioPage
+            })
+          },
+          {
             ...ADMIN_PAGE_ROUTES.multiSelectReviews,
             lazy: async () => ({
               Component: (

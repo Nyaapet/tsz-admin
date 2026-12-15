@@ -768,7 +768,16 @@ export function EntryList({
       <PageHeader
         className="word-list-heading"
         title={trashMode ? t("status_archived") : shell("nav_lexicon_next")}
-        actions={errorActions}
+        actions={
+          <Space wrap>
+            {!trashMode && hasAdminPermission(actor, "words.edit") && (
+              <Link className="ui-btn" to="/lexicon-next/studio">
+                {shell("nav_lexicon_studio")}
+              </Link>
+            )}
+            {errorActions}
+          </Space>
+        }
       >
         {!trashMode && (
           <Space size={16} wrap className="word-list-stats">

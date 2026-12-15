@@ -2949,3 +2949,57 @@ it("无效例句结果在抽屉内显示失败原因，允许重试且旧候选�
     dialog.getByRole("checkbox", { name: "Come tomorrow." })
   ).toBeChecked();
 });
+
+it("工作台模板只对本次明确选择的生成生效", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
+    result(input)
+  );
+  const loadStudio = vi.fn(async () => ({
+    revision: 2,
+    document: JSON.stringify({
+      format: 1,
+      threads: [],
+      library: [],
+      templates: [
+        {
+          id: "v1",
+          name: "小学",
+          section: "definitions",
+          version: 1,
+          text: "用 A1 词汇"
+        }
+      ]
+    })
+  }));
+  render(
+    <GenerationPanel
+      entryId="entry"
+      revision={1}
+      draft={draft}
+      medium="zh-Hans"
+      target="en-GB"
+      sections={["definitions"]}
+      contextVersion="1"
+      examples={[]}
+      disabled={false}
+      generate={generate}
+      onFill={() => true}
+      loadStudio={loadStudio}
+    >
+      <EntryAssistantButton />
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "词条助手" }));
+  expect(loadStudio).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByText("选择模板"));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /小学/ }));
+  fireEvent.change(screen.getByLabelText("本次补充要求"), {
+    target: { value: "校园场景" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "生成整个词条" }));
+  await waitFor(() => expect(generate).toHaveBeenCalledOnce());
+  expect(generate.mock.calls[0]?.[1]).toMatchObject({
+    studio_instructions: "[definitions] 用 A1 词汇\n\n校园场景"
+  });
+});
