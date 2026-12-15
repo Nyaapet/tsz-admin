@@ -7,7 +7,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
 -    "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -    "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
 +    "_source": "/Users/darwish/.codex/worktrees/retire-opencode/tsz-rust/docs/openapi.json",
-+    "_source_sha256": "89b29be11045d86acdcc5a7813509b3657247c36f521c69eb8ad970a277ccfa3",
++    "_source_sha256": "930609bfd72f5d591abce551ac7c8cd17a91276aacbec2a72777ccc44be55f0e",
      "roots": [
          "LexiconTaxonomy",
          "LexiconTaxonomyKind",
@@ -609,7 +609,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "post /api/v1/admin/wordlists/{id}/review-requests/{request_id}/decision": "c486e31ed48c179fb8df90af748d8c1f2f1a23d5bad36f87f32705b1b0189fcd",
      "post /api/v1/admin/wordlists/{id}/visibility": "249f0fad6c0a671035384c5ac015ed3e3302d69a32439f76e4f7ae0b01795542",
      "post /api/v1/admin/wordlists/{id}/withdraw": "a9b583422fc877db3c6fd881f4c39dcb3efa7b5d00a18edc3ed028a4c5f5c668",
-+    "put /api/v1/admin/ai-models/model": "99548ee900a788cd60c52f02eb58063b1bc3eebe5a2de255c9af3e3df42e2969",
++    "put /api/v1/admin/ai-models/model": "bc1b261943f67a37bfe4e46c33fd1ec1f8c203aca31187db15f99bf9b0efad09",
      "put /api/v1/admin/chatgpt/account": "7577a00b18b8b52d223adb04f302281733275a3f45dd3910341e5057a1049788",
      "put /api/v1/admin/lexicon-next/entries/{id}": "b9647216a5905ea5eb6e5bce207edb5d562a8322d0ebfc4a03def43aa9e0bcf9",
      "put /api/v1/admin/lexicon-next/entries/{id}/assessment": "4a56c280e3969bb63b871c476de2727defd3ab42a6eb9395333f5a440e877150",
