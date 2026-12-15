@@ -132,7 +132,7 @@ function naturalPreview(text: string): Plan {
   );
   const list = after
     .split(
-      /[,，；;]\s*(?!(?:以及|和|与)\s*[「“‘《"'a-z0-9])(?=(?:[A-C][12]\b\s*)?\p{Script=Han})/iu,
+      /[,，；;]\s*(?!(?:(?:以及|和|与)\s*(?:(?:短语|词组|单词|词条)\s*)?|(?:短语|词组|单词|词条)\s*)[「“‘《"'a-z0-9])(?=(?:[A-C][12]\b\s*)?\p{Script=Han})/iu,
       1
     )[0]!
     .replace(
@@ -140,10 +140,14 @@ function naturalPreview(text: string): Plan {
       ""
     )
     .trim();
+  const headwords = list.replace(
+    /([、，,；;]|以及|和|与)\s*(?:短语|词组|单词|词条)\s*(?=[「“‘《"'a-zA-Z0-9])/gu,
+    "$1"
+  );
   if (
     trigger &&
-    /^[「“‘《"'a-zA-Z0-9]/u.test(list) &&
-    !/\p{Script=Han}/u.test(list.replace(/和|与|以及/g, ""))
+    /^[「“‘《"'a-zA-Z0-9]/u.test(headwords) &&
+    !/\p{Script=Han}/u.test(headwords.replace(/和|与|以及/g, ""))
   ) {
     const at = text.length - after.length;
     const prefix = text
@@ -151,7 +155,7 @@ function naturalPreview(text: string): Plan {
       .replace(/^[，,、。\s]+|[，,、。\s]+$/g, "");
     const suffix = text.slice(at + list.length);
     return previewPlan(
-      list,
+      headwords,
       source,
       prefix || suffix.replace(/[。！？?!\s]+$/u, "")
         ? text.slice(0, at) + "本词" + suffix

@@ -540,3 +540,13 @@ it("复查回归：保留版本形词头与词内撇号之间的真实版本范�
     inspect: "review"
   });
 });
+it("复查回归：标注发布版的 vs 对比也必须核对两端版本", async () => {
+  const intent = inspectionIntent("对比 center 的草稿 v2 vs 发布版 v7");
+  expect(intent).toMatchObject({ versions: [2, 7], word: "center" });
+  const api = reads();
+  expect(
+    (await inspectEntry(api, "diff", state, () => true, intent?.versions))
+      .summary
+  ).toBe("onlyCurrent");
+  expect(api.publication).not.toHaveBeenCalled();
+});

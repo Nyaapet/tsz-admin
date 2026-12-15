@@ -278,7 +278,9 @@ export function InspectionReport(props: Props) {
         <Tag color={color}>{t(report.summary)}</Tag>
       </div>
       <div className="studio-state-details">
-        {report.kind === "check" && report.summary !== "archivedCheck" && (
+        {(report.summary === "checkClear" ||
+          report.summary === "inspectionBlocked" ||
+          report.summary === "checkUnknown") && (
           <>
             <span>
               {t("inspectBlocks", {

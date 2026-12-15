@@ -1380,3 +1380,11 @@ it("旧问题查询失败后修改输入，点击旧请求的重试不能清空�
   await screen.findByRole("group", { name: "apple 发布状态" });
   expect(screen.getByDisplayValue("另一条尚未发送的问题")).toBeVisible();
 });
+it("复查回归：没有执行预检时不显示零阻塞或零提醒", async () => {
+  inspectionEntry();
+  studio();
+  await askStatus("center v8 能发布吗");
+  await screen.findByText(/本次未检查/);
+  expect(screen.queryByText(/0 项阻塞|0 条提醒/)).toBeNull();
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+});

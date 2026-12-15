@@ -258,3 +258,10 @@ it("复查回归：并列连接词也可以用于后续要求，不能截断数�
   });
   expect(decide("试生成 3D，与上一份一致")).toMatchObject({ targets: ["3D"] });
 });
+it.each([
+  "试生成 apple，以及短语 take off",
+  "试生成 apple，和词组 take off",
+  "试生成 apple、短语 take off"
+])("复查回归：并列词头附类别仍按多个目标确认 %s", (text) => {
+  expect(decide(text)).toMatchObject({ targets: ["apple", "take off"] });
+});

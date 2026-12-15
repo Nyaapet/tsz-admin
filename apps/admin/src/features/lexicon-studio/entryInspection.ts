@@ -140,7 +140,7 @@ export function inspectionIntent(
   // don't is punctuation, not the beginning of an enclosing pair.
   const revisions: number[] = [];
   const targetText = q.replace(
-    /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|(?:^|[^a-z0-9])'[^']*'(?=[^a-z0-9]|$)|(\bv\s*\d+\b(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])?\s*\bv\s*\d+\b)*)/gi,
+    /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|(?:^|[^a-z0-9])'[^']*'(?=[^a-z0-9]|$)|(\bv\s*\d+\b(?:(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~]))?(?:\s*(?:已发布版|发布版|草稿版?|版本))?\s*\bv\s*\d+\b)*)/gi,
     (token, group: string | undefined, offset: number) => {
       if (!group) return token;
       const found = Array.from(group.matchAll(/v\s*(\d+)/gi), (m) =>
