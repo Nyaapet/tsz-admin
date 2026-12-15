@@ -182,3 +182,31 @@ it("技能调度在无参数命令或用户否定写操作时不错误路由", (
   expect(decide("帮我发布 center").skill).toBe("clarify");
   expect(decide("请把 center 归档").skill).toBe("clarify");
 });
+
+it("交付回归：显式命令保留数字、撇号、大小写和特殊词头", () => {
+  for (const [q, word] of [
+    ["/check AI", "AI"],
+    ["/diagnose 3D", "3D"],
+    ["/review the 1970s", "the 1970s"],
+    ["/diff C++", "C++"],
+    ["/status she’ll", "she’ll"]
+  ]) {
+    expect(decide(q!)).toMatchObject({ skill: "status", intent: { word } });
+  }
+  expect(decide("/preview “we’ll”, she's, ‘I’m’")).toMatchObject({
+    targets: ["we’ll", "she's", "I’m"]
+  });
+  expect(decide("/diff center v7 v9")).toMatchObject({
+    intent: { word: "center", versions: [7, 9] }
+  });
+});
+it("交付回归：词单前后的本轮具体要求都传给预览", () => {
+  expect(decide("只写动词义项，试生成 run")).toMatchObject({
+    targets: ["run"],
+    note: expect.stringContaining("只写动词义项")
+  });
+  expect(decide("每词两个用法，试一下 run、fly")).toMatchObject({
+    targets: ["run", "fly"],
+    note: expect.stringContaining("每词两个用法")
+  });
+});

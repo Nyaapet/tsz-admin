@@ -105,3 +105,17 @@ export function usageStats({
     speed: output == null || !duration ? null : (output * 1000) / duration
   };
 }
+
+// Only the Studio composer supports a suggested next action. This is a
+// formatting request, never authorization. Match SUGGEST_REQUEST in tsz-agent.
+export const skillSuggestionRequest =
+  "本轮是工作台普通对话，可在回答后提出一个需编辑确认的技能建议。";
+export function withSkillSuggestions(
+  body: NextStudioChatInput
+): NextStudioChatInput {
+  if (body.mode !== "chat" || body.continuation || !body.question.trim())
+    return body;
+  const requirements = [skillSuggestionRequest, ...(body.requirements ?? [])];
+  // Never crowd out an editor's pinned requirements to request suggestions.
+  return memoryOverflow(requirements) ? body : { ...body, requirements };
+}

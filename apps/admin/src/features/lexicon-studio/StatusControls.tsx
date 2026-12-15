@@ -359,6 +359,7 @@ export function StatusAnswer({
               report={snapshot.inspection}
               target={snapshot.targets[0]}
               selection={status.selection}
+              startReview={status.startReview}
               busy={busy}
             />
           ) : (

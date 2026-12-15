@@ -71,7 +71,17 @@ export const inspectionMessages = {
     "Add a part of speech and base form"
   ],
   needBase: ["补充原形", "補充原形", "Add the base form"],
-  needPronunciation: ["补充词形发音", "補充詞形發音", "Add pronunciation"],
+  needSpelling: ["补充词形拼写", "補充詞形拼寫", "Complete the spelling"],
+  diffPronunciation: [
+    "词典音标与实际发音",
+    "詞典音標與實際發音",
+    "Dictionary and actual pronunciation"
+  ],
+  needPronunciation: [
+    "补全词典音标、实际发音和发音风格",
+    "補全詞典音標、實際發音和發音風格",
+    "Add pronunciation"
+  ],
   needSense: ["添加至少一个词义", "新增至少一個詞義", "Add at least one sense"],
   needGroup: ["选择语义区间", "選擇語義區間", "Select a sense group"],
   needGroupName: [

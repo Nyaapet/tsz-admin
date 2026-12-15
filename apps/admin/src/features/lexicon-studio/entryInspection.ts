@@ -8,7 +8,7 @@ import type {
 } from "@tsz/types";
 import type { StatusIntent } from "./entryStatus";
 import { inspectionMessages } from "./inspectionMessages";
-import { clipStudioText } from "./text";
+import { clipStudioText, unquoteTerm } from "./text";
 
 export const inspectionSkills = {
   diagnose: {
@@ -136,9 +136,37 @@ export function inspectionIntent(
       inspect = "diagnose";
   }
   if (!inspect) return;
-  const bare = q.replace(/\bv\s*\d+\b/gi, "").replace(/\bAI\b/gi, "");
+  if (forced && q) {
+    const versions =
+      forced === "diff"
+        ? Array.from(q.matchAll(/(?:^|\s)v(\d+)(?=\s|$)/gi), (v) =>
+            Number(v[1])
+          )
+        : [];
+    const head = unquoteTerm(
+      versions.length ? q.replace(/(?:^|\s)v\d+(?=\s|$)/gi, "") : q
+    );
+    if (/[、，,;；\n]|(?:以及|和|与)/.test(head))
+      return {
+        inspect: forced,
+        choose: true,
+        words: head
+          .split(/[,、，;；\n]|(?:以及|和|与)/)
+          .map(unquoteTerm)
+          .filter(Boolean)
+      };
+    if (!head) return { inspect: forced, choose: true };
+    return {
+      inspect: forced,
+      word: head,
+      ...(versions.length ? { versions } : {})
+    };
+  }
+  const bare = q
+    .replace(/\bv\s*\d+\b/gi, "")
+    .replace(/AI\s*(?=审查|审核|分析)/gi, "");
   const names = bare.match(
-    /[\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.\-]*(?: +[\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.\-]*)*/gu
+    /[0-9\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.+\-]*(?: +[0-9\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.+\-]*)*/gu
   );
   const quoted = bare.match(/[“「"《]([^”」"》]+)[”」"》]/)?.[1];
   const word = quoted ?? (names?.length === 1 ? names[0] : undefined);
@@ -150,7 +178,7 @@ export function inspectionIntent(
     inspect,
     ...(word ? { word } : {}),
     ...((names?.length ?? 0) > 1 || /这些|全部|所有/.test(q)
-      ? { choose: true }
+      ? { choose: true, ...(names?.length ? { words: names } : {}) }
       : {}),
     ...(versions?.length ? { versions } : {})
   };
@@ -208,9 +236,17 @@ function inspectDraft(
           key: "needGroupName",
           detail: group.name_zh || group.name_en
         });
-    for (const variant of variants(d))
-      if (!variant.pronunciations.length)
+    for (const variant of variants(d)) {
+      if (!variant.spelling.trim()) items.push({ key: "needSpelling" });
+      if (
+        !variant.pronunciations.length ||
+        variant.pronunciations.some(
+          (row) =>
+            !row.dict_phonetic.trim() || !row.actual_pron.trim() || !row.style
+        )
+      )
         items.push({ key: "needPronunciation", detail: variant.spelling });
+    }
   }
   if (!entry.sentence_resources) items.push({ key: "hiddenExamples" });
   d.senses.forEach((s, i) => {
@@ -362,11 +398,16 @@ function fields(d: NextDraft, examples: NextSentence[] | undefined) {
   }
   add("diffHead", "head", [d.headword]);
   for (const f of d.forms) add("diffForm", f.id, [f.locale, f.text]);
-  for (const v of variants(d))
-    add("diffForm", v.id, [
-      v.spelling,
-      ...v.pronunciations.map((p) => p.dict_phonetic)
-    ]);
+  for (const v of variants(d)) {
+    add("diffForm", v.id, [v.spelling]);
+    for (const pron of v.pronunciations)
+      add("diffPronunciation", v.id + pron.id, [
+        v.spelling,
+        pron.dict_phonetic,
+        pron.actual_pron,
+        pron.style
+      ]);
+  }
   for (const g of d.sense_groups ?? [])
     add("diffGroup", g.id, [
       g.name_zh,

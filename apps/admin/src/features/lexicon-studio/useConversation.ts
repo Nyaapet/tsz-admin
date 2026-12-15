@@ -89,6 +89,24 @@ export function useConversation(
     },
     []
   );
+  // Explicit content reviews share the composer lock, but must not enter
+  // the normal chat history or inherit its attachments.
+  function startReview(threadId: string) {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setRunning(threadId);
+    controller.signal.addEventListener(
+      "abort",
+      () => {
+        if (active.current !== controller) return;
+        active.current = null;
+        setRunning(undefined);
+      },
+      { once: true }
+    );
+    return controller;
+  }
   async function send(
     thread: Thread,
     questions: string[],
@@ -286,6 +304,7 @@ export function useConversation(
   }
   return {
     send,
+    startReview,
     resume,
     live,
     firstToken: (id: string) => timings.current.get(id),

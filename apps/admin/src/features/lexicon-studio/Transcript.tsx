@@ -50,7 +50,12 @@ type Props = {
   gallery: ReturnType<typeof useGallery>;
   live: ReturnType<typeof useConversation>["live"];
   edit: (value: string) => void;
-  send: (q: string, mode: Turn["mode"], prior?: Turn) => boolean;
+  send: (
+    q: string,
+    mode: Turn["mode"],
+    prior?: Turn,
+    onAccepted?: () => void
+  ) => boolean;
   suggest: (command: string) => void;
   tryRules: (rules: string, targets: string[]) => void;
   adopt: (text: string) => void;
@@ -332,7 +337,14 @@ export function Transcript({
                             <Button
                               disabled={!!live || !editing.text.trim()}
                               onClick={() => {
-                                if (send(editing.text.trim(), turn.mode))
+                                if (
+                                  send(
+                                    editing.text.trim(),
+                                    turn.mode,
+                                    undefined,
+                                    () => setEditing(undefined)
+                                  )
+                                )
                                   setEditing(undefined);
                               }}
                             >

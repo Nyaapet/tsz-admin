@@ -11,7 +11,12 @@ import type {
 } from "@tsz/types";
 import { lexiconStudio } from "@/lib/auth";
 import { useStudioT } from "./messages";
-import { inputBytes, reportMetrics, usageStats } from "./usage";
+import {
+  inputBytes,
+  reportMetrics,
+  usageStats,
+  skillSuggestionRequest
+} from "./usage";
 
 const num = (count: number) => count.toLocaleString();
 const percent = (ratio: number) =>
@@ -22,6 +27,10 @@ const percent = (ratio: number) =>
 function ContextContents({ body }: { body: NextStudioChatInput }) {
   const t = useStudioT();
   const [take, setTake] = useState(12);
+  const requirements =
+    body.mode === "chat" && body.requirements?.[0] === skillSuggestionRequest
+      ? body.requirements.slice(1)
+      : body.requirements;
   return (
     <div className="studio-context-contents">
       {body.question && (
@@ -36,13 +45,13 @@ function ContextContents({ body }: { body: NextStudioChatInput }) {
           <p>{body.instructions}</p>
         </details>
       )}
-      {!!body.requirements?.length && (
+      {!!requirements?.length && (
         <details>
           <summary>
-            {t("instructions")} · {num(body.requirements.length)}
+            {t("instructions")} · {num(requirements.length)}
           </summary>
           <ol>
-            {body.requirements.map((item, i) => (
+            {requirements.map((item, i) => (
               <li key={i}>{item}</li>
             ))}
           </ol>

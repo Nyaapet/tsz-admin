@@ -134,9 +134,11 @@ export function checkpoints(
                   note: batch.note
                 }
               }
-            : done && clear === "chat"
-              ? { remainingPreview: undefined }
-              : {}),
+            : done && batch && d.remainingPreview?.text === d.chat
+              ? { chat: "", remainingPreview: undefined }
+              : done && clear === "chat"
+                ? { remainingPreview: undefined }
+                : {}),
           ...(done && end && usedImages && !d.pinned ? { imageIds: [] } : {}),
           ...(done && end && targets
             ? { trialImages: false, trialReferences: false }

@@ -15,7 +15,7 @@ import {
   type EstimateTarget,
   type ReceiptTarget
 } from "./UsageDialogs";
-import { defaultSelection, requestInput } from "./usage";
+import { defaultSelection, requestInput, withSkillSuggestions } from "./usage";
 import type { NextStudioEstimate } from "@tsz/types";
 import { ContextButton } from "./ContextButton";
 import { ModelControls } from "./ModelControls";
@@ -47,7 +47,12 @@ import {
 } from "./useDesk";
 import { checkpoints, trialContext, trialList } from "./trials";
 import { Memory } from "./Memory";
-import { memoryOverflow, fixedRequirements, templateLabel } from "./model";
+import {
+  memoryOverflow,
+  fixedRequirements,
+  templateLabel,
+  studioContext
+} from "./model";
 import { StudioPane, useStudioLayout } from "./Panels";
 import { TemplateEditor } from "./TemplateEditor";
 import { useGallery } from "./useGallery";
@@ -238,6 +243,7 @@ function Workspace({ account }: { account: string }) {
 
   const {
     live: stream,
+    startReview,
     firstToken,
     send,
     stop,
@@ -245,55 +251,67 @@ function Workspace({ account }: { account: string }) {
     blocked,
     clearBlocked,
     running
-  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) => {
-    if (replaceIndex !== undefined && turn.runId) {
-      void desk.write(destination, {
-        lastResume: {
-          index: replaceIndex,
-          runId: turn.runId,
-          count: current.turns.length
-        }
-      });
-    }
-    change((d) => ({
-      ...d,
-      threads: d.threads.map((c) =>
-        c.id === destination
-          ? {
-              ...c,
-              turns:
-                replaceIndex === undefined
-                  ? [...c.turns, turn]
-                  : c.turns.map((old, index) =>
-                      index === replaceIndex ? turn : old
-                    )
-            }
-          : c
-      )
-    }));
-  });
-  const live = stream?.threadId === id ? stream : undefined;
-  const status = useEntryStatus(current, selection, (turn, clear) => {
-    setJump(undefined);
-    setWarning("");
-    clearBlocked();
-    change((d) => {
-      const latest = d.threads.find((c) => c.id === id) ?? current;
-      return {
+  } = useConversation(
+    (body, ...args) => lexiconStudio.chat(withSkillSuggestions(body), ...args),
+    (destination, turn, replaceIndex) => {
+      if (replaceIndex !== undefined && turn.runId) {
+        void desk.write(destination, {
+          lastResume: {
+            index: replaceIndex,
+            runId: turn.runId,
+            count: current.turns.length
+          }
+        });
+      }
+      change((d) => ({
         ...d,
-        threads: [
-          {
-            ...latest,
-            title: latest.title || clipStudioText(turn.question, 48),
-            turns: [...latest.turns, turn]
-          },
-          ...d.threads.filter((c) => c.id !== id)
-        ]
-      };
-    });
-    desk.select(id);
-    if (clear && draft.chat?.trim() === turn.question) void patch({ chat: "" });
-  });
+        threads: d.threads.map((c) =>
+          c.id === destination
+            ? {
+                ...c,
+                turns:
+                  replaceIndex === undefined
+                    ? [...c.turns, turn]
+                    : c.turns.map((old, index) =>
+                        index === replaceIndex ? turn : old
+                      )
+              }
+            : c
+        )
+      }));
+    }
+  );
+  const live = stream?.threadId === id ? stream : undefined;
+  const status = useEntryStatus(
+    current,
+    selection,
+    () => startReview(id),
+    () => {
+      if (mode !== "chat") setMode("chat");
+    },
+    (turn, clear) => {
+      setJump(undefined);
+      setWarning("");
+      clearBlocked();
+      change((d) => {
+        const latest = d.threads.find((c) => c.id === id) ?? current;
+        return {
+          ...d,
+          threads: [
+            {
+              ...latest,
+              title: latest.title || clipStudioText(turn.question, 48),
+              turns: [...latest.turns, turn]
+            },
+            ...d.threads.filter((c) => c.id !== id)
+          ]
+        };
+      });
+      desk.select(id);
+      if (clear && draft.chat?.trim() === turn.question)
+        void patch({ chat: "" });
+    }
+  );
   const plan =
     mode === "chat"
       ? planRequest(question, status.intentFor(question))
@@ -309,6 +327,7 @@ function Workspace({ account }: { account: string }) {
     plan: PreviewPlan;
     rules: string;
     clear: boolean;
+    onAccepted?: () => void;
   }>();
   const [suggestion, setSuggestion] = useState<string>();
   const incompatible =
@@ -560,7 +579,7 @@ function Workspace({ account }: { account: string }) {
     );
   }
   function launchPreview(plan: PreviewPlan, rules: string, clear: boolean) {
-    run(previewPrompts(plan), "preview", {
+    return run(previewPrompts(plan), "preview", {
       agentRules: rules,
       autoBatch:
         (clear || !draft.chat?.trim()) && plan.targets.length > 1
@@ -572,16 +591,17 @@ function Workspace({ account }: { account: string }) {
   function preparePreview(
     plan: PreviewPlan,
     clear: boolean,
-    candidate?: string
+    candidate?: string,
+    onAccepted?: () => void
   ) {
     const rules = candidate ?? trialRules(current, plan.source);
     if (rules === undefined || rules.length > 4000) {
       setWarning(t("missingLatest"));
-      return;
+      return false;
     }
     if (!rules.trim() && plan.targets.length > 1) {
       setWarning(t("noTrialRules"));
-      return;
+      return false;
     }
     if (
       plan.targets.length > 1 ||
@@ -590,27 +610,35 @@ function Workspace({ account }: { account: string }) {
       gallery.images.length ||
       current.references.length
     ) {
-      setApproval({ id, plan, rules, clear });
-      return;
+      setApproval({ id, plan, rules, clear, onAccepted });
+      return false;
     }
-    launchPreview(plan, rules, clear);
+    return launchPreview(plan, rules, clear);
   }
-  function dispatch(text: string, clear = false) {
+  function hasRuleMaterial() {
+    const context = trialContext(current, draft, "template");
+    const { history, requirements } = studioContext(context, false);
+    return !!(
+      context.rules.trim() ||
+      context.references.length ||
+      history.length ||
+      requirements.length ||
+      (sendsImages("template") && gallery.images.length)
+    );
+  }
+  function dispatch(text: string, clear = false, onAccepted?: () => void) {
     if (!data || busy || checking || !text.trim()) return false;
     setWarning("");
     picker.close();
     const step = planRequest(text, status.intentFor(text));
     let accepted = true;
     executeSkill(step, {
-      status: ({ intent }) => status.ask(text, clear, intent),
+      status: ({ intent }) => {
+        status.ask(text, clear, intent, onAccepted);
+        accepted = !onAccepted;
+      },
       template: (task) => {
-        if (
-          !task.text &&
-          !current.turns.length &&
-          !current.references.length &&
-          !gallery.images.length &&
-          !current.rules.trim()
-        ) {
+        if (!task.text && !hasRuleMaterial()) {
           accepted = false;
           setWarning(t("missingSkillInput"));
           return;
@@ -628,13 +656,15 @@ function Workspace({ account }: { account: string }) {
           clear: clear ? "chat" : undefined
         })),
       preview: (task) => {
-        if (clear && remaining)
-          preparePreview(
-            { ...task, note: remaining.note },
-            true,
-            remaining.rules
-          );
-        else preparePreview(task, clear);
+        accepted =
+          clear && remaining
+            ? preparePreview(
+                { ...task, note: remaining.note },
+                true,
+                remaining.rules,
+                onAccepted
+              )
+            : preparePreview(task, clear, undefined, onAccepted);
       },
       clarify: (task) => {
         accepted = false;
@@ -740,14 +770,16 @@ function Workspace({ account }: { account: string }) {
             : preview
               ? (subset.length ? subset : terms)[index]!
               : q,
-          body: requestInput(
-            context,
-            q,
-            intent,
-            !autoPreview && sendsImages(intent) ? gallery.images : [],
-            undefined,
-            true,
-            selection
+          body: withSkillSuggestions(
+            requestInput(
+              context,
+              q,
+              intent,
+              !autoPreview && sendsImages(intent) ? gallery.images : [],
+              undefined,
+              true,
+              selection
+            )
           )
         }))
       });
@@ -871,11 +903,7 @@ function Workspace({ account }: { account: string }) {
     : !!(
         question.trim() ||
         (sendsImages(mode) && gallery.images.length) ||
-        (mode === "template" &&
-          ((!draft.lean &&
-            (current.turns.length || current.references.length)) ||
-            pinned.length > 0 ||
-            current.rules.trim()))
+        (mode === "template" && hasRuleMaterial())
       );
   const localStatus = writing ? t("localSaving") : t("localSaved");
   const focus = draft.trials?.find((r) => r.word === draft.focus);
@@ -1208,8 +1236,11 @@ function Workspace({ account }: { account: string }) {
                   gallery={gallery}
                   live={live}
                   edit={edit}
-                  send={(q, m, prior) => {
-                    if (m === "chat") return dispatch(q);
+                  send={(q, m, prior, onAccepted) => {
+                    if (m === "chat")
+                      return prior
+                        ? run([q], "chat")
+                        : dispatch(q, false, onAccepted);
                     else if (
                       m === "preview" &&
                       prior &&
@@ -1767,7 +1798,8 @@ function Workspace({ account }: { account: string }) {
         onCancel={() => setApproval(undefined)}
         onOk={() => {
           if (!approval || approval.id !== id || busy || checking) return;
-          launchPreview(approval.plan, approval.rules, approval.clear);
+          if (launchPreview(approval.plan, approval.rules, approval.clear))
+            approval.onAccepted?.();
           setApproval(undefined);
         }}
       >

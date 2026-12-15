@@ -405,3 +405,60 @@ it("检查指令不会把普通对话中的产品诊断或版本询问当成查�
   ])
     expect(inspectionIntent(q)).toBeUndefined();
 });
+function pronunciationDraft(spelling: string, actual: string) {
+  const entry = structuredClone(original);
+  entry.draft.form_editor = {
+    forms_format: "shared_v1",
+    pos: [],
+    contents: [
+      {
+        id: "content",
+        dialect_rules: {},
+        regional_variants: {
+          mode: "common",
+          common: {
+            id: "variant",
+            spelling,
+            origin: "manual",
+            pronunciations: [
+              {
+                id: "pron",
+                dict_phonetic: actual ? "IPA" : "",
+                actual_pron: actual,
+                style: "standard"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  } as unknown as NextEntry["draft"]["form_editor"];
+  return entry;
+}
+it("交付回归：空拼写和占位读音都属于待补内容", async () => {
+  const result = await inspectEntry(
+    reads(pronunciationDraft(" ", "")),
+    "diagnose",
+    state
+  );
+  expect(result.items.map((x) => x.key)).toEqual(
+    expect.arrayContaining(["needSpelling", "needPronunciation"])
+  );
+});
+it("交付回归：实际发音变化可定位到读音及改前改后文本", async () => {
+  const diff = await inspectEntry(
+    reads(
+      pronunciationDraft("center", "new"),
+      pronunciationDraft("center", "old")
+    ),
+    "diff",
+    state
+  );
+  expect(diff.items).toContainEqual(
+    expect.objectContaining({
+      key: "diffPronunciation",
+      before: expect.stringContaining("old"),
+      after: expect.stringContaining("new")
+    })
+  );
+});

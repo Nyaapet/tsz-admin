@@ -898,6 +898,13 @@ it("多步请求先提炼，规则确认前不会继续派发试生成", async (
     await screen.findByRole("dialog", { name: "确认试生成" })
   ).toBeVisible();
   expect(api.chat).toHaveBeenCalledTimes(1);
+  action("开始试生成");
+  await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(3));
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: "对话" })).toBeEnabled()
+  );
+  expect(screen.getByRole("textbox", { name: "对话" })).toHaveValue("");
+  expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
 });
 it("不把工具内部指令显示成用户消息，重试预览使用原规则而非当前模板", async () => {
   studio();
@@ -1229,4 +1236,128 @@ it("AI 审查重复点击和停止不能产生第二次请求或展示迟到回�
   await screen.findByText("已停止");
   expect(screen.queryByText("迟到审查结果")).toBeNull();
   expect(api.chat).toHaveBeenCalledTimes(1);
+});
+it("工作台请求下一步建议，AI 审查不携带同一要求", async () => {
+  inspectionEntry();
+  studio();
+  await askStatus("解释 apple 的用法");
+  await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(1));
+  expect(api.chat.mock.calls[0]?.[0]).toMatchObject({
+    requirements: [
+      "本轮是工作台普通对话，可在回答后提出一个需编辑确认的技能建议。"
+    ]
+  });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "发送" })).toBeInTheDocument()
+  );
+  await askStatus("/review center");
+  fireEvent.click(await screen.findByRole("button", { name: "AI 审查" }));
+  fireEvent.click(await screen.findByRole("button", { name: "开始审查" }));
+  await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(2));
+  expect(api.chat.mock.calls[1]?.[0]).not.toHaveProperty("requirements");
+});
+
+it("交付回归：点名多个目标时不限制为已有无关引用", async () => {
+  studio();
+  await attachEntry("center");
+  await screen.findByText(/已发布 v7/);
+  await attachEntry("bank");
+  await waitFor(() => expect(api.entryStates).toHaveBeenCalledTimes(2));
+  await askStatus("/check apple, banana");
+  const input = await screen.findByLabelText("搜索词头");
+  expect(input).not.toHaveAttribute("readonly");
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+});
+it("交付回归：AI 审查和普通生成共用运行及停止状态", async () => {
+  inspectionEntry();
+  studio();
+  await askStatus("/review center");
+  await screen.findByRole("button", { name: "AI 审查" });
+  await askStatus("/review center");
+  api.chat.mockImplementationOnce(() => new Promise<string>(() => {}));
+  fireEvent.click(
+    (await screen.findAllByRole("button", { name: "AI 审查" }))[0]!
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "开始审查" }));
+  await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole("textbox", { name: "对话" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "AI 审查" })).toBeDisabled();
+  action("停止生成");
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: "对话" })).toBeEnabled()
+  );
+  expect(api.chat).toHaveBeenCalledTimes(1);
+});
+it("交付回归：重新生成手动普通问答保留原任务", async () => {
+  studio();
+  await askStatus("/chat 试生成 run");
+  await screen.findByText("分级规则");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "重新生成" })).toBeEnabled()
+  );
+  action("重新生成");
+  await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(2));
+  expect(api.chat.mock.calls[1]?.[0]).toMatchObject({
+    mode: "chat",
+    question: "试生成 run"
+  });
+});
+it.each([false, true])(
+  "交付回归：编辑旧问题校验不通过或取消后保留输入，已有规则 %s",
+  async (hasRules) => {
+    if (hasRules) givenThread();
+    studio();
+    await askStatus("讲解一个用法");
+    await screen.findByText("分级规则");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "编辑并再次发送" })
+      ).toBeEnabled()
+    );
+    action("编辑并再次发送");
+    fireEvent.change(screen.getByRole("textbox", { name: "编辑并再次发送" }), {
+      target: { value: "试生成 apple、bank" }
+    });
+    action("发送修改");
+    if (hasRules)
+      fireEvent.click(
+        within(
+          await screen.findByRole("dialog", { name: "确认试生成" })
+        ).getByRole("button", { name: "取消" })
+      );
+    expect(screen.getByDisplayValue("试生成 apple、bank")).toBeVisible();
+    expect(api.chat).toHaveBeenCalledTimes(1);
+  }
+);
+it("交付回归：仅有排除的状态查询不能作为提炼资料", async () => {
+  studio();
+  await askStatus("center 发布了吗");
+  await screen.findByRole("group", { name: "center 发布状态" });
+  await askStatus("/rules ");
+  expect(api.chat).not.toHaveBeenCalled();
+  await screen.findByText(/补充问题或添加参考资料/);
+});
+it("交付回归：试生成结果页从引用检查发布后直接看到报告，保留词单", async () => {
+  inspectionEntry();
+  studio();
+  await attachEntry("center");
+  await screen.findByText(/已发布 v7/);
+  action("技能");
+  fireEvent.click(screen.getByRole("option", { name: "试生成" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "试生成" }), {
+    target: { value: "apple" }
+  });
+  action("试 1 个词");
+  await screen.findByText("分级规则");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "词条操作 center" })
+    ).toBeEnabled()
+  );
+  action("词条操作 center");
+  fireEvent.click(await screen.findByRole("menuitem", { name: "发布检查" }));
+  await screen.findByText("暂不能发布");
+  action("技能");
+  fireEvent.click(screen.getByRole("option", { name: "试生成" }));
+  expect(screen.getByRole("textbox", { name: "试生成" })).toHaveValue("apple");
 });

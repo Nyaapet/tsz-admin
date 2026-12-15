@@ -22,10 +22,11 @@ type Props = {
   target: EntryTarget;
   report: Inspection;
   selection: StudioSelection;
+  startReview: () => AbortController | undefined;
   busy: boolean;
 };
 
-function ReviewAction({ target, report, selection, busy }: Props) {
+function ReviewAction({ target, report, selection, busy, startReview }: Props) {
   const t = useStudioT();
   const [excerpt, setExcerpt] = useState<{ text: string; partial: boolean }>();
   const [running, setRunning] = useState(false);
@@ -48,9 +49,22 @@ function ReviewAction({ target, report, selection, busy }: Props) {
   }
   async function review(confirmed = false) {
     if (active.current || busy || (confirmed && !excerpt)) return;
-    const controller = new AbortController();
+    const controller = confirmed ? startReview() : new AbortController();
+    if (!controller) return;
     const { signal } = controller;
     active.current = controller;
+    if (confirmed)
+      signal.addEventListener(
+        "abort",
+        () => {
+          if (active.current === controller) {
+            active.current = undefined;
+            setRunning(false);
+            setError(t("stopped"));
+          }
+        },
+        { once: true }
+      );
     setRunning(true);
     setError(undefined);
     if (confirmed) setExcerpt(undefined);
@@ -118,6 +132,7 @@ function ReviewAction({ target, report, selection, busy }: Props) {
       if (active.current === controller) {
         active.current = undefined;
         setRunning(false);
+        if (confirmed) controller.abort();
       }
     }
   }
@@ -125,9 +140,11 @@ function ReviewAction({ target, report, selection, busy }: Props) {
     <>
       <div className="studio-inspect-tools">
         {running ? (
-          <Button type="link" size="small" onClick={stop}>
-            {t("stop")}
-          </Button>
+          !busy && (
+            <Button type="link" size="small" onClick={stop}>
+              {t("stop")}
+            </Button>
+          )
         ) : (
           <Button size="small" disabled={busy} onClick={() => void review()}>
             {t("reviewAI")}

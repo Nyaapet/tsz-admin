@@ -1,3 +1,4 @@
+import { unquoteTerm } from "./text";
 import { inspectionIntent, inspectionSkills } from "./entryInspection";
 import { scopeOf, words, type Thread, type Turn } from "./model";
 import { statusIntent, type StatusIntent } from "./entryStatus";
@@ -82,13 +83,15 @@ const write =
 const editorQuestion =
   /(?:怎么|如何|为什么|是啥|是什么|什么意思|解释|不要|不用|先别|无需|能否介绍|有什么用|有啥用|用来做什么|哪一?个更|哪一?句|比较|对比|试词结果|试生成的|区别|翻译成|教我|能不能讲|how (?:to|do)|what is)/i;
 function terms(raw: string) {
+  const normalized = raw
+    .replace(/[、；;]/g, ",")
+    .replace(/\s*(?:以及|和|与)\s*/g, ",")
+    .replace(/[。！？?!]+$/u, "");
   return words(
-    raw
-      .replace(/[、；;]/g, ",")
-      .replace(/\s*(?:以及|和|与)\s*/g, ",")
-      .replace(/[「」“”"‘’《》]/g, "")
-      .replace(/[。！？?!]+$/u, "")
-      .trim()
+    normalized
+      .split(/[,，\n]/)
+      .map(unquoteTerm)
+      .join("\n")
   );
 }
 function previewPlan(
@@ -129,11 +132,14 @@ function naturalPreview(text: string): Plan {
     /^[「“"'a-zA-Z]/u.test(list) &&
     !/[\p{Script=Han}]/u.test(list.replace(/和|与|以及|、/g, ""))
   ) {
+    const note = text
+      .slice(0, text.indexOf(list))
+      .replace(trial, "")
+      .replace(/^[，,、。\s]+|[，,、。\s]+$/g, "");
     return previewPlan(
       list,
       source,
-      list !== after.replace(/[。！？?!]+$/u, "") ||
-        /(?:难度|年级|风格|场景|等级|要求|\b[A-C][12]\b)/i.test(text)
+      note || list !== after.replace(/[。！？?!]+$/u, "")
         ? text.replace(list, "本词")
         : undefined
     );

@@ -34,6 +34,7 @@ type Query = {
   refresh?: Turn;
   confirm?: string[];
   preview?: boolean;
+  onAccepted?: () => void;
 };
 type Snapshot = {
   thread: string;
@@ -66,6 +67,8 @@ type LookupState = {
 export function useEntryStatus(
   thread: Thread,
   selection: StudioSelection,
+  startReview: () => AbortController | undefined,
+  showChat: () => void,
   append: (turn: Turn, clear: boolean) => void
 ) {
   const t = useStudioT();
@@ -274,7 +277,10 @@ export function useEntryStatus(
       };
       answers.set(turn, { thread: id, targets, rows, text, time, inspection });
       setState({ rows: checked, focus, latest: turn });
-      if (!q.refresh) append(turn, !!q.clear);
+      if (!q.refresh) {
+        append(turn, !!q.clear);
+        q.onAccepted?.();
+      }
     } catch (e) {
       if (request.current !== token) return;
       const code = e instanceof HttpError ? e.status : undefined;
@@ -310,13 +316,20 @@ export function useEntryStatus(
       return;
     return intent;
   }
-  function ask(question: string, clear: boolean, intent = intentFor(question)) {
+  function ask(
+    question: string,
+    clear: boolean,
+    intent = intentFor(question),
+    onAccepted?: () => void
+  ) {
     if (!intent) return false;
     if (intent.inspect && intent.choose) {
       request.current = undefined;
       openPicker(
-        { question, intent, clear },
-        { choices: linked.length > 1 ? linked : undefined }
+        { question, intent, clear, onAccepted },
+        intent.words?.length
+          ? { word: intent.words[0] }
+          : { choices: linked.length > 1 ? linked : undefined }
       );
       return true;
     }
@@ -339,6 +352,7 @@ export function useEntryStatus(
       const allMatched = matched.length === words.length && !unlinked.length;
       void lookup({
         question,
+        onAccepted,
         intent,
         clear,
         targets: allMatched ? matched : undefined,
@@ -368,7 +382,7 @@ export function useEntryStatus(
       else if (linked.length === 1 && !(intent.follow && lastStatus))
         targets = linked;
     }
-    void lookup({ question, intent, targets, clear });
+    void lookup({ question, intent, targets, clear, onAccepted });
     return true;
   }
   function check(ref?: Reference) {
@@ -417,6 +431,7 @@ export function useEntryStatus(
     });
   }
   function inspect(kind: InspectionKind, ref?: Reference) {
+    if (ref) showChat();
     const intent = { inspect: kind };
     const question = t(inspectionSkills[kind].label);
     const target = ref ? targetOf(ref) : undefined;
@@ -426,6 +441,7 @@ export function useEntryStatus(
   return {
     state,
     selection,
+    startReview,
     inspect,
     linkedIds: linked.map((row) => row.id),
     multiple: linked.length > 1,
