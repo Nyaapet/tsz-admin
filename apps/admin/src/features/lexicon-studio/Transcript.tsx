@@ -1,0 +1,504 @@
+import { Modal } from "@tsz/ui/admin/overlays";
+import { GradedPreview } from "./GradedPreview";
+import { previewText } from "./graded";
+import { canContinue } from "./useConversation";
+import { remembered } from "./model";
+import { ImageStrip } from "./ImageStrip";
+import type { useGallery } from "./useGallery";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, Alert } from "@tsz/ui/admin/display";
+import { Input } from "@tsz/ui/admin/forms";
+import {
+  ArrowDown,
+  Play,
+  BookOpenText,
+  Copy,
+  Check,
+  Pencil,
+  RefreshCw,
+  Quote,
+  ThumbsUp,
+  ThumbsDown,
+  FilePenLine,
+  ListChecks,
+  FileText
+} from "lucide-react";
+import { MarkdownBody } from "./MarkdownBody";
+import { copyText } from "@/lib/clipboard";
+import { useStudioT } from "./messages";
+import type { Turn } from "./model";
+import type { useConversation } from "./useConversation";
+
+type Props = {
+  turns: Turn[];
+  rules: string;
+  resume: (index: number) => void;
+  gallery: ReturnType<typeof useGallery>;
+  live: ReturnType<typeof useConversation>["live"];
+  edit: (value: string) => void;
+  send: (q: string, mode: Turn["mode"]) => void;
+  adopt: (text: string) => void;
+  rate: (index: number, rating: Turn["rating"]) => void;
+};
+export function Transcript({
+  turns,
+  rules,
+  resume,
+  live,
+  edit,
+  send,
+  adopt,
+  rate,
+  gallery
+}: Props) {
+  const t = useStudioT();
+  const [draft, setDraft] = useState<{
+    text: string;
+    original: string;
+    incomplete: boolean;
+  }>();
+  const [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState<{ index: number; text: string }>();
+  const list = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const [visible, setVisible] = useState(24);
+  const anchor = useRef<number | undefined>(undefined);
+  const offset = Math.max(0, turns.length - visible);
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (anchor.current !== undefined && box) {
+      box.scrollTop = box.scrollHeight - anchor.current;
+      anchor.current = undefined;
+    }
+  }, [visible]);
+  const [away, setAway] = useState(false);
+  const [selected, setSelected] = useState("");
+  const [noticeId, setNoticeId] = useState(0);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 2000);
+    return () => clearTimeout(timer);
+  }, [notice, noticeId]);
+  useEffect(() => {
+    function update() {
+      const selection = window.getSelection();
+      const inside =
+        selection &&
+        content.current?.contains(selection.anchorNode) &&
+        content.current?.contains(selection.focusNode);
+      setSelected(inside ? selection.toString().trim() : "");
+    }
+    document.addEventListener("selectionchange", update);
+    return () => document.removeEventListener("selectionchange", update);
+  }, []);
+  function latest() {
+    const box = list.current;
+    if (!box) return;
+    follow.current = true;
+    setAway(false);
+    box.scrollTop = box.scrollHeight;
+  }
+  const previous = useRef(0);
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    const length =
+      turns.length + (live && live.replaceIndex === undefined ? 1 : 0);
+    if (previous.current === 0 && !live) {
+      // Keep the most recent question in view when reopening a long answer.
+      const last = content.current?.lastElementChild;
+      if (last) {
+        box.scrollTop = Math.max(
+          0,
+          last.getBoundingClientRect().top -
+            box.getBoundingClientRect().top -
+            24
+        );
+        follow.current =
+          box.scrollHeight - box.clientHeight - box.scrollTop < 55;
+        setAway(!follow.current);
+      }
+    } else if (length > previous.current || follow.current) latest();
+    previous.current = length;
+  }, [turns, live]);
+  useEffect(() => {
+    const box = list.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current) box.scrollTop = box.scrollHeight;
+      else setAway(box.scrollHeight - box.clientHeight - box.scrollTop > 55);
+    });
+    observer.observe(box);
+    if (content.current) observer.observe(content.current);
+    return () => observer.disconnect();
+  }, []);
+  async function copy(text: string) {
+    setNotice(t((await copyText(text)) ? "copied" : "copyFailed"));
+    setNoticeId((x) => x + 1);
+  }
+  function author(mode: Turn["mode"]) {
+    return (
+      <div className="studio-author">
+        {mode === "template" ? (
+          <FilePenLine />
+        ) : mode === "preview" ? (
+          <ListChecks />
+        ) : (
+          <BookOpenText />
+        )}
+        {t(
+          mode === "template"
+            ? "templateAnswer"
+            : mode === "preview"
+              ? "generatePreview"
+              : "assistant"
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="studio-stream">
+      <div
+        className="studio-transcript"
+        ref={list}
+        tabIndex={0}
+        aria-label={t("chat")}
+        onScroll={(e) => {
+          const box = e.currentTarget;
+          follow.current =
+            box.scrollHeight - box.scrollTop - box.clientHeight < 55;
+          setAway(!follow.current);
+        }}
+      >
+        <div className="studio-reading" ref={content}>
+          {offset > 0 && (
+            <Button
+              type="text"
+              block
+              onClick={() => {
+                const box = list.current;
+                if (box) {
+                  anchor.current = box.scrollHeight - box.scrollTop;
+                  follow.current = false;
+                }
+                setVisible((n) => n + 24);
+              }}
+            >
+              {t("earlier")}
+            </Button>
+          )}
+          {turns.slice(offset).map((turn, index) => {
+            const i = index + offset;
+            return (
+              <article key={i} className="studio-turn">
+                <div className="studio-user">
+                  {turn.images && (
+                    <ImageStrip
+                      items={turn.images}
+                      originals={gallery.originals}
+                      selected={gallery.images}
+                      disabled={!!live}
+                      add={(image) =>
+                        gallery.select([...gallery.images, image])
+                      }
+                    />
+                  )}
+                  {turn.sources.length > 0 && (
+                    <div className="studio-sources">
+                      {turn.sources.map((name, k) => (
+                        <span key={k}>
+                          <FileText />
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {editing?.index === i ? (
+                    <div className="studio-revise">
+                      <Input.TextArea
+                        autoFocus
+                        autoSize={{ minRows: 2, maxRows: 7 }}
+                        value={editing.text}
+                        aria-label={t("edit")}
+                        maxLength={4000}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setEditing(undefined);
+                        }}
+                        onChange={(e) =>
+                          setEditing({ index: i, text: e.target.value })
+                        }
+                      />
+                      <div className="studio-actions">
+                        <Button
+                          type="text"
+                          onClick={() => setEditing(undefined)}
+                        >
+                          {t("cancel")}
+                        </Button>
+                        <Button
+                          disabled={!!live || !editing.text.trim()}
+                          onClick={() => {
+                            send(editing.text.trim(), turn.mode);
+                            setEditing(undefined);
+                          }}
+                        >
+                          {t("editSend")}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="studio-question">{turn.question}</div>
+                      <div className="studio-actions studio-asked">
+                        <Button
+                          type="text"
+                          title={t("copy")}
+                          aria-label={t("copy")}
+                          icon={<Copy />}
+                          onClick={() => void copy(turn.question)}
+                        />
+                        <Button
+                          type="text"
+                          title={t("edit")}
+                          aria-label={t("edit")}
+                          icon={<Pencil />}
+                          disabled={!!live}
+                          onClick={() =>
+                            setEditing({ index: i, text: turn.question })
+                          }
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="studio-reply" data-kind={turn.mode}>
+                  {author(turn.mode)}
+                  {turn.context?.compressed && (
+                    <div className="studio-context-note">
+                      {t("compacted", {
+                        before: turn.context.input_tokens.toLocaleString(),
+                        after: turn.context.sent_tokens.toLocaleString()
+                      })}
+                    </div>
+                  )}
+                  {live?.replaceIndex === i ? (
+                    <>
+                      <div className="studio-busy" role="status">
+                        {t("busy")}…
+                      </div>
+                      {!live.graded && <MarkdownBody text={live.answer} />}
+                    </>
+                  ) : turn.graded && turn.answer ? (
+                    turn.status === "done" ||
+                    turn.error === "invalidPreview" ? (
+                      <GradedPreview
+                        answer={turn.answer}
+                        question={turn.question}
+                      />
+                    ) : (
+                      <details>
+                        <summary>{t("sourceData")}</summary>
+                        <pre>{turn.answer}</pre>
+                      </details>
+                    )
+                  ) : (
+                    turn.answer && <MarkdownBody text={turn.answer} />
+                  )}
+                  {live?.replaceIndex !== i &&
+                    turn.error !== "invalidPreview" &&
+                    (turn.status === "failed" ? (
+                      <Alert
+                        type="error"
+                        title={t(turn.error ?? "failed")}
+                        description={
+                          remembered(turn) ? t("unsentDraft") : undefined
+                        }
+                      />
+                    ) : turn.status === "stopped" ? (
+                      <div className="studio-stopped">{t("stopped")}</div>
+                    ) : null)}
+                  {canContinue(turn) && live?.replaceIndex !== i && (
+                    <div className="studio-resume">
+                      <Button
+                        icon={<Play />}
+                        disabled={!!live}
+                        onClick={() => resume(i)}
+                      >
+                        {t("resume")}
+                      </Button>
+                      <small>{t("resumeHint")}</small>
+                    </div>
+                  )}
+                  <div className="studio-actions">
+                    {turn.answer && (
+                      <Button
+                        type="text"
+                        title={t("copy")}
+                        aria-label={t("copy")}
+                        icon={<Copy />}
+                        onClick={() =>
+                          void copy(
+                            turn.graded
+                              ? previewText(turn.answer, turn.question)
+                              : turn.answer
+                          )
+                        }
+                      />
+                    )}
+                    <Button
+                      type="text"
+                      title={t("regenerate")}
+                      aria-label={t("regenerate")}
+                      icon={<RefreshCw />}
+                      disabled={!!live}
+                      onClick={() => send(turn.question, turn.mode)}
+                    />
+                    {turn.mode === "template" &&
+                      turn.answer &&
+                      (turn.status !== "done" || turn.answer.length > 4000) && (
+                        <Button
+                          type="text"
+                          icon={<FilePenLine />}
+                          disabled={!!live}
+                          onClick={() =>
+                            setDraft({
+                              text: turn.answer,
+                              original: turn.answer,
+                              incomplete: turn.status !== "done"
+                            })
+                          }
+                        >
+                          {t("refine")}
+                        </Button>
+                      )}
+                    {turn.status === "done" && (
+                      <>
+                        {(["good", "bad"] as const).map((r) => (
+                          <Button
+                            key={r}
+                            type="text"
+                            title={t(r)}
+                            aria-label={t(r)}
+                            aria-pressed={turn.rating === r}
+                            icon={r === "good" ? <ThumbsUp /> : <ThumbsDown />}
+                            onClick={() =>
+                              rate(i, turn.rating === r ? undefined : r)
+                            }
+                          />
+                        ))}
+                        {turn.answer.length <= 4000 &&
+                          turn.mode !== "preview" && (
+                            <Button
+                              className="studio-adopt"
+                              icon={
+                                rules === turn.answer ? (
+                                  <Check />
+                                ) : (
+                                  <FilePenLine />
+                                )
+                              }
+                              type="text"
+                              disabled={!!live}
+                              onClick={() => adopt(turn.answer)}
+                            >
+                              {t(rules === turn.answer ? "inUse" : "apply")}
+                            </Button>
+                          )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+          {live && live.replaceIndex === undefined && (
+            <article className="studio-turn">
+              <div className="studio-user">
+                <ImageStrip items={gallery.images} originals={gallery.images} />
+                <div className="studio-question">{live.question}</div>
+              </div>
+              <div className="studio-reply" data-kind={live.mode}>
+                {author(live.mode)}
+                {live.context?.compressed && (
+                  <div className="studio-context-note" role="status">
+                    {t("compacted", {
+                      before: live.context.input_tokens.toLocaleString(),
+                      after: live.context.sent_tokens.toLocaleString()
+                    })}
+                  </div>
+                )}
+                <div role="status" className="studio-busy">
+                  {live.total > 1 && live.index + " / " + live.total + " · "}
+                  {t("busy")}…
+                </div>
+                {live.graded ? (
+                  <div>{t("checking", { count: live.answer.length })}</div>
+                ) : (
+                  live.answer && <MarkdownBody text={live.answer} />
+                )}
+              </div>
+            </article>
+          )}
+        </div>
+      </div>
+      {draft && (
+        <Modal
+          open
+          width={800}
+          title={t("refine")}
+          okText={t("apply")}
+          cancelText={t("cancel")}
+          onCancel={() => setDraft(undefined)}
+          okButtonProps={{
+            disabled:
+              !draft.text.trim() ||
+              draft.text.length > 4000 ||
+              (draft.incomplete && draft.text.trim() === draft.original.trim())
+          }}
+          onOk={() => {
+            adopt(draft.text.trim());
+            setDraft(undefined);
+          }}
+        >
+          <p>
+            {draft.incomplete ? t("partialHint") + " " : ""}
+            {t("trimHint")}
+          </p>
+          <Input.TextArea
+            aria-label={t("rules")}
+            rows={15}
+            value={draft.text}
+            onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+          />
+          <span role="status">{draft.text.length} / 4000</span>
+        </Modal>
+      )}
+      <div className="studio-floating">
+        {notice && <span role="status">{notice}</span>}
+        {selected && (
+          <Button
+            icon={<Quote />}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              edit("> " + selected.split("\n").join("\n> ") + "\n\n");
+              window.getSelection()?.removeAllRanges();
+              setSelected("");
+            }}
+          >
+            {t("quote")}
+          </Button>
+        )}
+        {away && (
+          <Button
+            shape="circle"
+            icon={<ArrowDown />}
+            aria-label={t("latest")}
+            title={t("latest")}
+            onClick={latest}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

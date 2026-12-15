@@ -409,3 +409,19 @@ it("词库配置查看权限在词库管理下提供独立语体和行业菜单"
   fireEvent.click(screen.getByText("语体色彩"));
   expect(mockNavigate).toHaveBeenCalledWith("/words/registers");
 });
+
+it.each([["words.access"], ["words.edit"], ["words.access", "words.edit"]])(
+  "AI 工作台入口和直链都要求访问及编辑权限 %s %s",
+  async (...keys) => {
+    const { canVisitAdminRoute } = await import("@/lib/adminPageRoutes");
+    setLevel("admin", keys);
+    const allowed =
+      keys.includes("words.access") && keys.includes("words.edit");
+    const profile = useAuthStore.getState().profile;
+    expect(canVisitAdminRoute(profile, "/lexicon-next/studio")).toBe(allowed);
+    renderAt("/");
+    const group = screen.queryByText("词库管理");
+    if (group) fireEvent.click(group);
+    expect(!!screen.queryByText("AI 词库工作台")).toBe(allowed);
+  }
+);

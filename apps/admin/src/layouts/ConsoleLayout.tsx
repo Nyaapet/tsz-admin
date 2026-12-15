@@ -75,7 +75,12 @@ export function ConsoleLayout() {
         onOpenChange={changeNavigationOpen}
         modal={false}
       >
-        <div className="console-shell">
+        <div
+          className="console-shell"
+          data-studio={
+            pathname.replace(/\/$/, "") === "/lexicon-next/studio" || undefined
+          }
+        >
           <div className="console-workspace">
             <header
               className="console-topbar"

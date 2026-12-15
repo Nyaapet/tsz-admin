@@ -93,7 +93,13 @@ import type {
   VoiceProfileV3,
   WordCreationStep
 } from "@tsz/types";
-import { api, lexiconWorkspace, useAuthStore, usePermission } from "@/lib/auth";
+import {
+  api,
+  lexiconWorkspace,
+  lexiconStudio,
+  useAuthStore,
+  usePermission
+} from "@/lib/auth";
 import { ContentRows } from "@/features/lexicon-next/ContentRows";
 import { DialectEditor } from "@/features/lexicon-next/DialectPairs";
 import type { NextDialectSense } from "@tsz/types";
@@ -169,6 +175,7 @@ export type LexiconNextRequests = Omit<
       | "askExampleCandidate"
     >
   >;
+const loadStudioDocument = (signal?: AbortSignal) => lexiconStudio.get(signal);
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
 
 function sentenceRevisionStamp(entry: {
@@ -3102,6 +3109,7 @@ function EntryEditor({
         <SentenceDraftAudioTasks workspace={sentenceWorkspace} />
       )}
       <GenerationPanel
+        loadStudio={loadStudioDocument}
         visible={writable && step !== "preview"}
         available={generationAvailable}
         catalog={grammarCatalog.data}

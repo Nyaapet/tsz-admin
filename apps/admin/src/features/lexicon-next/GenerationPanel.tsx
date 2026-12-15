@@ -1,3 +1,8 @@
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
+import {
+  TemplatePicker,
+  type StudioReader
+} from "../lexicon-studio/TemplatePicker";
 import {
   ExamplePreferences,
   defaultExampleOptions
@@ -92,7 +97,10 @@ const entryTarget: GenerationTarget = { section: "all" };
 type Run = {
   entryId: string;
   snapshot: string;
-  input: NextAgentInput & { example_options?: NextExampleOptions };
+  input: NextAgentInput & {
+    example_options?: NextExampleOptions;
+    studio_instructions?: string;
+  };
   binding: GenerationTarget;
   exampleIds: string[];
 };
@@ -181,6 +189,7 @@ export function GenerationPanel({
   configuredExamples,
   disabled,
   generate,
+  loadStudio,
   askFormCandidate,
   askExampleCandidate,
   onReviewDirty,
@@ -206,6 +215,7 @@ export function GenerationPanel({
   configuredExamples?: ConfiguredExample[];
   disabled: boolean;
   generate: LexiconNextRequests["generate"];
+  loadStudio?: StudioReader;
   askFormCandidate?: AskFormCandidate;
   askExampleCandidate?: LexiconNextRequests["askExampleCandidate"];
   onReviewDirty?: (dirty: boolean) => void;
@@ -256,6 +266,11 @@ export function GenerationPanel({
   const [addedExamples, setAddedExamples] = useState(0);
   const [formApplied, setFormApplied] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
+  const [studio, setStudio] = useState<{ scope: string; rules: string }>();
+  const studioScope = JSON.stringify([entryId, selection]);
+  const rules = studio?.scope === studioScope ? studio.rules : "";
+  const invalidRules = rules.length > 4000;
+  if (studio && (!open || studio.scope !== studioScope)) setStudio(undefined);
   const [generated, setGeneration] = useState<Generation>();
   const [retryFillRunId, setRetryFillRunId] = useState<string>();
   const [lastCandidate, setLastCandidate] = useState<Generation>();
@@ -273,6 +288,7 @@ export function GenerationPanel({
   const applying = useRef(false);
   const [applyingCandidate, setApplyingCandidate] = useState(false);
   const snapshot = JSON.stringify([
+    ...(rules ? [rules] : []),
     entryId,
     revision,
     target,
@@ -348,7 +364,7 @@ export function GenerationPanel({
     );
   }
   const candidateMode = requiresCandidateReview(selection);
-  const lookupMode = supportsCandidateLookup(selection);
+  const lookupMode = !invalidRules && supportsCandidateLookup(selection);
   const missingGloss = missingDefinitionGloss(selection);
   const missingGroupSenses =
     selection.section === "groups" &&
@@ -445,6 +461,7 @@ export function GenerationPanel({
             binding.senseId,
             binding.sentenceId,
             ...(exampleOptions ? [exampleOptions] : []),
+            ...(rules ? [rules] : []),
             binding.locale,
             senses.map((sense) => sense.id),
             requestedExamples.map((example) => example.id),
@@ -462,7 +479,7 @@ export function GenerationPanel({
       binding,
       exampleIds: requestedExamples.map((ex) => ex.id),
       input: {
-        run_id: crypto.randomUUID(),
+        run_id: newWordNodeId(),
         base_revision: revision,
         snapshot_id: Array.from(new Uint8Array(digest), (b) =>
           b.toString(16).padStart(2, "0")
@@ -481,6 +498,7 @@ export function GenerationPanel({
               : [section],
         senses: inputSenses,
         ...(exampleOptions ? { example_options: exampleOptions } : {}),
+        ...(rules ? { studio_instructions: rules } : {}),
         ...(forceRefresh ? { force_refresh: true } : {})
       }
     } satisfies Run;
@@ -597,6 +615,8 @@ export function GenerationPanel({
 
   useEffect(() => {
     if (!open || !lookupMode || locked || pending || addedExamples) return;
+    // Keep a partially typed instruction local until the user starts generation.
+    if (rules && !currentGeneration) return;
     if (currentGeneration && !hasUsableCandidates(currentGeneration)) return;
     const controller = new AbortController();
     void readCandidate(controller.signal, currentGeneration);
@@ -611,7 +631,8 @@ export function GenerationPanel({
     selection,
     currentGeneration,
     lookup,
-    lookupAttempt
+    lookupAttempt,
+    rules
   ]);
 
   async function fill(
@@ -1050,7 +1071,7 @@ export function GenerationPanel({
   const candidateLayout =
     scopedLayout || definitionLayout || selection.section === "equivalents";
   const lookupPending =
-    lookupMode && !pending && !currentGeneration && lookingUp;
+    lookupMode && !rules && !pending && !currentGeneration && lookingUp;
   const scopedPreview =
     scopedSection !== undefined &&
     generation?.result.done &&
@@ -1142,6 +1163,7 @@ export function GenerationPanel({
           (reviewing && review.busy) ||
           (examplesLayout &&
             (lookupPending || !exampleSense || exampleReview.busy)) ||
+          invalidRules ||
           missingGroupSenses ||
           missingGloss ||
           invalidEquivalentBatch
@@ -1397,6 +1419,31 @@ export function GenerationPanel({
             size="middle"
             className="lexicon-generation-drawer"
           >
+            {loadStudio && open && (
+              <TemplatePicker
+                key={studioScope}
+                load={loadStudio}
+                section={selection.section}
+                disabled={
+                  locked ||
+                  pending ||
+                  reviewDirty ||
+                  applyingCandidate ||
+                  review.busy ||
+                  exampleReview.busy
+                }
+                change={(text) => {
+                  setStudio({ scope: studioScope, rules: text });
+                  setResume(undefined);
+                  setLastCandidate(undefined);
+                  setGeneration(undefined);
+                  setFeedback("");
+                  setError("");
+                  setAddedExamples(0);
+                  setFormApplied(false);
+                }}
+              />
+            )}
             {examplesLayout ? (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
                 <div className="example-context">

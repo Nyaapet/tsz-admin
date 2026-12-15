@@ -13,7 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.10/nyaapet-tsz-frontend-core-0.3.10.tgz",
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.11/nyaapet-tsz-frontend-core-0.3.11.tgz",
     "@radix-ui/react-dialog": "^1.3.1",
     "@tanstack/react-query": "^5.101.4",
     "@tsz/api-client": "workspace:*",
@@ -24,14 +24,20 @@
     "core-js": "3.51.0",
     "dayjs": "^1.11.23",
     "dialog-polyfill": "0.5.6",
+    "english-verbs-irregular": "3.4.0",
+    "fflate": "^0.8.4",
     "i18next": "^27.2.10",
     "lucide-react": "^1.52.0",
+    "pdfjs-dist": "5.4.624",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.5",
     "recharts": "^3.10.1",
-    "wicg-inert": "3.1.3"
+    "remark-gfm": "^4.0.1",
+    "wicg-inert": "3.1.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@csstools/postcss-cascade-layers": "6.0.2",

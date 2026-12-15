@@ -691,3 +691,12 @@
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-semibold);
 }
+.studio-template-picker summary {
+  cursor: pointer;
+  color: var(--ui-color-link);
+  width: fit-content;
+}
+.studio-template-picker > .ui-space {
+  width: 100%;
+  margin-top: var(--ui-space-2);
+}
