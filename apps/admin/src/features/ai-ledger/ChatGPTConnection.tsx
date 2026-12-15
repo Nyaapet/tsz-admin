@@ -57,12 +57,9 @@ export function ChatGPTConnection({ adminId }: { adminId: string }) {
   });
   const refresh = async () => {
     await Promise.all(
-      [
-        "chatgpt-setup",
-        "chatgpt-accounts",
-        "opencode-model-probes",
-        "opencode-current-model"
-      ].map((key) => client.invalidateQueries({ queryKey: [key, adminId] }))
+      ["chatgpt-setup", "chatgpt-accounts", "ai-models"].map((key) =>
+        client.invalidateQueries({ queryKey: [key, adminId] })
+      )
     );
   };
   const login = useMutation({
@@ -111,11 +108,9 @@ export function ChatGPTConnection({ adminId }: { adminId: string }) {
   useEffect(() => {
     if (status.data?.status === "complete") {
       void Promise.all(
-        [
-          "chatgpt-accounts",
-          "opencode-model-probes",
-          "opencode-current-model"
-        ].map((key) => client.invalidateQueries({ queryKey: [key, adminId] }))
+        ["chatgpt-accounts", "ai-models"].map((key) =>
+          client.invalidateQueries({ queryKey: [key, adminId] })
+        )
       );
     }
   }, [status.data?.status, client, adminId]);

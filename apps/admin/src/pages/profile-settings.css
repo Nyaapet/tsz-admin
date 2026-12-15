@@ -50,14 +50,10 @@
   font-weight: var(--ui-font-weight-medium);
 }
 
-/* 模型账号：每个服务商一行。 */
+/* 模型账号 */
 .settings-provider {
   min-width: 0;
   padding: var(--ui-space-5) 0;
-}
-
-.settings-provider + .settings-provider {
-  border-top: 1px solid var(--ui-color-border-secondary);
 }
 
 .settings-provider__summary {
