@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { NextAgentSection } from "@tsz/types";
+import type { NextAgentSection, NextDraft } from "@tsz/types";
 
 const meaningGenerationSections = [
   "senses",
@@ -66,3 +66,26 @@ export const dictionaries = [
 export const externalDictionaries: ReadonlySet<string> = new Set(
   dictionaries.map(({ source }) => source)
 );
+
+export const equivalentBatchSize = 24;
+
+export function equivalentWords(
+  draft: NextDraft,
+  senseId: string,
+  medium: string
+) {
+  return (draft.senses.find(({ id }) => id === senseId)?.equivalents ?? [])
+    .filter(
+      ({ locale, text }) =>
+        locale === medium &&
+        text.trim() &&
+        [...text.trim()].length <= 200 &&
+        !/\p{Cc}/u.test(text)
+    )
+    .map(({ text }) => text.trim());
+}
+
+export function equivalentBatch(words: string[], batch = 0) {
+  const offset = batch * equivalentBatchSize;
+  return words.slice(offset, offset + equivalentBatchSize);
+}

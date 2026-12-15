@@ -112,9 +112,11 @@ export type EstimateTarget = { label: string; body: NextStudioChatInput };
 export function EstimateDialog({
   targets,
   lastInput,
+  hint,
   close
 }: {
   targets: EstimateTarget[];
+  hint?: string;
   lastInput?: number;
   close: (result?: NextStudioEstimate) => void;
 }) {
@@ -238,7 +240,7 @@ export function EstimateDialog({
             </div>
           </>
         )}
-        {target.body.question && <small>{t("estimateHint")}</small>}
+        {target.body.question && <small>{hint ?? t("estimateHint")}</small>}
         <ContextContents key={pos} body={target.body} />
       </div>
     </Modal>

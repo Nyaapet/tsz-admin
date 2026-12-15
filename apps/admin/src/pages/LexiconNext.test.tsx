@@ -1,3 +1,4 @@
+import { webcrypto } from "node:crypto";
 import {
   act,
   fireEvent,
@@ -23,6 +24,8 @@ import { isSharedForms } from "@tsz/shared";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { adminShellResources } from "@/i18n";
 import type {
+  NextAgentInput,
+  NextAgentResult,
   NextCapabilities,
   NextEntry,
   NextDraft,
@@ -36,7 +39,12 @@ import type {
   V3DraftValidationIssue
 } from "@tsz/types";
 import { bindAdminAuthorizationCache } from "@/lib/adminAuthorization";
-import { api as profileApi, tokens, useAuthStore } from "@/lib/auth";
+import {
+  api as profileApi,
+  lexiconStudio,
+  tokens,
+  useAuthStore
+} from "@/lib/auth";
 import { LexiconNextPage, type LexiconNextRequests } from "./LexiconNext";
 import * as voiceEditorSource from "@/features/dictionary/voice-editor/dataSource";
 
@@ -5819,6 +5827,136 @@ it("冲突后内容窗口未关闭时禁止重载远端，关闭后才能采纳�
   await waitForEntryReady();
   expect(screen.getByText("暂无词性")).toBeVisible();
   expect(screen.queryByRole("button", { name: "编辑原形内容" })).toBeNull();
+});
+
+it("板块工作台采纳中文解释后保存重开，原有词形、出题设置与英文释义保持不变", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    generation: true,
+    form_editor: true,
+    form_question_eligibility: true
+  });
+  const base = commonFormFixture({ spelling: "centre" });
+  const plural = commonFormFixture({
+    id: UUIDS.form_2,
+    form_type: "plural",
+    spelling: "centres"
+  });
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({ forms: [base, plural] })
+  );
+  if (!isSharedForms(form_editor)) throw new Error("expected shared forms");
+  const original: NextDraft = {
+    ...entry.draft,
+    form_editor,
+    // The editor appends a setting when the corresponding switch is changed.
+    form_question_eligibility: [
+      { form_id: plural.id, eligible: false },
+      { form_id: base.id, eligible: true }
+    ],
+    senses: [
+      {
+        id: crypto.randomUUID(),
+        part_of_speech: "noun",
+        definitions: [
+          {
+            id: crypto.randomUUID(),
+            locale: "en-GB",
+            style: "definition",
+            text: "the middle point"
+          }
+        ],
+        equivalents: []
+      }
+    ]
+  };
+  api.get.mockResolvedValue({ ...entry, draft: structuredClone(original) });
+  vi.spyOn(lexiconStudio, "chat").mockResolvedValue("用简体中文说明位置。");
+  vi.spyOn(lexiconStudio.scale, "receipt").mockRejectedValue(
+    new Error("no receipt")
+  );
+  api.generate.mockImplementation(
+    async (_: string, input: NextAgentInput): Promise<NextAgentResult> => ({
+      run_id: input.run_id,
+      snapshot_id: input.snapshot_id,
+      base_revision: input.base_revision,
+      done: true,
+      requires_human_review: true,
+      steps: [{ section: "definitions", state: "completed", error: "" }],
+      sources: [],
+      proposals: {
+        definitions: [
+          {
+            sense: 0,
+            english: "a replacement",
+            explanation: "物体或区域的中心位置"
+          }
+        ],
+        forms: [],
+        senses: [],
+        groups: [],
+        grammar: [{ pos: "noun", pattern: "a different pattern" }],
+        dialect: [],
+        relations: [],
+        equivalents: [],
+        examples: [],
+        translations: []
+      }
+    })
+  );
+  const mounted = mount(api);
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  const start = await screen.findByRole("button", {
+    name: "AI 生成简体中文解释"
+  });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  const input = screen.getByRole("textbox", { name: "询问简体中文解释" });
+  fireEvent.change(input, { target: { value: "怎样解释这个含义？" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await screen.findByText("用简体中文说明位置。");
+  fireEvent.click(button("预览改动"));
+  const accept = await screen.findByRole("button", { name: "采纳并写入草稿" });
+  expect(api.generate.mock.calls[0]![1]).toMatchObject({
+    sections: ["definitions"],
+    studio_instructions: expect.stringContaining("用简体中文说明位置。")
+  });
+  expect(api.save).not.toHaveBeenCalled();
+  expect(screen.queryByDisplayValue("物体或区域的中心位置")).toBeNull();
+  fireEvent.click(accept);
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "关闭" })
+  );
+  await screen.findByDisplayValue("物体或区域的中心位置");
+  fireEvent.click(textAction("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  const saved: NextDraft = api.save.mock.calls[0]![1].draft;
+  expect(saved.form_editor).toEqual(original.form_editor);
+  expect(saved.form_question_eligibility).toEqual(
+    original.form_question_eligibility
+  );
+  expect(saved.grammar_structures).toEqual(original.grammar_structures);
+  expect(saved.senses[0]!.definitions).toMatchObject([
+    original.senses[0]!.definitions[0]!,
+    { locale: "zh-Hans", text: "物体或区域的中心位置" }
+  ]);
+  mounted.unmount();
+  api.get.mockResolvedValue({
+    ...entry,
+    revision: 2,
+    draft: structuredClone(saved)
+  });
+  mount(api);
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  expect(await screen.findByDisplayValue("物体或区域的中心位置")).toBeVisible();
 });
 
 it("Step3 按 Step2 词性归类，切换词性与折叠不丢失多语言内容，完整保存保留其他词义", async () => {

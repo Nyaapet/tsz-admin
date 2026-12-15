@@ -12,7 +12,7 @@ import {
 import type { LocalImage } from "./images";
 
 // Both the free preflight and the paid request must use this exact assembly.
-// The entry editor still supplies its own legacy context policy.
+// The entry editor adds the active section and dictionary sources to both.
 export function requestInput(
   thread: Thread,
   question: string,

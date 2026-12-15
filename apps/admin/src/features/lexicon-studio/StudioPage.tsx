@@ -17,8 +17,7 @@ import {
 } from "./UsageDialogs";
 import { defaultSelection, requestInput, withSkillSuggestions } from "./usage";
 import type { NextStudioEstimate } from "@tsz/types";
-import { ContextButton } from "./ContextButton";
-import { ModelControls } from "./ModelControls";
+import { StudioComposerBar } from "./StudioComposerBar";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import {
   BackupDialog,
@@ -59,8 +58,6 @@ import { useGallery } from "./useGallery";
 import { useEffect, useState, useRef, type ComponentRef } from "react";
 import { useBlocker, useBeforeUnload } from "react-router-dom";
 import {
-  ArrowUp,
-  Square,
   SquarePen,
   X,
   Sparkles,
@@ -1544,7 +1541,67 @@ function Workspace({ account }: { account: string }) {
                         {t("flashRequired")}
                       </div>
                     )}
-                    <div className="studio-bar">
+                    <StudioComposerBar
+                      key={id}
+                      model={{
+                        value: selection,
+                        disabled: here,
+                        change: (next) => {
+                          clearBlocked();
+                          if (warning === t("flashRequired")) setWarning("");
+                          void patch({ selection: next });
+                        }
+                      }}
+                      context={
+                        lexiconStudio.scale &&
+                        !askingStatus &&
+                        plan?.skill !== "clarify" &&
+                        !picker.open
+                          ? {
+                              estimate:
+                                !here &&
+                                measured?.source === contextSource &&
+                                measured.draft === drafts[id]
+                                  ? measured.result
+                                  : undefined,
+                              last: here ? live?.context : latestContext,
+                              inspect: inspectRequest,
+                              disabled:
+                                here ||
+                                checking ||
+                                reading ||
+                                incompatible ||
+                                (!autoPreview &&
+                                  !askingStatus &&
+                                  gallery.missing &&
+                                  sendsImages(mode))
+                            }
+                          : undefined
+                      }
+                      running={here}
+                      stop={stop}
+                      submit={() => submit()}
+                      disabled={
+                        busy ||
+                        checking ||
+                        reading ||
+                        !canSubmit ||
+                        incompatible ||
+                        (!autoPreview &&
+                          !askingStatus &&
+                          gallery.missing &&
+                          sendsImages(mode))
+                      }
+                      label={
+                        preview
+                          ? terms.length
+                            ? t(actionLabel, { count })
+                            : t("trialMode")
+                          : mode === "template"
+                            ? t("extractRules")
+                            : undefined
+                      }
+                    >
                       {attach}
                       {picker.button}
                       {mode === "chat" &&
@@ -1569,81 +1626,7 @@ function Workspace({ account }: { account: string }) {
                             {t("extractRules")}
                           </Button>
                         )}
-                      <ModelControls
-                        key={id}
-                        value={selection}
-                        disabled={here}
-                        change={(next) => {
-                          clearBlocked();
-                          if (warning === t("flashRequired")) setWarning("");
-                          void patch({ selection: next });
-                        }}
-                      />
-                      <div className="studio-submit">
-                        {lexiconStudio.scale &&
-                          !askingStatus &&
-                          plan?.skill !== "clarify" &&
-                          !picker.open && (
-                            <ContextButton
-                              estimate={
-                                !here &&
-                                measured?.source === contextSource &&
-                                measured.draft === drafts[id]
-                                  ? measured.result
-                                  : undefined
-                              }
-                              last={here ? live?.context : latestContext}
-                              inspect={inspectRequest}
-                              disabled={
-                                here ||
-                                checking ||
-                                reading ||
-                                incompatible ||
-                                (!autoPreview &&
-                                  !askingStatus &&
-                                  gallery.missing &&
-                                  sendsImages(mode))
-                              }
-                            />
-                          )}
-                        {here ? (
-                          <Button
-                            className="studio-send"
-                            icon={<Square />}
-                            onClick={stop}
-                          >
-                            {t("stop")}
-                          </Button>
-                        ) : (
-                          <Button
-                            className="studio-send"
-                            icon={<ArrowUp />}
-                            aria-label={mode === "chat" ? t("send") : undefined}
-                            title={mode === "chat" ? t("send") : undefined}
-                            onClick={() => submit()}
-                            disabled={
-                              busy ||
-                              checking ||
-                              reading ||
-                              !canSubmit ||
-                              incompatible ||
-                              (!autoPreview &&
-                                !askingStatus &&
-                                gallery.missing &&
-                                sendsImages(mode))
-                            }
-                          >
-                            {preview
-                              ? terms.length
-                                ? t(actionLabel, { count })
-                                : t("trialMode")
-                              : mode === "template"
-                                ? t("extractRules")
-                                : null}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
+                    </StudioComposerBar>
                     {(gallery.images.length > 0 ||
                       preview ||
                       current.turns.length > 0) && (

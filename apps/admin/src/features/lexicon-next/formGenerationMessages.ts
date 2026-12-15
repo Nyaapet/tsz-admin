@@ -4,35 +4,55 @@ import { useAdminModuleTranslation } from "@/i18n";
 
 const messages = {
   ...formReviewMessages,
-  form_chat_name: [
-    "词形与发音助手",
-    "詞形與發音助手",
-    "Forms and pronunciation assistant"
+  section_studio: ["AI 工作台", "AI 工作台", "AI studio"],
+  section_apply: ["采纳并写入草稿", "採用並寫入草稿", "Apply to draft"],
+  section_scope: ["仅修改{{label}}", "僅修改{{label}}", "Only edit {{label}}"],
+  section_question: ["询问{{label}}", "詢問{{label}}", "Ask about {{label}}"],
+  section_intro: [
+    "想怎么改 {{word}} 的{{label}}？",
+    "想怎麼改 {{word}} 的{{label}}？",
+    "What would you like to change about {{word}} · {{label}}?"
+  ],
+  section_preview_changes: ["预览改动", "預覽變更", "Preview changes"],
+  section_preview_pending: [
+    "正在准备改动…",
+    "正在準備變更…",
+    "Preparing changes…"
+  ],
+  section_preview_limit: [
+    "内容超过 4000 字。请让助手精简后再预览。",
+    "內容超過 4000 字。請讓助手精簡後再預覽。",
+    "Ask for a shorter reply to preview changes within 4,000 characters."
+  ],
+  section_skill_unavailable: [
+    "这个技能只在独立工作台可用，请选择当前板块的技能。",
+    "這個技能只在獨立工作台可用，請選擇目前區塊的技能。",
+    "This skill is only available in the full studio. Choose a section skill."
+  ],
+  section_context_limit: [
+    "加上当前板块后，引用资料超过 8 份或 24000 字。请精简或移除部分资料。",
+    "加上目前區塊後，引用資料超過 8 份或 24000 字。請精簡或移除部分資料。",
+    "The section and references exceed 8 excerpts or 24,000 characters. Shorten or remove an excerpt."
+  ],
+  section_preview: [
+    "试写 {{word}} 的{{label}}",
+    "試寫 {{word}} 的{{label}}",
+    "Preview {{label}} for {{word}}"
+  ],
+  section_preview_hint: [
+    "仅预览当前板块",
+    "僅預覽目前區塊",
+    "Preview this section only"
+  ],
+  section_estimate_hint: [
+    "预估仅含现有资料。发送时新查到的词典内容会增加用量。",
+    "預估僅含現有資料。傳送時新查到的詞典內容會增加用量。",
+    "Estimates exclude dictionary results retrieved when sending."
   ],
   form_chat_context: [
     "当前词条的词形与发音",
     "目前詞條的詞形與發音",
     "Forms and pronunciation for this entry"
-  ],
-  form_chat_intro: [
-    "想先核对 {{word}} 的哪一项？",
-    "想先核對 {{word}} 的哪一項？",
-    "What would you like to check about {{word}}?"
-  ],
-  form_chat_forms: [
-    "有哪些常用词形？",
-    "有哪些常用詞形？",
-    "What are the common forms?"
-  ],
-  form_chat_sounds: [
-    "英美发音有什么区别？",
-    "英美發音有什麼差別？",
-    "How do UK and US pronunciations differ?"
-  ],
-  form_chat_spellings: [
-    "英美拼写一样吗？",
-    "英美拼字一樣嗎？",
-    "Do UK and US spellings match?"
   ],
   form_chat_input: [
     "询问词形与发音",
@@ -44,34 +64,14 @@ const messages = {
     "詢問 {{word}} 的詞形、拼字或英美發音…",
     "Ask about forms, spelling or pronunciation of {{word}}…"
   ],
-  form_chat_note: ["本次生成要求", "本次產生要求", "Instructions for this run"],
-  form_chat_auto: ["同时生成候选", "同時產生候選", "Include candidates"],
-  form_chat_search: ["查词典", "查詞典", "Look up dictionaries"],
-  form_chat_recheck: ["重新查词典", "重新查詞典", "Look up again"],
   form_chat_searching: ["正在查词典…", "正在查詞典…", "Checking dictionaries…"],
-  form_chat_preparing: [
-    "正在查词典并生成候选…",
-    "正在查詞典並產生候選…",
-    "Looking up sources and preparing candidates…"
-  ],
   form_chat_ipa: ["词典音标", "詞典音標", "Dictionary IPA"],
   form_chat_accept: ["采纳候选", "採用候選", "Apply candidates"],
-  form_chat_no_source: [
-    "未取得词典资料，读音需要人工核对。",
-    "未取得詞典資料，讀音需要人工核對。",
-    "No dictionary references found. Check the pronunciations manually."
-  ],
   form_chat_search_failed: [
-    "词典查询失败，请重新查词典。",
-    "詞典查詢失敗，請重新查詞典。",
+    "词典查询失败，请重试本次提问。",
+    "詞典查詢失敗，請重試本次提問。",
     "Dictionary lookup failed. Try again."
   ],
-  form_chat_add: ["加入生成要求", "加入產生要求", "Add to instructions"],
-  form_chat_generate: ["生成候选", "產生候選", "Generate candidates"],
-  form_chat_refresh: ["重新生成候选", "重新產生候選", "Regenerate candidates"],
-  form_chat_view: ["查看候选", "檢視候選", "View candidates"],
-  form_chat_back: ["返回对话", "返回對話", "Back to chat"],
-  form_chat_stop: ["停止回答", "停止回答", "Stop response"],
   form_chat_unsent: [
     "候选中有未发送的提问，请先发送或清空。",
     "候選中有未傳送的提問，請先傳送或清空。",

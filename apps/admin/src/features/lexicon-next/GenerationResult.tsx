@@ -470,6 +470,7 @@ function GrammarCandidateTable({
 }
 
 type GenerationResultProps = {
+  candidatesOnly?: boolean;
   exampleReview?: ReactNode;
   headword: string;
   sources: NextAgentSource[];
@@ -561,19 +562,22 @@ export function GenerationResult(props: GenerationResultProps) {
       refreshReference={props.refreshReference}
     />
   );
-  const switchableViews = (candidates: ReactNode) => (
-    <Tabs
-      size="small"
-      items={[
-        { key: "candidates", label: title, children: candidates },
-        {
-          key: "references",
-          label: t("entry_ai_dictionary_references"),
-          children: reference
-        }
-      ]}
-    />
-  );
+  const switchableViews = (candidates: ReactNode) =>
+    props.candidatesOnly ? (
+      candidates
+    ) : (
+      <Tabs
+        size="small"
+        items={[
+          { key: "candidates", label: title, children: candidates },
+          {
+            key: "references",
+            label: t("entry_ai_dictionary_references"),
+            children: reference
+          }
+        ]}
+      />
+    );
   if (props.section === "examples" && props.exampleReview)
     return switchableViews(props.exampleReview);
   if (props.section === "forms") {
@@ -581,7 +585,11 @@ export function GenerationResult(props: GenerationResultProps) {
     return switchableViews(
       props.forms.length ? (
         props.review ? (
-          <FormReviewTable review={props.review} title={title} />
+          <FormReviewTable
+            review={props.review}
+            title={title}
+            dictionaryIPA={props.candidatesOnly}
+          />
         ) : (
           <FormCandidatePreview forms={props.forms} title={title} />
         )
@@ -649,6 +657,7 @@ export function GenerationResult(props: GenerationResultProps) {
       {table ?? <Empty description={empty} />}
     </Card>
   );
+  if (props.candidatesOnly) return candidates;
   if (separateReference)
     return hasDictionaryReferences ? switchableViews(candidates) : candidates;
 
