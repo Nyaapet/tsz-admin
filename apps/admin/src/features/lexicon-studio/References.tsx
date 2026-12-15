@@ -1,3 +1,4 @@
+import { clipStudioText } from "./text";
 import { ImageStrip } from "./ImageStrip";
 import { collectImages, isImage, type LocalImage } from "./images";
 import {
@@ -98,7 +99,10 @@ export function References({
       }
       const next: Reference[] = [];
       for (const file of docs)
-        next.push({ name: file.name.slice(0, 160), text: await extract(file) });
+        next.push({
+          name: clipStudioText(file.name, 160),
+          text: await extract(file)
+        });
       if (currentRead.current !== token) return;
       if (pictures.length) setImages(combined);
       setPending(next);

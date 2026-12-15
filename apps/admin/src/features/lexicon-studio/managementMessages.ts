@@ -92,9 +92,19 @@ export const managementMessages = {
     "{{count}} 個會話、{{versions}} 個新增版本、{{items}} 份新增摘錄",
     "{{count}} chats, {{versions}} new versions, {{items}} new excerpts"
   ],
+  repairedLabels: [
+    "旧文档中有字符被截断，已用替代符号标出。下次保存前会在本机备份原文。",
+    "舊文件中有字元被截斷，已用替代符號標出。下次儲存前會在本機備份原文。",
+    "Truncated characters are marked with a replacement symbol. A local copy of the original will be kept before saving."
+  ],
+  downloadOriginal: [
+    "下载修复前的原文",
+    "下載修復前的原文",
+    "Download original before repair"
+  ],
   backupFailed: [
-    "未能备份升级前的文档，已暂停写入。请检查本机存储后重试。",
-    "未能備份升級前的文件，已暫停寫入。請檢查本機儲存後重試。",
+    "未能备份原文档，已暂停写入。请检查本机存储后重试。",
+    "未能備份原文件，已暫停寫入。請檢查本機儲存後重試。",
     "Backup failed. Saving is paused. Check browser storage and retry."
   ],
   compatibility: ["文档与备份", "文件與備份", "Document and backup"],

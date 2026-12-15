@@ -1,3 +1,4 @@
+import { clipStudioText } from "./text";
 import { studioStorage } from "./studioStorage";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import type { NextStudioImage } from "@tsz/types";
@@ -43,7 +44,7 @@ export async function collectImages(previous: LocalImage[], files: File[]) {
         reader.readAsDataURL(file.slice(0, file.size, "image/" + kind));
       });
       return {
-        name: file.name.trim().slice(0, 160) || "image." + kind,
+        name: clipStudioText(file.name.trim(), 160) || "image." + kind,
         size: file.size,
         id: newWordNodeId(),
         data_url

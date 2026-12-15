@@ -17,21 +17,29 @@ import {
 } from "./scale";
 import type { NextStudioDocument as Snapshot } from "@tsz/types";
 export type { Revision } from "./scale";
-function backup(account: string, snapshot: Revision) {
+function backup(account: string, snapshot: Revision, changingFormat = true) {
   return studioStorage(
     globalThis.indexedDB,
     "backups",
     "readwrite",
     (store) => {
-      store.put(
-        { revision: snapshot.revision, document: encode(snapshot.data) },
-        [account, snapshot.data.format]
-      );
+      if (snapshot.original !== undefined) {
+        store.put(
+          { revision: snapshot.revision, document: snapshot.original },
+          [account, "repair"]
+        );
+      }
+      if (changingFormat) {
+        store.put(
+          { revision: snapshot.revision, document: encode(snapshot.data) },
+          [account, snapshot.data.format]
+        );
+      }
       return () => undefined;
     }
   );
 }
-export function readBackup(account: string, format: 1 | 2) {
+export function readBackup(account: string, format: 1 | 2 | "repair") {
   return studioStorage(globalThis.indexedDB, "backups", "readonly", (store) => {
     const req = store.get([account, format]);
     return () => req.result as Snapshot | undefined;
@@ -127,13 +135,17 @@ export function useStudio(
           );
         } else {
           const document = encode(data);
+          if (base.original !== undefined && !account) {
+            setError("backupFailed");
+            return;
+          }
           if (
             account &&
             base.revision > 0 &&
-            data.format !== base.data.format
+            (base.original !== undefined || data.format !== base.data.format)
           ) {
             try {
-              await backup(account, base);
+              await backup(account, base, data.format !== base.data.format);
             } catch {
               setError("backupFailed");
               return;
@@ -279,7 +291,12 @@ export function useStudio(
     change,
     retry,
     saved,
-    readRemote: () => readRevision(get, lifetime.current?.signal),
+    readRemote: () =>
+      readRevision(
+        get,
+        lifetime.current?.signal,
+        saved?.original !== undefined
+      ),
     resolve,
     downgrade,
     index,

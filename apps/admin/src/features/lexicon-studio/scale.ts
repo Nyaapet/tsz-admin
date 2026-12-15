@@ -35,7 +35,7 @@ export type Store = {
   ) => Promise<NextStudioDocument>;
   scale?: Scale;
 };
-export type Revision = { revision: number; data: Studio };
+export type Revision = { revision: number; data: Studio; original?: string };
 export type ThreadIndex = {
   page: number;
   refresh: boolean;
@@ -53,10 +53,27 @@ const unsupported = (e: unknown) =>
 
 export async function readRevision(
   get: Store["get"],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  repair = false
 ): Promise<Revision> {
-  const snapshot = await get(signal);
-  return { revision: snapshot.revision, data: decode(snapshot.document) };
+  const { revision, document } = await get(signal);
+  const data = decode(document);
+  if (!repair) return { revision, data };
+
+  // Old clients could slice through a surrogate pair in a display label.
+  // Only sources contains string array items in the strict document schema.
+  let changed = false;
+  const corrected = JSON.stringify(data, function (key, value: unknown) {
+    if (typeof value !== "string" || !/[\uD800-\uDFFF]/u.test(value))
+      return value;
+    if (key !== "title" && key !== "name" && !Array.isArray(this))
+      throw new Error("invalid document character");
+    changed = true;
+    return value.replace(/[\uD800-\uDFFF]/gu, "\uFFFD");
+  });
+  return changed
+    ? { revision, data: decode(corrected), original: document }
+    : { revision, data };
 }
 function parseCatalog(doc: NextStudioDocument): Studio {
   if (doc.revision === 0 && !doc.document)
@@ -71,12 +88,20 @@ function parseCatalog(doc: NextStudioDocument): Studio {
     throw new Error("catalog");
   return decode(JSON.stringify({ ...value, threads: [] }));
 }
-async function catalog(scale: Scale | undefined, signal?: AbortSignal) {
+async function catalog(
+  store: Pick<Store, "get" | "scale">,
+  signal?: AbortSignal
+): Promise<Revision | undefined> {
+  const { scale } = store;
   if (!scale) return;
   try {
     const result = await scale.catalog(signal);
     return { revision: result.revision, data: parseCatalog(result) };
   } catch (e) {
+    if (e instanceof HttpError && e.status === 422) {
+      const full = await readRevision(store.get, signal, true);
+      if (full.original !== undefined && full.revision > 0) return full;
+    }
     if (!unsupported(e)) throw e;
   }
 }
@@ -84,9 +109,12 @@ export async function loadCatalog(
   store: Pick<Store, "get" | "scale">,
   signal?: AbortSignal
 ) {
-  const snap = await catalog(store.scale, signal);
+  const snap = await catalog(store, signal);
   if (!snap) return store.get(signal);
-  return { revision: snap.revision, document: JSON.stringify(snap.data) };
+  return {
+    revision: snap.revision,
+    document: JSON.stringify({ ...snap.data, threads: [] })
+  };
 }
 function summary(row: Thread, revision: number): NextStudioThreadSummary {
   return {
@@ -110,9 +138,9 @@ export async function initialSession(
   signal: AbortSignal,
   restored?: string
 ): Promise<Session> {
-  const assets = await catalog(store.scale, signal);
-  if (!store.scale || !assets) {
-    const base = await readRevision(store.get, signal);
+  const assets = await catalog(store, signal);
+  if (!store.scale || !assets || assets.original !== undefined) {
+    const base = assets ?? (await readRevision(store.get, signal));
     return { base, data: base.data };
   }
   const first = await store.scale.threads(

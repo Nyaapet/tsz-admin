@@ -1,3 +1,4 @@
+import { clipStudioText } from "./text";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import {
   addVersion,
@@ -147,7 +148,7 @@ export function branch(
   });
   return {
     ...freshThread(),
-    title: title.trim().slice(0, 100),
+    title: clipStudioText(title.trim(), 100),
     section: c.section,
     rules: c.rules,
     name: c.name,
@@ -305,7 +306,7 @@ export function conflictCopies(
     const copy: Thread = {
       ...source,
       id: newWordNodeId(),
-      title: source.title.slice(0, 70) + " · " + suffix,
+      title: clipStudioText(source.title, 70) + " · " + suffix,
       archived: false,
       pinned: false,
       origin: mapRef(source.origin),

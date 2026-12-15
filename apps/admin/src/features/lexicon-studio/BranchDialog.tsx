@@ -1,3 +1,4 @@
+import { clipStudioText } from "./text";
 import { useState } from "react";
 import { Button, Alert } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
@@ -40,11 +41,12 @@ export function BranchDialog({
 }) {
   const t = useStudioT();
   const [title, setTitle] = useState(
-    (
-      (source.title || t("newChat")).slice(0, 70) +
-      " · " +
-      t(through ? "forkLabel" : "ruleCopy")
-    ).slice(0, 100)
+    clipStudioText(
+      clipStudioText(source.title || t("newChat"), 70) +
+        " · " +
+        t(through ? "forkLabel" : "ruleCopy"),
+      100
+    )
   );
   const [count, setCount] = useState(through);
   const [fixed, setFixed] = useState(false);
@@ -103,7 +105,7 @@ export function BranchDialog({
                   label:
                     t("matchAt", { count: i + 1 }) +
                     " · " +
-                    turn.question.slice(0, 40)
+                    clipStudioText(turn.question, 40)
                 }))}
               />
             </label>

@@ -1247,3 +1247,16 @@ it("按源会话和账号复制分支原图，原图不随云端文档同步", a
     encode({ format: 2, threads: [c, copy], templates: [], library: [] })
   ).not.toContain(img.data_url);
 });
+
+it("按标题长度截断时保留完整字符，不影响发送的原提问", async () => {
+  studio();
+  const text = "甲".repeat(47) + "😄校园";
+  fireEvent.change(await screen.findByPlaceholderText("输入要求，或粘贴截图"), {
+    target: { value: text }
+  });
+  action("发送");
+  await waitFor(() => expect(api.save).toHaveBeenCalled());
+  const thread = decode(api.save.mock.calls.at(-1)![0].document).threads[0]!;
+  expect(thread.title).toBe("甲".repeat(47));
+  expect(thread.turns[0]!.question).toBe(text);
+});

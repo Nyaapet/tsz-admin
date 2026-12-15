@@ -14,7 +14,10 @@ function setup() {
   const doc = { format: 2 as const, threads: list, templates: [], library: [] };
   const store = {
     get: vi.fn(async () => ({ revision: 20, document: encode(doc) })),
-    save: vi.fn(async () => ({ revision: 21, document: encode(doc) })),
+    save: vi.fn(async (input: { revision: number; document: string }) => ({
+      ...input,
+      revision: 21
+    })),
     scale: {
       catalog: vi.fn(async () => ({
         revision: 6,
@@ -316,4 +319,95 @@ it("跨页打开第 60 个会话后删除首页一项，加载更多仍覆盖原
     new Set(list.map((c) => c.id))
   );
   expect(result.current.data?.threads).toEqual([last]);
+});
+
+it("目录拒绝旧档时只修复截断的字符，按原修订保存且保留原始备份", async () => {
+  const { IDBFactory } = await import("fake-indexeddb");
+  const { readBackup } = await import("./useStudio");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  const { store, doc, list } = setup();
+  const broken = "甲".repeat(47) + "😄".slice(0, 1);
+  list[0]!.title = broken;
+  list[1]!.title = "😄校园";
+  const raw = JSON.stringify(doc, null, 1);
+  store.get.mockResolvedValue({ revision: 20, document: raw });
+  store.scale.catalog.mockRejectedValue(new HttpError(422, "invalid"));
+  const hook = renderHook(() => useStudio(store, "repair"));
+  try {
+    await waitFor(() =>
+      expect(hook.result.current.data?.threads[0]?.title).toBe(
+        "甲".repeat(47) + "�"
+      )
+    );
+    expect(store.save).not.toHaveBeenCalled();
+    const directory = await loadCatalog(store);
+    expect(JSON.parse(directory.document).threads).toEqual([]);
+    act(() =>
+      hook.result.current.change((d) => ({
+        ...d,
+        library: [{ name: "规则", text: "复核" }]
+      }))
+    );
+    await waitFor(() => expect(store.save).toHaveBeenCalledOnce());
+    const [saved] = store.save.mock.calls[0]!;
+    expect(saved.revision).toBe(20);
+    const result = JSON.parse(saved.document);
+    expect(result.threads).toHaveLength(list.length);
+    expect(result.threads[0].title).toBe("甲".repeat(47) + "�");
+    expect(result.threads[1].title).toBe("😄校园");
+    expect(await readBackup("repair", "repair")).toEqual({
+      revision: 20,
+      document: raw
+    });
+    expect(store.scale.changes).not.toHaveBeenCalled();
+  } finally {
+    hook.unmount();
+    vi.unstubAllGlobals();
+  }
+});
+it("目录 422 不掩盖其他无效文档或改动会话身份", async () => {
+  const { store, doc, list } = setup();
+  store.scale.catalog.mockRejectedValue(new HttpError(422, "invalid"));
+  await expect(loadCatalog(store)).rejects.toThrow();
+  list[0]!.id = "😄".slice(0, 1);
+  store.get.mockResolvedValue({ revision: 20, document: JSON.stringify(doc) });
+  await expect(loadCatalog(store)).rejects.toThrow();
+});
+
+it("修复遇到本地备份失败会暂停写入，重试冲突后仍能下载原文", async () => {
+  const { IDBFactory } = await import("fake-indexeddb");
+  const { readBackup } = await import("./useStudio");
+  const { store, doc, list } = setup();
+  list[0]!.title = "旧标题" + "😄".slice(0, 1);
+  const document = JSON.stringify({ ...doc, format: 1 });
+  store.get.mockResolvedValue({ revision: 20, document });
+  store.scale.catalog.mockRejectedValue(new HttpError(422, "invalid"));
+  store.save.mockRejectedValue(new HttpError(409, "conflict"));
+  vi.stubGlobal("indexedDB", undefined);
+  const hook = renderHook(() => useStudio(store, "conflict"));
+  try {
+    await waitFor(() => expect(hook.result.current.data?.format).toBe(1));
+    act(() =>
+      hook.result.current.change((d) => ({
+        ...d,
+        library: [{ name: "说明", text: "已修改" }]
+      }))
+    );
+    await waitFor(() => expect(hook.result.current.error).toBe("backupFailed"));
+    expect(store.save).not.toHaveBeenCalled();
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    act(() => hook.result.current.retry());
+    await waitFor(() => expect(hook.result.current.error).toBe("conflict"));
+    expect(await readBackup("conflict", "repair")).toEqual({
+      revision: 20,
+      document
+    });
+    expect(await readBackup("other", "repair")).toBeUndefined();
+    expect(hook.result.current.dirty).toBe(true);
+    expect(hook.result.current.data?.library[0]?.text).toBe("已修改");
+    expect(store.save).toHaveBeenCalledOnce();
+  } finally {
+    hook.unmount();
+    vi.unstubAllGlobals();
+  }
 });

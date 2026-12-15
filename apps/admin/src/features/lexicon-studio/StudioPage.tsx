@@ -1,3 +1,4 @@
+import { clipStudioText } from "./text";
 import {
   EstimateDialog,
   ReceiptDialog,
@@ -382,12 +383,14 @@ function Workspace({ account }: { account: string }) {
       draftId,
       title:
         current.title ||
-        (options.targets
-          ? t("trialTitle", { word: options.targets[0] })
-          : questions[0] === t("draft")
-            ? t("materialTitle")
-            : questions[0]
-        ).slice(0, 48)
+        clipStudioText(
+          options.targets
+            ? t("trialTitle", { word: options.targets[0] })
+            : questions[0] === t("draft")
+              ? t("materialTitle")
+              : questions[0],
+          48
+        )
     });
     setWarning("");
     void send(context, questions, intent, {
@@ -666,6 +669,24 @@ function Workspace({ account }: { account: string }) {
           }
         />
       </div>
+      {saved?.original !== undefined && (
+        <Alert
+          type="warning"
+          title={t("repairedLabels")}
+          action={
+            <Button
+              onClick={() =>
+                downloadDocument(
+                  saved.original!,
+                  "lexicon-studio-original-" + saved.revision
+                )
+              }
+            >
+              {t("downloadOriginal")}
+            </Button>
+          }
+        />
+      )}
       {data &&
         saved?.revision !== 0 &&
         saved?.data.format === 1 &&

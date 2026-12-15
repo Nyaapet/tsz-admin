@@ -1,3 +1,4 @@
+import { clipStudioText } from "./text";
 import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
@@ -93,7 +94,8 @@ export function EntrySource({
               disabled={disabled}
               onClick={() => {
                 choose({
-                  name: row.headword.slice(0, 135) + " · v" + row.revision,
+                  name:
+                    clipStudioText(row.headword, 135) + " · v" + row.revision,
                   text: [row.headword, row.part_of_speech.join(", "), row.gloss]
                     .filter(Boolean)
                     .join("\n")

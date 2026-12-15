@@ -33,12 +33,19 @@ export function BackupDialog({
   const format = saved.data.format;
   const [previous, setPrevious] =
     useState<Awaited<ReturnType<typeof readBackup>>>();
+  const [recovery, setRecovery] =
+    useState<Awaited<ReturnType<typeof readBackup>>>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    readBackup(account, format === 2 ? 1 : 2)
-      .then((r) => {
-        if (alive) setPrevious(r);
+    Promise.all([
+      readBackup(account, format === 2 ? 1 : 2),
+      readBackup(account, "repair")
+    ])
+      .then(([r, original]) => {
+        if (!alive) return;
+        setPrevious(r);
+        setRecovery(original);
       })
       .catch(() => {
         if (alive) setFailed(true);
@@ -80,7 +87,19 @@ export function BackupDialog({
             {t("downloadBackup")}
           </Button>
         ) : (
-          <span>{t("noBackup")}</span>
+          !recovery && <span>{t("noBackup")}</span>
+        )}
+        {recovery && (
+          <Button
+            onClick={() =>
+              downloadDocument(
+                recovery.document,
+                "lexicon-studio-original-" + recovery.revision
+              )
+            }
+          >
+            {t("downloadOriginal")}
+          </Button>
         )}
         {format === 2 ? (
           <Popconfirm
