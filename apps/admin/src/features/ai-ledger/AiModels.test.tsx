@@ -9,37 +9,31 @@ import {
 } from "@testing-library/react";
 import { App } from "@tsz/ui/admin/overlays";
 import { beforeEach, expect, it, vi } from "vitest";
-import type {
-  OpenCodeModelSelection,
-  OpenCodeModelProbeReport
-} from "@tsz/types";
+import type { AiModelSelection, AiModelProbeReport } from "@tsz/types";
 import { api } from "@/lib/auth";
-import { OpenCodeModels } from "./OpenCodeModels";
-import { OpenCodeKeyForm } from "./OpenCodeKeyForm";
+import { AiModels } from "./AiModels";
 
 vi.mock("@/lib/auth", () => ({
   api: {
-    opencode: {
+    aiModels: {
       probeReport: vi.fn(),
       probeAll: vi.fn(),
-      providers: vi.fn(),
       currentModel: vi.fn(),
-      selectModel: vi.fn(),
-      connectKey: vi.fn()
+      selectModel: vi.fn()
     }
   }
 }));
-const direct: OpenCodeModelSelection = {
+const direct: AiModelSelection = {
   source: "direct",
   provider_id: "deepseek",
   model_id: "deepseek-flash"
 };
-const target: OpenCodeModelSelection = {
-  source: "opencode",
-  provider_id: "test-provider",
-  model_id: "paid-model"
+const target: AiModelSelection = {
+  source: "chatgpt",
+  provider_id: "oaiapp_fixture",
+  model_id: "fixture-model"
 };
-function report(): OpenCodeModelProbeReport {
+function report(): AiModelProbeReport {
   return {
     state: "completed",
     batch_id: "00000000-0000-0000-0000-000000000001",
@@ -53,14 +47,14 @@ function report(): OpenCodeModelProbeReport {
       },
       {
         ...target,
-        name: "Paid model",
+        name: "ChatGPT fixture（ChatGPT）",
         enabled: true,
         status: "available",
         cost: null
       },
       {
-        source: "opencode",
-        provider_id: "test-provider",
+        source: "chatgpt",
+        provider_id: "oaiapp_fixture",
         model_id: "disabled",
         name: "Disabled",
         enabled: false,
@@ -73,26 +67,19 @@ function report(): OpenCodeModelProbeReport {
 }
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(api.opencode.currentModel).mockResolvedValue(direct);
-  vi.mocked(api.opencode.probeReport).mockResolvedValue(report());
-  vi.mocked(api.opencode.probeAll).mockResolvedValue(report());
-  vi.mocked(api.opencode.providers).mockResolvedValue({
-    providers: [
-      { id: "test-provider", name: "Test provider", connected: false }
-    ]
-  });
-  vi.mocked(api.opencode.selectModel).mockResolvedValue(target);
-  vi.mocked(api.opencode.connectKey).mockResolvedValue(undefined);
+  vi.mocked(api.aiModels.currentModel).mockResolvedValue(direct);
+  vi.mocked(api.aiModels.probeReport).mockResolvedValue(report());
+  vi.mocked(api.aiModels.probeAll).mockResolvedValue(report());
+  vi.mocked(api.aiModels.selectModel).mockResolvedValue(target);
 });
-function mount(withKey = false) {
+function mount() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } }
   });
   render(
     <App>
       <QueryClientProvider client={client}>
-        <OpenCodeModels adminId="super-test" />
-        {withKey && <OpenCodeKeyForm adminId="super-test" />}
+        <AiModels adminId="super-test" />
       </QueryClientProvider>
     </App>
   );
@@ -109,52 +96,39 @@ async function ready(name = "deepseek-flash") {
 async function chooseModel() {
   await ready();
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "出题模型" }));
-  fireEvent.click(await screen.findByText("Paid model（test-provider）"));
+  fireEvent.click(await screen.findByText("ChatGPT fixture（ChatGPT）"));
 }
-it("模型保存后独立重读服务端结果", async () => {
+it("从 ChatGPT 切回 DeepSeek 直连时，只提交所选模型身份并独立重读", async () => {
+  vi.mocked(api.aiModels.currentModel).mockResolvedValue(target);
+  vi.mocked(api.aiModels.selectModel).mockResolvedValue(direct);
+  mount();
+  await ready("ChatGPT fixture");
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "出题模型" }));
+  fireEvent.click(await screen.findByText("deepseek-flash（DeepSeek）"));
+  expect(api.aiModels.selectModel).not.toHaveBeenCalled();
+  vi.mocked(api.aiModels.currentModel).mockResolvedValue(direct);
+  fireEvent.click(screen.getByRole("button", { name: "保存模型" }));
+  await ready();
+  expect(api.aiModels.selectModel).toHaveBeenCalledExactlyOnceWith(direct);
+  expect(api.aiModels.currentModel).toHaveBeenCalledTimes(2);
+  expect(
+    screen.queryByRole("link", { name: "管理 ChatGPT 用量" })
+  ).not.toBeInTheDocument();
+});
+it("切换到 ChatGPT 后重读并保留用量入口", async () => {
   mount();
   await chooseModel();
-  expect(api.opencode.selectModel).not.toHaveBeenCalled();
-  vi.mocked(api.opencode.currentModel).mockResolvedValue(target);
-  fireEvent.click(screen.getByRole("button", { name: "保存模型" }));
-  await ready("Paid model");
-  expect(api.opencode.selectModel).toHaveBeenCalledExactlyOnceWith(target);
-  expect(api.opencode.currentModel).toHaveBeenCalledTimes(2);
-});
-it("ChatGPT 使用相同可用性限制，保存后重读并保留用量入口", async () => {
-  const chatgpt: OpenCodeModelSelection = {
-    source: "chatgpt",
-    provider_id: "oaiapp_fixture",
-    model_id: "fixture-model"
-  };
-  vi.mocked(api.opencode.probeReport).mockResolvedValue({
-    state: "completed",
-    models: [
-      {
-        ...chatgpt,
-        name: "ChatGPT fixture（ChatGPT）",
-        enabled: true,
-        status: "available",
-        cost: null
-      }
-    ]
-  });
-  vi.mocked(api.opencode.selectModel).mockResolvedValue(chatgpt);
-  mount();
-  await ready("deepseek-flash");
-  fireEvent.mouseDown(screen.getByRole("combobox", { name: "出题模型" }));
-  fireEvent.click(await screen.findByText("ChatGPT fixture（ChatGPT）"));
-  vi.mocked(api.opencode.currentModel).mockResolvedValue(chatgpt);
+  vi.mocked(api.aiModels.currentModel).mockResolvedValue(target);
   fireEvent.click(screen.getByRole("button", { name: "保存模型" }));
   await ready("ChatGPT fixture");
-  expect(api.opencode.selectModel).toHaveBeenCalledExactlyOnceWith(chatgpt);
-  expect(api.opencode.currentModel).toHaveBeenCalledTimes(2);
+  expect(api.aiModels.selectModel).toHaveBeenCalledExactlyOnceWith(target);
+  expect(api.aiModels.currentModel).toHaveBeenCalledTimes(2);
   expect(
     screen.getByRole("link", { name: "管理 ChatGPT 用量" })
   ).toHaveAttribute("href", "https://chatgpt.com/settings/usage");
 });
 it("保存失败保留当前模型和选择，目录失败可刷新", async () => {
-  vi.mocked(api.opencode.selectModel).mockRejectedValue(
+  vi.mocked(api.aiModels.selectModel).mockRejectedValue(
     new Error("unavailable")
   );
   mount();
@@ -163,45 +137,20 @@ it("保存失败保留当前模型和选择，目录失败可刷新", async () =
   await screen.findByText("模型保存失败，请刷新后重试。");
   expect(within(await ready()).getByText("deepseek-flash")).toBeVisible();
   expect(screen.getByRole("button", { name: "保存模型" })).toBeEnabled();
-  vi.mocked(api.opencode.probeReport).mockRejectedValueOnce(
+  vi.mocked(api.aiModels.probeReport).mockRejectedValueOnce(
     new Error("unavailable")
   );
   fireEvent.click(screen.getByRole("button", { name: "刷新模型" }));
   await screen.findByText("模型列表读取失败，请刷新。");
 });
-it("Key 表单保存后清空输入并刷新目录，不把密钥放入 mutation 变量或自动切换", async () => {
-  const client = mount(true);
-  await ready();
-  fireEvent.mouseDown(screen.getByRole("combobox", { name: "模型服务商" }));
-  fireEvent.click(await screen.findByText("Test provider"));
-  fireEvent.change(screen.getByLabelText("API Key"), {
-    target: { value: "synthetic-test-key" }
-  });
-  fireEvent.click(screen.getByRole("button", { name: "保存 API Key" }));
-  await screen.findByText("API Key 已保存。");
-  expect(api.opencode.connectKey).toHaveBeenCalledExactlyOnceWith({
-    provider_id: "test-provider",
-    api_key: "synthetic-test-key"
-  });
-  expect(screen.getByLabelText("API Key")).toHaveValue("");
-  expect(api.opencode.probeReport).toHaveBeenCalledTimes(2);
-  expect(api.opencode.providers).toHaveBeenCalledTimes(2);
-  expect(api.opencode.selectModel).not.toHaveBeenCalled();
-  expect(
-    client
-      .getMutationCache()
-      .getAll()
-      .every((m) => m.state.variables === undefined)
-  ).toBe(true);
-});
 it("当前模型未知时不能保存", async () => {
-  vi.mocked(api.opencode.currentModel).mockRejectedValue(
+  vi.mocked(api.aiModels.currentModel).mockRejectedValue(
     new Error("unavailable")
   );
   mount();
   await screen.findByText("当前模型读取失败，请刷新。");
   expect(screen.getByRole("button", { name: "保存模型" })).toBeDisabled();
-  expect(api.opencode.selectModel).not.toHaveBeenCalled();
+  expect(api.aiModels.selectModel).not.toHaveBeenCalled();
 });
 it("未经测试的模型不可选，测试仅由明确点击触发", async () => {
   const pending = report();
@@ -211,22 +160,22 @@ it("未经测试的模型不可选，测试仅由明确点击触发", async () =
     ...model,
     status: "unverified"
   }));
-  vi.mocked(api.opencode.probeReport).mockResolvedValue(pending);
+  vi.mocked(api.aiModels.probeReport).mockResolvedValue(pending);
   mount();
   await ready();
-  expect(api.opencode.probeAll).not.toHaveBeenCalled();
+  expect(api.aiModels.probeAll).not.toHaveBeenCalled();
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "出题模型" }));
-  fireEvent.click(await screen.findByText("Paid model（test-provider）"));
+  fireEvent.click(await screen.findByText("ChatGPT fixture（ChatGPT）"));
   expect(screen.getByRole("button", { name: "保存模型" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "测试模型" }));
-  await waitFor(() => expect(api.opencode.probeAll).toHaveBeenCalledTimes(1));
-  expect(api.opencode.selectModel).not.toHaveBeenCalled();
+  await waitFor(() => expect(api.aiModels.probeAll).toHaveBeenCalledTimes(1));
+  expect(api.aiModels.selectModel).not.toHaveBeenCalled();
   expect(within(await ready()).getByText("deepseek-flash")).toBeVisible();
 });
 it("enabled 为 true 但测试失败的模型保持禁选", async () => {
   const failed = report();
   failed.models = failed.models.map((model) =>
-    model.model_id === "paid-model"
+    model.model_id === "fixture-model"
       ? {
           ...model,
           status: "unavailable",
@@ -235,17 +184,17 @@ it("enabled 为 true 但测试失败的模型保持禁选", async () => {
         }
       : model
   );
-  vi.mocked(api.opencode.probeReport).mockResolvedValue(failed);
+  vi.mocked(api.aiModels.probeReport).mockResolvedValue(failed);
   mount();
   await ready();
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "出题模型" }));
-  fireEvent.click(await screen.findByText("Paid model（test-provider）"));
+  fireEvent.click(await screen.findByText("ChatGPT fixture（ChatGPT）"));
   expect(screen.getByRole("button", { name: "保存模型" })).toBeDisabled();
-  expect(api.opencode.selectModel).not.toHaveBeenCalled();
+  expect(api.aiModels.selectModel).not.toHaveBeenCalled();
 });
 it("早发目录请求不能覆盖新测试批次，运行中继续轮询", async () => {
-  let resolveOld!: (value: OpenCodeModelProbeReport) => void;
-  const oldRequest = new Promise<OpenCodeModelProbeReport>((resolve) => {
+  let resolveOld!: (value: AiModelProbeReport) => void;
+  const oldRequest = new Promise<AiModelProbeReport>((resolve) => {
     resolveOld = resolve;
   });
   const next = report();
@@ -255,16 +204,16 @@ it("早发目录请求不能覆盖新测试批次，运行中继续轮询", asyn
     ...model,
     status: "unverified"
   }));
-  vi.mocked(api.opencode.probeReport)
+  vi.mocked(api.aiModels.probeReport)
     .mockResolvedValueOnce(report())
     .mockReturnValueOnce(oldRequest)
     .mockResolvedValue(next);
-  vi.mocked(api.opencode.probeAll).mockResolvedValue(next);
+  vi.mocked(api.aiModels.probeAll).mockResolvedValue(next);
   const client = mount();
   await ready();
   fireEvent.click(screen.getByRole("button", { name: "刷新模型" }));
   await waitFor(() =>
-    expect(api.opencode.probeReport).toHaveBeenCalledTimes(2)
+    expect(api.aiModels.probeReport).toHaveBeenCalledTimes(2)
   );
   fireEvent.click(screen.getByRole("button", { name: "测试模型" }));
   await screen.findByRole("button", { name: /测试中/ });
@@ -274,9 +223,10 @@ it("早发目录请求不能覆盖新测试批次，运行中继续轮询", asyn
   });
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(
-    client.getQueryData<OpenCodeModelProbeReport>([
-      "opencode-model-probes",
-      "super-test"
+    client.getQueryData<AiModelProbeReport>([
+      "ai-models",
+      "super-test",
+      "probes"
     ])?.batch_id
   ).toBe(next.batch_id);
   expect(screen.getByRole("button", { name: /测试中/ })).toBeVisible();
@@ -289,7 +239,7 @@ it("同名模型按 ID 区分并可按 ID 搜索和保存", async () => {
     model_id: "model-one"
   };
   const second = { ...first, model_id: "model-two" };
-  vi.mocked(api.opencode.probeReport).mockResolvedValue({
+  vi.mocked(api.aiModels.probeReport).mockResolvedValue({
     ...report(),
     models: [report().models[0]!, first, second]
   });
@@ -297,19 +247,17 @@ it("同名模型按 ID 区分并可按 ID 搜索和保存", async () => {
   await ready();
   const picker = screen.getByRole("combobox", { name: "出题模型" });
   fireEvent.mouseDown(picker);
-  await screen.findByText("Shared name（test-provider） / model-one");
+  await screen.findByText("Shared name（ChatGPT） / model-one");
   fireEvent.change(picker, { target: { value: "model-two" } });
-  const option = await screen.findByText(
-    "Shared name（test-provider） / model-two"
-  );
+  const option = await screen.findByText("Shared name（ChatGPT） / model-two");
   expect(
-    screen.queryByText("Shared name（test-provider） / model-one")
+    screen.queryByText("Shared name（ChatGPT） / model-one")
   ).not.toBeInTheDocument();
   fireEvent.click(option);
-  vi.mocked(api.opencode.currentModel).mockResolvedValue(second);
+  vi.mocked(api.aiModels.currentModel).mockResolvedValue(second);
   fireEvent.click(screen.getByRole("button", { name: "保存模型" }));
   await ready("Shared name");
-  expect(api.opencode.selectModel).toHaveBeenCalledExactlyOnceWith({
+  expect(api.aiModels.selectModel).toHaveBeenCalledExactlyOnceWith({
     source: second.source,
     provider_id: second.provider_id,
     model_id: second.model_id
@@ -317,13 +265,13 @@ it("同名模型按 ID 区分并可按 ID 搜索和保存", async () => {
 });
 
 it("模型从目录消失时不将其诊断为账号退出", async () => {
-  vi.mocked(api.opencode.currentModel).mockResolvedValue(target);
-  vi.mocked(api.opencode.probeReport).mockResolvedValue({
+  vi.mocked(api.aiModels.currentModel).mockResolvedValue(target);
+  vi.mocked(api.aiModels.probeReport).mockResolvedValue({
     ...report(),
     models: []
   });
   mount();
-  await ready("paid-model");
+  await ready("fixture-model");
   expect(
     screen.queryByText("当前模型的账号未连接，请到模型账号检查。")
   ).not.toBeInTheDocument();

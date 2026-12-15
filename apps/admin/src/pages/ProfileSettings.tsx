@@ -2,9 +2,8 @@ import { useAdminTranslation } from "@/i18n";
 import { Button, Card, PageHeader, Tabs } from "@tsz/ui/admin/display";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { OpenCodeConnection } from "@/features/ai-ledger/OpenCodeConnection";
 import { ChatGPTConnection } from "@/features/ai-ledger/ChatGPTConnection";
-import { OpenCodeModels } from "@/features/ai-ledger/OpenCodeModels";
+import { AiModels } from "@/features/ai-ledger/AiModels";
 import { useAuthStore } from "@/lib/auth";
 import "./profile-settings.css";
 import { InterfaceLanguage } from "@/features/settings/InterfaceLanguage";
@@ -78,16 +77,7 @@ export function ProfileSettingsPage() {
               label: t("settings_model_accounts"),
               children: (
                 <Card aria-label={t("settings_model_accounts")} role="region">
-                  <div className="settings-provider-list">
-                    <ChatGPTConnection
-                      key={`chatgpt:${profile.id}`}
-                      adminId={profile.id}
-                    />
-                    <OpenCodeConnection
-                      key={`opencode:${profile.id}`}
-                      adminId={profile.id}
-                    />
-                  </div>
+                  <ChatGPTConnection adminId={profile.id} />
                 </Card>
               )
             },
@@ -96,7 +86,7 @@ export function ProfileSettingsPage() {
               label: t("settings_question_model"),
               children: (
                 <Card aria-label={t("settings_question_model")} role="region">
-                  <OpenCodeModels adminId={profile.id} />
+                  <AiModels adminId={profile.id} />
                 </Card>
               )
             }
