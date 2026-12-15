@@ -1,7 +1,13 @@
+import { scaleMessages } from "./scaleMessages";
+import { managementMessages } from "./managementMessages";
+import { workbenchMessages } from "./workbenchMessages";
 import { qualityMessages } from "./qualityMessages";
 import { useAdminModuleTranslation } from "@/i18n";
 const messages = {
   ...qualityMessages,
+  ...workbenchMessages,
+  ...managementMessages,
+  ...scaleMessages,
   editRules: ["编辑规则", "編輯規則", "Edit rules"],
   previewRules: ["预览规则", "預覽規則", "Preview rules"],
   backToChat: ["返回对话", "返回對話", "Back to chat"],
@@ -22,14 +28,7 @@ const messages = {
     "從對話中採用規則，或在這裡編寫。",
     "Use rules from a reply or write them here."
   ],
-  needsRules: ["先填写生成规则。", "請先填寫產生規則。", "Add rules first."],
   draftState: ["草稿", "草稿", "Draft"],
-  previewOnly: [
-    "试生成不会修改词库。",
-    "試產生不會修改詞庫。",
-    "Preview only. Entries stay unchanged."
-  ],
-  attachmentDetail: ["原图随消息发送", "原圖隨訊息傳送", "Originals included"],
   attachmentHint: [
     "拖放图片或文档",
     "拖放圖片或文件",
@@ -37,12 +36,6 @@ const messages = {
   ],
   emptyChats: ["还没有对话", "還沒有對話", "No chats yet"],
   currentTemplate: ["当前模板", "目前範本", "Active template"],
-  applyReview: [
-    "替换当前规则？",
-    "取代目前規則？",
-    "Replace the current rules?"
-  ],
-  replace: ["替换规则", "取代規則", "Replace rules"],
   generatePreview: ["词条预览", "詞條預覽", "Entry preview"],
   templateAnswer: ["模板草稿", "範本草稿", "Template draft"],
   editSend: ["发送修改", "傳送變更", "Send edit"],
@@ -50,7 +43,11 @@ const messages = {
   toggles: ["切换侧栏", "切換側欄", "Toggle sidebar"],
   newChat: ["新对话", "新對話", "New chat"],
   history: ["历史对话", "歷史對話", "Chats"],
-  search: ["搜索对话和模板", "搜尋對話與範本", "Find chats and templates"],
+  search: [
+    "搜索会话、模板和资料",
+    "搜尋會話、範本和資料",
+    "Find chats, templates and sources"
+  ],
   rename: ["重命名", "重新命名", "Rename"],
   deleteItem: ["删除", "刪除", "Delete"],
   confirmDelete: [
@@ -69,9 +66,9 @@ const messages = {
     "Couldn't load the studio. Try again."
   ],
   conflict: [
-    "其他页面已保存新版本。请先导出本页内容，再重新加载。",
-    "其他頁面已儲存新版本。請先匯出本頁內容，再重新載入。",
-    "Another tab saved a newer version. Export your work before reloading."
+    "另一页已保存新版本。本页修改已保留，可对比后另存副本。",
+    "另一頁已儲存新版本。本頁修改已保留，可比較後另存副本。",
+    "Another tab saved a newer version. Compare the changes and keep a copy."
   ],
   reload: [
     "放弃本页改动并重新加载",
@@ -95,8 +92,6 @@ const messages = {
     "Leave with unsaved changes or work in progress?"
   ],
   chat: ["对话", "對話", "Chat"],
-  template: ["生成模板", "產生範本", "Draft template"],
-  preview: ["试生成", "試產生", "Preview"],
   templates: ["我的模板", "我的範本", "My templates"],
   panel: ["模板编辑", "範本編輯", "Template editor"],
   select: ["选择模板", "選擇範本", "Choose template"],
@@ -183,11 +178,6 @@ const messages = {
     "請分析所附圖片中的詞庫內容。",
     "Analyze the lexicon content in the attached images."
   ],
-  imageNotice: [
-    "发送时模型会收到上方原图，移除后不再随消息发送。",
-    "傳送時模型會收到上方原圖，移除後不再隨訊息傳送。",
-    "Selected originals are sent with each message until removed."
-  ],
   review: ["核对引用文字", "核對引用文字", "Review reference text"],
   limit: [
     "每个文件不超过 10 MiB。每段最多 12000 字，每次最多 8 份、共 24000 字。",
@@ -234,7 +224,6 @@ const messages = {
     "Rules are limited to 4,000 characters in total"
   ],
   note: ["本次补充要求", "本次補充要求", "Extra instructions for this run"],
-  batch: ["批量试生成", "批次試產生", "Batch preview"],
   terms: [
     "每行一个词或短语，最多 10 个",
     "每行一個詞或片語，最多 10 個",

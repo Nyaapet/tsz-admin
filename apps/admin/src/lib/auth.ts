@@ -14,6 +14,7 @@ import { createHttpClient } from "@tsz/api-client/http";
 import {
   createLexiconWorkspace,
   createLexiconStudioEndpoints,
+  createStudioScaleEndpoints,
   createReviewQuestions,
   getDeepSeekBalance,
   getSentenceReferencingEntries,
@@ -91,7 +92,10 @@ const adminReadClient = createHttpClient({
   }
 });
 
-export const lexiconStudio = createLexiconStudioEndpoints(adminReadClient);
+export const lexiconStudio = {
+  ...createLexiconStudioEndpoints(adminReadClient),
+  scale: createStudioScaleEndpoints(adminReadClient)
+};
 
 export const reviewQuestions = createReviewQuestions(
   adminReadClient,

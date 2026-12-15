@@ -3,83 +3,124 @@ import { useAuthStore } from "@/lib/auth";
 import { useStudioT } from "./messages";
 import {
   forget,
+  removeUnsentImages,
   recall,
   remember,
   withinLimit,
   type LocalImage
 } from "./images";
+import type { Draft } from "./useDesk";
 import type { Thread } from "./model";
 
-type Gallery = Record<string, LocalImage[]>;
 export function useGallery(
   thread: Thread,
   warn: (s: string) => void,
-  confirmedThreads: Thread[] | undefined
+  draft: Draft,
+  setSelected: (ids: string[]) => void
 ) {
   const account = useAuthStore((s) => s.profile?.id);
   const t = useStudioT();
   const { id } = thread;
-  const [picks, setPicks] = useState<Gallery>({});
+  const selected = draft.imageIds ?? [];
   const [local, setLocal] = useState<{ id: string; originals: LocalImage[] }>();
-  const images = picks[id] ?? [];
-  const hasPhotos = thread.turns.some((r) => r.images?.length);
-  const [pending, setPending] = useState<Gallery>({});
-  const pendingDeletion = useRef(new Map<string, string>());
+  const [added, setAdded] = useState(() => new Map<string, LocalImage[]>());
+  const [failed, setFailed] = useState(false);
+  const [writing, setWriting] = useState(0);
+  const pending = useRef(Promise.resolve());
+  const needsLoad =
+    !!selected.length || thread.turns.some((r) => r.images?.length);
   useEffect(() => {
-    if (!account || !hasPhotos) return;
-    let here = true;
+    if (!account || !needsLoad) return;
+    let alive = true;
     recall(account, id)
       .then((originals) => {
-        if (here) setLocal({ id, originals });
+        if (alive) setLocal({ id, originals });
       })
       .catch(() => {
-        if (here) warn(t("localError"));
+        if (alive) {
+          setFailed(true);
+          setLocal({ id, originals: [] });
+        }
       });
     return () => {
-      here = false;
+      alive = false;
     };
-  }, [account, id, hasPhotos, t, warn]);
-  useEffect(() => {
-    if (!account || !confirmedThreads) return;
-    for (const [threadId, owner] of pendingDeletion.current) {
-      pendingDeletion.current.delete(threadId);
-      // A conflict reload can restore the conversation along with its image references.
-      if (
-        owner === account &&
-        !confirmedThreads.some((saved) => saved.id === threadId)
-      ) {
-        forget(account, threadId).catch(() => warn(t("localError")));
-      }
-    }
-  }, [account, confirmedThreads, t, warn]);
+  }, [account, id, needsLoad]);
   const originals = [
-    ...images,
-    ...(pending[id] ?? []),
+    ...(added.get(id) ?? []),
     ...(local?.id === id ? local.originals : [])
   ];
+  const images = selected.flatMap(
+    (key) => originals.find((img) => img.id === key) ?? []
+  );
+  const missing = images.length !== selected.length;
   function select(next: LocalImage[]) {
     if (!withinLimit(next)) {
       warn(t("imageLimit"));
       return;
     }
-    setPicks((prev) => ({ ...prev, [id]: next }));
-  }
-  function keep() {
-    if (!images.length || !account) return;
-    const added = images.filter(
-      (i) =>
-        !pending[id]?.some((p) => p.id === i.id) &&
-        !local?.originals.some((p) => p.id === i.id)
+    const fresh = next.filter(
+      (img) => !originals.some((old) => img.id === old.id)
     );
-    if (!added.length) return;
-    setPending((prev) => ({ ...prev, [id]: [...(prev[id] ?? []), ...added] }));
-    remember(account, id, added).catch(() => warn(t("localError")));
+    if (account && fresh.length) {
+      setAdded((prev) =>
+        new Map(prev).set(id, [...(prev.get(id) ?? []), ...fresh])
+      );
+      setWriting((n) => n + 1);
+      pending.current = pending.current
+        .then(() => remember(account, id, fresh))
+        .catch(() => setFailed(true))
+        .finally(() => setWriting((n) => n - 1));
+    }
+    const ids = next.map((img) => img.id);
+    // Never remove historical originals when toggling their inclusion in a request.
+    const removed = selected.filter(
+      (key) =>
+        !ids.includes(key) &&
+        !thread.turns.some((r) => r.images?.some((img) => img.id === key)) &&
+        !draft.pending?.turn.images?.some((img) => img.id === key) &&
+        !draft.unsynced?.some((r) => r.images?.some((img) => img.id === key)) &&
+        !draft.trials?.some(
+          (r) =>
+            r.result?.images?.some((img) => img.id === key) ||
+            r.previous?.images?.some((img) => img.id === key)
+        )
+    );
+    if (account && removed.length) {
+      setAdded((prev) =>
+        new Map(prev).set(
+          id,
+          (prev.get(id) ?? []).filter((img) => !removed.includes(img.id))
+        )
+      );
+      setWriting((n) => n + 1);
+      pending.current = pending.current
+        .then(() => removeUnsentImages(account, id, removed))
+        .catch(() => setFailed(true))
+        .finally(() => setWriting((n) => n - 1));
+    }
+    setSelected(ids);
   }
   function discard(threadId: string) {
-    setPicks((prev) => ({ ...prev, [threadId]: [] }));
-    setPending((prev) => ({ ...prev, [threadId]: [] }));
+    setAdded((prev) => {
+      const next = new Map(prev);
+      next.delete(threadId);
+      return next;
+    });
     if (local?.id === threadId) setLocal(undefined);
-    if (account) pendingDeletion.current.set(threadId, account);
+    if (account)
+      pending.current = pending.current
+        .then(() => forget(account, threadId))
+        .catch(() => setFailed(true));
   }
-  return { images, originals, select, keep, discard };
+  return {
+    images,
+    originals,
+    select,
+    discard,
+    missing,
+    loading: missing && local?.id !== id,
+    failed,
+    writing: writing > 0
+  };
 }

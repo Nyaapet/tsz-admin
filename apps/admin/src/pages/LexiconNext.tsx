@@ -1,3 +1,4 @@
+import { loadCatalog } from "@/features/lexicon-studio/scale";
 import { ReadingSpellingSpeechContext } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import { FormQuestionContext } from "@/features/dictionary/word-creation-v3/components/formQuestionContext";
 
@@ -175,7 +176,8 @@ export type LexiconNextRequests = Omit<
       | "askExampleCandidate"
     >
   >;
-const loadStudioDocument = (signal?: AbortSignal) => lexiconStudio.get(signal);
+const loadStudioDocument = (signal?: AbortSignal) =>
+  loadCatalog(lexiconStudio, signal);
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
 
 function sentenceRevisionStamp(entry: {

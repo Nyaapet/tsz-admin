@@ -74,10 +74,17 @@ export function TemplatePicker({
               }
             />
           ) : templates ? (
-            templates.map((v) => (
+            [
+              ...templates,
+              ...selected.filter(
+                (v) => !templates.some((item) => item.id === v.id)
+              )
+            ].map((v) => (
               <Checkbox
                 key={v.id}
-                checked={selected.includes(v)}
+                checked={selected.some(
+                  (item) => item.id === v.id && item.text === v.text
+                )}
                 disabled={disabled}
                 onChange={(e) => {
                   const rest = selected.filter((x) => x.section !== v.section);
@@ -89,6 +96,16 @@ export function TemplatePicker({
             ))
           ) : (
             <Skeleton active />
+          )}
+          {templates && (
+            <Button
+              type="link"
+              size="small"
+              disabled={disabled}
+              onClick={() => setTemplates(undefined)}
+            >
+              {t("refreshTemplates")}
+            </Button>
           )}
           <a href="/lexicon-next/studio" target="_blank" rel="noreferrer">
             {t("open")}

@@ -1,3 +1,5 @@
+import { clipStudioText } from "./text";
+import { studioStorage } from "./studioStorage";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import type { NextStudioImage } from "@tsz/types";
 
@@ -42,7 +44,7 @@ export async function collectImages(previous: LocalImage[], files: File[]) {
         reader.readAsDataURL(file.slice(0, file.size, "image/" + kind));
       });
       return {
-        name: file.name.trim().slice(0, 160) || "image." + kind,
+        name: clipStudioText(file.name.trim(), 160) || "image." + kind,
         size: file.size,
         id: newWordNodeId(),
         data_url
@@ -53,31 +55,6 @@ export async function collectImages(previous: LocalImage[], files: File[]) {
 }
 
 // Bytes stay on this device. The server document contains only per-turn IDs and labels.
-const table = "originals";
-async function local<T>(
-  db: IDBFactory,
-  mode: IDBTransactionMode,
-  fn: (store: IDBObjectStore) => () => T
-) {
-  return new Promise<T>((resolve, reject) => {
-    const open = db.open("tsz-lexicon-studio-images", 1);
-    open.onupgradeneeded = () => open.result.createObjectStore(table);
-    open.onblocked = open.onerror = () => reject(new Error("image store"));
-    open.onsuccess = () => {
-      const connection = open.result;
-      try {
-        const tx = connection.transaction(table, mode);
-        const result = fn(tx.objectStore(table));
-        tx.oncomplete = () => resolve(result());
-        tx.onabort = () => reject(tx.error);
-      } catch (err) {
-        reject(err);
-      } finally {
-        connection.close();
-      }
-    };
-  });
-}
 function scoped(account: string, thread: string) {
   return IDBKeyRange.bound([account, thread], [account, thread, []]);
 }
@@ -87,7 +64,7 @@ export async function remember(
   images: LocalImage[],
   db = globalThis.indexedDB
 ) {
-  return local(db, "readwrite", (store) => {
+  return studioStorage(db, "originals", "readwrite", (store) => {
     for (const image of images) store.put(image, [account, thread, image.id]);
     return () => undefined;
   });
@@ -97,7 +74,7 @@ export async function recall(
   thread: string,
   db = globalThis.indexedDB
 ) {
-  return local(db, "readonly", (store) => {
+  return studioStorage(db, "originals", "readonly", (store) => {
     const query = store.getAll(scoped(account, thread));
     return () => query.result as LocalImage[];
   });
@@ -107,8 +84,24 @@ export async function forget(
   thread: string,
   db = globalThis.indexedDB
 ) {
-  return local(db, "readwrite", (store) => {
+  return studioStorage(db, "originals", "readwrite", (store) => {
     store.delete(scoped(account, thread));
     return () => undefined;
   });
+}
+
+export function removeUnsentImages(
+  account: string,
+  thread: string,
+  ids: string[]
+) {
+  return studioStorage(
+    globalThis.indexedDB,
+    "originals",
+    "readwrite",
+    (store) => {
+      for (const id of ids) store.delete([account, thread, id]);
+      return () => undefined;
+    }
+  );
 }

@@ -6,12 +6,25 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
      "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
 -    "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -    "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
-+    "_source": "/Users/darwish/.codex/worktrees/retire-opencode/tsz-rust/docs/openapi.json",
-+    "_source_sha256": "930609bfd72f5d591abce551ac7c8cd17a91276aacbec2a72777ccc44be55f0e",
++    "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
++    "_source_sha256": "4aa9577ea2e7e56b94b8dc7fb4583f9d7807e267fea2403b1d243a89cbb8481c",
      "roots": [
          "LexiconTaxonomy",
          "LexiconTaxonomyKind",
-@@ -67,19 +67,13 @@
+@@ -23,6 +23,12 @@
+         "NextStudioDocument",
+         "NextStudioChatInput",
+         "NextStudioEvent",
++        "NextStudioThreadPage",
++        "NextStudioChanges",
++        "NextStudioChangeResult",
++        "NextStudioEstimate",
++        "NextStudioReceiptInput",
++        "NextStudioReceipt",
+         "NextAgentInput",
+         "NextAgentResult",
+         "NextAgentSource",
+@@ -67,19 +73,13 @@
          "AiLedgerPage",
          "AiCostLedgerPage",
          "AiCostOverview",
@@ -33,7 +46,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "MemoryOverview",
          "MemoryPage",
          "MemoryItem",
-@@ -814,7 +808,80 @@
+@@ -814,7 +814,80 @@
              },
              "additionalProperties": false
          },
@@ -114,7 +127,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "AiPurposeCosts": {
              "type": "object",
              "required": ["purpose", "total"],
-@@ -4108,7 +4175,17 @@
+@@ -4108,7 +4181,17 @@
                  "apex_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "curve_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
@@ -133,7 +146,182 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
              },
              "additionalProperties": false
          },
-@@ -6342,200 +6419,6 @@
+@@ -6130,6 +6213,35 @@
+             },
+             "additionalProperties": false
+         },
++        "NextStudioChangeResult": {
++            "type": "object",
++            "required": ["revision", "threads", "catalog_revision"],
++            "properties": {
++                "catalog_revision": { "type": "integer", "minimum": 0 },
++                "revision": { "type": "integer", "minimum": 1 },
++                "threads": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextStudioThreadRevision" }
++                }
++            },
++            "additionalProperties": false
++        },
++        "NextStudioChanges": {
++            "type": "object",
++            "required": ["upserts", "deletes"],
++            "properties": {
++                "catalog": { "$ref": "#/$defs/NextStudioDocument" },
++                "deletes": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextStudioDeletion" }
++                },
++                "upserts": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextStudioDocument" }
++                }
++            },
++            "additionalProperties": false
++        },
+         "NextStudioChatInput": {
+             "type": "object",
+             "required": [
+@@ -6175,6 +6287,15 @@
+             },
+             "additionalProperties": false
+         },
++        "NextStudioDeletion": {
++            "type": "object",
++            "required": ["id", "revision"],
++            "properties": {
++                "id": { "type": "string", "minLength": 1 },
++                "revision": { "type": "integer", "minimum": 1 }
++            },
++            "additionalProperties": false
++        },
+         "NextStudioDocument": {
+             "type": "object",
+             "required": ["revision", "document"],
+@@ -6184,6 +6305,34 @@
+             },
+             "additionalProperties": false
+         },
++        "NextStudioEstimate": {
++            "type": "object",
++            "required": [
++                "input_tokens",
++                "sent_tokens",
++                "compressed",
++                "window_tokens",
++                "output_tokens",
++                "history_messages",
++                "recent_messages",
++                "excerpt_messages",
++                "fixed_tokens",
++                "image_tokens"
++            ],
++            "properties": {
++                "compressed": { "type": "boolean" },
++                "excerpt_messages": { "type": "integer", "minimum": 0 },
++                "fixed_tokens": { "type": "integer", "minimum": 0 },
++                "history_messages": { "type": "integer", "minimum": 0 },
++                "image_tokens": { "type": "integer", "minimum": 0 },
++                "input_tokens": { "type": "integer", "minimum": 0 },
++                "output_tokens": { "type": "integer", "minimum": 0 },
++                "recent_messages": { "type": "integer", "minimum": 0 },
++                "sent_tokens": { "type": "integer", "minimum": 0 },
++                "window_tokens": { "type": "integer", "minimum": 0 }
++            },
++            "additionalProperties": false
++        },
+         "NextStudioEvent": {
+             "oneOf": [
+                 {
+@@ -6249,6 +6398,34 @@
+             "type": "string",
+             "enum": ["chat", "template", "preview"]
+         },
++        "NextStudioReceipt": {
++            "type": "object",
++            "required": [
++                "request_id",
++                "call_id",
++                "input_tokens",
++                "output_tokens",
++                "cache_hit_tokens",
++                "cache_miss_tokens",
++                "duration_ms"
++            ],
++            "properties": {
++                "cache_hit_tokens": { "type": ["integer", "null"], "minimum": 0 },
++                "cache_miss_tokens": { "type": ["integer", "null"], "minimum": 0 },
++                "call_id": { "type": ["string", "null"], "format": "uuid" },
++                "duration_ms": { "type": ["integer", "null"], "minimum": 0 },
++                "input_tokens": { "type": ["integer", "null"], "minimum": 0 },
++                "output_tokens": { "type": ["integer", "null"], "minimum": 0 },
++                "request_id": { "type": "string", "format": "uuid" }
++            },
++            "additionalProperties": false
++        },
++        "NextStudioReceiptInput": {
++            "type": "object",
++            "required": ["request_id"],
++            "properties": { "request_id": { "type": "string", "format": "uuid" } },
++            "additionalProperties": false
++        },
+         "NextStudioReference": {
+             "type": "object",
+             "required": ["name", "text"],
+@@ -6258,6 +6435,52 @@
+             },
+             "additionalProperties": false
+         },
++        "NextStudioThreadPage": {
++            "type": "object",
++            "required": ["page", "page_size", "total", "revision", "items"],
++            "properties": {
++                "items": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextStudioThreadSummary" }
++                },
++                "page": { "type": "integer", "maximum": 2147483647, "minimum": 1 },
++                "page_size": { "type": "integer", "maximum": 100, "minimum": 1 },
++                "revision": { "type": "integer", "minimum": 0 },
++                "total": { "type": "integer", "minimum": 0 }
++            },
++            "additionalProperties": false
++        },
++        "NextStudioThreadRevision": {
++            "type": "object",
++            "required": ["id", "revision"],
++            "properties": {
++                "id": { "type": "string" },
++                "revision": { "type": "integer", "minimum": 1 }
++            },
++            "additionalProperties": false
++        },
++        "NextStudioThreadSummary": {
++            "type": "object",
++            "required": [
++                "id",
++                "title",
++                "pinned",
++                "archived",
++                "turn_count",
++                "revision"
++            ],
++            "properties": {
++                "archived": { "type": "boolean" },
++                "id": { "type": "string" },
++                "match_index": { "type": ["integer", "null"], "minimum": 0 },
++                "match_text": { "type": ["string", "null"] },
++                "pinned": { "type": "boolean" },
++                "revision": { "type": "integer", "minimum": 1 },
++                "title": { "type": "string" },
++                "turn_count": { "type": "integer", "minimum": 0 }
++            },
++            "additionalProperties": false
++        },
+         "NextWorkspaceCreator": {
+             "type": "object",
+             "required": ["id", "display_name"],
+@@ -6342,200 +6565,6 @@
              "type": "string",
              "enum": ["draft", "published", "archived"]
          },
@@ -438,6 +626,58 @@ new file mode 100644
 +        selectModel: async (body) => decode("AiModelSelection", await http.put("/ai-models/model", body))
 +    };
 +}
+diff --git a/dist/api-client/index.d.ts b/dist/api-client/index.d.ts
+--- a/dist/api-client/index.d.ts
++++ b/dist/api-client/index.d.ts
+@@ -11,4 +11,5 @@ export { createRequestDeadline, RequestTimeoutError } from "./deadline.js";
+ export { LexiconAssistantResponseError, LexiconAssistantInterruptedError } from "./lexicon-assistant.js";
+ export { ClientResponseError } from "./client-response-error.js";
+ export * from "./lexicon-next.js";
+-export * from "./lexicon-studio.js";
++export { createLexiconStudioEndpoints, LexiconStudioStreamError } from "./lexicon-studio.js";
++export * from "./studio-scale.js";
+diff --git a/dist/api-client/index.js b/dist/api-client/index.js
+--- a/dist/api-client/index.js
++++ b/dist/api-client/index.js
+@@ -10,4 +10,5 @@ export { createRequestDeadline, RequestTimeoutError } from "./deadline.js";
+ export { LexiconAssistantResponseError, LexiconAssistantInterruptedError } from "./lexicon-assistant.js";
+ export { ClientResponseError } from "./client-response-error.js";
+ export * from "./lexicon-next.js";
+-export * from "./lexicon-studio.js";
++export { createLexiconStudioEndpoints, LexiconStudioStreamError } from "./lexicon-studio.js";
++export * from "./studio-scale.js";
+diff --git a/dist/api-client/lexicon-studio.d.ts b/dist/api-client/lexicon-studio.d.ts
+--- a/dist/api-client/lexicon-studio.d.ts
++++ b/dist/api-client/lexicon-studio.d.ts
+@@ -4,6 +4,7 @@ export declare class LexiconStudioStreamError extends Error {
+     readonly code: string;
+     constructor(code: string);
+ }
++export declare function validateStudioChatOptions(input: NextStudioChatInput): void;
+ export declare function createLexiconStudioEndpoints(http: HttpClient): {
+     get: (signal?: AbortSignal) => Promise<NextStudioDocument>;
+     save: (input: NextStudioDocument, signal?: AbortSignal) => Promise<NextStudioDocument>;
+diff --git a/dist/api-client/lexicon-studio.js b/dist/api-client/lexicon-studio.js
+--- a/dist/api-client/lexicon-studio.js
++++ b/dist/api-client/lexicon-studio.js
+@@ -18,7 +18,7 @@ export class LexiconStudioStreamError extends Error {
+         this.name = "LexiconStudioStreamError";
+     }
+ }
+-function validateChatOptions(input) {
++export function validateStudioChatOptions(input) {
+     const { requirements = [], history = [], continuation, graded = false, context_report = false, mode } = input;
+     if (typeof context_report !== "boolean")
+         throw new ClientResponseError("上下文报告开关无效");
+@@ -187,7 +187,7 @@ export function createLexiconStudioEndpoints(http) {
+             return decodeDocument(await http.put(path, input, { signal }), input);
+         },
+         chat: async (input, onDelta, signal, onContext) => {
+-            validateChatOptions(input);
++            validateStudioChatOptions(input);
+             const report = input.context_report === true;
+             return http.postStream(`${path}/chat`, input, (response, checkSession, requestSignal) => readAnswer(response, checkSession, requestSignal, onDelta, report, onContext), signal, { retryOnUnauthorized: false });
+         }
 diff --git a/dist/api-client/opencode.d.ts b/dist/api-client/opencode.d.ts
 deleted file mode 100644
 --- a/dist/api-client/opencode.d.ts
@@ -522,14 +762,27 @@ diff --git a/dist/api-client/runtime-schema.d.ts b/dist/api-client/runtime-schem
 +++ b/dist/api-client/runtime-schema.d.ts
 @@ -1,4 +1,4 @@
 -export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "OpenCodeModelProbeReport", "OpenCodeModelList", "OpenCodeProviderList", "OpenCodeConnectedProviderList", "OpenCodeModelSelection", "OpenCodeConnection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "OpenCodeLogin", "OpenCodeLoginStatus", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
-+export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
++export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
  export type RuntimeSchemaRoot = (typeof RUNTIME_SCHEMA_ROOTS)[number];
  export type RuntimeSchemaFailureReason = "invalid_multiple" | "above_maximum" | "ambiguous_union_match" | "below_minimum" | "enum_mismatch" | "invalid_format" | "invalid_schema" | "missing_required_property" | "no_union_match" | "too_few_items" | "too_long" | "too_many_items" | "too_short" | "unexpected_property" | "wrong_type";
  export type RuntimeSchemaReceivedType = "array" | "boolean" | "missing" | "null" | "number" | "object" | "string";
 diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.js
 --- a/dist/api-client/runtime-schema.js
 +++ b/dist/api-client/runtime-schema.js
-@@ -64,19 +64,13 @@ export const RUNTIME_SCHEMA_ROOTS = [
+@@ -20,6 +20,12 @@ export const RUNTIME_SCHEMA_ROOTS = [
+     "NextStudioDocument",
+     "NextStudioChatInput",
+     "NextStudioEvent",
++    "NextStudioThreadPage",
++    "NextStudioChanges",
++    "NextStudioChangeResult",
++    "NextStudioEstimate",
++    "NextStudioReceiptInput",
++    "NextStudioReceipt",
+     "NextAgentInput",
+     "NextAgentResult",
+     "NextAgentSource",
+@@ -64,19 +70,13 @@ export const RUNTIME_SCHEMA_ROOTS = [
      "AiLedgerPage",
      "AiCostLedgerPage",
      "AiCostOverview",
@@ -551,6 +804,196 @@ diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.
      "MemoryOverview",
      "MemoryPage",
      "MemoryItem",
+diff --git a/dist/api-client/studio-scale.d.ts b/dist/api-client/studio-scale.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/api-client/studio-scale.d.ts
+@@ -0,0 +1,10 @@
++import type { NextStudioChangeResult, NextStudioChanges, NextStudioChatInput, NextStudioDocument, NextStudioEstimate, NextStudioReceipt, NextStudioReceiptInput, NextStudioThreadPage, NextStudioThreadQuery } from "../types/index.js";
++import type { HttpClient } from "./http.js";
++export declare function createStudioScaleEndpoints(http: HttpClient): {
++    threads: (query: NextStudioThreadQuery, signal?: AbortSignal) => Promise<NextStudioThreadPage>;
++    thread: (id: string, signal?: AbortSignal) => Promise<NextStudioDocument>;
++    catalog: (signal?: AbortSignal) => Promise<NextStudioDocument>;
++    changes: (input: NextStudioChanges, signal?: AbortSignal) => Promise<NextStudioChangeResult>;
++    estimate: (input: NextStudioChatInput, signal?: AbortSignal) => Promise<NextStudioEstimate>;
++    receipt: (input: NextStudioReceiptInput, signal?: AbortSignal) => Promise<NextStudioReceipt>;
++};
+diff --git a/dist/api-client/studio-scale.js b/dist/api-client/studio-scale.js
+new file mode 100644
+--- /dev/null
++++ b/dist/api-client/studio-scale.js
+@@ -0,0 +1,170 @@
++import { ClientResponseError } from "./client-response-error.js";
++import { validateStudioChatOptions } from "./lexicon-studio.js";
++import { validateRuntimeSchema } from "./runtime-schema.js";
++const path = "/lexicon-next/studio";
++const encoder = new TextEncoder();
++const documentByteLimit = 32 * 1024 * 1024;
++function check(condition, message) {
++    if (!condition)
++        throw new ClientResponseError(message);
++}
++function validateStudioScaleSchema(name, value) {
++    check(validateRuntimeSchema(name, value).valid, "工作台数据格式异常，请重新加载");
++    return value;
++}
++function count(value) {
++    return Number.isSafeInteger(value) && value >= 0;
++}
++function parseDocument(doc) {
++    check(count(doc.revision), "工作台版本无效");
++    check(encoder.encode(doc.document).byteLength <= documentByteLimit, "工作台文档超过 32 MiB");
++    let value;
++    try {
++        value = JSON.parse(doc.document);
++    }
++    catch {
++        throw new ClientResponseError("工作台文档格式异常");
++    }
++    check(value !== null && typeof value === "object" && !Array.isArray(value), "工作台文档格式异常");
++    return value;
++}
++function threadId(doc) {
++    const { id } = parseDocument(doc);
++    check(typeof id === "string" && id.length > 0 && !id.includes("\0"), "工作台会话编号无效");
++    return id;
++}
++function checkCatalog(doc) {
++    const value = parseDocument(doc);
++    check((value.format === 1 || value.format === 2) &&
++        Array.isArray(value.templates) &&
++        Array.isArray(value.library) &&
++        Object.keys(value).length === 3, "工作台目录格式异常");
++}
++function checkPage(response, query) {
++    const { items, total, revision } = response;
++    const offset = (query.page - 1) * query.page_size;
++    check(response.page === query.page &&
++        response.page_size === query.page_size &&
++        count(total) &&
++        count(revision) &&
++        items.length === Math.min(query.page_size, Math.max(0, total - offset)) &&
++        new Set(items.map((item) => item.id)).size === items.length, "工作台分页结果与请求不符");
++    for (const item of items) {
++        check(item.id.length > 0 &&
++            count(item.turn_count) &&
++            count(item.revision) &&
++            item.revision > 0 &&
++            item.revision <= revision &&
++            (item.match_index == null ||
++                (count(item.match_index) && item.match_index < item.turn_count)), "工作台会话摘要异常");
++    }
++    return response;
++}
++function checkEstimate(value, input) {
++    const { compressed, ...counts } = value;
++    check(Object.values(counts).every(count) &&
++        value.sent_tokens <= value.input_tokens &&
++        (compressed || value.sent_tokens === value.input_tokens) &&
++        value.output_tokens > 0 &&
++        value.sent_tokens <= value.window_tokens - value.output_tokens &&
++        value.history_messages === input.history.length &&
++        value.recent_messages + value.excerpt_messages <=
++            value.history_messages &&
++        value.image_tokens <= value.fixed_tokens &&
++        value.fixed_tokens <= value.sent_tokens, "工作台上下文预估异常");
++    return value;
++}
++export function createStudioScaleEndpoints(http) {
++    const get = (resource, signal) => http.get(path + resource, { cache: "no-store", signal });
++    const post = (resource, input, signal) => http.post(path + resource, input, {
++        signal,
++        retryOnUnauthorized: () => false,
++        headers: { "Cache-Control": "no-store" }
++    });
++    return {
++        threads: async (query, signal) => {
++            check(count(query.page) &&
++                query.page >= 1 &&
++                query.page <= 2_147_483_647 &&
++                count(query.page_size) &&
++                query.page_size >= 1 &&
++                query.page_size <= 100 &&
++                (query.q === undefined ||
++                    (typeof query.q === "string" && !query.q.includes("\0"))), "工作台分页条件无效");
++            const params = new URLSearchParams({
++                page: String(query.page),
++                page_size: String(query.page_size)
++            });
++            if (query.q !== undefined)
++                params.set("q", query.q);
++            return checkPage(validateStudioScaleSchema("NextStudioThreadPage", await get("/threads?" + params, signal)), query);
++        },
++        thread: async (id, signal) => {
++            check(typeof id === "string" && id.length > 0 && !id.includes("\0"), "工作台会话编号无效");
++            // 点段会被 URL 归一化；保留 ~ 前缀作为转义，原有 ~ 开头的编号也需转义。
++            const segment = id === "." || id === ".." || id.startsWith("~") ? "~" + id : id;
++            const doc = validateStudioScaleSchema("NextStudioDocument", await get("/threads/" + encodeURIComponent(segment), signal));
++            check(threadId(doc) === id && doc.revision > 0, "工作台会话或版本与请求不符");
++            return doc;
++        },
++        catalog: async (signal) => {
++            const doc = validateStudioScaleSchema("NextStudioDocument", await get("/catalog", signal));
++            if (doc.revision === 0 && doc.document === "")
++                return doc;
++            check(doc.revision > 0, "工作台目录版本无效");
++            checkCatalog(doc);
++            return doc;
++        },
++        changes: async (input, signal) => {
++            validateStudioScaleSchema("NextStudioChanges", input);
++            const written = new Set();
++            let latest = 0;
++            check(input.upserts.length || input.deletes.length || input.catalog, "请选择要保存的改动");
++            const touched = new Set();
++            for (const doc of input.upserts) {
++                const id = threadId(doc);
++                check(!touched.has(id), "同一会话不能重复修改");
++                written.add(id);
++                latest = Math.max(latest, doc.revision);
++                touched.add(id);
++            }
++            for (const { id, revision } of input.deletes) {
++                check(id.length > 0 &&
++                    !id.includes("\0") &&
++                    count(revision) &&
++                    revision > 0 &&
++                    !touched.has(id), "工作台删除项重复或版本无效");
++                touched.add(id);
++                latest = Math.max(latest, revision);
++            }
++            if (input.catalog) {
++                checkCatalog(input.catalog);
++                latest = Math.max(latest, input.catalog.revision);
++            }
++            const result = validateStudioScaleSchema("NextStudioChangeResult", await post("/changes", input, signal));
++            check(count(result.revision) &&
++                result.revision > latest &&
++                count(result.catalog_revision) &&
++                result.catalog_revision <= result.revision &&
++                (!input.catalog || result.catalog_revision === result.revision) &&
++                result.threads.length === written.size, "工作台保存版本或会话与请求不符");
++            for (const { id, revision } of result.threads) {
++                check(written.delete(id) && revision === result.revision, "工作台保存回执与请求不符");
++            }
++            return result;
++        },
++        estimate: async (input, signal) => {
++            validateStudioScaleSchema("NextStudioChatInput", input);
++            validateStudioChatOptions(input);
++            return checkEstimate(validateStudioScaleSchema("NextStudioEstimate", await post("/estimate", input, signal)), input);
++        },
++        receipt: async (input, signal) => {
++            validateStudioScaleSchema("NextStudioReceiptInput", input);
++            const receipt = validateStudioScaleSchema("NextStudioReceipt", await post("/receipt", input, signal));
++            const { request_id, call_id: _callId, ...metrics } = receipt;
++            check(request_id.toLowerCase() === input.request_id.toLowerCase() &&
++                Object.values(metrics).every((value) => value === null || count(value)), "工作台用量回执与请求不符");
++            return receipt;
++        }
++    };
++}
 diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
 --- a/dist/contracts/admin.contract.json
 +++ b/dist/contracts/admin.contract.json
@@ -680,8 +1123,8 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
    "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
 -  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -  "_generatedAt": "2026-12-15T01:27:47.198Z",
-+  "_source": "/Users/darwish/.codex/worktrees/retire-opencode/tsz-rust/docs/openapi.json",
-+  "_generatedAt": "2026-12-15T04:49:03.136Z",
++  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
++  "_generatedAt": "2026-12-15T05:45:44.355Z",
    "paths": {
      "/admin/admins": ["get", "post"],
      "/admin/admins/create-code": ["post"],
@@ -694,7 +1137,21 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/admin/auth/activity": ["post"],
      "/admin/auth/change-password": ["post"],
      "/admin/auth/login": ["post"],
-@@ -146,21 +148,6 @@
+@@ -67,7 +69,13 @@
+     "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": ["get"],
+     "/admin/lexicon-next/sentences/{id}": ["get", "put"],
+     "/admin/lexicon-next/studio": ["get", "put"],
++    "/admin/lexicon-next/studio/catalog": ["get"],
++    "/admin/lexicon-next/studio/changes": ["post"],
+     "/admin/lexicon-next/studio/chat": ["post"],
++    "/admin/lexicon-next/studio/estimate": ["post"],
++    "/admin/lexicon-next/studio/receipt": ["post"],
++    "/admin/lexicon-next/studio/threads": ["get"],
++    "/admin/lexicon-next/studio/threads/{id}": ["get"],
+     "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
+     "/admin/lexicon-next/test-resources/copy-draft": ["post"],
+     "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
+@@ -146,21 +154,6 @@
      "/admin/lexicon/taxonomies/{kind}/{id}": ["delete", "patch"],
      "/admin/me/coins/entries": ["get"],
      "/admin/me/coins/wallet": ["get"],
@@ -716,7 +1173,122 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/admin/permission-audits": ["get"],
      "/admin/permission-changes": ["post"],
      "/admin/permission-changes/preview": ["post"],
-@@ -10306,12 +10293,28 @@
+@@ -3104,6 +3097,36 @@
+         "schema": { "type": "string" }
+       }
+     ],
++    "get /admin/lexicon-next/studio/threads": [
++      {
++        "name": "page",
++        "in": "query",
++        "required": true,
++        "schema": {
++          "type": "integer",
++          "format": "int32",
++          "maximum": 2147483647,
++          "minimum": 1
++        }
++      },
++      {
++        "name": "page_size",
++        "in": "query",
++        "required": true,
++        "schema": {
++          "type": "integer",
++          "format": "int32",
++          "maximum": 100,
++          "minimum": 1
++        }
++      },
++      {
++        "name": "q",
++        "in": "query",
++        "required": false,
++        "schema": { "type": "string" }
++      }
++    ],
+     "get /admin/lexicon-next/workspace/creators": [
+       {
+         "name": "created_by",
+@@ -4513,6 +4536,26 @@
+         "422": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+     },
++    "get /admin/lexicon-next/studio/catalog": {
++      "request": null,
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioDocument" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
++    "post /admin/lexicon-next/studio/changes": {
++      "request": { "$ref": "#/components/schemas/NextStudioChanges" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioChangeResult" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "409": { "$ref": "#/components/schemas/ProblemDetails" },
++        "413": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
+     "post /admin/lexicon-next/studio/chat": {
+       "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
+       "responses": {
+@@ -4526,6 +4569,50 @@
+         "503": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+     },
++    "post /admin/lexicon-next/studio/estimate": {
++      "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioEstimate" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "413": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" },
++        "429": { "$ref": "#/components/schemas/ProblemDetails" },
++        "503": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
++    "post /admin/lexicon-next/studio/receipt": {
++      "request": { "$ref": "#/components/schemas/NextStudioReceiptInput" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioReceipt" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "404": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" },
++        "429": { "$ref": "#/components/schemas/ProblemDetails" },
++        "503": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
++    "get /admin/lexicon-next/studio/threads": {
++      "request": null,
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioThreadPage" },
++        "400": { "$ref": "#/components/schemas/ProblemDetails" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
++    "get /admin/lexicon-next/studio/threads/{id}": {
++      "request": null,
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioDocument" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "404": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
+     "post /admin/lexicon-next/test-fixtures/dialect-pair": {
+       "request": { "$ref": "#/components/schemas/DialectPairFixtureRequest" },
+       "responses": {
+@@ -10306,12 +10393,28 @@
            "maximum": 100,
            "minimum": -100
          },
@@ -745,10 +1317,87 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          }
        },
        "additionalProperties": false
+@@ -11305,6 +11408,26 @@
+       },
+       "additionalProperties": false
+     },
++    "NextStudioChanges": {
++      "type": "object",
++      "required": ["upserts", "deletes"],
++      "properties": {
++        "catalog": {
++          "$ref": "#/components/schemas/NextStudioDocument",
++          "description": "JSON object containing only format, templates and library."
++        },
++        "deletes": {
++          "type": "array",
++          "items": { "$ref": "#/components/schemas/NextStudioDeletion" }
++        },
++        "upserts": {
++          "type": "array",
++          "items": { "$ref": "#/components/schemas/NextStudioDocument" },
++          "description": "Thread JSON, revision zero creates a new thread."
++        }
++      },
++      "additionalProperties": false
++    },
+     "NextStudioChatInput": {
+       "type": "object",
+       "required": [
+@@ -11360,6 +11483,15 @@
+       },
+       "additionalProperties": false
+     },
++    "NextStudioDeletion": {
++      "type": "object",
++      "required": ["id", "revision"],
++      "properties": {
++        "id": { "type": "string", "minLength": 1 },
++        "revision": { "type": "integer", "format": "int64", "minimum": 1 }
++      },
++      "additionalProperties": false
++    },
+     "NextStudioDocument": {
+       "type": "object",
+       "required": ["revision", "document"],
+@@ -11400,6 +11532,12 @@
+       "type": "string",
+       "enum": ["chat", "template", "preview"]
+     },
++    "NextStudioReceiptInput": {
++      "type": "object",
++      "required": ["request_id"],
++      "properties": { "request_id": { "type": "string", "format": "uuid" } },
++      "additionalProperties": false
++    },
+     "NextStudioReference": {
+       "type": "object",
+       "required": ["name", "text"],
 diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
 --- a/dist/contracts/sync-openapi.mjs
 +++ b/dist/contracts/sync-openapi.mjs
-@@ -128,19 +128,13 @@ const RUNTIME_SCHEMA_ROOTS = [
+@@ -29,6 +29,7 @@ const API_PREFIX = "/api/v1";
+ const ADMIN_LEXICON_PREFIX = `${API_PREFIX}/admin/lexicon`;
+ const HTTP_METHODS = ["get", "head", "post", "put", "patch", "delete"];
+ const QUERY_CONTRACT_OPERATIONS = new Set([
++  "get /admin/lexicon-next/studio/threads",
+   "get /admin/lexicon-next/sentences/by-referencing-entry",
+   "get /admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
+   "get /admin/lexicon-next/entries",
+@@ -84,6 +85,12 @@ const RUNTIME_SCHEMA_ROOTS = [
+   "NextStudioDocument",
+   "NextStudioChatInput",
+   "NextStudioEvent",
++  "NextStudioThreadPage",
++  "NextStudioChanges",
++  "NextStudioChangeResult",
++  "NextStudioEstimate",
++  "NextStudioReceiptInput",
++  "NextStudioReceipt",
+   "NextAgentInput",
+   "NextAgentResult",
+   "NextAgentSource",
+@@ -128,19 +135,13 @@ const RUNTIME_SCHEMA_ROOTS = [
    "AiLedgerPage",
    "AiCostLedgerPage",
    "AiCostOverview",
@@ -827,6 +1476,14 @@ diff --git a/dist/types/index.d.ts b/dist/types/index.d.ts
  export * from "./chatgpt.js";
  export * from "./part-of-speech.js";
  export * from "./rich-text.js";
+@@ -40,6 +40,7 @@ export * from "./learning-memory.js";
+ export * from "./lexicon-next.js";
+ export * from "./lexicon-generation.js";
+ export * from "./lexicon-studio.js";
++export * from "./studio-scale.js";
+ export * from "./lexicon-taxonomies.js";
+ export * from "./teacher-classes.js";
+ export * from "./classroom.js";
 diff --git a/dist/types/index.js b/dist/types/index.js
 --- a/dist/types/index.js
 +++ b/dist/types/index.js
@@ -839,6 +1496,14 @@ diff --git a/dist/types/index.js b/dist/types/index.js
  export * from "./chatgpt.js";
  export * from "./part-of-speech.js";
  export * from "./rich-text.js";
+@@ -41,6 +41,7 @@ export * from "./learning-memory.js";
+ export * from "./lexicon-next.js";
+ export * from "./lexicon-generation.js";
+ export * from "./lexicon-studio.js";
++export * from "./studio-scale.js";
+ export * from "./lexicon-taxonomies.js";
+ export * from "./teacher-classes.js";
+ export * from "./classroom.js";
 diff --git a/dist/types/opencode.d.ts b/dist/types/opencode.d.ts
 deleted file mode 100644
 --- a/dist/types/opencode.d.ts
@@ -930,6 +1595,82 @@ diff --git a/dist/types/rich-text.d.ts b/dist/types/rich-text.d.ts
  }
  export type RichTextAnnotation = {
      type: "italic";
+diff --git a/dist/types/studio-scale.d.ts b/dist/types/studio-scale.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/types/studio-scale.d.ts
+@@ -0,0 +1,65 @@
++import type { NextStudioDocument } from "./lexicon-studio.js";
++export interface NextStudioThreadQuery {
++    page: number;
++    page_size: number;
++    q?: string;
++}
++export interface NextStudioThreadSummary {
++    id: string;
++    title: string;
++    pinned: boolean;
++    archived: boolean;
++    turn_count: number;
++    revision: number;
++    match_index?: number | null;
++    match_text?: string | null;
++}
++export interface NextStudioThreadPage {
++    page: number;
++    page_size: number;
++    total: number;
++    revision: number;
++    items: NextStudioThreadSummary[];
++}
++export interface NextStudioDeletion {
++    id: string;
++    revision: number;
++}
++export interface NextStudioChanges {
++    upserts: NextStudioDocument[];
++    deletes: NextStudioDeletion[];
++    catalog?: NextStudioDocument;
++}
++export interface NextStudioThreadRevision {
++    id: string;
++    revision: number;
++}
++export interface NextStudioChangeResult {
++    revision: number;
++    threads: NextStudioThreadRevision[];
++    catalog_revision: number;
++}
++export interface NextStudioEstimate {
++    input_tokens: number;
++    sent_tokens: number;
++    compressed: boolean;
++    window_tokens: number;
++    output_tokens: number;
++    history_messages: number;
++    recent_messages: number;
++    excerpt_messages: number;
++    fixed_tokens: number;
++    image_tokens: number;
++}
++export interface NextStudioReceiptInput {
++    request_id: string;
++}
++export interface NextStudioReceipt {
++    request_id: string;
++    call_id: string | null;
++    input_tokens: number | null;
++    output_tokens: number | null;
++    cache_hit_tokens: number | null;
++    cache_miss_tokens: number | null;
++    duration_ms: number | null;
++}
+diff --git a/dist/types/studio-scale.js b/dist/types/studio-scale.js
+new file mode 100644
+--- /dev/null
++++ b/dist/types/studio-scale.js
+@@ -0,0 +1 @@
++export {};
 diff --git a/dist/voice-editor/core/liaison.d.ts b/dist/voice-editor/core/liaison.d.ts
 --- a/dist/voice-editor/core/liaison.d.ts
 +++ b/dist/voice-editor/core/liaison.d.ts

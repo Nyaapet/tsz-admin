@@ -2,7 +2,7 @@ import { Modal } from "@tsz/ui/admin/overlays";
 import { GradedPreview } from "./GradedPreview";
 import { previewText } from "./graded";
 import { canContinue } from "./useConversation";
-import { remembered } from "./model";
+import { remembered, templateLabel, scopeOf } from "./model";
 import { ImageStrip } from "./ImageStrip";
 import type { useGallery } from "./useGallery";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -10,6 +10,9 @@ import { Button, Alert } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import {
   ArrowDown,
+  ChartNoAxesColumn,
+  GitBranch,
+  Pin,
   Play,
   BookOpenText,
   Copy,
@@ -30,6 +33,11 @@ import type { Turn } from "./model";
 import type { useConversation } from "./useConversation";
 
 type Props = {
+  inspect?: (requestId: string, index: number) => void;
+  jump?: { index: number };
+  branch: (index: number) => void;
+  pin: (index: number, text: string) => void;
+  busy: boolean;
   turns: Turn[];
   rules: string;
   resume: (index: number) => void;
@@ -41,6 +49,11 @@ type Props = {
   rate: (index: number, rating: Turn["rating"]) => void;
 };
 export function Transcript({
+  inspect,
+  jump,
+  branch,
+  pin,
+  busy,
   turns,
   rules,
   resume,
@@ -62,9 +75,22 @@ export function Transcript({
   const list = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
-  const [visible, setVisible] = useState(24);
+  // Mount at most one chunk of long answers on entry. Older content stays
+  // in the conversation and is still available for search and generation.
+  const [visible, setVisible] = useState(() => {
+    let bytes = 0;
+    for (let i = 0; i < Math.min(24, turns.length); i++) {
+      const turn = turns[turns.length - 1 - i]!;
+      bytes += turn.answer.length + turn.question.length;
+      if (i && bytes > 48000) return i;
+    }
+    return 24;
+  });
+  const [after, setAfter] = useState(12);
+  const end =
+    jump && !live ? Math.min(turns.length, jump.index + after) : turns.length;
   const anchor = useRef<number | undefined>(undefined);
-  const offset = Math.max(0, turns.length - visible);
+  const offset = Math.max(0, Math.min(end - visible, jump?.index ?? end));
   useLayoutEffect(() => {
     const box = list.current;
     if (anchor.current !== undefined && box) {
@@ -74,6 +100,7 @@ export function Transcript({
   }, [visible]);
   const [away, setAway] = useState(false);
   const [selected, setSelected] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState<number>();
   const [noticeId, setNoticeId] = useState(0);
   useEffect(() => {
     if (!notice) return;
@@ -87,6 +114,13 @@ export function Transcript({
         selection &&
         content.current?.contains(selection.anchorNode) &&
         content.current?.contains(selection.focusNode);
+      const start = selection?.anchorNode?.parentElement?.closest("article");
+      const end = selection?.focusNode?.parentElement?.closest("article");
+      setSelectedIndex(
+        inside && start && start === end && start.dataset.turn !== undefined
+          ? Number(start.dataset.turn)
+          : undefined
+      );
       setSelected(inside ? selection.toString().trim() : "");
     }
     document.addEventListener("selectionchange", update);
@@ -122,6 +156,20 @@ export function Transcript({
     } else if (length > previous.current || follow.current) latest();
     previous.current = length;
   }, [turns, live]);
+  useLayoutEffect(() => {
+    if (!jump || !list.current) return;
+    const match = content.current?.querySelector<HTMLElement>(
+      '[data-turn="' + jump.index + '"]'
+    );
+    if (!match) return;
+    follow.current = false;
+    setAway(true);
+    list.current.scrollTop +=
+      match.getBoundingClientRect().top -
+      list.current.getBoundingClientRect().top -
+      16;
+    match.focus({ preventScroll: true });
+  }, [jump]);
   useEffect(() => {
     const box = list.current;
     if (!box || typeof ResizeObserver === "undefined") return;
@@ -182,23 +230,29 @@ export function Transcript({
                   anchor.current = box.scrollHeight - box.scrollTop;
                   follow.current = false;
                 }
-                setVisible((n) => n + 24);
+                setVisible(end - offset + 24);
               }}
             >
               {t("earlier")}
             </Button>
           )}
-          {turns.slice(offset).map((turn, index) => {
+          {turns.slice(offset, end).map((turn, index) => {
             const i = index + offset;
             return (
-              <article key={i} className="studio-turn">
+              <article
+                key={i}
+                className="studio-turn"
+                data-turn={i}
+                data-match={jump?.index === i}
+                tabIndex={-1}
+              >
                 <div className="studio-user">
                   {turn.images && (
                     <ImageStrip
                       items={turn.images}
                       originals={gallery.originals}
                       selected={gallery.images}
-                      disabled={!!live}
+                      disabled={busy}
                       add={(image) =>
                         gallery.select([...gallery.images, image])
                       }
@@ -263,7 +317,7 @@ export function Transcript({
                           title={t("edit")}
                           aria-label={t("edit")}
                           icon={<Pencil />}
-                          disabled={!!live}
+                          disabled={busy}
                           onClick={() =>
                             setEditing({ index: i, text: turn.question })
                           }
@@ -274,6 +328,20 @@ export function Transcript({
                 </div>
                 <div className="studio-reply" data-kind={turn.mode}>
                   {author(turn.mode)}
+                  {turn.versionRef && (
+                    <small className="studio-result-version">
+                      {templateLabel(
+                        turn.versionRef.name,
+                        turn.versionRef.version
+                      )}{" "}
+                      · {t(turn.versionRef.section)}
+                    </small>
+                  )}
+                  {scopeOf(turn) === "fixed" && (
+                    <p className="studio-fixed-prompt">
+                      {t("instructions")} · {turn.instruction ?? turn.question}
+                    </p>
+                  )}
                   {turn.context?.compressed && (
                     <div className="studio-context-note">
                       {t("compacted", {
@@ -322,7 +390,7 @@ export function Transcript({
                     <div className="studio-resume">
                       <Button
                         icon={<Play />}
-                        disabled={!!live}
+                        disabled={busy}
                         onClick={() => resume(i)}
                       >
                         {t("resume")}
@@ -331,6 +399,27 @@ export function Transcript({
                     </div>
                   )}
                   <div className="studio-actions">
+                    {turn.runId && inspect && (
+                      <Button
+                        type="text"
+                        icon={<ChartNoAxesColumn />}
+                        title={t("receipt")}
+                        aria-label={
+                          t("receipt") + " · " + t("matchAt", { count: i + 1 })
+                        }
+                        onClick={() => inspect(turn.runId!, i)}
+                      />
+                    )}
+                    <Button
+                      icon={<GitBranch />}
+                      type="text"
+                      title={t("fromHere")}
+                      aria-label={
+                        t("fromHere") + " · " + t("matchAt", { count: i + 1 })
+                      }
+                      disabled={busy}
+                      onClick={() => branch(i)}
+                    />
                     {turn.answer && (
                       <Button
                         type="text"
@@ -351,7 +440,7 @@ export function Transcript({
                       title={t("regenerate")}
                       aria-label={t("regenerate")}
                       icon={<RefreshCw />}
-                      disabled={!!live}
+                      disabled={busy}
                       onClick={() => send(turn.question, turn.mode)}
                     />
                     {turn.mode === "template" &&
@@ -360,7 +449,7 @@ export function Transcript({
                         <Button
                           type="text"
                           icon={<FilePenLine />}
-                          disabled={!!live}
+                          disabled={busy}
                           onClick={() =>
                             setDraft({
                               text: turn.answer,
@@ -399,10 +488,16 @@ export function Transcript({
                                 )
                               }
                               type="text"
-                              disabled={!!live}
+                              disabled={busy}
                               onClick={() => adopt(turn.answer)}
                             >
-                              {t(rules === turn.answer ? "inUse" : "apply")}
+                              {t(
+                                rules === turn.answer
+                                  ? "inUse"
+                                  : turn.mode === "template"
+                                    ? "adoptTrial"
+                                    : "apply"
+                              )}
                             </Button>
                           )}
                       </>
@@ -412,10 +507,22 @@ export function Transcript({
               </article>
             );
           })}
+          {end < turns.length && (
+            <Button
+              block
+              type="text"
+              onClick={() => {
+                setAfter((n) => n + 24);
+                setVisible((n) => n + 24);
+              }}
+            >
+              {t("later")}
+            </Button>
+          )}
           {live && live.replaceIndex === undefined && (
             <article className="studio-turn">
               <div className="studio-user">
-                <ImageStrip items={gallery.images} originals={gallery.images} />
+                <ImageStrip items={live.images} originals={live.images} />
                 <div className="studio-question">{live.question}</div>
               </div>
               <div className="studio-reply" data-kind={live.mode}>
@@ -476,6 +583,19 @@ export function Transcript({
       )}
       <div className="studio-floating">
         {notice && <span role="status">{notice}</span>}
+        {selected && selectedIndex !== undefined && (
+          <Button
+            disabled={busy}
+            icon={<Pin />}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              pin(selectedIndex, selected);
+              window.getSelection()?.removeAllRanges();
+            }}
+          >
+            {t("pinSelection")}
+          </Button>
+        )}
         {selected && (
           <Button
             icon={<Quote />}

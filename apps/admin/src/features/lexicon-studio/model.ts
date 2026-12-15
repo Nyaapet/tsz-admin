@@ -19,7 +19,7 @@ const reference = z.strictObject({
   name: z.string().trim().min(1).max(160),
   text: z.string().trim().min(1).max(12000)
 });
-const turn = z.strictObject({
+const oldTurn = z.strictObject({
   question: z.string().min(1).max(4000),
   answer: z.string(),
   sources: z.array(z.string()),
@@ -63,7 +63,7 @@ const turn = z.strictObject({
   rating: z.enum(["good", "bad"]).optional(),
   rules: z.string().max(4000).optional()
 });
-const thread = z.strictObject({
+const oldThread = z.strictObject({
   id: z.string().min(1),
   title: z.string().max(100),
   rules: z.string().max(4000),
@@ -71,22 +71,55 @@ const thread = z.strictObject({
   name: z.string().max(80),
   references: z.array(reference).max(8),
   graded: z.boolean().optional(),
-  turns: z.array(turn)
+  turns: z.array(oldTurn)
 });
-const template = z.strictObject({
+const oldTemplate = z.strictObject({
   id: z.string().min(1),
   name: z.string().min(1).max(80),
   section,
   text: z.string().min(1).max(4000),
   version: z.number().int().positive()
 });
-const schema = z.strictObject({
+const legacy = z.strictObject({
   format: z.literal(1),
-  threads: z.array(thread),
-  templates: z.array(template),
+  threads: z.array(oldThread),
+  templates: z.array(oldTemplate),
   library: z.array(reference)
 });
-export type Studio = z.infer<typeof schema>;
+const versionRef = oldTemplate
+  .omit({ text: true })
+  .extend({ seriesId: z.string().min(1) });
+const template = oldTemplate.extend({
+  seriesId: z.string().min(1).optional(),
+  highest: z.number().int().positive().optional()
+});
+const turn = oldTurn.extend({
+  scope: z.enum(["history", "fixed", "exclude"]).optional(),
+  instruction: z.string().trim().min(1).max(4000).optional(),
+  draftId: z.string().min(1).optional(),
+  runId: z.string().min(1).optional(),
+  versionRef: versionRef.optional()
+});
+const thread = oldThread.extend({
+  pinned: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  parent: z
+    .strictObject({
+      id: z.string().min(1),
+      count: z.number().int().nonnegative()
+    })
+    .optional(),
+  draftId: z.string().min(1).optional(),
+  origin: versionRef.optional(),
+  turns: z.array(turn)
+});
+const schema = legacy.extend({
+  format: z.literal(2),
+  threads: z.array(thread),
+  templates: z.array(template)
+});
+export type VersionRef = z.infer<typeof versionRef>;
+export type Studio = Omit<z.infer<typeof schema>, "format"> & { format: 1 | 2 };
 export type Turn = z.infer<typeof turn>;
 export type Template = z.infer<typeof template>;
 export type Thread = z.infer<typeof thread>;
@@ -104,22 +137,87 @@ export function freshThread(): Thread {
   };
 }
 export function encode(data: Studio) {
-  const doc = JSON.stringify(schema.parse(data));
+  const doc = JSON.stringify(
+    data.format === 1 ? legacy.parse(data) : schema.parse(data)
+  );
   if (new TextEncoder().encode(doc).byteLength > 32 * 1024 * 1024)
     throw new RangeError("document");
   return doc;
 }
 export function decode(doc: string): Studio {
-  return doc
-    ? schema.parse(JSON.parse(doc))
-    : { format: 1, threads: [], templates: [], library: [] };
+  if (!doc) return { format: 1, threads: [], templates: [], library: [] };
+  const parsed = JSON.parse(doc);
+  const data: Studio =
+    parsed?.format === 1 ? legacy.parse(parsed) : schema.parse(parsed);
+  for (const rows of [data.threads, data.templates]) {
+    if (new Set(rows.map((r) => r.id)).size !== rows.length)
+      throw new Error("duplicate id");
+  }
+  return data;
+}
+const legacyTurnFields = oldTurn.strip();
+const legacyThreadFields = oldThread.strip();
+const legacyTemplateFields = oldTemplate.strip();
+export function legacyCopy(data: Studio): Studio {
+  return legacy.parse({
+    format: 1,
+    library: data.library,
+    templates: data.templates.map((v) => legacyTemplateFields.parse(v)),
+    threads: data.threads.map((c) =>
+      legacyThreadFields.parse({
+        ...c,
+        turns: c.turns.map((r) => {
+          // A previous reader must not send the entire original question for an edited excerpt.
+          const remember =
+            r.scope === undefined
+              ? r.remember
+              : r.scope === "fixed"
+                ? !r.instruction || r.instruction === r.question
+                : r.scope === "history"
+                  ? undefined
+                  : false;
+          return legacyTurnFields.parse({ ...r, remember });
+        })
+      })
+    )
+  });
+}
+export function scopeOf(r: Turn): NonNullable<Turn["scope"]> {
+  return (
+    r.scope ??
+    (r.remember === true
+      ? "fixed"
+      : r.remember === false || r.status !== "done" || r.mode === "preview"
+        ? "exclude"
+        : "history")
+  );
+}
+export function fixedRequirements(c: Thread) {
+  return [
+    ...new Set(
+      c.turns
+        .filter((r) => scopeOf(r) === "fixed")
+        .map((r) => r.instruction ?? r.question)
+    )
+  ];
+}
+export function studioContext(c: Thread, independent: boolean) {
+  return {
+    requirements: fixedRequirements(c),
+    history: independent
+      ? []
+      : history({
+          ...c,
+          turns: c.turns.filter((r) => scopeOf(r) === "history")
+        })
+  };
 }
 export function history(current: Thread, batch = false) {
   return current.turns
     .filter(
       (t) =>
         t.status === "done" &&
-        t.remember !== false &&
+        (t.scope ? t.scope === "history" : t.remember !== false) &&
         (!batch || t.mode !== "preview")
     )
     .flatMap((t) => [
@@ -131,7 +229,9 @@ export function history(current: Thread, batch = false) {
     ]);
 }
 export function remembered(turn: Turn) {
-  return turn.remember ?? turn.mode !== "preview";
+  return turn.scope
+    ? turn.scope === "fixed"
+    : (turn.remember ?? turn.mode !== "preview");
 }
 export function requirements(thread: Thread) {
   return thread.turns.filter(remembered).map((t) => t.question);
@@ -205,4 +305,11 @@ export function accepts(list: Reference[]) {
     list.reduce((n, r) => n + r.text.length, 0) <= 24000 &&
     list.every((r) => reference.safeParse(r).success)
   );
+}
+
+export function decodeThread(document: string): Thread {
+  return thread.parse(JSON.parse(document));
+}
+export function encodeThread(value: Thread) {
+  return JSON.stringify(thread.parse(value));
 }

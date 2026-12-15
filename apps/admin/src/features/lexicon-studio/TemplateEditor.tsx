@@ -1,17 +1,12 @@
+import { RuleComparison } from "./RuleComparison";
+import { currentTemplate, nextNumber } from "./workspace";
 import { gradedRequest } from "./graded";
 import { useState } from "react";
 import { MarkdownBody } from "./MarkdownBody";
 import { Button, Tag } from "@tsz/ui/admin/display";
 import { Input, Select, Checkbox } from "@tsz/ui/admin/forms";
-import {
-  ChevronDown,
-  Save,
-  Play,
-  Pencil,
-  Eye,
-  MessageSquare
-} from "lucide-react";
-import { sections, words, type Template, type Thread } from "./model";
+import { Save, Play, Pencil, Eye, MessageSquare } from "lucide-react";
+import { sections, templateLabel, type Template, type Thread } from "./model";
 import { useStudioT } from "./messages";
 
 export function TemplateEditor({
@@ -20,8 +15,6 @@ export function TemplateEditor({
   update,
   busy,
   dirty,
-  batch,
-  setBatch,
   save,
   backToChat,
   preview
@@ -31,11 +24,9 @@ export function TemplateEditor({
   update: (change: Partial<Thread>) => void;
   busy: boolean;
   dirty: boolean;
-  batch: string;
-  setBatch: (text: string) => void;
+  preview?: () => void;
   save: () => void;
   backToChat: () => void;
-  preview: (words: string[]) => void;
 }) {
   const t = useStudioT();
   const name = current.name.trim();
@@ -43,16 +34,12 @@ export function TemplateEditor({
   const versions = templates.filter(
     (v) => v.name === name && v.section === current.section
   );
-  const saved = versions.find((v) => v.text === rules);
+  const saved = currentTemplate(current, templates);
+  const [comparing, setComparing] = useState(false);
+  const [prior, setPrior] = useState<string>();
   const [editing, setEditing] = useState(!rules);
   const showPreview = !!rules && !editing;
-  const next = 1 + versions.reduce((n, v) => Math.max(n, v.version), 0);
-  let list: string[] = [];
-  try {
-    list = words(batch);
-  } catch {
-    list = [];
-  }
+  const next = nextNumber(versions);
   return (
     <>
       <div className="studio-form-line">
@@ -76,6 +63,49 @@ export function TemplateEditor({
           />
         </div>
       </div>
+      {current.origin && current.origin.id !== saved?.id && (
+        <small>
+          {t("sourceVersion")} ·{" "}
+          {templateLabel(current.origin.name, current.origin.version)}
+        </small>
+      )}
+      {versions.length > 0 && (
+        <div className="studio-compare-bar">
+          <Button
+            size="small"
+            disabled={busy}
+            onClick={() => setComparing(true)}
+          >
+            {t("compare")} · {versions.length}
+          </Button>
+        </div>
+      )}
+      {prior !== undefined && (
+        <Button
+          type="link"
+          disabled={busy}
+          onClick={() => {
+            update({ rules: prior });
+            setPrior(undefined);
+          }}
+        >
+          {t("undoDraft")}
+        </Button>
+      )}
+      {comparing && (
+        <RuleComparison
+          before={current.rules}
+          versions={versions}
+          busy={busy}
+          close={() => setComparing(false)}
+          apply={(text) => {
+            setPrior(current.rules);
+            update({ rules: text });
+            setComparing(false);
+            setEditing(false);
+          }}
+        />
+      )}
       <div className="studio-rule-field">
         <div className="studio-field-header">
           <span>{t("ruleLabel")}</span>
@@ -103,7 +133,10 @@ export function TemplateEditor({
             rows={9}
             value={current.rules}
             disabled={busy}
-            onChange={(e) => update({ rules: e.target.value })}
+            onChange={(e) => {
+              setPrior(undefined);
+              update({ rules: e.target.value });
+            }}
           />
         )}
       </div>
@@ -139,37 +172,11 @@ export function TemplateEditor({
       >
         {t("graded")}
       </Checkbox>
-      <details className="studio-batch" open={!!rules}>
-        <summary>
-          <ChevronDown />
-          {t("batch")}
-        </summary>
-        <Input.TextArea
-          aria-label={t("terms")}
-          placeholder={t("terms")}
-          rows={3}
-          value={batch}
-          disabled={busy}
-          onChange={(e) => setBatch(e.target.value)}
-        />
-        <div aria-live="polite" className="studio-batch-note">
-          {list.length
-            ? t("cost", { count: list.length })
-            : batch.trim()
-              ? t("terms")
-              : !rules
-                ? t("needsRules")
-                : t("previewOnly")}
-        </div>
-        <Button
-          icon={<Play />}
-          block
-          disabled={busy || !list.length || !rules}
-          onClick={() => preview(list)}
-        >
-          {t("batch")}
+      {preview && (
+        <Button icon={<Play />} block onClick={preview}>
+          {t("trialMode")}
         </Button>
-      </details>
+      )}
     </>
   );
 }

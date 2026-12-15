@@ -7,12 +7,21 @@ import {
   waitFor
 } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { expect, it, vi } from "vitest";
+import { IDBFactory } from "fake-indexeddb";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { StudioPage } from "./StudioPage";
 import { decode, encode, freshThread } from "./model";
 import { recall, remember } from "./images";
 
+beforeEach(() => {
+  vi.resetAllMocks();
+  sessionStorage.clear();
+  vi.stubGlobal("indexedDB", new IDBFactory());
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 const api = vi.hoisted(() => ({
   get: vi.fn(async () => ({ revision: 0, document: "" })),
   save: vi.fn(
@@ -57,14 +66,15 @@ it("对话提炼规则，显式采纳、保存版本并在新对话试生成，�
   const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
   const prompt = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  chooseMode("提炼规则");
   fireEvent.change(prompt, { target: { value: "提炼规范" } });
-  click("生成模板");
+  click("提炼规则");
   await screen.findByText("分级规则");
   expect(api.chat.mock.calls[0]?.[0]).toMatchObject({
     mode: "template",
     instructions: ""
   });
-  click("用作生成规则");
+  fireEvent.click(await screen.findByRole("button", { name: "采用并试词" }));
   fireEvent.change(screen.getByLabelText("模板名称"), {
     target: { value: "中考" }
   });
@@ -80,17 +90,18 @@ it("对话提炼规则，显式采纳、保存版本并在新对话试生成，�
   ui.unmount();
   api.get.mockResolvedValueOnce({ revision: 4, document: state.document });
   mount();
+  fireEvent.click(await screen.findByRole("radio", { name: "模板" }));
   fireEvent.click(
     await screen.findByRole("button", { name: /中考.*整词.*V1/ })
   );
-  const input = screen.getByPlaceholderText("输入要求，或粘贴截图");
+  const input = screen.getByPlaceholderText(/每行一个词/);
   fireEvent.change(input, { target: { value: "receive" } });
-  click("试生成");
+  click("试 1 个词");
   await waitFor(() =>
     expect(api.chat.mock.calls.at(-1)?.[0]).toMatchObject({
       mode: "preview",
       instructions: "分级规则",
-      question: "receive"
+      question: expect.stringContaining("receive")
     })
   );
 });
@@ -111,6 +122,7 @@ it("资料库只收用户确认的摘录，词条检索结果不转发内部身�
   expect((box as HTMLTextAreaElement).value).toContain("银行");
   expect((box as HTMLTextAreaElement).value).not.toContain("private-id");
   fireEvent.click(screen.getByRole("button", { name: "确认" }));
+  chooseMode("追问");
   fireEvent.change(screen.getByPlaceholderText("输入要求，或粘贴截图"), {
     target: { value: "提取词义" }
   });
@@ -123,7 +135,7 @@ it("资料库只收用户确认的摘录，词条检索结果不转发内部身�
   );
 });
 
-it("批量中断后只保留未完成的词，重试不重复调用成功项", async () => {
+it("批量中断后保留词单，继续时不重复调用成功项或未知项", async () => {
   const { freshThread, encode } = await import("./model");
   api.get.mockResolvedValueOnce({
     revision: 1,
@@ -143,14 +155,21 @@ it("批量中断后只保留未完成的词，重试不重复调用成功项", a
     />
   );
   await screen.findByPlaceholderText("输入要求，或粘贴截图");
-  fireEvent.click(
-    screen.getByRole("button", { name: "模板编辑", pressed: false })
-  );
+  chooseMode("试词");
   const input = screen.getByPlaceholderText(/每行一个词/);
   fireEvent.change(input, { target: { value: "receive\nbank\nrun" } });
-  fireEvent.click(screen.getByRole("button", { name: "批量试生成" }));
-  await screen.findByText(/生成未完成/);
-  expect((input as HTMLTextAreaElement).value).toBe("bank\nrun");
+  fireEvent.click(screen.getByRole("button", { name: "试 3 个词" }));
+  await screen.findByText(/上次请求结果未知/);
+  expect(input).toHaveValue("receive\nbank\nrun");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "仅生成未开始的 1 个词" })
+  );
+  await screen.findByText("分级规则");
+  expect(api.chat).toHaveBeenCalledTimes(3);
+  expect(api.chat.mock.calls[2]?.[0]).toMatchObject({
+    question: expect.stringContaining("run"),
+    history: []
+  });
 });
 
 it("切换会话可恢复未发送的问题，不上传输入框草稿", async () => {
@@ -177,10 +196,10 @@ it("切换会话可恢复未发送的问题，不上传输入框草稿", async (
   fireEvent.click(screen.getByRole("button", { name: "词义" }));
   expect(text().value).toBe("");
   const history = screen.getByRole("navigation", { name: "历史对话" });
-  fireEvent.click(within(history).getByRole("button", { name: "新对话" }));
+  fireEvent.click(within(history).getByRole("button", { name: /^新对话/ }));
   expect(text().value).toBe("仅本地保存");
-  await waitFor(() => expect(screen.getByText("已保存")).toBeVisible());
-  expect(api.save.mock.calls.at(-1)?.[0].document).not.toContain("仅本地保存");
+  await screen.findByText("草稿在本机");
+  expect(api.save).not.toHaveBeenCalled();
 });
 
 it.each([false, true])(
@@ -220,12 +239,18 @@ it.each([false, true])(
     );
     await screen.findByRole("button", { name: thread.title });
     const history = screen.getByRole("navigation", { name: "历史对话" });
-    fireEvent.click(within(history).getByRole("button", { name: "删除" }));
-    const confirmation = await screen.findByText("删除后无法恢复，继续删除？");
     fireEvent.click(
-      within(confirmation.parentElement!).getByRole("button", { name: "删除" })
+      within(history).getByRole("button", {
+        name: "更多操作 · " + thread.title
+      })
     );
-
+    fireEvent.click(await screen.findByRole("menuitem", { name: "删除会话" }));
+    const confirmation = await screen.findByRole("dialog", {
+      name: "删除会话"
+    });
+    fireEvent.click(
+      within(confirmation).getByRole("button", { name: "删除会话" })
+    );
     expect(await recall("actor-1", thread.id)).toEqual([image]);
     confirmSave();
     if (conflict) {
@@ -285,14 +310,21 @@ it("粘贴两张原图可直接预览，追问沿用图片，取消引用后模�
     click(action);
     await waitFor(() => expect(api.chat.mock.calls.length).toBe(n + 1));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "新对话" })).toBeEnabled()
+      expect(screen.getByRole("radio", { name: "试词" })).toBeEnabled()
     );
     return api.chat.mock.calls.at(-1)![0] as { images: unknown[] };
   };
+  chooseMode("追问");
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "追问和提炼时继续带图" })
+  );
   expect((await ask("比较两张图", "发送")).images).toEqual(expected);
-  expect((await ask("试写一个词", "试生成")).images).toEqual(expected);
+  chooseMode("试词");
+  expect((await ask("bank", "试 1 个词")).images).toBeUndefined();
+  await screen.findByText("分级规则");
+  chooseMode("提炼规则");
   click("移除引用 bank.png");
-  expect((await ask("提炼规则", "生成模板")).images).toEqual(expected.slice(1));
+  expect((await ask("提炼规则", "提炼规则")).images).toEqual(expected.slice(1));
   await waitFor(() =>
     expect(api.save.mock.calls.at(-1)?.[0].document).toContain("提炼规则")
   );
@@ -324,7 +356,7 @@ it("文档和图片混合拖入时只核对文档，刷新后按需重新引用�
     await screen.findByRole("textbox", { name: "核对引用文字" })
   ).toHaveValue("each sense takes one example");
   fireEvent.click(screen.getByRole("button", { name: "确认" }));
-  fireEvent.click(screen.getByRole("button", { name: "生成模板" }));
+  fireEvent.click(screen.getByRole("button", { name: "提炼规则" }));
   await waitFor(() =>
     expect(api.chat.mock.calls.at(-1)?.[0]).toMatchObject({
       mode: "template",
@@ -566,8 +598,8 @@ it("达到上限保留残稿，点击继续后原位更新，其他轮不丢，�
   const dialog = within(
     await screen.findByRole("dialog", { name: "查看本轮要求" })
   );
-  fireEvent.click(dialog.getAllByRole("checkbox")[0]!);
-  fireEvent.click(dialog.getAllByRole("button", { name: "关闭" })[0]!);
+  fireEvent.click(dialog.getAllByRole("radio", { name: "排除" })[0]!);
+  fireEvent.click(dialog.getByRole("button", { name: "确认" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.change(screen.getByPlaceholderText("输入要求，或粘贴截图"), {
     target: { value: "新问题" }
@@ -576,7 +608,10 @@ it("达到上限保留残稿，点击继续后原位更新，其他轮不丢，�
   await waitFor(() =>
     expect(api.chat.mock.calls.at(-1)?.[0]).toMatchObject({
       question: "新问题",
-      requirements: ["后一轮"]
+      history: [
+        { role: "user", content: "后一轮" },
+        { role: "assistant", content: "后续文字" }
+      ]
     })
   );
   expect(JSON.stringify(api.chat.mock.calls.at(-1)?.[0])).not.toContain(
@@ -669,4 +704,559 @@ it("长聊天按需查看早期消息，压缩前后计数和原文在重新打�
   expect(screen.getByText("提问 0")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "查看本轮要求" }));
   expect(await screen.findByText(/达到 90%/)).toBeVisible();
+});
+
+function studio() {
+  return render(
+    <RouterProvider
+      router={createMemoryRouter([{ path: "/", Component: StudioPage }])}
+    />
+  );
+}
+function chooseMode(name: string) {
+  fireEvent.click(screen.getByRole("radio", { name }));
+}
+function action(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+function pasteImage(input: HTMLElement) {
+  fireEvent.paste(input, {
+    clipboardData: {
+      files: [
+        new File(
+          [Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])],
+          "source.png",
+          { type: "image/png" }
+        )
+      ]
+    }
+  });
+}
+it("贴图提炼，采用后试三词，只复测人工标记项，五次请求仅首轮带图", async () => {
+  studio();
+  const input = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  pasteImage(input);
+  await screen.findByRole("button", { name: "移除引用 source.png" });
+  expect(screen.getByRole("radio", { name: "提炼规则" })).toHaveAttribute(
+    "aria-checked",
+    "true"
+  );
+  expect(api.chat).not.toHaveBeenCalled();
+  api.chat
+    .mockResolvedValueOnce("使用校园场景")
+    .mockResolvedValueOnce("铅笔")
+    .mockResolvedValueOnce("出租车")
+    .mockResolvedValueOnce("图书馆")
+    .mockResolvedValueOnce("尺子");
+  action("提炼规则");
+  fireEvent.click(await screen.findByRole("button", { name: "采用并试词" }));
+  const terms = screen.getByPlaceholderText(/每行一个词/);
+  fireEvent.change(terms, { target: { value: "borrow\nlend\nreturn\nlend" } });
+  action("试 3 个词");
+  await screen.findByText("图书馆");
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "标记 lend 需要改进" })
+    ).toBeEnabled()
+  );
+  action("标记 lend 需要改进");
+  action("编辑规则");
+  fireEvent.change(screen.getByLabelText("当前对话的生成规则"), {
+    target: { value: "必须出现文具" }
+  });
+  action("复测所选 1 个词");
+  await screen.findByText("尺子");
+  expect(screen.getByText("出租车")).toBeInTheDocument();
+  expect(screen.getAllByText("旧稿结果")).toHaveLength(2);
+  expect(api.chat).toHaveBeenCalledTimes(5);
+  const calls = api.chat.mock.calls.map((c) => c[0] as { images?: unknown[] });
+  expect(calls.filter((c) => c.images?.length)).toHaveLength(1);
+  expect(calls[4]).toMatchObject({
+    history: [],
+    instructions: "必须出现文具",
+    question: expect.stringContaining("lend")
+  });
+  expect(terms).toHaveValue("borrow\nlend\nreturn\nlend");
+});
+it("刷新恢复未发原图和分模式输入，没有创建空云端会话", async () => {
+  const page = studio();
+  const input = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  fireEvent.change(input, { target: { value: "待发追问" } });
+  chooseMode("提炼规则");
+  pasteImage(input);
+  await screen.findByRole("button", { name: "移除引用 source.png" });
+  fireEvent.change(screen.getByRole("textbox", { name: "提炼规则" }), {
+    target: { value: "按图整理" }
+  });
+  await screen.findByText("草稿在本机");
+  page.unmount();
+  studio();
+  expect(await screen.findByRole("textbox", { name: "提炼规则" })).toHaveValue(
+    "按图整理"
+  );
+  await screen.findByRole("button", { name: "移除引用 source.png" });
+  chooseMode("追问");
+  expect(screen.getByPlaceholderText("输入要求，或粘贴截图")).toHaveValue(
+    "待发追问"
+  );
+  expect(api.save).not.toHaveBeenCalled();
+  expect(api.chat).not.toHaveBeenCalled();
+});
+
+function givenThread() {
+  const thread = { ...freshThread(), title: "校园规则", rules: "校园" };
+  api.get.mockResolvedValueOnce({
+    revision: 1,
+    document: encode({
+      format: 1,
+      threads: [thread],
+      templates: [],
+      library: []
+    })
+  });
+  return thread;
+}
+
+it("刷新打断第二个词，恢复三种状态，只派发未开始项且未知项须再确认", async () => {
+  const thread = givenThread();
+  api.chat
+    .mockResolvedValueOnce("借入完成")
+    .mockImplementationOnce(async (_request, delta) => {
+      delta("借出片段");
+      return new Promise<string>(() => {});
+    });
+  const page = studio();
+  await screen.findByRole("button", { name: thread.title });
+  chooseMode("试词");
+  fireEvent.change(screen.getByPlaceholderText(/每行一个词/), {
+    target: { value: "borrow,lend,return" }
+  });
+  action("试 3 个词");
+  await screen.findByText("借出片段");
+  await screen.findByText("草稿在本机");
+  page.unmount();
+  api.get.mockResolvedValueOnce({
+    revision: 2,
+    document: encode({
+      format: 1,
+      threads: [thread],
+      templates: [],
+      library: []
+    })
+  });
+  studio();
+  await screen.findByText("结果未知");
+  expect(screen.getByText("未开始")).toBeVisible();
+  expect(screen.getByText("已完成")).toBeVisible();
+  expect(api.chat).toHaveBeenCalledTimes(2);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "仅生成未开始的 1 个词" })
+  );
+  await screen.findByText("分级规则");
+  expect(api.chat.mock.calls.at(-1)?.[0]).toMatchObject({
+    history: [],
+    question: expect.stringContaining("return")
+  });
+  await waitFor(() =>
+    expect(
+      screen.getByRole("checkbox", { name: "选择复测 lend" })
+    ).toBeEnabled()
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择复测 lend" }));
+  action("复测所选 1 个词");
+  expect(
+    await screen.findByRole("dialog", { name: /可能已计费/ })
+  ).toBeVisible();
+  expect(api.chat).toHaveBeenCalledTimes(3);
+});
+it("生成期间切换到另一条会话，保留新输入，结果仅追加至原会话", async () => {
+  const first = givenThread();
+  let finish!: (s: string) => void;
+  api.chat.mockImplementationOnce(async (_, delta) => {
+    delta("第一轮生成中");
+    return new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+  });
+  studio();
+  fireEvent.change(await screen.findByPlaceholderText("输入要求，或粘贴截图"), {
+    target: { value: "第一问" }
+  });
+  action("发送");
+  await screen.findByText("第一轮生成中");
+  action("新对话");
+  const input = screen.getByPlaceholderText("输入要求，或粘贴截图");
+  fireEvent.change(input, { target: { value: "第二问，尚未发送" } });
+  expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+  expect(screen.queryByText("第一轮生成中")).toBeNull();
+  finish("第一轮完成");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "发送" })).toBeEnabled()
+  );
+  expect(input).toHaveValue("第二问，尚未发送");
+  expect(screen.queryByText("第一轮完成")).toBeNull();
+  await waitFor(() =>
+    expect(api.save.mock.calls.at(-1)?.[0].document).toContain("第一轮完成")
+  );
+  const doc = decode(api.save.mock.calls.at(-1)![0].document);
+  expect(doc.threads).toHaveLength(1);
+  expect(doc.threads[0]?.id).toBe(first.id);
+  expect(JSON.stringify(doc)).not.toContain("第二问");
+});
+it("禁用本机存储时明确提示，仅在当前页保留输入", async () => {
+  vi.stubGlobal("indexedDB", undefined);
+  studio();
+  const input = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  fireEvent.change(input, { target: { value: "未落盘" } });
+  expect(await screen.findByText(/仅本页有效/)).toBeVisible();
+  expect(screen.queryByText("草稿在本机")).toBeNull();
+  expect(input).toHaveValue("未落盘");
+  expect(api.save).not.toHaveBeenCalled();
+});
+it("云端冲突重读时保留本机未发送文字和可恢复的规则草稿", async () => {
+  const thread = givenThread();
+  api.save.mockRejectedValueOnce(
+    new HttpError(409, "冲突", [], "revision_conflict")
+  );
+  api.get.mockResolvedValueOnce({
+    revision: 3,
+    document: encode({
+      format: 1,
+      threads: [{ ...thread, rules: "另一页规则" }],
+      templates: [],
+      library: []
+    })
+  });
+  studio();
+  fireEvent.change(await screen.findByPlaceholderText("输入要求，或粘贴截图"), {
+    target: { value: "没有发送" }
+  });
+  action("模板编辑");
+  action("编辑规则");
+  fireEvent.change(screen.getByLabelText("当前对话的生成规则"), {
+    target: { value: "本机修订" }
+  });
+  const reload = "放弃本页改动并重新加载";
+  fireEvent.click(await screen.findByRole("button", { name: reload }));
+  const msg = await screen.findByText(reload, {
+    selector: ".ui-popover-title"
+  });
+  fireEvent.click(
+    within(msg.parentElement!).getByRole("button", { name: /确认|确定/ })
+  );
+  await screen.findByText("另一页规则");
+  expect(screen.getByPlaceholderText("输入要求，或粘贴截图")).toHaveValue(
+    "没有发送"
+  );
+  action("恢复本机规则");
+  await waitFor(() =>
+    expect(api.save.mock.calls.at(-1)?.[0].document).toContain("本机修订")
+  );
+  expect(api.save.mock.calls.at(-1)?.[0].document).not.toContain("没有发送");
+});
+
+it("移除未发送的截图只清理那一张，历史原图仍可恢复", async () => {
+  const thread = givenThread();
+  const original = {
+    id: crypto.randomUUID(),
+    name: "old.png",
+    size: 8,
+    data_url: "data:image/png;base64,iVBORw0KGgo="
+  };
+  await remember("actor-1", thread.id, [original]);
+  studio();
+  const input = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  pasteImage(input);
+  await screen.findByText("草稿在本机");
+  expect(await recall("actor-1", thread.id)).toHaveLength(2);
+  action("移除引用 source.png");
+  await waitFor(async () =>
+    expect(await recall("actor-1", thread.id)).toEqual([original])
+  );
+  expect(api.chat).not.toHaveBeenCalled();
+});
+it("批量带图需主动选择，复测不会自动沿用上批图片", async () => {
+  givenThread();
+  studio();
+  await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  chooseMode("试词");
+  const input = screen.getByRole("textbox", { name: "试词" });
+  fireEvent.change(input, { target: { value: "borrow,lend" } });
+  pasteImage(input);
+  const include = await screen.findByRole("checkbox", {
+    name: "每个词附上 1 张原图"
+  });
+  expect(include).not.toBeChecked();
+  fireEvent.click(include);
+  expect(screen.getByText(/共发送 2 张原图/)).toBeVisible();
+  action("试 2 个词");
+  const pick = await screen.findByRole("checkbox", { name: "选择复测 borrow" });
+  await waitFor(() => expect(pick).toBeEnabled());
+  expect(api.chat.mock.calls).toHaveLength(2);
+  for (const [v] of api.chat.mock.calls)
+    expect(v).toMatchObject({ history: [], images: [{ name: "source.png" }] });
+  fireEvent.click(pick);
+  action("复测所选 1 个词");
+  await waitFor(() => expect(api.chat.mock.calls).toHaveLength(3));
+  expect(api.chat.mock.calls[2]?.[0]).not.toHaveProperty("images");
+});
+
+async function manage(title: string, command: string) {
+  const more = await screen.findByRole("button", {
+    name: "更多操作 · " + title
+  });
+  fireEvent.click(more);
+  fireEvent.click(await screen.findByRole("menuitem", { name: command }));
+}
+function withHistory() {
+  const thread = { ...freshThread(), title: "校园场景", rules: "使用 A2 例句" };
+  thread.turns = Array.from({ length: 27 }, (_, i) => ({
+    mode: "chat",
+    status: "done",
+    question: "提问" + i,
+    answer: i === 1 ? "needle in old answer" : "答" + i,
+    sources: []
+  }));
+  api.get.mockResolvedValueOnce({
+    revision: 1,
+    document: encode({
+      format: 1,
+      threads: [thread],
+      templates: [],
+      library: []
+    })
+  });
+  return thread;
+}
+it("会话可以置顶、归档与恢复，跨归档检索能定位到前 24 轮以外", async () => {
+  const c = withHistory();
+  studio();
+  await manage(c.title, "置顶会话");
+  await waitFor(() =>
+    expect(
+      decode(api.save.mock.calls.at(-1)![0].document).threads[0]?.pinned
+    ).toBe(true)
+  );
+  await manage(c.title, "归档会话");
+  expect(screen.queryByRole("button", { name: c.title })).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "NEEDLE" }
+  });
+  const match = await screen.findByRole("button", { name: /第 2 轮.*needle/ });
+  fireEvent.click(match);
+  expect(await screen.findByText("needle in old answer")).toBeInTheDocument();
+  expect(
+    screen.getByText("needle in old answer").closest("article")
+  ).toHaveAttribute("data-match", "true");
+  action("恢复会话");
+  expect(await screen.findByRole("button", { name: c.title })).toBeVisible();
+  expect(api.chat).not.toHaveBeenCalled();
+});
+it("从一条消息创建分支保留到该轮，原会话仍然可以回看", async () => {
+  const c = withHistory();
+  studio();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "从此处继续 · 第 5 轮" })
+  );
+  const modal = await screen.findByRole("dialog", { name: "创建分支" });
+  fireEvent.click(within(modal).getByRole("button", { name: "创建分支" }));
+  await waitFor(() => expect(api.save.mock.calls.length).toBe(1));
+  const doc = decode(api.save.mock.calls[0]![0].document);
+  expect(doc.threads[0]?.parent).toEqual({ id: c.id, count: 5 });
+  expect(doc.threads[0]?.turns).toHaveLength(5);
+  expect(doc.threads[1]?.turns).toHaveLength(27);
+  expect(api.chat).not.toHaveBeenCalled();
+});
+it("固定一段可编辑文字用于独立试词，不重复原问题与回答", async () => {
+  withHistory();
+  studio();
+  fireEvent.click(await screen.findByRole("button", { name: "查看本轮要求" }));
+  const dialog = within(
+    await screen.findByRole("dialog", { name: "查看本轮要求" })
+  );
+  fireEvent.click(dialog.getAllByRole("radio", { name: "固定" })[0]!);
+  fireEvent.change(dialog.getByRole("textbox", { name: "第 1 轮固定内容" }), {
+    target: { value: "只写一句" }
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "确认" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  chooseMode("试词");
+  fireEvent.change(screen.getByRole("textbox", { name: "试词" }), {
+    target: { value: "lend" }
+  });
+  action("试 1 个词");
+  await waitFor(() =>
+    expect(api.chat.mock.calls[0]?.[0]).toMatchObject({
+      history: [],
+      requirements: ["只写一句"]
+    })
+  );
+});
+it("冲突时保留云端原件，只额外保存本页改动的副本", async () => {
+  const thread = givenThread();
+  api.save.mockRejectedValueOnce(
+    new HttpError(409, "冲突", [], "revision_conflict")
+  );
+  api.get.mockResolvedValueOnce({
+    revision: 7,
+    document: encode({
+      format: 1,
+      threads: [{ ...thread, rules: "新版云端" }],
+      templates: [],
+      library: []
+    })
+  });
+  studio();
+  await screen.findByRole("button", { name: thread.title });
+  action("模板编辑");
+  action("编辑规则");
+  fireEvent.change(screen.getByLabelText("当前对话的生成规则"), {
+    target: { value: "本机特色" }
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "查看两份修改" }));
+  const modal = within(await screen.findByRole("dialog"));
+  expect(modal.getByText("查看两份修改")).toBeVisible();
+  await modal.findByText("新版云端");
+  fireEvent.click(modal.getByRole("button", { name: "保留本页为副本" }));
+  await waitFor(() => expect(api.save.mock.calls.length).toBe(2));
+  const payload = api.save.mock.calls[1]![0];
+  expect(payload.revision).toBe(7);
+  const doc = decode(payload.document);
+  expect(doc.threads.map((t) => t.rules)).toEqual(["本机特色", "新版云端"]);
+  expect(doc.threads[1]!.id).toBe(thread.id);
+});
+it("模板版本按系列折叠，对比后只把勾选的改动写入草稿并支持撤销", async () => {
+  const c = {
+    ...freshThread(),
+    title: "版本比较",
+    name: "例句",
+    rules: "第一行\n保留\n第三行"
+  };
+  api.get.mockResolvedValueOnce({
+    revision: 2,
+    document: encode({
+      format: 1,
+      threads: [c],
+      templates: [
+        { id: "2", name: "例句", section: "all", text: c.rules, version: 2 },
+        {
+          id: "1",
+          name: "例句",
+          section: "all",
+          text: "修改前\n保留\n新末行",
+          version: 1
+        }
+      ],
+      library: []
+    })
+  });
+  studio();
+  await screen.findByRole("button", { name: c.title });
+  chooseMode("模板");
+  expect(screen.getByText(/版本记录/)).toBeVisible();
+  action("模板编辑");
+  action("对比规则 · 2");
+  const modal = within(await screen.findByRole("dialog"));
+  fireEvent.click(modal.getByRole("button", { name: "全部撤销" }));
+  fireEvent.click(modal.getAllByRole("checkbox")[0]!);
+  fireEvent.click(modal.getByRole("button", { name: "应用到草稿" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  action("编辑规则");
+  expect(screen.getByLabelText("当前对话的生成规则")).toHaveValue(
+    "修改前\n保留\n第三行"
+  );
+  action("撤销本次替换");
+  expect(screen.getByLabelText("当前对话的生成规则")).toHaveValue(c.rules);
+  expect(api.chat).not.toHaveBeenCalled();
+});
+
+it("词条编辑器刷新模板后可从新版文档选择版本，不静默替换原选择", async () => {
+  const { TemplatePicker } = await import("./TemplatePicker");
+  const first = {
+    id: "v1",
+    name: "例句规范",
+    section: "examples" as const,
+    version: 1,
+    text: "第一版"
+  };
+  const data = { threads: [], templates: [first], library: [] };
+  const load = vi
+    .fn()
+    .mockResolvedValueOnce({
+      revision: 1,
+      document: encode({ ...data, format: 1 })
+    })
+    .mockResolvedValueOnce({
+      revision: 2,
+      document: encode({
+        ...data,
+        format: 2,
+        templates: [
+          { ...first, id: "v2", seriesId: "v1", version: 2, text: "第二版" },
+          { ...first, seriesId: "v1" }
+        ]
+      })
+    });
+  const change = vi.fn();
+  render(
+    <TemplatePicker
+      load={load}
+      section="examples"
+      change={change}
+      disabled={false}
+    />
+  );
+  fireEvent.click(screen.getByText("选择模板"));
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: /例句规范.*V1/ })
+  );
+  action("刷新模板");
+  const next = await screen.findByRole("checkbox", { name: /例句规范.*V2/ });
+  expect(screen.getByRole("checkbox", { name: /例句规范.*V1/ })).toBeChecked();
+  expect(change).toHaveBeenCalledTimes(1);
+  fireEvent.click(next);
+  expect(change).toHaveBeenLastCalledWith("[examples] 第二版");
+});
+it("按源会话和账号复制分支原图，原图不随云端文档同步", async () => {
+  const { cloneImages } = await import("./BranchDialog");
+  const { branch } = await import("./workspace");
+  const c = freshThread();
+  const img = {
+    id: crypto.randomUUID(),
+    name: "board.png",
+    size: 8,
+    data_url: "data:image/png;base64,iVBORw0KGgo="
+  };
+  c.turns = [
+    {
+      mode: "chat",
+      status: "done",
+      question: "第一问",
+      answer: "第一答",
+      sources: [],
+      images: [{ id: img.id, name: img.name }]
+    }
+  ];
+  await remember("actor-1", c.id, [img]);
+  const copy = branch(c, 1, false, false, "分支");
+  await expect(cloneImages("actor-2", c, copy)).rejects.toThrow();
+  await cloneImages("actor-1", c, copy);
+  expect(await recall("actor-1", copy.id)).toEqual([img]);
+  expect(await recall("actor-2", copy.id)).toEqual([]);
+  expect(
+    encode({ format: 2, threads: [c, copy], templates: [], library: [] })
+  ).not.toContain(img.data_url);
+});
+
+it("按标题长度截断时保留完整字符，不影响发送的原提问", async () => {
+  studio();
+  const text = "甲".repeat(47) + "😄校园";
+  fireEvent.change(await screen.findByPlaceholderText("输入要求，或粘贴截图"), {
+    target: { value: text }
+  });
+  action("发送");
+  await waitFor(() => expect(api.save).toHaveBeenCalled());
+  const thread = decode(api.save.mock.calls.at(-1)![0].document).threads[0]!;
+  expect(thread.title).toBe("甲".repeat(47));
+  expect(thread.turns[0]!.question).toBe(text);
 });
