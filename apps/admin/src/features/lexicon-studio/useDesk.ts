@@ -29,6 +29,7 @@ export function sameDraft(local: RuleDraft, thread: Thread) {
 }
 export type Draft = {
   selection?: StudioSelection;
+  lastResume?: { runId: string; index: number; count: number };
   ruleDraft?: RuleDraft;
   focusFrom?: number;
   mode?: Turn["mode"];

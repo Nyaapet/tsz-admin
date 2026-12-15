@@ -39,12 +39,13 @@ type Props = {
   pin: (index: number, text: string) => void;
   busy: boolean;
   turns: Turn[];
+  latestIndex: number;
   rules: string;
   resume: (index: number) => void;
   gallery: ReturnType<typeof useGallery>;
   live: ReturnType<typeof useConversation>["live"];
   edit: (value: string) => void;
-  send: (q: string, mode: Turn["mode"]) => void;
+  send: (q: string, mode: Turn["mode"]) => boolean;
   adopt: (text: string) => void;
   rate: (index: number, rating: Turn["rating"]) => void;
 };
@@ -55,6 +56,7 @@ export function Transcript({
   pin,
   busy,
   turns,
+  latestIndex,
   rules,
   resume,
   live,
@@ -293,8 +295,8 @@ export function Transcript({
                         <Button
                           disabled={!!live || !editing.text.trim()}
                           onClick={() => {
-                            send(editing.text.trim(), turn.mode);
-                            setEditing(undefined);
+                            if (send(editing.text.trim(), turn.mode))
+                              setEditing(undefined);
                           }}
                         >
                           {t("editSend")}
@@ -495,7 +497,7 @@ export function Transcript({
                       <ReplyUsage
                         key={turn.runId}
                         id={turn.runId}
-                        active={i === turns.length - 1}
+                        active={i === latestIndex}
                         label={t("matchAt", { count: i + 1 })}
                         inspect={() => inspect(turn.runId!, i)}
                       />

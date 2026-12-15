@@ -503,3 +503,94 @@ it("首次发送前本机草稿的上下文占用在预估后保留，新会话�
   ).not.toContain("425");
   expect(api.chat).not.toHaveBeenCalled();
 });
+
+it("另一个会话加载完成时关闭旧会话的预估，丢弃迟到结果", async () => {
+  setupPage()();
+  const prompt = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  fireEvent.change(prompt, { target: { value: "首页问题" } });
+  const load = api.scale.thread.getMockImplementation()!;
+  let finishDetail!: (value: unknown) => void;
+  let finishEstimate!: (value: unknown) => void;
+  api.scale.thread.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishDetail = resolve;
+      })
+  );
+  api.scale.estimate.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishEstimate = resolve;
+      })
+  );
+  fireEvent.click(screen.getByRole("button", { name: /^草稿会话/ }));
+  fireEvent.click(screen.getByRole("button", { name: "当前上下文" }));
+  await waitFor(() => expect(api.scale.estimate).toHaveBeenCalledOnce());
+  const signal = api.scale.estimate.mock.calls[0]![1];
+  finishDetail(await load("B"));
+  await screen.findByText("旧回答");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(signal.aborted).toBe(true);
+  finishEstimate({ sent_tokens: 999 });
+  expect(screen.getByRole("button", { name: "当前上下文" }).title).toContain(
+    "555"
+  );
+});
+
+it("原位续写较早的回答后，圆环和自动回执都指向本次续写", async () => {
+  const mount = setupPage();
+  const thread = {
+    ...freshThread(),
+    id: "A",
+    title: "首页会话",
+    turns: [
+      {
+        question: "第一问",
+        answer: "未完",
+        status: "stopped",
+        mode: "chat",
+        sources: []
+      },
+      {
+        question: "第二问",
+        answer: "已完成",
+        status: "done",
+        mode: "chat",
+        sources: [],
+        context: {
+          type: "context",
+          input_tokens: 555,
+          sent_tokens: 555,
+          compressed: false
+        }
+      }
+    ]
+  };
+  api.scale.thread.mockResolvedValue({
+    revision: 7,
+    document: JSON.stringify(thread)
+  });
+  api.chat.mockImplementation(async (_input, delta, _signal, report) => {
+    report({
+      type: "context",
+      input_tokens: 820,
+      sent_tokens: 820,
+      compressed: false
+    });
+    delta("续写内容");
+    return "续写内容";
+  });
+  mount();
+  fireEvent.click(await screen.findByRole("button", { name: "继续生成" }));
+  await screen.findByText("未完续写内容");
+  expect(screen.getByRole("button", { name: "当前上下文" }).title).toContain(
+    "820"
+  );
+  await waitFor(() =>
+    expect(api.scale.receipt.mock.calls[0]?.[0]).toEqual({
+      request_id: api.chat.mock.calls[0]![0].request_id
+    })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "当前上下文" }));
+  expect(await screen.findByText(/上次请求约 820/)).toBeVisible();
+});

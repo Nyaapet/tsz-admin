@@ -113,7 +113,11 @@ function Workspace({ account }: { account: string }) {
   } = useStudio(lexiconStudio, account, desk.ready ? desk.initial : null);
   const [complete, setComplete] = useState<typeof saved>();
   const [exportBusy, setExportBusy] = useState(false);
-  const [estimate, setEstimate] = useState<EstimateTarget[]>();
+  const [estimate, setEstimate] = useState<{
+    source: Thread | string;
+    draft?: Draft;
+    targets: EstimateTarget[];
+  }>();
   const [measured, setMeasured] = useState<{
     source: Thread | string;
     draft?: Draft;
@@ -176,6 +180,16 @@ function Workspace({ account }: { account: string }) {
   // the inputs until the first cloud write creates a stable thread object.
   const contextSource = remoteIds.has(id) ? current : id;
   const draft = drafts[id] ?? {};
+  // Continuations replace a turn in place, so the newest request may not be
+  // the last row. A new append or a replaced row invalidates this local hint.
+  const resumed = draft.lastResume;
+  const latestIndex =
+    resumed &&
+    resumed.count === current.turns.length &&
+    current.turns[resumed.index]?.runId === resumed.runId
+      ? resumed.index
+      : current.turns.length - 1;
+  const latestContext = current.turns[latestIndex]?.context;
   const selection = draft.selection ?? defaultSelection;
   const mode = draft.mode ?? "chat";
   const question =
@@ -219,7 +233,16 @@ function Workspace({ account }: { account: string }) {
     blocked,
     clearBlocked,
     running
-  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) =>
+  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) => {
+    if (replaceIndex !== undefined && turn.runId) {
+      void desk.write(destination, {
+        lastResume: {
+          index: replaceIndex,
+          runId: turn.runId,
+          count: current.turns.length
+        }
+      });
+    }
     change((d) => ({
       ...d,
       threads: d.threads.map((c) =>
@@ -235,8 +258,8 @@ function Workspace({ account }: { account: string }) {
             }
           : c
       )
-    }))
-  );
+    }));
+  });
   const live = stream?.threadId === id ? stream : undefined;
   const busy = !!running;
   const here = running === id;
@@ -329,6 +352,7 @@ function Workspace({ account }: { account: string }) {
   }
   function select(next: string) {
     cancelOpen();
+    setEstimate(undefined);
     clearBlocked();
     desk.select(next);
     setJump(undefined);
@@ -381,23 +405,23 @@ function Workspace({ account }: { account: string }) {
       clear?: "chat" | "template";
     } = {}
   ) {
-    if (!questions[0] || busy || !data) return;
-    setJump(undefined);
+    if (!questions[0] || busy || !data) return false;
     const draftId = current.draftId ?? newWordNodeId();
     const context = trialContext({ ...current, draftId }, draft, intent);
     const images = sendsImages(intent) ? gallery.images : [];
     if (gallery.missing && sendsImages(intent)) {
       setWarning(t("missingImage"));
-      return;
+      return false;
     }
     if (pro && images.length) {
-      setWarning(t("flashRequired"));
-      return;
+      if (!incompatible) setWarning(t("flashRequired"));
+      return false;
     }
     if (memoryOverflow(fixedRequirements(context))) {
       setWarning(t("contextLimit"));
-      return;
+      return false;
     }
+    setJump(undefined);
     update({
       draftId,
       title:
@@ -424,6 +448,7 @@ function Workspace({ account }: { account: string }) {
         usedImages: !!images.length
       })
     });
+    return true;
   }
   function startTrial(
     targets: string[],
@@ -493,8 +518,10 @@ function Workspace({ account }: { account: string }) {
         : [promptText];
     const context = trialContext(current, draft, mode);
     try {
-      setEstimate(
-        selected.map((label) => ({
+      setEstimate({
+        source: contextSource,
+        draft: drafts[id],
+        targets: selected.map((label) => ({
           label,
           body: requestInput(
             context,
@@ -506,7 +533,7 @@ function Workspace({ account }: { account: string }) {
             selection
           )
         }))
-      );
+      });
     } catch {
       setWarning(t("contextLimit"));
     }
@@ -653,6 +680,7 @@ function Workspace({ account }: { account: string }) {
                 <Memory
                   key={current.id}
                   thread={current}
+                  latest={latestContext}
                   pinnedOnly={preview || !!draft.lean || !!draft.focus}
                   busy={here}
                   update={(patch) => {
@@ -921,6 +949,7 @@ function Workspace({ account }: { account: string }) {
                 <Transcript
                   key={current.id + ":" + (jump?.index ?? "")}
                   turns={current.turns}
+                  latestIndex={latestIndex}
                   inspect={
                     lexiconStudio.scale
                       ? (requestId, i) =>
@@ -1209,11 +1238,7 @@ function Workspace({ account }: { account: string }) {
                                 ? measured.result
                                 : undefined
                             }
-                            last={
-                              here
-                                ? live?.context
-                                : current.turns.at(-1)?.context
-                            }
+                            last={here ? live?.context : latestContext}
                             inspect={inspectRequest}
                             disabled={
                               here ||
@@ -1394,13 +1419,17 @@ function Workspace({ account }: { account: string }) {
           </StudioPane>
         </div>
       )}
-      {estimate && (
+      {estimate && estimate.source === contextSource && (
         <EstimateDialog
-          targets={estimate}
-          lastInput={current.turns.at(-1)?.context?.sent_tokens}
+          targets={estimate.targets}
+          lastInput={latestContext?.sent_tokens}
           close={(result) => {
-            if (result && estimate.length === 1)
-              setMeasured({ source: contextSource, draft: drafts[id], result });
+            if (result && estimate.targets.length === 1)
+              setMeasured({
+                source: estimate.source,
+                draft: estimate.draft,
+                result
+              });
             setEstimate(undefined);
           }}
         />
