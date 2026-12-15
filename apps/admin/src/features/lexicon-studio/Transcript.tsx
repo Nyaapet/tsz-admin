@@ -342,7 +342,12 @@ export function Transcript({
                                     editing.text.trim(),
                                     turn.mode,
                                     undefined,
-                                    () => setEditing(undefined)
+                                    () =>
+                                      setEditing((current) =>
+                                        current === editing
+                                          ? undefined
+                                          : current
+                                      )
                                   )
                                 )
                                   setEditing(undefined);

@@ -462,3 +462,30 @@ it("交付回归：实际发音变化可定位到读音及改前改后文本", a
     })
   );
 });
+
+it.each([
+  "/diff v2 v4",
+  "/diff center v2 和 v4",
+  "/diff center v2、v4",
+  "/diff center, bank v2 v4",
+  "/diff center v2 vs v4"
+])("复查回归：检查版本在选词前后不丢失 %s", (q) => {
+  const intent = inspectionIntent(q);
+  expect(intent?.versions).toEqual([2, 4]);
+  if (q.includes("center") && !q.includes("bank"))
+    expect(intent?.word).toBe("center");
+});
+it.each([
+  ["请 AI 检查一下这个词的释义", undefined],
+  ["请对 Dubai 审查一下例句", "Dubai"],
+  ["审查一下第 2 个词义", undefined],
+  ["审查 apple 第2个词义的释义", "apple"],
+  ["诊断 3D 第2个词义", "3D"],
+  ["/check AI", "AI"],
+  ["请检查 AI 的释义", "AI"]
+])("复查回归：区分操作修饰语、词义序号与词头 %s", (q, word) => {
+  const i = inspectionIntent(q!);
+  expect(i).toBeDefined();
+  expect(i?.word).toBe(word);
+  expect(i?.choose).not.toBe(true);
+});

@@ -87,12 +87,18 @@ function terms(raw: string) {
     .replace(/[、；;]/g, ",")
     .replace(/\s*(?:以及|和|与)\s*/g, ",")
     .replace(/[。！？?!]+$/u, "");
-  return words(
-    normalized
-      .split(/[,，\n]/)
-      .map(unquoteTerm)
-      .join("\n")
-  );
+  const separator = /[,，\n]/;
+  const parts = normalized.split(separator);
+  // A pair enclosing the list differs from one pair around each term.
+  const first = parts[0]!.trim();
+  const last = parts.at(-1)!.trim();
+  const list =
+    parts.length > 1 &&
+    first === unquoteTerm(first) &&
+    last === unquoteTerm(last)
+      ? unquoteTerm(normalized).split(separator)
+      : parts;
+  return words(list.map(unquoteTerm).join("\n"));
 }
 function previewPlan(
   raw: string,
@@ -115,32 +121,37 @@ function naturalPreview(text: string): Plan {
     )
       ? "latest"
       : "current";
-  const after =
-    text
-      .split(trial)
-      .at(-1)
-      ?.replace(/^(?:一下|这些词|这几个词|单词|词条|一下子|[：:])\s*/, "")
-      .trim() ?? "";
+  const trigger = Array.from(text.matchAll(new RegExp(trial.source, "gi"))).at(
+    -1
+  );
+  const start = trigger ? trigger.index + trigger[0].length : 0;
+  const tail = text.slice(start);
+  const after = tail.replace(
+    /^\s*(?:一下子|一下|这些词|这几个词|单词|词条|[：:])?\s*/,
+    ""
+  );
   const list = after
+    .split(/[,，；;]\s*(?=[\p{Script=Han}])/u, 1)[0]!
     .replace(
       /(?:[的各]?(?:释义|例句|词形|词条|内容|数据|含义)|的数据|的例句|的释义|这几个词|这三个词|这两个词|吧|看看|试试|[。！？?!])+$/u,
       ""
     )
     .trim();
   if (
-    trial.test(text) &&
-    /^[「“"'a-zA-Z]/u.test(list) &&
-    !/[\p{Script=Han}]/u.test(list.replace(/和|与|以及|、/g, ""))
+    trigger &&
+    /^[「“‘《"'a-zA-Z0-9]/u.test(list) &&
+    !/\p{Script=Han}/u.test(list.replace(/和|与|以及/g, ""))
   ) {
-    const note = text
-      .slice(0, text.indexOf(list))
-      .replace(trial, "")
+    const at = text.length - after.length;
+    const prefix = text
+      .slice(0, trigger.index)
       .replace(/^[，,、。\s]+|[，,、。\s]+$/g, "");
+    const suffix = text.slice(at + list.length);
     return previewPlan(
       list,
       source,
-      note || list !== after.replace(/[。！？?!]+$/u, "")
-        ? text.replace(list, "本词")
+      prefix || suffix.replace(/[。！？?!\s]+$/u, "")
+        ? text.slice(0, at) + "本词" + suffix
         : undefined
     );
   }

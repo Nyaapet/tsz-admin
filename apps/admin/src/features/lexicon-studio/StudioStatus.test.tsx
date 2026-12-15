@@ -1361,3 +1361,22 @@ it("交付回归：试生成结果页从引用检查发布后直接看到报告�
   fireEvent.click(screen.getByRole("option", { name: "试生成" }));
   expect(screen.getByRole("textbox", { name: "试生成" })).toHaveValue("apple");
 });
+
+it("旧问题查询失败后修改输入，点击旧请求的重试不能清空新编辑", async () => {
+  studio();
+  await askStatus("先解释 bank");
+  await screen.findByText("分级规则");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "编辑并再次发送" })).toBeEnabled()
+  );
+  action("编辑并再次发送");
+  api.entryStates.mockRejectedValueOnce(new Error("offline"));
+  const editor = screen.getByRole("textbox", { name: "编辑并再次发送" });
+  fireEvent.change(editor, { target: { value: "/status apple" } });
+  action("发送修改");
+  await screen.findByText(/无法读取发布状态/);
+  fireEvent.change(editor, { target: { value: "另一条尚未发送的问题" } });
+  action("重试");
+  await screen.findByRole("group", { name: "apple 发布状态" });
+  expect(screen.getByDisplayValue("另一条尚未发送的问题")).toBeVisible();
+});

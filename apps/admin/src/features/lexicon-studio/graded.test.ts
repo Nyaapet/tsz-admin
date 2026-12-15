@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { auditPreview } from "./graded";
+import { auditPreview, wordGuard } from "./graded";
 const sense = {
   id: "S1",
   level: "A2",
@@ -152,4 +152,32 @@ it("从本次词头生成分级释义禁词提示，不依赖前一个词，不�
   expect(guard).toMatch(/\brunning\b/);
   expect(wordGuard("按照规则，词头为「show up」。")).toContain("show up");
   expect(wordGuard("请继续")).toBeUndefined();
+});
+
+it("复查回归：带弯撇号的词头在提示和生成校验中使用完整词形", () => {
+  const question = "按照当前规则生成词条数据，词头为「we’ll」。";
+  const answer = JSON.stringify({
+    ...entry,
+    word: "we’ll",
+    groups: [
+      {
+        ...entry.groups[0],
+        senses: [
+          {
+            ...sense,
+            examples: [{ ...sense.examples[0], en: "We’ll go home." }]
+          }
+        ]
+      }
+    ]
+  });
+  expect(wordGuard(question)).toBe(wordGuard(question.replace("’", "'")));
+  expect(
+    auditPreview(answer, question).issues.map((i) => i.code)
+  ).not.toContain("wordMismatch");
+  expect(
+    auditPreview(answer, question.replace("we’ll", "we")).issues.map(
+      (i) => i.code
+    )
+  ).toContain("wordMismatch");
 });

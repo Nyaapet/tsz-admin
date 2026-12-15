@@ -136,51 +136,52 @@ export function inspectionIntent(
       inspect = "diagnose";
   }
   if (!inspect) return;
+  // Keep requested revisions on every branch, even if an editor still
+  // needs to choose the word. Separators between revisions are not word breaks.
+  const revisions =
+    inspect === "diff"
+      ? Array.from(q.matchAll(/\bv\s*(\d+)\b/gi), (v) => Number(v[1]))
+      : [];
+  const constraint = revisions.length ? { versions: revisions } : {};
+  const targetText = revisions.length
+    ? q.replace(
+        /\bv\s*\d+\b(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])?\s*\bv\s*\d+\b)*/gi,
+        " "
+      )
+    : q;
   if (forced && q) {
-    const versions =
-      forced === "diff"
-        ? Array.from(q.matchAll(/(?:^|\s)v(\d+)(?=\s|$)/gi), (v) =>
-            Number(v[1])
-          )
-        : [];
-    const head = unquoteTerm(
-      versions.length ? q.replace(/(?:^|\s)v\d+(?=\s|$)/gi, "") : q
-    );
-    if (/[、，,;；\n]|(?:以及|和|与)/.test(head))
+    const head = unquoteTerm(targetText);
+    const list = head
+      .split(/[,、，;；\n]|(?:以及|和|与)/)
+      .map(unquoteTerm)
+      .filter(Boolean);
+    if (list.length !== 1)
       return {
-        inspect: forced,
+        inspect,
+        ...constraint,
         choose: true,
-        words: head
-          .split(/[,、，;；\n]|(?:以及|和|与)/)
-          .map(unquoteTerm)
-          .filter(Boolean)
+        ...(list.length ? { words: list } : {})
       };
-    if (!head) return { inspect: forced, choose: true };
-    return {
-      inspect: forced,
-      word: head,
-      ...(versions.length ? { versions } : {})
-    };
+    return { inspect, ...constraint, word: list[0] };
   }
-  const bare = q
-    .replace(/\bv\s*\d+\b/gi, "")
-    .replace(/AI\s*(?=审查|审核|分析)/gi, "");
+  const bare = targetText
+    .replace(/\bAI\b\s*(?=审查|审核|分析|检查|核对|诊断|校对)/gi, "")
+    .replace(
+      /(?:第\s*)?\d+\s*(?:个|条|项)?\s*(?=词义|义项|释义|例句|译词)/g,
+      " "
+    );
   const names = bare.match(
     /[0-9\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.+\-]*(?: +[0-9\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.+\-]*)*/gu
   );
   const quoted = bare.match(/[“「"《]([^”」"》]+)[”」"》]/)?.[1];
   const word = quoted ?? (names?.length === 1 ? names[0] : undefined);
-  const versions =
-    inspect === "diff"
-      ? Array.from(q.matchAll(/\bv\s*(\d+)\b/gi), (v) => Number(v[1]))
-      : undefined;
   return {
     inspect,
     ...(word ? { word } : {}),
     ...((names?.length ?? 0) > 1 || /这些|全部|所有/.test(q)
       ? { choose: true, ...(names?.length ? { words: names } : {}) }
       : {}),
-    ...(versions?.length ? { versions } : {})
+    ...constraint
   };
 }
 

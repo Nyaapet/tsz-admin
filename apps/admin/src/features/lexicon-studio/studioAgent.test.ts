@@ -210,3 +210,22 @@ it("交付回归：词单前后的本轮具体要求都传给预览", () => {
     note: expect.stringContaining("每词两个用法")
   });
 });
+
+it("复查回归：词单位于提问后段时准确截取，保留约束里的同名词及子串", () => {
+  expect(decide("bank 只写金融场景，试生成 bank")).toMatchObject({
+    targets: ["bank"],
+    note: expect.stringContaining("bank 只写金融场景")
+  });
+  expect(decide("用 running 作例句，试生成 run")).toMatchObject({
+    targets: ["run"],
+    note: expect.stringContaining("用 running 作例句")
+  });
+});
+it.each([
+  "试生成 ‘apple’、‘bank’",
+  "/preview “apple、bank”",
+  "/preview 'apple', 'bank'",
+  "试生成 ‘apple’、‘bank’，每个词给两个例句"
+])("复查回归：整体引用或逐词加引号都保留正确词单 %s", (q) => {
+  expect(decide(q)).toMatchObject({ targets: ["apple", "bank"] });
+});
