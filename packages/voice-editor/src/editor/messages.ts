@@ -1132,9 +1132,9 @@ export const voiceEditorMessages = {
     "Type or select phonetic symbols to add a liaison"
   ],
   ipa_adjust_hint: [
-    "上下拖动圆点调高度，左右拖动弧顶调位置",
-    "上下拖動圓點調高度，左右拖動弧頂調位置",
-    "Drag vertically for height or move the peak left and right"
+    "拖动弧顶或两端，左右调位置，上下调高度",
+    "拖動弧頂或兩端，左右調位置，上下調高度",
+    "Drag the peak or either tip horizontally or vertically."
   ],
   ipa_raise: ["{{target}}上移", "{{target}}上移", "Raise {{target}}"],
   ipa_lower: ["{{target}}下移", "{{target}}下移", "Lower {{target}}"],
@@ -1155,13 +1155,17 @@ export const voiceEditorMessages = {
   adjust_liaison_arc: ["微调连读弧", "微調連讀弧", "Adjust liaison arc"],
   select_liaison_arc: ["选择连读弧", "選擇連讀弧", "Select liaison arc"],
   bowl_apex: ["弧顶", "弧頂", "Peak"],
-  bowl_apex_percent: [
-    "弧顶水平偏移百分比",
-    "弧頂水平偏移百分比",
-    "Horizontal peak offset percentage"
+  bowl_horizontal_percent: [
+    "{{target}}水平偏移百分比",
+    "{{target}}水平偏移百分比",
+    "{{target}} horizontal offset percentage"
   ],
-  bowl_apex_left: ["弧顶左移", "弧頂左移", "Move peak left"],
-  bowl_apex_right: ["弧顶右移", "弧頂右移", "Move peak right"],
+  bowl_move_left: ["{{target}}左移", "{{target}}左移", "Move {{target}} left"],
+  bowl_move_right: [
+    "{{target}}右移",
+    "{{target}}右移",
+    "Move {{target}} right"
+  ],
   bowl_curve: ["整弧", "整弧", "Whole arc"],
   bowl_curve_percent: [
     "整弧调整百分比",
@@ -1175,6 +1179,8 @@ export const voiceEditorMessages = {
   ],
   bowl_left: ["左端点", "左端點", "Left tip"],
   bowl_right: ["右端点", "右端點", "Right tip"],
+  bowl_left_horizontal: ["左端水平", "左端水平", "Left tip X"],
+  bowl_right_horizontal: ["右端水平", "右端水平", "Right tip X"],
   bowl_tip_pixels: [
     "{{target}}位移（像素）",
     "{{target}}位移（像素）",

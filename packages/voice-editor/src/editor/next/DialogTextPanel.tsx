@@ -7,7 +7,7 @@ import {
   Redo2Icon,
   Undo2Icon,
   Trash2Icon,
-  MoveVerticalIcon
+  MoveIcon
 } from "lucide-react";
 import { useVoiceEditorTranslation } from "../i18n";
 import type { MarkupPanelProps } from "./MarkupPanel";
@@ -193,7 +193,7 @@ export function DialogTextPanel({
           >
             {adjustment ? (
               <>
-                <MoveVerticalIcon size={15} />
+                <MoveIcon size={15} />
                 {t("ipa_adjust_hint")}
               </>
             ) : (

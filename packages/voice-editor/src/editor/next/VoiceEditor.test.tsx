@@ -1519,10 +1519,10 @@ describe("VoiceEditor 文本与落盘", () => {
     ]);
   });
 
-  function renderPronunciationArc() {
+  function renderPronunciationArc(travelX = 0) {
     const pose = prepareBowl(
-      { x: 5, tipY: 16 },
-      { x: 60, tipY: 16 },
+      { x: 5, tipY: 16, travelX },
+      { x: 60, tipY: 16, travelX },
       18,
       15,
       [],
@@ -1551,6 +1551,77 @@ describe("VoiceEditor 文本与落盘", () => {
     fireEvent.mouseDown(container.querySelector(".tsz-ve-arc-hit")!);
     return { container, view, mark, initial };
   }
+
+  it("左端横拖、步进和数值输入独立于右端，取消与撤销恢复前一次位置", () => {
+    const { container, view, mark, initial } = renderPronunciationArc(10);
+    fireEvent.click(button("右端点右移"));
+    const grip = container.querySelector<SVGCircleElement>(
+      '.tsz-ve-ipa-grip[data-target="left_tip_pct"]'
+    )!;
+    grip.setPointerCapture = vi.fn();
+    const drag = () => {
+      fireEvent.pointerDown(grip, {
+        button: 0,
+        pointerId: 3,
+        clientX: 5,
+        clientY: 16
+      });
+      fireEvent.pointerMove(grip, { pointerId: 3, clientX: 2, clientY: 17 });
+    };
+    drag();
+    fireEvent.pointerCancel(grip, { pointerId: 3 });
+    expect(view.onChange).toHaveBeenCalledOnce();
+    drag();
+    fireEvent.pointerUp(grip, { pointerId: 3 });
+    const at = (left_tip_x_pct: number) => [
+      { ...mark, bowl: { ...initial, left_tip_x_pct, right_tip_x_pct: 5 } }
+    ];
+    expect(applied(view).annotations).toEqual(at(-30));
+    fireEvent.click(button("左端点右移"));
+    expect(applied(view).annotations).toEqual(at(-25));
+    const offset = screen.getByLabelText("左端点水平偏移百分比");
+    fireEvent.change(offset, { target: { value: "75" } });
+    fireEvent.keyDown(offset, { key: "Enter" });
+    expect(applied(view).annotations).toEqual(at(75));
+    fireEvent.click(button("上一步"));
+    expect(applied(view).annotations).toEqual(at(-25));
+    fireEvent.click(button("恢复推荐"));
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { left_tip_pct: -100, right_tip_pct: -100 } }
+    ]);
+  });
+
+  it("横拖右端点锁定水平方向，支持撤销、方向键和恢复推荐", () => {
+    const { container, view, mark, initial } = renderPronunciationArc(10);
+    const grip = container.querySelector<SVGCircleElement>(
+      '.tsz-ve-ipa-grip[data-target="right_tip_pct"]'
+    )!;
+    grip.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(grip, {
+      button: 0,
+      pointerId: 2,
+      clientX: 60,
+      clientY: 16
+    });
+    fireEvent.pointerMove(grip, { pointerId: 2, clientX: 64, clientY: 15 });
+    expect(view.onChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(grip, { pointerId: 2 });
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { ...initial, right_tip_x_pct: 40 } }
+    ]);
+    fireEvent.click(button("上一步"));
+    expect(applied(view).annotations).toEqual([mark]);
+    fireEvent.keyDown(screen.getByRole("slider", { name: "右端水平" }), {
+      key: "Home"
+    });
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { ...initial, right_tip_x_pct: -100 } }
+    ]);
+    fireEvent.click(button("恢复推荐"));
+    expect(applied(view).annotations).toEqual([
+      { ...mark, bowl: { left_tip_pct: -100, right_tip_pct: -100 } }
+    ]);
+  });
 
   it("弧顶横拖只调整水平偏移，支持一步撤销和方向键微调", () => {
     const { container, view, mark, initial } = renderPronunciationArc();
