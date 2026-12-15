@@ -337,3 +337,18 @@ it.each([
     note: expect.stringContaining("两个")
   });
 });
+it("复查回归：类别后成对引号明确的词头优先于引号外的要求和数字判断", () => {
+  expect(decide("试生成 apple 和短语 “take off” 都给两个例句")).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off"],
+    note: expect.stringContaining("都给两个例句")
+  });
+  expect(decide("试生成 apple、短语 “24/7”、bank")).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "24/7", "bank"]
+  });
+  expect(decide("试生成 apple、短语 ‘A2’ 和 bank")).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "A2", "bank"]
+  });
+});

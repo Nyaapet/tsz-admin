@@ -148,6 +148,20 @@ function naturalPreview(text: string): Plan {
     // A category may introduce either a term or a requirement. Only a
     // standalone spelling counts as another target, never counts or examples.
     const part = next.split(/[,，；;、\n]|以及|和|与/u, 1)[0]!;
+    // Explicit quotes disambiguate spellings such as “24/7” or “A2”.
+    // Requirements following the closing quote are outside the target.
+    const quoted =
+      next !== clause &&
+      part.match(
+        /^(?:「[^」]+」|“[^”]+”|《[^》]+》|"[^"]+"|‘[^’]+’|'[^']+(?:'[a-z]+)*')(?=\s*(?:\p{Script=Han}|[。！？?!]|$))/iu
+      )?.[0];
+    if (quoted) {
+      if (part.slice(quoted.length).trim()) {
+        end = after.length - next.length + quoted.length;
+        break;
+      }
+      continue;
+    }
     const requirement = part.search(/每|各|分别/u);
     const candidate = (requirement < 0 ? part : part.slice(0, requirement))
       .trim()
