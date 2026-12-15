@@ -352,3 +352,42 @@ it("复查回归：类别后成对引号明确的词头优先于引号外的要�
     targets: ["apple", "A2", "bank"]
   });
 });
+it("复查回归：引号内的短语如果仅用于例句仍属于本轮要求", () => {
+  expect(
+    decide("试生成 “take”，常用短语：“take off” 只放在例句中")
+  ).toMatchObject({
+    skill: "preview",
+    targets: ["take"],
+    note: expect.stringContaining("“take off” 只放在例句中")
+  });
+});
+it("复查回归：各自带要求的并列词都需要确认", () => {
+  expect(
+    decide("试生成 apple 和短语 “take off” 的例句，以及单词 “bank” 的释义")
+  ).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off", "bank"]
+  });
+});
+it("复查回归：引号后要求例句数量时不删减目标", () => {
+  expect(decide("试生成 apple 和短语 “take off” 给两个例句")).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off"],
+    note: expect.stringContaining("给两个例句")
+  });
+});
+it("复查回归：单独要求只写例句仍生成已指定的短语", () => {
+  expect(decide("试生成 apple 和短语 “take off” 只写例句")).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off"],
+    note: expect.stringContaining("只写例句")
+  });
+});
+it("复查回归：并列项分别指定内容时保留数字词头", () => {
+  expect(
+    decide("试生成 CO2 和短语 “24/7” 的例句，以及单词 “bank” 的释义")
+  ).toMatchObject({
+    skill: "preview",
+    targets: ["CO2", "24/7", "bank"]
+  });
+});

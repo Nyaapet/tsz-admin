@@ -156,7 +156,21 @@ function naturalPreview(text: string): Plan {
         /^(?:「[^」]+」|“[^”]+”|《[^》]+》|"[^"]+"|‘[^’]+’|'[^']+(?:'[a-z]+)*')(?=\s*(?:\p{Script=Han}|[。！？?!]|$))/iu
       )?.[0];
     if (quoted) {
-      if (part.slice(quoted.length).trim()) {
+      const suffix = part.slice(quoted.length).trim();
+      // A phrase restricted to examples belongs to the note. A local
+      // field request such as “的例句” can precede further list members.
+      if (
+        /^(?:只|仅)(?:放在|用在|用于|出现在|作为|在|展示在|保留在|写在)例句/u.test(
+          suffix
+        )
+      ) {
+        end = separator.index;
+        break;
+      }
+      if (
+        suffix &&
+        !/^的?(?:例句|释义|词形|词条|内容|数据|含义)$/u.test(suffix)
+      ) {
         end = after.length - next.length + quoted.length;
         break;
       }
@@ -188,7 +202,13 @@ function naturalPreview(text: string): Plan {
     }
   }
   const list = after.slice(0, end).replace(trailing, "").trim();
-  const headwords = list.replace(
+  // Keep field assignments in the instruction while parsing the original
+  // quoted spellings instead of falling back to a letters-only search.
+  const spellings = list.replace(
+    /([」”》"’'])\s*的?(?:例句|释义|词形|词条|内容|数据|含义)(?=\s*(?:[、，,；;\n]|以及|和|与))/gu,
+    "$1"
+  );
+  const headwords = spellings.replace(
     new RegExp(
       /([、，,；;\n]|以及|和|与)\s*/.source +
         category.source +
@@ -210,9 +230,11 @@ function naturalPreview(text: string): Plan {
     return previewPlan(
       headwords,
       source,
-      prefix || suffix.replace(/[。！？?!\s]+$/u, "")
-        ? text.slice(0, at) + "本词" + suffix
-        : undefined
+      spellings !== list
+        ? text
+        : prefix || suffix.replace(/[。！？?!\s]+$/u, "")
+          ? text.slice(0, at) + "本词" + suffix
+          : undefined
     );
   }
   const matches = text
