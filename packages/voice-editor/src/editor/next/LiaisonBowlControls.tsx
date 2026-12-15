@@ -121,9 +121,11 @@ export function LiaisonBowlControls(props: Props) {
   const blocked = bowlAdjustment(view, target).blocked;
   const targets = [
     { value: "left_tip_pct", label: t("bowl_left") },
+    { value: "left_tip_x_pct", label: t("bowl_left_horizontal") },
     { value: "curve_pct", label: t("bowl_curve") },
     { value: "apex_pct", label: t("bowl_apex") },
-    { value: "right_tip_pct", label: t("bowl_right") }
+    { value: "right_tip_pct", label: t("bowl_right") },
+    { value: "right_tip_x_pct", label: t("bowl_right_horizontal") }
   ] as const;
 
   const ranges = compact ? targets : targets.filter((x) => x.value === target);
@@ -181,6 +183,8 @@ export function BowlReset({
     bowl &&
     !bowl.curve_pct &&
     !bowl.apex_pct &&
+    !bowl.left_tip_x_pct &&
+    !bowl.right_tip_x_pct &&
     (bowl.left_tip_pct ?? 0) === (defaults.left_tip_pct ?? 0) &&
     (bowl.right_tip_pct ?? 0) === (defaults.right_tip_pct ?? 0);
   return (
@@ -212,7 +216,18 @@ function BowlRange({
   const value = preview ?? bowl ?? {};
   const n = value[target] ?? 0;
   const curve = target === "curve_pct";
-  const apex = target === "apex_pct";
+  const horizontal =
+    target === "apex_pct" ||
+    target === "left_tip_x_pct" ||
+    target === "right_tip_x_pct";
+  const point =
+    target === "left_tip_x_pct"
+      ? t("bowl_left")
+      : target === "right_tip_x_pct"
+        ? t("bowl_right")
+        : label;
+  const moveLeft = t("bowl_move_left", { target: point });
+  const moveRight = t("bowl_move_right", { target: point });
 
   const {
     tip,
@@ -234,12 +249,14 @@ function BowlRange({
   }
   const step = (direction: number) => {
     const increase = direction > 0;
-    const name = apex
-      ? t(increase ? "bowl_apex_right" : "bowl_apex_left")
+    const name = horizontal
+      ? increase
+        ? moveRight
+        : moveLeft
       : curve
         ? t(increase ? "bowl_rounder" : "bowl_flatter")
         : t(increase ? "ipa_raise" : "ipa_lower", { target: label });
-    const [decreaseIcon, increaseIcon] = apex
+    const [decreaseIcon, increaseIcon] = horizontal
       ? ([ArrowLeftIcon, ArrowRightIcon] as const)
       : curve
         ? ([MinusIcon, PlusIcon] as const)
@@ -306,7 +323,7 @@ function BowlRange({
       <div className="tsz-ve-bowl-value">
         <span>{label}</span>
         {compact && step(-1)}
-        {!arc?.split && (curve || apex || tip) ? (
+        {!arc?.split && (curve || horizontal || tip) ? (
           <LiaisonAdjustmentInput
             key={target}
             value={tip ? displayPixels(tip.delta, inputMin, inputMax) : n}
@@ -316,7 +333,9 @@ function BowlRange({
             label={
               tip
                 ? t("bowl_tip_pixels", { target: label })
-                : t(apex ? "bowl_apex_percent" : "bowl_curve_percent")
+                : curve
+                  ? t("bowl_curve_percent")
+                  : t("bowl_horizontal_percent", { target: point })
             }
             disabled={blocked}
             inputRef={inputRef}
@@ -350,8 +369,8 @@ function BowlRange({
       {!compact && (
         <div className="tsz-ve-bowl-scale">
           <span>
-            {apex
-              ? t("bowl_apex_left")
+            {horizontal
+              ? moveLeft
               : curve
                 ? t("bowl_flatter")
                 : tip?.touchesInk
@@ -360,8 +379,8 @@ function BowlRange({
           </span>
           <span>{t("bowl_recommended")}</span>
           <span>
-            {apex
-              ? t("bowl_apex_right")
+            {horizontal
+              ? moveRight
               : curve
                 ? t("bowl_rounder")
                 : t("bowl_raise")}

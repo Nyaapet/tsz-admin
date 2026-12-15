@@ -57,7 +57,8 @@
   text-align: center;
   font-size: calc(var(--ui-font-size-display) * 1.8);
   line-height: 2.2;
-  letter-spacing: 0.055em;
+  /* 与实际发音字段和词形列表共用字距，弧线按相同的字形比例定位。 */
+  letter-spacing: normal;
 }
 .tsz-ve-dialog-editor
   .tsz-ve-canvas:not(.has-inline-layout)
@@ -69,7 +70,6 @@
   .tsz-ve-canvas
   :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
   font-size: var(--ui-font-size-reading);
-  letter-spacing: normal;
 }
 .tsz-ve-ipa .tsz-ve-canvas-input::placeholder {
   font-size: var(--ui-font-size-subheading);
@@ -83,12 +83,9 @@
 }
 .tsz-ve-ipa-grip {
   pointer-events: all;
-  cursor: ns-resize;
+  cursor: move;
   touch-action: none;
   fill: transparent;
-}
-.tsz-ve-ipa-grip[data-target="curve_pct"] {
-  cursor: move;
 }
 .tsz-ve-ipa-grip:hover,
 .tsz-ve-ipa-grip:active {
@@ -154,8 +151,8 @@
 }
 .tsz-ve-precision-ranges {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 644px);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(100%, 960px);
 }
 .tsz-ve-precision .tsz-ve-bowl-range {
   min-width: 0;
@@ -252,7 +249,7 @@
   margin-left: auto;
   height: var(--ui-control-height);
 }
-@container ipa (max-width:670px) {
+@container ipa (max-width:960px) {
   .tsz-ve-precision .tsz-ve-bowl-range {
     padding: 0 var(--ui-space-1);
   }
@@ -267,7 +264,7 @@
     width: 100%;
   }
 }
-@container ipa (max-width:440px) {
+@container ipa (max-width:520px) {
   .tsz-ve-precision-ranges {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: var(--ui-space-3);
@@ -275,8 +272,6 @@
   .tsz-ve-precision .tsz-ve-bowl-range:nth-child(odd) {
     border-left: 0;
   }
-}
-@container ipa (max-width:520px) {
   .tsz-ve-ipa-keys > span {
     display: none;
   }

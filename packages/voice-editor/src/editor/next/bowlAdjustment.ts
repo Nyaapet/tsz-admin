@@ -14,8 +14,14 @@ export function bowlAdjustment(view: BowlView | undefined, target: BowlTarget) {
         ? view?.right
         : undefined;
   const apex = target === "apex_pct" ? view?.apex : undefined;
-  const min = (tip?.down ?? apex?.left ?? 1) < 0.02 ? 0 : -100;
-  const max = (tip?.up ?? apex?.right ?? 1) < 0.02 ? 0 : 100;
+  const travel =
+    target === "left_tip_x_pct"
+      ? view?.left.travelX
+      : target === "right_tip_x_pct"
+        ? view?.right.travelX
+        : undefined;
+  const min = (tip?.down ?? apex?.left ?? travel ?? 1) < 0.02 ? 0 : -100;
+  const max = (tip?.up ?? apex?.right ?? travel ?? 1) < 0.02 ? 0 : 100;
   const inputMin = tip && min < 0 ? Number((-tip.down).toFixed(8)) : min;
   const inputMax = tip && max > 0 ? Number(tip.up.toFixed(8)) : max;
   function percent(next: number) {
