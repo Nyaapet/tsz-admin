@@ -318,6 +318,29 @@ it("粘贴两张原图可直接预览，追问沿用图片，取消引用后模�
   fireEvent.click(
     screen.getByRole("checkbox", { name: "追问和提炼时继续带图" })
   );
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "DeepSeek V4 Pro" })
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek V4 Pro · 关闭/ })
+  );
+  fireEvent.change(prompt, { target: { value: "比较两张图" } });
+  expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+  expect(screen.getByText(/不支持图片/)).toBeVisible();
+  fireEvent.keyDown(prompt, { key: "Enter" });
+  expect(api.chat).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek V4 Pro · 关闭/ })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "DeepSeek Flash" })
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
+  );
   expect((await ask("比较两张图", "发送")).images).toEqual(expected);
   chooseMode("试词");
   expect((await ask("bank", "试 1 个词")).images).toBeUndefined();

@@ -15,7 +15,47 @@ export const scaleMessages = {
     "匯出本頁已載入的內容",
     "Export loaded data"
   ],
-  estimate: ["预估输入", "預估輸入", "Estimate input"],
+  estimate: ["当前上下文", "目前上下文", "Current context"],
+  studioModel: ["当前模型", "目前模型", "Current model"],
+  effort: ["推理强度", "推理強度", "Reasoning effort"],
+  contextShort: ["上下文", "上下文", "Context"],
+  lastEstimate: ["上次发送", "上次傳送", "Last sent"],
+  compressedInput: ["已压缩", "已壓縮", "Compacted"],
+  effortNone: ["关闭", "關閉", "Off"],
+  effortLow: ["低", "低", "Low"],
+  effortHigh: ["高", "高", "High"],
+  effortMax: ["最高", "最高", "Max"],
+  flashRequired: [
+    "V4 Pro 不支持图片，请切换到 Flash 或取消本轮图片。",
+    "V4 Pro 不支援圖片，請切換到 Flash 或取消本輪圖片。",
+    "V4 Pro does not support images. Switch to Flash or remove the images."
+  ],
+  proHint: [
+    "V4 Pro 仅支持文字，单价高于 Flash。",
+    "V4 Pro 僅支援文字，單價高於 Flash。",
+    "V4 Pro is text-only and costs more than Flash."
+  ],
+  contextPrompt: ["本次提问", "本次提問", "Current prompt"],
+  contextHistory: [
+    "压缩前的对话",
+    "壓縮前的對話",
+    "Conversation before compression"
+  ],
+  contextUser: ["我", "我", "You"],
+  contextImages: ["图片", "圖片", "Images"],
+  contextSources: ["引用资料", "引用資料", "References"],
+  contextEmpty: [
+    "填写本轮内容后可预估 token 用量。",
+    "填寫本輪內容後可預估 token 用量。",
+    "Enter a prompt to estimate token usage."
+  ],
+  tokenTotal: ["合计", "合計", "Total"],
+  averageSpeed: ["平均输出速度", "平均輸出速度", "Average output speed"],
+  speedHint: [
+    "输出 token ÷ 模型总耗时，含推理和首字等待。",
+    "輸出 token ÷ 模型總耗時，含推理和首字等待。",
+    "Output tokens divided by total model time, including reasoning and time to first token."
+  ],
   estimateHint: [
     "按所选内容估算，不调用模型。图片按上限预留，实际用量以回执为准。",
     "依所選內容估算，不呼叫模型。圖片按上限預留，實際用量以回執為準。",

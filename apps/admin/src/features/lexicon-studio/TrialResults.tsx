@@ -1,3 +1,4 @@
+import { ReplyUsage } from "./UsageDialogs";
 import { Button, Card, Tag, Alert } from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
 import { Flag, MessageSquare } from "lucide-react";
@@ -171,6 +172,15 @@ export function TrialResults({
                 )
               ) : (
                 result && <Result turn={result} />
+              )}
+              {inspect && r.requestId && r.status !== "running" && (
+                <ReplyUsage
+                  key={r.requestId}
+                  id={r.requestId}
+                  label={r.word}
+                  inspect={() => inspect([{ id: r.requestId!, label: r.word }])}
+                  active
+                />
               )}
               {r.status === "unknown" && (
                 <Alert type="warning" title={t("interrupted")} />

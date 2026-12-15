@@ -36,7 +36,7 @@ vi.mock("@/lib/auth", () => ({
   useAuthStore: () => "isolated-paging",
   api: {}
 }));
-it("按需预估和账本查询不派发模型，真实 0、未知和搜索定位独立显示", async () => {
+it("按所选模型预估、试词并显示本轮回执，保留真实 0 与搜索定位", async () => {
   const first = { ...freshThread(), title: "例句模板", rules: "使用校园场景" };
   const second = {
     ...freshThread(),
@@ -120,20 +120,52 @@ it("按需预估和账本查询不派发模型，真实 0、未知和搜索定�
   fireEvent.change(screen.getByRole("textbox", { name: "试词" }), {
     target: { value: "lend" }
   });
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "DeepSeek V4 Pro" })
+  );
+  const slider = screen.getByRole("slider", { name: /推理强度/ });
+  fireEvent.keyDown(slider, { key: "ArrowRight" });
+  fireEvent.keyDown(slider, { key: "ArrowRight" });
+  expect(slider).toHaveAttribute("aria-valuenow", "2");
+  fireEvent.keyDown(slider, { key: "Escape" });
+  expect(
+    screen.getByRole("button", { name: /DeepSeek V4 Pro · 高/ })
+  ).toHaveAttribute("aria-expanded", "false");
   expect(api.scale.estimate).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "预估输入" }));
+  fireEvent.click(screen.getByRole("button", { name: "当前上下文" }));
   const view = within(await screen.findByRole("dialog"));
   expect(await view.findByText(/340 \/ 1,048,576/)).toBeVisible();
+  expect(view.getByText("使用校园场景")).toBeInTheDocument();
+  expect(view.getByText(/lend/)).toBeInTheDocument();
   expect(api.chat).not.toHaveBeenCalled();
   expect(api.scale.changes).not.toHaveBeenCalled();
   fireEvent.click(view.getAllByRole("button", { name: "关闭" }).at(-1)!);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const ring = screen.getByRole("button", { name: "当前上下文" });
+  expect(ring).toHaveTextContent("<1%");
+  expect(ring.title).toContain("340");
   fireEvent.click(screen.getByRole("button", { name: "试 1 个词" }));
   await screen.findByText("预览文本");
   await waitFor(() => expect(api.scale.changes).toHaveBeenCalled());
   const { request_id, ...body } = api.chat.mock.calls[0]![0];
   expect(api.scale.estimate.mock.calls[0]![0]).toMatchObject(body);
-  expect(api.scale.receipt).not.toHaveBeenCalled();
+  expect(body).toMatchObject({
+    model: "deepseek-v4-pro",
+    reasoning_effort: "high"
+  });
+  const usage = await screen.findByRole("button", { name: /用量回执.*lend/ });
+  await waitFor(() => expect(usage).toHaveTextContent("41 tokens · 111.1 t/s"));
+  expect(screen.queryByText(/首字等待/)).toBeNull();
+  fireEvent.click(usage);
+  const detail = within(await screen.findByRole("dialog"));
+  expect(await detail.findByText("111.1 token/s")).toBeVisible();
+  expect(detail.getByText("37 / 4")).toBeVisible();
+  expect(detail.getByText("首字等待")).toBeVisible();
+  fireEvent.click(detail.getAllByRole("button", { name: "关闭" }).at(-1)!);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "批次用量" }));
   const stats = within(await screen.findByRole("dialog"));
   expect(await stats.findByText(/缓存命中率 · 0%/)).toBeVisible();
@@ -145,6 +177,13 @@ it("按需预估和账本查询不派发模型，真实 0、未知和搜索定�
   });
   fireEvent.click(await screen.findByRole("button", { name: /旧资料.*ruler/ }));
   expect(await screen.findByText("ruler")).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
+  ).toBeVisible();
+  expect(screen.queryByText(/111.1 t\/s/)).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "当前上下文" })
+  ).not.toHaveTextContent("<1%");
   expect(api.scale.thread).toHaveBeenCalledTimes(2);
   expect(api.chat).toHaveBeenCalledOnce();
   expect(api.get).not.toHaveBeenCalled();
@@ -153,6 +192,7 @@ it("按需预估和账本查询不派发模型，真实 0、未知和搜索定�
 
 beforeEach(() => {
   vi.resetAllMocks();
+  api.scale.receipt.mockRejectedValue(new HttpError(404, "missing"));
   sessionStorage.clear();
   vi.stubGlobal("indexedDB", new IDBFactory());
 });
@@ -174,6 +214,12 @@ function setupPage(other = "B", outside = false) {
     turns: [
       {
         question: "旧提问",
+        context: {
+          type: "context",
+          input_tokens: 555,
+          sent_tokens: 555,
+          compressed: false
+        },
         answer: "旧回答",
         mode: "chat",
         status: "done",
@@ -363,4 +409,97 @@ it("本页新建且已保存的会话被淘汰后，点草稿会重新取回原�
   );
   expect(await screen.findByText("新回答")).toBeVisible();
   expect(editor()).toHaveValue("保留此稿");
+});
+
+it("空白追问也可核对已有上下文和本机模型偏好，不构造假问题或额外调用", async () => {
+  await seed("B", {
+    selection: { model: "deepseek-v4-pro", reasoningEffort: "low" },
+    chat: " "
+  });
+  setupPage()();
+  await screen.findByText("旧回答");
+  expect(
+    screen.getByRole("button", { name: /DeepSeek V4 Pro · 低/ })
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "当前上下文" }).title).toContain(
+    "555"
+  );
+  fireEvent.click(screen.getByRole("button", { name: "当前上下文" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/上次请求约 555/)).toBeVisible();
+  fireEvent.click(dialog.getByText(/压缩前的对话/));
+  expect(dialog.getByText("旧回答")).toBeVisible();
+  expect(dialog.getByText("旧提问")).toBeVisible();
+  expect(api.scale.estimate).not.toHaveBeenCalled();
+  expect(api.chat).not.toHaveBeenCalled();
+});
+
+it("改变草稿会使已计算的占用失效，恢复上次发送的估算，不后台传输草稿", async () => {
+  await seed("B", { chat: "原始问题" });
+  setupPage()();
+  api.scale.estimate.mockResolvedValue({
+    input_tokens: 875000,
+    sent_tokens: 875000,
+    window_tokens: 1048576,
+    output_tokens: 8192,
+    compressed: false,
+    fixed_tokens: 870000,
+    image_tokens: 0,
+    history_messages: 2,
+    recent_messages: 2,
+    excerpt_messages: 0
+  });
+  const input = await screen.findByDisplayValue("原始问题");
+  const context = screen.getByRole("button", { name: "当前上下文" });
+  fireEvent.click(context);
+  const dialog = within(await screen.findByRole("dialog"));
+  await dialog.findByText(/875,000 \/ 1,048,576/);
+  fireEvent.click(dialog.getAllByRole("button", { name: "关闭" }).at(-1)!);
+  await waitFor(() => expect(context).toHaveTextContent("83%"));
+  expect(context.title).toContain("875,000");
+  fireEvent.change(input, { target: { value: "修改后的问题" } });
+  expect(context).toHaveTextContent("<1%");
+  expect(context.title).toContain("555");
+  expect(api.scale.estimate).toHaveBeenCalledOnce();
+  expect(api.chat).not.toHaveBeenCalled();
+});
+
+it("首次发送前本机草稿的上下文占用在预估后保留，新会话不沿用", async () => {
+  const mount = setupPage();
+  api.scale.threads.mockResolvedValue({
+    page: 1,
+    page_size: 30,
+    total: 0,
+    revision: 0,
+    items: []
+  });
+  api.scale.estimate.mockResolvedValue({
+    input_tokens: 425,
+    sent_tokens: 425,
+    window_tokens: 1048576,
+    output_tokens: 8192,
+    compressed: false,
+    fixed_tokens: 425,
+    image_tokens: 0,
+    history_messages: 0,
+    recent_messages: 0,
+    excerpt_messages: 0
+  });
+  mount();
+  fireEvent.change(await screen.findByPlaceholderText("输入要求，或粘贴截图"), {
+    target: { value: "新问题" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "当前上下文" }));
+  const view = within(await screen.findByRole("dialog"));
+  await view.findByText(/425 \/ 1,048,576/);
+  fireEvent.click(view.getAllByRole("button", { name: "关闭" }).at(-1)!);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("button", { name: "当前上下文" }).title).toContain(
+    "425"
+  );
+  fireEvent.click(screen.getByRole("button", { name: "新对话" }));
+  expect(
+    screen.getByRole("button", { name: "当前上下文" }).title
+  ).not.toContain("425");
+  expect(api.chat).not.toHaveBeenCalled();
 });

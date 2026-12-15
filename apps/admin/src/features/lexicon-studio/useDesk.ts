@@ -1,3 +1,4 @@
+import type { StudioSelection } from "./usage";
 import { useEffect, useRef, useState } from "react";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import type { Thread, Turn } from "./model";
@@ -27,6 +28,7 @@ export function sameDraft(local: RuleDraft, thread: Thread) {
   );
 }
 export type Draft = {
+  selection?: StudioSelection;
   ruleDraft?: RuleDraft;
   focusFrom?: number;
   mode?: Turn["mode"];

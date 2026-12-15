@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { ChartNoAxesColumn } from "lucide-react";
+import { useEffect, useState, useId } from "react";
 import { Button, Alert, Skeleton } from "@tsz/ui/admin/display";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { Select } from "@tsz/ui/admin/forms";
@@ -10,7 +11,7 @@ import type {
 } from "@tsz/types";
 import { lexiconStudio } from "@/lib/auth";
 import { useStudioT } from "./messages";
-import { inputBytes, reportMetrics } from "./usage";
+import { inputBytes, reportMetrics, usageStats } from "./usage";
 
 const num = (count: number) => count.toLocaleString();
 const percent = (ratio: number) =>
@@ -18,15 +19,98 @@ const percent = (ratio: number) =>
     style: "percent",
     maximumFractionDigits: ratio > 0 && ratio < 0.01 ? 3 : 1
   });
+function ContextContents({ body }: { body: NextStudioChatInput }) {
+  const t = useStudioT();
+  const [take, setTake] = useState(12);
+  return (
+    <div className="studio-context-contents">
+      {body.question && (
+        <>
+          <strong>{t("contextPrompt")}</strong>
+          <p>{body.question}</p>
+        </>
+      )}
+      {body.instructions && (
+        <details open>
+          <summary>{t("currentRules")}</summary>
+          <p>{body.instructions}</p>
+        </details>
+      )}
+      {!!body.requirements?.length && (
+        <details>
+          <summary>
+            {t("instructions")} · {num(body.requirements.length)}
+          </summary>
+          <ol>
+            {body.requirements.map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+      {!!body.references.length && (
+        <details>
+          <summary>
+            {t("contextSources")} · {body.references.length}
+          </summary>
+          {body.references.map(({ name, text }, i) => (
+            <div key={i}>
+              <strong>{name}</strong>
+              <p>{text}</p>
+            </div>
+          ))}
+        </details>
+      )}
+      {!!body.images?.length && (
+        <details>
+          <summary>
+            {t("contextImages")} · {body.images.length}
+          </summary>
+          {body.images.map(({ name }, i) => (
+            <p key={i}>{name}</p>
+          ))}
+        </details>
+      )}
+      {!!body.history.length && (
+        <details>
+          <summary>
+            {t("contextHistory")} · {num(body.history.length)}
+          </summary>
+          {body.history.length > take && (
+            <Button
+              type="link"
+              size="small"
+              onClick={() => setTake((n) => n + 12)}
+            >
+              {t("earlier")}
+            </Button>
+          )}
+          {body.history.slice(-take).map(({ role, content }, i) => (
+            <div key={i}>
+              <strong>
+                {t(role === "user" ? "contextUser" : "assistant")}
+              </strong>
+              <p>{content}</p>
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+
 export type EstimateTarget = { label: string; body: NextStudioChatInput };
 export function EstimateDialog({
   targets,
+  lastInput,
   close
 }: {
   targets: EstimateTarget[];
-  close: () => void;
+  lastInput?: number;
+  close: (result?: NextStudioEstimate) => void;
 }) {
   const t = useStudioT();
+  const wordId = useId();
   const [pos, setPos] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const target = targets[pos]!;
@@ -35,6 +119,7 @@ export function EstimateDialog({
     "contextLimit" | "estimateFailed" | "invalidRequest"
   >();
   useEffect(() => {
+    if (!target.body.question) return;
     const abort = new AbortController();
     const timer = setTimeout(() => {
       lexiconStudio.scale
@@ -61,15 +146,16 @@ export function EstimateDialog({
   }, [target, attempt]);
   return (
     <Modal
-      width={480}
+      width={640}
       title={t("estimate")}
       open
-      onCancel={close}
-      footer={<Button onClick={close}>{t("close")}</Button>}
+      onCancel={() => close(reply)}
+      footer={<Button onClick={() => close(reply)}>{t("close")}</Button>}
     >
       <div className="studio-usage">
         {targets.length > 1 && (
           <Select
+            id={wordId}
             aria-label={t("estimateWord")}
             value={pos}
             onChange={(n) => {
@@ -85,7 +171,17 @@ export function EstimateDialog({
             }))}
           />
         )}
-        {problem ? (
+        {!target.body.question ? (
+          <>
+            <div className="studio-budget">
+              {lastInput !== undefined && (
+                <strong>{t("inputCount", { sent: num(lastInput) })}</strong>
+              )}
+              <span>{t("contextPolicy")}</span>
+            </div>
+            <small>{t("contextEmpty")}</small>
+          </>
+        ) : problem ? (
           <Alert
             type="error"
             title={t(problem)}
@@ -133,9 +229,71 @@ export function EstimateDialog({
             </div>
           </>
         )}
-        <small>{t("estimateHint")}</small>
+        {target.body.question && <small>{t("estimateHint")}</small>}
+        <ContextContents key={pos} body={target.body} />
       </div>
     </Modal>
+  );
+}
+
+function speedText(value: number) {
+  return (
+    value.toLocaleString(undefined, { maximumFractionDigits: 1 }) + " token/s"
+  );
+}
+
+export function ReplyUsage({
+  id,
+  label,
+  inspect,
+  active
+}: {
+  id: string;
+  label: string;
+  inspect: () => void;
+  active: boolean;
+}) {
+  const t = useStudioT();
+  const [row, setRow] = useState<NextStudioReceipt | null>();
+  // Only fetch the latest answer when opening a long conversation. Keep already
+  // displayed metrics in place when the next answer arrives.
+  useEffect(() => {
+    if (!active) return;
+    const abort = new AbortController();
+    const timer = setTimeout(async () => {
+      const value = await lexiconStudio.scale
+        .receipt({ request_id: id }, abort.signal)
+        .catch(() => null);
+      if (!abort.signal.aborted) setRow(value);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [id, active]);
+  const stats = row && usageStats(row);
+  const summary = [
+    stats?.total != null && num(stats.total) + " tokens",
+    stats?.speed != null &&
+      stats.speed.toLocaleString(undefined, { maximumFractionDigits: 1 }) +
+        " t/s"
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const name = t("receipt") + " · " + label;
+  return (
+    <Button
+      size="small"
+      type="text"
+      className="studio-reply-usage"
+      aria-label={name}
+      aria-description={summary || undefined}
+      title={summary ? name + " · " + t("speedHint") : name}
+      icon={summary ? undefined : <ChartNoAxesColumn />}
+      onClick={inspect}
+    >
+      {summary || undefined}
+    </Button>
   );
 }
 
@@ -212,6 +370,7 @@ export function ReceiptDialog({
             )}
             {targets.map(({ id, label, first }, idx) => {
               const row = rows[idx];
+              const stats = row && usageStats(row);
               return (
                 <details key={id} open={rows.length === 1}>
                   <summary>
@@ -222,6 +381,12 @@ export function ReceiptDialog({
                     <dt>{t("usageCounts")}</dt>
                     <dd>
                       {number(row?.input_tokens)} / {number(row?.output_tokens)}
+                    </dd>
+                    <dt>{t("tokenTotal")}</dt>
+                    <dd>{number(stats?.total, " token")}</dd>
+                    <dt>{t("averageSpeed")}</dt>
+                    <dd>
+                      {stats?.speed == null ? unknown : speedText(stats.speed)}
                     </dd>
                     <dt>{t("cacheCounts")}</dt>
                     <dd>
@@ -242,7 +407,9 @@ export function ReceiptDialog({
             })}
           </>
         )}
-        <small>{t("receiptHelp")}</small>
+        <small>
+          {t("speedHint")} {t("receiptHelp")}
+        </small>
       </div>
     </Modal>
   );

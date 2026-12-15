@@ -5,7 +5,10 @@ import {
   type EstimateTarget,
   type ReceiptTarget
 } from "./UsageDialogs";
-import { requestInput } from "./usage";
+import { defaultSelection, requestInput } from "./usage";
+import type { NextStudioEstimate } from "@tsz/types";
+import { ContextButton } from "./ContextButton";
+import { ModelControls } from "./ModelControls";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import {
   BackupDialog,
@@ -28,6 +31,7 @@ import {
   ruleDraft,
   sameDraft,
   hasInput,
+  type Draft,
   type DraftPatch,
   type Trial
 } from "./useDesk";
@@ -110,6 +114,11 @@ function Workspace({ account }: { account: string }) {
   const [complete, setComplete] = useState<typeof saved>();
   const [exportBusy, setExportBusy] = useState(false);
   const [estimate, setEstimate] = useState<EstimateTarget[]>();
+  const [measured, setMeasured] = useState<{
+    source: Thread | string;
+    draft?: Draft;
+    result: NextStudioEstimate;
+  }>();
   const [receipts, setReceipts] = useState<ReceiptTarget[]>();
   const [dialog, setDialog] = useState<"backup" | "conflict">();
   const [fork, setFork] = useState<{ source: Thread; through: number }>();
@@ -163,7 +172,11 @@ function Workspace({ account }: { account: string }) {
     localThreads.find((c) => !unresolved.has(c.id)) ??
     (unsavedBlank ? empty : blank);
   const { id } = current;
+  // Local-only thread summaries are rebuilt on each render. Their draft holds
+  // the inputs until the first cloud write creates a stable thread object.
+  const contextSource = remoteIds.has(id) ? current : id;
   const draft = drafts[id] ?? {};
+  const selection = draft.selection ?? defaultSelection;
   const mode = draft.mode ?? "chat";
   const question =
     mode === "preview" ? (draft.terms ?? "") : (draft[mode] ?? "");
@@ -195,6 +208,8 @@ function Workspace({ account }: { account: string }) {
       ...(!ids.length ? { pinned: false, trialImages: false } : {})
     });
   });
+  const pro = selection.model === "deepseek-v4-pro";
+  const incompatible = pro && sendsImages(mode) && gallery.images.length > 0;
   const {
     live: stream,
     firstToken,
@@ -375,6 +390,10 @@ function Workspace({ account }: { account: string }) {
       setWarning(t("missingImage"));
       return;
     }
+    if (pro && images.length) {
+      setWarning(t("flashRequired"));
+      return;
+    }
     if (memoryOverflow(fixedRequirements(context))) {
       setWarning(t("contextLimit"));
       return;
@@ -395,6 +414,7 @@ function Workspace({ account }: { account: string }) {
     setWarning("");
     void send(context, questions, intent, {
       images,
+      selection,
       separatePinned: true,
       versionRef: currentVersion
         ? versionOf(currentVersion, data.templates)
@@ -464,7 +484,13 @@ function Workspace({ account }: { account: string }) {
         ? t("imageQuestion")
         : "");
   function inspectRequest() {
-    const selected = preview ? (subset.length ? subset : terms) : [promptText];
+    const selected = !canSubmit
+      ? [""]
+      : preview
+        ? subset.length
+          ? subset
+          : terms
+        : [promptText];
     const context = trialContext(current, draft, mode);
     try {
       setEstimate(
@@ -472,9 +498,12 @@ function Workspace({ account }: { account: string }) {
           label,
           body: requestInput(
             context,
-            preview ? t("previewWord", { word: label }) : label,
+            preview && label ? t("previewWord", { word: label }) : label,
             mode,
-            sendsImages(mode) ? gallery.images : []
+            sendsImages(mode) ? gallery.images : [],
+            undefined,
+            true,
+            selection
           )
         }))
       );
@@ -917,7 +946,7 @@ function Workspace({ account }: { account: string }) {
                       (img) =>
                         gallery.originals.find((p) => p.id === img.id) ?? []
                     );
-                    void resume(base, index, images);
+                    void resume(base, index, images, selection);
                   }}
                   rules={current.rules}
                   gallery={gallery}
@@ -1126,6 +1155,7 @@ function Workspace({ account }: { account: string }) {
                             !busy &&
                             !reading &&
                             canSubmit &&
+                            !incompatible &&
                             (!gallery.missing || !sendsImages(mode))
                           )
                             submit();
@@ -1152,47 +1182,80 @@ function Workspace({ account }: { account: string }) {
                         )}
                       </div>
                     )}
+                    {incompatible && (
+                      <div className="studio-trial-info" role="status">
+                        {t("flashRequired")}
+                      </div>
+                    )}
                     <div className="studio-bar">
                       {attach}
-                      {lexiconStudio.scale && canSubmit && !here && (
-                        <Button
-                          size="small"
-                          type="text"
-                          onClick={inspectRequest}
-                          disabled={
-                            reading || (gallery.missing && sendsImages(mode))
-                          }
-                        >
-                          {t("estimate")}
-                        </Button>
-                      )}
-                      {here ? (
-                        <Button
-                          className="studio-send"
-                          icon={<Square />}
-                          onClick={stop}
-                        >
-                          {t("stop")}
-                        </Button>
-                      ) : (
-                        <Button
-                          className="studio-send"
-                          icon={<ArrowUp />}
-                          onClick={() => submit()}
-                          disabled={
-                            busy ||
-                            reading ||
-                            !canSubmit ||
-                            (gallery.missing && sendsImages(mode))
-                          }
-                        >
-                          {preview
-                            ? terms.length
-                              ? t(actionLabel, { count })
-                              : t("trialMode")
-                            : t(mode === "template" ? "extractRules" : "send")}
-                        </Button>
-                      )}
+                      <ModelControls
+                        key={id}
+                        value={selection}
+                        disabled={here}
+                        change={(next) => {
+                          clearBlocked();
+                          if (warning === t("flashRequired")) setWarning("");
+                          void patch({ selection: next });
+                        }}
+                      />
+                      <div className="studio-submit">
+                        {lexiconStudio.scale && (
+                          <ContextButton
+                            estimate={
+                              !here &&
+                              measured?.source === contextSource &&
+                              measured.draft === drafts[id]
+                                ? measured.result
+                                : undefined
+                            }
+                            last={
+                              here
+                                ? live?.context
+                                : current.turns.at(-1)?.context
+                            }
+                            inspect={inspectRequest}
+                            disabled={
+                              here ||
+                              reading ||
+                              incompatible ||
+                              (gallery.missing && sendsImages(mode))
+                            }
+                          />
+                        )}
+                        {here ? (
+                          <Button
+                            className="studio-send"
+                            icon={<Square />}
+                            onClick={stop}
+                          >
+                            {t("stop")}
+                          </Button>
+                        ) : (
+                          <Button
+                            className="studio-send"
+                            icon={<ArrowUp />}
+                            aria-label={mode === "chat" ? t("send") : undefined}
+                            title={mode === "chat" ? t("send") : undefined}
+                            onClick={() => submit()}
+                            disabled={
+                              busy ||
+                              reading ||
+                              !canSubmit ||
+                              incompatible ||
+                              (gallery.missing && sendsImages(mode))
+                            }
+                          >
+                            {preview
+                              ? terms.length
+                                ? t(actionLabel, { count })
+                                : t("trialMode")
+                              : mode === "template"
+                                ? t("extractRules")
+                                : null}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     {(gallery.images.length > 0 ||
                       preview ||
@@ -1334,7 +1397,12 @@ function Workspace({ account }: { account: string }) {
       {estimate && (
         <EstimateDialog
           targets={estimate}
-          close={() => setEstimate(undefined)}
+          lastInput={current.turns.at(-1)?.context?.sent_tokens}
+          close={(result) => {
+            if (result && estimate.length === 1)
+              setMeasured({ source: contextSource, draft: drafts[id], result });
+            setEstimate(undefined);
+          }}
         />
       )}
       {receipts && (

@@ -1,3 +1,4 @@
+import { ReplyUsage } from "./UsageDialogs";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { GradedPreview } from "./GradedPreview";
 import { previewText } from "./graded";
@@ -10,7 +11,6 @@ import { Button, Alert } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import {
   ArrowDown,
-  ChartNoAxesColumn,
   GitBranch,
   Pin,
   Play,
@@ -399,17 +399,6 @@ export function Transcript({
                     </div>
                   )}
                   <div className="studio-actions">
-                    {turn.runId && inspect && (
-                      <Button
-                        type="text"
-                        icon={<ChartNoAxesColumn />}
-                        title={t("receipt")}
-                        aria-label={
-                          t("receipt") + " · " + t("matchAt", { count: i + 1 })
-                        }
-                        onClick={() => inspect(turn.runId!, i)}
-                      />
-                    )}
                     <Button
                       icon={<GitBranch />}
                       type="text"
@@ -501,6 +490,15 @@ export function Transcript({
                             </Button>
                           )}
                       </>
+                    )}
+                    {turn.runId && inspect && live?.replaceIndex !== i && (
+                      <ReplyUsage
+                        key={turn.runId}
+                        id={turn.runId}
+                        active={i === turns.length - 1}
+                        label={t("matchAt", { count: i + 1 })}
+                        inspect={() => inspect(turn.runId!, i)}
+                      />
                     )}
                   </div>
                 </div>
