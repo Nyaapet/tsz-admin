@@ -410,3 +410,13 @@ it.each(["，2-3 句", "，CEFR A2 难度", " 和 释义", " 与 释义", "，A2
     });
   }
 );
+it.each(["只在例句中出现一次", "只放在例句中即可", "仅在例句中使用 2 次就好"])(
+  "复查回归：短语的例句使用次数不会增加生成目标 %s",
+  (limit) => {
+    expect(decide(`试生成 take，短语 “take off” ${limit}`)).toMatchObject({
+      skill: "preview",
+      targets: ["take"],
+      note: expect.stringContaining(`“take off” ${limit}`)
+    });
+  }
+);

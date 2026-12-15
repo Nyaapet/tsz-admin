@@ -160,7 +160,7 @@ function naturalPreview(text: string): Plan {
       // A phrase restricted to examples belongs to the note. A local
       // field request such as “的例句” can precede further list members.
       if (
-        /^(?:只|仅)(?:放在|用在|用于|出现在|作为|在|展示在|保留在|写在)例句(?:中|里|内)?(?:出现|使用)?[。！？?!]*$/u.test(
+        /^(?:只|仅)(?:放在|用在|用于|出现在|作为|在|展示在|保留在|写在)例句(?:中|里|内)?(?:(?:出现|使用)(?:\s*(?:[一二两三四五六七八九十]+|\d+)\s*次)?)?(?:即可|就好|就行)?[。！？?!]*$/u.test(
           suffix
         )
       ) {
