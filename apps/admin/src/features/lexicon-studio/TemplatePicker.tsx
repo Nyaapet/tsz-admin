@@ -12,12 +12,14 @@ export function TemplatePicker({
   load,
   section,
   change,
-  disabled
+  disabled,
+  templatesOnly = false
 }: {
   load: StudioReader;
   section: Template["section"];
   change: (text: string) => void;
   disabled: boolean;
+  templatesOnly?: boolean;
 }) {
   const t = useStudioT();
   const [expanded, setExpanded] = useState(false);
@@ -91,15 +93,17 @@ export function TemplatePicker({
           <a href="/lexicon-next/studio" target="_blank" rel="noreferrer">
             {t("open")}
           </a>
-          <Input.TextArea
-            aria-label={t("note")}
-            placeholder={t("note")}
-            maxLength={4000}
-            disabled={disabled}
-            rows={2}
-            value={note}
-            onChange={(e) => update(selected, e.target.value)}
-          />
+          {!templatesOnly && (
+            <Input.TextArea
+              aria-label={t("note")}
+              placeholder={t("note")}
+              maxLength={4000}
+              disabled={disabled}
+              rows={2}
+              value={note}
+              onChange={(e) => update(selected, e.target.value)}
+            />
+          )}
           {count > 4000 && <Alert type="warning" title={t("over")} />}
         </Space>
       )}

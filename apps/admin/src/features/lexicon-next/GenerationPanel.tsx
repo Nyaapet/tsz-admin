@@ -16,6 +16,9 @@ import {
 import { LocalLexiconError } from "@/features/dictionary/i18n/local-error-messages";
 import { configuredForms } from "./configuredForms";
 import { ConfiguredFormsPreview } from "./ConfiguredFormsPreview";
+import { FormReviewTable } from "./FormReviewTable";
+import { FormSectionChat } from "./FormSectionChat";
+import type { StudioChat } from "../lexicon-studio/useConversation";
 import { useFormReview } from "./useFormReview";
 import { FormApplyPreview } from "./FormApplyPreview";
 import { emptyFormEditor } from "./FormsStep";
@@ -190,6 +193,7 @@ export function GenerationPanel({
   disabled,
   generate,
   loadStudio,
+  chat,
   askFormCandidate,
   askExampleCandidate,
   onReviewDirty,
@@ -216,6 +220,7 @@ export function GenerationPanel({
   disabled: boolean;
   generate: LexiconNextRequests["generate"];
   loadStudio?: StudioReader;
+  chat?: StudioChat;
   askFormCandidate?: AskFormCandidate;
   askExampleCandidate?: LexiconNextRequests["askExampleCandidate"];
   onReviewDirty?: (dirty: boolean) => void;
@@ -267,7 +272,15 @@ export function GenerationPanel({
   const [formApplied, setFormApplied] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
   const [studio, setStudio] = useState<{ scope: string; rules: string }>();
-  const studioScope = JSON.stringify([entryId, selection]);
+  const formChat = selection.section === "forms" ? chat : undefined;
+  const [chatBusy, setChatBusy] = useState(false);
+  const [inspectionScope, setInspectionScope] = useState<string>();
+  const studioScope = JSON.stringify([
+    entryId,
+    selection,
+    ...(formChat ? [draft.headword, target, revision] : [])
+  ]);
+  const showChat = !!formChat && inspectionScope !== studioScope;
   const rules = studio?.scope === studioScope ? studio.rules : "";
   const invalidRules = rules.length > 4000;
   if (studio && (!open || studio.scope !== studioScope)) setStudio(undefined);
@@ -359,6 +372,7 @@ export function GenerationPanel({
   function requiresCandidateReview(binding: GenerationTarget) {
     return (
       binding.section === "groups" ||
+      (binding.section === "forms" && !!chat) ||
       isMeaningGenerationSection(binding.section) ||
       supportsCandidateLookup(binding)
     );
@@ -388,7 +402,8 @@ export function GenerationPanel({
   async function prepareRun(
     binding: GenerationTarget,
     forceRefresh = false,
-    requestedOptions?: NextExampleOptions | null
+    requestedOptions?: NextExampleOptions | null,
+    instructions = rules
   ) {
     const section = binding.section;
     if (missingDefinitionGloss(binding))
@@ -461,7 +476,7 @@ export function GenerationPanel({
             binding.senseId,
             binding.sentenceId,
             ...(exampleOptions ? [exampleOptions] : []),
-            ...(rules ? [rules] : []),
+            ...(instructions ? [instructions] : []),
             binding.locale,
             senses.map((sense) => sense.id),
             requestedExamples.map((example) => example.id),
@@ -498,7 +513,7 @@ export function GenerationPanel({
               : [section],
         senses: inputSenses,
         ...(exampleOptions ? { example_options: exampleOptions } : {}),
-        ...(rules ? { studio_instructions: rules } : {}),
+        ...(instructions ? { studio_instructions: instructions } : {}),
         ...(forceRefresh ? { force_refresh: true } : {})
       }
     } satisfies Run;
@@ -761,10 +776,12 @@ export function GenerationPanel({
   async function start(
     binding: GenerationTarget,
     old?: Run,
-    forceRefresh = false
+    forceRefresh = false,
+    conversation?: { instructions: string; signal: AbortSignal }
   ) {
     const section = binding.section;
     if (
+      conversation?.signal.aborted ||
       active.current ||
       applying.current ||
       locked ||
@@ -772,6 +789,8 @@ export function GenerationPanel({
     )
       return;
     const controller = new AbortController();
+    const abort = () => controller.abort();
+    conversation?.signal.addEventListener("abort", abort, { once: true });
     active.current = controller;
     setOpen(true);
     setSelection(old?.binding ?? binding);
@@ -797,7 +816,14 @@ export function GenerationPanel({
       setResume(undefined);
     }
     try {
-      const run = old ?? (await prepareRun(binding, forceRefresh, options));
+      const run =
+        old ??
+        (await prepareRun(
+          binding,
+          forceRefresh,
+          options,
+          conversation?.instructions
+        ));
       if (controller.signal.aborted) return;
       setResume(run);
       while (!controller.signal.aborted) {
@@ -811,19 +837,20 @@ export function GenerationPanel({
         }
         const response = await generate(entryId, run.input, controller.signal);
         if (controller.signal.aborted) return;
+        if (
+          latest.current.snapshot !== run.snapshot ||
+          latest.current.disabled
+        ) {
+          setFeedback(tForms("review_state_changed"));
+          setResume(undefined);
+          return;
+        }
         if (!matches(response, run)) throw new Error(tForms("review_mismatch"));
         const next = validateCandidates(response, run, draft);
         const attempt = { result: next, run };
         setGeneration(attempt);
         if (next.done) {
           setResume(undefined);
-          if (
-            latest.current.snapshot !== run.snapshot ||
-            latest.current.disabled
-          ) {
-            setFeedback(tForms("review_state_changed"));
-            return;
-          }
           if (!Object.values(next.proposals).some((rows) => rows.length)) {
             if (
               section !== "forms" &&
@@ -831,7 +858,7 @@ export function GenerationPanel({
               !isEnglishDefinition(binding)
             )
               setFeedback(tForms("review_empty_result"));
-            return;
+            return next;
           }
           if (!requiresCandidateReview(binding))
             await fill(attempt, controller.signal);
@@ -843,7 +870,7 @@ export function GenerationPanel({
               );
             setLastCandidate(attempt);
           }
-          return;
+          return next;
         }
         if (next.steps.some((s) => s.state === "running"))
           await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -862,6 +889,7 @@ export function GenerationPanel({
         );
       }
     } finally {
+      conversation?.signal.removeEventListener("abort", abort);
       if (active.current === controller) {
         active.current = undefined;
         setPending(false);
@@ -899,7 +927,11 @@ export function GenerationPanel({
       void start(binding, resumeFor(binding));
       return;
     }
-    if (supportsCandidateLookup(binding) || !sameBinding(binding, selection)) {
+    if (
+      supportsCandidateLookup(binding) ||
+      (binding.section === "forms" && chat) ||
+      !sameBinding(binding, selection)
+    ) {
       setGeneration(undefined);
       setLastCandidate(undefined);
     }
@@ -908,6 +940,7 @@ export function GenerationPanel({
         preferences.current.get(binding.senseId) ?? defaultExampleOptions
       );
     setSelection(binding);
+    setInspectionScope(undefined);
     setFormApplied(false);
     setAddedExamples(0);
     setLookupError(false);
@@ -970,10 +1003,14 @@ export function GenerationPanel({
       : undefined;
   const canUse = candidateMode && generation && hasUsableCandidates(generation);
   const editable =
-    selection.section === "forms" && canUse && askFormCandidate && catalog;
+    selection.section === "forms" &&
+    canUse &&
+    (askFormCandidate || formChat) &&
+    catalog;
   // A cached advance response carries the new request ID. Only lookup
   // establishes the original source ID accepted by the assistant.
-  const source = editable ? generation?.sourceRunId : undefined;
+  const source =
+    editable && askFormCandidate ? generation?.sourceRunId : undefined;
   const [preview, setPreview] = useState<{
     generation: Generation;
     rows: CandidateImportRow[];
@@ -987,7 +1024,7 @@ export function GenerationPanel({
     generation?.result.proposals.forms ?? [],
     generation?.configured,
     askFormCandidate,
-    locked || pending || applyingCandidate || !!preview || !open
+    locked || pending || applyingCandidate || !!preview || !open || chatBusy
   );
   const reviewing = !!editable && !!generation;
   // Let the label provider translate built-in names without replacing custom catalog labels.
@@ -1022,7 +1059,14 @@ export function GenerationPanel({
     generation?.sourceRunId,
     askExampleCandidate
   );
-  const reviewDirty = (reviewing && review.dirty) || exampleReview.dirty;
+  const unsentFormQuestion =
+    !!formChat &&
+    reviewing &&
+    review.groups.some((group) =>
+      group.rows.some((row) => row.data.question.trim())
+    );
+  const reviewDirty =
+    (reviewing && review.dirty) || unsentFormQuestion || exampleReview.dirty;
   useLayoutEffect(() => {
     onReviewDirty?.(reviewDirty);
   }, [onReviewDirty, reviewDirty]);
@@ -1136,9 +1180,93 @@ export function GenerationPanel({
     !error &&
     !pending &&
     !review.dirty &&
+    !unsentFormQuestion &&
     !review.busy;
+  function changeRules(text: string) {
+    if (text === rules) return;
+    setStudio({ scope: studioScope, rules: text });
+    setResume(undefined);
+    setLastCandidate(undefined);
+    setGeneration(undefined);
+    setFeedback("");
+    setError("");
+    setAddedExamples(0);
+    setFormApplied(false);
+  }
+  const rulesLocked =
+    locked ||
+    pending ||
+    reviewDirty ||
+    applyingCandidate ||
+    review.busy ||
+    exampleReview.busy;
+  const templates = loadStudio && open && !formChat && (
+    <TemplatePicker
+      key={studioScope}
+      load={loadStudio}
+      section={selection.section}
+      disabled={rulesLocked}
+      change={changeRules}
+    />
+  );
+  const lookupFailure = lookupMode &&
+    !rules &&
+    !pending &&
+    !currentGeneration &&
+    lookupError && (
+      <Alert
+        type="error"
+        title={t("entry_ai_lookup_failed")}
+        action={
+          <Button onClick={() => setLookupAttempt((n) => n + 1)}>
+            {t("entry_ai_retry_lookup")}
+          </Button>
+        }
+      />
+    );
+  const sourceWarning = ((reviewing && lookup && askFormCandidate && !source) ||
+    (examplesLayout &&
+      canUse &&
+      askExampleCandidate &&
+      !generation?.sourceRunId)) &&
+    !pending &&
+    !lookingUp && (
+      <Alert
+        type="warning"
+        title={tForms("review_source_error")}
+        action={
+          <Button
+            size="small"
+            disabled={locked}
+            onClick={() => setLookupAttempt((n) => n + 1)}
+          >
+            {tForms("review_reload_source")}
+          </Button>
+        }
+      />
+    );
+  const formReviewStatus = reviewing &&
+    (review.busy || review.dirty || unsentFormQuestion) && (
+      <Typography.Text role="status">
+        {review.busy
+          ? tForms("review_busy")
+          : review.waiting
+            ? tForms("review_waiting", { count: review.waiting })
+            : unsentFormQuestion
+              ? tForms("form_chat_unsent")
+              : tForms("review_changed", { count: review.changed })}
+      </Typography.Text>
+    );
   const generationActions = (
     <Space wrap>
+      {formChat && (
+        <Button
+          disabled={pending || applyingCandidate || review.busy}
+          onClick={() => setInspectionScope(undefined)}
+        >
+          {tForms("form_chat_back")}
+        </Button>
+      )}
       {scopedLayout && pending && stopGeneration}
       {reviewDirty && (
         <>
@@ -1188,28 +1316,31 @@ export function GenerationPanel({
                     section: sectionLabel
                   })}
       </Button>
-      {canUse && !(examplesLayout && returnToEditor) && (
-        <Button
-          type={returnToEditor ? undefined : "primary"}
-          disabled={
-            locked ||
-            pending ||
-            applyingCandidate ||
-            (examplesLayout &&
-              (missingExamples ||
-                exampleReview.busy ||
-                !exampleReview.selected.length ||
-                !!exampleReview.waiting)) ||
-            (reviewing && (review.busy || !!review.waiting))
-          }
-          loading={applyingCandidate}
-          onClick={() => prepareFill(generation)}
-        >
-          {reviewing || examplesLayout
-            ? tForms("review_preview")
-            : t("entry_ai_use_candidates")}
-        </Button>
-      )}
+      {canUse &&
+        (!formChat || catalog) &&
+        !(examplesLayout && returnToEditor) && (
+          <Button
+            type={returnToEditor ? undefined : "primary"}
+            disabled={
+              locked ||
+              pending ||
+              applyingCandidate ||
+              (examplesLayout &&
+                (missingExamples ||
+                  exampleReview.busy ||
+                  !exampleReview.selected.length ||
+                  !!exampleReview.waiting)) ||
+              (reviewing &&
+                (review.busy || !!review.waiting || unsentFormQuestion))
+            }
+            loading={applyingCandidate}
+            onClick={() => prepareFill(generation)}
+          >
+            {reviewing || examplesLayout
+              ? tForms("review_preview")
+              : t("entry_ai_use_candidates")}
+          </Button>
+        )}
       {returnToEditor && (
         <Button type="primary" onClick={() => setOpen(false)}>
           {tForms("review_back")}
@@ -1363,7 +1494,7 @@ export function GenerationPanel({
                 : undefined
           }
           footer={
-            candidateLayout ? (
+            candidateLayout && !showChat ? (
               <>
                 {!scopedLayout && error && <Alert type="error" title={error} />}
                 <div
@@ -1385,14 +1516,8 @@ export function GenerationPanel({
                                 count: exampleReview.selected.length
                               })}
                     </Typography.Text>
-                  ) : reviewing && (review.busy || review.dirty) ? (
-                    <Typography.Text role="status">
-                      {review.busy
-                        ? tForms("review_busy")
-                        : review.waiting
-                          ? tForms("review_waiting", { count: review.waiting })
-                          : tForms("review_changed", { count: review.changed })}
-                    </Typography.Text>
+                  ) : formReviewStatus ? (
+                    formReviewStatus
                   ) : returnToEditor ? (
                     <Typography.Text role="status">
                       {tForms("review_applied")}
@@ -1414,36 +1539,127 @@ export function GenerationPanel({
           }
           destroyOnHidden
         >
+          {open && formChat && (
+            <FormSectionChat
+              key={studioScope}
+              hidden={!showChat}
+              chat={formChat}
+              setBusy={setChatBusy}
+              dictionary={
+                refreshReference
+                  ? (source, signal) =>
+                      refreshReference(
+                        entryId,
+                        {
+                          base_revision: revision,
+                          headword: draft.headword,
+                          source
+                        },
+                        signal
+                      )
+                  : undefined
+              }
+              sources={generation?.result.sources}
+              lookupPending={lookupPending}
+              runId={generation?.run.input.run_id}
+              prepare={async (instructions, signal) => {
+                // A retry must use the same run ID, but a new question needs its own input.
+                const prior =
+                  resumable?.input.studio_instructions === instructions
+                    ? resumable
+                    : undefined;
+                const result = await start(selection, prior, false, {
+                  instructions,
+                  signal
+                });
+                if (!result) throw new Error("generation_incomplete");
+                return result;
+              }}
+              pending={pending}
+              canPrepare={!!catalog}
+              reviewing={review.busy}
+              applied={returnToEditor}
+              back={() => setOpen(false)}
+              inline={
+                showChat &&
+                reviewing &&
+                generation && (
+                  <PartOfSpeechLabelsProvider items={catalog?.items}>
+                    <FormTypeLabelsProvider items={formTypes}>
+                      <FormReviewTable
+                        review={review}
+                        title={tForms("entry_ai_generated_forms")}
+                        dictionaryIPA
+                      />
+                      <div className="form-chat-accept">
+                        {formReviewStatus}
+                        <Button
+                          disabled={
+                            locked ||
+                            pending ||
+                            chatBusy ||
+                            applyingCandidate ||
+                            review.busy ||
+                            !!review.waiting ||
+                            unsentFormQuestion
+                          }
+                          onClick={() => prepareFill(generation)}
+                        >
+                          {tForms("form_chat_accept")}
+                        </Button>
+                      </div>
+                    </FormTypeLabelsProvider>
+                  </PartOfSpeechLabelsProvider>
+                )
+              }
+              draft={draft}
+              target={target}
+              candidates={
+                reviewing ? review.forms : generation?.result.proposals.forms
+              }
+              loadStudio={loadStudio}
+              rules={rules}
+              changeRules={changeRules}
+              disabled={locked || applyingCandidate || pending}
+              rulesLocked={rulesLocked}
+              status={
+                (error && !preview && <Alert type="error" title={error} />) ||
+                (formApplied && (
+                  <span role="status">{tForms("review_applied")}</span>
+                )) ||
+                (canUse && !catalog && (
+                  <Alert type="warning" title={t("catalog_unavailable")} />
+                )) ||
+                (currentGeneration?.result.done && !canUse && (
+                  <Alert
+                    type="warning"
+                    title={tForms(
+                      scopedStepFailed
+                        ? "entry_ai_form_failed"
+                        : "entry_ai_no_form_proposals"
+                    )}
+                  />
+                )) ||
+                sourceWarning ||
+                lookupFailure ||
+                (lookupPending && (
+                  <span role="status">{t("entry_ai_lookup_pending")}</span>
+                ))
+              }
+              review={() => setInspectionScope(studioScope)}
+              generate={() => {
+                setInspectionScope(studioScope);
+                void start(selection, resumable, refresh && lookupMode);
+              }}
+            />
+          )}
           <Space
+            hidden={showChat}
             direction="vertical"
             size="middle"
             className="lexicon-generation-drawer"
           >
-            {loadStudio && open && (
-              <TemplatePicker
-                key={studioScope}
-                load={loadStudio}
-                section={selection.section}
-                disabled={
-                  locked ||
-                  pending ||
-                  reviewDirty ||
-                  applyingCandidate ||
-                  review.busy ||
-                  exampleReview.busy
-                }
-                change={(text) => {
-                  setStudio({ scope: studioScope, rules: text });
-                  setResume(undefined);
-                  setLastCandidate(undefined);
-                  setGeneration(undefined);
-                  setFeedback("");
-                  setError("");
-                  setAddedExamples(0);
-                  setFormApplied(false);
-                }}
-              />
-            )}
+            {templates}
             {examplesLayout ? (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
                 <div className="example-context">
@@ -1627,17 +1843,7 @@ export function GenerationPanel({
                 {t("entry_ai_lookup_pending")}
               </Typography.Text>
             )}
-            {lookupMode && !pending && !currentGeneration && lookupError && (
-              <Alert
-                type="error"
-                title={t("entry_ai_lookup_failed")}
-                action={
-                  <Button onClick={() => setLookupAttempt((n) => n + 1)}>
-                    {t("entry_ai_retry_lookup")}
-                  </Button>
-                }
-              />
-            )}
+            {!showChat && lookupFailure}
             {!candidateLayout && error && (
               <Alert
                 type="error"
@@ -1736,28 +1942,11 @@ export function GenerationPanel({
                 </FormTypeLabelsProvider>
               </PartOfSpeechLabelsProvider>
             ) : null}
-            {((reviewing && !source) ||
-              (examplesLayout &&
-                canUse &&
-                askExampleCandidate &&
-                !generation?.sourceRunId)) &&
-              !pending &&
-              !lookingUp && (
-                <Alert
-                  type="warning"
-                  title={tForms("review_source_error")}
-                  action={
-                    <Button
-                      size="small"
-                      disabled={locked}
-                      onClick={() => setLookupAttempt((n) => n + 1)}
-                    >
-                      {tForms("review_reload_source")}
-                    </Button>
-                  }
-                />
-              )}
-            {previewSection && generation && showPreview && (
+            {formChat && canUse && !catalog && (
+              <Alert type="warning" title={t("catalog_unavailable")} />
+            )}
+            {!showChat && sourceWarning}
+            {!showChat && previewSection && generation && showPreview && (
               <PartOfSpeechLabelsProvider items={catalog?.items}>
                 <FormTypeLabelsProvider items={formTypes}>
                   <GenerationResult

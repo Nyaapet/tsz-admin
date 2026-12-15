@@ -1,0 +1,122 @@
+.lexicon-generation-drawer[hidden] {
+  display: none !important;
+}
+.form-section-chat:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: var(--ui-space-3);
+}
+.form-chat-top,
+.form-chat-footer {
+  display: grid;
+  gap: var(--ui-space-2);
+  flex: none;
+  overflow: auto;
+  max-height: 36%;
+}
+.form-chat-footer {
+  width: min(100%, 768px);
+  margin-inline: auto;
+  padding: var(--ui-space-1);
+  max-height: 50%;
+}
+.form-chat-line,
+.form-chat-starters > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.form-chat-top .lexicon-generation-identity {
+  color: var(--ui-color-text);
+}
+.form-chat-card {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.form-chat-card > .ui-card-body {
+  padding: 0;
+  height: 100%;
+}
+.form-chat-thread {
+  height: 100%;
+  overflow: auto;
+  min-height: 0;
+  padding: var(--ui-space-4);
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  outline-offset: -2px;
+}
+.form-chat-thread .studio-turn {
+  width: min(100%, 736px);
+  margin-inline: auto;
+}
+.form-chat-thread .studio-question {
+  background: var(--ui-color-primary-bg);
+}
+.form-chat-starters {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ui-space-5);
+  text-align: center;
+}
+.form-chat-starters h2 {
+  margin: 0;
+  font-size: var(--ui-font-size-heading);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.form-chat-starters > div {
+  justify-content: center;
+}
+.form-chat-starters .ui-btn {
+  white-space: normal;
+  height: auto;
+  min-height: var(--ui-control-height-comfortable);
+}
+
+.form-chat-actions > span {
+  margin-inline-end: auto;
+}
+.form-chat-footer .studio-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--ui-space-2);
+}
+@media (max-width: 760px) {
+  .form-chat-actions > span {
+    order: 1;
+    width: 100%;
+  }
+}
+
+.form-chat-tools,
+.form-chat-accept {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.form-chat-tools a {
+  color: var(--ui-color-link);
+}
+.form-chat-candidates {
+  margin: var(--ui-space-4) auto 0;
+  max-width: 100%;
+  min-width: 0;
+}
+.form-chat-accept {
+  justify-content: flex-end;
+  margin-top: var(--ui-space-3);
+}
+.form-chat-actions .ui-checkbox-wrapper {
+  font-size: var(--ui-font-size-compact);
+}
