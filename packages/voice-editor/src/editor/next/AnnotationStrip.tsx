@@ -233,7 +233,7 @@ export function AnnotationStrip({
         createGlyphMeasurer(container),
         0
       );
-      return recommendedBowl(arcs[0]?.pose?.({}).view);
+      return recommendedBowl(arcs[0]);
     },
     [collectLink]
   );
