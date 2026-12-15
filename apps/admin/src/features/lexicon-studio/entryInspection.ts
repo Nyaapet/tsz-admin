@@ -139,21 +139,30 @@ export function inspectionIntent(
   // Match quoted spans before version tokens. A single quote inside
   // don't is punctuation, not the beginning of an enclosing pair.
   const revisions: number[] = [];
+  const versionRoles: NonNullable<StatusIntent["versionRoles"]> = [];
+  const quotedTerm =
+    /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|(?:^|[^a-z0-9])'[^']*'(?=[^a-z0-9]|$)/;
+  const version =
+    /(?:(?:的\s*)?(已发布版本?|发布版本?|线上版本?|草稿版?|版本)\s*)?\bv\s*(\d+)\b/gi;
+  const connector =
+    /\s*(?:(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])\s*)?/;
+  // Only comparisons have a range. Otherwise V8 in “V8 草稿 v9” is
+  // the target and the labeled v9 is the only revision constraint.
+  const span =
+    inspect === "diff"
+      ? version.source + "(?:" + connector.source + version.source + ")*"
+      : version.source;
   const targetText = q.replace(
-    /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|(?:^|[^a-z0-9])'[^']*'(?=[^a-z0-9]|$)|(\bv\s*\d+\b(?:(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~]))?(?:\s*(?:已发布版|发布版|草稿版?|版本))?\s*\bv\s*\d+\b)*)/gi,
-    (token, group: string | undefined, offset: number) => {
-      if (!group) return token;
-      const found = Array.from(group.matchAll(/v\s*(\d+)/gi), (m) =>
-        Number(m[1])
-      );
-      // A standalone V8 can be a headword. Require a preceding target or
-      // an unambiguous revision context for single-version checks.
-      if (found.length === 1) {
+    new RegExp(quotedTerm.source + "|(" + span + ")", "gi"),
+    (token, ...args: unknown[]) => {
+      if (!args[0]) return token;
+      const found = Array.from(token.matchAll(version));
+      if (found.length === 1 && !found[0]![1]) {
+        const offset = args.at(-2) as number;
         const before = q.slice(0, offset).trimEnd();
         const after = q.slice(offset + token.length).trimStart();
         if (/^[a-z]/i.test(after)) return token;
-        const qualified =
-          /[a-z0-9」”》"’'](?:\s*的)?$|版本$|草稿$|发布版$/i.test(before);
+        const qualified = /[a-z0-9」”》"’'](?:\s*的)?$/i.test(before);
         if (
           !qualified &&
           inspect !== "diff" &&
@@ -161,11 +170,22 @@ export function inspectionIntent(
         )
           return token;
       }
-      revisions.push(...found);
+      for (const [, label, digits] of found) {
+        const value = Number(digits);
+        revisions.push(value);
+        if (label && label !== "版本")
+          versionRoles.push({
+            role: label.startsWith("草稿") ? "draft" : "published",
+            version: value
+          });
+      }
       return " ";
     }
   );
-  const constraint = revisions.length ? { versions: revisions } : {};
+  const constraint = {
+    ...(revisions.length ? { versions: revisions } : {}),
+    ...(versionRoles.length ? { versionRoles } : {})
+  };
   if (forced && q) {
     const head = unquoteTerm(targetText);
     const list = head
@@ -547,7 +567,10 @@ export async function inspectEntry(
   kind: InspectionKind,
   state: EntryState,
   active: () => boolean = () => true,
-  versions?: number[]
+  {
+    versions,
+    versionRoles
+  }: Pick<StatusIntent, "versions" | "versionRoles"> = {}
 ): Promise<Inspection> {
   const { entry_id: id, revision, lifecycle_revision } = state;
   const base = { kind, draft: revision, items: [] };
@@ -559,7 +582,11 @@ export async function inspectEntry(
     return { ...base, summary: "neverPublished" };
   if (
     kind === "diff" &&
-    versions?.some((v) => v !== revision && v !== state.current?.revision)
+    (versions?.some((v) => v !== revision && v !== state.current?.revision) ||
+      versionRoles?.some(
+        ({ role, version }) =>
+          version !== (role === "draft" ? revision : state.current?.revision)
+      ))
   )
     return { ...base, summary: "onlyCurrent" };
   if (kind === "check" && state.status === "archived")

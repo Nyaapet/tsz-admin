@@ -314,7 +314,8 @@ it.each([
 it("版本对比不返回未指定的历史版本，缺失和不一致时不能说未发布", async () => {
   const api = reads();
   expect(
-    (await inspectEntry(api, "diff", state, () => true, [2, 4])).summary
+    (await inspectEntry(api, "diff", state, () => true, { versions: [2, 4] }))
+      .summary
   ).toBe("onlyCurrent");
   await expect(
     inspectEntry(api, "diff", { ...state, current: null })
@@ -521,8 +522,7 @@ it("复查回归：明确要求检查旧版时不返回新草稿的发布结论"
     const intent = inspectionIntent(q);
     expect(intent).toMatchObject({ word: "center", versions: [8] });
     expect(
-      (await inspectEntry(api, "check", state, () => true, intent?.versions))
-        .summary
+      (await inspectEntry(api, "check", state, () => true, intent)).summary
     ).toBe("onlyDraft");
   }
   expect(api.get).not.toHaveBeenCalled();
@@ -545,8 +545,32 @@ it("复查回归：标注发布版的 vs 对比也必须核对两端版本", asy
   expect(intent).toMatchObject({ versions: [2, 7], word: "center" });
   const api = reads();
   expect(
-    (await inspectEntry(api, "diff", state, () => true, intent?.versions))
-      .summary
+    (await inspectEntry(api, "diff", state, () => true, intent)).summary
   ).toBe("onlyCurrent");
   expect(api.publication).not.toHaveBeenCalled();
+});
+
+it.each(["V8 草稿 v9 能发布吗", "V8 的草稿 v9 能发布吗", "/check V8 草稿 v9"])(
+  "复查回归：版本形词头和草稿版本分别识别 %s",
+  (text) => {
+    expect(inspectionIntent(text)).toMatchObject({
+      inspect: "check",
+      word: "V8",
+      versions: [9]
+    });
+  }
+);
+it.each([
+  "/diff center 草稿 v9 vs 发布版 v7",
+  "对比 center 的线上版 v7 与草稿 v9"
+])("复查回归：保留对比双方各自指定的版本 %s", (text) => {
+  const intent = inspectionIntent(text);
+  expect(intent).toMatchObject({
+    inspect: "diff",
+    word: "center",
+    versionRoles: expect.arrayContaining([
+      { role: "draft", version: 9 },
+      { role: "published", version: 7 }
+    ])
+  });
 });

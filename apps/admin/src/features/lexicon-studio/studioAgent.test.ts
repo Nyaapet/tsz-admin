@@ -265,3 +265,16 @@ it.each([
 ])("复查回归：并列词头附类别仍按多个目标确认 %s", (text) => {
   expect(decide(text)).toMatchObject({ targets: ["apple", "take off"] });
 });
+
+it.each([
+  ["CO2", "短语 2 个"],
+  ["apple", "短语 A2 例句"],
+  ["3D", "以及词组 3 个"],
+  ["MP3", "和短语 B1 难度"]
+])("复查回归：%s 后的类别和要求不增加试生成目标 %s", (word, suffix) => {
+  expect(decide(`试生成 ${word}，${suffix}`)).toMatchObject({
+    skill: "preview",
+    targets: [word],
+    note: expect.stringContaining(suffix!)
+  });
+});

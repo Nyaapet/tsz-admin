@@ -1388,3 +1388,20 @@ it("复查回归：没有执行预检时不显示零阻塞或零提醒", async (
   expect(screen.queryByText(/0 项阻塞|0 条提醒/)).toBeNull();
   expect(api.publicationPreview).not.toHaveBeenCalled();
 });
+
+it("复查回归：版本角色不符时首次查询和刷新都不能读取其他版本", async () => {
+  inspectionEntry();
+  studio();
+  await askStatus("对比 center 的草稿 v7 vs 发布版 v9");
+  await screen.findByText(/只能比较最新草稿/);
+  const count = api.entryStates.mock.calls.length;
+  action("刷新结果");
+  await waitFor(() =>
+    expect(api.entryStates.mock.calls.length).toBeGreaterThan(count)
+  );
+  await screen.findByText(/只能比较最新草稿/);
+  expect(api.publication).not.toHaveBeenCalled();
+  await askStatus("对比 center 的草稿 v9 vs 发布版 v7");
+  await screen.findByText(/the midpoint/);
+  expect(api.publication).toHaveBeenCalledTimes(1);
+});

@@ -16,6 +16,7 @@ export type EntryTarget = Pick<
 export type StatusIntent = {
   inspect?: InspectionKind;
   versions?: number[];
+  versionRoles?: { role: "draft" | "published"; version: number }[];
   word?: string;
   version?: number;
   all?: boolean;

@@ -225,7 +225,7 @@ export function useEntryStatus(
               intent.inspect,
               rows[0],
               () => request.current === token,
-              intent.versions
+              intent
             )
           : undefined;
       if (request.current !== token) return;
@@ -402,7 +402,9 @@ export function useEntryStatus(
     });
   }
   function repeat(turn: Turn) {
-    const targets = original(turn)?.targets;
+    const snapshot = original(turn);
+    const targets = snapshot?.targets;
+    const parsed = inspectionIntent(turn.question);
     // Names are only prompts for explicit selection. Do not infer IDs from saved text.
     const confirm = targets ? undefined : turn.sources.slice(1);
     if (!targets && !confirm?.length) return;
@@ -410,12 +412,13 @@ export function useEntryStatus(
       refresh: turn,
       targets,
       confirm,
-      intent: original(turn)?.inspection
+      intent: snapshot?.inspection
         ? {
-            inspect: original(turn)?.inspection?.kind,
-            versions: inspectionIntent(turn.question)?.versions
+            inspect: snapshot.inspection.kind,
+            versions: parsed?.versions,
+            versionRoles: parsed?.versionRoles
           }
-        : (inspectionIntent(turn.question) ?? statusIntent(turn.question) ?? {})
+        : (parsed ?? statusIntent(turn.question) ?? {})
     });
   }
   function choose(row: EntryTarget) {

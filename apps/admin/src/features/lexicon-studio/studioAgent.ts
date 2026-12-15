@@ -130,18 +130,30 @@ function naturalPreview(text: string): Plan {
     /^\s*(?:一下子|一下|这些词|这几个词|单词|词条|[：:])?\s*/,
     ""
   );
+  // Keep original offsets for the note. Classify the part after each
+  // separator before stripping optional conjunctions and word categories.
+  let end = after.length;
+  for (const separator of after.matchAll(/[,，；;、\n]|以及|和|与/gu)) {
+    const next = after
+      .slice(separator.index + separator[0].length)
+      .replace(
+        /^\s*(?:(?:以及|和|与)\s*)?(?:(?:短语|词组|单词|词条)\s*)?/u,
+        ""
+      );
+    if (/^(?:(?:[A-C][12]|\d+)\s*)?\p{Script=Han}/iu.test(next)) {
+      end = separator.index;
+      break;
+    }
+  }
   const list = after
-    .split(
-      /[,，；;]\s*(?!(?:(?:以及|和|与)\s*(?:(?:短语|词组|单词|词条)\s*)?|(?:短语|词组|单词|词条)\s*)[「“‘《"'a-z0-9])(?=(?:[A-C][12]\b\s*)?\p{Script=Han})/iu,
-      1
-    )[0]!
+    .slice(0, end)
     .replace(
       /(?:[的各]?(?:释义|例句|词形|词条|内容|数据|含义)|的数据|的例句|的释义|这几个词|这三个词|这两个词|吧|看看|试试|[。！？?!])+$/u,
       ""
     )
     .trim();
   const headwords = list.replace(
-    /([、，,；;]|以及|和|与)\s*(?:短语|词组|单词|词条)\s*(?=[「“‘《"'a-zA-Z0-9])/gu,
+    /([、，,；;\n]|以及|和|与)\s*(?:短语|词组|单词|词条)\s*(?=[「“‘《"'a-zA-Z0-9])/gu,
     "$1"
   );
   if (
