@@ -2032,7 +2032,7 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
              touchesInk: tip.contactY !== undefined && down === contact
          };
      });
-@@ -59,40 +187,49 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+@@ -59,40 +187,53 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
              return {
                  ...range,
                  x: point.x,
@@ -2050,7 +2050,11 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
 -            for (const [side, pts] of points.entries())
 +        const start = tips[0], end = tips[1];
 +        const higher = Math.min(start.y, end.y);
-+        const minimum = midY - higher + clamp(span * 0.075, em * 0.11, em * 0.36);
++        // 拼写贴到凹槽底部时仍需越过两侧竖笔。音标已限制下移深度，按实际端点计高。
++        const baseline = phonetic
++            ? higher
++            : Math.min(higher, left.tipY, right.tipY);
++        const minimum = midY - baseline + clamp(span * 0.075, em * 0.11, em * 0.36);
 +        function requiredRise(points) {
 +            let floor = minimum;
 +            for (const [side, pts] of points.entries()) {
@@ -2103,7 +2107,7 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
              if (fits(travel))
                  return travel;
              let lo = 0, hi = travel;
-@@ -108,30 +245,20 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+@@ -108,30 +249,20 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
          const leftRoom = available(-1), rightRoom = available(1);
          const pct = bowl.apex_pct ?? 0;
          const center = midpoint + (pct / 100) * (pct < 0 ? leftRoom : rightRoom);
