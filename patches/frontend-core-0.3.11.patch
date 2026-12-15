@@ -1,5 +1,4 @@
 diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client/admin-word-v3.runtime-schema.json
-index 674d682..f1da78e 100644
 --- a/dist/api-client/admin-word-v3.runtime-schema.json
 +++ b/dist/api-client/admin-word-v3.runtime-schema.json
 @@ -1,7 +1,7 @@
@@ -8,7 +7,7 @@ index 674d682..f1da78e 100644
 -    "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -    "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
 +    "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
-+    "_source_sha256": "160599a281f36fb485db32c46a170c9a8d5d3b5e3d758e35d2d262a01f8fcd2c",
++    "_source_sha256": "4aa9577ea2e7e56b94b8dc7fb4583f9d7807e267fea2403b1d243a89cbb8481c",
      "roots": [
          "LexiconTaxonomy",
          "LexiconTaxonomyKind",
@@ -25,7 +24,110 @@ index 674d682..f1da78e 100644
          "NextAgentInput",
          "NextAgentResult",
          "NextAgentSource",
-@@ -4108,7 +4114,17 @@
+@@ -67,19 +73,13 @@
+         "AiLedgerPage",
+         "AiCostLedgerPage",
+         "AiCostOverview",
+-        "OpenCodeModelProbeReport",
+-        "OpenCodeModelList",
+-        "OpenCodeProviderList",
+-        "OpenCodeConnectedProviderList",
+-        "OpenCodeModelSelection",
+-        "OpenCodeConnection",
++        "AiModelProbeReport",
++        "AiModelSelection",
+         "ChatGPTSetup",
+         "ChatGPTAccounts",
+         "ChatGPTLogin",
+         "ChatGPTLoginStatus",
+         "ChatGPTLogout",
+-        "OpenCodeLogin",
+-        "OpenCodeLoginStatus",
+         "MemoryOverview",
+         "MemoryPage",
+         "MemoryItem",
+@@ -814,7 +814,80 @@
+             },
+             "additionalProperties": false
+         },
++        "AiModelProbe": {
++            "type": "object",
++            "required": [
++                "source",
++                "provider_id",
++                "model_id",
++                "name",
++                "enabled",
++                "status"
++            ],
++            "properties": {
++                "checked_at": { "type": ["string", "null"], "format": "date-time" },
++                "cost": { "type": ["string", "null"] },
++                "duration_ms": { "type": ["number", "null"] },
++                "enabled": { "type": "boolean" },
++                "error": {
++                    "oneOf": [{ "$ref": "#/$defs/AiProbeError" }, { "type": "null" }]
++                },
++                "http_status": { "type": ["integer", "null"], "minimum": 0 },
++                "model_id": { "type": "string" },
++                "name": { "type": "string" },
++                "provider_id": { "type": "string" },
++                "source": { "$ref": "#/$defs/AiModelSource" },
++                "status": { "$ref": "#/$defs/AiProbeStatus" }
++            },
++            "additionalProperties": false
++        },
++        "AiModelProbeReport": {
++            "type": "object",
++            "required": ["state", "models"],
++            "properties": {
++                "batch_id": { "type": ["string", "null"], "format": "uuid" },
++                "finished_at": { "type": ["string", "null"], "format": "date-time" },
++                "models": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/AiModelProbe" }
++                },
++                "started_at": { "type": ["string", "null"], "format": "date-time" },
++                "state": { "$ref": "#/$defs/AiProbeState" }
++            },
++            "additionalProperties": false
++        },
++        "AiModelSelection": {
++            "type": "object",
++            "required": ["source", "provider_id", "model_id"],
++            "properties": {
++                "model_id": { "type": "string" },
++                "provider_id": { "type": "string" },
++                "source": { "$ref": "#/$defs/AiModelSource" }
++            },
++            "additionalProperties": false
++        },
++        "AiModelSource": { "type": "string", "enum": ["direct", "chatgpt"] },
+         "AiPricingTariff": { "type": "string", "enum": ["peak", "off_peak"] },
++        "AiProbeError": {
++            "type": "string",
++            "enum": [
++                "disabled",
++                "not_configured",
++                "timeout",
++                "request_failed",
++                "invalid_response",
++                "interrupted",
++                "runtime_failed"
++            ]
++        },
++        "AiProbeState": {
++            "type": "string",
++            "enum": ["idle", "running", "completed", "interrupted"]
++        },
++        "AiProbeStatus": {
++            "type": "string",
++            "enum": ["unverified", "checking", "available", "unavailable"]
++        },
+         "AiPurposeCosts": {
+             "type": "object",
+             "required": ["purpose", "total"],
+@@ -4108,7 +4181,17 @@
                  "apex_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "curve_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
@@ -44,7 +146,7 @@ index 674d682..f1da78e 100644
              },
              "additionalProperties": false
          },
-@@ -6130,6 +6146,35 @@
+@@ -6130,6 +6213,35 @@
              },
              "additionalProperties": false
          },
@@ -80,7 +182,7 @@ index 674d682..f1da78e 100644
          "NextStudioChatInput": {
              "type": "object",
              "required": [
-@@ -6175,6 +6220,15 @@
+@@ -6175,6 +6287,15 @@
              },
              "additionalProperties": false
          },
@@ -96,7 +198,7 @@ index 674d682..f1da78e 100644
          "NextStudioDocument": {
              "type": "object",
              "required": ["revision", "document"],
-@@ -6184,6 +6238,34 @@
+@@ -6184,6 +6305,34 @@
              },
              "additionalProperties": false
          },
@@ -131,7 +233,7 @@ index 674d682..f1da78e 100644
          "NextStudioEvent": {
              "oneOf": [
                  {
-@@ -6249,6 +6331,34 @@
+@@ -6249,6 +6398,34 @@
              "type": "string",
              "enum": ["chat", "template", "preview"]
          },
@@ -166,7 +268,7 @@ index 674d682..f1da78e 100644
          "NextStudioReference": {
              "type": "object",
              "required": ["name", "text"],
-@@ -6258,6 +6368,52 @@
+@@ -6258,6 +6435,52 @@
              },
              "additionalProperties": false
          },
@@ -219,26 +321,332 @@ index 674d682..f1da78e 100644
          "NextWorkspaceCreator": {
              "type": "object",
              "required": ["id", "display_name"],
+@@ -6342,200 +6565,6 @@
+             "type": "string",
+             "enum": ["draft", "published", "archived"]
+         },
+-        "OpenCodeConnectedProvider": {
+-            "type": "object",
+-            "required": ["id", "name", "connections"],
+-            "properties": {
+-                "connections": {
+-                    "type": "array",
+-                    "items": { "$ref": "#/$defs/OpenCodeProviderConnection" }
+-                },
+-                "id": { "type": "string" },
+-                "name": { "type": "string" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeConnectedProviderList": {
+-            "type": "object",
+-            "required": ["providers"],
+-            "properties": {
+-                "providers": {
+-                    "type": "array",
+-                    "items": { "$ref": "#/$defs/OpenCodeConnectedProvider" }
+-                }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeConnection": {
+-            "type": "object",
+-            "required": ["configured", "connected", "login_available"],
+-            "properties": {
+-                "configured": { "type": "boolean" },
+-                "connected": { "type": "boolean" },
+-                "login_available": { "type": "boolean" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeConnectionMethod": {
+-            "type": "string",
+-            "enum": ["oauth", "key", "external", "env"]
+-        },
+-        "OpenCodeLogin": {
+-            "type": "object",
+-            "required": ["attempt_id", "authorization_url", "expires_at"],
+-            "properties": {
+-                "attempt_id": { "type": "string" },
+-                "authorization_url": { "type": "string" },
+-                "expires_at": { "type": "string", "format": "date-time" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeLoginState": {
+-            "type": "string",
+-            "enum": ["pending", "complete", "failed", "expired"]
+-        },
+-        "OpenCodeLoginStatus": {
+-            "type": "object",
+-            "required": ["status", "expires_at"],
+-            "properties": {
+-                "expires_at": { "type": "string", "format": "date-time" },
+-                "status": { "$ref": "#/$defs/OpenCodeLoginState" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeModel": {
+-            "type": "object",
+-            "required": ["provider_id", "model_id", "name", "enabled"],
+-            "properties": {
+-                "enabled": { "type": "boolean" },
+-                "model_id": { "type": "string" },
+-                "name": { "type": "string" },
+-                "provider_id": { "type": "string" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeModelList": {
+-            "type": "object",
+-            "required": ["models"],
+-            "properties": {
+-                "models": {
+-                    "type": "array",
+-                    "items": { "$ref": "#/$defs/OpenCodeModel" }
+-                }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeModelProbe": {
+-            "type": "object",
+-            "required": [
+-                "source",
+-                "provider_id",
+-                "model_id",
+-                "name",
+-                "enabled",
+-                "status"
+-            ],
+-            "properties": {
+-                "checked_at": { "type": ["string", "null"], "format": "date-time" },
+-                "cost": { "type": ["string", "null"] },
+-                "duration_ms": { "type": ["number", "null"] },
+-                "enabled": { "type": "boolean" },
+-                "error": {
+-                    "oneOf": [
+-                        { "$ref": "#/$defs/OpenCodeProbeError" },
+-                        { "type": "null" }
+-                    ]
+-                },
+-                "http_status": { "type": ["integer", "null"], "minimum": 0 },
+-                "model_id": { "type": "string" },
+-                "name": { "type": "string" },
+-                "provider_id": { "type": "string" },
+-                "source": { "$ref": "#/$defs/OpenCodeModelSource" },
+-                "status": { "$ref": "#/$defs/OpenCodeProbeStatus" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeModelProbeReport": {
+-            "type": "object",
+-            "required": ["state", "models"],
+-            "properties": {
+-                "batch_id": { "type": ["string", "null"], "format": "uuid" },
+-                "finished_at": { "type": ["string", "null"], "format": "date-time" },
+-                "models": {
+-                    "type": "array",
+-                    "items": { "$ref": "#/$defs/OpenCodeModelProbe" }
+-                },
+-                "started_at": { "type": ["string", "null"], "format": "date-time" },
+-                "state": { "$ref": "#/$defs/OpenCodeProbeState" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeModelSelection": {
+-            "type": "object",
+-            "required": ["source", "provider_id", "model_id"],
+-            "properties": {
+-                "model_id": { "type": "string" },
+-                "provider_id": { "type": "string" },
+-                "source": { "$ref": "#/$defs/OpenCodeModelSource" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeModelSource": {
+-            "type": "string",
+-            "enum": ["direct", "opencode", "chatgpt"]
+-        },
+-        "OpenCodeProbeError": {
+-            "type": "string",
+-            "enum": [
+-                "disabled",
+-                "not_configured",
+-                "timeout",
+-                "request_failed",
+-                "invalid_response",
+-                "interrupted",
+-                "runtime_failed"
+-            ]
+-        },
+-        "OpenCodeProbeState": {
+-            "type": "string",
+-            "enum": ["idle", "running", "completed", "interrupted"]
+-        },
+-        "OpenCodeProbeStatus": {
+-            "type": "string",
+-            "enum": ["unverified", "checking", "available", "unavailable"]
+-        },
+-        "OpenCodeProvider": {
+-            "type": "object",
+-            "required": ["id", "name", "connected"],
+-            "properties": {
+-                "connected": { "type": "boolean" },
+-                "id": { "type": "string" },
+-                "name": { "type": "string" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeProviderConnection": {
+-            "type": "object",
+-            "required": ["method", "label", "active"],
+-            "properties": {
+-                "active": { "type": "boolean" },
+-                "id": { "type": ["string", "null"] },
+-                "label": { "type": "string" },
+-                "method": { "$ref": "#/$defs/OpenCodeConnectionMethod" }
+-            },
+-            "additionalProperties": false
+-        },
+-        "OpenCodeProviderList": {
+-            "type": "object",
+-            "required": ["providers"],
+-            "properties": {
+-                "providers": {
+-                    "type": "array",
+-                    "items": { "$ref": "#/$defs/OpenCodeProvider" }
+-                }
+-            },
+-            "additionalProperties": false
+-        },
+         "OperationKind": {
+             "type": "string",
+             "enum": ["credit", "debit", "transfer", "account_closure_forfeit"]
+diff --git a/dist/api-client/admin.d.ts b/dist/api-client/admin.d.ts
+--- a/dist/api-client/admin.d.ts
++++ b/dist/api-client/admin.d.ts
+@@ -72,38 +72,15 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
+         save: (input: import("../types/lexicon-studio.js").NextStudioDocument, signal?: AbortSignal) => Promise<import("../types/lexicon-studio.js").NextStudioDocument>;
+         chat: (input: import("../types/lexicon-studio.js").NextStudioChatInput, onDelta: (text: string) => void, signal?: AbortSignal, onContext?: (context: import("../types/lexicon-studio.js").NextStudioContext) => void) => Promise<string>;
+     };
+-    opencode: {
++    aiModels: {
+         probeReport: (options?: {
+             signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeModelProbeReport>;
+-        probeAll: () => Promise<import("../types/opencode.js").OpenCodeModelProbeReport>;
+-        models: (options?: {
+-            signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeModelList>;
+-        providers: (options?: {
+-            signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeProviderList>;
++        }) => Promise<import("../types/ai-models.js").AiModelProbeReport>;
++        probeAll: () => Promise<import("../types/ai-models.js").AiModelProbeReport>;
+         currentModel: (options?: {
+             signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeModelSelection>;
+-        selectModel: (body: import("../types/opencode.js").OpenCodeModelSelection) => Promise<import("../types/opencode.js").OpenCodeModelSelection>;
+-        connectedProviders: (options?: {
+-            signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeConnectedProviderList>;
+-        disconnectConnection: (providerId: string, connectionId: string) => Promise<void>;
+-        activateConnection: (providerId: string, connectionId: string) => Promise<void>;
+-        connectKey: (body: {
+-            provider_id: string;
+-            api_key: string;
+-        }) => Promise<void>;
+-        connection: (options?: {
+-            signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeConnection>;
+-        login: () => Promise<import("../types/opencode.js").OpenCodeLogin>;
+-        loginStatus: (attemptId: string, options?: {
+-            signal?: AbortSignal;
+-        }) => Promise<import("../types/opencode.js").OpenCodeLoginStatus>;
+-        cancelLogin: (attemptId: string) => Promise<void>;
++        }) => Promise<import("../types/ai-models.js").AiModelSelection>;
++        selectModel: (body: import("../types/ai-models.js").AiModelSelection) => Promise<import("../types/ai-models.js").AiModelSelection>;
+     };
+     chatgpt: {
+         setup: (options?: {
+diff --git a/dist/api-client/admin.js b/dist/api-client/admin.js
+--- a/dist/api-client/admin.js
++++ b/dist/api-client/admin.js
+@@ -5,7 +5,7 @@ import { createLexiconStudioEndpoints } from "./lexicon-studio.js";
+ import { createDubbingGroupsV3Endpoints, decodeDubbingGroupsV3 } from "./dubbing-groups-v3.js";
+ import { createAiLedgerEndpoints } from "./ai-ledger.js";
+ import { createLexiconAssistantEndpoints } from "./lexicon-assistant.js";
+-import { createOpenCodeEndpoints } from "./opencode.js";
++import { createAiModelEndpoints } from "./ai-models.js";
+ import { createChatGPTEndpoints } from "./chatgpt.js";
+ import { createPublicationAudioEndpoints } from "./publication-audio.js";
+ import { createRelatedSuggestionEndpoints } from "./related-suggestions.js";
+@@ -91,7 +91,7 @@ export function createAdminEndpoints(http, getSessionGeneration, loginHeaders) {
+         lexiconAssistant: createLexiconAssistantEndpoints(http),
+         lexiconNext: createLexiconNextEndpoints(http),
+         lexiconStudio: createLexiconStudioEndpoints(http),
+-        opencode: createOpenCodeEndpoints(http),
++        aiModels: createAiModelEndpoints(http),
+         chatgpt: createChatGPTEndpoints(http),
+         dashboard: {
+             /** GET /admin/dashboard/overview — 管理端首页聚合统计。 */
+diff --git a/dist/api-client/ai-models.d.ts b/dist/api-client/ai-models.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/api-client/ai-models.d.ts
+@@ -0,0 +1,12 @@
++import type { AiModelProbeReport, AiModelSelection } from "../types/index.js";
++import type { HttpClient } from "./http.js";
++export declare function createAiModelEndpoints(http: HttpClient): {
++    probeReport: (options?: {
++        signal?: AbortSignal;
++    }) => Promise<AiModelProbeReport>;
++    probeAll: () => Promise<AiModelProbeReport>;
++    currentModel: (options?: {
++        signal?: AbortSignal;
++    }) => Promise<AiModelSelection>;
++    selectModel: (body: AiModelSelection) => Promise<AiModelSelection>;
++};
+diff --git a/dist/api-client/ai-models.js b/dist/api-client/ai-models.js
+new file mode 100644
+--- /dev/null
++++ b/dist/api-client/ai-models.js
+@@ -0,0 +1,14 @@
++import { validateRuntimeSchema } from "./runtime-schema.js";
++function decode(root, value) {
++    if (!validateRuntimeSchema(root, value).valid)
++        throw new Error("模型服务响应不符合接口契约");
++    return value;
++}
++export function createAiModelEndpoints(http) {
++    return {
++        probeReport: async (options) => decode("AiModelProbeReport", await http.get("/ai-models/probes", options)),
++        probeAll: async () => decode("AiModelProbeReport", await http.post("/ai-models/probes")),
++        currentModel: async (options) => decode("AiModelSelection", await http.get("/ai-models/model", options)),
++        selectModel: async (body) => decode("AiModelSelection", await http.put("/ai-models/model", body))
++    };
++}
 diff --git a/dist/api-client/index.d.ts b/dist/api-client/index.d.ts
-index 87855eb..7036775 100644
 --- a/dist/api-client/index.d.ts
 +++ b/dist/api-client/index.d.ts
-@@ -12,3 +12,4 @@ export { LexiconAssistantResponseError, LexiconAssistantInterruptedError } from
+@@ -11,4 +11,5 @@ export { createRequestDeadline, RequestTimeoutError } from "./deadline.js";
+ export { LexiconAssistantResponseError, LexiconAssistantInterruptedError } from "./lexicon-assistant.js";
  export { ClientResponseError } from "./client-response-error.js";
  export * from "./lexicon-next.js";
- export * from "./lexicon-studio.js";
+-export * from "./lexicon-studio.js";
++export { createLexiconStudioEndpoints, LexiconStudioStreamError } from "./lexicon-studio.js";
 +export * from "./studio-scale.js";
 diff --git a/dist/api-client/index.js b/dist/api-client/index.js
-index 0a8d821..97967e2 100644
 --- a/dist/api-client/index.js
 +++ b/dist/api-client/index.js
-@@ -11,3 +11,4 @@ export { LexiconAssistantResponseError, LexiconAssistantInterruptedError } from
+@@ -10,4 +10,5 @@ export { createRequestDeadline, RequestTimeoutError } from "./deadline.js";
+ export { LexiconAssistantResponseError, LexiconAssistantInterruptedError } from "./lexicon-assistant.js";
  export { ClientResponseError } from "./client-response-error.js";
  export * from "./lexicon-next.js";
- export * from "./lexicon-studio.js";
+-export * from "./lexicon-studio.js";
++export { createLexiconStudioEndpoints, LexiconStudioStreamError } from "./lexicon-studio.js";
 +export * from "./studio-scale.js";
 diff --git a/dist/api-client/lexicon-studio.d.ts b/dist/api-client/lexicon-studio.d.ts
-index 5b27495..99d255b 100644
 --- a/dist/api-client/lexicon-studio.d.ts
 +++ b/dist/api-client/lexicon-studio.d.ts
 @@ -4,6 +4,7 @@ export declare class LexiconStudioStreamError extends Error {
@@ -250,7 +658,6 @@ index 5b27495..99d255b 100644
      get: (signal?: AbortSignal) => Promise<NextStudioDocument>;
      save: (input: NextStudioDocument, signal?: AbortSignal) => Promise<NextStudioDocument>;
 diff --git a/dist/api-client/lexicon-studio.js b/dist/api-client/lexicon-studio.js
-index 28d5553..1a71276 100644
 --- a/dist/api-client/lexicon-studio.js
 +++ b/dist/api-client/lexicon-studio.js
 @@ -18,7 +18,7 @@ export class LexiconStudioStreamError extends Error {
@@ -271,18 +678,95 @@ index 28d5553..1a71276 100644
              const report = input.context_report === true;
              return http.postStream(`${path}/chat`, input, (response, checkSession, requestSignal) => readAnswer(response, checkSession, requestSignal, onDelta, report, onContext), signal, { retryOnUnauthorized: false });
          }
+diff --git a/dist/api-client/opencode.d.ts b/dist/api-client/opencode.d.ts
+deleted file mode 100644
+--- a/dist/api-client/opencode.d.ts
++++ /dev/null
+@@ -1,35 +0,0 @@
+-import type { OpenCodeConnection, OpenCodeConnectedProviderList, OpenCodeLogin, OpenCodeModelList, OpenCodeModelProbeReport, OpenCodeProviderList, OpenCodeModelSelection, OpenCodeLoginStatus } from "../types/index.js";
+-import type { HttpClient } from "./http.js";
+-export declare function createOpenCodeEndpoints(http: HttpClient): {
+-    probeReport: (options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeModelProbeReport>;
+-    probeAll: () => Promise<OpenCodeModelProbeReport>;
+-    models: (options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeModelList>;
+-    providers: (options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeProviderList>;
+-    currentModel: (options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeModelSelection>;
+-    selectModel: (body: OpenCodeModelSelection) => Promise<OpenCodeModelSelection>;
+-    connectedProviders: (options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeConnectedProviderList>;
+-    disconnectConnection: (providerId: string, connectionId: string) => Promise<void>;
+-    activateConnection: (providerId: string, connectionId: string) => Promise<void>;
+-    connectKey: (body: {
+-        provider_id: string;
+-        api_key: string;
+-    }) => Promise<void>;
+-    connection: (options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeConnection>;
+-    login: () => Promise<OpenCodeLogin>;
+-    loginStatus: (attemptId: string, options?: {
+-        signal?: AbortSignal;
+-    }) => Promise<OpenCodeLoginStatus>;
+-    cancelLogin: (attemptId: string) => Promise<void>;
+-};
+diff --git a/dist/api-client/opencode.js b/dist/api-client/opencode.js
+deleted file mode 100644
+--- a/dist/api-client/opencode.js
++++ /dev/null
+@@ -1,34 +0,0 @@
+-import { validateRuntimeSchema } from "./runtime-schema.js";
+-function decode(root, value) {
+-    if (!validateRuntimeSchema(root, value).valid)
+-        throw new Error("OpenCode 响应不符合接口契约");
+-    return value;
+-}
+-export function createOpenCodeEndpoints(http) {
+-    return {
+-        probeReport: async (options) => decode("OpenCodeModelProbeReport", await http.get("/opencode/probes", options)),
+-        probeAll: async () => decode("OpenCodeModelProbeReport", await http.post("/opencode/probes")),
+-        models: async (options) => decode("OpenCodeModelList", await http.get("/opencode/models", options)),
+-        providers: async (options) => decode("OpenCodeProviderList", await http.get("/opencode/providers", options)),
+-        currentModel: async (options) => decode("OpenCodeModelSelection", await http.get("/opencode/model", options)),
+-        selectModel: async (body) => decode("OpenCodeModelSelection", await http.put("/opencode/model", body)),
+-        connectedProviders: async (options) => decode("OpenCodeConnectedProviderList", await http.get("/opencode/connections", options)),
+-        disconnectConnection: (providerId, connectionId) => http.del(`/opencode/providers/${encodeURIComponent(providerId)}/connections/${encodeURIComponent(connectionId)}`),
+-        activateConnection: (providerId, connectionId) => http.post(`/opencode/providers/${encodeURIComponent(providerId)}/connections/${encodeURIComponent(connectionId)}/activate`),
+-        connectKey: (body) => http.post("/opencode/keys", body),
+-        connection: async (options) => decode("OpenCodeConnection", await http.get("/opencode", options)),
+-        login: async () => {
+-            const result = decode("OpenCodeLogin", await http.post("/opencode/login"));
+-            const url = new URL(result.authorization_url);
+-            if (url.origin !== "https://opencode.ai" ||
+-                url.pathname !== "/console/device" ||
+-                url.username ||
+-                url.password ||
+-                url.hash)
+-                throw new Error("OpenCode 授权地址无效");
+-            return result;
+-        },
+-        loginStatus: async (attemptId, options) => decode("OpenCodeLoginStatus", await http.get(`/opencode/login/${encodeURIComponent(attemptId)}`, options)),
+-        cancelLogin: (attemptId) => http.del(`/opencode/login/${encodeURIComponent(attemptId)}`)
+-    };
+-}
 diff --git a/dist/api-client/runtime-schema.d.ts b/dist/api-client/runtime-schema.d.ts
-index 58217d2..19cdda5 100644
 --- a/dist/api-client/runtime-schema.d.ts
 +++ b/dist/api-client/runtime-schema.d.ts
 @@ -1,4 +1,4 @@
 -export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "OpenCodeModelProbeReport", "OpenCodeModelList", "OpenCodeProviderList", "OpenCodeConnectedProviderList", "OpenCodeModelSelection", "OpenCodeConnection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "OpenCodeLogin", "OpenCodeLoginStatus", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
-+export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "OpenCodeModelProbeReport", "OpenCodeModelList", "OpenCodeProviderList", "OpenCodeConnectedProviderList", "OpenCodeModelSelection", "OpenCodeConnection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "OpenCodeLogin", "OpenCodeLoginStatus", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
++export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
  export type RuntimeSchemaRoot = (typeof RUNTIME_SCHEMA_ROOTS)[number];
  export type RuntimeSchemaFailureReason = "invalid_multiple" | "above_maximum" | "ambiguous_union_match" | "below_minimum" | "enum_mismatch" | "invalid_format" | "invalid_schema" | "missing_required_property" | "no_union_match" | "too_few_items" | "too_long" | "too_many_items" | "too_short" | "unexpected_property" | "wrong_type";
  export type RuntimeSchemaReceivedType = "array" | "boolean" | "missing" | "null" | "number" | "object" | "string";
 diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.js
-index a5f0723..1038012 100644
 --- a/dist/api-client/runtime-schema.js
 +++ b/dist/api-client/runtime-schema.js
 @@ -20,6 +20,12 @@ export const RUNTIME_SCHEMA_ROOTS = [
@@ -298,9 +782,30 @@ index a5f0723..1038012 100644
      "NextAgentInput",
      "NextAgentResult",
      "NextAgentSource",
+@@ -64,19 +70,13 @@ export const RUNTIME_SCHEMA_ROOTS = [
+     "AiLedgerPage",
+     "AiCostLedgerPage",
+     "AiCostOverview",
+-    "OpenCodeModelProbeReport",
+-    "OpenCodeModelList",
+-    "OpenCodeProviderList",
+-    "OpenCodeConnectedProviderList",
+-    "OpenCodeModelSelection",
+-    "OpenCodeConnection",
++    "AiModelProbeReport",
++    "AiModelSelection",
+     "ChatGPTSetup",
+     "ChatGPTAccounts",
+     "ChatGPTLogin",
+     "ChatGPTLoginStatus",
+     "ChatGPTLogout",
+-    "OpenCodeLogin",
+-    "OpenCodeLoginStatus",
+     "MemoryOverview",
+     "MemoryPage",
+     "MemoryItem",
 diff --git a/dist/api-client/studio-scale.d.ts b/dist/api-client/studio-scale.d.ts
 new file mode 100644
-index 0000000..ea852f8
 --- /dev/null
 +++ b/dist/api-client/studio-scale.d.ts
 @@ -0,0 +1,10 @@
@@ -316,7 +821,6 @@ index 0000000..ea852f8
 +};
 diff --git a/dist/api-client/studio-scale.js b/dist/api-client/studio-scale.js
 new file mode 100644
-index 0000000..21008b1
 --- /dev/null
 +++ b/dist/api-client/studio-scale.js
 @@ -0,0 +1,170 @@
@@ -491,10 +995,91 @@ index 0000000..21008b1
 +    };
 +}
 diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
-index f79fb50..99f2e59 100644
 --- a/dist/contracts/admin.contract.json
 +++ b/dist/contracts/admin.contract.json
-@@ -559,7 +559,7 @@
+@@ -83,8 +83,6 @@
+     "delete /api/v1/admin/lexicon/entries/{id}": "e0361bd6356d3e6266344c07fca8b2d8f437cb95ba9f7e37c541f40f6d78c970",
+     "delete /api/v1/admin/lexicon/sentences/{id}": "834ee783817a3e9664391cd67154a7eca98bce1e08731cb53d56d1877a1e7556",
+     "delete /api/v1/admin/lexicon/taxonomies/{kind}/{id}": "721709ef4153a785dcdcc0a67bf40a0f848d594fda662218aef49beddd04d5d4",
+-    "delete /api/v1/admin/opencode/login/{attempt_id}": "4edc238518849f48fd4ef6295f6f58874650449c8fdec00b51086f82d8a934a9",
+-    "delete /api/v1/admin/opencode/providers/{provider_id}/connections/{connection_id}": "1a908024b6d42f09c434b4100c32d53e73c9a48caae64d4484447b1adbc05b08",
+     "delete /api/v1/admin/permission-tags/{tag_id}": "09a09763fa22473299ffdc309a0a3b1120f35f8b21c5e47fa7a9bf5bc0b86ecf",
+     "delete /api/v1/admin/settings/form-types/{id}": "45ae74d7cdb78824baba088218685d1f64c76796a93f1289aaf01fe90758a0b8",
+     "delete /api/v1/admin/settings/parts-of-speech/{id}": "3a22dd022787655fa9fb7d64934fa92feb09ec54023bf463ae57bae40be1ff98",
+@@ -96,6 +94,8 @@
+     "get /api/v1/admin/ai-ledger": "17f773114558b820cbd6b11892e8889cc0e763936b97b6ac230b766513513b6d",
+     "get /api/v1/admin/ai-ledger/cost-overview": "20c6f4f0dc6e587ce22be8486d3ea2e70a502cf7a74c3a921be9a163e0341a4f",
+     "get /api/v1/admin/ai-ledger/costs": "691b0e6aa5fd355cd7fbcfbcaa05f4f93a698466122d23d1fd555ae03d83a5e3",
++    "get /api/v1/admin/ai-models/model": "95ab98a9aca1bac31bc7e37f909db298dd31994a463adf047175e089664489c9",
++    "get /api/v1/admin/ai-models/probes": "3eb85ff7a0486fcad9ba05d5d01f111e3cc4d5c46049a64bc9c522c442c80fd6",
+     "get /api/v1/admin/chatgpt": "fc5f1bff2c9fba82e9187994bd451cc148106c1cfba301b57441ee660f83b5b2",
+     "get /api/v1/admin/chatgpt/login/{attempt_id}": "7d4ac9671fdb22bc9e23f6963dde2d0d3775659d7c1bcb080991e55bd6a1293f",
+     "get /api/v1/admin/chatgpt/setup": "44f1d4e4a3c3e20eb0509570a22a358a948f9de63799a49f379653c70f5d663e",
+@@ -147,13 +147,6 @@
+     "get /api/v1/admin/lexicon/taxonomies/{kind}": "56743c64e9d2a91d6f1b3dd43d24a73869f75a36a79aa0494bd5fb4edb152023",
+     "get /api/v1/admin/me/coins/entries": "29299db1426d6c4ddbcf50a8f913df84747205fa0f0c7228f8f194a4b67a25ea",
+     "get /api/v1/admin/me/coins/wallet": "9230f102ca31cffcc600a91036981792c5af6a720a942a585231a7f047f6b8fd",
+-    "get /api/v1/admin/opencode": "df333c30c6c9e81b77fe16c2ca57e539f281afe913d099321ebc5006a2b9d9c9",
+-    "get /api/v1/admin/opencode/connections": "80952e6fd5a885964aef1a3101a86bbf0d5668539933d2bff38277a7e4feda4a",
+-    "get /api/v1/admin/opencode/login/{attempt_id}": "fc21354e19e33ad99d194a2d7e24d4c898bce4653b1496307361faad238b7887",
+-    "get /api/v1/admin/opencode/model": "01378df88aa97d7fc733691b7c0151e8ef50a08b28b1b1711520135425482130",
+-    "get /api/v1/admin/opencode/models": "34926f3e5de88c49a25cf9ec999a701596e1613d6b1e56c9e8e95535d223be4b",
+-    "get /api/v1/admin/opencode/probes": "1cde9a3b3cfab28881f1bc0bd17a1d3a6884470c6c3fe336ae8172425483ce13",
+-    "get /api/v1/admin/opencode/providers": "4935bb1d008b5ee3f6f74af8d32146a22518db70d633ace0a113e412862fbea7",
+     "get /api/v1/admin/permission-audits": "1e6b2f6741205b20fb21ad83b5b8640d2e4ba4b1191a4a3344bfd2fe4864f3dc",
+     "get /api/v1/admin/permission-tags": "3ae77e27ea4e78991c1bf331456cedc52ace4073ff286985914f8ee1ae5dc4bf",
+     "get /api/v1/admin/permissions": "cf6e5e97c9dbac4f7a44ec15f3ff7d0dcf787890ffbf7b764c38d8a147c33bca",
+@@ -211,6 +204,7 @@
+     "post /api/v1/admin/admins": "0d00124c8efffd1cddfd69da519f2e76eec1fa9b577c4fcb0c4049d2d151d6e6",
+     "post /api/v1/admin/admins/create-code": "e2a9f63275186ea1a286688c0e580ab5a2807ea57383d1bf713a587ae14630f0",
+     "post /api/v1/admin/admins/{admin_id}/reset-password": "25e388fd0b6e976adc0cf62578e3c3345f522d9ac6730a0971d4e36afff22f1b",
++    "post /api/v1/admin/ai-models/probes": "e783ddb600df64ab709b1a88dbd8074f3fdfe2d44f5b0aec0651ad72336f95ee",
+     "post /api/v1/admin/auth/change-password": "3b021be0161d05b82d2f91df622b535cfe73e910e96e4ed422d5c4d0a7481b27",
+     "post /api/v1/admin/auth/login": "dfaf4168bd432f377a76ba75e53e95eaf3c02a8a843c129d82b6366715275888",
+     "post /api/v1/admin/auth/login-code": "c799940a4bf4e90db01735f59127c746437637e8b234403ed96ec99d6493c5ae",
+@@ -268,10 +262,6 @@
+     "post /api/v1/admin/lexicon/sentences/{id}/untrash": "80c6dc27d80abc3dcaf81b149d635f6adf57cee62436967c3775e12b4dc1c2aa",
+     "post /api/v1/admin/lexicon/sentences/{id}/withdraw": "db3e8282fdc647ba5debdf11963417ddf5958e6985b444ff10708f71a3cad796",
+     "post /api/v1/admin/lexicon/taxonomies/{kind}": "56d747faec9139ce906c8b024a185babd2416e256c68702edb5182036e8fefd0",
+-    "post /api/v1/admin/opencode/keys": "d37473879b57632bac538031252d504f312afb4ad800392ec948054dbe65a3db",
+-    "post /api/v1/admin/opencode/login": "fd80f494bb3c089e43d6217a5318d14856d33a985e61fcf01b73c57d3311e154",
+-    "post /api/v1/admin/opencode/probes": "dd13deaaae4952b08163abaf566f6f9e4b7f438ce76af9cb1f11999e337ef348",
+-    "post /api/v1/admin/opencode/providers/{provider_id}/connections/{connection_id}/activate": "1a908024b6d42f09c434b4100c32d53e73c9a48caae64d4484447b1adbc05b08",
+     "post /api/v1/admin/permission-changes": "0b310853586a7d0c83673abbd2621557954d6fe965ca334022633bc403e64525",
+     "post /api/v1/admin/permission-changes/preview": "095831b42d1c1181b3cc983a92a2feea48822d9b7c19ec7e8138893d47ca54b1",
+     "post /api/v1/admin/permission-tag-changes": "01177bb6b6a4320c95f29a9e79bf1d277480e22ef68ed9889c599d67943410c5",
+@@ -293,6 +283,7 @@
+     "post /api/v1/admin/wordlists/{id}/review-requests/{request_id}/decision": "c486e31ed48c179fb8df90af748d8c1f2f1a23d5bad36f87f32705b1b0189fcd",
+     "post /api/v1/admin/wordlists/{id}/visibility": "249f0fad6c0a671035384c5ac015ed3e3302d69a32439f76e4f7ae0b01795542",
+     "post /api/v1/admin/wordlists/{id}/withdraw": "a9b583422fc877db3c6fd881f4c39dcb3efa7b5d00a18edc3ed028a4c5f5c668",
++    "put /api/v1/admin/ai-models/model": "bc1b261943f67a37bfe4e46c33fd1ec1f8c203aca31187db15f99bf9b0efad09",
+     "put /api/v1/admin/chatgpt/account": "7577a00b18b8b52d223adb04f302281733275a3f45dd3910341e5057a1049788",
+     "put /api/v1/admin/lexicon-next/entries/{id}": "b9647216a5905ea5eb6e5bce207edb5d562a8322d0ebfc4a03def43aa9e0bcf9",
+     "put /api/v1/admin/lexicon-next/entries/{id}/assessment": "4a56c280e3969bb63b871c476de2727defd3ab42a6eb9395333f5a440e877150",
+@@ -303,7 +294,6 @@
+     "put /api/v1/admin/lexicon/entries/{id}/steps/forms": "ec02a7e0ec8aedb7523404ff519076929c8f133166603f69ec72967c2b0d0931",
+     "put /api/v1/admin/lexicon/entries/{id}/steps/meanings": "9ddefa83c4c8485c8bce4fd2b7d9fbe582afc856dd6d55d996396a918f17e1ba",
+     "put /api/v1/admin/lexicon/sentences/{id}": "d2c4fad101583fc702c3eff402e932e7549143fe602e4c041d8c1db99312f5fb",
+-    "put /api/v1/admin/opencode/model": "611dd129f0f46cb3da78ef663d0902af079b3dc63deff777a5e4f3af84e2cae4",
+     "put /api/v1/admin/settings/parts-of-speech/form-sharing": "bf84125827fabb3f8ae7717332f804a2472aeae1ee61ae7b2f04d60368a0dd52",
+     "put /api/v1/admin/speech/audio-update-settings": "6b6cf978a2a6dd9c8e87d06a3bbe5141c99a8550663254ceeb24065baffdf071",
+     "put /api/v1/admin/speech/groups": "8c0d4f86da2dbb60c766fff8478c4194faeeceac46577f68b58be3d1dfb5935e",
+@@ -366,7 +356,14 @@
+     "#/components/schemas/AiLedgerPage": "a0cac97fcde2d6ee9572c23df44d074b175ec8f9ab7ef0c0d72762df196e8c23",
+     "#/components/schemas/AiLedgerSummary": "afa54baa126dbd0050a5dbfea7121eb0d791a0b360f13e7309b8f8e039f07625",
+     "#/components/schemas/AiModelPricing": "0cb95e8c5ca0d12e88eec59d7f542fb53b6cbf777df23c014f6349145331d70a",
++    "#/components/schemas/AiModelProbe": "81dcb6cc5db8050863c9dbdd0211d9980c8826487fa77470f7a70b9a7932aed9",
++    "#/components/schemas/AiModelProbeReport": "808756695a65d000aef8aaca1520f2201f497f8b18436565eebb37eee06baba1",
++    "#/components/schemas/AiModelSelection": "63fdae0885621e61b9b79be3230a8994794cefeab7a6c72089a08768f05f9e22",
++    "#/components/schemas/AiModelSource": "d79969ee9969f0d619d89bdc56ef86bc1c19e7b96cf194013d2a69cbe912a6a6",
+     "#/components/schemas/AiPricingTariff": "0df1d9672ab9bde896605b4da5d91bb682b5fe94f72feb4183d7d789c8fc47ac",
++    "#/components/schemas/AiProbeError": "2dc4034079de79ede5d1b948a7259ad5706186344cc97148533bb3bb02f83294",
++    "#/components/schemas/AiProbeState": "84b21d54c267c1312cbd5badf6ce853d1745c4ae2448c0ed2526e2ee0a172a86",
++    "#/components/schemas/AiProbeStatus": "1e976bad9762263987bff0b272fcd21014826ddaac23df06894116a2e0a07a73",
+     "#/components/schemas/AiPurposeCosts": "4df2a6866ec574d5dcaf9a6a8aee1f1c62de349ffab4c6882939c15208a1e182",
+     "#/components/schemas/AssistantCandidateForm": "820a3c7b7ac326acd3c39b76349fe690cbf142e3cdacfe43c9c8a3dca229a033",
+     "#/components/schemas/AssistantCandidatePos": "8d27eba7bd60d338ac3b041edb2386a4f3ed38a6684106e25c6b7fbae333e5d4",
+@@ -559,7 +556,7 @@
      "#/components/schemas/LexiconFormCandidatesResponse": "05ab21f9df8ae26e0b6f3c2c7b6fba3f6a0a21dca625e3726408a1a1d9dba820",
      "#/components/schemas/LexiconTaxonomy": "a0b29af44de75dfbfe04cf11c97355ae863cecd5d2425e169b8f179ae68c0518",
      "#/components/schemas/LexiconTaxonomyKind": "86305bcb01a413747f84655d59609f34031f492b22f463c3fad0f9952022ce4d",
@@ -503,8 +1088,34 @@ index f79fb50..99f2e59 100644
      "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
      "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
      "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",
+@@ -696,26 +693,6 @@
+     "#/components/schemas/NextWorkspaceList": "bcb291874bb62e4c82e84bd6df5e4a94bd7dd3892f29ccd0967da8c327b063c9",
+     "#/components/schemas/NextWorkspaceStats": "15ef2e9e85f64b1943de5c3bb5d2bb5168d3cca97d58f8b15bbf6b72d3c367ce",
+     "#/components/schemas/NextWorkspaceStatus": "8e3b049e5efda5b1abb18276a051dbd31942b57b8bd7e65befe347f78ecc3701",
+-    "#/components/schemas/OpenCodeConnectedProvider": "1985c76dea9854b0dc9166335da8a7244ce757b7fa47f7afec44233bcd1bdafd",
+-    "#/components/schemas/OpenCodeConnectedProviderList": "16f0b83673cda5df32a0f4da06f9876198458dd4b68d06dff0585529d821ed5e",
+-    "#/components/schemas/OpenCodeConnection": "124f51df311d4830e6487c5189aa0f2c40f5a83a95d483fa49296bbc45be526f",
+-    "#/components/schemas/OpenCodeConnectionMethod": "2009134e581ad693322d2bebbc3a98f4ac30c7c793f470d8d2084bc47496f104",
+-    "#/components/schemas/OpenCodeKeyInput": "3631df10794eb5d84c39eb6855028257ce33ee28bd00b9eb9cdad6e255f138dc",
+-    "#/components/schemas/OpenCodeLogin": "239468cc63ca6da78fcdeb889676d7af77b111bff057f182f537f2fe50d6ab28",
+-    "#/components/schemas/OpenCodeLoginState": "7ae6b62431469bb9271bdc134eed3337152b69cd6e5ae797c8b661b49e205a50",
+-    "#/components/schemas/OpenCodeLoginStatus": "58449da6b6ee8ac7489c03badb03b3789d41538bf64cac4dedc7f266b9aaaafc",
+-    "#/components/schemas/OpenCodeModel": "2333438e26b34cb62cb27ec67211cfbb1e3afee3888fddd0e1f8502689480e23",
+-    "#/components/schemas/OpenCodeModelList": "3aade9c7b93494410c4f4d13fe3c413478c00ca09af59945997054bf59cfee7f",
+-    "#/components/schemas/OpenCodeModelProbe": "b3ac81a2ec7f80a9ad4a4c26b932c67aabbd5b38f19fd2790ea4559ede4b0f01",
+-    "#/components/schemas/OpenCodeModelProbeReport": "2630b06ccd739d73261aae3aafba9fd2205b3db0135a9f32308a86474130a057",
+-    "#/components/schemas/OpenCodeModelSelection": "1b51c05836df8ed59a1730d6021162e026b9024644489e9515f70d9b9e89f9da",
+-    "#/components/schemas/OpenCodeModelSource": "da2a260f28bc0f916f79f1c098becf3926f5ab4146f85d0aeac0e24e8f01827f",
+-    "#/components/schemas/OpenCodeProbeError": "2dc4034079de79ede5d1b948a7259ad5706186344cc97148533bb3bb02f83294",
+-    "#/components/schemas/OpenCodeProbeState": "84b21d54c267c1312cbd5badf6ce853d1745c4ae2448c0ed2526e2ee0a172a86",
+-    "#/components/schemas/OpenCodeProbeStatus": "1e976bad9762263987bff0b272fcd21014826ddaac23df06894116a2e0a07a73",
+-    "#/components/schemas/OpenCodeProvider": "e57bbbc5e00d8c008a8afbeb262adcb020cebc9cece0fa6716ba23a9a90a1ca9",
+-    "#/components/schemas/OpenCodeProviderConnection": "6354b351ab15cad4e467e8c475ef4cc727915050206c036828ab1d898501296a",
+-    "#/components/schemas/OpenCodeProviderList": "08ca04376c98e0419a590a528632226e7a058821d2fba93702b67e2327f0d442",
+     "#/components/schemas/OperationKind": "24edd1aca53aa3745ea6a226895a12e5da4db408b3b945180d76364bf204bbe0",
+     "#/components/schemas/OwnerType": "b71cdf837af6c2f359eac059c5ba336e779f4b09529bb676bc79bafb8242ebbb",
+     "#/components/schemas/PaginatedResponse_AdminAccountAdminResponse": "3ceb4b12b1279c7b041dc8a5da08ec2dc49f7a5ee9f7c775582ac4fc703243a9",
 diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snapshot.json
-index aa866e4..bb6d9cd 100644
 --- a/dist/contracts/openapi.snapshot.json
 +++ b/dist/contracts/openapi.snapshot.json
 @@ -1,7 +1,7 @@
@@ -513,11 +1124,20 @@ index aa866e4..bb6d9cd 100644
 -  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -  "_generatedAt": "2026-12-15T01:27:47.198Z",
 +  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
-+  "_generatedAt": "2026-12-15T05:36:27.266Z",
++  "_generatedAt": "2026-12-15T05:45:44.355Z",
    "paths": {
      "/admin/admins": ["get", "post"],
      "/admin/admins/create-code": ["post"],
-@@ -67,7 +67,13 @@
+@@ -14,6 +14,8 @@
+     "/admin/ai-ledger/cost-overview": ["get"],
+     "/admin/ai-ledger/costs": ["get"],
+     "/admin/ai-ledger/deepseek-balance": ["get"],
++    "/admin/ai-models/model": ["get", "put"],
++    "/admin/ai-models/probes": ["get", "post"],
+     "/admin/auth/activity": ["post"],
+     "/admin/auth/change-password": ["post"],
+     "/admin/auth/login": ["post"],
+@@ -67,7 +69,13 @@
      "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": ["get"],
      "/admin/lexicon-next/sentences/{id}": ["get", "put"],
      "/admin/lexicon-next/studio": ["get", "put"],
@@ -531,7 +1151,66 @@ index aa866e4..bb6d9cd 100644
      "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
      "/admin/lexicon-next/test-resources/copy-draft": ["post"],
      "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
-@@ -4513,6 +4519,26 @@
+@@ -146,21 +154,6 @@
+     "/admin/lexicon/taxonomies/{kind}/{id}": ["delete", "patch"],
+     "/admin/me/coins/entries": ["get"],
+     "/admin/me/coins/wallet": ["get"],
+-    "/admin/opencode": ["get"],
+-    "/admin/opencode/connections": ["get"],
+-    "/admin/opencode/keys": ["post"],
+-    "/admin/opencode/login": ["post"],
+-    "/admin/opencode/login/{attempt_id}": ["delete", "get"],
+-    "/admin/opencode/model": ["get", "put"],
+-    "/admin/opencode/models": ["get"],
+-    "/admin/opencode/probes": ["get", "post"],
+-    "/admin/opencode/providers": ["get"],
+-    "/admin/opencode/providers/{provider_id}/connections/{connection_id}": [
+-      "delete"
+-    ],
+-    "/admin/opencode/providers/{provider_id}/connections/{connection_id}/activate": [
+-      "post"
+-    ],
+     "/admin/permission-audits": ["get"],
+     "/admin/permission-changes": ["post"],
+     "/admin/permission-changes/preview": ["post"],
+@@ -3104,6 +3097,36 @@
+         "schema": { "type": "string" }
+       }
+     ],
++    "get /admin/lexicon-next/studio/threads": [
++      {
++        "name": "page",
++        "in": "query",
++        "required": true,
++        "schema": {
++          "type": "integer",
++          "format": "int32",
++          "maximum": 2147483647,
++          "minimum": 1
++        }
++      },
++      {
++        "name": "page_size",
++        "in": "query",
++        "required": true,
++        "schema": {
++          "type": "integer",
++          "format": "int32",
++          "maximum": 100,
++          "minimum": 1
++        }
++      },
++      {
++        "name": "q",
++        "in": "query",
++        "required": false,
++        "schema": { "type": "string" }
++      }
++    ],
+     "get /admin/lexicon-next/workspace/creators": [
+       {
+         "name": "created_by",
+@@ -4513,6 +4536,26 @@
          "422": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -558,7 +1237,7 @@ index aa866e4..bb6d9cd 100644
      "post /admin/lexicon-next/studio/chat": {
        "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
        "responses": {
-@@ -4526,6 +4552,50 @@
+@@ -4526,6 +4569,50 @@
          "503": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -609,7 +1288,7 @@ index aa866e4..bb6d9cd 100644
      "post /admin/lexicon-next/test-fixtures/dialect-pair": {
        "request": { "$ref": "#/components/schemas/DialectPairFixtureRequest" },
        "responses": {
-@@ -10306,12 +10376,28 @@
+@@ -10306,12 +10393,28 @@
            "maximum": 100,
            "minimum": -100
          },
@@ -638,7 +1317,7 @@ index aa866e4..bb6d9cd 100644
          }
        },
        "additionalProperties": false
-@@ -11305,6 +11391,26 @@
+@@ -11305,6 +11408,26 @@
        },
        "additionalProperties": false
      },
@@ -665,7 +1344,7 @@ index aa866e4..bb6d9cd 100644
      "NextStudioChatInput": {
        "type": "object",
        "required": [
-@@ -11360,6 +11466,15 @@
+@@ -11360,6 +11483,15 @@
        },
        "additionalProperties": false
      },
@@ -681,7 +1360,7 @@ index aa866e4..bb6d9cd 100644
      "NextStudioDocument": {
        "type": "object",
        "required": ["revision", "document"],
-@@ -11400,6 +11515,12 @@
+@@ -11400,6 +11532,12 @@
        "type": "string",
        "enum": ["chat", "template", "preview"]
      },
@@ -695,10 +1374,17 @@ index aa866e4..bb6d9cd 100644
        "type": "object",
        "required": ["name", "text"],
 diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
-index f58e880..496dd17 100644
 --- a/dist/contracts/sync-openapi.mjs
 +++ b/dist/contracts/sync-openapi.mjs
-@@ -84,6 +84,12 @@ const RUNTIME_SCHEMA_ROOTS = [
+@@ -29,6 +29,7 @@ const API_PREFIX = "/api/v1";
+ const ADMIN_LEXICON_PREFIX = `${API_PREFIX}/admin/lexicon`;
+ const HTTP_METHODS = ["get", "head", "post", "put", "patch", "delete"];
+ const QUERY_CONTRACT_OPERATIONS = new Set([
++  "get /admin/lexicon-next/studio/threads",
+   "get /admin/lexicon-next/sentences/by-referencing-entry",
+   "get /admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
+   "get /admin/lexicon-next/entries",
+@@ -84,6 +85,12 @@ const RUNTIME_SCHEMA_ROOTS = [
    "NextStudioDocument",
    "NextStudioChatInput",
    "NextStudioEvent",
@@ -711,8 +1397,29 @@ index f58e880..496dd17 100644
    "NextAgentInput",
    "NextAgentResult",
    "NextAgentSource",
+@@ -128,19 +135,13 @@ const RUNTIME_SCHEMA_ROOTS = [
+   "AiLedgerPage",
+   "AiCostLedgerPage",
+   "AiCostOverview",
+-  "OpenCodeModelProbeReport",
+-  "OpenCodeModelList",
+-  "OpenCodeProviderList",
+-  "OpenCodeConnectedProviderList",
+-  "OpenCodeModelSelection",
+-  "OpenCodeConnection",
++  "AiModelProbeReport",
++  "AiModelSelection",
+   "ChatGPTSetup",
+   "ChatGPTAccounts",
+   "ChatGPTLogin",
+   "ChatGPTLoginStatus",
+   "ChatGPTLogout",
+-  "OpenCodeLogin",
+-  "OpenCodeLoginStatus",
+
+   "MemoryOverview",
+   "MemoryPage",
 diff --git a/dist/contracts/web.contract.json b/dist/contracts/web.contract.json
-index d280730..4c243a9 100644
 --- a/dist/contracts/web.contract.json
 +++ b/dist/contracts/web.contract.json
 @@ -379,7 +379,7 @@
@@ -724,10 +1431,51 @@ index d280730..4c243a9 100644
      "#/components/schemas/LibraryAction": "a7c50ffc73313b8dd56e419e4d5680226e8ff649ad4d3c85e9b6ee7edb906ad8",
      "#/components/schemas/LibraryCrumb": "b9419fdc9ec8fb91ea3c23602445de54ceeada57bcc20f75ed545342997ad703",
      "#/components/schemas/LibraryFolderInput": "0fa8b4a4ba561b9fd53ac79772767dfea66ee44a52eabbd260720e155c3190b3",
+diff --git a/dist/types/ai-models.d.ts b/dist/types/ai-models.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/types/ai-models.d.ts
+@@ -0,0 +1,22 @@
++export interface AiModelSelection {
++    source: "direct" | "chatgpt";
++    provider_id: string;
++    model_id: string;
++}
++export interface AiModelProbe extends AiModelSelection {
++    name: string;
++    enabled: boolean;
++    status: "unverified" | "checking" | "available" | "unavailable";
++    checked_at?: string | null;
++    duration_ms?: number | null;
++    http_status?: number | null;
++    error?: "disabled" | "not_configured" | "timeout" | "request_failed" | "invalid_response" | "interrupted" | "runtime_failed" | null;
++    cost?: string | null;
++}
++export interface AiModelProbeReport {
++    batch_id?: string | null;
++    state: "idle" | "running" | "completed" | "interrupted";
++    started_at?: string | null;
++    finished_at?: string | null;
++    models: AiModelProbe[];
++}
+diff --git a/dist/types/ai-models.js b/dist/types/ai-models.js
+new file mode 100644
+--- /dev/null
++++ b/dist/types/ai-models.js
+@@ -0,0 +1 @@
++export {};
 diff --git a/dist/types/index.d.ts b/dist/types/index.d.ts
-index e7410d5..bd5ed4d 100644
 --- a/dist/types/index.d.ts
 +++ b/dist/types/index.d.ts
+@@ -11,7 +11,7 @@ export * from "./admin-permissions.js";
+ export * from "./admin-role.js";
+ export * from "./admin-dashboard.js";
+ export * from "./ai-ledger.js";
+-export * from "./opencode.js";
++export * from "./ai-models.js";
+ export * from "./chatgpt.js";
+ export * from "./part-of-speech.js";
+ export * from "./rich-text.js";
 @@ -40,6 +40,7 @@ export * from "./learning-memory.js";
  export * from "./lexicon-next.js";
  export * from "./lexicon-generation.js";
@@ -737,9 +1485,17 @@ index e7410d5..bd5ed4d 100644
  export * from "./teacher-classes.js";
  export * from "./classroom.js";
 diff --git a/dist/types/index.js b/dist/types/index.js
-index ea23bab..457812c 100644
 --- a/dist/types/index.js
 +++ b/dist/types/index.js
+@@ -14,7 +14,7 @@ export * from "./admin-permissions.js";
+ export * from "./admin-role.js";
+ export * from "./admin-dashboard.js";
+ export * from "./ai-ledger.js";
+-export * from "./opencode.js";
++export * from "./ai-models.js";
+ export * from "./chatgpt.js";
+ export * from "./part-of-speech.js";
+ export * from "./rich-text.js";
 @@ -41,6 +41,7 @@ export * from "./learning-memory.js";
  export * from "./lexicon-next.js";
  export * from "./lexicon-generation.js";
@@ -748,8 +1504,85 @@ index ea23bab..457812c 100644
  export * from "./lexicon-taxonomies.js";
  export * from "./teacher-classes.js";
  export * from "./classroom.js";
+diff --git a/dist/types/opencode.d.ts b/dist/types/opencode.d.ts
+deleted file mode 100644
+--- a/dist/types/opencode.d.ts
++++ /dev/null
+@@ -1,67 +0,0 @@
+-export interface OpenCodeConnection {
+-    configured: boolean;
+-    connected: boolean;
+-    login_available: boolean;
+-}
+-export interface OpenCodeLogin {
+-    attempt_id: string;
+-    authorization_url: string;
+-    expires_at: string;
+-}
+-export interface OpenCodeLoginStatus {
+-    status: "pending" | "complete" | "failed" | "expired";
+-    expires_at: string;
+-}
+-export interface OpenCodeModel {
+-    provider_id: string;
+-    model_id: string;
+-    name: string;
+-    enabled: boolean;
+-}
+-export interface OpenCodeModelList {
+-    models: OpenCodeModel[];
+-}
+-export interface OpenCodeProvider {
+-    id: string;
+-    name: string;
+-    connected: boolean;
+-}
+-export interface OpenCodeProviderList {
+-    providers: OpenCodeProvider[];
+-}
+-export interface OpenCodeModelSelection {
+-    source: "direct" | "opencode" | "chatgpt";
+-    provider_id: string;
+-    model_id: string;
+-}
+-export interface OpenCodeModelProbe extends OpenCodeModelSelection {
+-    name: string;
+-    enabled: boolean;
+-    status: "unverified" | "checking" | "available" | "unavailable";
+-    checked_at?: string | null;
+-    duration_ms?: number | null;
+-    http_status?: number | null;
+-    error?: "disabled" | "not_configured" | "timeout" | "request_failed" | "invalid_response" | "interrupted" | "runtime_failed" | null;
+-    cost?: string | null;
+-}
+-export interface OpenCodeModelProbeReport {
+-    batch_id?: string | null;
+-    state: "idle" | "running" | "completed" | "interrupted";
+-    started_at?: string | null;
+-    finished_at?: string | null;
+-    models: OpenCodeModelProbe[];
+-}
+-export interface OpenCodeConnectedProvider {
+-    id: string;
+-    name: string;
+-    connections: OpenCodeProviderConnection[];
+-}
+-export interface OpenCodeConnectedProviderList {
+-    providers: OpenCodeConnectedProvider[];
+-}
+-export interface OpenCodeProviderConnection {
+-    id: string | null;
+-    method: "oauth" | "key" | "external" | "env";
+-    label: string;
+-    active: boolean;
+-}
+diff --git a/dist/types/opencode.js b/dist/types/opencode.js
+deleted file mode 100644
+--- a/dist/types/opencode.js
++++ /dev/null
+@@ -1 +0,0 @@
+-export {};
 diff --git a/dist/types/rich-text.d.ts b/dist/types/rich-text.d.ts
-index ecacd3b..b5dc05d 100644
 --- a/dist/types/rich-text.d.ts
 +++ b/dist/types/rich-text.d.ts
 @@ -28,6 +28,9 @@ export interface LiaisonBowl {
@@ -764,7 +1597,6 @@ index ecacd3b..b5dc05d 100644
      type: "italic";
 diff --git a/dist/types/studio-scale.d.ts b/dist/types/studio-scale.d.ts
 new file mode 100644
-index 0000000..a6b5e0e
 --- /dev/null
 +++ b/dist/types/studio-scale.d.ts
 @@ -0,0 +1,65 @@
@@ -835,13 +1667,11 @@ index 0000000..a6b5e0e
 +}
 diff --git a/dist/types/studio-scale.js b/dist/types/studio-scale.js
 new file mode 100644
-index 0000000..cb0ff5c
 --- /dev/null
 +++ b/dist/types/studio-scale.js
 @@ -0,0 +1 @@
 +export {};
 diff --git a/dist/voice-editor/core/liaison.d.ts b/dist/voice-editor/core/liaison.d.ts
-index 3cd02e9..093f292 100644
 --- a/dist/voice-editor/core/liaison.d.ts
 +++ b/dist/voice-editor/core/liaison.d.ts
 @@ -16,7 +16,7 @@ export interface LiaisonAnchorSpans {
@@ -854,7 +1684,6 @@ index 3cd02e9..093f292 100644
      readonly left_offset_pct: 100;
      readonly right_offset_pct: 100;
 diff --git a/dist/voice-editor/core/liaison.js b/dist/voice-editor/core/liaison.js
-index a237387..423ad7a 100644
 --- a/dist/voice-editor/core/liaison.js
 +++ b/dist/voice-editor/core/liaison.js
 @@ -5,7 +5,9 @@ export const BOWL_FIELDS = [
@@ -869,7 +1698,6 @@ index a237387..423ad7a 100644
  export const LIAISON_ADJUSTMENT_LIMITS = {
      left_offset_pct: 100,
 diff --git a/dist/voice-editor/marks/liaisonBowl.d.ts b/dist/voice-editor/marks/liaisonBowl.d.ts
-index 707683f..2fd21d1 100644
 --- a/dist/voice-editor/marks/liaisonBowl.d.ts
 +++ b/dist/voice-editor/marks/liaisonBowl.d.ts
 @@ -4,6 +4,7 @@ export type BowlTarget = keyof LiaisonBowl;
@@ -893,7 +1721,6 @@ index 707683f..2fd21d1 100644
      d: string;
      view: BowlView;
 diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/liaisonBowl.js
-index 37d8b7d..5c2e067 100644
 --- a/dist/voice-editor/marks/liaisonBowl.js
 +++ b/dist/voice-editor/marks/liaisonBowl.js
 @@ -13,8 +13,52 @@ function weights(u) {
@@ -968,7 +1795,6 @@ index 37d8b7d..5c2e067 100644
                  delta,
                  touching: value === -100 && range.touchesInk
 diff --git a/dist/voice-editor/marks/liaisonGeometry.js b/dist/voice-editor/marks/liaisonGeometry.js
-index d1115e4..e56517c 100644
 --- a/dist/voice-editor/marks/liaisonGeometry.js
 +++ b/dist/voice-editor/marks/liaisonGeometry.js
 @@ -195,21 +195,17 @@ links, measure, editingIndex) {

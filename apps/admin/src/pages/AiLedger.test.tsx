@@ -12,10 +12,6 @@ import type { AdminProfile, AiLedgerPage as Page } from "@tsz/types";
 import { api, fetchDeepSeekBalance, useAuthStore } from "@/lib/auth";
 import { AiLedgerPage } from "./AiLedger";
 
-vi.mock("@/features/ai-ledger/ChatGPTConnection", () => ({
-  ChatGPTConnection: () => null
-}));
-
 vi.mock("@/lib/auth", async () => {
   const { createAdminAuthStore } = await import("@tsz/shared/auth");
   const store = createAdminAuthStore();
@@ -24,8 +20,7 @@ vi.mock("@/lib/auth", async () => {
     useIsSuperAdmin: () => store((s) => s.profile?.role === "super_admin"),
     fetchDeepSeekBalance: vi.fn(),
     api: {
-      aiLedger: { costs: vi.fn() },
-      opencode: { connection: vi.fn() }
+      aiLedger: { costs: vi.fn() }
     }
   };
 });
@@ -78,7 +73,7 @@ const payload: Page = {
       call_id: "call-2",
       run_id: id,
       external_request_id: id,
-      model: "deepseek-flash",
+      model: "retired-provider/historical-model",
       created_at: "2026-10-28T00:00:01Z",
       input_tokens: null,
       output_tokens: null,
@@ -90,11 +85,6 @@ const payload: Page = {
 beforeEach(() => {
   vi.resetAllMocks();
   useAuthStore.getState().setProfile(profile);
-  vi.mocked(api.opencode.connection).mockResolvedValue({
-    configured: false,
-    connected: false,
-    login_available: false
-  });
   vi.mocked(fetchDeepSeekBalance).mockResolvedValue({
     balance_infos: [{ currency: "CNY", total_balance: "12.34" }]
   });
@@ -145,6 +135,7 @@ it("区分零命中和未知记录，分页及任务筛选使用服务端查询"
   await screen.findByText("已响应");
   expect(screen.getAllByText("0.0%").length).toBeGreaterThan(0);
   expect(screen.getByText("未观测")).toBeInTheDocument();
+  expect(screen.getByText("retired-provider/historical-model")).toBeVisible();
   expect(screen.getByText("未知 / 未知")).toBeInTheDocument();
   expect(screen.getAllByText("1.25 秒").length).toBeGreaterThan(0);
   fireEvent.click(screen.getByTitle("下一页"));
@@ -247,7 +238,3 @@ it("刷新失败不展示旧账本或伪造空账本，可重试恢复", async (
   fireEvent.click(screen.getByRole("button", { name: "刷新 AI 账本" }));
   await screen.findByText("已响应");
 });
-
-vi.mock("@/features/ai-ledger/OpenCodeModels", () => ({
-  OpenCodeModels: () => null
-}));

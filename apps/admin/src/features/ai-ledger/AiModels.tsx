@@ -11,10 +11,10 @@ import {
 } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import { RadarIcon, RotateCwIcon } from "lucide-react";
-import type { OpenCodeModelSelection, OpenCodeModelProbe } from "@tsz/types";
+import type { AiModelSelection, AiModelProbe } from "@tsz/types";
 import { api } from "@/lib/auth";
 
-function probeLabel(model: OpenCodeModelProbe, t: AiTranslation): string {
+function probeLabel(model: AiModelProbe, t: AiTranslation): string {
   if (model.status === "available") return t("available");
   if (model.status === "checking") return t("checking");
   if (model.status === "unverified") return t("unverified");
@@ -29,31 +29,25 @@ function probeLabel(model: OpenCodeModelProbe, t: AiTranslation): string {
     : t("unavailable");
 }
 
-const encode = (model: OpenCodeModelSelection) =>
+const encode = (model: AiModelSelection) =>
   JSON.stringify([model.source, model.provider_id, model.model_id]);
-const sourceName = (model: OpenCodeModelSelection) =>
-  model.source === "direct"
-    ? "DeepSeek"
-    : model.source === "chatgpt"
-      ? "ChatGPT"
-      : model.provider_id;
+const sourceName = (model: AiModelSelection) =>
+  model.source === "direct" ? "DeepSeek" : "ChatGPT";
 
-const displayName = (model: OpenCodeModelProbe) =>
+const displayName = (model: AiModelProbe) =>
   model.source === "chatgpt"
     ? model.name.replace(/（ChatGPT）$/, "")
-    : model.source === "direct"
-      ? model.name.replace(/（直连）$/, "")
-      : model.name;
+    : model.name.replace(/（直连）$/, "");
 
-export function OpenCodeModels({ adminId }: { adminId: string }) {
+export function AiModels({ adminId }: { adminId: string }) {
   const { t } = useAiTranslation();
   const client = useQueryClient();
   const [draft, setDraft] = useState<string>();
-  const catalogKey = ["opencode-model-probes", adminId];
-  const currentKey = ["opencode-current-model", adminId];
+  const catalogKey = ["ai-models", adminId, "probes"];
+  const currentKey = ["ai-models", adminId, "current"];
   const catalog = useQuery({
     queryKey: catalogKey,
-    queryFn: ({ signal }) => api.opencode.probeReport({ signal }),
+    queryFn: ({ signal }) => api.aiModels.probeReport({ signal }),
     retry: false,
     gcTime: 0,
     refetchInterval: (query) =>
@@ -61,12 +55,12 @@ export function OpenCodeModels({ adminId }: { adminId: string }) {
   });
   const current = useQuery({
     queryKey: currentKey,
-    queryFn: ({ signal }) => api.opencode.currentModel({ signal }),
+    queryFn: ({ signal }) => api.aiModels.currentModel({ signal }),
     retry: false,
     gcTime: 0
   });
   const probe = useMutation({
-    mutationFn: () => api.opencode.probeAll(),
+    mutationFn: () => api.aiModels.probeAll(),
     onSuccess: async (report) => {
       await client.cancelQueries({ queryKey: catalogKey });
       client.setQueryData(catalogKey, report);
@@ -74,8 +68,7 @@ export function OpenCodeModels({ adminId }: { adminId: string }) {
     }
   });
   const save = useMutation({
-    mutationFn: (model: OpenCodeModelSelection) =>
-      api.opencode.selectModel(model),
+    mutationFn: (model: AiModelSelection) => api.aiModels.selectModel(model),
     onSuccess: async () => {
       setDraft(undefined);
       await client.invalidateQueries({ queryKey: currentKey });
@@ -164,7 +157,6 @@ export function OpenCodeModels({ adminId }: { adminId: string }) {
           }}
         />
         <Button
-          type="primary"
           loading={save.isPending}
           disabled={
             !draft ||
@@ -178,7 +170,7 @@ export function OpenCodeModels({ adminId }: { adminId: string }) {
           }
           onClick={() => {
             const [source, provider_id, model_id] = JSON.parse(draft!) as [
-              OpenCodeModelSelection["source"],
+              AiModelSelection["source"],
               string,
               string
             ];
@@ -271,7 +263,9 @@ export function OpenCodeModels({ adminId }: { adminId: string }) {
                     ? "success"
                     : model.status === "unavailable"
                       ? "error"
-                      : undefined
+                      : model.status === "checking"
+                        ? "processing"
+                        : undefined
                 }
               >
                 {probeLabel(model, t)}
