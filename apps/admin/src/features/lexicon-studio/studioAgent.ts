@@ -131,7 +131,10 @@ function naturalPreview(text: string): Plan {
     ""
   );
   const list = after
-    .split(/[,，；;]\s*(?=[\p{Script=Han}])/u, 1)[0]!
+    .split(
+      /[,，；;]\s*(?!(?:以及|和|与))(?=(?:[A-C][12]\b\s*)?\p{Script=Han})/iu,
+      1
+    )[0]!
     .replace(
       /(?:[的各]?(?:释义|例句|词形|词条|内容|数据|含义)|的数据|的例句|的释义|这几个词|这三个词|这两个词|吧|看看|试试|[。！？?!])+$/u,
       ""

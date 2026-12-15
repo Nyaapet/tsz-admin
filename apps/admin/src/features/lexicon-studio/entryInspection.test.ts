@@ -489,3 +489,28 @@ it.each([
   expect(i?.word).toBe(word);
   expect(i?.choose).not.toBe(true);
 });
+it.each([
+  ["center v9 能发布吗", "center"],
+  ["审查一下 bank v9 的释义", "bank"],
+  ["请对 AI 检查一下例句", "AI"],
+  ["请对 generative AI 检查一下例句", "generative AI"],
+  ["检查 CO2 释义", "CO2"],
+  ["审查 MP3 例句", "MP3"],
+  ["检查 CO12 释义", "CO12"],
+  ["请 AI 检查一下这个词的释义", undefined],
+  ["检查 apple 的 2 个词义", "apple"]
+])("复查回归：分离操作、词头、序号和显式版本 %s", (text, word) => {
+  const intent = inspectionIntent(text!);
+  expect(intent?.word).toBe(word);
+  expect(intent?.choose).not.toBe(true);
+});
+it.each([
+  "/diff “V8 engine” v2 v4",
+  "/diff 「V8 engine」 v2 和 v4",
+  "对比 “V8 engine” 的草稿 v2 与发布版 v4"
+])("复查回归：引号中的版本形词头不参与版本过滤 %s", (text) => {
+  expect(inspectionIntent(text)).toMatchObject({
+    word: "V8 engine",
+    versions: [2, 4]
+  });
+});

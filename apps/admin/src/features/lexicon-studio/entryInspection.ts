@@ -136,19 +136,23 @@ export function inspectionIntent(
       inspect = "diagnose";
   }
   if (!inspect) return;
-  // Keep requested revisions on every branch, even if an editor still
-  // needs to choose the word. Separators between revisions are not word breaks.
-  const revisions =
-    inspect === "diff"
-      ? Array.from(q.matchAll(/\bv\s*(\d+)\b/gi), (v) => Number(v[1]))
-      : [];
+  // Protect quoted headwords before separating revision pairs. Other
+  // checks can mention a version too, but do not compare historical drafts.
+  const revisions: number[] = [];
+  const targetText =
+    forced && inspect !== "diff"
+      ? q
+      : q.replace(
+          /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|'[^']*'|(\bv\s*\d+\b(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])?\s*\bv\s*\d+\b)*)/gi,
+          (token, versionGroup: string | undefined) => {
+            if (!versionGroup) return token;
+            if (inspect === "diff")
+              for (const match of versionGroup.matchAll(/v\s*(\d+)/gi))
+                revisions.push(Number(match[1]));
+            return " ";
+          }
+        );
   const constraint = revisions.length ? { versions: revisions } : {};
-  const targetText = revisions.length
-    ? q.replace(
-        /\bv\s*\d+\b(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])?\s*\bv\s*\d+\b)*/gi,
-        " "
-      )
-    : q;
   if (forced && q) {
     const head = unquoteTerm(targetText);
     const list = head
@@ -164,11 +168,16 @@ export function inspectionIntent(
       };
     return { inspect, ...constraint, word: list[0] };
   }
+  // Only remove AI in the agent position (e.g. 请 AI 检查). After 对 or
+  // another word it is part of the requested headword, as in generative AI.
   const bare = targetText
-    .replace(/\bAI\b\s*(?=审查|审核|分析|检查|核对|诊断|校对)/gi, "")
     .replace(
-      /(?:第\s*)?\d+\s*(?:个|条|项)?\s*(?=词义|义项|释义|例句|译词)/g,
-      " "
+      /^(\s*(?:(?:请|让|用|帮我|麻烦|使用|调用)\s*)*)AI\b\s*(?=审查|审核|分析|检查|核对|诊断|校对)/i,
+      "$1"
+    )
+    .replace(
+      /(^|[^\p{Script=Latin}\p{N}])(?:第\s*)?\d+\s*(?:个|条|项)?\s*(?=词义|义项|释义|例句|译词)/gu,
+      "$1 "
     );
   const names = bare.match(
     /[0-9\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.+\-]*(?: +[0-9\p{Script=Latin}][\p{Script=Latin}\p{M}0-9'’.+\-]*)*/gu

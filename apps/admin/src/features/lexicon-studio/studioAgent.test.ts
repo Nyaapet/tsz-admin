@@ -229,3 +229,25 @@ it.each([
 ])("复查回归：整体引用或逐词加引号都保留正确词单 %s", (q) => {
   expect(decide(q)).toMatchObject({ targets: ["apple", "bank"] });
 });
+it.each([
+  "试生成 apple，以及 bank",
+  "试生成 apple，和 bank",
+  "试生成 apple，与 bank",
+  "试生成 apple，以及 bank，每词两个义项"
+])("复查回归：并列词不能跳过批量确认 %s", (text) => {
+  expect(decide(text)).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "bank"]
+  });
+});
+it.each([
+  "试生成 apple，A2 例句，每句不超过十个词",
+  "试生成 apple，A2 释义",
+  "试生成 apple，A2 难度，校园场景"
+])("复查回归：后置等级是要求而非第二个生成任务 %s", (text) => {
+  expect(decide(text)).toMatchObject({
+    skill: "preview",
+    targets: ["apple"],
+    note: expect.stringContaining("A2")
+  });
+});
