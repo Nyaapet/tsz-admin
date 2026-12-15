@@ -20,7 +20,7 @@
   padding: 10px var(--ui-space-3);
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-compact);
-  font-weight: 400;
+  font-weight: var(--ui-font-weight-regular);
   white-space: nowrap;
   background: var(--ui-color-bg-container);
 }
@@ -109,6 +109,14 @@
 .v3-form-copy-cell.is-copy-target {
   background: var(--ui-color-primary-bg);
   box-shadow: inset 0 0 0 1px var(--ui-color-primary);
+}
+/* 复制区域的浅蓝底需要与文字选区区分，也保留只读音标的选区对比。 */
+.v3-form-copy-cell::selection,
+.v3-form-copy-cell *::selection,
+.v3-overview-reading .tsz-phonetics::selection,
+.v3-overview-reading .tsz-phonetics *::selection {
+  background-color: var(--ui-color-primary);
+  color: var(--ui-color-text-light-solid);
 }
 .v3-overview-spellings {
   display: flex;
