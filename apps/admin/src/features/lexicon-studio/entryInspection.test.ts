@@ -514,3 +514,29 @@ it.each([
     versions: [2, 4]
   });
 });
+
+it("复查回归：明确要求检查旧版时不返回新草稿的发布结论", async () => {
+  const api = reads();
+  for (const q of ["center v8 能发布吗", "/check center v8"]) {
+    const intent = inspectionIntent(q);
+    expect(intent).toMatchObject({ word: "center", versions: [8] });
+    expect(
+      (await inspectEntry(api, "check", state, () => true, intent?.versions))
+        .summary
+    ).toBe("onlyDraft");
+  }
+  expect(api.get).not.toHaveBeenCalled();
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+});
+it("复查回归：保留版本形词头与词内撇号之间的真实版本范围", () => {
+  expect(inspectionIntent("检查 V8 engine 的释义")).toMatchObject({
+    word: "V8 engine"
+  });
+  expect(inspectionIntent("请检查 V8 的例句")).toMatchObject({ word: "V8" });
+  expect(inspectionIntent("对比 don't 的 v2 和 don't 的 v4")?.versions).toEqual(
+    [2, 4]
+  );
+  expect(inspectionIntent("请再用 AI 检查一下这个词的释义")).toEqual({
+    inspect: "review"
+  });
+});

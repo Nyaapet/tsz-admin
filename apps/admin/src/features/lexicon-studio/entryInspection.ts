@@ -136,22 +136,35 @@ export function inspectionIntent(
       inspect = "diagnose";
   }
   if (!inspect) return;
-  // Protect quoted headwords before separating revision pairs. Other
-  // checks can mention a version too, but do not compare historical drafts.
+  // Match quoted spans before version tokens. A single quote inside
+  // don't is punctuation, not the beginning of an enclosing pair.
   const revisions: number[] = [];
-  const targetText =
-    forced && inspect !== "diff"
-      ? q
-      : q.replace(
-          /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|'[^']*'|(\bv\s*\d+\b(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])?\s*\bv\s*\d+\b)*)/gi,
-          (token, versionGroup: string | undefined) => {
-            if (!versionGroup) return token;
-            if (inspect === "diff")
-              for (const match of versionGroup.matchAll(/v\s*(\d+)/gi))
-                revisions.push(Number(match[1]));
-            return " ";
-          }
-        );
+  const targetText = q.replace(
+    /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|(?:^|[^a-z0-9])'[^']*'(?=[^a-z0-9]|$)|(\bv\s*\d+\b(?:\s*(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])?\s*\bv\s*\d+\b)*)/gi,
+    (token, group: string | undefined, offset: number) => {
+      if (!group) return token;
+      const found = Array.from(group.matchAll(/v\s*(\d+)/gi), (m) =>
+        Number(m[1])
+      );
+      // A standalone V8 can be a headword. Require a preceding target or
+      // an unambiguous revision context for single-version checks.
+      if (found.length === 1) {
+        const before = q.slice(0, offset).trimEnd();
+        const after = q.slice(offset + token.length).trimStart();
+        if (/^[a-z]/i.test(after)) return token;
+        const qualified =
+          /[a-z0-9」”》"’'](?:\s*的)?$|版本$|草稿$|发布版$/i.test(before);
+        if (
+          !qualified &&
+          inspect !== "diff" &&
+          !/^(?:能|能否|是否|可以|已|还|可)发布/.test(after)
+        )
+          return token;
+      }
+      revisions.push(...found);
+      return " ";
+    }
+  );
   const constraint = revisions.length ? { versions: revisions } : {};
   if (forced && q) {
     const head = unquoteTerm(targetText);
@@ -172,7 +185,7 @@ export function inspectionIntent(
   // another word it is part of the requested headword, as in generative AI.
   const bare = targetText
     .replace(
-      /^(\s*(?:(?:请|让|用|帮我|麻烦|使用|调用)\s*)*)AI\b\s*(?=审查|审核|分析|检查|核对|诊断|校对)/i,
+      /(^|请|让|用|帮我|麻烦|通过|由|交给)\s*AI\b\s*(?=审查|审核|分析|检查|核对|诊断|校对)/i,
       "$1"
     )
     .replace(
@@ -540,6 +553,8 @@ export async function inspectEntry(
   const base = { kind, draft: revision, items: [] };
   if (state.status === "published" && !state.current)
     throw new InspectionChanged();
+  if (kind !== "diff" && versions?.some((v) => v !== revision))
+    return { ...base, summary: "onlyDraft" };
   if (kind === "diff" && !state.current)
     return { ...base, summary: "neverPublished" };
   if (

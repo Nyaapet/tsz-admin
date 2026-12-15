@@ -132,7 +132,7 @@ function naturalPreview(text: string): Plan {
   );
   const list = after
     .split(
-      /[,，；;]\s*(?!(?:以及|和|与))(?=(?:[A-C][12]\b\s*)?\p{Script=Han})/iu,
+      /[,，；;]\s*(?!(?:以及|和|与)\s*[「“‘《"'a-z0-9])(?=(?:[A-C][12]\b\s*)?\p{Script=Han})/iu,
       1
     )[0]!
     .replace(

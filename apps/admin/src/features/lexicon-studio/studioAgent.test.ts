@@ -251,3 +251,10 @@ it.each([
     note: expect.stringContaining("A2")
   });
 });
+it("复查回归：并列连接词也可以用于后续要求，不能截断数字词头", () => {
+  expect(decide("试生成 CO2，和上次一样用 A2 例句")).toMatchObject({
+    targets: ["CO2"],
+    note: expect.stringContaining("和上次一样用 A2 例句")
+  });
+  expect(decide("试生成 3D，与上一份一致")).toMatchObject({ targets: ["3D"] });
+});

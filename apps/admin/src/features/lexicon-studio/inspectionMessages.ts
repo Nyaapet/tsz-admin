@@ -147,6 +147,11 @@ export const inspectionMessages = {
     "暫無發布紀錄，無法對比。",
     "No publication to compare with."
   ],
+  onlyDraft: [
+    "指定版本不是最新草稿，本次未检查。",
+    "指定版本並非最新草稿，本次未檢查。",
+    "The requested revision is not the latest draft. No check was run."
+  ],
   onlyCurrent: [
     "只能比较最新草稿与最近一次发布的版本。",
     "只能比較最新草稿與最近一次發布的版本。",
