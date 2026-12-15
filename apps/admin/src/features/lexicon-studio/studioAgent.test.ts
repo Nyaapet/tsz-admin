@@ -278,3 +278,39 @@ it.each([
     note: expect.stringContaining(suffix!)
   });
 });
+it.each(["短语：2 个", "短语: A2 例句", "短语（2 个）"])(
+  "复查回归：类别和要求之间可以有标点 %s",
+  (suffix) => {
+    expect(decide(`试生成 “CO2”，${suffix}`)).toMatchObject({
+      skill: "preview",
+      targets: ["CO2"],
+      note: expect.stringContaining(suffix)
+    });
+  }
+);
+it.each([
+  "试生成 apple 和常用短语 “take off”",
+  "试生成 apple、常用短语 “take off”",
+  "试生成 apple，以及常用短语 take off"
+])("复查回归：有修饰语的并列词仍按两个目标确认 %s", (text) => {
+  expect(decide(text)).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off"]
+  });
+});
+it.each(["试生成 apple，短语：take off", "试生成 apple 和常见短语 “take off”"])(
+  "复查回归：修饰语和冒号后也可以是明确词头 %s",
+  (text) => {
+    expect(decide(text)).toMatchObject({
+      skill: "preview",
+      targets: ["apple", "take off"]
+    });
+  }
+);
+it("复查回归：例句用到的短语不是另一个预览目标", () => {
+  expect(decide("试生成 apple，例句用短语 take off")).toMatchObject({
+    skill: "preview",
+    targets: ["apple"],
+    note: expect.stringContaining("例句用短语 take off")
+  });
+});

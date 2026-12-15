@@ -143,32 +143,42 @@ export function inspectionIntent(
   const quotedTerm =
     /「[^」]*」|“[^”]*”|《[^》]*》|"[^"]*"|‘[^’]*’|(?:^|[^a-z0-9])'[^']*'(?=[^a-z0-9]|$)/;
   const version =
-    /(?:(?:的\s*)?(已发布版本?|发布版本?|线上版本?|草稿版?|版本)\s*)?\bv\s*(\d+)\b/gi;
+    /(?:(?:的\s*)?(已发布版本?|发布版本?|线上版本?|草稿(?:版本?)?|版本)\s*)?\bv\s*(\d+)\b/gi;
   const connector =
     /\s*(?:(?:和|与|以及|、|[,，/]|vs\.?|至|到|对比|比较|[-~])\s*)?/;
-  // Only comparisons have a range. Otherwise V8 in “V8 草稿 v9” is
-  // the target and the labeled v9 is the only revision constraint.
   const span =
-    inspect === "diff"
-      ? version.source + "(?:" + connector.source + version.source + ")*"
-      : version.source;
+    version.source + "(?:" + connector.source + version.source + ")*";
   const targetText = q.replace(
     new RegExp(quotedTerm.source + "|(" + span + ")", "gi"),
     (token, ...args: unknown[]) => {
       if (!args[0]) return token;
       const found = Array.from(token.matchAll(version));
-      if (found.length === 1 && !found[0]![1]) {
+      // Keep every explicitly joined version for checks as well as diffs.
+      // In “V8 草稿 v9” there is no joiner or preceding headword, so the
+      // unlabelled first token is itself the headword.
+      let head = "";
+      const first = found[0]!;
+      if (!first[1]) {
         const offset = args.at(-2) as number;
         const before = q.slice(0, offset).trimEnd();
-        const after = q.slice(offset + token.length).trimStart();
-        if (/^[a-z]/i.test(after)) return token;
         const qualified = /[a-z0-9」”》"’'](?:\s*的)?$/i.test(before);
-        if (
+        if (found.length === 1) {
+          const after = q.slice(offset + token.length).trimStart();
+          if (/^[a-z]/i.test(after)) return token;
+          if (
+            !qualified &&
+            inspect !== "diff" &&
+            !/^(?:能|能否|是否|可以|已|还|可)发布/.test(after)
+          )
+            return token;
+        } else if (
           !qualified &&
-          inspect !== "diff" &&
-          !/^(?:能|能否|是否|可以|已|还|可)发布/.test(after)
-        )
-          return token;
+          found[1]?.[1] &&
+          !token.slice(first[0].length, found[1].index).trim()
+        ) {
+          head = first[0];
+          found.shift();
+        }
       }
       for (const [, label, digits] of found) {
         const value = Number(digits);
@@ -179,7 +189,7 @@ export function inspectionIntent(
             version: value
           });
       }
-      return " ";
+      return head + " ";
     }
   );
   const constraint = {

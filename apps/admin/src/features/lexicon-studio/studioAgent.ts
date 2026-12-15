@@ -132,15 +132,18 @@ function naturalPreview(text: string): Plan {
   );
   // Keep original offsets for the note. Classify the part after each
   // separator before stripping optional conjunctions and word categories.
+  const category =
+    /(?:常用|常见|固定|高频|常考|动词|名词|英文|英语)?(?:短语|词组|单词|词条)\s*[：:]?\s*/u;
+  const leadingCategory = new RegExp("^" + category.source, "u");
   let end = after.length;
   for (const separator of after.matchAll(/[,，；;、\n]|以及|和|与/gu)) {
-    const next = after
+    const clause = after
       .slice(separator.index + separator[0].length)
-      .replace(
-        /^\s*(?:(?:以及|和|与)\s*)?(?:(?:短语|词组|单词|词条)\s*)?/u,
-        ""
-      );
-    if (/^(?:(?:[A-C][12]|\d+)\s*)?\p{Script=Han}/iu.test(next)) {
+      .replace(/^\s*(?:(?:以及|和|与)\s*)?/u, "");
+    const next = clause.replace(leadingCategory, "");
+    const quantityOrLevel =
+      /^[\p{P}\s]*(?:[A-C][12]|\d+)\s*\p{Script=Han}/iu.test(next);
+    if (!next || quantityOrLevel || /^\p{Script=Han}/u.test(next)) {
       end = separator.index;
       break;
     }
@@ -153,7 +156,12 @@ function naturalPreview(text: string): Plan {
     )
     .trim();
   const headwords = list.replace(
-    /([、，,；;\n]|以及|和|与)\s*(?:短语|词组|单词|词条)\s*(?=[「“‘《"'a-zA-Z0-9])/gu,
+    new RegExp(
+      /([、，,；;\n]|以及|和|与)\s*/.source +
+        category.source +
+        /(?=[「“‘《"'a-zA-Z0-9])/.source,
+      "gu"
+    ),
     "$1"
   );
   if (

@@ -574,3 +574,17 @@ it.each([
     ])
   });
 });
+it.each([
+  "center v9 和 v8 都能发布吗",
+  "center v9 与 v8 都能发布吗",
+  "/check center v9 v8",
+  "center 草稿 v9、v8 可以发布吗"
+])("复查回归：非对比检查也不能忽略指定的第二版 %s", async (text) => {
+  const intent = inspectionIntent(text);
+  expect(intent).toMatchObject({ word: "center", versions: [9, 8] });
+  const api = reads();
+  expect(
+    (await inspectEntry(api, "check", state, () => true, intent)).summary
+  ).toBe("onlyDraft");
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+});
