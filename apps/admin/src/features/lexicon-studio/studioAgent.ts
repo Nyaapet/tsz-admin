@@ -160,16 +160,21 @@ function naturalPreview(text: string): Plan {
       // A phrase restricted to examples belongs to the note. A local
       // field request such as “的例句” can precede further list members.
       if (
-        /^(?:只|仅)(?:放在|用在|用于|出现在|作为|在|展示在|保留在|写在)例句/u.test(
+        /^(?:只|仅)(?:放在|用在|用于|出现在|作为|在|展示在|保留在|写在)例句(?:中|里|内)?(?:出现|使用)?[。！？?!]*$/u.test(
           suffix
         )
       ) {
         end = separator.index;
         break;
       }
+      const nextIsConstraint =
+        /^(?:[,，；;、\n]|以及|和|与)\s*(?:(?:CEFR\s*)?[A-C][12]|\d+)(?:\s*[-–—~至到]\s*(?:[A-C][12]|\d+))?\s*(?:\p{Script=Han}|$)/iu.test(
+          next.slice(part.length)
+        );
       if (
         suffix &&
-        !/^的?(?:例句|释义|词形|词条|内容|数据|含义)$/u.test(suffix)
+        (nextIsConstraint ||
+          !/^的?(?:例句|释义|词形|词条|内容|数据|含义)$/u.test(suffix))
       ) {
         end = after.length - next.length + quoted.length;
         break;
@@ -201,7 +206,7 @@ function naturalPreview(text: string): Plan {
       break;
     }
   }
-  const list = after.slice(0, end).replace(trailing, "").trim();
+  const list = after.slice(0, end).trimEnd().replace(trailing, "").trim();
   // Keep field assignments in the instruction while parsing the original
   // quoted spellings instead of falling back to a letters-only search.
   const spellings = list.replace(

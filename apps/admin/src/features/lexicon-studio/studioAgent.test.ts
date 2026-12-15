@@ -391,3 +391,22 @@ it("复查回归：并列项分别指定内容时保留数字词头", () => {
     targets: ["CO2", "24/7", "bank"]
   });
 });
+it("复查回归：翻译放在例句之后不改变目标", () => {
+  expect(
+    decide("试生成 apple 和短语 “take off” 只在例句后加中文翻译")
+  ).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off"],
+    note: expect.stringContaining("只在例句后加中文翻译")
+  });
+});
+it.each(["，2-3 句", "，CEFR A2 难度", " 和 释义", " 与 释义", "，A2-B1 难度"])(
+  "复查回归：末尾字段后的要求保留数字词头 %s",
+  (note) => {
+    expect(decide("试生成 CO2 和短语 “24/7” 的例句" + note)).toMatchObject({
+      skill: "preview",
+      targets: ["CO2", "24/7"],
+      note: expect.stringContaining(note.trim())
+    });
+  }
+);
