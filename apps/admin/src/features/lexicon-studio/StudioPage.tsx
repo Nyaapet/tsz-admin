@@ -5,7 +5,10 @@ import {
   type EstimateTarget,
   type ReceiptTarget
 } from "./UsageDialogs";
-import { requestInput } from "./usage";
+import { defaultSelection, requestInput } from "./usage";
+import type { NextStudioEstimate } from "@tsz/types";
+import { ContextButton } from "./ContextButton";
+import { ModelControls } from "./ModelControls";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
 import {
   BackupDialog,
@@ -28,6 +31,7 @@ import {
   ruleDraft,
   sameDraft,
   hasInput,
+  type Draft,
   type DraftPatch,
   type Trial
 } from "./useDesk";
@@ -109,7 +113,16 @@ function Workspace({ account }: { account: string }) {
   } = useStudio(lexiconStudio, account, desk.ready ? desk.initial : null);
   const [complete, setComplete] = useState<typeof saved>();
   const [exportBusy, setExportBusy] = useState(false);
-  const [estimate, setEstimate] = useState<EstimateTarget[]>();
+  const [estimate, setEstimate] = useState<{
+    source: Thread | string;
+    draft?: Draft;
+    targets: EstimateTarget[];
+  }>();
+  const [measured, setMeasured] = useState<{
+    source: Thread | string;
+    draft?: Draft;
+    result: NextStudioEstimate;
+  }>();
   const [receipts, setReceipts] = useState<ReceiptTarget[]>();
   const [dialog, setDialog] = useState<"backup" | "conflict">();
   const [fork, setFork] = useState<{ source: Thread; through: number }>();
@@ -163,7 +176,21 @@ function Workspace({ account }: { account: string }) {
     localThreads.find((c) => !unresolved.has(c.id)) ??
     (unsavedBlank ? empty : blank);
   const { id } = current;
+  // Local-only thread summaries are rebuilt on each render. Their draft holds
+  // the inputs until the first cloud write creates a stable thread object.
+  const contextSource = remoteIds.has(id) ? current : id;
   const draft = drafts[id] ?? {};
+  // Continuations replace a turn in place, so the newest request may not be
+  // the last row. A new append or a replaced row invalidates this local hint.
+  const resumed = draft.lastResume;
+  const latestIndex =
+    resumed &&
+    resumed.count === current.turns.length &&
+    current.turns[resumed.index]?.runId === resumed.runId
+      ? resumed.index
+      : current.turns.length - 1;
+  const latestContext = current.turns[latestIndex]?.context;
+  const selection = draft.selection ?? defaultSelection;
   const mode = draft.mode ?? "chat";
   const question =
     mode === "preview" ? (draft.terms ?? "") : (draft[mode] ?? "");
@@ -195,6 +222,8 @@ function Workspace({ account }: { account: string }) {
       ...(!ids.length ? { pinned: false, trialImages: false } : {})
     });
   });
+  const pro = selection.model === "deepseek-v4-pro";
+  const incompatible = pro && sendsImages(mode) && gallery.images.length > 0;
   const {
     live: stream,
     firstToken,
@@ -204,7 +233,16 @@ function Workspace({ account }: { account: string }) {
     blocked,
     clearBlocked,
     running
-  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) =>
+  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) => {
+    if (replaceIndex !== undefined && turn.runId) {
+      void desk.write(destination, {
+        lastResume: {
+          index: replaceIndex,
+          runId: turn.runId,
+          count: current.turns.length
+        }
+      });
+    }
     change((d) => ({
       ...d,
       threads: d.threads.map((c) =>
@@ -220,8 +258,8 @@ function Workspace({ account }: { account: string }) {
             }
           : c
       )
-    }))
-  );
+    }));
+  });
   const live = stream?.threadId === id ? stream : undefined;
   const busy = !!running;
   const here = running === id;
@@ -314,6 +352,7 @@ function Workspace({ account }: { account: string }) {
   }
   function select(next: string) {
     cancelOpen();
+    setEstimate(undefined);
     clearBlocked();
     desk.select(next);
     setJump(undefined);
@@ -366,19 +405,23 @@ function Workspace({ account }: { account: string }) {
       clear?: "chat" | "template";
     } = {}
   ) {
-    if (!questions[0] || busy || !data) return;
-    setJump(undefined);
+    if (!questions[0] || busy || !data) return false;
     const draftId = current.draftId ?? newWordNodeId();
     const context = trialContext({ ...current, draftId }, draft, intent);
     const images = sendsImages(intent) ? gallery.images : [];
     if (gallery.missing && sendsImages(intent)) {
       setWarning(t("missingImage"));
-      return;
+      return false;
+    }
+    if (pro && images.length) {
+      if (!incompatible) setWarning(t("flashRequired"));
+      return false;
     }
     if (memoryOverflow(fixedRequirements(context))) {
       setWarning(t("contextLimit"));
-      return;
+      return false;
     }
+    setJump(undefined);
     update({
       draftId,
       title:
@@ -395,6 +438,7 @@ function Workspace({ account }: { account: string }) {
     setWarning("");
     void send(context, questions, intent, {
       images,
+      selection,
       separatePinned: true,
       versionRef: currentVersion
         ? versionOf(currentVersion, data.templates)
@@ -404,6 +448,7 @@ function Workspace({ account }: { account: string }) {
         usedImages: !!images.length
       })
     });
+    return true;
   }
   function startTrial(
     targets: string[],
@@ -464,20 +509,31 @@ function Workspace({ account }: { account: string }) {
         ? t("imageQuestion")
         : "");
   function inspectRequest() {
-    const selected = preview ? (subset.length ? subset : terms) : [promptText];
+    const selected = !canSubmit
+      ? [""]
+      : preview
+        ? subset.length
+          ? subset
+          : terms
+        : [promptText];
     const context = trialContext(current, draft, mode);
     try {
-      setEstimate(
-        selected.map((label) => ({
+      setEstimate({
+        source: contextSource,
+        draft: drafts[id],
+        targets: selected.map((label) => ({
           label,
           body: requestInput(
             context,
-            preview ? t("previewWord", { word: label }) : label,
+            preview && label ? t("previewWord", { word: label }) : label,
             mode,
-            sendsImages(mode) ? gallery.images : []
+            sendsImages(mode) ? gallery.images : [],
+            undefined,
+            true,
+            selection
           )
         }))
-      );
+      });
     } catch {
       setWarning(t("contextLimit"));
     }
@@ -624,6 +680,7 @@ function Workspace({ account }: { account: string }) {
                 <Memory
                   key={current.id}
                   thread={current}
+                  latest={latestContext}
                   pinnedOnly={preview || !!draft.lean || !!draft.focus}
                   busy={here}
                   update={(patch) => {
@@ -892,6 +949,7 @@ function Workspace({ account }: { account: string }) {
                 <Transcript
                   key={current.id + ":" + (jump?.index ?? "")}
                   turns={current.turns}
+                  latestIndex={latestIndex}
                   inspect={
                     lexiconStudio.scale
                       ? (requestId, i) =>
@@ -917,7 +975,7 @@ function Workspace({ account }: { account: string }) {
                       (img) =>
                         gallery.originals.find((p) => p.id === img.id) ?? []
                     );
-                    void resume(base, index, images);
+                    void resume(base, index, images, selection);
                   }}
                   rules={current.rules}
                   gallery={gallery}
@@ -1126,6 +1184,7 @@ function Workspace({ account }: { account: string }) {
                             !busy &&
                             !reading &&
                             canSubmit &&
+                            !incompatible &&
                             (!gallery.missing || !sendsImages(mode))
                           )
                             submit();
@@ -1152,47 +1211,76 @@ function Workspace({ account }: { account: string }) {
                         )}
                       </div>
                     )}
+                    {incompatible && (
+                      <div className="studio-trial-info" role="status">
+                        {t("flashRequired")}
+                      </div>
+                    )}
                     <div className="studio-bar">
                       {attach}
-                      {lexiconStudio.scale && canSubmit && !here && (
-                        <Button
-                          size="small"
-                          type="text"
-                          onClick={inspectRequest}
-                          disabled={
-                            reading || (gallery.missing && sendsImages(mode))
-                          }
-                        >
-                          {t("estimate")}
-                        </Button>
-                      )}
-                      {here ? (
-                        <Button
-                          className="studio-send"
-                          icon={<Square />}
-                          onClick={stop}
-                        >
-                          {t("stop")}
-                        </Button>
-                      ) : (
-                        <Button
-                          className="studio-send"
-                          icon={<ArrowUp />}
-                          onClick={() => submit()}
-                          disabled={
-                            busy ||
-                            reading ||
-                            !canSubmit ||
-                            (gallery.missing && sendsImages(mode))
-                          }
-                        >
-                          {preview
-                            ? terms.length
-                              ? t(actionLabel, { count })
-                              : t("trialMode")
-                            : t(mode === "template" ? "extractRules" : "send")}
-                        </Button>
-                      )}
+                      <ModelControls
+                        key={id}
+                        value={selection}
+                        disabled={here}
+                        change={(next) => {
+                          clearBlocked();
+                          if (warning === t("flashRequired")) setWarning("");
+                          void patch({ selection: next });
+                        }}
+                      />
+                      <div className="studio-submit">
+                        {lexiconStudio.scale && (
+                          <ContextButton
+                            estimate={
+                              !here &&
+                              measured?.source === contextSource &&
+                              measured.draft === drafts[id]
+                                ? measured.result
+                                : undefined
+                            }
+                            last={here ? live?.context : latestContext}
+                            inspect={inspectRequest}
+                            disabled={
+                              here ||
+                              reading ||
+                              incompatible ||
+                              (gallery.missing && sendsImages(mode))
+                            }
+                          />
+                        )}
+                        {here ? (
+                          <Button
+                            className="studio-send"
+                            icon={<Square />}
+                            onClick={stop}
+                          >
+                            {t("stop")}
+                          </Button>
+                        ) : (
+                          <Button
+                            className="studio-send"
+                            icon={<ArrowUp />}
+                            aria-label={mode === "chat" ? t("send") : undefined}
+                            title={mode === "chat" ? t("send") : undefined}
+                            onClick={() => submit()}
+                            disabled={
+                              busy ||
+                              reading ||
+                              !canSubmit ||
+                              incompatible ||
+                              (gallery.missing && sendsImages(mode))
+                            }
+                          >
+                            {preview
+                              ? terms.length
+                                ? t(actionLabel, { count })
+                                : t("trialMode")
+                              : mode === "template"
+                                ? t("extractRules")
+                                : null}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     {(gallery.images.length > 0 ||
                       preview ||
@@ -1331,10 +1419,19 @@ function Workspace({ account }: { account: string }) {
           </StudioPane>
         </div>
       )}
-      {estimate && (
+      {estimate && estimate.source === contextSource && (
         <EstimateDialog
-          targets={estimate}
-          close={() => setEstimate(undefined)}
+          targets={estimate.targets}
+          lastInput={latestContext?.sent_tokens}
+          close={(result) => {
+            if (result && estimate.targets.length === 1)
+              setMeasured({
+                source: estimate.source,
+                draft: estimate.draft,
+                result
+              });
+            setEstimate(undefined);
+          }}
         />
       )}
       {receipts && (

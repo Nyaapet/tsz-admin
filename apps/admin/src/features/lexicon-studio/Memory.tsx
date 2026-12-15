@@ -14,11 +14,13 @@ import { useStudioT } from "./messages";
 
 export function Memory({
   thread,
+  latest,
   update,
   busy,
   pinnedOnly
 }: {
   thread: Thread;
+  latest: Turn["context"];
   update: (patch: Partial<Thread>) => void;
   busy: boolean;
   pinnedOnly: boolean;
@@ -28,7 +30,6 @@ export function Memory({
   const [open, setOpen] = useState(false);
   const [changes, setChanges] = useState<Map<number, Turn>>(new Map());
   const selected = fixedRequirements(thread);
-  const latest = thread.turns.at(-1)?.context;
   if (!thread.turns.length) return null;
   const turns = open ? thread.turns.map((r, i) => changes.get(i) ?? r) : [];
   const emptyInstruction = turns.some(

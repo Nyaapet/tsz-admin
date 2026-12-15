@@ -231,3 +231,49 @@ it("独立试词即使只剩一个词也不携带其他问答，只带显式固�
     requirements: ["用校园例句"]
   });
 });
+
+it("批量与续写都采用显式选择，Pro 带图不派发", async () => {
+  const chat = vi.fn(async (_input, delta) => {
+    delta("文字");
+    return "文字";
+  });
+  const thread = freshThread();
+  const { result } = renderHook(() => useConversation(chat, vi.fn()));
+  const selection = {
+    model: "deepseek-v4-pro",
+    reasoningEffort: "max"
+  } as const;
+  await act(() =>
+    result.current.send(thread, ["one", "two"], "preview", { selection })
+  );
+  thread.turns.push({
+    mode: "chat",
+    question: "继续",
+    answer: "上文",
+    status: "stopped",
+    sources: []
+  });
+  await act(() => result.current.resume(thread, 0, [], selection));
+  expect(chat).toHaveBeenCalledTimes(3);
+  for (const [body] of chat.mock.calls)
+    expect(body).toMatchObject({
+      model: "deepseek-v4-pro",
+      reasoning_effort: "max"
+    });
+  expect(chat.mock.calls[2]![0]).toMatchObject({ continuation: "上文" });
+  await act(() =>
+    result.current.send(thread, ["图"], "chat", {
+      selection,
+      images: [
+        {
+          id: "img",
+          size: 8,
+          name: "a.png",
+          data_url: "data:image/png;base64,iVBORw0KGgo="
+        }
+      ]
+    })
+  );
+  expect(chat).toHaveBeenCalledTimes(3);
+  expect(result.current.blocked).toBe("flashRequired");
+});

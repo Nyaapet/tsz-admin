@@ -1,5 +1,5 @@
 import type { LocalImage } from "./images";
-import { requestInput } from "./usage";
+import { requestInput, type StudioSelection } from "./usage";
 import { HttpError, RequestTimeoutError } from "@tsz/api-client";
 import { useEffect, useRef, useState } from "react";
 import type { NextStudioChatInput, NextStudioContext } from "@tsz/types";
@@ -80,7 +80,7 @@ export function useConversation(
     replaceIndex?: number;
   }>();
   const [blocked, setBlocked] = useState<
-    "contextLimit" | "restoreReferences"
+    "contextLimit" | "restoreReferences" | "flashRequired"
   >();
   useEffect(
     () => () => {
@@ -95,12 +95,14 @@ export function useConversation(
     mode: Turn["mode"],
     {
       images = [],
+      selection,
       replaceIndex,
       separatePinned = false,
       versionRef,
       checkpoints
     }: {
       images?: LocalImage[];
+      selection?: StudioSelection;
       replaceIndex?: number;
       separatePinned?: boolean;
       versionRef?: VersionRef;
@@ -108,6 +110,10 @@ export function useConversation(
     } = {}
   ) {
     if (active.current) return;
+    if (images.length && selection?.model === "deepseek-v4-pro") {
+      setBlocked("flashRequired");
+      return;
+    }
     const prior =
       replaceIndex === undefined ? undefined : thread.turns[replaceIndex];
     const context = prior
@@ -143,7 +149,8 @@ export function useConversation(
             mode,
             images,
             prior,
-            separatePinned
+            separatePinned,
+            selection
           );
         } catch {
           setBlocked("contextLimit");
@@ -265,13 +272,15 @@ export function useConversation(
   async function resume(
     thread: Thread,
     index: number,
-    images: LocalImage[] = []
+    images: LocalImage[] = [],
+    selection?: StudioSelection
   ) {
     const previous = thread.turns[index];
     if (!previous || !canContinue(previous)) return;
     await send(thread, [previous.question], previous.mode, {
       images,
       replaceIndex: index,
+      selection,
       separatePinned: true
     });
   }

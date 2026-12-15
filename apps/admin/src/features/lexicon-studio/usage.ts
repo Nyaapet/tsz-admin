@@ -19,7 +19,8 @@ export function requestInput(
   mode: Turn["mode"],
   images: LocalImage[],
   prior?: Turn,
-  separatePinned = true
+  separatePinned = true,
+  selection: StudioSelection = defaultSelection
 ): NextStudioChatInput {
   const inputs =
     separatePinned || mode === "preview"
@@ -37,6 +38,13 @@ export function requestInput(
     : inputs.requirements;
   if (memoryOverflow(constraints)) throw new RangeError("contextLimit");
   return {
+    // Omit defaults to keep the original request compatible with older services.
+    ...(selection.model !== defaultSelection.model
+      ? { model: selection.model }
+      : {}),
+    ...(selection.reasoningEffort !== "none"
+      ? { reasoning_effort: selection.reasoningEffort }
+      : {}),
     context_report: true,
     request_id: newWordNodeId(),
     question,
@@ -76,4 +84,24 @@ export function reportMetrics(
 const encoder = new TextEncoder();
 export function inputBytes(body: NextStudioChatInput) {
   return encoder.encode(JSON.stringify(body)).length;
+}
+
+export type StudioSelection = {
+  model: NonNullable<NextStudioChatInput["model"]>;
+  reasoningEffort: NonNullable<NextStudioChatInput["reasoning_effort"]>;
+};
+export const defaultSelection: StudioSelection = {
+  model: "deepseek-flash",
+  reasoningEffort: "none"
+};
+
+export function usageStats({
+  input_tokens: input,
+  output_tokens: output,
+  duration_ms: duration
+}: Pick<NextStudioReceipt, "input_tokens" | "output_tokens" | "duration_ms">) {
+  return {
+    total: input == null || output == null ? null : input + output,
+    speed: output == null || !duration ? null : (output * 1000) / duration
+  };
 }

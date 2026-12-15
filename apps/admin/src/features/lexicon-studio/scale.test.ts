@@ -4,7 +4,7 @@ import { HttpError } from "@tsz/api-client";
 import { freshThread, encode } from "./model";
 import { useStudio } from "./useStudio";
 import { loadCatalog, changesBetween } from "./scale";
-import { requestInput, reportMetrics } from "./usage";
+import { requestInput, reportMetrics, usageStats } from "./usage";
 
 function setup() {
   const list = Array.from({ length: 40 }, (_, i) => ({
@@ -410,4 +410,19 @@ it("修复遇到本地备份失败会暂停写入，重试冲突后仍能下载�
     hook.unmount();
     vi.unstubAllGlobals();
   }
+});
+
+it("总量和均速独立处理缺失、真实零和零耗时", () => {
+  expect(
+    usageStats({ input_tokens: 3, output_tokens: 7, duration_ms: 500 })
+  ).toEqual({ total: 10, speed: 14 });
+  expect(
+    usageStats({ input_tokens: null, output_tokens: 0, duration_ms: 80 })
+  ).toEqual({ total: null, speed: 0 });
+  expect(
+    usageStats({ input_tokens: 0, output_tokens: 0, duration_ms: 0 })
+  ).toEqual({ total: 0, speed: null });
+  expect(
+    usageStats({ input_tokens: 5, output_tokens: null, duration_ms: 100 })
+  ).toEqual({ total: null, speed: null });
 });

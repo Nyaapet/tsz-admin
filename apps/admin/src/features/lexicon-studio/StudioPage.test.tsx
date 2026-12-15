@@ -318,6 +318,29 @@ it("粘贴两张原图可直接预览，追问沿用图片，取消引用后模�
   fireEvent.click(
     screen.getByRole("checkbox", { name: "追问和提炼时继续带图" })
   );
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "DeepSeek V4 Pro" })
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek V4 Pro · 关闭/ })
+  );
+  fireEvent.change(prompt, { target: { value: "比较两张图" } });
+  expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+  expect(screen.getByText(/不支持图片/)).toBeVisible();
+  fireEvent.keyDown(prompt, { key: "Enter" });
+  expect(api.chat).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek V4 Pro · 关闭/ })
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "DeepSeek Flash" })
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
+  );
   expect((await ask("比较两张图", "发送")).images).toEqual(expected);
   chooseMode("试词");
   expect((await ask("bank", "试 1 个词")).images).toBeUndefined();
@@ -1259,4 +1282,60 @@ it("按标题长度截断时保留完整字符，不影响发送的原提问", a
   const thread = decode(api.save.mock.calls.at(-1)![0].document).threads[0]!;
   expect(thread.title).toBe("甲".repeat(47));
   expect(thread.turns[0]!.question).toBe(text);
+});
+
+it("历史问题改写被 Pro 图片限制拦截时保留编辑，切回 Flash 后可发送", async () => {
+  const thread = freshThread();
+  thread.turns.push({
+    question: "原始提问",
+    answer: "上次回答",
+    sources: [],
+    mode: "chat",
+    status: "done"
+  });
+  api.get.mockResolvedValueOnce({
+    revision: 1,
+    document: encode({
+      format: 1,
+      threads: [thread],
+      templates: [],
+      library: []
+    })
+  });
+  render(
+    <RouterProvider
+      router={createMemoryRouter([{ path: "/", Component: StudioPage }])}
+    />
+  );
+  const prompt = await screen.findByPlaceholderText("输入要求，或粘贴截图");
+  const file = new File(
+    [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])],
+    "bank.png",
+    { type: "image/png" }
+  );
+  fireEvent.paste(prompt, { clipboardData: { files: [file] } });
+  await screen.findByRole("button", { name: "预览图片 bank.png" });
+  const click = async (name: string | RegExp) =>
+    fireEvent.click(await screen.findByRole("button", { name }));
+  const picker = /^当前模型 · /;
+  await click(picker);
+  await click("DeepSeek V4 Pro");
+  await click(picker);
+  await click("编辑并再次发送");
+  fireEvent.change(screen.getByRole("textbox", { name: "编辑并再次发送" }), {
+    target: { value: "查看附件的例句" }
+  });
+  await click("发送修改");
+  expect(api.chat).not.toHaveBeenCalled();
+  expect(screen.getByDisplayValue("查看附件的例句")).toBeVisible();
+  await click(picker);
+  await click("DeepSeek Flash");
+  await click(picker);
+  await click("发送修改");
+  await waitFor(() => expect(api.chat).toHaveBeenCalledOnce());
+  expect(api.chat.mock.calls[0]![0]).toMatchObject({
+    question: "查看附件的例句",
+    images: [{ name: "bank.png" }]
+  });
+  expect(screen.queryByRole("textbox", { name: "编辑并再次发送" })).toBeNull();
 });

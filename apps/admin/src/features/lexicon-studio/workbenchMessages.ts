@@ -114,7 +114,7 @@ export const workbenchMessages = {
     "追問和提煉時繼續帶圖",
     "Keep images for follow-ups and rules"
   ],
-  scope: ["本次上下文", "本次上下文", "Context for this request"],
+  scope: ["携带范围", "攜帶範圍", "What to include"],
   lean: [
     "只带当前规则和显式固定的要求",
     "只帶目前規則和明確固定的要求",

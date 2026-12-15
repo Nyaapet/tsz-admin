@@ -6,8 +6,8 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
      "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
 -    "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -    "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
-+    "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
-+    "_source_sha256": "4aa9577ea2e7e56b94b8dc7fb4583f9d7807e267fea2403b1d243a89cbb8481c",
++    "_source": "/Users/darwish/.codex/worktrees/studio-model-controls/tsz-rust/docs/openapi.json",
++    "_source_sha256": "017983dd093a16988970b62083de6eaa2fcd36b175bbe1cebd475374c70b6ec4",
      "roots": [
          "LexiconTaxonomy",
          "LexiconTaxonomyKind",
@@ -182,7 +182,17 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioChatInput": {
              "type": "object",
              "required": [
-@@ -6175,6 +6287,15 @@
+@@ -6160,7 +6272,9 @@
+                 },
+                 "instructions": { "type": "string", "maxLength": 4000 },
+                 "mode": { "$ref": "#/$defs/NextStudioMode" },
++                "model": { "$ref": "#/$defs/NextStudioModel" },
+                 "question": { "type": "string", "maxLength": 4000, "minLength": 1 },
++                "reasoning_effort": { "$ref": "#/$defs/NextStudioReasoningEffort" },
+                 "references": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/NextStudioReference" },
+@@ -6175,6 +6289,15 @@
              },
              "additionalProperties": false
          },
@@ -198,7 +208,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioDocument": {
              "type": "object",
              "required": ["revision", "document"],
-@@ -6184,6 +6305,34 @@
+@@ -6184,6 +6307,34 @@
              },
              "additionalProperties": false
          },
@@ -233,10 +243,18 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioEvent": {
              "oneOf": [
                  {
-@@ -6249,6 +6398,34 @@
+@@ -6249,6 +6400,42 @@
              "type": "string",
              "enum": ["chat", "template", "preview"]
          },
++        "NextStudioModel": {
++            "type": "string",
++            "enum": ["deepseek-flash", "deepseek-v4-pro"]
++        },
++        "NextStudioReasoningEffort": {
++            "type": "string",
++            "enum": ["none", "low", "high", "max"]
++        },
 +        "NextStudioReceipt": {
 +            "type": "object",
 +            "required": [
@@ -268,7 +286,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioReference": {
              "type": "object",
              "required": ["name", "text"],
-@@ -6258,6 +6435,52 @@
+@@ -6258,6 +6445,52 @@
              },
              "additionalProperties": false
          },
@@ -321,7 +339,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextWorkspaceCreator": {
              "type": "object",
              "required": ["id", "display_name"],
-@@ -6342,200 +6565,6 @@
+@@ -6342,200 +6575,6 @@
              "type": "string",
              "enum": ["draft", "published", "archived"]
          },
@@ -660,16 +678,25 @@ diff --git a/dist/api-client/lexicon-studio.d.ts b/dist/api-client/lexicon-studi
 diff --git a/dist/api-client/lexicon-studio.js b/dist/api-client/lexicon-studio.js
 --- a/dist/api-client/lexicon-studio.js
 +++ b/dist/api-client/lexicon-studio.js
-@@ -18,7 +18,7 @@ export class LexiconStudioStreamError extends Error {
+@@ -18,8 +18,16 @@ export class LexiconStudioStreamError extends Error {
          this.name = "LexiconStudioStreamError";
      }
  }
 -function validateChatOptions(input) {
 +export function validateStudioChatOptions(input) {
      const { requirements = [], history = [], continuation, graded = false, context_report = false, mode } = input;
++    if (input.model !== undefined &&
++        !["deepseek-flash", "deepseek-v4-pro"].includes(input.model))
++        throw new ClientResponseError("工作台模型无效");
++    if (input.reasoning_effort !== undefined &&
++        !["none", "low", "high", "max"].includes(input.reasoning_effort))
++        throw new ClientResponseError("推理强度无效");
++    if (input.model === "deepseek-v4-pro" && input.images?.length)
++        throw new ClientResponseError("带图请使用 DeepSeek Flash 或移除图片");
      if (typeof context_report !== "boolean")
          throw new ClientResponseError("上下文报告开关无效");
-@@ -187,7 +187,7 @@ export function createLexiconStudioEndpoints(http) {
+     if (typeof graded !== "boolean" || (graded && mode !== "preview"))
+@@ -187,7 +195,7 @@ export function createLexiconStudioEndpoints(http) {
              return decodeDocument(await http.put(path, input, { signal }), input);
          },
          chat: async (input, onDelta, signal, onContext) => {
@@ -1088,7 +1115,22 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
      "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
      "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",
-@@ -696,26 +693,6 @@
+@@ -684,38 +681,20 @@
+     "#/components/schemas/NextSentenceTranslationMetadata": "ebd84638acb3ac0c2317b14fb6c13758432fdff9ea4966ebec80bb4c910dcb8a",
+     "#/components/schemas/NextSentenceTranslationStyle": "51391a9c1343fdcee4eec4df267d293cc77f5e40db0ba7c63d8db87942ba81e3",
+     "#/components/schemas/NextSentenceVariant": "0d99e3e7224538b8fe3143d2f3ad05ba88caacaf4e9aa2e3e9307899e648b67c",
+-    "#/components/schemas/NextStudioChatInput": "817c7c6dcefbb661f730b563909dfd74bcb6e8017dbe45385d3c4052504a9ecb",
++    "#/components/schemas/NextStudioChatInput": "b483e9eb7f3d50a02b0d4990fe04a9417195501b45f8d9d32d0048b012fef766",
+     "#/components/schemas/NextStudioDocument": "551b87e33d97db561854a70fcac182a1db6be5090588cfce8a045ff7c26d9e34",
+     "#/components/schemas/NextStudioEvent": "9c4cea3e4d2622893b0a5eb0303372c030234c7254c796777a5f5a06fc7b8404",
+     "#/components/schemas/NextStudioImage": "957c4e9c545b163fc4d00d0cd6e99636a48ddc92eb14d0d406c2c7ed7003c1ba",
+     "#/components/schemas/NextStudioMessage": "de028f77132d6c35bf3833f32b9b0beb9b8c6951309cd9c860e444283fd7f097",
+     "#/components/schemas/NextStudioMode": "794ff16def398e2ad93e708b6b879775ac6c593d77b52511c75c969ae252eadd",
++    "#/components/schemas/NextStudioModel": "81d362962ed135e00ce375af5e82f67b8fc86709ff67cdf1ba8107fdc5d485b1",
++    "#/components/schemas/NextStudioReasoningEffort": "70a641a34bf2df1393261fdb36c66e45e034f01700d49448466abce42412c7da",
+     "#/components/schemas/NextStudioReference": "9daa8dc388abfe075017a3635d90aa940313d22705887768ee16344ceb6b80c0",
+     "#/components/schemas/NextWorkspaceCreator": "b3b66d8896ece06c5cdb59ee2899468f29143cf922531ec1e818e001618da78a",
+     "#/components/schemas/NextWorkspaceEntry": "6e755e0018672b62ea075f5f0436f9ffbb3332ca95f47bffde0425ab5850534a",
      "#/components/schemas/NextWorkspaceList": "bcb291874bb62e4c82e84bd6df5e4a94bd7dd3892f29ccd0967da8c327b063c9",
      "#/components/schemas/NextWorkspaceStats": "15ef2e9e85f64b1943de5c3bb5d2bb5168d3cca97d58f8b15bbf6b72d3c367ce",
      "#/components/schemas/NextWorkspaceStatus": "8e3b049e5efda5b1abb18276a051dbd31942b57b8bd7e65befe347f78ecc3701",
@@ -1123,8 +1165,8 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
    "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
 -  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -  "_generatedAt": "2026-12-15T01:27:47.198Z",
-+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/studio-scale/docs/openapi.json",
-+  "_generatedAt": "2026-12-15T05:45:44.355Z",
++  "_source": "/Users/darwish/.codex/worktrees/studio-model-controls/tsz-rust/docs/openapi.json",
++  "_generatedAt": "2026-12-15T07:44:51.702Z",
    "paths": {
      "/admin/admins": ["get", "post"],
      "/admin/admins/create-code": ["post"],
@@ -1344,7 +1386,23 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioChatInput": {
        "type": "object",
        "required": [
-@@ -11360,6 +11483,15 @@
+@@ -11343,7 +11466,15 @@
+         },
+         "instructions": { "type": "string", "maxLength": 4000 },
+         "mode": { "$ref": "#/components/schemas/NextStudioMode" },
++        "model": {
++          "$ref": "#/components/schemas/NextStudioModel",
++          "description": "Defaults to deepseek-flash. Only Flash accepts images."
++        },
+         "question": { "type": "string", "maxLength": 4000, "minLength": 1 },
++        "reasoning_effort": {
++          "$ref": "#/components/schemas/NextStudioReasoningEffort",
++          "description": "Defaults to none, preserving non-thinking generation for older clients."
++        },
+         "references": {
+           "type": "array",
+           "items": { "$ref": "#/components/schemas/NextStudioReference" },
+@@ -11360,6 +11491,15 @@
        },
        "additionalProperties": false
      },
@@ -1360,10 +1418,18 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioDocument": {
        "type": "object",
        "required": ["revision", "document"],
-@@ -11400,6 +11532,12 @@
+@@ -11400,6 +11540,20 @@
        "type": "string",
        "enum": ["chat", "template", "preview"]
      },
++    "NextStudioModel": {
++      "type": "string",
++      "enum": ["deepseek-flash", "deepseek-v4-pro"]
++    },
++    "NextStudioReasoningEffort": {
++      "type": "string",
++      "enum": ["none", "low", "high", "max"]
++    },
 +    "NextStudioReceiptInput": {
 +      "type": "object",
 +      "required": ["request_id"],
@@ -1504,6 +1570,20 @@ diff --git a/dist/types/index.js b/dist/types/index.js
  export * from "./lexicon-taxonomies.js";
  export * from "./teacher-classes.js";
  export * from "./classroom.js";
+diff --git a/dist/types/lexicon-studio.d.ts b/dist/types/lexicon-studio.d.ts
+--- a/dist/types/lexicon-studio.d.ts
++++ b/dist/types/lexicon-studio.d.ts
+@@ -18,6 +18,10 @@ export interface NextStudioImage {
+     data_url: string;
+ }
+ export interface NextStudioChatInput {
++    /** 默认 deepseek-flash。V4 Pro 仅支持文字。 */
++    model?: "deepseek-flash" | "deepseek-v4-pro";
++    /** 默认关闭推理。 */
++    reasoning_effort?: "none" | "low" | "high" | "max";
+     request_id: string;
+     question: string;
+     /** 最多 8192 条，每条最多 64000 字。 */
 diff --git a/dist/types/opencode.d.ts b/dist/types/opencode.d.ts
 deleted file mode 100644
 --- a/dist/types/opencode.d.ts

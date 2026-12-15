@@ -1,3 +1,4 @@
+import { ReplyUsage } from "./UsageDialogs";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { GradedPreview } from "./GradedPreview";
 import { previewText } from "./graded";
@@ -10,7 +11,6 @@ import { Button, Alert } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import {
   ArrowDown,
-  ChartNoAxesColumn,
   GitBranch,
   Pin,
   Play,
@@ -39,12 +39,13 @@ type Props = {
   pin: (index: number, text: string) => void;
   busy: boolean;
   turns: Turn[];
+  latestIndex: number;
   rules: string;
   resume: (index: number) => void;
   gallery: ReturnType<typeof useGallery>;
   live: ReturnType<typeof useConversation>["live"];
   edit: (value: string) => void;
-  send: (q: string, mode: Turn["mode"]) => void;
+  send: (q: string, mode: Turn["mode"]) => boolean;
   adopt: (text: string) => void;
   rate: (index: number, rating: Turn["rating"]) => void;
 };
@@ -55,6 +56,7 @@ export function Transcript({
   pin,
   busy,
   turns,
+  latestIndex,
   rules,
   resume,
   live,
@@ -293,8 +295,8 @@ export function Transcript({
                         <Button
                           disabled={!!live || !editing.text.trim()}
                           onClick={() => {
-                            send(editing.text.trim(), turn.mode);
-                            setEditing(undefined);
+                            if (send(editing.text.trim(), turn.mode))
+                              setEditing(undefined);
                           }}
                         >
                           {t("editSend")}
@@ -399,17 +401,6 @@ export function Transcript({
                     </div>
                   )}
                   <div className="studio-actions">
-                    {turn.runId && inspect && (
-                      <Button
-                        type="text"
-                        icon={<ChartNoAxesColumn />}
-                        title={t("receipt")}
-                        aria-label={
-                          t("receipt") + " · " + t("matchAt", { count: i + 1 })
-                        }
-                        onClick={() => inspect(turn.runId!, i)}
-                      />
-                    )}
                     <Button
                       icon={<GitBranch />}
                       type="text"
@@ -501,6 +492,15 @@ export function Transcript({
                             </Button>
                           )}
                       </>
+                    )}
+                    {turn.runId && inspect && live?.replaceIndex !== i && (
+                      <ReplyUsage
+                        key={turn.runId}
+                        id={turn.runId}
+                        active={i === latestIndex}
+                        label={t("matchAt", { count: i + 1 })}
+                        inspect={() => inspect(turn.runId!, i)}
+                      />
                     )}
                   </div>
                 </div>
