@@ -1,3 +1,4 @@
+import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
 import type { LiaisonBowl } from "@tsz/types";
 import type {
   BowlTarget,
@@ -44,12 +45,17 @@ export function bowlAdjustment(view: BowlView | undefined, target: BowlTarget) {
   };
 }
 
-// 新建和恢复推荐都使用每侧滑杆的下限，由排版引擎换算实际位移。
-export function recommendedBowl(view?: BowlView): LiaisonBowl {
+// 新建和恢复推荐先取同一组横向落点，再按该处的墨迹确定可下移范围。
+export function recommendedBowl(
+  arc?: Pick<LiaisonArc, "pose" | "recommendedTips">
+): LiaisonBowl {
+  const tips = arc?.recommendedTips ?? {};
+  const view = arc?.pose?.(tips).view;
   if (!view) return {};
   const { min: left_tip_pct } = bowlAdjustment(view, "left_tip_pct");
   const { min: right_tip_pct } = bowlAdjustment(view, "right_tip_pct");
   return {
+    ...tips,
     ...(left_tip_pct && { left_tip_pct }),
     ...(right_tip_pct && { right_tip_pct })
   };

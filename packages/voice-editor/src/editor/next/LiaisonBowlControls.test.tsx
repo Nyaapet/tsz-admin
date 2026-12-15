@@ -4,7 +4,7 @@ import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import type { LiaisonBowl } from "@tsz/types";
 import { prepareBowl } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
-import { LiaisonBowlControls } from "./LiaisonBowlControls";
+import { BowlReset, LiaisonBowlControls } from "./LiaisonBowlControls";
 
 function renderControls(initialBowl: LiaisonBowl = {}, em = 18, gap = 3) {
   const commit = vi.fn();
@@ -228,7 +228,7 @@ it.each([
       6,
       2
     );
-    const bowl = recommendedBowl(pose({}).view);
+    const bowl = recommendedBowl({ pose });
 
     expect(bowl).toEqual(expected);
     const { view } = pose(bowl);
@@ -236,3 +236,37 @@ it.each([
     expect(view.right.y).toBe(rightContact);
   }
 );
+
+it("音标推荐在新落点量取下限，恢复后不再允许重复恢复", () => {
+  const pose = prepareBowl(
+    { x: 5, tipY: 16, contactY: 16, travelX: 4, contactAt: () => 20 },
+    { x: 30, tipY: 16, contactY: 21, travelX: 5, contactAt: () => 21 },
+    24,
+    20,
+    [],
+    3,
+    1
+  );
+  const arc = {
+    key: "0",
+    index: 0,
+    d: "",
+    pose,
+    recommendedTips: { left_tip_x_pct: -25, right_tip_x_pct: 30 }
+  };
+  const commit = vi.fn();
+  const props = { compact: true, arc, disabled: false, onCommit: commit };
+  const defaults = {
+    left_tip_pct: -100,
+    right_tip_pct: -100,
+    ...arc.recommendedTips
+  };
+  const { rerender } = render(<BowlReset {...props} bowl={{}} />);
+  const reset = screen.getByRole("button", { name: "恢复推荐" });
+  fireEvent.click(reset);
+  expect(commit).toHaveBeenCalledExactlyOnceWith(defaults);
+  rerender(<BowlReset {...props} bowl={defaults} />);
+  expect(reset).toBeDisabled();
+  rerender(<BowlReset {...props} bowl={{ ...defaults, right_tip_x_pct: 0 }} />);
+  expect(reset).toBeEnabled();
+});

@@ -1788,26 +1788,146 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.d.ts b/dist/voice-editor/marks/
      delta: number;
      down: number;
      up: number;
-@@ -28,8 +29,10 @@ export interface InkZone {
+@@ -25,12 +26,21 @@ export interface InkZone {
+     left: number;
+     right: number;
+     maxY: number;
++    stress?: boolean;
++    /** 多字素锚点内，只有跨过的字素才需要避让。 */
++    anchor?: {
++        left: number;
++        right: number;
++    };
  }
  interface Anchor extends LiaisonAnchorGeometry {
      contactY?: number;
 +    travelX?: number;
 +    contactAt?: (x: number) => number | undefined;
++    tipYAt?: (x: number) => number | undefined;
  }
 -/** Precompute the fixed ink and row limits; a slider gesture only changes the pose. */
+-export declare function prepareBowl(left: Anchor, right: Anchor, em: number, cap: number, zones: InkZone[], gap: number, stroke: number): (bowl: LiaisonBowl) => {
 +/** 横移改变跨度和落点。一次拖动中只有落点变化才重新测量字形和避让范围。 */
- export declare function prepareBowl(left: Anchor, right: Anchor, em: number, cap: number, zones: InkZone[], gap: number, stroke: number): (bowl: LiaisonBowl) => {
++export declare function prepareBowl(left: Anchor, right: Anchor, em: number, cap: number, zones: InkZone[], gap: number, stroke: number, phonetic?: boolean): (bowl: LiaisonBowl) => {
      d: string;
      view: BowlView;
+ };
 diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/liaisonBowl.js
 --- a/dist/voice-editor/marks/liaisonBowl.js
 +++ b/dist/voice-editor/marks/liaisonBowl.js
-@@ -13,8 +13,52 @@ function weights(u) {
-     const t = u === 0 ? 0 : u === 1 ? 1 : hi;
-     return { s: 3 * (1 - t) ** 2 * t, p: t * t * (3 - 2 * t) };
+@@ -1,53 +1,181 @@
+-const CROWN = 0.64, SIDE = 0.58, MAX_SIDE = 0.78;
++// 四分之一圆的三次贝塞尔控制杆。障碍物限制下，允许两肩向外撑开。
++const QUARTER = (4 * (Math.SQRT2 - 1)) / 3;
++const MAX_CROWN = 0.82;
++const MAX_SIDE = 0.78;
+ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+-// Invert the quarter oval's x(t) so each ink box is tested at its real x.
+-function weights(u) {
++function parameter(value, coordinate) {
++    if (value <= 0)
++        return 0;
++    if (value >= 1)
++        return 1;
+     let lo = 0, hi = 1;
+     for (let i = 0; i < 20; i++) {
+-        const t = (lo + hi) / 2;
+-        if (t * t * (3 * (1 - t) * (1 - CROWN) + t) < u)
+-            lo = t;
++        const mid = (lo + hi) / 2;
++        if (coordinate(mid) < value)
++            lo = mid;
+         else
+-            hi = t;
++            hi = mid;
+     }
+-    const t = u === 0 ? 0 : u === 1 ? 1 : hi;
+-    return { s: 3 * (1 - t) ** 2 * t, p: t * t * (3 - 2 * t) };
++    return (lo + hi) / 2;
  }
 -/** Precompute the fixed ink and row limits; a slider gesture only changes the pose. */
+-export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
++const blend = (t) => t * t * (3 - 2 * t);
++const sideWeight = (t) => 3 * t * (1 - t) ** 2;
++const crownWeight = (t) => 3 * t * t * (1 - t);
++// 每半弧从端点走向顶点，高度和横坐标都单调，检查墨迹靠端点的边界即可。
++function obstacles(zones, tipX, center) {
++    const width = Math.abs(center - tipX);
++    const left = tipX < center;
++    const result = [];
++    for (const zone of zones) {
++        if (left
++            ? zone.right <= tipX || zone.left >= center
++            : zone.left >= tipX || zone.right <= center)
++            continue;
++        const distance = Math.max(0, left ? zone.left - tipX : tipX - zone.right);
++        const t = parameter(distance / width, (t) => blend(t) - MAX_CROWN * crownWeight(t));
++        result.push({
++            distance,
++            maxY: zone.maxY,
++            side: sideWeight(t),
++            base: blend(t)
++        });
++    }
++    return result;
++}
++function shoulder(tip, width, peakY, bias, points) {
++    const height = Math.max(0, tip.y - peakY);
++    let side = QUARTER + bias;
++    // 先保证最大水平控制杆足以避字，再反求实际所需的最短控制杆。
++    for (const o of points) {
++        if (o.side > 0 && height > 0)
++            side = Math.max(side, ((tip.y - o.maxY) / height - o.base) / o.side);
++    }
++    side = Math.min(side, MAX_SIDE);
++    let required = 0;
++    for (const o of points) {
++        if (o.maxY >= tip.y || !height)
++            continue;
++        const t = parameter((tip.y - o.maxY) / height, (t) => blend(t) + side * sideWeight(t));
++        if (t > 0 && t < 1)
++            required = Math.max(required, (width * blend(t) - o.distance) / crownWeight(t));
++    }
++    return {
++        y: tip.y - side * height,
++        weight: Math.sqrt((1 - side) * height),
++        min: Math.min(required, MAX_CROWN * width),
++        max: MAX_CROWN * width
++    };
++}
++function point(x, y) {
++    const round = (n) => Math.round(n * 1e4) / 1e4;
++    return `${round(x)} ${round(y)}`;
++}
++// 上一行与当前墨迹之间连一个笔画都放不下时，留出中段。两端仍能点选、删除。
++function interruptedPath(left, right, y, zones, radius) {
++    const x1 = Math.max(left.x, Math.min(...zones.map((z) => z.left)) - radius);
++    const x2 = Math.min(right.x, Math.max(...zones.map((z) => z.right)) + radius);
++    const start = point(left.x, left.y);
++    const end = point(right.x, right.y);
++    const lift = (tip) => point(tip.x, tip.y - QUARTER * (tip.y - y));
++    const l = point(x1 - QUARTER * (x1 - left.x), y);
++    const r = point(x2 + QUARTER * (right.x - x2), y);
++    return `M ${start} C ${lift(left)}, ${l}, ${point(x1, y)} M ${point(x2, y)} C ${r}, ${lift(right)}, ${end}`;
++}
++function roundedPath(left, right, x, y, points) {
++    const span = right.x - left.x;
++    const totalHeight = left.y + right.y - 2 * y;
++    const bias = totalHeight > 0 ? (0.12 * (right.y - left.y)) / totalHeight : 0;
++    const l = shoulder(left, x - left.x, y, bias, points[0]);
++    const r = shoulder(right, right.x - x, y, -bias, points[1]);
++    // 顶点曲率 = 2/3 × (控制点高差 / 水平杆长²)。共用比例即可让两侧曲率相等。
++    const ratio = (a, b) => (b > 0 ? a / b : 0);
++    const scale = clamp(ratio(QUARTER * span, l.weight + r.weight), Math.max(ratio(l.min, l.weight), ratio(r.min, r.weight)), Math.min(l.max / l.weight, r.max / r.weight));
++    const length = (s) => s.weight ? clamp(scale * s.weight, s.min, s.max) : s.max * QUARTER;
++    const leftLength = length(l), rightLength = length(r);
++    // 两边水平杆的可用区间不相交时，只把曲率较大的一侧肩部抬高。
++    // 这样既不侵入已留出的字形空间，又能在同一个水平顶点圆滑衔接。
++    const curvature = Math.min((l.y - y) / leftLength ** 2, (r.y - y) / rightLength ** 2);
++    const leftY = y + curvature * leftLength ** 2;
++    const rightY = y + curvature * rightLength ** 2;
++    return `M ${point(left.x, left.y)} C ${point(left.x, leftY)}, ${point(x - leftLength, y)}, ${point(x, y)} C ${point(x + rightLength, y)}, ${point(right.x, rightY)}, ${point(right.x, right.y)}`;
++}
 +/** 用当前落点重测字形，另一端移动或调高度时复用已有测量。 */
 +function movableAnchor(anchor, travelX, gap) {
 +    const centered = { ...anchor, travelX };
@@ -1818,17 +1938,16 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
 +        const x = anchor.x + travelX * (pct / 100);
 +        if (x !== last.x) {
 +            const contactY = anchor.contactAt?.(x);
-+            // 多字符锚点移到较高的笔画时，先抬高基准再换算纵向位移。
-+            const tipY = contactY === undefined
-+                ? anchor.tipY
-+                : Math.min(anchor.tipY, contactY - gap);
++            // 切换字素后按该字素的上沿换算纵向行程，兼顾伸出字框的邻接笔画。
++            const top = anchor.tipYAt?.(x) ?? anchor.tipY;
++            const tipY = contactY === undefined ? top : Math.min(top, contactY - gap);
 +            last = { x, tipY, contactY, travelX };
 +        }
 +        return last;
 +    };
 +}
 +/** 横移改变跨度和落点。一次拖动中只有落点变化才重新测量字形和避让范围。 */
- export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
++export function prepareBowl(left, right, em, cap, zones, gap, stroke, phonetic = false) {
 +    const span = right.x - left.x;
 +    // 单端最多移动半个跨度。两端共用固定缩放系数，极限内移仍保留 20% 跨度。
 +    const leftTravel = Math.min(left.travelX ?? 0, span / 2);
@@ -1838,7 +1957,16 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
 +    const leftAt = movableAnchor(left, leftTravel * scale, gap - stroke / 2);
 +    const rightAt = movableAnchor(right, rightTravel * scale, gap - stroke / 2);
 +    const up = Math.min(em * 0.4, span * 0.45, cap * 0.5);
-+    const limits = { em, cap, zones, gap, stroke, up };
++    const limits = {
++        em,
++        cap,
++        zones,
++        gap,
++        stroke,
++        up,
++        phonetic,
++        top: Math.min(left.tipY, right.tipY) - cap
++    };
 +    const centered = prepareAt(leftAt(), rightAt(), limits);
 +    let last;
 +    return (bowl) => {
@@ -1853,11 +1981,49 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
 +    };
 +}
 +function prepareAt(left, right, limits) {
-+    const { em, cap, zones, gap, stroke, up } = limits;
++    const { em, gap, stroke, up, phonetic } = limits;
++    const zones = limits.zones.filter((z) => !z.anchor || (z.anchor.left >= left.x && z.anchor.right <= right.x));
      const span = right.x - left.x, midpoint = (left.x + right.x) / 2;
-     // 两侧各留至少 20% 的跨度，避免极值处一侧曲线退化。
+-    // 两侧各留至少 20% 的跨度，避免极值处一侧曲线退化。
      const travel = span * 0.3;
-@@ -47,7 +91,7 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+-    const base = (x) => left.tipY + ((right.tipY - left.tipY) * (x - left.x)) / span;
+-    const midY = base(midpoint);
+-    // 原居中弧沿两端连线起拱。偏移后以水平线为基准，使两段在弧顶水平相切。
+-    const pointsAt = (center, horizontal = true) => [left, right].map((_, side) => zones.flatMap((zone) => {
+-        const lo = Math.max(zone.left, side ? center : left.x), hi = Math.min(zone.right, side ? right.x : center);
+-        if (hi <= lo)
+-            return [];
+-        const u = side
+-            ? (right.x - hi) / (right.x - center)
+-            : (lo - left.x) / (center - left.x);
+-        return [
+-            {
+-                ...weights(clamp(u, 0, 1)),
+-                rise: (horizontal ? midY : Math.max(base(lo), base(hi))) - zone.maxY
+-            }
+-        ];
+-    }));
+-    // 端点的可调范围固定在居中时，横移弧顶不能带动端点。
+-    const centered = pointsAt(midpoint, false);
++    const midY = (left.tipY + right.tipY) / 2;
++    const ceiling = Math.max(limits.top, midY - limits.cap);
++    const cap = midY - ceiling;
++    const pointsAt = (x) => [
++        obstacles(zones, left.x, x),
++        obstacles(zones, right.x, x)
++    ];
++    const centered = pointsAt(midpoint);
+     const bounds = [left, right].map((tip, i) => {
+         const contact = Math.max(0, tip.contactY === undefined ? gap - stroke / 2 : tip.contactY - tip.tipY);
+-        let down = contact;
++        // 音标中心可能是 ʊ 的凹槽。保存的居中值仍有效，但线帽最多落到字形上沿。
++        let down = phonetic ? Math.min(contact, gap) : contact;
+         for (const o of centered[i]) {
+-            const w = o.p + MAX_SIDE * o.s;
++            const w = o.base + MAX_SIDE * o.side;
+             if (w < 1)
+-                down = Math.min(down, Math.max(0, (cap * w - o.rise) / (1 - w)));
++                down = Math.min(down, Math.max(0, (o.maxY - ceiling * w) / (1 - w) - tip.tipY));
          }
          return {
              down,
@@ -1866,7 +2032,7 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
              touchesInk: tip.contactY !== undefined && down === contact
          };
      });
-@@ -59,6 +103,7 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+@@ -59,40 +187,49 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
              return {
                  ...range,
                  x: point.x,
@@ -1874,10 +2040,147 @@ diff --git a/dist/voice-editor/marks/liaisonBowl.js b/dist/voice-editor/marks/li
                  y: point.tipY - delta,
                  delta,
                  touching: value === -100 && range.touchesInk
+             };
+         });
+-        const minimum = Math.max(0, ...tips.map((t) => t.delta)) +
+-            clamp(span * 0.075, em * 0.11, em * 0.36);
+-        const shifts = tips.map((t) => midY - t.y);
+-        function requiredRise(points, deltas) {
+-            let floor = Math.max(minimum, ...deltas);
+-            for (const [side, pts] of points.entries())
++        const start = tips[0], end = tips[1];
++        const higher = Math.min(start.y, end.y);
++        const minimum = midY - higher + clamp(span * 0.075, em * 0.11, em * 0.36);
++        function requiredRise(points) {
++            let floor = minimum;
++            for (const [side, pts] of points.entries()) {
++                const tipY = tips[side].y;
+                 for (const o of pts) {
+-                    const w = o.p + MAX_SIDE * o.s, shift = deltas[side];
+-                    if (w > 0)
+-                        floor = Math.max(floor, (o.rise - shift * (1 - w)) / w);
+-                    else if (o.rise > shift)
+-                        floor = Infinity;
++                    if (tipY <= o.maxY)
++                        continue;
++                    const w = o.base + MAX_SIDE * o.side;
++                    floor = Math.max(floor, midY - tipY + (tipY - o.maxY) / w);
+                 }
++            }
+             return floor;
+         }
+-        // 用居中布局确定整弧高度，横移只改变可用行程和两侧的弯曲程度。
+-        const original = tips.map((t) => t.delta);
+-        const floor = requiredRise(centered, original);
+-        const flat = Math.min(cap, floor), high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62)), room = high - flat;
+-        const recommended = clamp(em * 0.13 + span * 0.24, flat + room * 0.24, flat + room * 0.74), amount = (bowl.curve_pct ?? 0) / 100;
++        const floor = requiredRise(centered);
++        const flat = Math.min(cap, floor);
++        const high = Math.min(cap, Math.max(flat + em * 0.34, em * 0.24 + span * 0.62));
++        const room = high - flat;
++        // 音标从实际落点计高，避免把端点下移量叠加到弧高。主重音上方额外留出圆肩的余量。
++        const stress = zones.some((z) => z.stress);
++        const natural = phonetic
++            ? Math.max(midY -
++                (start.y + end.y) / 2 +
++                clamp(span * (stress ? 0.335 : 0.4), em * 0.145, em * 0.7), ...zones.map((z) => midY - z.maxY + (z.stress ? (stroke * 2) / 3 : em * 0.008)))
++            : clamp(em * 0.13 + span * 0.24, flat + room * 0.24, flat + room * 0.74);
++        // 为整弧的正负方向都保留可见行程，避免滑杆可动但路径不动。
++        const reserve = Math.min(room * 0.1, stroke * 0.35);
++        const recommended = clamp(Math.max(natural, midY - higher + Math.min(0.35 * span, 0.4 * em)), flat + reserve, high - reserve);
++        const amount = (bowl.curve_pct ?? 0) / 100;
+         const peak = recommended +
+             amount * (amount < 0 ? recommended - flat : high - recommended);
+-        const centerFits = requiredRise(pointsAt(midpoint), shifts) <= peak + 0.001;
+-        // 分别求左右可用行程。百分比始终覆盖可用范围，碰到字形后反向拖动无需空走。
+         function available(direction) {
+-            const fits = (distance) => requiredRise(pointsAt(midpoint + direction * distance), shifts) <=
+-                peak + 0.001;
+-            if (!centerFits)
++            if (floor > peak + 0.001)
+                 return 0;
++            const fits = (distance) => requiredRise(pointsAt(midpoint + direction * distance)) <= peak + 0.001;
+             if (fits(travel))
+                 return travel;
+             let lo = 0, hi = travel;
+@@ -108,30 +245,20 @@ export function prepareBowl(left, right, em, cap, zones, gap, stroke) {
+         const leftRoom = available(-1), rightRoom = available(1);
+         const pct = bowl.apex_pct ?? 0;
+         const center = midpoint + (pct / 100) * (pct < 0 ? leftRoom : rightRoom);
+-        const moved = center !== midpoint;
+-        const points = moved ? pointsAt(center) : centered;
+-        const deltas = moved ? shifts : original;
+-        const shoulderBase = moved
+-            ? Math.min(peak, requiredRise(points, deltas))
+-            : flat;
+-        const shoulders = deltas.map((delta, i) => {
+-            let height = SIDE * (shoulderBase - delta);
+-            for (const o of points[i])
+-                if (o.s > 0)
+-                    height = Math.max(height, (o.rise - delta * (1 - o.p) - shoulderBase * o.p) / o.s);
+-            return (delta +
+-                Math.min(height, MAX_SIDE * (shoulderBase - delta)) +
+-                SIDE * (peak - shoulderBase));
+-        });
+-        const round = (n) => Math.round(n * 100) / 100;
+-        const at = (x, rise) => `${round(x)} ${round((moved ? midY : base(x)) - rise)}`;
+-        const d = `M ${at(left.x, deltas[0])} C ${at(left.x, shoulders[0])}, ${at(center - CROWN * (center - left.x), peak)}, ${at(center, peak)} C ${at(center + CROWN * (right.x - center), peak)}, ${at(right.x, shoulders[1])}, ${at(right.x, deltas[1])}`;
++        const peakY = Math.min(higher, midY - peak);
++        const interrupted = floor > cap &&
++            centered.some((points, i) => points.some((o) => {
++                const w = o.base + MAX_SIDE * o.side;
++                return tips[i].y * (1 - w) + peakY * w > o.maxY + gap - stroke / 2;
++            }));
+         return {
+-            d,
++            d: interrupted
++                ? interruptedPath(start, end, peakY, zones, stroke / 2)
++                : roundedPath(start, end, center, peakY, center === midpoint ? centered : pointsAt(center)),
+             view: {
+-                left: tips[0],
+-                right: tips[1],
+-                apex: { x: center, y: midY - peak, left: leftRoom, right: rightRoom },
++                left: start,
++                right: end,
++                apex: { x: center, y: peakY, left: leftRoom, right: rightRoom },
+                 blocked: floor > cap + 0.01 || room < 0.35
+             }
+         };
+diff --git a/dist/voice-editor/marks/liaisonGeometry.d.ts b/dist/voice-editor/marks/liaisonGeometry.d.ts
+--- a/dist/voice-editor/marks/liaisonGeometry.d.ts
++++ b/dist/voice-editor/marks/liaisonGeometry.d.ts
+@@ -1,4 +1,5 @@
+ import { prepareBowl } from "./liaisonBowl.js";
++import { type RecommendedTips } from "./liaisonTips.js";
+ import type { LiaisonAdjustment } from "../core/liaison.js";
+ import type { LiaisonAnchorGeometry } from "./liaisonPath.js";
+ /** 能量出位置的东西：元素，或只含文本内容的 Range（不带伪元素）。 */
+@@ -27,6 +28,7 @@ export interface LiaisonArc {
+     d: string;
+     pose?: ReturnType<typeof prepareBowl>;
+     poseKey?: string;
++    recommendedTips?: RecommendedTips;
+     tips?: Record<"left" | "right", {
+         x: number;
+         y: number;
 diff --git a/dist/voice-editor/marks/liaisonGeometry.js b/dist/voice-editor/marks/liaisonGeometry.js
 --- a/dist/voice-editor/marks/liaisonGeometry.js
 +++ b/dist/voice-editor/marks/liaisonGeometry.js
-@@ -195,21 +195,17 @@ links, measure, editingIndex) {
+@@ -1,4 +1,5 @@
+ import { contactOffset, prepareBowl } from "./liaisonBowl.js";
++import { inkCandidates, recommendTips } from "./liaisonTips.js";
+ import { liaisonHalfPaths, liaisonPath, liaisonStrokeWidth } from "./liaisonPath.js";
+ /** 编辑与只读视图共用：逐字素量文本 Range，音标后缀和粗体占位不参与。 */
+ export function collectLiaisonGlyphs(element) {
+@@ -140,6 +141,7 @@ links, measure, editingIndex) {
+     const base = localBox(screenBase);
+     const style = getComputedStyle(container);
+     const fontSize = Number.parseFloat(style.fontSize);
++    const phonetic = style.fontFamily.includes("TSZ Phonetics");
+     // 没有排版信息（jsdom）时什么都画不出来，也别把 NaN 写进 path。
+     if (!Number.isFinite(fontSize) || fontSize <= 0)
+         return EMPTY_LIAISON_LAYOUT;
+@@ -195,37 +197,90 @@ links, measure, editingIndex) {
      let textGlyphs;
      let mask;
      const stroke = liaisonStrokeWidth(fontSize);
@@ -1888,51 +2191,165 @@ diff --git a/dist/voice-editor/marks/liaisonGeometry.js b/dist/voice-editor/mark
 -            : anchor.tipY;
 -        if (!measureContact)
 -            return { x: anchor.x, tipY, contactY: undefined };
-+    const contactAt = (anchor, x) => {
++    const getMask = () => {
++        if (mask === undefined)
++            mask =
++                typeof CanvasRenderingContext2D === "undefined"
++                    ? null
++                    : document
++                        .createElement("canvas")
++                        .getContext("2d", { willReadFrequently: true });
++        return mask;
++    };
++    const tipCandidates = (anchor, travelX, left) => {
++        // ɪʲə、ʊʷə 等多字素锚点优先用朝向另一端的主体笔画，避免从上标背后穿过。
++        const separator = anchor.glyphs.findIndex((g) => g.text === "ʲ" || g.text === "ʷ");
++        const glyphs = separator > 0 && separator < anchor.glyphs.length - 1
++            ? left
++                ? anchor.glyphs.slice(separator + 1)
++                : anchor.glyphs.slice(0, separator)
++            : anchor.glyphs;
++        const canvas = getMask();
++        const points = canvas
++            ? glyphs.flatMap((g) => {
++                if (Math.abs(g.box.top - anchor.lineTop) >=
++                    fontSize * SAME_LINE_TOLERANCE_EM)
++                    return [];
++                const metric = anchor.glyphs.length === 1
++                    ? anchor.metrics
++                    : measure(g.text, g.element);
++                if (!metric?.font || metric.inkDescent === undefined)
++                    return [];
++                return inkCandidates(canvas, metric.font, g.text, g.box.left, g.box.width, g.box.top + metric.fontAscent, metric.inkAscent, metric.inkDescent);
++            })
++            : [];
++        return { x: anchor.x, travelX, points };
++    };
++    const contactAt = (anchor, x, tie) => {
          let contactY = Infinity;
-         for (const glyph of anchor.glyphs) {
+-        for (const glyph of anchor.glyphs) {
 -            if (anchor.x < glyph.box.left - stroke / 2 ||
 -                anchor.x > glyph.box.right + stroke / 2 ||
++        for (const glyph of tie ? [tie, ...anchor.glyphs] : anchor.glyphs) {
 +            if (x < glyph.box.left - stroke / 2 ||
-+                x > glyph.box.right + stroke / 2 ||
++                (x > glyph.box.right + stroke / 2 && !glyph.text.includes("͡")) ||
                  Math.abs(glyph.box.top - anchor.lineTop) >=
                      fontSize * SAME_LINE_TOLERANCE_EM)
                  continue;
 -            const metric = measure(glyph.text, glyph.element);
-+            const metric = anchor.glyphs.length === 1
++            const metric = glyph !== tie && anchor.glyphs.length === 1
 +                ? anchor.metrics
 +                : measure(glyph.text, glyph.element);
              if (!metric?.font || metric.inkDescent === undefined)
                  continue;
-             if (mask === undefined)
-@@ -218,14 +214,23 @@ links, measure, editingIndex) {
-                     .getContext("2d", { willReadFrequently: true });
-             if (!mask)
+-            if (mask === undefined)
+-                mask = document
+-                    .createElement("canvas")
+-                    .getContext("2d", { willReadFrequently: true });
+-            if (!mask)
++            const canvas = getMask();
++            if (!canvas)
                  break;
 -            const offset = contactOffset(mask, metric.font, glyph.text, anchor.x - glyph.box.left, metric.inkAscent, metric.inkDescent, stroke / 2);
-+            const offset = contactOffset(mask, metric.font, glyph.text, x - glyph.box.left, metric.inkAscent, metric.inkDescent, stroke / 2);
++            const offset = contactOffset(canvas, metric.font, glyph.text, x - glyph.box.left, metric.inkAscent, metric.inkDescent, stroke / 2);
              if (offset !== undefined)
                  contactY = Math.min(contactY, glyph.box.top + metric.fontAscent + offset);
          }
 +        return Number.isFinite(contactY) ? contactY : undefined;
 +    };
 +    const bowlAnchor = (anchor, measureContact) => {
++        // t͡ʃ、d͡ʒ 的连音符实际盖在后一个字形上，Range 却属于前一个字形。
++        const tie = phonetic
++            ? textGlyphs?.find((g) => g.text.includes("͡") &&
++                Math.abs(g.box.right - anchor.box.left) < 0.1 &&
++                Math.abs(g.box.top - anchor.lineTop) <
++                    fontSize * SAME_LINE_TOLERANCE_EM)
++            : undefined;
++        const contactY = measureContact || tie ? contactAt(anchor, anchor.x, tie) : undefined;
 +        const m = anchor.metrics;
++        const tipY = m
++            ? anchor.box.top + m.fontAscent - m.inkAscent - clearance
++            : anchor.tipY;
          return {
              x: anchor.x,
 -            tipY,
 -            contactY: Number.isFinite(contactY) ? contactY : undefined
-+            tipY: m
-+                ? anchor.box.top + m.fontAscent - m.inkAscent - clearance
-+                : anchor.tipY,
-+            contactY: measureContact ? contactAt(anchor, anchor.x) : undefined,
++            tipY: tie && contactY !== undefined
++                ? Math.min(tipY, contactY - clearance + stroke / 2)
++                : tipY,
++            contactY,
 +            // 锚点左右各留一成字宽，避免拖到相邻音标。
 +            travelX: (anchor.box.right - anchor.box.left) * 0.4,
-+            contactAt: (x) => contactAt(anchor, x)
++            contactAt: (x) => contactAt(anchor, x, tie),
++            tipYAt: phonetic && anchor.glyphs.length > 1
++                ? (x) => textGlyphs?.find((g) => g.box.left <= x &&
++                    x < g.box.right &&
++                    Math.abs(g.box.top - anchor.lineTop) <
++                        fontSize * SAME_LINE_TOLERANCE_EM)?.maxY ?? undefined
++                : undefined
          };
      };
      const arcs = [];
-@@ -287,7 +292,10 @@ links, measure, editingIndex) {
+@@ -243,7 +298,7 @@ links, measure, editingIndex) {
+             const bowlMode = link.bowl !== undefined || index === editingIndex;
+             const zones = [];
+             if (bowlMode || left.box.right < right.box.left) {
+-                // 仅避让两端之间的同一行正文；锚点端和停顿标签各有自己的规则。
++                // 避让同一行正文。音标组合内的笔画按实际落点决定是否经过。
+                 textGlyphs ??= collectLiaisonGlyphs(container)
+                     .filter(({ element }) => !element.closest(".tsz-ve-pause, .tsz-ve-gap-pause"))
+                     .map((glyph) => ({
+@@ -253,13 +308,20 @@ links, measure, editingIndex) {
+                 for (const glyph of textGlyphs) {
+                     const { box } = glyph;
+                     const x = (box.left + box.right) / 2;
++                    const between = x > left.box.right && x < right.box.left;
++                    const inGroup = phonetic &&
++                        bowlMode &&
++                        ((left.glyphs.length > 1 &&
++                            x >= left.box.left &&
++                            x <= left.box.right) ||
++                            (right.glyphs.length > 1 &&
++                                x >= right.box.left &&
++                                x <= right.box.right));
+                     if (box.width <= 0 ||
+-                        x <= left.box.right ||
+-                        x >= right.box.left ||
++                        (!between && !inGroup) ||
+                         Math.abs(box.top - left.lineTop) >=
+-                            fontSize * SAME_LINE_TOLERANCE_EM) {
++                            fontSize * SAME_LINE_TOLERANCE_EM)
+                         continue;
+-                    }
+                     // 重叠的连读在同一轮布局内复用墨迹，避免重复读取样式与量字。
+                     if (glyph.maxY === undefined) {
+                         const metrics = measure(glyph.text, glyph.element);
+@@ -269,7 +331,8 @@ links, measure, editingIndex) {
+                             : null;
+                     }
+                     if (glyph.maxY !== null) {
+-                        clearancePoints.push({ x, maxY: glyph.maxY });
++                        if (between)
++                            clearancePoints.push({ x, maxY: glyph.maxY });
+                         if (bowlMode) {
+                             const ink = glyph.metrics;
+                             zones.push({
+@@ -279,7 +342,13 @@ links, measure, editingIndex) {
+                                 right: ink?.inkRight === undefined
+                                     ? box.right
+                                     : box.left + ink.inkRight,
+-                                maxY: glyph.maxY
++                                stress: glyph.text === "ˈ",
++                                ...(inGroup && {
++                                    anchor: { left: box.left, right: box.right }
++                                }),
++                                maxY: inGroup && !/^[ˈˌːʲʷ]$/u.test(glyph.text)
++                                    ? glyph.maxY + clearance - stroke / 2 - fontSize * 0.018
++                                    : glyph.maxY
+                             });
+                         }
+                     }
+@@ -287,7 +356,10 @@ links, measure, editingIndex) {
              }
              const arc = { key: `${index}`, index, d: "" };
              if (bowlMode) {
@@ -1944,3 +2361,130 @@ diff --git a/dist/voice-editor/marks/liaisonGeometry.js b/dist/voice-editor/mark
                  const previousBottom = Math.max(-Infinity, ...(textGlyphs ?? [])
                      .filter((g) => g.box.top < left.lineTop - fontSize * SAME_LINE_TOLERANCE_EM &&
                      g.box.right > l.x &&
+@@ -295,7 +367,16 @@ links, measure, editingIndex) {
+                     .map((g) => g.box.bottom));
+                 const cap = Math.max(0, Math.min(fontSize * 0.95, Math.min(l.tipY, r.tipY) -
+                     Math.max(stroke / 2, previousBottom + clearance), availableRise(l.x, r.x, left.lineTop, l.tipY), availableRise(l.x, r.x, right.lineTop, r.tipY)));
+-                const args = [l, r, fontSize, cap, zones, clearance, stroke];
++                const args = [
++                    l,
++                    r,
++                    fontSize,
++                    cap,
++                    zones,
++                    clearance,
++                    stroke,
++                    phonetic
++                ];
+                 const pose = prepareBowl(...args);
+                 if (link.bowl) {
+                     const shaped = pose(link.bowl);
+@@ -304,7 +385,11 @@ links, measure, editingIndex) {
+                 }
+                 if (index === editingIndex) {
+                     arc.pose = pose;
+-                    arc.poseKey = JSON.stringify(args);
++                    if (phonetic) {
++                        const { left: from, right: to } = pose({}).view;
++                        arc.recommendedTips = recommendTips(tipCandidates(left, from.travelX, true), tipCandidates(right, to.travelX, false), fontSize, zones.filter((z) => !z.anchor));
++                    }
++                    arc.poseKey = JSON.stringify([...args, arc.recommendedTips]);
+                     arc.tips ??= {
+                         left: { x: left.x, y: left.tipY },
+                         right: { x: right.x, y: right.tipY }
+diff --git a/dist/voice-editor/marks/liaisonTips.d.ts b/dist/voice-editor/marks/liaisonTips.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/voice-editor/marks/liaisonTips.d.ts
+@@ -0,0 +1,15 @@
++import type { LiaisonBowl } from "../../types/index.js";
++import type { InkZone } from "./liaisonBowl.js";
++export type RecommendedTips = Pick<LiaisonBowl, "left_tip_x_pct" | "right_tip_x_pct">;
++interface Candidate {
++    x: number;
++    y: number;
++}
++interface End {
++    x: number;
++    travelX: number;
++    points: Candidate[];
++}
++export declare function inkCandidates(canvas: CanvasRenderingContext2D, font: string, text: string, left: number, width: number, baseline: number, ascent: number, descent: number): Candidate[];
++export declare function recommendTips(left: End, right: End, em: number, zones: InkZone[]): RecommendedTips;
++export {};
+diff --git a/dist/voice-editor/marks/liaisonTips.js b/dist/voice-editor/marks/liaisonTips.js
+new file mode 100644
+--- /dev/null
++++ b/dist/voice-editor/marks/liaisonTips.js
+@@ -0,0 +1,71 @@
++// 推荐只在新建、微调时使用。一次读取整行字形上沿，拖动与只读仍只测最终落点。
++export function inkCandidates(canvas, font, text, left, width, baseline, ascent, descent) {
++    if (/^[ˈˌːʲʷ]$/u.test(text) || width <= 0)
++        return [];
++    const scale = 8, origin = Math.ceil(ascent + 2);
++    canvas.canvas.width = Math.ceil(width * scale);
++    canvas.canvas.height = Math.max(1, Math.ceil((origin + Math.max(0, descent) + 2) * scale));
++    canvas.scale(scale, scale);
++    canvas.font = font;
++    canvas.fillText(text, 0, origin);
++    const pixels = canvas.getImageData(0, 0, canvas.canvas.width, canvas.canvas.height);
++    const points = [];
++    for (let pct = 10; pct <= 90; pct++) {
++        const x = (width * pct) / 100;
++        const column = Math.floor(x * scale);
++        for (let row = 0; row < pixels.height; row++) {
++            if (pixels.data[4 * (row * pixels.width + column) + 3] >= 128) {
++                points.push({ x: left + x, y: baseline + row / scale - origin });
++                break;
++            }
++        }
++    }
++    return points;
++}
++export function recommendTips(left, right, em, zones) {
++    if (!left.points.length || !right.points.length)
++        return {};
++    // 先在靠近中心的位置找上沿。ʊ、u、ɹ 等中间是凹槽，不能沿中线落到字底。
++    function choose(end, direction, spread) {
++        const top = Math.min(...end.points.map((p) => p.y));
++        let best = Infinity, point = { x: end.x, y: top };
++        for (const p of end.points) {
++            const offset = p.x - end.x;
++            if (Math.abs(offset) > end.travelX + 0.001)
++                continue;
++            const depth = p.y - top;
++            const score = Math.abs(offset - direction * spread) +
++                0.6 * depth +
++                3.5 * Math.max(0, depth - 0.036 * em) -
++                0.015 * direction * offset;
++            if (score < best) {
++                best = score;
++                point = p;
++            }
++        }
++        return point;
++    }
++    const start = choose(left, -1, 0), end = choose(right, 1, 0);
++    const obstacle = Math.min(Infinity, ...zones.map((z) => z.maxY - (z.stress ? 0.04 * em : 0)));
++    const rise = (start.y + end.y) / 2 - 0.035 * em - obstacle;
++    const desired = Math.max(0.355 * em, 1.9 * Math.abs(start.y - end.y), rise / 0.48);
++    // 过窄的弧向两边稍展，跨度已足够时保留中心。落点换回现有的整数百分比。
++    const span = end.x - start.x;
++    // 重音增加的是弧高，不应把两端一直推到字形外侧。只有高差过大的短弧才需要更多横向空间。
++    const spread = desired <= span
++        ? 0
++        : 1.9 * Math.abs(start.y - end.y) > span
++            ? 0.12 * em
++            : 0.06 * em;
++    function pct(anchor, dir) {
++        if (!anchor.travelX)
++            return 0;
++        const point = choose(anchor, dir, spread);
++        return Math.round((100 * (point.x - anchor.x)) / anchor.travelX);
++    }
++    const left_tip_x_pct = pct(left, -1), right_tip_x_pct = pct(right, 1);
++    return {
++        ...(left_tip_x_pct && { left_tip_x_pct }),
++        ...(right_tip_x_pct && { right_tip_x_pct })
++    };
++}

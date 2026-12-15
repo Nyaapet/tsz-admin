@@ -178,13 +178,13 @@ export function BowlReset({
   arc
 }: Pick<Props, "bowl" | "disabled" | "onCommit" | "compact" | "arc">) {
   const { t } = useVoiceEditorTranslation();
-  const defaults = compact ? recommendedBowl(arc?.pose?.({}).view) : {};
+  const defaults = compact ? recommendedBowl(arc) : {};
   const unchanged =
     bowl &&
     !bowl.curve_pct &&
     !bowl.apex_pct &&
-    !bowl.left_tip_x_pct &&
-    !bowl.right_tip_x_pct &&
+    (bowl.left_tip_x_pct ?? 0) === (defaults.left_tip_x_pct ?? 0) &&
+    (bowl.right_tip_x_pct ?? 0) === (defaults.right_tip_x_pct ?? 0) &&
     (bowl.left_tip_pct ?? 0) === (defaults.left_tip_pct ?? 0) &&
     (bowl.right_tip_pct ?? 0) === (defaults.right_tip_pct ?? 0);
   return (
