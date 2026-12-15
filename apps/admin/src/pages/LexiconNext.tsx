@@ -3231,7 +3231,8 @@ function EntryEditor({
               ...next.dialect
             }));
           replaceDraft(
-            formQuestionsAvailable
+            formQuestionsAvailable &&
+              (binding.section === "forms" || binding.section === "all")
               ? withFormQuestionSettings(
                   draft,
                   next.draft,

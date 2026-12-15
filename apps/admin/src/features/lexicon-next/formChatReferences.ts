@@ -1,4 +1,5 @@
 import { HttpError } from "@tsz/api-client";
+import { clipStudioText } from "../lexicon-studio/text";
 import type { NextAgentSource, NextDictionarySource } from "@tsz/types";
 import { builtInDictionary, dictionaries } from "./generationContext";
 
@@ -49,12 +50,13 @@ export async function queryDictionary(
   return [];
 }
 
-export function dictionaryExcerpts(rows: NextAgentSource[]) {
-  // Reserve the other 12,000 characters for the entry and its working copy.
-  if (!rows.length) return [];
-  const limit = Math.floor(12000 / rows.length);
-  return rows.map((row) => ({
-    name: row.source,
-    text: Array.from(row.excerpt.trim()).slice(0, limit).join("")
-  }));
+export function dictionaryExcerpts(rows: NextAgentSource[], budget = 12000) {
+  if (!rows.length || budget < rows.length) return [];
+  const limit = Math.floor(Math.min(12000, budget) / rows.length);
+  return rows
+    .map((row) => ({
+      name: row.source,
+      text: clipStudioText(row.excerpt.trim(), limit)
+    }))
+    .filter((row) => row.text);
 }

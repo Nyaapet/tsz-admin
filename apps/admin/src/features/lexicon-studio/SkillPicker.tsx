@@ -28,7 +28,8 @@ export function useSkillPicker(
   text: string,
   thread: string,
   enabled: boolean,
-  select: (skill: Skill) => void
+  select: (skill: Skill) => void,
+  options?: { available: readonly Skill[]; previewHint: string }
 ) {
   const t = useStudioT();
   const id = useId();
@@ -36,7 +37,9 @@ export function useSkillPicker(
   const [hidden, setHidden] = useState<string>();
   const [cursor, setCursor] = useState(0);
   const slash = /^\/[^\s/]*$/.test(text);
-  const choices = matchCommands(slash ? text : "/");
+  const choices = matchCommands(slash ? text : "/").filter(
+    (skill) => !options || options.available.includes(skill)
+  );
   const open =
     enabled &&
     choices.length > 0 &&
@@ -66,6 +69,7 @@ export function useSkillPicker(
         }
         break;
       case "Escape":
+        e.stopPropagation();
         close();
         break;
       case "Enter":
@@ -115,7 +119,9 @@ export function useSkillPicker(
               onClick={() => pick(key)}
             >
               <span className="studio-skill-name">{t(f.label)}</span>
-              <span className="studio-skill-description">{t(f.hint)}</span>
+              <span className="studio-skill-description">
+                {options && key === "preview" ? options.previewHint : t(f.hint)}
+              </span>
               <span className="studio-skill-command">{f.command}</span>
             </Button>
           );

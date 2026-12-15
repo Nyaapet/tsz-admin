@@ -44,7 +44,7 @@ export function matchCommands(text: string) {
     );
   });
 }
-function command(input: string) {
+export function command(input: string) {
   const [name] = input.split(/\s/, 1);
   return names.find(
     (key) =>

@@ -25,10 +25,10 @@ type Props = {
   images: LocalImage[];
   setImages: (next: LocalImage[]) => void;
   references: Reference[];
-  library: Reference[];
-  status: EntryStatus;
+  library?: Reference[];
+  status?: EntryStatus;
   change: (next: Reference[], entry?: EntryTarget, edited?: number) => void;
-  pin: (value: Reference) => void;
+  pin?: (value: Reference) => void;
   disabled: boolean;
   preview: boolean;
   omitPhotos: boolean;
@@ -207,9 +207,9 @@ export function References({
           </div>
         </div>
       )}
-      {(references.length > 0 || status.showFocus) && (
+      {(references.length > 0 || status?.showFocus) && (
         <div className="studio-refs" aria-label={t("source")}>
-          {status.showFocus && (
+          {status?.showFocus && (
             <EntryRow
               status={status}
               disabled={disabled || reading}
@@ -222,13 +222,13 @@ export function References({
               setPage(0);
               setPending([ref]);
             };
-            const save = library.some(
-              (r) => r.text === ref.text && ref.name === r.name
-            )
-              ? undefined
-              : () => pin(ref);
+            const save =
+              !pin ||
+              library?.some((r) => r.text === ref.text && ref.name === r.name)
+                ? undefined
+                : () => pin(ref);
             const remove = () => change(references.filter((_, j) => i !== j));
-            if (status.targetOf(ref) || entryLabel(ref.name))
+            if (status && (status.targetOf(ref) || entryLabel(ref.name)))
               return (
                 <EntryRow
                   key={i}
@@ -293,15 +293,17 @@ export function References({
               input.current?.click();
             }}
           />
-          <EntrySource
-            linkedIds={status.linkedIds}
-            disabled={disabled || reading || references.length >= 8}
-            choose={(r, row) => {
-              setEntry(row);
-              setPage(0);
-              setPending([r]);
-            }}
-          />
+          {status && (
+            <EntrySource
+              linkedIds={status.linkedIds}
+              disabled={disabled || reading || references.length >= 8}
+              choose={(r, row) => {
+                setEntry(row);
+                setPage(0);
+                setPending([r]);
+              }}
+            />
+          )}
         </>,
         reading || pending.length > 0
       )}

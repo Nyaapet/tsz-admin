@@ -10,6 +10,14 @@
 - POST 同路径加 /chat，JSON {request_id:uuid, question:string(1..4000), history:[{role:"user"|"assistant",content:string(1..64000)}] (最多 8192 条), instructions:string(0..4000), references:[{name:string(1..160),text:string(1..12000)}] (最多 8 个，合计 24000 字符), images?:[{name:string(1..160),data_url:string}]，mode:"chat"|"template"|"preview", requirements?:string[], continuation?:string, graded?:boolean, context_report?:boolean}。Rust 添加 actor_id 后以服务身份 POST Agent /v2/lexicon/studio/chat。响应 application/x-ndjson，开启上下文报告时正文前可有一条 context 事件，正文每行 {type:"delta",text:string}，终态 {type:"done"} 或 {type:"error",code:string}。template 模式的全文即新规则，preview 模式生成 Markdown 数据预览。仅完整成功结果可采纳。中断不自动重发。
 - NextAgentInput 与 Agent Scope 增加可选 studio_instructions，非空至 4000 字符。仅编辑规则，沿用既有结构校验。提供规则时禁止跨用户共享候选及缓存，无字段时保持旧行为。
 
+## 词条编辑器里的迷你工作台
+
+点击词形与发音、词义目录、分组、语法、释义、译词、拓展词、例句或翻译旁的 AI 按钮，直接打开「AI 工作台」。迷你版与菜单工作台共用输入工具栏、附件、技能、模型和推理选择、上下文预估、对话及回执组件。首屏只展示当前词条、修改范围和输入区。关闭或切换目标后清空临时对话与附件。跨词条查询、批量试词、历史和模板管理留在菜单工作台。
+
+- 直接发送问题、提炼规则或试生成。正式生成由完整回复下的「预览改动」触发，使用该轮问答、采用的规则及固定要求，结果显示在原回复下。模型选择仅作用于工作台请求，结构化候选继续使用原接口。中断和失败时禁止展示其他批次的采纳操作。
+- 根据入口限定词条、板块、词性、义项、语言、译词批次或例句。同名译词只更新当前批次的行。词义目录保留配套方言建议，例句在回复下按需展开生成偏好，核对数量和是否生成译文。词形和例句沿用原来的确认流程，其余板块点击「采纳并写入草稿」。非词形入口不重算词形出题设置。整词助手维持原行为。
+- 最终版本通过 19 个文件共 635 项相关测试，以及类型、构建、受影响文件 ESLint、格式与界面检查。内置浏览器使用本机示例数据验证词形预览、确认写入、指定义项的中文解释和不同入口的会话隔离。完整编辑器测试用模拟接口验证保存和重新打开，核对原有词形、出题设置、其他语言与语法不变。本次未连接真实后端或付费模型。
+
 ## 分批实现与验收
 
 1. [x] 聊天与资料。Agent supervisor 实现流、限额、回执与输入隔离，Rust lexicon_next/studio.rs 加权限、会话存取与转发，tsz 同步类型与契约，Admin features/lexicon-studio 负责输入、历史、引用与浏览器提取。先测试权限、重复请求、错误流与停止，检查多轮对话、粘贴识别和文档引用。

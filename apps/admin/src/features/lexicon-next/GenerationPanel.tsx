@@ -16,8 +16,7 @@ import {
 import { LocalLexiconError } from "@/features/dictionary/i18n/local-error-messages";
 import { configuredForms } from "./configuredForms";
 import { ConfiguredFormsPreview } from "./ConfiguredFormsPreview";
-import { FormReviewTable } from "./FormReviewTable";
-import { FormSectionChat } from "./FormSectionChat";
+import { SectionStudio } from "./SectionStudio";
 import type { StudioChat } from "../lexicon-studio/useConversation";
 import { useFormReview } from "./useFormReview";
 import { FormApplyPreview } from "./FormApplyPreview";
@@ -57,13 +56,16 @@ import {
   builtInDictionary,
   externalDictionaries,
   GenerationContext,
+  equivalentWords,
+  equivalentBatch,
+  equivalentBatchSize,
   isEnglishDefinition,
   isMeaningGenerationSection,
   type GenerationTarget
 } from "./generationContext";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
-import { generationSenses } from "./generatedDraft";
+import { generationSenses, scopedProposals } from "./generatedDraft";
 import { equivalentKey } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
 import { GenerationResult } from "./GenerationResult";
@@ -81,20 +83,6 @@ import {
   formTypeLabel,
   relationLabel
 } from "@/features/dictionary/word-creation-v3/presentation";
-
-const equivalentBatchSize = 24;
-
-function equivalentWords(draft: NextDraft, senseId: string, medium: string) {
-  return (draft.senses.find(({ id }) => id === senseId)?.equivalents ?? [])
-    .filter(
-      ({ locale, text }) =>
-        locale === medium &&
-        text.trim() &&
-        [...text.trim()].length <= 200 &&
-        !/\p{Cc}/u.test(text)
-    )
-    .map(({ text }) => text.trim());
-}
 
 const entryTarget: GenerationTarget = { section: "all" };
 type Run = {
@@ -133,6 +121,25 @@ function validateCandidates(
   run: Run,
   draft: NextDraft
 ) {
+  if (run.binding.section !== "all") {
+    const proposals = scopedProposals(
+      result.proposals,
+      run.binding,
+      run.input.senses.length
+    );
+    if (!run.input.sections.includes("dialect")) proposals.dialect = [];
+    if (run.binding.section === "translations")
+      proposals.translations = proposals.translations.filter(
+        ({ example }) => run.exampleIds[example] !== undefined
+      );
+    result = {
+      ...result,
+      proposals,
+      steps: result.steps.filter(({ section }) =>
+        run.input.sections.includes(section)
+      )
+    };
+  }
   if (run.binding.equivalentBatch !== undefined) {
     const words = new Set(
       run.input.senses[0]?.equivalent_words?.map(equivalentKey)
@@ -272,15 +279,17 @@ export function GenerationPanel({
   const [formApplied, setFormApplied] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
   const [studio, setStudio] = useState<{ scope: string; rules: string }>();
-  const formChat = selection.section === "forms" ? chat : undefined;
+  // Retrying a failed step changes the target, not the drawer that started it.
+  const [fromSection, setFromSection] = useState(false);
+  const sectionChat =
+    fromSection && selection.section !== "all" ? chat : undefined;
+  const formChat = selection.section === "forms" ? sectionChat : undefined;
   const [chatBusy, setChatBusy] = useState(false);
-  const [inspectionScope, setInspectionScope] = useState<string>();
   const studioScope = JSON.stringify([
     entryId,
-    selection,
-    ...(formChat ? [draft.headword, target, revision] : [])
+    fromSection ? selection : entryTarget,
+    ...(sectionChat ? [draft.headword, target, medium, revision] : [])
   ]);
-  const showChat = !!formChat && inspectionScope !== studioScope;
   const rules = studio?.scope === studioScope ? studio.rules : "";
   const invalidRules = rules.length > 4000;
   if (studio && (!open || studio.scope !== studioScope)) setStudio(undefined);
@@ -372,7 +381,7 @@ export function GenerationPanel({
   function requiresCandidateReview(binding: GenerationTarget) {
     return (
       binding.section === "groups" ||
-      (binding.section === "forms" && !!chat) ||
+      (binding.section !== "all" && !!chat) ||
       isMeaningGenerationSection(binding.section) ||
       supportsCandidateLookup(binding)
     );
@@ -417,10 +426,9 @@ export function GenerationPanel({
       const words = includeEquivalentWords
         ? equivalentWords(draft, id, medium)
         : [];
-      const offset = (binding.equivalentBatch ?? 0) * equivalentBatchSize;
       const selected =
         section === "equivalents" && binding.senseId
-          ? words.slice(offset, offset + equivalentBatchSize)
+          ? equivalentBatch(words, binding.equivalentBatch)
           : words;
       return {
         pos,
@@ -777,11 +785,10 @@ export function GenerationPanel({
     binding: GenerationTarget,
     old?: Run,
     forceRefresh = false,
-    conversation?: { instructions: string; signal: AbortSignal }
+    instructions?: string
   ) {
     const section = binding.section;
     if (
-      conversation?.signal.aborted ||
       active.current ||
       applying.current ||
       locked ||
@@ -789,8 +796,6 @@ export function GenerationPanel({
     )
       return;
     const controller = new AbortController();
-    const abort = () => controller.abort();
-    conversation?.signal.addEventListener("abort", abort, { once: true });
     active.current = controller;
     setOpen(true);
     setSelection(old?.binding ?? binding);
@@ -812,18 +817,13 @@ export function GenerationPanel({
     setError("");
     setFeedback("");
     if (!old) {
+      if (instructions) setLastCandidate(undefined);
       setGeneration(undefined);
       setResume(undefined);
     }
     try {
       const run =
-        old ??
-        (await prepareRun(
-          binding,
-          forceRefresh,
-          options,
-          conversation?.instructions
-        ));
+        old ?? (await prepareRun(binding, forceRefresh, options, instructions));
       if (controller.signal.aborted) return;
       setResume(run);
       while (!controller.signal.aborted) {
@@ -889,7 +889,6 @@ export function GenerationPanel({
         );
       }
     } finally {
-      conversation?.signal.removeEventListener("abort", abort);
       if (active.current === controller) {
         active.current = undefined;
         setPending(false);
@@ -897,6 +896,7 @@ export function GenerationPanel({
     }
   }
   function openAssistant() {
+    if (!pending) setFromSection(false);
     if (!pending && selection.section !== "all") {
       setSelection(entryTarget);
       setResume(undefined);
@@ -913,6 +913,7 @@ export function GenerationPanel({
   }
 
   function openSection(binding: GenerationTarget) {
+    setFromSection(true);
     if (
       binding.section === "equivalents" &&
       binding.senseId &&
@@ -940,7 +941,6 @@ export function GenerationPanel({
         preferences.current.get(binding.senseId) ?? defaultExampleOptions
       );
     setSelection(binding);
-    setInspectionScope(undefined);
     setFormApplied(false);
     setAddedExamples(0);
     setLookupError(false);
@@ -1053,7 +1053,7 @@ export function GenerationPanel({
   const exampleReview = useExampleReview(
     examplesLayout && canUse && open ? generation?.result : undefined,
     configured,
-    locked || pending || applyingCandidate,
+    locked || pending || applyingCandidate || chatBusy,
     entryId,
     generation?.run.input,
     generation?.sourceRunId,
@@ -1200,13 +1200,23 @@ export function GenerationPanel({
     applyingCandidate ||
     review.busy ||
     exampleReview.busy;
-  const templates = loadStudio && open && !formChat && (
+  const templates = loadStudio && open && !sectionChat && (
     <TemplatePicker
       key={studioScope}
       load={loadStudio}
-      section={selection.section}
+      section={fromSection ? selection.section : "all"}
       disabled={rulesLocked}
       change={changeRules}
+    />
+  );
+  const examplePreferences = examplesLayout && askExampleCandidate && (
+    <ExamplePreferences
+      options={options}
+      disabled={locked || pending || chatBusy || (!!sectionChat && reviewDirty)}
+      change={(value) => {
+        setOptions(value);
+        setResume(undefined);
+      }}
     />
   );
   const lookupFailure = lookupMode &&
@@ -1257,16 +1267,147 @@ export function GenerationPanel({
               : tForms("review_changed", { count: review.changed })}
       </Typography.Text>
     );
+  const batchPicker = (equivalentBatchCount > 1 || invalidEquivalentBatch) && (
+    <Select
+      aria-label={t("entry_ai_equivalent_batch")}
+      value={invalidEquivalentBatch ? undefined : activeEquivalentBatch}
+      placeholder={t("entry_ai_equivalent_batch")}
+      disabled={locked || pending || chatBusy || applyingCandidate}
+      options={Array.from(
+        { length: Math.max(1, equivalentBatchCount) },
+        (_, batch) => ({
+          value: batch,
+          label: !equivalentCount
+            ? t("eq_empty")
+            : t("entry_ai_equivalent_batch_range", {
+                from: batch * equivalentBatchSize + 1,
+                to: Math.min((batch + 1) * equivalentBatchSize, equivalentCount)
+              })
+        })
+      )}
+      onChange={(batch) => {
+        const { equivalentBatch: _previous, ...binding } = selection;
+        openSection(
+          equivalentBatchCount > 1
+            ? { ...binding, equivalentBatch: batch }
+            : binding
+        );
+      }}
+    />
+  );
+  const resultView = previewSection && generation && showPreview && (
+    <PartOfSpeechLabelsProvider items={catalog?.items}>
+      <FormTypeLabelsProvider items={formTypes}>
+        <GenerationResult
+          candidatesOnly={!!sectionChat}
+          key={generation.result.run_id}
+          exampleReview={
+            examplesLayout && canUse ? (
+              <ExampleCandidates
+                review={exampleReview}
+                draft={draft}
+                pos={exampleSense?.pos}
+              />
+            ) : undefined
+          }
+          headword={generation.run.input.headword}
+          sources={generation.result.sources}
+          refreshReference={
+            refreshReference &&
+            generation.run.entryId === entryId &&
+            generation.run.input.base_revision === revision &&
+            generation.run.input.headword === draft.headword &&
+            !locked
+              ? (source, signal) =>
+                  refreshReference(
+                    entryId,
+                    {
+                      base_revision: generation.run.input.base_revision,
+                      headword: generation.run.input.headword,
+                      source
+                    },
+                    signal
+                  )
+              : undefined
+          }
+          {...(previewSection === "grammar"
+            ? {
+                section: "grammar",
+                grammar: generation.result.proposals.grammar,
+                target: generation.run.input.target
+              }
+            : previewSection === "groups"
+              ? {
+                  section: "groups",
+                  groups: generation.result.proposals.groups,
+                  senses: generation.run.input.senses
+                }
+              : isMeaningGenerationSection(previewSection)
+                ? {
+                    section: previewSection,
+                    hideCandidates:
+                      (relationsLayout || englishDefinitionLayout) &&
+                      !!scopedStepFailed &&
+                      !currentCandidate,
+                    proposals: generation.result.proposals,
+                    input: generation.run.input,
+                    locale: selection.locale,
+                    senseLabel: selection.senseLabel,
+                    definitionGrammar: englishDefinitionLayout
+                      ? recommendDefinitionGrammar(
+                          draft,
+                          selection.senseId,
+                          target,
+                          catalog
+                        )?.text
+                      : undefined,
+                    medium,
+                    sectionLabel:
+                      sectionLabel ?? t(`entry_ai_${previewSection}`)
+                  }
+                : {
+                    section: "forms",
+                    review: reviewing ? review : undefined,
+                    forms:
+                      scopedLayout && scopedStepFailed && !currentCandidate
+                        ? undefined
+                        : generation.result.proposals.forms
+                  })}
+        />
+      </FormTypeLabelsProvider>
+    </PartOfSpeechLabelsProvider>
+  );
+  const acceptAction = canUse &&
+    (!formChat || catalog) &&
+    !(examplesLayout && returnToEditor) && (
+      <Button
+        type={returnToEditor ? undefined : "primary"}
+        disabled={
+          locked ||
+          pending ||
+          chatBusy ||
+          applyingCandidate ||
+          (examplesLayout &&
+            (missingExamples ||
+              exampleReview.busy ||
+              !exampleReview.selected.length ||
+              !!exampleReview.waiting)) ||
+          (reviewing && (review.busy || !!review.waiting || unsentFormQuestion))
+        }
+        loading={applyingCandidate}
+        onClick={() => prepareFill(generation)}
+      >
+        {formChat
+          ? tForms("form_chat_accept")
+          : reviewing || examplesLayout
+            ? tForms("review_preview")
+            : sectionChat
+              ? tForms("section_apply")
+              : t("entry_ai_use_candidates")}
+      </Button>
+    );
   const generationActions = (
     <Space wrap>
-      {formChat && (
-        <Button
-          disabled={pending || applyingCandidate || review.busy}
-          onClick={() => setInspectionScope(undefined)}
-        >
-          {tForms("form_chat_back")}
-        </Button>
-      )}
       {scopedLayout && pending && stopGeneration}
       {reviewDirty && (
         <>
@@ -1316,31 +1457,7 @@ export function GenerationPanel({
                     section: sectionLabel
                   })}
       </Button>
-      {canUse &&
-        (!formChat || catalog) &&
-        !(examplesLayout && returnToEditor) && (
-          <Button
-            type={returnToEditor ? undefined : "primary"}
-            disabled={
-              locked ||
-              pending ||
-              applyingCandidate ||
-              (examplesLayout &&
-                (missingExamples ||
-                  exampleReview.busy ||
-                  !exampleReview.selected.length ||
-                  !!exampleReview.waiting)) ||
-              (reviewing &&
-                (review.busy || !!review.waiting || unsentFormQuestion))
-            }
-            loading={applyingCandidate}
-            onClick={() => prepareFill(generation)}
-          >
-            {reviewing || examplesLayout
-              ? tForms("review_preview")
-              : t("entry_ai_use_candidates")}
-          </Button>
-        )}
+      {acceptAction}
       {returnToEditor && (
         <Button type="primary" onClick={() => setOpen(false)}>
           {tForms("review_back")}
@@ -1452,7 +1569,9 @@ export function GenerationPanel({
       {visible && (
         <Drawer
           title={
-            scopedLayout ? (
+            sectionChat ? (
+              tForms("section_studio")
+            ) : scopedLayout ? (
               t("entry_ai_generate_section", { section: sectionLabel })
             ) : (
               <Space>
@@ -1472,29 +1591,36 @@ export function GenerationPanel({
             if (!applying.current) {
               if (reviewDirty || (reviewing && review.busy))
                 setConfirm("close");
-              else setOpen(false);
+              else {
+                if (sectionChat) active.current?.abort();
+                setOpen(false);
+              }
             }
           }}
           size={
-            relationsLayout || englishDefinitionLayout
-              ? "min(640px, calc(100vw - 32px))"
-              : definitionLayout || scopedLayout
-                ? "min(960px, calc(100vw - 32px))"
-                : candidateLayout
-                  ? "min(960px, 100vw)"
-                  : previewSection
-                    ? "min(880px, 100vw)"
-                    : "min(440px, 100vw)"
+            sectionChat
+              ? "min(800px, calc(100vw - 32px))"
+              : relationsLayout || englishDefinitionLayout
+                ? "min(640px, calc(100vw - 32px))"
+                : definitionLayout || scopedLayout
+                  ? "min(960px, calc(100vw - 32px))"
+                  : candidateLayout
+                    ? "min(960px, 100vw)"
+                    : previewSection
+                      ? "min(880px, 100vw)"
+                      : "min(440px, 100vw)"
           }
           classNames={
-            scopedLayout
-              ? { body: "lexicon-scoped-drawer-body" }
-              : definitionLayout
-                ? { body: "lexicon-definition-drawer-body" }
-                : undefined
+            sectionChat
+              ? { body: "section-studio-body" }
+              : scopedLayout
+                ? { body: "lexicon-scoped-drawer-body" }
+                : definitionLayout
+                  ? { body: "lexicon-definition-drawer-body" }
+                  : undefined
           }
           footer={
-            candidateLayout && !showChat ? (
+            candidateLayout && !sectionChat ? (
               <>
                 {!scopedLayout && error && <Alert type="error" title={error} />}
                 <div
@@ -1539,14 +1665,32 @@ export function GenerationPanel({
           }
           destroyOnHidden
         >
-          {open && formChat && (
-            <FormSectionChat
+          {open && sectionChat && selection.section !== "all" && (
+            <SectionStudio
               key={studioScope}
-              hidden={!showChat}
-              chat={formChat}
+              chat={sectionChat}
+              binding={selection}
+              label={sectionLabel!}
+              range={batchPicker}
+              previewOptions={examplePreferences}
+              medium={medium}
+              examples={examples}
+              configuredExamples={configured}
+              sectionCandidates={
+                examplesLayout && canUse
+                  ? exampleReview.proposals()
+                  : generation?.result.proposals
+              }
+              generationDisabled={
+                missingGroupSenses ||
+                missingGloss ||
+                invalidEquivalentBatch ||
+                (examplesLayout &&
+                  (lookupPending || !exampleSense || missingExamples))
+              }
               setBusy={setChatBusy}
               dictionary={
-                refreshReference
+                formChat && refreshReference
                   ? (source, signal) =>
                       refreshReference(
                         entryId,
@@ -1562,54 +1706,43 @@ export function GenerationPanel({
               sources={generation?.result.sources}
               lookupPending={lookupPending}
               runId={generation?.run.input.run_id}
-              prepare={async (instructions, signal) => {
-                // A retry must use the same run ID, but a new question needs its own input.
+              previewChanges={(instructions) => {
                 const prior =
                   resumable?.input.studio_instructions === instructions
                     ? resumable
                     : undefined;
-                const result = await start(selection, prior, false, {
-                  instructions,
-                  signal
-                });
-                if (!result) throw new Error("generation_incomplete");
-                return result;
+                void start(selection, prior, !!generation, instructions);
               }}
               pending={pending}
-              canPrepare={!!catalog}
-              reviewing={review.busy}
-              applied={returnToEditor}
-              back={() => setOpen(false)}
+              reviewing={review.busy || exampleReview.busy}
               inline={
-                showChat &&
-                reviewing &&
-                generation && (
-                  <PartOfSpeechLabelsProvider items={catalog?.items}>
-                    <FormTypeLabelsProvider items={formTypes}>
-                      <FormReviewTable
-                        review={review}
-                        title={tForms("entry_ai_generated_forms")}
-                        dictionaryIPA
-                      />
-                      <div className="form-chat-accept">
-                        {formReviewStatus}
+                // A cached run can inform the conversation, but never stands
+                // in for a stopped or failed preview underneath a new reply.
+                canUse &&
+                currentGeneration?.result.run_id ===
+                  generation.result.run_id && (
+                  <>
+                    {resultView}
+                    <div className="section-studio-accept">
+                      {formReviewStatus}
+                      {reviewDirty && (
                         <Button
+                          type="text"
                           disabled={
                             locked ||
                             pending ||
                             chatBusy ||
-                            applyingCandidate ||
                             review.busy ||
-                            !!review.waiting ||
-                            unsentFormQuestion
+                            exampleReview.busy
                           }
-                          onClick={() => prepareFill(generation)}
+                          onClick={() => setConfirm("reset")}
                         >
-                          {tForms("form_chat_accept")}
+                          {tForms("review_reset")}
                         </Button>
-                      </div>
-                    </FormTypeLabelsProvider>
-                  </PartOfSpeechLabelsProvider>
+                      )}
+                      {acceptAction}
+                    </div>
+                  </>
                 )
               }
               draft={draft}
@@ -1617,28 +1750,43 @@ export function GenerationPanel({
               candidates={
                 reviewing ? review.forms : generation?.result.proposals.forms
               }
-              loadStudio={loadStudio}
-              rules={rules}
-              changeRules={changeRules}
               disabled={locked || applyingCandidate || pending}
-              rulesLocked={rulesLocked}
+              previewLocked={rulesLocked}
+              stopPreview={stopGeneration}
               status={
                 (error && !preview && <Alert type="error" title={error} />) ||
+                (examplesLayout && missingExamples && (
+                  <Alert type="warning" title={tForms("example_missing")} />
+                )) ||
+                (missingGloss && (
+                  <Alert
+                    type="info"
+                    title={t("entry_ai_definition_needs_gloss")}
+                  />
+                )) ||
+                ((missingGroupSenses || (examplesLayout && !exampleSense)) && (
+                  <Alert type="info" title={t("entry_ai_groups_need_senses")} />
+                )) ||
                 (formApplied && (
                   <span role="status">{tForms("review_applied")}</span>
                 )) ||
-                (canUse && !catalog && (
+                (formChat && canUse && !catalog && (
                   <Alert type="warning" title={t("catalog_unavailable")} />
                 )) ||
                 (currentGeneration?.result.done && !canUse && (
                   <Alert
                     type="warning"
-                    title={tForms(
-                      scopedStepFailed
-                        ? "entry_ai_form_failed"
-                        : "entry_ai_no_form_proposals"
-                    )}
+                    title={
+                      currentGeneration.result.steps.some(
+                        (step) => step.state === "failed"
+                      )
+                        ? tForms("review_generation_failed")
+                        : tForms("review_empty_result")
+                    }
                   />
+                )) ||
+                (typeof feedback === "string" && feedback && (
+                  <span role="status">{feedback}</span>
                 )) ||
                 sourceWarning ||
                 lookupFailure ||
@@ -1646,469 +1794,351 @@ export function GenerationPanel({
                   <span role="status">{t("entry_ai_lookup_pending")}</span>
                 ))
               }
-              review={() => setInspectionScope(studioScope)}
-              generate={() => {
-                setInspectionScope(studioScope);
-                void start(selection, resumable, refresh && lookupMode);
-              }}
             />
           )}
-          <Space
-            hidden={showChat}
-            direction="vertical"
-            size="middle"
-            className="lexicon-generation-drawer"
-          >
-            {templates}
-            {examplesLayout ? (
-              <PartOfSpeechLabelsProvider items={catalog?.items}>
-                <div className="example-context">
-                  <ExampleContext
-                    headword={draft.headword}
-                    label={selection.senseLabel}
-                    sense={exampleSense}
-                    target={target}
-                    status={
-                      scopedProgress ? (
-                        <Tag color="processing">{scopedProgress}</Tag>
-                      ) : (
-                        generatedTime
-                      )
-                    }
-                    configured={configured}
-                    expanded={!canUse}
-                    missing={missingExamples}
-                  />
-                  {askExampleCandidate && (
-                    <ExamplePreferences
-                      options={options}
-                      disabled={locked || pending}
-                      change={(value) => {
-                        setOptions(value);
-                        setResume(undefined);
-                      }}
+          {!sectionChat && (
+            <Space
+              direction="vertical"
+              size="middle"
+              className="lexicon-generation-drawer"
+            >
+              {templates}
+              {examplesLayout ? (
+                <PartOfSpeechLabelsProvider items={catalog?.items}>
+                  <div className="example-context">
+                    <ExampleContext
+                      headword={draft.headword}
+                      label={selection.senseLabel}
+                      sense={exampleSense}
+                      target={target}
+                      status={
+                        scopedProgress ? (
+                          <Tag color="processing">{scopedProgress}</Tag>
+                        ) : (
+                          generatedTime
+                        )
+                      }
+                      configured={configured}
+                      expanded={!canUse}
+                      missing={missingExamples}
                     />
-                  )}
-                  {exampleSense && !exampleSense.gloss.trim() && (
-                    <Alert type="info" title={tForms("example_gloss_hint")} />
-                  )}
-                  {!exampleSense && (
-                    <Alert
-                      type="info"
-                      title={t("entry_ai_groups_need_senses")}
-                    />
-                  )}
-                </div>
-              </PartOfSpeechLabelsProvider>
-            ) : reviewing ? (
-              <div className="form-review-context">
-                <strong className="tsz-words" lang={target}>
-                  {draft.headword}
-                </strong>
-                {scopedProgress ? (
-                  <Tag color="processing">{scopedProgress}</Tag>
-                ) : (
-                  generatedTime
-                )}
-              </div>
-            ) : scopedLayout ? (
-              <Card size="small">
-                <div className="lexicon-scoped-context">
-                  <div className="lexicon-scoped-headword">
-                    <Typography.Text type="secondary">
-                      {t("panel_current_entry")}
-                    </Typography.Text>
-                    <div className="lexicon-generation-identity">
-                      <strong lang={target}>{draft.headword}</strong>
-                      {selection.senseLabel && (
-                        <Tag>{selection.senseLabel}</Tag>
-                      )}
-                    </div>
-                    {scopeGloss && (
-                      <Typography.Text type="secondary">
-                        {scopeGloss}
-                      </Typography.Text>
+                    {examplePreferences}
+                    {exampleSense && !exampleSense.gloss.trim() && (
+                      <Alert type="info" title={tForms("example_gloss_hint")} />
+                    )}
+                    {!exampleSense && (
+                      <Alert
+                        type="info"
+                        title={t("entry_ai_groups_need_senses")}
+                      />
                     )}
                   </div>
-                  <div>
-                    <div role="status">
-                      {scopedProgress && (
-                        <Tag color="processing">{scopedProgress}</Tag>
+                </PartOfSpeechLabelsProvider>
+              ) : reviewing ? (
+                <div className="form-review-context">
+                  <strong className="tsz-words" lang={target}>
+                    {draft.headword}
+                  </strong>
+                  {scopedProgress ? (
+                    <Tag color="processing">{scopedProgress}</Tag>
+                  ) : (
+                    generatedTime
+                  )}
+                </div>
+              ) : scopedLayout ? (
+                <Card size="small">
+                  <div className="lexicon-scoped-context">
+                    <div className="lexicon-scoped-headword">
+                      <Typography.Text type="secondary">
+                        {t("panel_current_entry")}
+                      </Typography.Text>
+                      <div className="lexicon-generation-identity">
+                        <strong lang={target}>{draft.headword}</strong>
+                        {selection.senseLabel && (
+                          <Tag>{selection.senseLabel}</Tag>
+                        )}
+                      </div>
+                      {scopeGloss && (
+                        <Typography.Text type="secondary">
+                          {scopeGloss}
+                        </Typography.Text>
                       )}
                     </div>
-                    {!scopedProgress &&
-                      (generatedTime ||
-                        (!englishDefinitionLayout &&
-                          (!relationsLayout || !scopedPreview) && (
-                            <Space wrap size="small">
-                              {relationsLayout ? (
-                                RELATION_TYPES.map((kind) => (
-                                  <Tag key={kind}>{relationLabel(kind, t)}</Tag>
-                                ))
-                              ) : (
-                                <>
-                                  <Tag>{t("dialect_uk")}</Tag>
-                                  <Tag>{t("dialect_us")}</Tag>
-                                </>
-                              )}
-                            </Space>
-                          )))}
+                    <div>
+                      <div role="status">
+                        {scopedProgress && (
+                          <Tag color="processing">{scopedProgress}</Tag>
+                        )}
+                      </div>
+                      {!scopedProgress &&
+                        (generatedTime ||
+                          (!englishDefinitionLayout &&
+                            (!relationsLayout || !scopedPreview) && (
+                              <Space wrap size="small">
+                                {relationsLayout ? (
+                                  RELATION_TYPES.map((kind) => (
+                                    <Tag key={kind}>
+                                      {relationLabel(kind, t)}
+                                    </Tag>
+                                  ))
+                                ) : (
+                                  <>
+                                    <Tag>{t("dialect_uk")}</Tag>
+                                    <Tag>{t("dialect_us")}</Tag>
+                                  </>
+                                )}
+                              </Space>
+                            )))}
+                    </div>
+                  </div>
+                </Card>
+              ) : candidateLayout ? (
+                <div className="lexicon-meaning-context">
+                  <strong lang={target}>{draft.headword}</strong>
+                  {selection.senseLabel && <Tag>{selection.senseLabel}</Tag>}
+                </div>
+              ) : (
+                <Typography.Text strong>
+                  {draft.headword}
+                  {selection.senseLabel && ` · ${selection.senseLabel}`}
+                </Typography.Text>
+              )}
+              {relationsLayout &&
+                selection.senseId &&
+                !scopeGloss &&
+                !pending &&
+                !scopedPreview && (
+                  <Alert
+                    type="info"
+                    role="note"
+                    title={tForms("entry_ai_relation_gloss_first")}
+                    description={tForms("entry_ai_relation_gloss_steps")}
+                  />
+                )}
+              {batchPicker}
+              {selection.section === "all" && !result && (
+                <div>
+                  <Typography.Text type="secondary">
+                    {t("entry_ai_scope")}
+                  </Typography.Text>
+                  <div>
+                    <Space wrap size="small">
+                      {sections
+                        .filter((s) => s !== "dialect")
+                        .map((s) => (
+                          <Tag key={s}>{t(`entry_ai_${s}`)}</Tag>
+                        ))}
+                    </Space>
                   </div>
                 </div>
-              </Card>
-            ) : candidateLayout ? (
-              <div className="lexicon-meaning-context">
-                <strong lang={target}>{draft.headword}</strong>
-                {selection.senseLabel && <Tag>{selection.senseLabel}</Tag>}
-              </div>
-            ) : (
-              <Typography.Text strong>
-                {draft.headword}
-                {selection.senseLabel && ` · ${selection.senseLabel}`}
-              </Typography.Text>
-            )}
-            {relationsLayout &&
-              selection.senseId &&
-              !scopeGloss &&
-              !pending &&
-              !scopedPreview && (
+              )}
+              {!available && (
+                <Alert type="info" title={t("entry_ai_unavailable")} />
+              )}
+              {missingGroupSenses && (
+                <Alert type="info" title={t("entry_ai_groups_need_senses")} />
+              )}
+              {missingGloss && (
                 <Alert
                   type="info"
-                  role="note"
-                  title={tForms("entry_ai_relation_gloss_first")}
-                  description={tForms("entry_ai_relation_gloss_steps")}
+                  title={t("entry_ai_definition_needs_gloss")}
                 />
               )}
-            {(equivalentBatchCount > 1 || invalidEquivalentBatch) && (
-              <Select
-                aria-label={t("entry_ai_equivalent_batch")}
-                value={
-                  invalidEquivalentBatch ? undefined : activeEquivalentBatch
-                }
-                placeholder={t("entry_ai_equivalent_batch")}
-                disabled={locked || pending || applyingCandidate}
-                options={Array.from(
-                  { length: Math.max(1, equivalentBatchCount) },
-                  (_, batch) => ({
-                    value: batch,
-                    label: !equivalentCount
-                      ? t("eq_empty")
-                      : t("entry_ai_equivalent_batch_range", {
-                          from: batch * equivalentBatchSize + 1,
-                          to: Math.min(
-                            (batch + 1) * equivalentBatchSize,
-                            equivalentCount
-                          )
-                        })
-                  })
-                )}
-                onChange={(batch) => {
-                  const { equivalentBatch: _previous, ...binding } = selection;
-                  openSection(
-                    equivalentBatchCount > 1
-                      ? { ...binding, equivalentBatch: batch }
-                      : binding
-                  );
-                }}
-              />
-            )}
-            {selection.section === "all" && !result && (
-              <div>
-                <Typography.Text type="secondary">
-                  {t("entry_ai_scope")}
+              {!candidateLayout && generationActions}
+              {!scopedLayout && lookupPending && (
+                <Typography.Text type="secondary" role="status">
+                  {t("entry_ai_lookup_pending")}
                 </Typography.Text>
-                <div>
-                  <Space wrap size="small">
-                    {sections
-                      .filter((s) => s !== "dialect")
-                      .map((s) => (
-                        <Tag key={s}>{t(`entry_ai_${s}`)}</Tag>
-                      ))}
-                  </Space>
-                </div>
-              </div>
-            )}
-            {!available && (
-              <Alert type="info" title={t("entry_ai_unavailable")} />
-            )}
-            {missingGroupSenses && (
-              <Alert type="info" title={t("entry_ai_groups_need_senses")} />
-            )}
-            {missingGloss && (
-              <Alert type="info" title={t("entry_ai_definition_needs_gloss")} />
-            )}
-            {!candidateLayout && generationActions}
-            {!scopedLayout && lookupPending && (
-              <Typography.Text type="secondary" role="status">
-                {t("entry_ai_lookup_pending")}
-              </Typography.Text>
-            )}
-            {!showChat && lookupFailure}
-            {!candidateLayout && error && (
-              <Alert
-                type="error"
-                title={error}
-                action={
-                  retryFill && (
-                    <Button
-                      disabled={locked || pending || applyingCandidate}
-                      onClick={() => void retryEntryFill(retryFill)}
-                    >
-                      {t("entry_ai_retry_fill")}
-                    </Button>
-                  )
-                }
-              />
-            )}
-            {feedback &&
-              (!candidateLayout || typeof feedback !== "string") &&
-              (typeof feedback === "string" ? (
-                <p role="status">{feedback}</p>
-              ) : (
-                <div role="status">
-                  <p>{feedback.summary}</p>
-                  <ul>
-                    {feedback.skippedForms.map((row) => {
-                      const pos = catalog?.items.find(
-                        (item) => item.code === row.pos
-                      );
-                      const type = catalog?.form_types?.find(
-                        (item) => item.code === row.form_type
-                      );
-                      return (
-                        <li key={row.key}>
-                          {pos
-                            ? localizedCatalogName(pos, i18n.language)
-                            : row.pos}
-                          {" · "}
-                          {type
-                            ? localizedCatalogName(type, i18n.language)
-                            : row.form_type}
-                          {" · "}
-                          {row.message && t(row.message)}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            {scopedLayout && scopedProgress && !scopedPreview && (
-              <Card size="small" aria-hidden="true">
-                <Skeleton title={false} />
-              </Card>
-            )}
-            {scopedLayout &&
-              !preview &&
-              !exampleReview.preview &&
-              !pending &&
-              (error || scopedStepFailed) && (
+              )}
+              {lookupFailure}
+              {!candidateLayout && error && (
                 <Alert
                   type="error"
-                  description={
-                    examplesLayout && !error && scopedStepFailed
-                      ? failureReasons[scopedStepFailed.error]
-                      : undefined
-                  }
-                  title={
-                    error ||
-                    (englishDefinitionLayout
-                      ? tForms("entry_ai_definition_failed", {
-                          section: sectionLabel
-                        })
-                      : tForms(
-                          examplesLayout
-                            ? "example_failed"
-                            : relationsLayout
-                              ? "entry_ai_relation_failed"
-                              : "entry_ai_form_failed"
-                        ))
+                  title={error}
+                  action={
+                    retryFill && (
+                      <Button
+                        disabled={locked || pending || applyingCandidate}
+                        onClick={() => void retryEntryFill(retryFill)}
+                      >
+                        {t("entry_ai_retry_fill")}
+                      </Button>
+                    )
                   }
                 />
               )}
-            {scopedLayout && !pending && noNewCandidates && (
-              <Alert
-                type="info"
-                title={tForms("entry_ai_form_no_new_candidates")}
-              />
-            )}
-            {selection.section === "forms" &&
-            !generation &&
-            !pending &&
-            !lookupPending &&
-            draft.form_editor?.pos.length ? (
-              <PartOfSpeechLabelsProvider items={catalog?.items}>
-                <FormTypeLabelsProvider items={formTypes}>
-                  <ConfiguredFormsPreview editor={draft.form_editor} />
-                </FormTypeLabelsProvider>
-              </PartOfSpeechLabelsProvider>
-            ) : null}
-            {formChat && canUse && !catalog && (
-              <Alert type="warning" title={t("catalog_unavailable")} />
-            )}
-            {!showChat && sourceWarning}
-            {!showChat && previewSection && generation && showPreview && (
-              <PartOfSpeechLabelsProvider items={catalog?.items}>
-                <FormTypeLabelsProvider items={formTypes}>
-                  <GenerationResult
-                    key={generation.result.run_id}
-                    exampleReview={
-                      examplesLayout && canUse ? (
-                        <ExampleCandidates
-                          review={exampleReview}
-                          draft={draft}
-                          pos={exampleSense?.pos}
-                        />
-                      ) : undefined
-                    }
-                    headword={generation.run.input.headword}
-                    sources={generation.result.sources}
-                    refreshReference={
-                      refreshReference &&
-                      generation.run.entryId === entryId &&
-                      generation.run.input.base_revision === revision &&
-                      generation.run.input.headword === draft.headword &&
-                      !locked
-                        ? (source, signal) =>
-                            refreshReference(
-                              entryId,
-                              {
-                                base_revision:
-                                  generation.run.input.base_revision,
-                                headword: generation.run.input.headword,
-                                source
-                              },
-                              signal
-                            )
+              {feedback &&
+                (!candidateLayout || typeof feedback !== "string") &&
+                (typeof feedback === "string" ? (
+                  <p role="status">{feedback}</p>
+                ) : (
+                  <div role="status">
+                    <p>{feedback.summary}</p>
+                    <ul>
+                      {feedback.skippedForms.map((row) => {
+                        const pos = catalog?.items.find(
+                          (item) => item.code === row.pos
+                        );
+                        const type = catalog?.form_types?.find(
+                          (item) => item.code === row.form_type
+                        );
+                        return (
+                          <li key={row.key}>
+                            {pos
+                              ? localizedCatalogName(pos, i18n.language)
+                              : row.pos}
+                            {" · "}
+                            {type
+                              ? localizedCatalogName(type, i18n.language)
+                              : row.form_type}
+                            {" · "}
+                            {row.message && t(row.message)}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              {scopedLayout && scopedProgress && !scopedPreview && (
+                <Card size="small" aria-hidden="true">
+                  <Skeleton title={false} />
+                </Card>
+              )}
+              {scopedLayout &&
+                !preview &&
+                !exampleReview.preview &&
+                !pending &&
+                (error || scopedStepFailed) && (
+                  <Alert
+                    type="error"
+                    description={
+                      examplesLayout && !error && scopedStepFailed
+                        ? failureReasons[scopedStepFailed.error]
                         : undefined
                     }
-                    {...(previewSection === "grammar"
-                      ? {
-                          section: "grammar",
-                          grammar: generation.result.proposals.grammar,
-                          target: generation.run.input.target
-                        }
-                      : previewSection === "groups"
-                        ? {
-                            section: "groups",
-                            groups: generation.result.proposals.groups,
-                            senses: generation.run.input.senses
-                          }
-                        : isMeaningGenerationSection(previewSection)
-                          ? {
-                              section: previewSection,
-                              hideCandidates:
-                                (relationsLayout || englishDefinitionLayout) &&
-                                !!scopedStepFailed &&
-                                !currentCandidate,
-                              proposals: generation.result.proposals,
-                              input: generation.run.input,
-                              locale: selection.locale,
-                              senseLabel: selection.senseLabel,
-                              definitionGrammar: englishDefinitionLayout
-                                ? recommendDefinitionGrammar(
-                                    draft,
-                                    selection.senseId,
-                                    target,
-                                    catalog
-                                  )?.text
-                                : undefined,
-                              medium,
-                              sectionLabel:
-                                sectionLabel ?? t(`entry_ai_${previewSection}`)
-                            }
-                          : {
-                              section: "forms",
-                              review: reviewing ? review : undefined,
-                              forms:
-                                scopedLayout &&
-                                scopedStepFailed &&
-                                !currentCandidate
-                                  ? undefined
-                                  : generation.result.proposals.forms
-                            })}
-                  />
-                </FormTypeLabelsProvider>
-              </PartOfSpeechLabelsProvider>
-            )}
-            {result && (
-              <details
-                open={
-                  (!scopedLayout &&
-                    (pending ||
-                      result.steps.some((s) => s.state === "failed"))) ||
-                  undefined
-                }
-              >
-                <summary>{tForms("review_progress")}</summary>
-                {!scopedLayout && generatedTime}
-                <ul>
-                  {result.steps.map((s) => (
-                    <li key={s.section}>
-                      {t(`entry_ai_${s.section}`)} ·{" "}
-                      {statuses[s.state] ?? s.state}
-                      {s.state === "completed" &&
-                        tForms("review_items", {
-                          count: result.proposals[s.section].length
-                        })}
-                      {s.error &&
-                        ` · ${failureReasons[s.error] ?? tForms("review_no_generation")}`}
-                      {!scopedLayout &&
-                        s.state === "failed" &&
-                        s.section !== "dialect" &&
-                        result.done &&
-                        sections.includes(s.section) && (
-                          <Button
-                            type="link"
-                            size="small"
-                            disabled={disabled || pending}
-                            onClick={() => {
-                              const binding = {
-                                ...selection,
-                                section: s.section
-                              };
-                              void start(
-                                binding,
-                                undefined,
-                                supportsCandidateLookup(binding)
-                              );
-                            }}
-                          >
-                            {tForms("review_regenerate_section", {
-                              section: t(`entry_ai_${s.section}`)
-                            })}
-                          </Button>
-                        )}
-                    </li>
-                  ))}
-                </ul>
-                <ul>
-                  {result.sources
-                    .filter(
-                      (source) =>
-                        !previewSection ||
-                        (!externalDictionaries.has(source.source) &&
-                          !(
-                            previewSection === "forms" &&
-                            source.source === builtInDictionary.source
+                    title={
+                      error ||
+                      (englishDefinitionLayout
+                        ? tForms("entry_ai_definition_failed", {
+                            section: sectionLabel
+                          })
+                        : tForms(
+                            examplesLayout
+                              ? "example_failed"
+                              : relationsLayout
+                                ? "entry_ai_relation_failed"
+                                : "entry_ai_form_failed"
                           ))
-                    )
-                    .map((s, i) => (
-                      <li key={`${s.source}-${i}`}>
-                        {s.locator.startsWith("https://") ? (
-                          <a href={s.locator} target="_blank" rel="noreferrer">
-                            {s.source}
-                          </a>
-                        ) : (
-                          s.source
-                        )}{" "}
-                        · {sourceStatus[s.status] ?? s.status}
-                        {s.status === "found" && s.excerpt && ` · ${s.excerpt}`}
+                    }
+                  />
+                )}
+              {scopedLayout && !pending && noNewCandidates && (
+                <Alert
+                  type="info"
+                  title={tForms("entry_ai_form_no_new_candidates")}
+                />
+              )}
+              {selection.section === "forms" &&
+              !generation &&
+              !pending &&
+              !lookupPending &&
+              draft.form_editor?.pos.length ? (
+                <PartOfSpeechLabelsProvider items={catalog?.items}>
+                  <FormTypeLabelsProvider items={formTypes}>
+                    <ConfiguredFormsPreview editor={draft.form_editor} />
+                  </FormTypeLabelsProvider>
+                </PartOfSpeechLabelsProvider>
+              ) : null}
+              {sourceWarning}
+              {resultView}
+              {result && (
+                <details
+                  open={
+                    (!scopedLayout &&
+                      (pending ||
+                        result.steps.some((s) => s.state === "failed"))) ||
+                    undefined
+                  }
+                >
+                  <summary>{tForms("review_progress")}</summary>
+                  {!scopedLayout && generatedTime}
+                  <ul>
+                    {result.steps.map((s) => (
+                      <li key={s.section}>
+                        {t(`entry_ai_${s.section}`)} ·{" "}
+                        {statuses[s.state] ?? s.state}
+                        {s.state === "completed" &&
+                          tForms("review_items", {
+                            count: result.proposals[s.section].length
+                          })}
+                        {s.error &&
+                          ` · ${failureReasons[s.error] ?? tForms("review_no_generation")}`}
+                        {!scopedLayout &&
+                          s.state === "failed" &&
+                          (selection.section === "all" ||
+                            selection.section === s.section) &&
+                          s.section !== "dialect" &&
+                          result.done &&
+                          sections.includes(s.section) && (
+                            <Button
+                              type="link"
+                              size="small"
+                              disabled={disabled || pending}
+                              onClick={() => {
+                                const binding = {
+                                  ...selection,
+                                  section: s.section
+                                };
+                                void start(
+                                  binding,
+                                  undefined,
+                                  supportsCandidateLookup(binding)
+                                );
+                              }}
+                            >
+                              {tForms("review_regenerate_section", {
+                                section: t(`entry_ai_${s.section}`)
+                              })}
+                            </Button>
+                          )}
                       </li>
                     ))}
-                </ul>
-              </details>
-            )}
-          </Space>
+                  </ul>
+                  <ul>
+                    {result.sources
+                      .filter(
+                        (source) =>
+                          !previewSection ||
+                          (!externalDictionaries.has(source.source) &&
+                            !(
+                              previewSection === "forms" &&
+                              source.source === builtInDictionary.source
+                            ))
+                      )
+                      .map((s, i) => (
+                        <li key={`${s.source}-${i}`}>
+                          {s.locator.startsWith("https://") ? (
+                            <a
+                              href={s.locator}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {s.source}
+                            </a>
+                          ) : (
+                            s.source
+                          )}{" "}
+                          · {sourceStatus[s.status] ?? s.status}
+                          {s.status === "found" &&
+                            s.excerpt &&
+                            ` · ${s.excerpt}`}
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              )}
+            </Space>
+          )}
         </Drawer>
       )}
     </GenerationContext.Provider>

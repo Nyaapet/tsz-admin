@@ -9,6 +9,8 @@ import type {
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
 import {
+  equivalentBatch,
+  equivalentRows,
   isEnglishDefinition,
   type GenerationTarget
 } from "./generationContext";
@@ -148,6 +150,58 @@ function fillSenseGroups(
   draft.sense_groups = groups.filter((g) => !vacated.has(g.id));
 }
 
+// Apply the same boundary to the preview, cached results and the final write.
+// Dialect labels belong to the proposed senses, translations to new examples.
+export function scopedProposals(
+  proposals: NextAgentResult["proposals"],
+  binding: GenerationTarget,
+  existingSenses: number
+): NextAgentResult["proposals"] {
+  const { section, pos } = binding;
+  if (section === "all") return proposals;
+  const selected: NextAgentResult["proposals"] = {
+    forms: [],
+    senses: [],
+    groups: [],
+    grammar: [],
+    definitions: [],
+    equivalents: [],
+    relations: [],
+    dialect: [],
+    examples: [],
+    translations: [],
+    [section]: proposals[section]
+  };
+  if (section === "examples") selected.translations = proposals.translations;
+  // A sense-specific request numbers the single supplied sense from zero.
+  // Never label another index with the selected sense's name in the preview.
+  if (binding.senseId) {
+    selected.definitions = selected.definitions.filter(
+      (row) => row.sense === 0
+    );
+    selected.equivalents = selected.equivalents.filter(
+      (row) => row.sense === 0
+    );
+    selected.relations = selected.relations.filter((row) => row.sense === 0);
+  }
+  if (section === "grammar" && pos)
+    selected.grammar = selected.grammar.filter((row) => row.pos === pos);
+  if (section === "senses") {
+    const indices = new Map<number, number>();
+    selected.senses = proposals.senses.filter((row, index) => {
+      if (pos && row.pos !== pos) return false;
+      indices.set(existingSenses + index, existingSenses + indices.size);
+      return true;
+    });
+    selected.dialect = proposals.dialect.flatMap((row) => {
+      if (row.sense < existingSenses) return [row];
+      const sense = indices.get(row.sense);
+      return sense === undefined ? [] : [{ ...row, sense }];
+    });
+  }
+  return selected;
+}
+
 export function fillGeneratedDraft(
   current: NextDraft,
   result: NextAgentResult,
@@ -163,26 +217,10 @@ export function fillGeneratedDraft(
   selectedPronunciations?: ReadonlySet<string>
 ) {
   const draft = structuredClone(current);
-  // Only the clicked section may write, even when the supervisor returns prerequisites.
-  const section = binding?.section;
-  const proposals =
-    section && section !== "all"
-      ? ({
-          forms: [],
-          senses: [],
-          groups: [],
-          grammar: [],
-          definitions: [],
-          equivalents: [],
-          relations: [],
-          dialect: section === "senses" ? result.proposals.dialect : [],
-          examples: [],
-          translations:
-            section === "examples" ? result.proposals.translations : [],
-          [section]: result.proposals[section]
-        } as NextAgentResult["proposals"])
-      : result.proposals;
   const originals = generationSenses(current, medium, binding);
+  const proposals = binding
+    ? scopedProposals(result.proposals, binding, originals.length)
+    : result.proposals;
   const ids = originals.map((s) => s.id);
   const resources: NextSentence[] = [];
   const forms = planFormCandidates(
@@ -349,6 +387,19 @@ export function fillGeneratedDraft(
         fillDefinition(sense, medium, row.explanation);
     }
   }
+  // The wire format names words by text. Preserve the exact rows of this
+  // batch even if an unsaved edit duplicates a word in a different batch.
+  const batchRowIds =
+    binding?.section === "equivalents" &&
+    binding.senseId &&
+    binding.equivalentBatch !== undefined
+      ? new Set(
+          equivalentBatch(
+            equivalentRows(draft, binding.senseId, medium),
+            binding.equivalentBatch
+          ).map(({ id }) => id)
+        )
+      : undefined;
   for (const row of proposals.equivalents) {
     const sense = indexed[row.sense];
     if (
@@ -358,15 +409,18 @@ export function fillGeneratedDraft(
         sense.no_equivalents?.includes(medium))
     )
       continue;
+    let index = sense.equivalents.findIndex(
+      (e) =>
+        (!batchRowIds || batchRowIds.has(e.id)) &&
+        e.locale === medium &&
+        equivalentKey(e.text) === equivalentKey(row.word)
+    );
+    if (batchRowIds && index === -1) continue;
     if (sense.no_equivalents?.includes(medium)) {
       sense.no_equivalents = sense.no_equivalents.filter(
         (locale) => locale !== medium
       );
     }
-    let index = sense.equivalents.findIndex(
-      (e) =>
-        e.locale === medium && equivalentKey(e.text) === equivalentKey(row.word)
-    );
     if (index === -1) {
       index = sense.equivalents.findIndex(
         (e) => e.locale === medium && !e.text.trim()
