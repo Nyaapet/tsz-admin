@@ -162,9 +162,15 @@ export function inspectionIntent(
         const offset = args.at(-2) as number;
         const before = q.slice(0, offset).trimEnd();
         const qualified = /[a-z0-9」”》"’'](?:\s*的)?$/i.test(before);
+        const after = q.slice(offset + token.length).trimStart();
+        // A list ending in an English phrase (V8, V8 engine) belongs to
+        // the picker. Removing its prefix would silently target “engine”.
+        if (
+          /^[a-z]/i.test(after) &&
+          (found.length === 1 || (inspect !== "diff" && !found.at(-1)?.[1]))
+        )
+          return token;
         if (found.length === 1) {
-          const after = q.slice(offset + token.length).trimStart();
-          if (/^[a-z]/i.test(after)) return token;
           if (
             !qualified &&
             inspect !== "diff" &&
@@ -173,8 +179,8 @@ export function inspectionIntent(
             return token;
         } else if (
           !qualified &&
-          found[1]?.[1] &&
-          !token.slice(first[0].length, found[1].index).trim()
+          (found[1]?.[1] || (inspect !== "diff" && first[0].startsWith("V"))) &&
+          !token.slice(first[0].length, found[1]!.index).trim()
         ) {
           head = first[0];
           found.shift();

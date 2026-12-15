@@ -135,6 +135,8 @@ function naturalPreview(text: string): Plan {
   const category =
     /(?:常用|常见|固定|高频|常考|动词|名词|英文|英语)?(?:短语|词组|单词|词条)\s*[：:]?\s*/u;
   const leadingCategory = new RegExp("^" + category.source, "u");
+  const trailing =
+    /(?:[的各]?(?:释义|例句|词形|词条|内容|数据|含义)|的数据|的例句|的释义|这几个词|这三个词|这两个词|吧|看看|试试|[。！？?!])+$/u;
   let end = after.length;
   for (const separator of after.matchAll(/[,，；;、\n]|以及|和|与/gu)) {
     const clause = after
@@ -143,18 +145,35 @@ function naturalPreview(text: string): Plan {
     const next = clause.replace(leadingCategory, "");
     const quantityOrLevel =
       /^[\p{P}\s]*(?:[A-C][12]|\d+)\s*\p{Script=Han}/iu.test(next);
-    if (!next || quantityOrLevel || /^\p{Script=Han}/u.test(next)) {
+    // A category may introduce either a term or a requirement. Only a
+    // standalone spelling counts as another target, never counts or examples.
+    const part = next.split(/[,，；;、\n]|以及|和|与/u, 1)[0]!;
+    const requirement = part.search(/每|各|分别/u);
+    const candidate = (requirement < 0 ? part : part.slice(0, requirement))
+      .trim()
+      .replace(trailing, "")
+      .trim();
+    const categoryNote =
+      next !== clause &&
+      (!/^[「“‘《"'a-z0-9]/iu.test(candidate) ||
+        !/\p{Script=Latin}/u.test(candidate) ||
+        /\p{Script=Han}/u.test(candidate) ||
+        /^[a-c][12]$/i.test(candidate));
+    if (
+      !next ||
+      quantityOrLevel ||
+      categoryNote ||
+      /^\p{Script=Han}/u.test(next)
+    ) {
       end = separator.index;
       break;
     }
+    if (next !== clause && requirement > 0) {
+      end = after.length - next.length + requirement;
+      break;
+    }
   }
-  const list = after
-    .slice(0, end)
-    .replace(
-      /(?:[的各]?(?:释义|例句|词形|词条|内容|数据|含义)|的数据|的例句|的释义|这几个词|这三个词|这两个词|吧|看看|试试|[。！？?!])+$/u,
-      ""
-    )
-    .trim();
+  const list = after.slice(0, end).replace(trailing, "").trim();
   const headwords = list.replace(
     new RegExp(
       /([、，,；;\n]|以及|和|与)\s*/.source +

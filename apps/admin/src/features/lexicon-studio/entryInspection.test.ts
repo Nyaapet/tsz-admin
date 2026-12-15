@@ -588,3 +588,15 @@ it.each([
   ).toBe("onlyDraft");
   expect(api.publicationPreview).not.toHaveBeenCalled();
 });
+it("复查回归：并列词头中重复的 V8 不能变成版本组", () => {
+  const intent = inspectionIntent("/check V8, V8 engine");
+  expect(intent).toMatchObject({ choose: true, words: ["V8", "V8 engine"] });
+  expect(intent?.versions).toBeUndefined();
+});
+it("复查回归：V8 词头后跟版本可直接预检", async () => {
+  const intent = inspectionIntent("/check V8 v9");
+  expect(intent).toMatchObject({ word: "V8", versions: [9] });
+  const api = reads();
+  await inspectEntry(api, "check", state, () => true, intent);
+  expect(api.publicationPreview).toHaveBeenCalledTimes(1);
+});

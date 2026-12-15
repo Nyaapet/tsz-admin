@@ -314,3 +314,26 @@ it("复查回归：例句用到的短语不是另一个预览目标", () => {
     note: expect.stringContaining("例句用短语 take off")
   });
 });
+it.each([
+  ["apple", "短语：2，例句：3"],
+  ["CO2", "常用短语：2-3 个"],
+  ["take", "常用短语（如 take off）只放在例句中"],
+  ["take", "常用短语：A2，例句自然"],
+  ["take", "常用短语：take off 只放在例句中"]
+])("复查回归：%s 后面的数量、范围和例句举例保留在要求 %s", (word, suffix) => {
+  expect(decide(`试生成 “${word}”，${suffix}`)).toMatchObject({
+    skill: "preview",
+    targets: [word],
+    note: expect.stringContaining(suffix!)
+  });
+});
+it.each([
+  "试生成 apple 和短语 take off 每个给两个例句",
+  "试生成 apple、短语 “take off” 各写两个用法"
+])("复查回归：末项接批量要求仍保留两个明确目标 %s", (text) => {
+  expect(decide(text)).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "take off"],
+    note: expect.stringContaining("两个")
+  });
+});
