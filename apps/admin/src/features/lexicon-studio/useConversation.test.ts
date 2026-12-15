@@ -196,3 +196,38 @@ it("压缩报告只写本轮元数据，未修改原聊天内容", async () => {
   );
   expect(thread.turns).toEqual([]);
 });
+
+it("独立试词即使只剩一个词也不携带其他问答，只带显式固定的要求", async () => {
+  const thread = freshThread();
+  thread.turns = [
+    {
+      mode: "chat",
+      question: "临时讨论",
+      answer: "不相关",
+      sources: [],
+      status: "done"
+    },
+    {
+      mode: "preview",
+      question: "bank",
+      answer: "银行",
+      sources: [],
+      status: "done"
+    },
+    {
+      mode: "chat",
+      question: "用校园例句",
+      answer: "好的",
+      remember: true,
+      sources: [],
+      status: "done"
+    }
+  ];
+  const chat = vi.fn(async (_input: unknown) => "例句");
+  const { result } = renderHook(() => useConversation(chat, vi.fn()));
+  await act(() => result.current.send(thread, ["lend"], "preview"));
+  expect(chat.mock.calls[0]?.[0]).toMatchObject({
+    history: [],
+    requirements: ["用校园例句"]
+  });
+});

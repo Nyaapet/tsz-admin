@@ -25,6 +25,9 @@ type Props = {
   change: (next: Reference[]) => void;
   pin: (value: Reference) => void;
   disabled: boolean;
+  preview: boolean;
+  omitPhotos: boolean;
+  pinned: boolean;
   children: (attach: ReactNode, reading: boolean) => ReactNode;
 };
 export function References({
@@ -36,6 +39,9 @@ export function References({
   change,
   pin,
   disabled,
+  preview,
+  omitPhotos,
+  pinned,
   children
 }: Props) {
   const t = useStudioT();
@@ -167,9 +173,25 @@ export function References({
             disabled={disabled || reading}
             remove={(id) => setImages(images.filter((p) => p.id !== id))}
           />
-          <div className="studio-image-note" title={t("imageNotice")}>
-            {images.length === 1 && <strong>{images[0]!.name}</strong>}
-            <span>{t("attachmentDetail")}</span>
+          <div className="studio-image-note" title={images[0]?.name}>
+            {images.length === 1 && (
+              <strong>
+                {/^[a-f0-9-]{16,}/i.test(images[0]!.name)
+                  ? t("sourceImage", { count: 1 })
+                  : images[0]!.name}
+              </strong>
+            )}
+            <span>
+              {t(
+                omitPhotos
+                  ? "noImages"
+                  : preview
+                    ? "trialMode"
+                    : pinned
+                      ? "photoPinned"
+                      : "photoOnce"
+              )}
+            </span>
           </div>
         </div>
       )}

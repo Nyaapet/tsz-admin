@@ -17,8 +17,11 @@ export function useStudioLayout() {
   const [drawer, setDrawer] = useState(false);
   const [panel, setPanelState] = useState(false);
   useEffect(() => {
+    let previous = size();
     const measure = () => {
       const next = size();
+      if (previous !== "narrow" && next === "narrow") setPanelState(false);
+      previous = next;
       resize(next);
       if (next !== "narrow") setDrawer(false);
     };

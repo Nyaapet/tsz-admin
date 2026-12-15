@@ -89,18 +89,7 @@ export const qualityMessages = {
     "Your request is retained. The unfinished reply is not used as evidence."
   ],
   reviewMemory: ["查看本轮要求", "檢視本輪要求", "Review requests"],
-  memoryCount: [
-    "本轮要求 {{count}}",
-    "本輪要求 {{count}}",
-    "Requests ({{count}})"
-  ],
   turnNumber: ["第 {{count}} 轮", "第 {{count}} 輪", "Turn {{count}}"],
-  questionOnly: ["只保留提问", "只保留提問", "Question only"],
-  memoryHint: [
-    "勾选的要求会随新消息发送，后续明确修改优先。取消勾选也会排除该轮问答。最多 4,096 条，共 1,048,576 字。",
-    "勾選的要求會隨新訊息傳送，後續明確修改優先。取消勾選也會排除該輪問答。最多 4,096 條，共 1,048,576 字。",
-    "Selected requests are sent with new messages. Later revisions take priority. Deselecting also excludes that exchange. Up to 4,096 requests and 1,048,576 characters."
-  ],
   graded: [
     "每义六档英文释义并校验",
     "每義六檔英文釋義並檢查",

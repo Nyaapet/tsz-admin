@@ -1,0 +1,79 @@
+import type { NextStudioChatInput, NextStudioReceipt } from "@tsz/types";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
+import { gradedRequest, wordGuard } from "./graded";
+import {
+  history,
+  requirements,
+  memoryOverflow,
+  studioContext,
+  type Thread,
+  type Turn
+} from "./model";
+import type { LocalImage } from "./images";
+
+// Both the free preflight and the paid request must use this exact assembly.
+// The entry editor still supplies its own legacy context policy.
+export function requestInput(
+  thread: Thread,
+  question: string,
+  mode: Turn["mode"],
+  images: LocalImage[],
+  prior?: Turn,
+  separatePinned = true
+): NextStudioChatInput {
+  const inputs =
+    separatePinned || mode === "preview"
+      ? studioContext(thread, mode === "preview")
+      : { history: history(thread), requirements: requirements(thread) };
+  const instructions = prior?.rules ?? thread.rules;
+  const graded =
+    mode === "preview" &&
+    (prior
+      ? !!prior.graded
+      : (thread.graded ?? gradedRequest(instructions, question)));
+  const guard = graded ? wordGuard(question) : undefined;
+  const constraints = guard
+    ? [guard, ...inputs.requirements]
+    : inputs.requirements;
+  if (memoryOverflow(constraints)) throw new RangeError("contextLimit");
+  return {
+    context_report: true,
+    request_id: newWordNodeId(),
+    question,
+    mode,
+    history: inputs.history,
+    instructions,
+    ...(constraints.length ? { requirements: constraints } : {}),
+    ...(prior?.answer ? { continuation: prior.answer } : {}),
+    ...(graded ? { graded: true } : {}),
+    ...(images.length
+      ? { images: images.map(({ name, data_url }) => ({ name, data_url })) }
+      : {}),
+    references: thread.references
+  };
+}
+export function reportMetrics(
+  receipts: Pick<NextStudioReceipt, "cache_hit_tokens" | "cache_miss_tokens">[]
+) {
+  let hits = 0,
+    misses = 0,
+    known = 0;
+  for (const row of receipts) {
+    if (row.cache_hit_tokens === null || row.cache_miss_tokens === null)
+      continue;
+    hits += row.cache_hit_tokens;
+    misses += row.cache_miss_tokens;
+    known++;
+  }
+  return {
+    hits,
+    misses,
+    known,
+    rate: hits + misses ? hits / (hits + misses) : null
+  };
+}
+
+const encoder = new TextEncoder();
+export function inputBytes(body: NextStudioChatInput) {
+  return encoder.encode(JSON.stringify(body)).length;
+}

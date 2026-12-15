@@ -120,6 +120,22 @@ export async function verifyApiContract({ sha, spec }) {
     verifyConsumerContract(document, reads, "admin");
     checkedFiles.push(readsFile);
   }
+  // The previous server supports only full-document reads. Once any of
+  // the new endpoints is present require the entire compatible API.
+  if (
+    Object.keys(document.paths).some((path) =>
+      /^\/api\/v1\/admin\/lexicon-next\/studio\/(threads|catalog|changes|estimate|receipt)(\/|$)/.test(
+        path
+      )
+    )
+  ) {
+    const studioFile = "studio-scale.contract.json";
+    const studio = JSON.parse(
+      await readFile(new URL(studioFile, import.meta.url), "utf8")
+    );
+    verifyConsumerContract(document, studio, "admin");
+    checkedFiles.push(studioFile);
+  }
   return {
     api_sha: sha,
     spec_sha256: createHash("sha256").update(spec).digest("hex"),

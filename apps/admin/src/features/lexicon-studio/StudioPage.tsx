@@ -1,9 +1,42 @@
+import {
+  EstimateDialog,
+  ReceiptDialog,
+  type EstimateTarget,
+  type ReceiptTarget
+} from "./UsageDialogs";
+import { requestInput } from "./usage";
+import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
+import {
+  BackupDialog,
+  ConflictDialog,
+  downloadDocument
+} from "./DocumentDialogs";
+import { BranchDialog } from "./BranchDialog";
+import { RuleComparison } from "./RuleComparison";
+import {
+  currentTemplate,
+  outstandingTurns,
+  versionOf,
+  saveVersion,
+  type SearchHit
+} from "./workspace";
+import { StudioNavigation, type StudioTab } from "./StudioNavigation";
+import { TrialResults } from "./TrialResults";
+import {
+  useDesk,
+  ruleDraft,
+  sameDraft,
+  hasInput,
+  type DraftPatch,
+  type Trial
+} from "./useDesk";
+import { checkpoints, trialContext, trialList } from "./trials";
 import { Memory } from "./Memory";
-import { baseName, memoryOverflow, requirements, templateLabel } from "./model";
+import { memoryOverflow, fixedRequirements, templateLabel } from "./model";
 import { StudioPane, useStudioLayout } from "./Panels";
 import { TemplateEditor } from "./TemplateEditor";
 import { useGallery } from "./useGallery";
-import { useState, useRef, type ComponentRef } from "react";
+import { useEffect, useState, useRef, type ComponentRef } from "react";
 import { useBlocker, useBeforeUnload } from "react-router-dom";
 import {
   ArrowUp,
@@ -12,14 +45,7 @@ import {
   BookOpen,
   PanelLeft,
   PanelRight,
-  Trash2,
-  FileText,
-  Pencil,
-  Plus,
-  Search,
-  MessageSquare,
-  FilePenLine,
-  ListChecks,
+  Laptop,
   CloudCheck,
   LoaderCircle,
   Paperclip,
@@ -33,15 +59,15 @@ import {
   Alert,
   Skeleton
 } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Input, Checkbox, Segmented } from "@tsz/ui/admin/forms";
 import { Modal, Popconfirm } from "@tsz/ui/admin/overlays";
-import { lexiconStudio } from "@/lib/auth";
+import { lexiconStudio, useAuthStore } from "@/lib/auth";
 import { useStudioT } from "./messages";
 import { useStudio } from "./useStudio";
 import { useConversation } from "./useConversation";
 import {
-  addVersion,
   accepts,
+  words,
   freshThread,
   type Template,
   type Thread,
@@ -51,90 +77,160 @@ import { References } from "./References";
 import { Transcript } from "./Transcript";
 import "./studio.css";
 
-function Delete({
-  onDelete,
-  disabled
-}: {
-  onDelete: () => void;
-  disabled: boolean;
-}) {
-  const t = useStudioT();
-  return (
-    <Popconfirm
-      title={t("confirmDelete")}
-      okText={t("deleteItem")}
-      cancelText={t("cancel")}
-      onConfirm={onDelete}
-    >
-      <Button
-        disabled={disabled}
-        size="small"
-        type="text"
-        aria-label={t("deleteItem")}
-        icon={<Trash2 />}
-      />
-    </Popconfirm>
+export function StudioPage() {
+  const account = useAuthStore((s) => s.profile?.id);
+  return account ? (
+    <Workspace key={account} account={account} />
+  ) : (
+    <Skeleton active />
   );
 }
-
-export function StudioPage() {
+function Workspace({ account }: { account: string }) {
   const t = useStudioT();
-  const { data, change, error, dirty, retry } = useStudio(lexiconStudio);
+  const desk = useDesk(account);
+  const {
+    data: cloud,
+    change,
+    error,
+    dirty,
+    retry,
+    readRemote,
+    saved,
+    resolve,
+    downgrade,
+    index,
+    more,
+    loadingMore,
+    pending,
+    openThread,
+    cancelOpen,
+    readError
+  } = useStudio(lexiconStudio, account, desk.ready ? desk.initial : null);
+  const [complete, setComplete] = useState<typeof saved>();
+  const [exportBusy, setExportBusy] = useState(false);
+  const [estimate, setEstimate] = useState<EstimateTarget[]>();
+  const [receipts, setReceipts] = useState<ReceiptTarget[]>();
+  const [dialog, setDialog] = useState<"backup" | "conflict">();
+  const [fork, setFork] = useState<{ source: Thread; through: number }>();
+  const [jump, setJump] = useState<{ index: number; id: string }>();
+  const [pinText, setPinText] = useState<{ index: number; text: string }>();
+  const data = desk.ready ? cloud : undefined;
   const [empty, setEmpty] = useState(freshThread);
-  const [active, setActive] = useState<string>();
+  const [blank] = useState(freshThread);
+  const [deletions, setDeleting] = useState<{ id: string; local: boolean }[]>(
+    []
+  );
+  const deleting = deletions.map((row) => row.id);
+  const [copies, setCopies] = useState<{ source: Thread; copy: Thread }[]>([]);
+  const { drafts, active } = desk;
+  const remoteIds = new Set(data?.threads.map((thread) => thread.id));
+  const summaries = new Map(index?.items.map((row) => [row.id, row]));
+  // Once saved, a thread must go through the same detail lookup as every
+  // other summary, even if it began as this page's blank composer.
+  const unsavedBlank = !summaries.has(empty.id);
+  const unresolved = new Set<string>();
+  const localThreads = Object.entries(drafts).flatMap(([id, d]) => {
+    if (!hasInput(d) || deleting.includes(id) || remoteIds.has(id)) return [];
+    const row = summaries.get(id);
+    if (
+      index &&
+      (id !== empty.id || !unsavedBlank) &&
+      (row || (index.total && !index.local.has(id)))
+    )
+      unresolved.add(id);
+    return [
+      {
+        ...blank,
+        id,
+        title: row?.title ?? "",
+        archived: row?.archived,
+        pinned: row?.pinned
+      }
+    ];
+  });
   const current =
-    data?.threads.find((d) => d.id === active) ??
-    (active ? empty : (data?.threads[0] ?? empty));
+    data?.threads.find((c) => c.id === active) ??
+    (active === empty.id && unsavedBlank ? empty : undefined) ??
+    localThreads.find((c) => c.id === active && !unresolved.has(c.id)) ??
+    (active &&
+    drafts[active] &&
+    !deleting.includes(active) &&
+    (!index || index.local.has(active) || !index.total)
+      ? { ...blank, id: active }
+      : undefined) ??
+    data?.threads.find((row) => !row.archived) ??
+    localThreads.find((c) => !unresolved.has(c.id)) ??
+    (unsavedBlank ? empty : blank);
+  const { id } = current;
+  const draft = drafts[id] ?? {};
+  const mode = draft.mode ?? "chat";
+  const question =
+    mode === "preview" ? (draft.terms ?? "") : (draft[mode] ?? "");
+  const preview = mode === "preview";
+  const sendsImages = (intent: Turn["mode"]) =>
+    intent === "preview" ? !!draft.trialImages : !draft.lean;
+  const patch = (v: DraftPatch) => desk.write(id, v);
   const [query, setQuery] = useState("");
+  const [nav, setNav] = useState<StudioTab>("history");
   const { side, setSide, panel, setPanel, narrow } = useStudioLayout();
   const attachment = useRef<HTMLInputElement>(null);
+  const [confirmSend, setConfirmSend] = useState(false);
   const [replacement, setReplacement] = useState<string>();
-  function adoptRules(text: string) {
-    update({ rules: text });
-    setPanel(true);
-    setReplacement(undefined);
-  }
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const question = drafts[current.id] ?? "";
-  function setQuestion(text: string) {
-    setDrafts((prev) => ({ ...prev, [current.id]: text }));
-  }
-  const [batches, setBatches] = useState<Record<string, string>>({});
-  const batch = batches[current.id] ?? "";
-  function setBatch(text: string) {
-    setBatches((prev) => ({ ...prev, [current.id]: text }));
-  }
-  const [renaming, setRenaming] = useState<string>();
+  const [renaming, setRenaming] = useState<{ thread: Thread; title: string }>();
   const input = useRef<ComponentRef<typeof Input.TextArea>>(null);
   const [warning, setWarning] = useState("");
-  const confirmedThreads = !dirty && !error ? data?.threads : undefined;
-  const gallery = useGallery(current, setWarning, confirmedThreads);
-  const { live, send, stop, resume, blocked, clearBlocked } = useConversation(
-    lexiconStudio.chat,
-    (id, turn, replaceIndex) =>
-      change((d) => ({
-        ...d,
-        threads: d.threads.map((c) =>
-          c.id === id
-            ? {
-                ...c,
-                turns:
-                  replaceIndex === undefined
-                    ? [...c.turns, turn]
-                    : c.turns.map((old, index) =>
-                        index === replaceIndex ? turn : old
-                      )
-              }
-            : c
-        )
-      }))
+  const [confirmTrial, setConfirmTrial] = useState<{
+    targets: string[];
+    rows: Trial[];
+  }>();
+  const gallery = useGallery(current, setWarning, draft, (ids) => {
+    const added = ids.length > (draft.imageIds?.length ?? 0);
+    void patch({
+      imageIds: ids,
+      ...(added && !current.turns.length && !question.trim() && !preview
+        ? { mode: "template" }
+        : {}),
+      ...(added ? { trialImages: false } : {}),
+      ...(!ids.length ? { pinned: false, trialImages: false } : {})
+    });
+  });
+  const {
+    live: stream,
+    firstToken,
+    send,
+    stop,
+    resume,
+    blocked,
+    clearBlocked,
+    running
+  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) =>
+    change((d) => ({
+      ...d,
+      threads: d.threads.map((c) =>
+        c.id === destination
+          ? {
+              ...c,
+              turns:
+                replaceIndex === undefined
+                  ? [...c.turns, turn]
+                  : c.turns.map((old, index) =>
+                      index === replaceIndex ? turn : old
+                    )
+            }
+          : c
+      )
+    }))
   );
-  const busy = !!live;
+  const live = stream?.threadId === id ? stream : undefined;
+  const busy = !!running;
+  const here = running === id;
+  const localError = desk.failed || gallery.failed;
+  const writing = desk.writing || gallery.writing;
   const leave =
     dirty ||
     busy ||
-    Object.values(drafts).some(Boolean) ||
-    Object.values(batches).some(Boolean);
+    writing ||
+    (localError && Object.values(drafts).some(hasInput));
   const blocker = useBlocker(leave);
   useBeforeUnload((e) => {
     if (leave) {
@@ -142,8 +238,70 @@ export function StudioPage() {
       e.returnValue = "";
     }
   });
+  // Defer destructive cleanup until a server acknowledgement. Reloading a
+  // conflict may restore this thread, including its original images.
+  useEffect(() => {
+    if (!data || dirty || error || busy) return;
+    if (copies.length) {
+      for (const { source, copy } of copies) {
+        if (!data.threads.some((row) => row.id === copy.id)) continue;
+        const d = drafts[source.id];
+        if (d?.ruleDraft && sameDraft(d.ruleDraft, source))
+          void desk.write(source.id, { ruleDraft: undefined });
+        if (d?.unsynced?.length)
+          void desk.write(source.id, {
+            unsynced: outstandingTurns(d.unsynced, source)
+          });
+      }
+      setCopies([]);
+    }
+    if (deletions.length) {
+      for (const { id: key, local } of deletions) {
+        if (
+          index
+            ? index.deleted.has(key) || local
+            : !data.threads.some((c) => c.id === key)
+        ) {
+          gallery.discard(key);
+          void desk.write(key, null);
+        }
+      }
+      setDeleting([]);
+    }
+    for (const [key, d] of Object.entries(drafts)) {
+      if (!d.ruleDraft && !d.unsynced?.length) continue;
+      const thread = data.threads.find((c) => c.id === key);
+      if (!thread) continue;
+      if (d.ruleDraft && sameDraft(d.ruleDraft, thread))
+        void desk.write(key, { ruleDraft: undefined });
+      if (!d.unsynced?.length) continue;
+      const pending = outstandingTurns(d.unsynced, thread);
+      if (pending.length !== d.unsynced.length)
+        void desk.write(key, { unsynced: pending });
+    }
+  }, [
+    data,
+    dirty,
+    error,
+    busy,
+    deletions,
+    copies,
+    drafts,
+    desk,
+    gallery,
+    index
+  ]);
+
   function update(patch: Partial<Thread>) {
-    const id = current.id;
+    if (
+      "rules" in patch ||
+      "name" in patch ||
+      "section" in patch ||
+      "graded" in patch
+    )
+      void desk.write(id, { ruleDraft: ruleDraft({ ...current, ...patch }) });
+    if (patch.rules !== undefined && patch.rules !== current.rules)
+      patch = { ...patch, draftId: newWordNodeId() };
     change((d) => ({
       ...d,
       threads: [
@@ -151,95 +309,298 @@ export function StudioPage() {
         ...d.threads.filter((c) => c.id !== id)
       ]
     }));
-    setActive(id);
+    desk.select(id);
   }
-  function select(id: string) {
+  function select(next: string) {
+    cancelOpen();
     clearBlocked();
-    // Preserve a navigation target without sending unsent text to the server.
-    if ((question || batch) && !data?.threads.some((c) => c.id === current.id))
-      update({});
-    setActive(id);
+    desk.select(next);
+    setJump(undefined);
     setWarning("");
+    setReplacement(undefined);
+    setConfirmTrial(undefined);
+    setConfirmSend(false);
     if (narrow) setSide(false);
   }
   function create(template?: Template) {
     const c = freshThread();
     if (template) {
+      c.origin = versionOf(template, data?.templates ?? []);
+      c.draftId = newWordNodeId();
       c.rules = template.text;
       c.name = template.name;
       c.section = template.section;
       c.title = templateLabel(template.name, template.version);
       change((d) => ({ ...d, threads: [c, ...d.threads] }));
+      void desk.write(c.id, { mode: "preview", ruleDraft: ruleDraft(c) });
     }
-    setEmpty(c);
+    if (!template) setEmpty(c);
     select(c.id);
-    setPanel(!!template);
-    if (!template) input.current?.focus();
+    setNav("history");
+    setQuery("");
+    setPanel(!!template && !narrow);
+    if (!narrow) requestAnimationFrame(() => input.current?.focus());
+  }
+  function setMode(next: Turn["mode"]) {
+    clearBlocked();
+    setWarning("");
+    void patch({
+      mode: next,
+      ...(next !== "chat" ? { focus: undefined } : {})
+    });
+  }
+  function adoptRules(text: string) {
+    update({ rules: text });
+    setMode("preview");
+    setPanel(!narrow);
+    setReplacement(undefined);
+    input.current?.focus();
   }
   function run(
     questions: string[],
-    mode: Turn["mode"],
-    onCompleted?: (count: number) => void
+    intent: Turn["mode"],
+    options: {
+      targets?: string[];
+      rows?: Trial[];
+      clear?: "chat" | "template";
+    } = {}
   ) {
     if (!questions[0] || busy || !data) return;
-    update({ title: current.title || questions[0].slice(0, 48) });
-    setWarning("");
-    gallery.keep();
-    void send(current, questions, mode, onCompleted, gallery.images);
-  }
-  function submit(mode: Turn["mode"]) {
-    const q =
-      question.trim() ||
-      (mode === "template"
-        ? t("draft")
-        : gallery.images.length
-          ? t("imageQuestion")
-          : "");
-    if (!q || q.length > 4000) return;
-    if (memoryOverflow(requirements(current))) {
+    setJump(undefined);
+    const draftId = current.draftId ?? newWordNodeId();
+    const context = trialContext({ ...current, draftId }, draft, intent);
+    const images = sendsImages(intent) ? gallery.images : [];
+    if (gallery.missing && sendsImages(intent)) {
+      setWarning(t("missingImage"));
+      return;
+    }
+    if (memoryOverflow(fixedRequirements(context))) {
       setWarning(t("contextLimit"));
       return;
     }
-    run([q], mode);
-    setQuestion("");
+    update({
+      draftId,
+      title:
+        current.title ||
+        (options.targets
+          ? t("trialTitle", { word: options.targets[0] })
+          : questions[0] === t("draft")
+            ? t("materialTitle")
+            : questions[0]
+        ).slice(0, 48)
+    });
+    setWarning("");
+    void send(context, questions, intent, {
+      images,
+      separatePinned: true,
+      versionRef: currentVersion
+        ? versionOf(currentVersion, data.templates)
+        : undefined,
+      checkpoints: checkpoints(patch, {
+        ...options,
+        usedImages: !!images.length
+      })
+    });
+  }
+  function startTrial(
+    targets: string[],
+    rows: Trial[] = draft.trials ?? [],
+    confirmed = false
+  ) {
+    if (
+      !targets.length ||
+      busy ||
+      (!current.rules.trim() && targets.length > 1)
+    )
+      return;
+    if (
+      !confirmed &&
+      rows.some((r) => r.status === "unknown" && targets.includes(r.word))
+    ) {
+      setConfirmTrial({ targets, rows });
+      return;
+    }
+    run(
+      targets.map((word) => t("previewWord", { word })),
+      "preview",
+      { targets, rows }
+    );
+  }
+  let terms: string[] = [];
+  if (preview && question.trim()) {
+    try {
+      terms = words(question);
+    } catch {
+      terms = [];
+    }
+  }
+  const trialRows = draft.trials ?? [];
+  const showTrials = preview && !!trialRows.length;
+  const exactList =
+    terms.length === trialRows.length &&
+    terms.every((w, i) => trialRows[i]?.word === w);
+  const selected = trialRows.filter((r) => r.selected).map((r) => r.word);
+  const waiting = trialRows
+    .filter((r) => r.status === "waiting")
+    .map((r) => r.word);
+  const subset = exactList ? (selected.length ? selected : waiting) : [];
+  const count = subset.length || terms.length;
+  const actionLabel = subset.length
+    ? selected.length
+      ? "rerun"
+      : "resumeWaiting"
+    : exactList
+      ? "runAgain"
+      : "trialAction";
+  const invalidTrial = !count || (!current.rules.trim() && count > 1);
+  const promptText =
+    question.trim() ||
+    (mode === "template"
+      ? t("draft")
+      : sendsImages(mode) && gallery.images.length
+        ? t("imageQuestion")
+        : "");
+  function inspectRequest() {
+    const selected = preview ? (subset.length ? subset : terms) : [promptText];
+    const context = trialContext(current, draft, mode);
+    try {
+      setEstimate(
+        selected.map((label) => ({
+          label,
+          body: requestInput(
+            context,
+            preview ? t("previewWord", { word: label }) : label,
+            mode,
+            sendsImages(mode) ? gallery.images : []
+          )
+        }))
+      );
+    } catch {
+      setWarning(t("contextLimit"));
+    }
+  }
+  function inspectReceipts(rows: { id: string; label: string }[]) {
+    setReceipts(rows.map((row) => ({ ...row, first: firstToken(row.id) })));
+  }
+  function submit(confirmed = false) {
+    if (preview) {
+      if (!invalidTrial) {
+        if (subset.length) startTrial(subset);
+        else startTrial(terms, trialList(terms, trialRows));
+      }
+      return;
+    }
+    const q = promptText;
+    if (!q || q.length > 4000) return;
+    if (!confirmed && draft.pending) {
+      setConfirmSend(true);
+      return;
+    }
+    run([q], mode, { clear: mode });
+  }
+  function setReferences(references: Thread["references"]) {
+    if (references.length > current.references.length) {
+      if (preview) void patch({ trialReferences: false });
+      else if (!current.turns.length && !question.trim()) setMode("template");
+    }
+    update({ references });
   }
   function edit(text: string) {
-    if (question.trim()) text = question + "\n" + text;
+    if (draft.chat?.trim()) text = draft.chat + "\n" + text;
     if (text.length > 4000) {
       setWarning(t("over"));
       return;
     }
-    setQuestion(text);
+    void patch({ chat: text, mode: "chat" });
     input.current?.focus();
   }
-  function download() {
-    const link = document.createElement("a");
-    link.download = "lexicon-studio.json";
-    link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data)], { type: "application/json" })
-    );
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  const currentVersion = currentTemplate(current, data?.templates ?? []);
+  const pinned = fixedRequirements(current);
+  async function openRemote(key: string, at?: number) {
+    if (
+      deleting.includes(key) ||
+      !(await openThread(
+        key,
+        [id, ...(running ? [running] : [])],
+        !!drafts[key]
+      ))
+    )
+      return;
+    select(key);
+    if (at !== undefined) {
+      void desk.write(key, { mode: "chat", focus: undefined });
+      setJump({ id: key, index: at });
+    }
+    setQuery("");
+    setNav("history");
   }
-  function match(text: string) {
-    return text.toLowerCase().includes(query.trim().toLowerCase());
+  async function openBackup() {
+    if (!index) {
+      setComplete(undefined);
+      setDialog("backup");
+      return;
+    }
+    setExportBusy(true);
+    try {
+      const full = await readRemote();
+      setComplete(full);
+      setDialog("backup");
+    } catch {
+      setWarning(t("loadFailed"));
+    } finally {
+      setExportBusy(false);
+    }
   }
-  const chats =
-    data?.threads.filter(
-      (c) =>
-        match(c.title) ||
-        c.turns.some((r) => match(r.question) || match(r.answer))
-    ) ?? [];
-  const templates =
-    data?.templates.filter((v) => match(v.name) || match(v.text)) ?? [];
-  const items = data?.library.filter((r) => match(r.name)) ?? [];
-  const currentVersion = data?.templates.find(
-    (v) =>
-      v.section === current.section &&
-      v.name === current.name.trim() &&
-      v.text === current.rules.trim()
-  );
-  const initial = !current.turns.length && !live;
+  async function locate(hit: SearchHit) {
+    const key = hit.thread.id;
+    if (
+      deleting.includes(key) ||
+      (unresolved.has(key) &&
+        !(await openThread(key, [id, ...(running ? [running] : [])], true)))
+    )
+      return;
+    select(key);
+    setQuery("");
+    setNav("history");
+    if (hit.kind === "rules") setPanel(true);
+    if (hit.index !== undefined) {
+      void desk.write(key, { mode: "chat", focus: undefined });
+      setJump({ id: key, index: hit.index });
+    }
+    if (hit.kind === "reason") void desk.write(key, { mode: "preview" });
+    if (hit.kind === "activeDraft") {
+      const d = drafts[key];
+      const term = query.trim().toLowerCase();
+      const next = d?.chat?.toLowerCase().includes(term)
+        ? "chat"
+        : d?.template?.toLowerCase().includes(term)
+          ? "template"
+          : "preview";
+      void desk.write(key, { mode: next });
+      requestAnimationFrame(() => input.current?.focus());
+    }
+  }
+  const initial = !current.turns.length && !live && !showTrials;
+  const canSubmit = preview
+    ? !invalidTrial
+    : !!(
+        question.trim() ||
+        (sendsImages(mode) && gallery.images.length) ||
+        (mode === "template" &&
+          ((!draft.lean &&
+            (current.turns.length || current.references.length)) ||
+            pinned.length > 0 ||
+            current.rules.trim()))
+      );
+  const localStatus = writing ? t("localSaving") : t("localSaved");
+  const focus = draft.trials?.find((r) => r.word === draft.focus);
+  const showLocal = hasInput(draft);
+  const syncStatus = dirty ? t("cloudSaving") : t("cloudSaved");
+  const initialHeading = preview
+    ? "emptyTrial"
+    : mode === "template"
+      ? "materialTitle"
+      : "intro";
   return (
     <div className="lexicon-studio">
       <div className="studio-top">
@@ -260,7 +621,8 @@ export function StudioPage() {
                 <Memory
                   key={current.id}
                   thread={current}
-                  busy={busy}
+                  pinnedOnly={preview || !!draft.lean || !!draft.focus}
+                  busy={here}
                   update={(patch) => {
                     update(patch);
                     clearBlocked();
@@ -268,15 +630,15 @@ export function StudioPage() {
                   }}
                 />
               )}
-              {data && !error && (
+              {data && !error && remoteIds.has(id) && (
                 <span
                   className="studio-sync"
                   role="status"
-                  aria-label={dirty ? t("saving") : t("saved")}
-                  title={dirty ? t("saving") : t("saved")}
+                  aria-label={syncStatus}
+                  title={syncStatus}
                 >
                   {dirty ? <LoaderCircle /> : <CloudCheck />}
-                  <span>{dirty ? t("saving") : t("saved")}</span>
+                  <span>{syncStatus}</span>
                 </span>
               )}
               <Button
@@ -294,7 +656,7 @@ export function StudioPage() {
                 className="studio-new-chat"
                 aria-label={t("newChat")}
                 title={t("newChat")}
-                disabled={busy || !data}
+                disabled={!data}
                 icon={<SquarePen />}
                 onClick={() => create()}
               >
@@ -304,22 +666,37 @@ export function StudioPage() {
           }
         />
       </div>
+      {data &&
+        saved?.revision !== 0 &&
+        saved?.data.format === 1 &&
+        !dirty &&
+        !error && <Alert type="info" closable title={t("oldFormat")} />}
       {error && (
         <Alert
           type="error"
           title={t(error)}
           action={
             <Space wrap>
-              {data && <Button onClick={download}>{t("download")}</Button>}
+              {data && (
+                <Button
+                  onClick={() =>
+                    downloadDocument(JSON.stringify(data), "lexicon-studio")
+                  }
+                >
+                  {t(index ? "exportPartial" : "download")}
+                </Button>
+              )}
+              {error === "conflict" && (
+                <Button disabled={busy} onClick={() => setDialog("conflict")}>
+                  {t("compareCloud")}
+                </Button>
+              )}
               {error === "conflict" ? (
                 <Popconfirm
                   title={t("reload")}
                   onConfirm={() => {
+                    setDeleting([]);
                     retry();
-                    setDrafts({});
-                    setBatches({});
-                    setActive(undefined);
-                    setEmpty(freshThread());
                   }}
                 >
                   <Button disabled={busy}>{t("reload")}</Button>
@@ -330,6 +707,28 @@ export function StudioPage() {
             </Space>
           }
         />
+      )}
+      {readError && (
+        <Alert
+          type="error"
+          title={t("loadFailed")}
+          closable
+          onClose={cancelOpen}
+          action={
+            <Button
+              onClick={() =>
+                readError === "page" ? void more() : void openRemote(readError)
+              }
+            >
+              {t("retry")}
+            </Button>
+          }
+        />
+      )}
+      {exportBusy && (
+        <span role="status" className="studio-sync">
+          {t("loadingBackup")}
+        </span>
       )}
       {!data && !error && (
         <Card>
@@ -344,167 +743,252 @@ export function StudioPage() {
             overlay={narrow}
             close={() => setSide(false)}
           >
-            <Input
-              type="search"
-              prefix={<Search />}
-              aria-label={t("search")}
-              placeholder={t("search")}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              allowClear
+            <StudioNavigation
+              remote={
+                index
+                  ? {
+                      index,
+                      fetch: lexiconStudio.scale.threads,
+                      loadingMore,
+                      pending,
+                      deleting,
+                      more,
+                      open: (row, search) =>
+                        void openRemote(
+                          row.id,
+                          search ? (row.match_index ?? undefined) : undefined
+                        )
+                    }
+                  : undefined
+              }
+              nav={nav}
+              setNav={setNav}
+              query={query}
+              setQuery={setQuery}
+              data={data}
+              current={current}
+              localThreads={localThreads}
+              unresolved={unresolved}
+              drafts={drafts}
+              running={running}
+              progress={stream && stream.index + " / " + stream.total}
+              select={(key) =>
+                unresolved.has(key) ? void openRemote(key) : select(key)
+              }
+              create={create}
+              change={change}
+              openEditor={() => setPanel(true)}
+              rename={(thread) => setRenaming({ thread, title: thread.title })}
+              openBranch={(source, through) => setFork({ source, through })}
+              locate={locate}
+              backup={() => void openBackup()}
+              remove={(key) => {
+                if (remoteIds.has(key))
+                  change((d) => ({
+                    ...d,
+                    threads: d.threads.filter((c) => c.id !== key)
+                  }));
+                setDeleting((old) => [
+                  ...old,
+                  {
+                    id: key,
+                    local: !saved?.data.threads.some((row) => row.id === key)
+                  }
+                ]);
+                if (key === id) create();
+              }}
+              cite={(r) => {
+                const next = [...current.references, r];
+                if (!accepts(next)) {
+                  setWarning(t("limit"));
+                  return;
+                }
+                setReferences(next);
+                setWarning("");
+                if (narrow) setSide(false);
+              }}
             />
-            {query && !templates.length && !chats.length && !items.length && (
-              <p>{t("noMatches")}</p>
-            )}
-            {(!query || templates.length > 0) && <h2>{t("templates")}</h2>}
-            {templates.map((v) => (
-              <div key={v.id} className="studio-row studio-template-row">
-                <Button
-                  type="text"
-                  disabled={busy}
-                  title={t("use") + " · " + v.name + " · " + t(v.section)}
-                  icon={<BookOpen />}
-                  onClick={() => create(v)}
-                >
-                  <span className="studio-version">
-                    <span>{baseName(v.name)}</span>
-                    <small>
-                      {t(v.section)} · V{v.version}
-                    </small>
-                  </span>
-                </Button>
-                <Delete
-                  disabled={busy}
-                  onDelete={() =>
-                    change((d) => ({
-                      ...d,
-                      templates: d.templates.filter((x) => x.id !== v.id)
-                    }))
-                  }
-                />
-              </div>
-            ))}
-            {!templates.length && !query && (
-              <Button
-                type="text"
-                icon={<Plus />}
-                onClick={() => {
-                  setPanel(true);
-                }}
-              >
-                {t("createTemplate")}
-              </Button>
-            )}
-            {items.length > 0 && <h2>{t("library")}</h2>}
-            {items.map((r) => (
-              <div key={data.library.indexOf(r)} className="studio-row">
-                <Button
-                  type="text"
-                  title={t("cite") + " · " + r.name}
-                  disabled={
-                    busy ||
-                    current.references.some(
-                      (x) => x.name === r.name && x.text === r.text
-                    )
-                  }
-                  icon={<FileText />}
-                  onClick={() => {
-                    const next = [...current.references, r];
-                    if (accepts(next)) {
-                      update({ references: next });
-                      setWarning("");
-                      if (narrow) setSide(false);
-                    } else setWarning(t("limit"));
-                  }}
-                >
-                  {r.name}
-                </Button>
-                <Delete
-                  disabled={busy}
-                  onDelete={() =>
-                    change((d) => ({
-                      ...d,
-                      library: d.library.filter((x) => x !== r)
-                    }))
-                  }
-                />
-              </div>
-            ))}
-            {(!query || chats.length > 0) && <h2>{t("history")}</h2>}
-            {!query && chats.length === 0 && (
-              <p className="studio-empty">{t("emptyChats")}</p>
-            )}
-            {chats.map((c) => (
-              <div
-                key={c.id}
-                className="studio-row"
-                data-current={c.id === current.id}
-              >
-                <Button
-                  type="text"
-                  disabled={busy}
-                  icon={<MessageSquare />}
-                  aria-current={current.id === c.id ? "true" : undefined}
-                  title={c.title || t("newChat")}
-                  onClick={() => select(c.id)}
-                >
-                  {c.title || t("newChat")}
-                </Button>
-                {c.id === current.id && (
-                  <Button
-                    size="small"
-                    type="text"
-                    icon={<Pencil />}
-                    aria-label={t("rename")}
-                    disabled={busy}
-                    onClick={() => setRenaming(c.title)}
-                  />
-                )}
-                <Delete
-                  disabled={busy}
-                  onDelete={() => {
-                    change((d) => ({
-                      ...d,
-                      threads: d.threads.filter((x) => x.id !== c.id)
-                    }));
-                    gallery.discard(c.id);
-                    setDrafts((prev) => ({ ...prev, [c.id]: "" }));
-                    setBatches((prev) => ({ ...prev, [c.id]: "" }));
-                    if (c.id === current.id) create();
-                  }}
-                />
-              </div>
-            ))}
           </StudioPane>
           <Card className="studio-main" role="region" aria-label={t("chat")}>
-            {!initial && (
-              <Transcript
-                key={current.id}
-                turns={current.turns}
-                resume={(index) => {
-                  void resume(current, index, gallery.images);
-                }}
+            {(current.parent || current.archived) && (
+              <div className="studio-parent">
+                {current.archived && (
+                  <Button
+                    type="link"
+                    onClick={() => update({ archived: false })}
+                  >
+                    {t("unarchive")}
+                  </Button>
+                )}
+                {current.parent &&
+                  (remoteIds.has(current.parent.id) || index) && (
+                    <Button
+                      type="link"
+                      onClick={() => void openRemote(current.parent!.id)}
+                    >
+                      {t("parentChat")} ·{" "}
+                      {current.parent.count
+                        ? t("matchAt", { count: current.parent.count })
+                        : t("rulesOnly")}
+                    </Button>
+                  )}
+              </div>
+            )}
+            {showTrials ? (
+              <TrialResults
+                rows={trialRows}
+                inspect={lexiconStudio.scale ? inspectReceipts : undefined}
+                versions={
+                  new Map(
+                    current.turns
+                      .filter((turn) => turn.runId && turn.versionRef)
+                      .map((turn) => [turn.runId!, turn.versionRef!])
+                  )
+                }
                 rules={current.rules}
-                gallery={gallery}
+                graded={current.graded}
+                busy={busy}
                 live={live}
-                edit={edit}
-                send={(q, m) => run([q], m)}
-                adopt={(text) => {
-                  if (current.rules.trim() && current.rules !== text)
-                    setReplacement(text);
-                  else adoptRules(text);
-                }}
-                rate={(i, rating) =>
-                  update({
-                    turns: current.turns.map((turn, index) =>
-                      i === index ? { ...turn, rating } : turn
+                edit={(word, changes) =>
+                  void patch({
+                    trials: trialRows.map((r) =>
+                      r.word === word ? { ...r, ...changes } : r
                     )
                   })
                 }
+                ask={(word) => {
+                  void patch({
+                    mode: "chat",
+                    focus: word,
+                    focusFrom: current.turns.length,
+                    lean: false
+                  });
+                  input.current?.focus();
+                }}
               />
+            ) : (
+              !initial && (
+                <Transcript
+                  key={current.id + ":" + (jump?.index ?? "")}
+                  turns={current.turns}
+                  inspect={
+                    lexiconStudio.scale
+                      ? (requestId, i) =>
+                          inspectReceipts([
+                            {
+                              id: requestId,
+                              label: t("matchAt", { count: i + 1 })
+                            }
+                          ])
+                      : undefined
+                  }
+                  jump={jump?.id === id ? jump : undefined}
+                  branch={(i) => setFork({ source: current, through: i + 1 })}
+                  pin={(index, text) => setPinText({ index, text })}
+                  busy={busy}
+                  resume={(index) => {
+                    const turn = current.turns[index]!;
+                    const base =
+                      turn.mode === "preview" && !turn.sources.length
+                        ? { ...current, references: [] }
+                        : current;
+                    const images = (turn.images ?? []).flatMap(
+                      (img) =>
+                        gallery.originals.find((p) => p.id === img.id) ?? []
+                    );
+                    void resume(base, index, images);
+                  }}
+                  rules={current.rules}
+                  gallery={gallery}
+                  live={live}
+                  edit={edit}
+                  send={(q, m) => run([q], m)}
+                  adopt={(text) => {
+                    if (current.rules.trim() && current.rules !== text)
+                      setReplacement(text);
+                    else adoptRules(text);
+                  }}
+                  rate={(i, rating) =>
+                    update({
+                      turns: current.turns.map((turn, index) =>
+                        i === index ? { ...turn, rating } : turn
+                      )
+                    })
+                  }
+                />
+              )
             )}
             <div className="studio-prompt" data-initial={initial}>
-              {initial && <h2>{t("intro")}</h2>}
+              {initial && !gallery.images.length && (
+                <h2>{t(initialHeading)}</h2>
+              )}
+              {draft.ruleDraft && !sameDraft(draft.ruleDraft, current) && (
+                <Alert
+                  type="warning"
+                  title={t("ruleBackup")}
+                  description={
+                    <details>
+                      <summary>{t("previousRules")}</summary>
+                      <pre>{draft.ruleDraft.rules}</pre>
+                    </details>
+                  }
+                  action={
+                    <Space wrap>
+                      <Button
+                        disabled={here}
+                        onClick={() => {
+                          if (draft.ruleDraft) {
+                            update(draft.ruleDraft);
+                            setPanel(true);
+                          }
+                        }}
+                      >
+                        {t("restoreRule")}
+                      </Button>
+                      <Button
+                        disabled={here}
+                        onClick={() => void patch({ ruleDraft: undefined })}
+                      >
+                        {t("keepRemote")}
+                      </Button>
+                    </Space>
+                  }
+                />
+              )}
+              {localError && <Alert type="warning" title={t("localOnly")} />}
+              {draft.pending && !here && (
+                <Alert
+                  type="warning"
+                  title={t("interrupted")}
+                  description={draft.pending.turn.answer}
+                />
+              )}
+              {draft.unsynced?.length && !dirty && !here ? (
+                <details>
+                  <summary>{t("localRecovery")}</summary>
+                  {draft.unsynced.map((r, n) => (
+                    <p key={n}>
+                      {r.question} · {r.answer}
+                    </p>
+                  ))}
+                </details>
+              ) : null}
+              {gallery.missing && !gallery.loading && (
+                <Alert
+                  type="warning"
+                  title={t("missingImage")}
+                  action={
+                    <Button onClick={() => gallery.select(gallery.images)}>
+                      {t("dropMissing")}
+                    </Button>
+                  }
+                />
+              )}
+              {busy && !here && (
+                <Button type="link" onClick={() => select(running)}>
+                  {t("activeRun")}
+                </Button>
+              )}
               {blocked && (
                 <Alert
                   type="warning"
@@ -523,24 +1007,23 @@ export function StudioPage() {
               )}
               <References
                 key={current.id}
-                disabled={busy}
+                disabled={here || gallery.loading}
                 fileInput={attachment}
                 references={current.references}
                 images={gallery.images}
-                setImages={(next) => {
-                  gallery.select(next);
-                  if (!data.threads.some((c) => c.id === current.id))
-                    update({});
-                }}
+                setImages={gallery.select}
+                preview={preview}
+                omitPhotos={!sendsImages(mode)}
+                pinned={!!draft.pinned}
                 library={data.library}
                 pin={(ref) =>
                   change((d) => ({ ...d, library: [ref, ...d.library] }))
                 }
-                change={(references) => update({ references })}
+                change={setReferences}
               >
                 {(attach, reading) => (
                   <>
-                    {current.rules.trim() && (
+                    {current.rules.trim() && !panel && (
                       <Button
                         className="studio-current"
                         type="text"
@@ -556,81 +1039,213 @@ export function StudioPage() {
                           : current.name.trim() || t("ruleLabel")}
                       </Button>
                     )}
+                    <div className="studio-modes">
+                      <Segmented<Turn["mode"]>
+                        value={mode}
+                        aria-label={t("intent")}
+                        options={[
+                          { value: "template", label: t("extractRules") },
+                          { value: "preview", label: t("trialMode") },
+                          { value: "chat", label: t("askMode") }
+                        ]}
+                        disabled={here || reading}
+                        onChange={setMode}
+                      />
+                      {showLocal && !localError && (
+                        <span role="status">
+                          <Laptop />
+                          {localStatus}
+                        </span>
+                      )}
+                    </div>
+                    {mode === "chat" && focus && (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => void patch({ focus: undefined })}
+                      >
+                        {t("trialAsk", { word: focus.word })} ·{" "}
+                        {t("cancelFocus")}
+                      </Button>
+                    )}
                     <Input.TextArea
                       ref={input}
-                      aria-label={t("chat")}
-                      maxLength={4000}
-                      autoSize={{ minRows: 1, maxRows: 7 }}
+                      aria-label={t(
+                        preview
+                          ? "trialMode"
+                          : mode === "template"
+                            ? "extractRules"
+                            : "chat"
+                      )}
+                      maxLength={preview ? undefined : 4000}
+                      autoSize={{ minRows: 1, maxRows: showTrials ? 2 : 6 }}
                       value={question}
-                      placeholder={t("placeholder")}
-                      onChange={(e) => setQuestion(e.target.value)}
+                      disabled={here}
+                      placeholder={t(
+                        preview
+                          ? "terms"
+                          : mode === "template"
+                            ? "extractHint"
+                            : "placeholder"
+                      )}
+                      onChange={(e) =>
+                        void patch({
+                          [preview ? "terms" : mode]: e.target.value
+                        })
+                      }
                       onKeyDown={(e) => {
                         if (
                           e.key === "Enter" &&
                           !e.shiftKey &&
-                          !e.nativeEvent.isComposing
+                          !e.nativeEvent.isComposing &&
+                          !preview
                         ) {
                           e.preventDefault();
-                          if (!busy && !reading) submit("chat");
+                          if (
+                            !busy &&
+                            !reading &&
+                            canSubmit &&
+                            (!gallery.missing || !sendsImages(mode))
+                          )
+                            submit();
                         }
                       }}
                     />
+                    {preview && !!question.trim() && (
+                      <div className="studio-trial-info" aria-live="polite">
+                        {count > 1 && !current.rules.trim()
+                          ? t("noTrialRules")
+                          : !terms.length
+                            ? t("invalidTerms")
+                            : t("cost", { count })}
+                        {terms.length > 0 &&
+                          " · " +
+                            (draft.trialImages && gallery.images.length
+                              ? t("trialImagesCount", {
+                                  count: gallery.images.length,
+                                  total: gallery.images.length * count
+                                })
+                              : t("noImages"))}
+                        {showTrials && !exactList && terms.length > 0 && (
+                          <div>{t("activeTerms")}</div>
+                        )}
+                      </div>
+                    )}
                     <div className="studio-bar">
                       {attach}
-                      <Button
-                        icon={<FilePenLine />}
-                        aria-label={t("template")}
-                        title={t("template")}
-                        type="text"
-                        disabled={
-                          busy ||
-                          reading ||
-                          (!question.trim() &&
-                            !current.turns.length &&
-                            !gallery.images.length &&
-                            !current.references.length &&
-                            !current.rules)
-                        }
-                        onClick={() => submit("template")}
-                      >
-                        <span>{t("template")}</span>
-                      </Button>
-                      <Button
-                        type="text"
-                        icon={<ListChecks />}
-                        aria-label={t("preview")}
-                        title={t("preview")}
-                        disabled={busy || reading || !question.trim()}
-                        onClick={() => submit("preview")}
-                      >
-                        <span>{t("preview")}</span>
-                      </Button>
-                      {busy ? (
+                      {lexiconStudio.scale && canSubmit && !here && (
+                        <Button
+                          size="small"
+                          type="text"
+                          onClick={inspectRequest}
+                          disabled={
+                            reading || (gallery.missing && sendsImages(mode))
+                          }
+                        >
+                          {t("estimate")}
+                        </Button>
+                      )}
+                      {here ? (
                         <Button
                           className="studio-send"
-                          title={t("stop")}
-                          aria-label={t("stop")}
                           icon={<Square />}
                           onClick={stop}
-                        />
+                        >
+                          {t("stop")}
+                        </Button>
                       ) : (
                         <Button
                           className="studio-send"
-                          title={t("send")}
-                          aria-label={t("send")}
                           icon={<ArrowUp />}
-                          onClick={() => submit("chat")}
+                          onClick={() => submit()}
                           disabled={
+                            busy ||
                             reading ||
-                            (!question.trim() && !gallery.images.length)
+                            !canSubmit ||
+                            (gallery.missing && sendsImages(mode))
                           }
-                        />
+                        >
+                          {preview
+                            ? terms.length
+                              ? t(actionLabel, { count })
+                              : t("trialMode")
+                            : t(mode === "template" ? "extractRules" : "send")}
+                        </Button>
                       )}
                     </div>
+                    {(gallery.images.length > 0 ||
+                      preview ||
+                      current.turns.length > 0) && (
+                      <div className="studio-scopes">
+                        {gallery.images.length > 0 &&
+                          (preview || !draft.lean) &&
+                          (preview ? (
+                            <Checkbox
+                              checked={!!draft.trialImages}
+                              disabled={here}
+                              onChange={(e) =>
+                                void patch({ trialImages: e.target.checked })
+                              }
+                            >
+                              {t("includePhotos", {
+                                count: gallery.images.length
+                              })}
+                            </Checkbox>
+                          ) : (
+                            <Checkbox
+                              checked={!!draft.pinned}
+                              disabled={here}
+                              onChange={(e) =>
+                                void patch({ pinned: e.target.checked })
+                              }
+                            >
+                              {t("photoPinned")}
+                            </Checkbox>
+                          ))}
+                        {preview && current.references.length > 0 && (
+                          <Checkbox
+                            checked={!!draft.trialReferences}
+                            disabled={here}
+                            onChange={(e) =>
+                              void patch({ trialReferences: e.target.checked })
+                            }
+                          >
+                            {t("includeText", {
+                              count: current.references.length
+                            })}
+                          </Checkbox>
+                        )}
+                        <details>
+                          <summary>
+                            {t("scope")} ·{" "}
+                            {t("pinnedCount", {
+                              count: pinned.length
+                            })}
+                          </summary>
+                          {preview ? (
+                            <p>{t("isolated")}</p>
+                          ) : (
+                            <Checkbox
+                              checked={!!draft.lean}
+                              disabled={here || !!focus}
+                              onChange={(e) =>
+                                void patch({ lean: e.target.checked })
+                              }
+                            >
+                              {t("lean")}
+                            </Checkbox>
+                          )}
+                          {pinned.map((text, i) => (
+                            <p key={i}>{text}</p>
+                          ))}
+                        </details>
+                      </div>
+                    )}
                   </>
                 )}
               </References>
               {initial &&
+                mode === "chat" &&
                 !question &&
                 !gallery.images.length &&
                 !current.references.length &&
@@ -639,7 +1254,10 @@ export function StudioPage() {
                     <Button
                       icon={<Paperclip />}
                       onClick={() => {
-                        edit(t("guide1"));
+                        void patch({
+                          mode: "template",
+                          template: draft.template || t("guide1")
+                        });
                         attachment.current?.click();
                       }}
                     >
@@ -665,68 +1283,220 @@ export function StudioPage() {
               key={current.id}
               current={current}
               templates={data.templates}
-              busy={busy}
-              dirty={dirty}
+              busy={here}
+              dirty={dirty || !!error}
               update={update}
               backToChat={() => {
                 setPanel(false);
+                setMode("chat");
                 if (!narrow) input.current?.focus();
               }}
-              batch={batch}
-              setBatch={setBatch}
               save={() => {
-                const templates = addVersion(
-                  data.templates,
-                  current.name,
-                  current.section,
-                  current.rules
-                );
-                change((d) => ({ ...d, templates }));
+                change((d) => saveVersion(d, id));
                 setQuery("");
+                setNav("templates");
                 if (window.innerWidth >= 1250) setSide(true);
               }}
-              preview={(list) => {
-                run(
-                  list.map((word) => t("previewWord", { word })),
-                  "preview",
-                  (count) => setBatch(list.slice(count).join("\n"))
-                );
-                if (narrow) setPanel(false);
-              }}
+              preview={
+                preview
+                  ? undefined
+                  : () => {
+                      setMode("preview");
+                      if (narrow) setPanel(false);
+                      input.current?.focus();
+                    }
+              }
             />
           </StudioPane>
         </div>
       )}
-      <Modal
-        open={replacement !== undefined}
-        title={t("applyReview")}
-        width={480}
-        okText={t("replace")}
-        cancelText={t("cancel")}
-        onCancel={() => setReplacement(undefined)}
-        onOk={() => {
-          if (replacement) adoptRules(replacement);
-        }}
-      >
-        <div className="studio-replacement">{replacement}</div>
-      </Modal>
-      <Modal
-        open={renaming !== undefined}
-        title={t("rename")}
-        width={480}
-        onCancel={() => setRenaming(undefined)}
-        onOk={() => {
-          if (renaming?.trim()) update({ title: renaming.trim() });
-          setRenaming(undefined);
-        }}
-      >
-        <Input
-          value={renaming ?? ""}
-          aria-label={t("rename")}
-          maxLength={100}
-          onChange={(e) => setRenaming(e.target.value)}
+      {estimate && (
+        <EstimateDialog
+          targets={estimate}
+          close={() => setEstimate(undefined)}
         />
-      </Modal>
+      )}
+      {receipts && (
+        <ReceiptDialog
+          targets={receipts}
+          close={() => setReceipts(undefined)}
+        />
+      )}
+      <Modal
+        open={confirmSend}
+        width={480}
+        title={t("confirmRetry")}
+        okText={t("send")}
+        cancelText={t("cancel")}
+        onCancel={() => setConfirmSend(false)}
+        onOk={() => {
+          setConfirmSend(false);
+          submit(true);
+        }}
+      />
+      <Modal
+        open={!!confirmTrial}
+        width={480}
+        title={t("retryUnknown")}
+        okText={t("regenerate")}
+        cancelText={t("cancel")}
+        onCancel={() => setConfirmTrial(undefined)}
+        onOk={() => {
+          if (confirmTrial)
+            startTrial(confirmTrial.targets, confirmTrial.rows, true);
+          setConfirmTrial(undefined);
+        }}
+      />
+      {replacement !== undefined && (
+        <RuleComparison
+          before={current.rules}
+          candidate={replacement}
+          busy={here}
+          close={() => setReplacement(undefined)}
+          apply={adoptRules}
+        />
+      )}
+      {fork && (
+        <BranchDialog
+          account={account}
+          source={fork.source}
+          through={fork.through}
+          close={() => setFork(undefined)}
+          create={(copy) => {
+            setFork(undefined);
+            change((d) => ({ ...d, threads: [copy, ...d.threads] }));
+            select(copy.id);
+            setQuery("");
+            setNav("history");
+            setPanel(false);
+          }}
+        />
+      )}
+      {dialog === "conflict" && data && saved && (
+        <ConflictDialog
+          base={saved.data}
+          local={data}
+          read={readRemote}
+          account={account}
+          close={() => setDialog(undefined)}
+          commit={(remote, combined, pairs) => {
+            setDialog(undefined);
+            setDeleting([]);
+            setCopies(pairs);
+            resolve(remote, combined);
+            for (const { source, copy } of pairs) {
+              const d = drafts[source.id];
+              if (d)
+                void desk.write(copy.id, {
+                  mode: d.mode,
+                  trials: d.trials?.map((row) => {
+                    const resolveTurn = (turn?: Turn) =>
+                      turn?.runId
+                        ? (copy.turns.find((t) => t.runId === turn.runId) ??
+                          turn)
+                        : turn;
+                    return {
+                      ...row,
+                      result: resolveTurn(row.result),
+                      previous: resolveTurn(row.previous)
+                    };
+                  }),
+                  terms: d.terms
+                });
+            }
+            const preferred = pairs.find((p) => p.source.id === id) ?? pairs[0];
+            if (preferred) select(preferred.copy.id);
+            setNav("history");
+            setQuery("");
+          }}
+        />
+      )}
+      {dialog === "backup" && saved && (
+        <BackupDialog
+          account={account}
+          saved={complete ?? saved}
+          locked={busy || dirty || !!error}
+          close={() => {
+            setDialog(undefined);
+            setComplete(undefined);
+          }}
+          convert={(previous) => {
+            if (previous) resolve(complete ?? saved, previous);
+            else downgrade(complete);
+            setDialog(undefined);
+          }}
+        />
+      )}
+      {pinText && (
+        <Modal
+          open
+          title={t("pinSelection")}
+          width={480}
+          okText={t("fixed")}
+          cancelText={t("cancel")}
+          onCancel={() => setPinText(undefined)}
+          okButtonProps={{
+            disabled: here || !pinText.text.trim() || pinText.text.length > 4000
+          }}
+          onOk={() => {
+            update({
+              turns: current.turns.map((r, i) =>
+                i === pinText.index
+                  ? {
+                      ...r,
+                      scope: "fixed",
+                      instruction: pinText.text.trim(),
+                      remember: undefined
+                    }
+                  : r
+              )
+            });
+            setPinText(undefined);
+          }}
+        >
+          <Input.TextArea
+            aria-label={t("instructions")}
+            rows={6}
+            value={pinText.text}
+            onChange={(e) => setPinText({ ...pinText, text: e.target.value })}
+          />
+          <small>{pinText.text.length} / 4000</small>
+        </Modal>
+      )}
+      {renaming && (
+        <Modal
+          open
+          title={t("rename")}
+          width={480}
+          okText={t("confirm")}
+          cancelText={t("cancel")}
+          okButtonProps={{ disabled: !renaming.title.trim() }}
+          onCancel={() => setRenaming(undefined)}
+          onOk={() => {
+            const { thread, title } = renaming;
+            change((d) => ({
+              ...d,
+              threads: [
+                {
+                  ...(d.threads.find((row) => row.id === thread.id) ?? thread),
+                  title: title.trim()
+                },
+                ...d.threads.filter((c) => c.id !== thread.id)
+              ]
+            }));
+            setRenaming(undefined);
+          }}
+        >
+          <Input
+            value={renaming.title}
+            aria-label={t("rename")}
+            maxLength={100}
+            onChange={(e) =>
+              setRenaming({ ...renaming, title: e.target.value })
+            }
+          />
+        </Modal>
+      )}
       <Modal
         open={blocker.state === "blocked"}
         title={t("leave")}

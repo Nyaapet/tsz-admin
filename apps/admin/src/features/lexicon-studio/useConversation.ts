@@ -1,16 +1,15 @@
 import type { LocalImage } from "./images";
-import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
+import { requestInput } from "./usage";
 import { HttpError, RequestTimeoutError } from "@tsz/api-client";
 import { useEffect, useRef, useState } from "react";
 import type { NextStudioChatInput, NextStudioContext } from "@tsz/types";
-import {
-  history,
-  requirements,
-  memoryOverflow,
-  type Thread,
-  type Turn
-} from "./model";
-import { auditPreview, gradedRequest, wordGuard } from "./graded";
+import { scopeOf, type VersionRef, type Thread, type Turn } from "./model";
+import { auditPreview } from "./graded";
+export type Checkpoints = {
+  start: (index: number, requestId: string, turn: Turn) => Promise<void>;
+  partial: (index: number, turn: Turn) => void;
+  finish: (index: number, turn: Turn) => Promise<void>;
+};
 export type StudioChat = (
   input: NextStudioChatInput,
   delta: (text: string) => void,
@@ -66,7 +65,11 @@ export function useConversation(
   append: (id: string, turn: Turn, replaceIndex?: number) => void
 ) {
   const active = useRef<AbortController | null>(null);
+  const timings = useRef(new Map<string, number>());
+  const [running, setRunning] = useState<string>();
   const [live, setLive] = useState<{
+    threadId: string;
+    images: LocalImage[];
     question: string;
     mode: Turn["mode"];
     answer: string;
@@ -90,9 +93,19 @@ export function useConversation(
     thread: Thread,
     questions: string[],
     mode: Turn["mode"],
-    onCompleted?: (count: number) => void,
-    images: LocalImage[] = [],
-    replaceIndex?: number
+    {
+      images = [],
+      replaceIndex,
+      separatePinned = false,
+      versionRef,
+      checkpoints
+    }: {
+      images?: LocalImage[];
+      replaceIndex?: number;
+      separatePinned?: boolean;
+      versionRef?: VersionRef;
+      checkpoints?: Checkpoints;
+    } = {}
   ) {
     if (active.current) return;
     const prior =
@@ -100,14 +113,10 @@ export function useConversation(
     const context = prior
       ? { ...thread, turns: thread.turns.slice(0, replaceIndex) }
       : thread;
-    const prompts = requirements(context);
-    if (memoryOverflow(prompts)) {
-      setBlocked("contextLimit");
-      return;
-    }
     const controller = new AbortController();
     const { signal } = controller;
     active.current = controller;
+    setRunning(thread.id);
     setBlocked(undefined);
     try {
       const hash = thread.references.length ? await referenceHash(thread) : "";
@@ -126,22 +135,28 @@ export function useConversation(
       for (const [index, question] of questions.entries()) {
         if (signal.aborted) break;
         const prefix = prior?.answer ?? "";
-        const instructions = prior?.rules ?? thread.rules;
-        const graded =
-          mode === "preview" &&
-          (prior
-            ? !!prior.graded
-            : (thread.graded ?? gradedRequest(instructions, question)));
-        // Derived from the current headword only, never persisted as a user preference.
-        const guard = graded ? wordGuard(question) : undefined;
-        const constraints =
-          guard && !memoryOverflow([guard, ...prompts])
-            ? [guard, ...prompts]
-            : prompts;
+        let body: NextStudioChatInput;
+        try {
+          body = requestInput(
+            context,
+            question,
+            mode,
+            images,
+            prior,
+            separatePinned
+          );
+        } catch {
+          setBlocked("contextLimit");
+          return;
+        }
+        const { instructions, request_id: requestId } = body;
+        const graded = !!body.graded;
         let contextInfo: NextStudioContext | undefined;
         let answer = prefix;
         const report = () =>
           setLive({
+            threadId: thread.id,
+            images,
             question,
             answer,
             mode,
@@ -153,6 +168,19 @@ export function useConversation(
           });
         report();
         const turn: Turn = {
+          ...(separatePinned
+            ? {
+                runId: requestId,
+                scope: prior
+                  ? scopeOf(prior)
+                  : mode === "preview"
+                    ? "exclude"
+                    : "history",
+                instruction: prior?.instruction,
+                draftId: prior ? prior.draftId : thread.draftId,
+                versionRef: prior ? prior.versionRef : versionRef
+              }
+            : {}),
           question,
           answer,
           mode,
@@ -166,31 +194,31 @@ export function useConversation(
           ...(graded ? { graded: true } : {}),
           remember: prior?.remember
         };
+        if (checkpoints) await checkpoints.start(index, requestId, turn);
+        if (active.current !== controller) return;
+        let lastUpdate = 0;
         try {
+          if (signal.aborted) throw new Error("stopped");
+          const started = performance.now();
           const response = await chat(
-            {
-              context_report: true,
-              request_id: newWordNodeId(),
-              question,
-              mode,
-              history: history(context, questions.length > 1),
-              instructions,
-              ...(constraints.length ? { requirements: constraints } : {}),
-              ...(prefix ? { continuation: prefix } : {}),
-              ...(graded ? { graded: true } : {}),
-              ...(images.length
-                ? {
-                    images: images.map(({ name, data_url }) => ({
-                      name,
-                      data_url
-                    }))
-                  }
-                : {}),
-              references: thread.references
-            },
+            body,
             (delta) => {
               if (!signal.aborted) {
+                if (separatePinned && !timings.current.has(requestId)) {
+                  timings.current.set(
+                    requestId,
+                    Math.max(0, Math.round(performance.now() - started))
+                  );
+                  if (timings.current.size > 500)
+                    timings.current.delete(
+                      timings.current.keys().next().value!
+                    );
+                }
                 answer += delta;
+                if (checkpoints && Date.now() - lastUpdate >= 750) {
+                  lastUpdate = Date.now();
+                  checkpoints.partial(index, { ...turn, answer });
+                }
                 report();
               }
             },
@@ -217,16 +245,20 @@ export function useConversation(
           turn.status = "stopped";
           delete turn.error;
         }
+        if (separatePinned && turn.status !== "done" && !prior)
+          turn.scope = "exclude";
         const next = { ...turn, answer };
+        if (checkpoints) await checkpoints.finish(index, next);
+        if (active.current !== controller) return;
         if (prior) append(thread.id, next, replaceIndex);
         else append(thread.id, next);
         if (turn.status !== "done") break;
-        onCompleted?.(index + 1);
       }
     } finally {
       if (active.current === controller) {
         active.current = null;
         setLive(undefined);
+        setRunning(undefined);
       }
     }
   }
@@ -237,19 +269,18 @@ export function useConversation(
   ) {
     const previous = thread.turns[index];
     if (!previous || !canContinue(previous)) return;
-    await send(
-      thread,
-      [previous.question],
-      previous.mode,
-      undefined,
+    await send(thread, [previous.question], previous.mode, {
       images,
-      index
-    );
+      replaceIndex: index,
+      separatePinned: true
+    });
   }
   return {
     send,
     resume,
     live,
+    firstToken: (id: string) => timings.current.get(id),
+    running,
     blocked,
     clearBlocked: () => setBlocked(undefined),
     stop: () => active.current?.abort()
