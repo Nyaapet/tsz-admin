@@ -1563,7 +1563,12 @@ export function GenerationPanel({
               lookupPending={lookupPending}
               runId={generation?.run.input.run_id}
               prepare={async (instructions, signal) => {
-                const result = await start(selection, undefined, false, {
+                // A retry must use the same run ID, but a new question needs its own input.
+                const prior =
+                  resumable?.input.studio_instructions === instructions
+                    ? resumable
+                    : undefined;
+                const result = await start(selection, prior, false, {
                   instructions,
                   signal
                 });
@@ -1571,7 +1576,7 @@ export function GenerationPanel({
                 return result;
               }}
               pending={pending}
-              canPrepare={!!catalog && !resumable}
+              canPrepare={!!catalog}
               reviewing={review.busy}
               applied={returnToEditor}
               back={() => setOpen(false)}

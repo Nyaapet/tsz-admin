@@ -3556,3 +3556,50 @@ it("未得到词形候选时后续提问仍按需生成，得到候选后复用�
   expect(generate).toHaveBeenCalledTimes(3);
   expect(onFill).not.toHaveBeenCalled();
 });
+
+it("对话生成中断后重试原问题，沿用同一批次生成并携带候选回答", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValue("已恢复候选");
+  const generate = vi
+    .fn(async (_: string, input: NextAgentInput) => bankForms(input))
+    .mockRejectedValueOnce(new Error("连接中断"));
+  const { send } = openFormChat(chat, false, undefined, { generate });
+  send("恢复原形和复数");
+  const retry = await screen.findByRole("button", { name: "重试" });
+  expect(chat).not.toHaveBeenCalled();
+  fireEvent.click(retry);
+  await screen.findByText("已恢复候选");
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(generate.mock.calls[1]?.[1]).toEqual(generate.mock.calls[0]?.[1]);
+  expect(chat.mock.calls[0]?.[0].references[0]?.text).toContain("bæŋks");
+  expect(screen.getByRole("button", { name: "采纳候选" })).toBeEnabled();
+});
+
+it.each([429, 503])(
+  "仅聊天遇到词典服务 %i 后重试，取得资料前不发送模型请求",
+  async (code) => {
+    const chat = vi
+      .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+      .mockResolvedValue("核对完成");
+    let online = false;
+    const refreshReference = vi.fn<
+      NonNullable<ComponentProps<typeof GenerationPanel>["refreshReference"]>
+    >(async () => {
+      if (!online) throw new HttpError(code, "查词典失败", []);
+      return oxfordBank;
+    });
+    const { send } = openFormChat(chat, false, undefined, { refreshReference });
+    fireEvent.click(screen.getByRole("checkbox", { name: /同时生成候选/ }));
+    send("查词典核对名词");
+    const retry = await screen.findByRole("button", { name: "重试" });
+    expect(chat).not.toHaveBeenCalled();
+    online = true;
+    fireEvent.click(retry);
+    await screen.findByText("核对完成");
+    expect(chat.mock.calls[0]?.[0].references[1]).toEqual({
+      name: oxfordBank.source,
+      text: oxfordBank.excerpt
+    });
+  }
+);

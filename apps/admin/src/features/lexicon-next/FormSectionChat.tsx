@@ -156,7 +156,7 @@ export function FormSectionChat({
   const [auto, setAuto] = useState(true);
   const [lookupResult, setLookupResult] = useState<{
     runId?: string;
-    rows: NextAgentSource[];
+    rows?: NextAgentSource[];
     failed?: boolean;
   }>();
   const fetched =
@@ -231,7 +231,7 @@ export function FormSectionChat({
       if (!signal.aborted) setLookupResult({ runId, rows });
       return rows;
     } catch (error) {
-      if (!signal.aborted) setLookupResult({ runId, rows: [], failed: true });
+      if (!signal.aborted) setLookupResult({ runId, failed: true });
       throw error;
     } finally {
       setChecking(false);

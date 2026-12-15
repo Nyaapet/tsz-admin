@@ -23,6 +23,8 @@ export async function queryDictionary(
   query: QueryDictionary,
   signal: AbortSignal
 ) {
+  let failure: Error | undefined;
+  let noMatch = false;
   for (const source of [
     "Oxford Learner’s Dictionaries",
     "Cambridge Dictionary",
@@ -34,11 +36,16 @@ export async function queryDictionary(
       const row = await query(source, signal);
       if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       if (row.source === source && foundReferences([row]).length) return [row];
+      if (row.status === "no_match") noMatch = true;
+      if (row.status === "unavailable")
+        failure = new Error("dictionary_unavailable");
     } catch (error) {
       if (signal.aborted || !(error instanceof HttpError) || error.status < 500)
         throw error;
+      failure = error;
     }
   }
+  if (failure && !noMatch) throw failure;
   return [];
 }
 
