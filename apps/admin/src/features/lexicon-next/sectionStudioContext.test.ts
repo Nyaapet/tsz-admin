@@ -41,6 +41,32 @@ it("工作台只带入本批译词和当前义项摘要", () => {
   expect(context).not.toMatch(/译词24|译词49|internal-id|selected/);
 });
 
+it("迷你工作台引用与英式释义编辑器一致的通用英文，专属行优先", () => {
+  const draft = structuredClone(base.draft);
+  const definitions = draft.senses[0]!.definitions;
+  definitions.push({
+    id: "shared",
+    locale: "en",
+    text: "shared text",
+    style: "definition"
+  });
+  const context = () =>
+    sectionReference({
+      ...base,
+      draft,
+      binding: { section: "definitions", senseId: "selected", locale: "en-GB" }
+    });
+  expect(context()).toContain("shared text");
+  definitions.push({
+    id: "regional",
+    locale: "en-GB",
+    text: "regional text",
+    style: "definition"
+  });
+  expect(context()).toContain("regional text");
+  expect(context()).not.toContain("shared text");
+});
+
 it("翻译工作台只带入目标例句和属于它的候选，不引用其他例句或内部标识", () => {
   const context = sectionReference({
     ...base,

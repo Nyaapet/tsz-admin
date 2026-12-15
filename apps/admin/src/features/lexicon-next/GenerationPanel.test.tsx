@@ -659,13 +659,17 @@ it("生成途中范围冲突后可开始新批次而不是继续旧批次", asyn
 
 it("失败板块的重试使用新批次，并保留该板块的范围", async () => {
   vi.stubGlobal("crypto", webcrypto);
+  const retry = deferred<void>();
+  const onFill = vi.fn(() => true);
   const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
     const view = result(input);
-    if (input.sections.length > 1)
+    if (input.sections.length > 1) {
+      view.proposals.definitions = [];
       view.steps = [
         { section: "definitions", state: "failed", error: "invalid_output" },
         { section: "groups", state: "completed", error: "" }
       ];
+    } else await retry.promise;
     return view;
   });
   render(
@@ -680,7 +684,8 @@ it("失败板块的重试使用新批次，并保留该板块的范围", async (
       examples={[]}
       disabled={false}
       generate={generate}
-      onFill={() => true}
+      chat={vi.fn()}
+      onFill={onFill}
     >
       <EntryAssistantButton />
     </GenerationPanel>
@@ -695,6 +700,12 @@ it("失败板块的重试使用新批次，并保留该板块的范围", async (
   expect(generate.mock.calls[1]![1].run_id).not.toBe(
     generate.mock.calls[0]![1].run_id
   );
+  expect(screen.getByRole("button", { name: "停止" })).toBeEnabled();
+  await act(async () => retry.resolve());
+  expect(await screen.findByText("第二天")).toBeVisible();
+  expect(onFill).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "一键配置" }));
+  expect(onFill).toHaveBeenCalledOnce();
 });
 
 it.each(["single", "all"])(
@@ -766,6 +777,54 @@ it.each(["single", "all"])(
     ]);
   }
 );
+
+it("迷你工作台对跨批次同名译词只更新所选的行，忽略其他批次建议", () => {
+  const equivalents = Array.from({ length: 25 }, (_, index) => ({
+    id: "e" + index,
+    locale: "zh-Hans",
+    text: index === 24 ? "译词0" : "译词" + index
+  }));
+  const original = {
+    ...draft,
+    senses: [{ id: "s", part_of_speech: "noun", definitions: [], equivalents }]
+  };
+  const response = result({
+    run_id: "run",
+    snapshot_id: "snapshot",
+    base_revision: 1,
+    target: "en-GB",
+    headword: draft.headword,
+    examples: [],
+    senses: [],
+    existing_pos: [],
+    sections: ["equivalents"]
+  });
+  response.proposals.equivalents = ["译词0", "译词2"].map((word) => ({
+    sense: 0,
+    word,
+    suggestion: { commonness: 80, registers: [], domains: [] }
+  }));
+  const next = fillGeneratedDraft(
+    original,
+    response,
+    partOfSpeechCatalogFixture,
+    "en-GB",
+    "zh-Hans",
+    "editor",
+    [],
+    {},
+    [],
+    {
+      section: "equivalents",
+      senseId: "s",
+      equivalentBatch: 1
+    }
+  );
+  const rows = next.draft.senses[0]!.equivalents;
+  expect(rows.slice(0, 24)).toEqual(equivalents.slice(0, 24));
+  expect(rows).toHaveLength(25);
+  expect(rows[24]?.metadata?.commonness).toHaveLength(1);
+});
 
 it("同一词义的 49 条译词可分三批生成、回读和采纳", async () => {
   vi.stubGlobal("crypto", webcrypto);
@@ -2787,6 +2846,85 @@ function exampleTrigger() {
     </GenerationSenseScope>
   );
 }
+function openExampleStudio(missing = false) {
+  const { props, generate } = examplePanel();
+  const chat = vi
+    .fn<typeof lexiconStudio.chat>()
+    .mockResolvedValue("Come tomorrow.");
+  vi.spyOn(lexiconStudio.scale, "receipt").mockRejectedValue(
+    new Error("no receipt")
+  );
+  render(
+    <GenerationPanel
+      {...props}
+      sections={["examples"]}
+      lookup={undefined}
+      chat={chat}
+      configuredExamples={
+        missing
+          ? []
+          : [
+              {
+                id: "shared",
+                text: "See you tomorrow.",
+                level: "B1",
+                translation: "明天见。"
+              }
+            ]
+      }
+      askExampleCandidate={vi.fn()}
+    >
+      {exampleTrigger()}
+    </GenerationPanel>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成例句" }));
+  const input = screen.getByRole("textbox", { name: "询问例句" });
+  return {
+    chat,
+    generate,
+    send: async (value: string) => {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      await screen.findByText("Come tomorrow.");
+    }
+  };
+}
+
+it("迷你工作台的分级例句只试写当前板块，不启动整词分级释义校验", async () => {
+  const { chat, send, generate } = openExampleStudio();
+  await send("/preview A1 到 C2 每级各写一句");
+  expect(chat.mock.calls[0]![0].mode).toBe("preview");
+  expect(chat.mock.calls[0]![0].graded).not.toBe(true);
+  expect(screen.getByRole("button", { name: "预览改动" })).toBeEnabled();
+  expect(generate).not.toHaveBeenCalled();
+});
+
+it("迷你工作台可在回复下核对例句数量与译文偏好，正式预览使用确认的选项", async () => {
+  const { send, generate } = openExampleStudio();
+  expect(screen.queryByText("生成偏好")).toBeNull();
+  await send("生成两条例句并配中文译文");
+  fireEvent.click(screen.getByText("生成偏好"));
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "生成数量" }));
+  fireEvent.click(
+    await screen.findByText("2", { selector: ".ui-select-item-option-content" })
+  );
+  fireEvent.click(screen.getByRole("checkbox", { name: "同时生成译文" }));
+  await previewStudioReply();
+  await waitFor(() => expect(generate).toHaveBeenCalledOnce());
+  expect(generate.mock.calls[0]![1]).toMatchObject({
+    sections: ["examples"],
+    example_options: { count: 2, translate: true }
+  });
+});
+
+it("迷你工作台在关联例句缺失时说明恢复方法并阻止正式预览", async () => {
+  const { send, generate } = openExampleStudio(true);
+  await send("写一句例句");
+  expect(screen.getByText(/有关联例句未加载/)).toBeVisible();
+  expect(screen.getByRole("button", { name: "预览改动" })).toBeDisabled();
+  expect(generate).not.toHaveBeenCalled();
+});
+
 it("按当前词义核对例句，排除已有共享例句，按原索引重排译文，预览后只写入所选行", async () => {
   const { props, generate, onFill } = examplePanel();
   render(
@@ -3237,6 +3375,17 @@ function openFormChat(
     changeEntry: () => rerender(view("take"))
   };
 }
+
+it("迷你工作台按一次 Escape 只收起技能列表，再按一次才关闭抽屉", async () => {
+  const { input } = openFormChat(vi.fn(), false);
+  fireEvent.change(input(), { target: { value: "/" } });
+  expect(screen.getByRole("listbox", { name: "技能" })).toBeVisible();
+  fireEvent.keyDown(input(), { key: "Escape" });
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(input()).toHaveValue("/");
+  fireEvent.keyDown(input(), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
 
 it("词形入口直接打开单一工作台，普通提问不启动正式生成", async () => {
   const chat = vi

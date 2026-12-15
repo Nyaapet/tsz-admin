@@ -9,6 +9,8 @@ import type {
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
 import {
+  equivalentBatch,
+  equivalentRows,
   isEnglishDefinition,
   type GenerationTarget
 } from "./generationContext";
@@ -385,6 +387,19 @@ export function fillGeneratedDraft(
         fillDefinition(sense, medium, row.explanation);
     }
   }
+  // The wire format names words by text. Preserve the exact rows of this
+  // batch even if an unsaved edit duplicates a word in a different batch.
+  const batchRowIds =
+    binding?.section === "equivalents" &&
+    binding.senseId &&
+    binding.equivalentBatch !== undefined
+      ? new Set(
+          equivalentBatch(
+            equivalentRows(draft, binding.senseId, medium),
+            binding.equivalentBatch
+          ).map(({ id }) => id)
+        )
+      : undefined;
   for (const row of proposals.equivalents) {
     const sense = indexed[row.sense];
     if (
@@ -394,15 +409,18 @@ export function fillGeneratedDraft(
         sense.no_equivalents?.includes(medium))
     )
       continue;
+    let index = sense.equivalents.findIndex(
+      (e) =>
+        (!batchRowIds || batchRowIds.has(e.id)) &&
+        e.locale === medium &&
+        equivalentKey(e.text) === equivalentKey(row.word)
+    );
+    if (batchRowIds && index === -1) continue;
     if (sense.no_equivalents?.includes(medium)) {
       sense.no_equivalents = sense.no_equivalents.filter(
         (locale) => locale !== medium
       );
     }
-    let index = sense.equivalents.findIndex(
-      (e) =>
-        e.locale === medium && equivalentKey(e.text) === equivalentKey(row.word)
-    );
     if (index === -1) {
       index = sense.equivalents.findIndex(
         (e) => e.locale === medium && !e.text.trim()

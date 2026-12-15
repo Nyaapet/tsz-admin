@@ -62,6 +62,7 @@ import "./SectionStudio.css";
 type Props = SectionContext & {
   label: string;
   range?: ReactNode;
+  previewOptions?: ReactNode;
   candidates?: AssistantCandidatePos[];
   chat: StudioChat;
   dictionary?: QueryDictionary;
@@ -152,6 +153,8 @@ export function SectionStudio(props: Props) {
   const session = {
     ...thread,
     section: binding.section,
+    // Graded JSON is a whole-entry format, even for CEFR-specific prompts.
+    graded: false,
     rules:
       (forms
         ? "只处理当前词条的词形、拼写和英美词典音标（IPA）。参考资料里 draft 是草稿，candidate 是当前可编辑候选。优先核对并解释读音差别、重音和变化依据。区分词典明载与规则推断，缺失或冲突要指出。已有候选时不要重复整张表。"
@@ -329,6 +332,10 @@ export function SectionStudio(props: Props) {
       ? [...requirements, question, answer].join("\n\n")
       : "";
     const selected = !!requestId && requestId === previewTurn;
+    const canPreview =
+      latestReply &&
+      intent !== "template" &&
+      !(selected && (inline || pending));
     return (
       <article key={requestId ?? index} className="studio-turn">
         <div className="studio-user">
@@ -364,6 +371,7 @@ export function SectionStudio(props: Props) {
             }
           />
         )}
+        {canPreview && props.previewOptions}
         <div className="studio-actions">
           {latestReply && intent === "template" && (
             <Button
@@ -375,9 +383,7 @@ export function SectionStudio(props: Props) {
               {studio(rules === answer ? "inUse" : "apply")}
             </Button>
           )}
-          {latestReply &&
-            intent !== "template" &&
-            !(selected && (inline || pending)) &&
+          {canPreview &&
             (instructions.length > 4000 ? (
               <span className="studio-busy">{t("section_preview_limit")}</span>
             ) : (

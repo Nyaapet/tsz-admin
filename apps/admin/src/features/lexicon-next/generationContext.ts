@@ -69,23 +69,31 @@ export const externalDictionaries: ReadonlySet<string> = new Set(
 
 export const equivalentBatchSize = 24;
 
+export function equivalentRows(
+  draft: NextDraft,
+  senseId: string,
+  medium: string
+) {
+  return (
+    draft.senses.find(({ id }) => id === senseId)?.equivalents ?? []
+  ).filter(
+    ({ locale, text }) =>
+      locale === medium &&
+      text.trim() &&
+      [...text.trim()].length <= 200 &&
+      !/\p{Cc}/u.test(text)
+  );
+}
+
 export function equivalentWords(
   draft: NextDraft,
   senseId: string,
   medium: string
 ) {
-  return (draft.senses.find(({ id }) => id === senseId)?.equivalents ?? [])
-    .filter(
-      ({ locale, text }) =>
-        locale === medium &&
-        text.trim() &&
-        [...text.trim()].length <= 200 &&
-        !/\p{Cc}/u.test(text)
-    )
-    .map(({ text }) => text.trim());
+  return equivalentRows(draft, senseId, medium).map(({ text }) => text.trim());
 }
 
-export function equivalentBatch(words: string[], batch = 0) {
+export function equivalentBatch<T>(words: T[], batch = 0) {
   const offset = batch * equivalentBatchSize;
   return words.slice(offset, offset + equivalentBatchSize);
 }

@@ -69,6 +69,7 @@ export function useSkillPicker(
         }
         break;
       case "Escape":
+        e.stopPropagation();
         close();
         break;
       case "Enter":

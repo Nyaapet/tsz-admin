@@ -279,12 +279,15 @@ export function GenerationPanel({
   const [formApplied, setFormApplied] = useState(false);
   const [selection, setSelection] = useState<GenerationTarget>(entryTarget);
   const [studio, setStudio] = useState<{ scope: string; rules: string }>();
-  const sectionChat = selection.section !== "all" ? chat : undefined;
-  const formChat = selection.section === "forms" ? chat : undefined;
+  // Retrying a failed step changes the target, not the drawer that started it.
+  const [fromSection, setFromSection] = useState(false);
+  const sectionChat =
+    fromSection && selection.section !== "all" ? chat : undefined;
+  const formChat = selection.section === "forms" ? sectionChat : undefined;
   const [chatBusy, setChatBusy] = useState(false);
   const studioScope = JSON.stringify([
     entryId,
-    selection,
+    fromSection ? selection : entryTarget,
     ...(sectionChat ? [draft.headword, target, medium, revision] : [])
   ]);
   const rules = studio?.scope === studioScope ? studio.rules : "";
@@ -893,6 +896,7 @@ export function GenerationPanel({
     }
   }
   function openAssistant() {
+    if (!pending) setFromSection(false);
     if (!pending && selection.section !== "all") {
       setSelection(entryTarget);
       setResume(undefined);
@@ -909,6 +913,7 @@ export function GenerationPanel({
   }
 
   function openSection(binding: GenerationTarget) {
+    setFromSection(true);
     if (
       binding.section === "equivalents" &&
       binding.senseId &&
@@ -1199,9 +1204,19 @@ export function GenerationPanel({
     <TemplatePicker
       key={studioScope}
       load={loadStudio}
-      section={selection.section}
+      section={fromSection ? selection.section : "all"}
       disabled={rulesLocked}
       change={changeRules}
+    />
+  );
+  const examplePreferences = examplesLayout && askExampleCandidate && (
+    <ExamplePreferences
+      options={options}
+      disabled={locked || pending || chatBusy || (!!sectionChat && reviewDirty)}
+      change={(value) => {
+        setOptions(value);
+        setResume(undefined);
+      }}
     />
   );
   const lookupFailure = lookupMode &&
@@ -1657,6 +1672,7 @@ export function GenerationPanel({
               binding={selection}
               label={sectionLabel!}
               range={batchPicker}
+              previewOptions={examplePreferences}
               medium={medium}
               examples={examples}
               configuredExamples={configured}
@@ -1669,7 +1685,8 @@ export function GenerationPanel({
                 missingGroupSenses ||
                 missingGloss ||
                 invalidEquivalentBatch ||
-                (examplesLayout && (lookupPending || !exampleSense))
+                (examplesLayout &&
+                  (lookupPending || !exampleSense || missingExamples))
               }
               setBusy={setChatBusy}
               dictionary={
@@ -1738,6 +1755,9 @@ export function GenerationPanel({
               stopPreview={stopGeneration}
               status={
                 (error && !preview && <Alert type="error" title={error} />) ||
+                (examplesLayout && missingExamples && (
+                  <Alert type="warning" title={tForms("example_missing")} />
+                )) ||
                 (missingGloss && (
                   <Alert
                     type="info"
@@ -1802,16 +1822,7 @@ export function GenerationPanel({
                       expanded={!canUse}
                       missing={missingExamples}
                     />
-                    {askExampleCandidate && (
-                      <ExamplePreferences
-                        options={options}
-                        disabled={locked || pending}
-                        change={(value) => {
-                          setOptions(value);
-                          setResume(undefined);
-                        }}
-                      />
-                    )}
+                    {examplePreferences}
                     {exampleSense && !exampleSense.gloss.trim() && (
                       <Alert type="info" title={tForms("example_gloss_hint")} />
                     )}

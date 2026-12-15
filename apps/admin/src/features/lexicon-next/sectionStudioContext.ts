@@ -13,6 +13,7 @@ import {
 } from "./generationContext";
 import type { ConfiguredExample } from "./useExampleReview";
 import { generationSenses } from "./generatedDraft";
+import { preferredLocaleRows } from "./model";
 import { clipStudioText } from "../lexicon-studio/text";
 import { dictionaryExcerpts } from "./formChatReferences";
 import type { Reference, Turn } from "../lexicon-studio/model";
@@ -95,9 +96,12 @@ export function sectionReference({
         gloss,
         definitions:
           section === "definitions"
-            ? sense.definitions
-                .filter((d) => !locale || d.locale === locale)
-                .map(({ locale, text }) => ({ locale, text }))
+            ? (locale?.startsWith("en-")
+                ? preferredLocaleRows(sense.definitions, locale)
+                : sense.definitions.filter(
+                    (d) => !locale || d.locale === locale
+                  )
+              ).map(({ locale, text }) => ({ locale, text }))
             : undefined,
         equivalents:
           section === "equivalents"
