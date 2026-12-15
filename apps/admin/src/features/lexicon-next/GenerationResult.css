@@ -559,6 +559,14 @@
   background: var(--ui-color-primary-bg);
   border-color: var(--ui-color-primary-border);
 }
+.form-review-card
+  :is(.form-review-diff, .form-review-selected .ui-table-cell)::selection,
+.form-review-card
+  :is(.form-review-diff, .form-review-selected .ui-table-cell)
+  *::selection {
+  background-color: var(--ui-color-primary);
+  color: var(--ui-color-text-light-solid);
+}
 .form-review-card .form-review-value {
   padding-inline: var(--ui-space-1);
   margin-inline-start: calc(-1 * var(--ui-space-1));

@@ -38,6 +38,10 @@
 .section-studio .studio-reading > .studio-turn > .studio-actions {
   margin-bottom: var(--ui-space-3);
 }
+.section-studio .studio-question::selection {
+  background-color: var(--ui-color-primary);
+  color: var(--ui-color-text-light-solid);
+}
 .section-studio .studio-reading .ui-card {
   overflow: auto;
 }
