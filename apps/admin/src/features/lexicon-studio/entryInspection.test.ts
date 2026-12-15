@@ -1,0 +1,407 @@
+import { expect, it, vi } from "vitest";
+import type { EntryState } from "@tsz/api-client";
+import type { NextEntry, NextPublicationState, NextSentence } from "@tsz/types";
+import { inspectEntry, reviewText, inspectionIntent } from "./entryInspection";
+import { planRequest } from "./studioAgent";
+import { statusIntent } from "./entryStatus";
+
+const state: EntryState = {
+  entry_id: "entry-id",
+  revision: 9,
+  lifecycle_revision: 4,
+  status: "published",
+  has_unpublished_changes: true,
+  current: { id: "publication-id", revision: 7 },
+  medium_locale: "zh-Hans"
+};
+const original: NextEntry = {
+  id: state.entry_id,
+  target_language: "en",
+  owner_id: "private-owner",
+  revision: 9,
+  updated_at: "",
+  kind: "word",
+  medium_locale: "zh-Hans",
+  draft: {
+    schema_version: 1,
+    headword: "center",
+    forms: [],
+    senses: [
+      {
+        id: "sense-id",
+        part_of_speech: "noun",
+        level: "A2",
+        definitions: [
+          {
+            id: "d",
+            locale: "en",
+            style: "definition",
+            text: "the middle",
+            level: "A2"
+          }
+        ],
+        equivalents: [],
+        no_equivalents: ["zh-Hans"]
+      }
+    ]
+  }
+};
+function sentence(revision = 2): NextSentence {
+  return {
+    id: "s",
+    revision,
+    owner_id: "private-owner",
+    reference_count: 3,
+    target_language: "en",
+    updated_at: "",
+    draft: {
+      schema_version: 1,
+      variants: [
+        {
+          id: "variant",
+          locale: "en",
+          level: "A2",
+          content: { version: 2, text: "In the center.", annotations: [] },
+          translations: [],
+          metadata: {
+            register_ids: [],
+            domain_ids: [],
+            sources: [
+              {
+                id: "source",
+                source_type: "web",
+                url: "https://private.invalid",
+                title: "private-note",
+                locator: ""
+              }
+            ]
+          }
+        }
+      ]
+    }
+  };
+}
+function reads(
+  entry = structuredClone(original),
+  before = structuredClone(original)
+) {
+  const pub: NextPublicationState = {
+    entry_id: entry.id,
+    status: "published",
+    lifecycle_revision: 4,
+    has_unpublished_changes: true,
+    current: {
+      id: "publication-id",
+      entry_id: entry.id,
+      revision: 7,
+      lifecycle_revision: 2,
+      published_by_admin_id: "publisher",
+      published_at: "",
+      snapshot: {
+        draft: before.draft,
+        sentence_resources: before.sentence_resources ?? [],
+        relation_targets: []
+      }
+    }
+  };
+  return {
+    get: vi.fn(async () => entry),
+    publication: vi.fn(async () => pub),
+    entryStates: vi.fn(async () => [state]),
+    publicationPreview: vi.fn(async () => ({
+      entry_id: entry.id,
+      revision: 9,
+      lifecycle_revision: 4,
+      preview_token: "not-for-chat",
+      can_publish: false,
+      issues: [
+        { field: "level", node_id: "sense-id", message: "请选择词义等级" }
+      ],
+      warnings: [{ field: "audio", node_id: "d", message: "未设置音频" }]
+    }))
+  };
+}
+it.each([
+  ["center 还缺什么？", "diagnose", "center"],
+  ["帮我诊断一下这个词条", "diagnose", undefined],
+  ["审查一下 bank 的释义和例句", "review", "bank"],
+  ["帮我检查这个词的内容质量", "review", undefined],
+  ["草稿和已发布版本有什么区别？", "diff", undefined],
+  ["center v9 和 v7 有什么变化？", "diff", "center"],
+  ["take off 改了什么？", "diff", "take off"],
+  ["检查一下 center 能发布吗？", "check", "center"],
+  ["为什么还不能发布？", "check", undefined],
+  ["/check bank", "check", "bank"],
+  ["/review ice cream", "review", "ice cream"],
+  ["/diff center", "diff", "center"],
+  ["/诊断 center", "diagnose", "center"]
+])("检查指令 %s", (q, kind, word) => {
+  const p = planRequest(q!, statusIntent(q!));
+  expect(p).toMatchObject({ skill: "status", intent: { inspect: kind } });
+  if (p.skill === "status") expect(p.intent.word).toBe(word);
+});
+it("检查指令不劫持生成、普通解释、状态和写操作", () => {
+  for (const q of [
+    "center 发布了吗",
+    "帮我写几个例句",
+    "检查下面这段英文有没有语法问题",
+    "如何发布词条？",
+    "比较两个模板的区别",
+    "帮我直接发布 center",
+    "整理一份释义审查规则",
+    "把 bank 的例句改成什么好？"
+  ])
+    expect(inspectionIntent(q)).toBeUndefined();
+});
+it("诊断按词义标明缺项，通用英语和明确无译词不误报，看不到例句不报零", async () => {
+  const api = reads();
+  const result = await inspectEntry(api, "diagnose", state);
+  expect(result.items.map((x) => x.key)).toEqual(
+    expect.arrayContaining(["needForms", "needGroup", "hiddenExamples"])
+  );
+  expect(result.items.map((x) => x.key)).not.toEqual(
+    expect.arrayContaining(["needDefinition"])
+  );
+  expect(
+    result.items.some((x) => x.key === "needMeaning" || x.key === "needExample")
+  ).toBe(false);
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+});
+it("内容审查发现重复释义、例句缺翻译，AI 审查材料排除 ID 和资源信息", async () => {
+  const entry = structuredClone(original);
+  const sense = entry.draft.senses[0]!;
+  sense.sentence_ids = ["s"];
+  sense.definitions.push({
+    ...sense.definitions[0]!,
+    id: "d2",
+    text: " THE middle "
+  });
+  entry.sentence_resources = [sentence()];
+  const api = reads(entry);
+  api.entryStates.mockResolvedValue([
+    { ...state, sentence_revisions: [{ id: "s", revision: 2 }] }
+  ]);
+  const result = await inspectEntry(api, "review", state);
+  expect(result.items.map((x) => x.key)).toEqual(
+    expect.arrayContaining(["duplicateDefinition", "needTranslation"])
+  );
+  expect(reviewText(entry)).toContain("In the center.");
+  expect(reviewText(entry)).not.toMatch(
+    /private|sense-id|variant|source|entry-id/
+  );
+});
+it("版本对比逐项给出同数量释义的前后值，不暴露内部标识", async () => {
+  const old = structuredClone(original);
+  old.draft.senses[0]!.definitions[0]!.text = "the midpoint";
+  const report = await inspectEntry(reads(original, old), "diff", state);
+  expect(report.items).toContainEqual(
+    expect.objectContaining({
+      key: "diffDefinition",
+      before: expect.stringContaining("the midpoint"),
+      after: expect.stringContaining("the middle")
+    })
+  );
+  expect(JSON.stringify(report)).not.toMatch(
+    /entry-id|publication-id|private-owner/
+  );
+});
+it("共享例句变动不会因词条版本一致而漏查", async () => {
+  const entry = { ...original, sentence_resources: [sentence()] };
+  const prior = { ...original, sentence_resources: [sentence(1)] };
+  prior.sentence_resources[0]!.draft.variants[0]!.content.text = "Old example.";
+  const api = reads(entry, prior);
+  const current = {
+    ...state,
+    current: { id: "publication-id", revision: 9 },
+    sentence_revisions: [{ id: "s", revision: 2 }]
+  };
+  const publication = await api.publication();
+  publication.current!.revision = 9;
+  api.entryStates.mockResolvedValue([current]);
+  const result = await inspectEntry(api, "diff", current);
+  expect(result.items).toContainEqual(
+    expect.objectContaining({
+      key: "diffExample",
+      before: expect.stringContaining("Old example."),
+      after: expect.stringContaining("In the center.")
+    })
+  );
+});
+it("版本对比没有发布记录时不猜，版本改变时拒绝合并两份快照", async () => {
+  const api = reads();
+  expect(
+    (
+      await inspectEntry(api, "diff", {
+        ...state,
+        current: null,
+        status: "draft"
+      })
+    ).summary
+  ).toBe("neverPublished");
+  expect(api.publication).not.toHaveBeenCalled();
+  api.entryStates.mockResolvedValue([{ ...state, revision: 10 }]);
+  await expect(inspectEntry(api, "diff", state)).rejects.toThrow(/changed/);
+});
+it("发布检查只传 poll_only，分离阻塞与提醒，不传播发布令牌，归档不发预检", async () => {
+  const api = reads();
+  const result = await inspectEntry(api, "check", state);
+  expect(api.publicationPreview).toHaveBeenCalledExactlyOnceWith("entry-id", {
+    base_revision: 9,
+    base_lifecycle_revision: 4,
+    poll_only: true
+  });
+  expect(result.summary).toBe("inspectionBlocked");
+  expect(result.items.map((x) => x.key)).toEqual(["blocker", "advisory"]);
+  expect(JSON.stringify(result)).not.toMatch(/not-for-chat|sense-id/);
+  expect(
+    (await inspectEntry(api, "check", { ...state, status: "archived" })).summary
+  ).toBe("archivedCheck");
+  expect(api.publicationPreview).toHaveBeenCalledTimes(1);
+});
+
+it("例句变动仅改正文时不重复报关联变化，词义顺序调整不会重复报释义正文", async () => {
+  const current = structuredClone(original);
+  current.sentence_resources = [sentence(2)];
+  current.draft.senses[0]!.sentence_ids = ["s"];
+  const prev = structuredClone(current);
+  prev.sentence_resources![0]!.revision = 1;
+  prev.sentence_resources![0]!.draft.variants[0]!.content.text = "before";
+  const api = reads(current, prev);
+  api.entryStates.mockResolvedValue([
+    { ...state, sentence_revisions: [{ id: "s", revision: 2 }] }
+  ]);
+  const diff = await inspectEntry(api, "diff", state);
+  expect(diff.items.map((i) => i.key)).toEqual(["diffExample"]);
+});
+it("版本对比明确标出顺序调整，内容没改不显示相同前后值", async () => {
+  const entry = structuredClone(original);
+  entry.draft.senses.push({
+    ...entry.draft.senses[0]!,
+    id: "s2",
+    definitions: []
+  });
+  const old = structuredClone(entry);
+  old.draft.senses.reverse();
+  const result = await inspectEntry(reads(entry, old), "diff", state);
+  expect(result.items.filter((i) => i.key !== "hiddenExamples")).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ key: "diffOrder", before: "2", after: "1" })
+    ])
+  );
+  expect(
+    result.items.some(
+      (i) => i.key === "diffDefinition" || i.key === "diffSense"
+    )
+  ).toBe(false);
+});
+it("内容审查以直接可读的摘录展示申请，标明真实内容范围", () => {
+  const text = reviewText(original);
+  expect(text).toMatch(/词义 1.*noun.*A2/);
+  expect(text).toContain("the middle");
+  expect(text).not.toContain('"definitions":');
+});
+it.each([
+  ["center 有哪些内容还没有完善？", "diagnose"],
+  ["哪些地方没有填完整？", "diagnose"],
+  ["帮我看看 center 有没有达到发布要求", "check"],
+  ["为什么这个词条发不了？", "check"],
+  ["刚才的词跟线上版本差在哪？", "diff"],
+  ["center 的释义有没有问题？", "review"],
+  ["这个词条的例句和翻译怎么样？", "review"]
+])("检查指令覆盖编辑常见追问 %s", (q, inspect) =>
+  expect(inspectionIntent(q)).toMatchObject({ inspect })
+);
+it("版本对比不返回未指定的历史版本，缺失和不一致时不能说未发布", async () => {
+  const api = reads();
+  expect(
+    (await inspectEntry(api, "diff", state, () => true, [2, 4])).summary
+  ).toBe("onlyCurrent");
+  await expect(
+    inspectEntry(api, "diff", { ...state, current: null })
+  ).rejects.toThrow(/changed/);
+  expect(api.publication).not.toHaveBeenCalled();
+});
+it("发布检查期间共享例句发生变化，不能显示过期的通过结论", async () => {
+  const api = reads({ ...original, sentence_resources: [sentence()] });
+  api.entryStates.mockResolvedValue([
+    { ...state, sentence_revisions: [{ id: "s", revision: 3 }] }
+  ]);
+  await expect(inspectEntry(api, "check", state)).rejects.toThrow(/changed/);
+});
+
+it("发布检查通过仍显示非阻塞提醒，不把跟读未准备误报成阻塞", async () => {
+  const api = reads();
+  const preview = await api.publicationPreview();
+  api.publicationPreview.mockResolvedValue({
+    ...preview,
+    can_publish: true,
+    issues: [],
+    follow_along_readiness: [{ locale: "en-GB", state: "not_prepared" }]
+  } as typeof preview);
+  const result = await inspectEntry(api, "check", state);
+  expect(result.summary).toBe("checkClear");
+  expect(result.items.map((i) => i.key)).toEqual(["advisory", "readiness"]);
+  expect(JSON.stringify(result)).not.toContain("not_prepared");
+});
+it("发布检查返回错位版本或其他词条时不展示检查结果", async () => {
+  const api = reads();
+  api.publicationPreview.mockResolvedValue({
+    ...(await api.publicationPreview()),
+    entry_id: "other",
+    revision: 8
+  });
+  await expect(inspectEntry(api, "check", state)).rejects.toThrow(/changed/);
+});
+it("检查词条取消后不再继续请求发布检查", async () => {
+  const api = reads();
+  await expect(inspectEntry(api, "check", state, () => false)).rejects.toThrow(
+    /changed/
+  );
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+});
+it("检查指令显式使用英文和繁体技能时刷新仍能识别对应操作", () => {
+  for (const q of ["Compare versions", "版本對比", "/diff center"])
+    expect(inspectionIntent(q)).toMatchObject({ inspect: "diff" });
+  expect(inspectionIntent("Publication check")).toEqual({ inspect: "check" });
+  expect(inspectionIntent("Review content")).toEqual({ inspect: "review" });
+  expect(inspectionIntent("Diagnose entry")).toEqual({ inspect: "diagnose" });
+});
+it("版本对比没有权限看例句时不展示发布版里独有的内容，不混淆为删除", async () => {
+  const before = { ...original, sentence_resources: [sentence()] };
+  const api = reads(original, before);
+  const result = await inspectEntry(api, "diff", state);
+  expect(result.items).toContainEqual({ key: "hiddenExamples" });
+  expect(JSON.stringify(result)).not.toContain("In the center.");
+});
+it("检查指令区分发布状态、具体草稿和模板讨论", () => {
+  expect(inspectionIntent("这个词条发布了没？")).toBeUndefined();
+  expect(inspectionIntent("发布检查是什么意思？")).toBeUndefined();
+  expect(inspectionIntent("提炼规则和试词有什么区别？")).toBeUndefined();
+  expect(inspectionIntent("帮我看看这个词条有什么问题")).toMatchObject({
+    inspect: "diagnose"
+  });
+  expect(inspectionIntent("对比 center 的草稿和线上版")).toMatchObject({
+    inspect: "diff",
+    word: "center"
+  });
+  expect(inspectionIntent("center 的草稿和已发布版有什么差别？")).toMatchObject(
+    { inspect: "diff", word: "center" }
+  );
+});
+
+it("内容审查材料区分无例句与例句不可见，不能凭权限推断词条为空", () => {
+  expect(reviewText(original)).toContain("未提供例句资源");
+  expect(reviewText({ ...original, sentence_resources: [] })).not.toContain(
+    "未提供例句资源"
+  );
+});
+it("检查指令不会把普通对话中的产品诊断或版本询问当成查词", () => {
+  for (const q of [
+    "诊断一下刚才的网络问题",
+    "工作台版本有哪些变化？",
+    "我的模板版本改了什么？",
+    "为什么聊天记录不完整？",
+    "你的版本与之前有什么区别？"
+  ])
+    expect(inspectionIntent(q)).toBeUndefined();
+});

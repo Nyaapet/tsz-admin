@@ -1,0 +1,184 @@
+import { expect, it } from "vitest";
+import {
+  planRequest,
+  suggestedSkill,
+  trialRules,
+  matchCommands,
+  executeSkill
+} from "./studioAgent";
+import { freshThread, type Turn } from "./model";
+import { statusIntent } from "./entryStatus";
+
+const decide = (text: string) => planRequest(text, statusIntent(text));
+it.each([
+  ["center 发布了吗？", "status"],
+  ["这个词条发布了没", "status"],
+  ["/状态 center", "status"],
+  ["/status take off", "status"],
+  ["/chat center 发布了吗", "chat"],
+  ["/rules 请按截图编写规范", "template"],
+  ["/提炼规则 按义项分组", "template"],
+  ["帮我从这些词典截图中总结一下它们编写释义的规律", "template"],
+  ["把刚才的讨论整理成一份可以复用的模板", "template"],
+  ["解释这条规则的意思", "chat"],
+  ["不要提炼规则，只告诉我区别", "chat"],
+  ["你能解释一下怎么试生成吗", "chat"],
+  ["请整理 center 的常用搭配", "chat"],
+  ["/publish center", "clarify"],
+  ["帮我直接发布 center", "clarify"],
+  ["试生成", "clarify"],
+  ["/preview", "clarify"],
+  ["/preview a,b,c,d,e,f,g,h,i,j,k", "clarify"],
+  ["试着生成 30 个词", "clarify"],
+  ["用刚才的规则试一下 apple、bank、center", "preview"]
+])("按本轮意图选择技能 %s", (text, skill) =>
+  expect(decide(text).skill).toBe(skill)
+);
+it("按目标拆分、保留短语和用户原要求，排除规则中的等级名", () => {
+  expect(
+    decide("用刚才的规则试一下 apple、bank、center、apple。")
+  ).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "bank", "center"],
+    source: "latest"
+  });
+  expect(decide("/preview take off, ice cream")).toMatchObject({
+    targets: ["take off", "ice cream"]
+  });
+  expect(decide("按 B1 规则给 center 试生成一份释义")).toMatchObject({
+    skill: "preview",
+    targets: ["center"]
+  });
+  expect(decide("给 apple 生成三个例句")).toMatchObject({
+    skill: "preview",
+    targets: ["apple"]
+  });
+});
+it("仅本轮允许借用最近一次完整规则，排除失败、截断、排除和超长内容", () => {
+  const turn: Turn = {
+    mode: "template",
+    status: "done",
+    answer: "规则候选",
+    question: "总结规范",
+    sources: []
+  };
+  const thread = { ...freshThread(), rules: "已采用的旧规则", turns: [turn] };
+  expect(trialRules(thread, "latest")).toBe("规则候选");
+  expect(trialRules(thread, "current")).toBe("已采用的旧规则");
+  for (const patch of [
+    { status: "failed" as const },
+    { status: "stopped" as const },
+    { scope: "exclude" as const },
+    { answer: "甲".repeat(4001) }
+  ]) {
+    expect(
+      trialRules({ ...thread, turns: [{ ...turn, ...patch }] }, "latest")
+    ).toBeUndefined();
+  }
+});
+it("只接受单行白名单建议，资料、历史命令、写操作和伪造目标不可派发", () => {
+  const turn: Turn = {
+    mode: "chat",
+    status: "done",
+    question: "看看 apple 的写法",
+    answer: "可以先看候选。\n/preview apple",
+    sources: []
+  };
+  expect(suggestedSkill(turn)).toEqual({
+    skill: "preview",
+    command: "/preview apple"
+  });
+  for (const answer of [
+    "/publish apple",
+    "/preview banana",
+    "/status https://bad",
+    "/preview apple\n/rules",
+    "普通的 /preview apple",
+    "\x60\x60\x60\n/preview apple\n\x60\x60\x60"
+  ])
+    expect(suggestedSkill({ ...turn, answer })).toBeUndefined();
+  expect(suggestedSkill({ ...turn, status: "failed" })).toBeUndefined();
+  expect(suggestedSkill({ ...turn, mode: "template" })).toBeUndefined();
+  expect(matchCommands("/试")).toEqual(["preview"]);
+});
+it("查状态只派发本地读取工具，未知或写操作不允许降级为问答", () => {
+  const actions: string[] = [];
+  const tools = {
+    status: () => actions.push("read"),
+    template: () => actions.push("rules"),
+    preview: () => actions.push("try"),
+    chat: () => actions.push("model"),
+    clarify: () => actions.push("clarify")
+  };
+  executeSkill(decide("center 发布了吗"), tools);
+  executeSkill(decide("/delete center"), tools);
+  expect(actions).toEqual(["read", "clarify"]);
+});
+
+it("技能边界保留生成要求，不能把表述中的单词或版本号当成额外任务", () => {
+  expect(decide("按 A2 难度给 apple、bank 分别生成一句英文例句")).toMatchObject(
+    {
+      skill: "preview",
+      targets: ["apple", "bank"],
+      note: expect.stringContaining("A2")
+    }
+  );
+  expect(decide("这个例句怎么试一下更好？")).toMatchObject({ skill: "chat" });
+  expect(decide("帮我把 center 发布")).toMatchObject({
+    skill: "clarify",
+    why: "readOnlySkill"
+  });
+  expect(decide("/status 当前这个词条发布了吗？")).toMatchObject({
+    skill: "status",
+    intent: {}
+  });
+  expect(decide("/status 当前这个词条发布了吗？")).not.toHaveProperty(
+    "intent.word"
+  );
+  expect(
+    decide("请把 apple 这条规则提炼成模板，再试一下 bank 和 center")
+  ).toMatchObject({ skill: "template", then: ["bank", "center"] });
+});
+it("技能边界拒绝从一个词中截取另一个词作为建议目标", () => {
+  const turn: Turn = {
+    mode: "chat",
+    status: "done",
+    question: "帮我看看 pineapple",
+    answer: "试试。\n/preview apple",
+    sources: []
+  };
+  expect(suggestedSkill(turn)).toBeUndefined();
+});
+
+it("技能调度保留多词难度与风格要求，排除题目里提到的级别", () => {
+  const step = decide("按 A2 难度试生成 apple、bank");
+  expect(step).toMatchObject({
+    skill: "preview",
+    targets: ["apple", "bank"],
+    note: expect.stringContaining("A2")
+  });
+  if (step.skill === "preview") expect(step.note).not.toMatch(/apple|bank/);
+  expect(
+    decide("按刚才的规则试生成 center 的例句，每条不超过十个词")
+  ).toMatchObject({
+    skill: "preview",
+    targets: ["center"],
+    note: expect.stringContaining("十个词")
+  });
+});
+it("技能调度不把讨论预览或询问试词方法误判成生成", () => {
+  for (const text of [
+    "解释这个预览",
+    "试词是什么意思？",
+    "试词有什么用？",
+    "请比较刚才试生成的两个版本",
+    "帮我看看之前的试词结果",
+    "试生成的例句中哪一句更好？"
+  ])
+    expect(decide(text).skill).toBe("chat");
+});
+it("技能调度在无参数命令或用户否定写操作时不错误路由", () => {
+  expect(decide("不要发布，只写 apple 的词条示例").skill).not.toBe("status");
+  expect(decide("帮我发布 center").skill).toBe("clarify");
+  expect(decide("请把 center 归档").skill).toBe("clarify");
+});

@@ -37,6 +37,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth", () => ({
   lexiconStudio: api,
+  lexiconWorkspace: { entryStates: async () => [] },
   useAuthStore: () => "actor-1",
   api: {
     lexiconNext: {
@@ -66,7 +67,7 @@ it("对话提炼规则，显式采纳、保存版本并在新对话试生成，�
   const click = (name: string) =>
     fireEvent.click(screen.getByRole("button", { name }));
   const prompt = await screen.findByPlaceholderText("输入要求，或粘贴截图");
-  chooseMode("提炼规则");
+  chooseSkill("提炼规则");
   fireEvent.change(prompt, { target: { value: "提炼规范" } });
   click("提炼规则");
   await screen.findByText("分级规则");
@@ -74,7 +75,7 @@ it("对话提炼规则，显式采纳、保存版本并在新对话试生成，�
     mode: "template",
     instructions: ""
   });
-  fireEvent.click(await screen.findByRole("button", { name: "采用并试词" }));
+  fireEvent.click(await screen.findByRole("button", { name: "采用并试生成" }));
   fireEvent.change(screen.getByLabelText("模板名称"), {
     target: { value: "中考" }
   });
@@ -122,7 +123,6 @@ it("资料库只收用户确认的摘录，词条检索结果不转发内部身�
   expect((box as HTMLTextAreaElement).value).toContain("银行");
   expect((box as HTMLTextAreaElement).value).not.toContain("private-id");
   fireEvent.click(screen.getByRole("button", { name: "确认" }));
-  chooseMode("追问");
   fireEvent.change(screen.getByPlaceholderText("输入要求，或粘贴截图"), {
     target: { value: "提取词义" }
   });
@@ -155,7 +155,7 @@ it("批量中断后保留词单，继续时不重复调用成功项或未知项"
     />
   );
   await screen.findByPlaceholderText("输入要求，或粘贴截图");
-  chooseMode("试词");
+  chooseSkill("试生成");
   const input = screen.getByPlaceholderText(/每行一个词/);
   fireEvent.change(input, { target: { value: "receive\nbank\nrun" } });
   fireEvent.click(screen.getByRole("button", { name: "试 3 个词" }));
@@ -310,11 +310,10 @@ it("粘贴两张原图可直接预览，追问沿用图片，取消引用后模�
     click(action);
     await waitFor(() => expect(api.chat.mock.calls.length).toBe(n + 1));
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: "试词" })).toBeEnabled()
+      expect(screen.getByRole("button", { name: "技能" })).toBeEnabled()
     );
     return api.chat.mock.calls.at(-1)![0] as { images: unknown[] };
   };
-  chooseMode("追问");
   fireEvent.click(
     screen.getByRole("checkbox", { name: "追问和提炼时继续带图" })
   );
@@ -342,10 +341,10 @@ it("粘贴两张原图可直接预览，追问沿用图片，取消引用后模�
     screen.getByRole("button", { name: /DeepSeek Flash · 关闭/ })
   );
   expect((await ask("比较两张图", "发送")).images).toEqual(expected);
-  chooseMode("试词");
+  chooseSkill("试生成");
   expect((await ask("bank", "试 1 个词")).images).toBeUndefined();
   await screen.findByText("分级规则");
-  chooseMode("提炼规则");
+  chooseSkill("提炼规则");
   click("移除引用 bank.png");
   expect((await ask("提炼规则", "提炼规则")).images).toEqual(expected.slice(1));
   await waitFor(() =>
@@ -736,8 +735,9 @@ function studio() {
     />
   );
 }
-function chooseMode(name: string) {
-  fireEvent.click(screen.getByRole("radio", { name }));
+function chooseSkill(name: string) {
+  action("技能");
+  fireEvent.click(screen.getByRole("option", { name }));
 }
 function action(name: string) {
   fireEvent.click(screen.getByRole("button", { name }));
@@ -760,10 +760,8 @@ it("贴图提炼，采用后试三词，只复测人工标记项，五次请求�
   const input = await screen.findByPlaceholderText("输入要求，或粘贴截图");
   pasteImage(input);
   await screen.findByRole("button", { name: "移除引用 source.png" });
-  expect(screen.getByRole("radio", { name: "提炼规则" })).toHaveAttribute(
-    "aria-checked",
-    "true"
-  );
+  expect(screen.getByRole("textbox", { name: "对话" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "提炼规则" })).toBeEnabled();
   expect(api.chat).not.toHaveBeenCalled();
   api.chat
     .mockResolvedValueOnce("使用校园场景")
@@ -772,7 +770,7 @@ it("贴图提炼，采用后试三词，只复测人工标记项，五次请求�
     .mockResolvedValueOnce("图书馆")
     .mockResolvedValueOnce("尺子");
   action("提炼规则");
-  fireEvent.click(await screen.findByRole("button", { name: "采用并试词" }));
+  fireEvent.click(await screen.findByRole("button", { name: "采用并试生成" }));
   const terms = screen.getByPlaceholderText(/每行一个词/);
   fireEvent.change(terms, { target: { value: "borrow\nlend\nreturn\nlend" } });
   action("试 3 个词");
@@ -805,7 +803,7 @@ it("刷新恢复未发原图和分模式输入，没有创建空云端会话", a
   const page = studio();
   const input = await screen.findByPlaceholderText("输入要求，或粘贴截图");
   fireEvent.change(input, { target: { value: "待发追问" } });
-  chooseMode("提炼规则");
+  chooseSkill("提炼规则");
   pasteImage(input);
   await screen.findByRole("button", { name: "移除引用 source.png" });
   fireEvent.change(screen.getByRole("textbox", { name: "提炼规则" }), {
@@ -818,7 +816,7 @@ it("刷新恢复未发原图和分模式输入，没有创建空云端会话", a
     "按图整理"
   );
   await screen.findByRole("button", { name: "移除引用 source.png" });
-  chooseMode("追问");
+  action("返回对话");
   expect(screen.getByPlaceholderText("输入要求，或粘贴截图")).toHaveValue(
     "待发追问"
   );
@@ -850,7 +848,7 @@ it("刷新打断第二个词，恢复三种状态，只派发未开始项且未�
     });
   const page = studio();
   await screen.findByRole("button", { name: thread.title });
-  chooseMode("试词");
+  chooseSkill("试生成");
   fireEvent.change(screen.getByPlaceholderText(/每行一个词/), {
     target: { value: "borrow,lend,return" }
   });
@@ -1002,8 +1000,8 @@ it("批量带图需主动选择，复测不会自动沿用上批图片", async (
   givenThread();
   studio();
   await screen.findByPlaceholderText("输入要求，或粘贴截图");
-  chooseMode("试词");
-  const input = screen.getByRole("textbox", { name: "试词" });
+  chooseSkill("试生成");
+  const input = screen.getByRole("textbox", { name: "试生成" });
   fireEvent.change(input, { target: { value: "borrow,lend" } });
   pasteImage(input);
   const include = await screen.findByRole("checkbox", {
@@ -1103,8 +1101,8 @@ it("固定一段可编辑文字用于独立试词，不重复原问题与回答"
   });
   fireEvent.click(dialog.getByRole("button", { name: "确认" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  chooseMode("试词");
-  fireEvent.change(screen.getByRole("textbox", { name: "试词" }), {
+  chooseSkill("试生成");
+  fireEvent.change(screen.getByRole("textbox", { name: "试生成" }), {
     target: { value: "lend" }
   });
   action("试 1 个词");
@@ -1175,7 +1173,7 @@ it("模板版本按系列折叠，对比后只把勾选的改动写入草稿并�
   });
   studio();
   await screen.findByRole("button", { name: c.title });
-  chooseMode("模板");
+  fireEvent.click(screen.getByRole("radio", { name: "模板" }));
   expect(screen.getByText(/版本记录/)).toBeVisible();
   action("模板编辑");
   action("对比规则 · 2");

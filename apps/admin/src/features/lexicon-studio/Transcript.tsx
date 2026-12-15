@@ -1,4 +1,8 @@
 import { ReplyUsage } from "./UsageDialogs";
+import { suggestedSkill, planRequest, previewName } from "./studioAgent";
+import { isStatusTurn } from "./entryStatus";
+import { StatusAnswer } from "./StatusControls";
+import type { EntryStatus } from "./useEntryStatus";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { GradedPreview } from "./GradedPreview";
 import { previewText } from "./graded";
@@ -33,6 +37,7 @@ import type { Turn } from "./model";
 import type { useConversation } from "./useConversation";
 
 type Props = {
+  status: EntryStatus;
   inspect?: (requestId: string, index: number) => void;
   jump?: { index: number };
   branch: (index: number) => void;
@@ -45,11 +50,14 @@ type Props = {
   gallery: ReturnType<typeof useGallery>;
   live: ReturnType<typeof useConversation>["live"];
   edit: (value: string) => void;
-  send: (q: string, mode: Turn["mode"]) => boolean;
+  send: (q: string, mode: Turn["mode"], prior?: Turn) => boolean;
+  suggest: (command: string) => void;
+  tryRules: (rules: string, targets: string[]) => void;
   adopt: (text: string) => void;
   rate: (index: number, rating: Turn["rating"]) => void;
 };
 export function Transcript({
+  status,
   inspect,
   jump,
   branch,
@@ -62,6 +70,8 @@ export function Transcript({
   live,
   edit,
   send,
+  suggest,
+  tryRules,
   adopt,
   rate,
   gallery
@@ -187,7 +197,7 @@ export function Transcript({
     setNotice(t((await copyText(text)) ? "copied" : "copyFailed"));
     setNoticeId((x) => x + 1);
   }
-  function author(mode: Turn["mode"]) {
+  function author(mode: Turn["mode"], word?: string) {
     return (
       <div className="studio-author">
         {mode === "template" ? (
@@ -204,6 +214,7 @@ export function Transcript({
               ? "generatePreview"
               : "assistant"
         )}
+        {word && " · " + word}
       </div>
     );
   }
@@ -240,270 +251,335 @@ export function Transcript({
           )}
           {turns.slice(offset, end).map((turn, index) => {
             const i = index + offset;
+            const lookup = isStatusTurn(turn);
+            const previewWord =
+              turn.mode === "preview" ? previewName(turn.question) : undefined;
+            const suggestion = !lookup ? suggestedSkill(turn) : undefined;
+            const answer = suggestion
+              ? turn.answer
+                  .trimEnd()
+                  .slice(0, -suggestion.command.length)
+                  .trimEnd()
+              : turn.answer;
+            const task =
+              turn.mode === "template" &&
+              turn.status === "done" &&
+              turn.answer.trim() &&
+              turn.answer.length <= 4000 &&
+              scopeOf(turn) !== "exclude"
+                ? planRequest(turn.question)
+                : undefined;
+            const next = task?.skill === "template" ? task.then : undefined;
             return (
               <article
                 key={i}
                 className="studio-turn"
+                data-status={lookup || undefined}
                 data-turn={i}
                 data-match={jump?.index === i}
                 tabIndex={-1}
               >
-                <div className="studio-user">
-                  {turn.images && (
-                    <ImageStrip
-                      items={turn.images}
-                      originals={gallery.originals}
-                      selected={gallery.images}
-                      disabled={busy}
-                      add={(image) =>
-                        gallery.select([...gallery.images, image])
-                      }
-                    />
-                  )}
-                  {turn.sources.length > 0 && (
-                    <div className="studio-sources">
-                      {turn.sources.map((name, k) => (
-                        <span key={k}>
-                          <FileText />
-                          {name}
-                        </span>
-                      ))}
+                {!previewWord &&
+                  !(
+                    lookup &&
+                    turn.sources.length === 1 &&
+                    ["查状态", "查狀態", "Check status"].includes(turn.question)
+                  ) && (
+                    <div className="studio-user">
+                      {turn.images && (
+                        <ImageStrip
+                          items={turn.images}
+                          originals={gallery.originals}
+                          selected={gallery.images}
+                          disabled={busy}
+                          add={(image) =>
+                            gallery.select([...gallery.images, image])
+                          }
+                        />
+                      )}
+                      {!lookup && turn.sources.length > 0 && (
+                        <div className="studio-sources">
+                          {turn.sources.map((name, k) => (
+                            <span key={k}>
+                              <FileText />
+                              {name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {editing?.index === i ? (
+                        <div className="studio-revise">
+                          <Input.TextArea
+                            autoFocus
+                            autoSize={{ minRows: 2, maxRows: 7 }}
+                            value={editing.text}
+                            aria-label={t("edit")}
+                            maxLength={4000}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") setEditing(undefined);
+                            }}
+                            onChange={(e) =>
+                              setEditing({ index: i, text: e.target.value })
+                            }
+                          />
+                          <div className="studio-actions">
+                            <Button
+                              type="text"
+                              onClick={() => setEditing(undefined)}
+                            >
+                              {t("cancel")}
+                            </Button>
+                            <Button
+                              disabled={!!live || !editing.text.trim()}
+                              onClick={() => {
+                                if (send(editing.text.trim(), turn.mode))
+                                  setEditing(undefined);
+                              }}
+                            >
+                              {t("editSend")}
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="studio-question">{turn.question}</div>
+                          <div className="studio-actions studio-asked">
+                            <Button
+                              type="text"
+                              title={t("copy")}
+                              aria-label={t("copy")}
+                              icon={<Copy />}
+                              onClick={() => void copy(turn.question)}
+                            />
+                            <Button
+                              type="text"
+                              title={t("edit")}
+                              aria-label={t("edit")}
+                              icon={<Pencil />}
+                              disabled={busy}
+                              onClick={() =>
+                                setEditing({ index: i, text: turn.question })
+                              }
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
-                  {editing?.index === i ? (
-                    <div className="studio-revise">
-                      <Input.TextArea
-                        autoFocus
-                        autoSize={{ minRows: 2, maxRows: 7 }}
-                        value={editing.text}
-                        aria-label={t("edit")}
-                        maxLength={4000}
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") setEditing(undefined);
-                        }}
-                        onChange={(e) =>
-                          setEditing({ index: i, text: e.target.value })
-                        }
-                      />
-                      <div className="studio-actions">
-                        <Button
-                          type="text"
-                          onClick={() => setEditing(undefined)}
-                        >
-                          {t("cancel")}
-                        </Button>
-                        <Button
-                          disabled={!!live || !editing.text.trim()}
-                          onClick={() => {
-                            if (send(editing.text.trim(), turn.mode))
-                              setEditing(undefined);
-                          }}
-                        >
-                          {t("editSend")}
-                        </Button>
+                {lookup ? (
+                  <StatusAnswer
+                    busy={busy}
+                    status={status}
+                    turn={turn}
+                    onCopy={(text) => void copy(text)}
+                    onBranch={() => branch(i)}
+                  />
+                ) : (
+                  <div className="studio-reply" data-kind={turn.mode}>
+                    {author(turn.mode, previewWord)}
+                    {turn.versionRef && (
+                      <small className="studio-result-version">
+                        {templateLabel(
+                          turn.versionRef.name,
+                          turn.versionRef.version
+                        )}{" "}
+                        · {t(turn.versionRef.section)}
+                      </small>
+                    )}
+                    {scopeOf(turn) === "fixed" && (
+                      <p className="studio-fixed-prompt">
+                        {t("instructions")} ·{" "}
+                        {turn.instruction ?? turn.question}
+                      </p>
+                    )}
+                    {turn.context?.compressed && (
+                      <div className="studio-context-note">
+                        {t("compacted", {
+                          before: turn.context.input_tokens.toLocaleString(),
+                          after: turn.context.sent_tokens.toLocaleString()
+                        })}
                       </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="studio-question">{turn.question}</div>
-                      <div className="studio-actions studio-asked">
+                    )}
+                    {live?.replaceIndex === i ? (
+                      <>
+                        <div className="studio-busy" role="status">
+                          {t(
+                            live.mode === "template"
+                              ? "templateBusy"
+                              : live.mode === "preview"
+                                ? "trialBusy"
+                                : "busy"
+                          )}
+                          …
+                        </div>
+                        {!live.graded && <MarkdownBody text={live.answer} />}
+                      </>
+                    ) : turn.graded && turn.answer ? (
+                      turn.status === "done" ||
+                      turn.error === "invalidPreview" ? (
+                        <GradedPreview
+                          answer={turn.answer}
+                          question={turn.question}
+                        />
+                      ) : (
+                        <details>
+                          <summary>{t("sourceData")}</summary>
+                          <pre>{turn.answer}</pre>
+                        </details>
+                      )
+                    ) : (
+                      answer && <MarkdownBody text={answer} />
+                    )}
+                    {suggestion && (
+                      <Button
+                        size="small"
+                        type="link"
+                        disabled={busy}
+                        onClick={() => suggest(suggestion.command)}
+                      >
+                        {t("nextSuggestion", { command: suggestion.command })}
+                      </Button>
+                    )}
+                    {next && (
+                      <Button
+                        type="link"
+                        size="small"
+                        disabled={busy}
+                        onClick={() => tryRules(turn.answer, next)}
+                      >
+                        {t("tryCandidate", { count: next.length })}
+                      </Button>
+                    )}
+                    {live?.replaceIndex !== i &&
+                      turn.error !== "invalidPreview" &&
+                      (turn.status === "failed" ? (
+                        <Alert
+                          type="error"
+                          title={t(turn.error ?? "failed")}
+                          description={
+                            remembered(turn) ? t("unsentDraft") : undefined
+                          }
+                        />
+                      ) : turn.status === "stopped" ? (
+                        <div className="studio-stopped">{t("stopped")}</div>
+                      ) : null)}
+                    {canContinue(turn) && live?.replaceIndex !== i && (
+                      <div className="studio-resume">
+                        <Button
+                          icon={<Play />}
+                          disabled={busy}
+                          onClick={() => resume(i)}
+                        >
+                          {t("resume")}
+                        </Button>
+                        <small>{t("resumeHint")}</small>
+                      </div>
+                    )}
+                    <div className="studio-actions">
+                      <Button
+                        icon={<GitBranch />}
+                        type="text"
+                        title={t("fromHere")}
+                        aria-label={
+                          t("fromHere") + " · " + t("matchAt", { count: i + 1 })
+                        }
+                        disabled={busy}
+                        onClick={() => branch(i)}
+                      />
+                      {turn.answer && (
                         <Button
                           type="text"
                           title={t("copy")}
                           aria-label={t("copy")}
                           icon={<Copy />}
-                          onClick={() => void copy(turn.question)}
-                        />
-                        <Button
-                          type="text"
-                          title={t("edit")}
-                          aria-label={t("edit")}
-                          icon={<Pencil />}
-                          disabled={busy}
                           onClick={() =>
-                            setEditing({ index: i, text: turn.question })
+                            void copy(
+                              turn.graded
+                                ? previewText(turn.answer, turn.question)
+                                : turn.answer
+                            )
                           }
                         />
-                      </div>
-                    </>
-                  )}
-                </div>
-                <div className="studio-reply" data-kind={turn.mode}>
-                  {author(turn.mode)}
-                  {turn.versionRef && (
-                    <small className="studio-result-version">
-                      {templateLabel(
-                        turn.versionRef.name,
-                        turn.versionRef.version
-                      )}{" "}
-                      · {t(turn.versionRef.section)}
-                    </small>
-                  )}
-                  {scopeOf(turn) === "fixed" && (
-                    <p className="studio-fixed-prompt">
-                      {t("instructions")} · {turn.instruction ?? turn.question}
-                    </p>
-                  )}
-                  {turn.context?.compressed && (
-                    <div className="studio-context-note">
-                      {t("compacted", {
-                        before: turn.context.input_tokens.toLocaleString(),
-                        after: turn.context.sent_tokens.toLocaleString()
-                      })}
-                    </div>
-                  )}
-                  {live?.replaceIndex === i ? (
-                    <>
-                      <div className="studio-busy" role="status">
-                        {t("busy")}…
-                      </div>
-                      {!live.graded && <MarkdownBody text={live.answer} />}
-                    </>
-                  ) : turn.graded && turn.answer ? (
-                    turn.status === "done" ||
-                    turn.error === "invalidPreview" ? (
-                      <GradedPreview
-                        answer={turn.answer}
-                        question={turn.question}
-                      />
-                    ) : (
-                      <details>
-                        <summary>{t("sourceData")}</summary>
-                        <pre>{turn.answer}</pre>
-                      </details>
-                    )
-                  ) : (
-                    turn.answer && <MarkdownBody text={turn.answer} />
-                  )}
-                  {live?.replaceIndex !== i &&
-                    turn.error !== "invalidPreview" &&
-                    (turn.status === "failed" ? (
-                      <Alert
-                        type="error"
-                        title={t(turn.error ?? "failed")}
-                        description={
-                          remembered(turn) ? t("unsentDraft") : undefined
-                        }
-                      />
-                    ) : turn.status === "stopped" ? (
-                      <div className="studio-stopped">{t("stopped")}</div>
-                    ) : null)}
-                  {canContinue(turn) && live?.replaceIndex !== i && (
-                    <div className="studio-resume">
-                      <Button
-                        icon={<Play />}
-                        disabled={busy}
-                        onClick={() => resume(i)}
-                      >
-                        {t("resume")}
-                      </Button>
-                      <small>{t("resumeHint")}</small>
-                    </div>
-                  )}
-                  <div className="studio-actions">
-                    <Button
-                      icon={<GitBranch />}
-                      type="text"
-                      title={t("fromHere")}
-                      aria-label={
-                        t("fromHere") + " · " + t("matchAt", { count: i + 1 })
-                      }
-                      disabled={busy}
-                      onClick={() => branch(i)}
-                    />
-                    {turn.answer && (
+                      )}
                       <Button
                         type="text"
-                        title={t("copy")}
-                        aria-label={t("copy")}
-                        icon={<Copy />}
-                        onClick={() =>
-                          void copy(
-                            turn.graded
-                              ? previewText(turn.answer, turn.question)
-                              : turn.answer
-                          )
-                        }
+                        title={t("regenerate")}
+                        aria-label={t("regenerate")}
+                        icon={<RefreshCw />}
+                        disabled={busy}
+                        onClick={() => send(turn.question, turn.mode, turn)}
                       />
-                    )}
-                    <Button
-                      type="text"
-                      title={t("regenerate")}
-                      aria-label={t("regenerate")}
-                      icon={<RefreshCw />}
-                      disabled={busy}
-                      onClick={() => send(turn.question, turn.mode)}
-                    />
-                    {turn.mode === "template" &&
-                      turn.answer &&
-                      (turn.status !== "done" || turn.answer.length > 4000) && (
-                        <Button
-                          type="text"
-                          icon={<FilePenLine />}
-                          disabled={busy}
-                          onClick={() =>
-                            setDraft({
-                              text: turn.answer,
-                              original: turn.answer,
-                              incomplete: turn.status !== "done"
-                            })
-                          }
-                        >
-                          {t("refine")}
-                        </Button>
-                      )}
-                    {turn.status === "done" && (
-                      <>
-                        {(["good", "bad"] as const).map((r) => (
+                      {turn.mode === "template" &&
+                        turn.answer &&
+                        (turn.status !== "done" ||
+                          turn.answer.length > 4000) && (
                           <Button
-                            key={r}
                             type="text"
-                            title={t(r)}
-                            aria-label={t(r)}
-                            aria-pressed={turn.rating === r}
-                            icon={r === "good" ? <ThumbsUp /> : <ThumbsDown />}
+                            icon={<FilePenLine />}
+                            disabled={busy}
                             onClick={() =>
-                              rate(i, turn.rating === r ? undefined : r)
+                              setDraft({
+                                text: turn.answer,
+                                original: turn.answer,
+                                incomplete: turn.status !== "done"
+                              })
                             }
-                          />
-                        ))}
-                        {turn.answer.length <= 4000 &&
-                          turn.mode !== "preview" && (
+                          >
+                            {t("refine")}
+                          </Button>
+                        )}
+                      {turn.status === "done" && (
+                        <>
+                          {(["good", "bad"] as const).map((r) => (
                             <Button
-                              className="studio-adopt"
-                              icon={
-                                rules === turn.answer ? (
-                                  <Check />
-                                ) : (
-                                  <FilePenLine />
-                                )
-                              }
+                              key={r}
                               type="text"
-                              disabled={busy}
-                              onClick={() => adopt(turn.answer)}
-                            >
-                              {t(
-                                rules === turn.answer
-                                  ? "inUse"
-                                  : turn.mode === "template"
-                                    ? "adoptTrial"
-                                    : "apply"
-                              )}
-                            </Button>
-                          )}
-                      </>
-                    )}
-                    {turn.runId && inspect && live?.replaceIndex !== i && (
-                      <ReplyUsage
-                        key={turn.runId}
-                        id={turn.runId}
-                        active={i === latestIndex}
-                        label={t("matchAt", { count: i + 1 })}
-                        inspect={() => inspect(turn.runId!, i)}
-                      />
-                    )}
+                              title={t(r)}
+                              aria-label={t(r)}
+                              aria-pressed={turn.rating === r}
+                              icon={
+                                r === "good" ? <ThumbsUp /> : <ThumbsDown />
+                              }
+                              onClick={() =>
+                                rate(i, turn.rating === r ? undefined : r)
+                              }
+                            />
+                          ))}
+                          {answer.trim() &&
+                            answer.length <= 4000 &&
+                            turn.mode !== "preview" && (
+                              <Button
+                                className="studio-adopt"
+                                icon={
+                                  rules === answer ? <Check /> : <FilePenLine />
+                                }
+                                type="text"
+                                disabled={busy}
+                                onClick={() => adopt(answer)}
+                              >
+                                {t(
+                                  rules === answer
+                                    ? "inUse"
+                                    : turn.mode === "template"
+                                      ? "adoptTrial"
+                                      : "apply"
+                                )}
+                              </Button>
+                            )}
+                        </>
+                      )}
+                      {turn.runId && inspect && live?.replaceIndex !== i && (
+                        <ReplyUsage
+                          key={turn.runId}
+                          id={turn.runId}
+                          active={i === latestIndex}
+                          label={t("matchAt", { count: i + 1 })}
+                          inspect={() => inspect(turn.runId!, i)}
+                        />
+                      )}{" "}
+                    </div>
                   </div>
-                </div>
+                )}
               </article>
             );
           })}
@@ -521,12 +597,19 @@ export function Transcript({
           )}
           {live && live.replaceIndex === undefined && (
             <article className="studio-turn">
-              <div className="studio-user">
-                <ImageStrip items={live.images} originals={live.images} />
-                <div className="studio-question">{live.question}</div>
-              </div>
+              {!(live.mode === "preview" && previewName(live.question)) && (
+                <div className="studio-user">
+                  <ImageStrip items={live.images} originals={live.images} />
+                  <div className="studio-question">{live.question}</div>
+                </div>
+              )}
               <div className="studio-reply" data-kind={live.mode}>
-                {author(live.mode)}
+                {author(
+                  live.mode,
+                  live.mode === "preview"
+                    ? previewName(live.question)
+                    : undefined
+                )}
                 {live.context?.compressed && (
                   <div className="studio-context-note" role="status">
                     {t("compacted", {
@@ -537,7 +620,14 @@ export function Transcript({
                 )}
                 <div role="status" className="studio-busy">
                   {live.total > 1 && live.index + " / " + live.total + " · "}
-                  {t("busy")}…
+                  {t(
+                    live.mode === "template"
+                      ? "templateBusy"
+                      : live.mode === "preview"
+                        ? "trialBusy"
+                        : "busy"
+                  )}
+                  …
                 </div>
                 {live.graded ? (
                   <div>{t("checking", { count: live.answer.length })}</div>

@@ -1,9 +1,15 @@
+import { inspectionMessages } from "./inspectionMessages";
+import { agentMessages } from "./agentMessages";
+import { statusMessages } from "./statusMessages";
 import { scaleMessages } from "./scaleMessages";
 import { managementMessages } from "./managementMessages";
 import { workbenchMessages } from "./workbenchMessages";
 import { qualityMessages } from "./qualityMessages";
 import { useAdminModuleTranslation } from "@/i18n";
 const messages = {
+  ...agentMessages,
+  ...inspectionMessages,
+  ...statusMessages,
   ...qualityMessages,
   ...workbenchMessages,
   ...managementMessages,
@@ -117,9 +123,9 @@ const messages = {
     "Ask a question or paste a screenshot"
   ],
   intro: [
-    "想为哪些词条生成数据？",
-    "想為哪些詞條產生資料？",
-    "What would you like to generate?"
+    "想查询或编辑哪个词条？",
+    "想查詢或編輯哪個詞條？",
+    "Which entry would you like to check or edit?"
   ],
   example1: [
     "按资料整理释义规则",

@@ -32,16 +32,15 @@ export const workbenchMessages = {
     "The previous request may have been billed. Send again?"
   ],
   marked: ["已标记", "已標記", "Flagged"],
-  intent: ["工作模式", "工作模式", "Mode"],
   extractRules: ["提炼规则", "提煉規則", "Extract rules"],
-  trialMode: ["试词", "試詞", "Try words"],
-  askMode: ["追问", "追問", "Ask"],
+  trialMode: ["试生成", "試生成", "Preview entries"],
+  askMode: ["普通问答", "一般問答", "Chat"],
   extractHint: [
     "说明要从资料中提炼哪些规则",
     "說明要從資料中提煉哪些規則",
     "Describe the rules to extract"
   ],
-  adoptTrial: ["采用并试词", "採用並試詞", "Apply and try words"],
+  adoptTrial: ["采用并试生成", "採用並試生成", "Apply and try words"],
   trialAction: [
     "试 {{count}} 个词",
     "試 {{count}} 個詞",
@@ -57,13 +56,13 @@ export const workbenchMessages = {
     "僅產生未開始的 {{count}} 個詞",
     "Run {{count}} unstarted"
   ],
-  trials: ["试词结果", "試詞結果", "Trial results"],
+  trials: ["试生成结果", "試詞結果", "Trial results"],
   previousResult: ["上次结果", "上次結果", "Previous result"],
   previousRules: ["生成时的规则", "產生時的規則", "Rules used"],
   currentRules: ["当前规则", "目前規則", "Current rules"],
   outdated: ["旧稿结果", "舊稿結果", "Earlier draft"],
   noTrialRules: [
-    "批量试词需要先采用或填写规则。",
+    "批量试生成需要先采用或填写规则。",
     "批次試詞需要先採用或填寫規則。",
     "Apply or enter rules before trying multiple words."
   ],
@@ -121,7 +120,7 @@ export const workbenchMessages = {
     "Only current rules and pinned instructions"
   ],
   fixedInfo: [
-    "独立试词只带手动固定的要求。",
+    "独立试生成只带手动固定的要求。",
     "獨立試詞只帶手動固定的要求。",
     "Only pinned instructions apply to trials."
   ],
@@ -163,7 +162,7 @@ export const workbenchMessages = {
   ],
   trialAsk: ["追问 {{word}}", "追問 {{word}}", "Ask about {{word}}"],
   cancelFocus: ["取消指定试词", "取消指定試詞", "Clear trial focus"],
-  trialTitle: ["试词 · {{word}}", "試詞 · {{word}}", "Trial · {{word}}"],
+  trialTitle: ["试生成 · {{word}}", "試詞 · {{word}}", "Trial · {{word}}"],
   invalidTerms: [
     "最多 10 个词或短语，每项限 200 字。",
     "最多 10 個詞或短語，每項限 200 字。",

@@ -53,6 +53,7 @@ export function checkpoints(
     targets?: string[];
     clear?: "chat" | "template";
     usedImages: boolean;
+    autoBatch?: { targets: string[]; rules: string; note?: string };
   }
 ): Checkpoints {
   const { rows, targets, clear, usedImages } = options;
@@ -97,6 +98,11 @@ export function checkpoints(
       write((d) => {
         const done = turn.status === "done";
         const end = !targets || index === targets.length - 1;
+        const batch = options.autoBatch;
+        const remaining = batch?.targets.slice(index + Number(done));
+        const retryText = remaining?.length
+          ? "/preview " + remaining.join(", ")
+          : undefined;
         return {
           unsynced: [...(d.unsynced ?? []), turn],
           ...(targets
@@ -111,7 +117,26 @@ export function checkpoints(
                 }))
               }
             : { pending: undefined }),
-          ...(done && clear ? { [clear]: "" } : {}),
+          ...(done && clear
+            ? {
+                [clear]: "",
+                ...(clear === "template" && d.mode === "template"
+                  ? { mode: "chat" as const }
+                  : {})
+              }
+            : {}),
+          ...(batch && retryText
+            ? {
+                chat: retryText,
+                remainingPreview: {
+                  text: retryText,
+                  rules: batch.rules,
+                  note: batch.note
+                }
+              }
+            : done && clear === "chat"
+              ? { remainingPreview: undefined }
+              : {}),
           ...(done && end && usedImages && !d.pinned ? { imageIds: [] } : {}),
           ...(done && end && targets
             ? { trialImages: false, trialReferences: false }
