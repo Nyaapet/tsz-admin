@@ -116,8 +116,9 @@ it("按所选模型预估、试词并显示本轮回执，保留真实 0 与搜�
       router={createMemoryRouter([{ path: "/", Component: StudioPage }])}
     />
   );
-  fireEvent.click(await screen.findByRole("radio", { name: "试词" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "试词" }), {
+  fireEvent.click(await screen.findByRole("button", { name: "技能" }));
+  fireEvent.click(await screen.findByRole("option", { name: "试生成" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "试生成" }), {
     target: { value: "lend" }
   });
   fireEvent.click(

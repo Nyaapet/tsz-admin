@@ -4,7 +4,12 @@ import { HttpError } from "@tsz/api-client";
 import { freshThread, encode } from "./model";
 import { useStudio } from "./useStudio";
 import { loadCatalog, changesBetween } from "./scale";
-import { requestInput, reportMetrics, usageStats } from "./usage";
+import {
+  requestInput,
+  reportMetrics,
+  usageStats,
+  withSkillSuggestions
+} from "./usage";
 
 function setup() {
   const list = Array.from({ length: 40 }, (_, i) => ({
@@ -425,4 +430,20 @@ it("总量和均速独立处理缺失、真实零和零耗时", () => {
   expect(
     usageStats({ input_tokens: 5, output_tokens: null, duration_ms: 100 })
   ).toEqual({ total: null, speed: null });
+});
+it("只为工作台新普通对话请求建议，不改写专用问答、预览、续写或已满的固定要求", () => {
+  const request =
+    "本轮是工作台普通对话，可在回答后提出一个需编辑确认的技能建议。";
+  const thread = freshThread();
+  const body = requestInput(thread, "apple", "chat", []);
+  expect(withSkillSuggestions(body).requirements).toEqual([request]);
+  expect(body.requirements).toBeUndefined();
+  for (const v of [
+    { ...body, continuation: "已写一半" },
+    { ...body, mode: "preview" as const },
+    { ...body, mode: "template" as const },
+    { ...body, requirements: Array(4096).fill("要求") as string[] }
+  ]) {
+    expect(withSkillSuggestions(v)).toEqual(v);
+  }
 });

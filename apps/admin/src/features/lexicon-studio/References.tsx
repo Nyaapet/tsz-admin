@@ -13,6 +13,9 @@ import { Input } from "@tsz/ui/admin/forms";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { FileText, Plus, X, BookmarkPlus } from "lucide-react";
 import { accepts, type Reference } from "./model";
+import type { EntryStatus } from "./useEntryStatus";
+import { entryLabel, type EntryTarget } from "./entryStatus";
+import { EntryRow } from "./StatusControls";
 import { EntrySource } from "./EntrySource";
 import { extract, fileTypes } from "./extract";
 import { useStudioT } from "./messages";
@@ -23,7 +26,8 @@ type Props = {
   setImages: (next: LocalImage[]) => void;
   references: Reference[];
   library: Reference[];
-  change: (next: Reference[]) => void;
+  status: EntryStatus;
+  change: (next: Reference[], entry?: EntryTarget, edited?: number) => void;
   pin: (value: Reference) => void;
   disabled: boolean;
   preview: boolean;
@@ -36,6 +40,7 @@ export function References({
   images,
   setImages,
   references,
+  status,
   library,
   change,
   pin,
@@ -56,6 +61,7 @@ export function References({
     },
     []
   );
+  const [entry, setEntry] = useState<EntryTarget>();
   const [pending, setPending] = useState<Reference[]>([]);
   const [index, setIndex] = useState<number>();
   const current = pending[0];
@@ -66,6 +72,7 @@ export function References({
   const valid = accepts(merged);
   const close = () => {
     setPending([]);
+    setEntry(undefined);
     setIndex(undefined);
   };
   async function add(files: File[]) {
@@ -117,6 +124,7 @@ export function References({
   }
   const [page, setPage] = useState(0);
   const item = pending[page];
+  const entryExcerpt = !!entry || !!(item && entryLabel(item.name));
   const [dragging, setDragging] = useState(false);
   return (
     <div
@@ -199,46 +207,72 @@ export function References({
           </div>
         </div>
       )}
-      {references.length > 0 && (
+      {(references.length > 0 || status.showFocus) && (
         <div className="studio-refs" aria-label={t("source")}>
-          {references.map((ref, i) => (
-            <div className="studio-file" key={i}>
-              <Button
-                type="text"
-                size="small"
-                disabled={disabled || reading}
-                icon={<FileText />}
-                onClick={() => {
-                  setIndex(i);
-                  setPage(0);
-                  setPending([ref]);
-                }}
-              >
-                {ref.name}
-              </Button>
-              {!library.some(
-                (r) => r.text === ref.text && ref.name === r.name
-              ) && (
-                <Button
-                  size="small"
-                  type="text"
-                  disabled={disabled}
-                  title={t("pin")}
-                  aria-label={t("pin") + " " + ref.name}
-                  icon={<BookmarkPlus />}
-                  onClick={() => pin(ref)}
+          {status.showFocus && (
+            <EntryRow
+              status={status}
+              disabled={disabled || reading}
+              remove={status.clearFocus}
+            />
+          )}
+          {references.map((ref, i) => {
+            const edit = () => {
+              setIndex(i);
+              setPage(0);
+              setPending([ref]);
+            };
+            const save = library.some(
+              (r) => r.text === ref.text && ref.name === r.name
+            )
+              ? undefined
+              : () => pin(ref);
+            const remove = () => change(references.filter((_, j) => i !== j));
+            if (status.targetOf(ref) || entryLabel(ref.name))
+              return (
+                <EntryRow
+                  key={i}
+                  reference={ref}
+                  status={status}
+                  disabled={disabled || reading}
+                  edit={edit}
+                  pin={save}
+                  remove={remove}
                 />
-              )}
-              <Button
-                type="text"
-                size="small"
-                disabled={disabled || reading}
-                aria-label={t("remove") + " " + ref.name}
-                icon={<X />}
-                onClick={() => change(references.filter((_, j) => i !== j))}
-              />
-            </div>
-          ))}
+              );
+            return (
+              <div className="studio-file" key={i}>
+                <Button
+                  type="text"
+                  size="small"
+                  disabled={disabled || reading}
+                  icon={<FileText />}
+                  onClick={edit}
+                >
+                  {ref.name}
+                </Button>
+                {save && (
+                  <Button
+                    size="small"
+                    type="text"
+                    disabled={disabled}
+                    title={t("pin")}
+                    aria-label={t("pin") + " " + ref.name}
+                    icon={<BookmarkPlus />}
+                    onClick={save}
+                  />
+                )}
+                <Button
+                  type="text"
+                  size="small"
+                  disabled={disabled || reading}
+                  aria-label={t("remove") + " " + ref.name}
+                  icon={<X />}
+                  onClick={remove}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
       {children(
@@ -260,8 +294,10 @@ export function References({
             }}
           />
           <EntrySource
+            linkedIds={status.linkedIds}
             disabled={disabled || reading || references.length >= 8}
-            choose={(r) => {
+            choose={(r, row) => {
+              setEntry(row);
               setPage(0);
               setPending([r]);
             }}
@@ -280,7 +316,13 @@ export function References({
         onOk={() => {
           if (valid) {
             change(
-              merged.map((r) => ({ name: r.name.trim(), text: r.text.trim() }))
+              merged.map((r) =>
+                references.includes(r)
+                  ? r
+                  : { name: r.name.trim(), text: r.text.trim() }
+              ),
+              entry,
+              index
             );
             close();
             setPage(0);
@@ -292,7 +334,7 @@ export function References({
       >
         {item && (
           <Space direction="vertical" className="studio-ref-review">
-            <div>{t("sourceNote")}</div>
+            <div>{t(entryExcerpt ? "entryNote" : "sourceNote")}</div>
             {pending.length > 1 && (
               <Space wrap>
                 {pending.map((ref, i) => (
@@ -321,7 +363,7 @@ export function References({
                 )
               }
             />
-            <div role="status">{t("limit")}</div>
+            {(!entryExcerpt || !valid) && <div role="status">{t("limit")}</div>}
           </Space>
         )}
       </Modal>

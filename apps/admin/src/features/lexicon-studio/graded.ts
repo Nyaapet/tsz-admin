@@ -76,7 +76,8 @@ function norm(s: string) {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
-function targetWord(q: string) {
+function targetWord(input: string) {
+  const q = input.replace(/[‘’]/gu, "'");
   const quoted = q.match(
     /(?:单词|單詞|词头为|詞頭為|target_word\s*[:=])\s*[「“"'`]([a-z][a-z' -]{0,199})[」”"'`]/i
   );

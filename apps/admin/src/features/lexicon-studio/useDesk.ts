@@ -44,6 +44,7 @@ export type Draft = {
   focus?: string;
   trials?: Trial[];
   pending?: { requestId: string; turn: Turn };
+  remainingPreview?: { text: string; rules: string; note?: string };
   // Keep a local copy until the corresponding cloud write is acknowledged.
   unsynced?: Turn[];
 };

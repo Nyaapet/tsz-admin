@@ -1,3 +1,13 @@
+import { inspectionSkills } from "./entryInspection";
+import {
+  executeSkill,
+  planRequest,
+  trialRules,
+  skills,
+  type Skill,
+  type PreviewPlan
+} from "./studioAgent";
+import { useSkillPicker } from "./SkillPicker";
 import { clipStudioText } from "./text";
 import {
   EstimateDialog,
@@ -5,7 +15,7 @@ import {
   type EstimateTarget,
   type ReceiptTarget
 } from "./UsageDialogs";
-import { defaultSelection, requestInput } from "./usage";
+import { defaultSelection, requestInput, withSkillSuggestions } from "./usage";
 import type { NextStudioEstimate } from "@tsz/types";
 import { ContextButton } from "./ContextButton";
 import { ModelControls } from "./ModelControls";
@@ -37,7 +47,12 @@ import {
 } from "./useDesk";
 import { checkpoints, trialContext, trialList } from "./trials";
 import { Memory } from "./Memory";
-import { memoryOverflow, fixedRequirements, templateLabel } from "./model";
+import {
+  memoryOverflow,
+  fixedRequirements,
+  templateLabel,
+  studioContext
+} from "./model";
 import { StudioPane, useStudioLayout } from "./Panels";
 import { TemplateEditor } from "./TemplateEditor";
 import { useGallery } from "./useGallery";
@@ -47,6 +62,8 @@ import {
   ArrowUp,
   Square,
   SquarePen,
+  X,
+  Sparkles,
   BookOpen,
   PanelLeft,
   PanelRight,
@@ -64,7 +81,7 @@ import {
   Alert,
   Skeleton
 } from "@tsz/ui/admin/display";
-import { Input, Checkbox, Segmented } from "@tsz/ui/admin/forms";
+import { Input, Checkbox } from "@tsz/ui/admin/forms";
 import { Modal, Popconfirm } from "@tsz/ui/admin/overlays";
 import { lexiconStudio, useAuthStore } from "@/lib/auth";
 import { useStudioT } from "./messages";
@@ -78,6 +95,9 @@ import {
   type Thread,
   type Turn
 } from "./model";
+import { StatusControls } from "./StatusControls";
+import { useEntryStatus } from "./useEntryStatus";
+import type { EntryTarget } from "./entryStatus";
 import { References } from "./References";
 import { Transcript } from "./Transcript";
 import "./studio.css";
@@ -215,17 +235,15 @@ function Workspace({ account }: { account: string }) {
     const added = ids.length > (draft.imageIds?.length ?? 0);
     void patch({
       imageIds: ids,
-      ...(added && !current.turns.length && !question.trim() && !preview
-        ? { mode: "template" }
-        : {}),
       ...(added ? { trialImages: false } : {}),
       ...(!ids.length ? { pinned: false, trialImages: false } : {})
     });
   });
   const pro = selection.model === "deepseek-v4-pro";
-  const incompatible = pro && sendsImages(mode) && gallery.images.length > 0;
+
   const {
     live: stream,
+    startReview,
     firstToken,
     send,
     stop,
@@ -233,36 +251,100 @@ function Workspace({ account }: { account: string }) {
     blocked,
     clearBlocked,
     running
-  } = useConversation(lexiconStudio.chat, (destination, turn, replaceIndex) => {
-    if (replaceIndex !== undefined && turn.runId) {
-      void desk.write(destination, {
-        lastResume: {
-          index: replaceIndex,
-          runId: turn.runId,
-          count: current.turns.length
-        }
-      });
+  } = useConversation(
+    (body, ...args) => lexiconStudio.chat(withSkillSuggestions(body), ...args),
+    (destination, turn, replaceIndex) => {
+      if (replaceIndex !== undefined && turn.runId) {
+        void desk.write(destination, {
+          lastResume: {
+            index: replaceIndex,
+            runId: turn.runId,
+            count: current.turns.length
+          }
+        });
+      }
+      change((d) => ({
+        ...d,
+        threads: d.threads.map((c) =>
+          c.id === destination
+            ? {
+                ...c,
+                turns:
+                  replaceIndex === undefined
+                    ? [...c.turns, turn]
+                    : c.turns.map((old, index) =>
+                        index === replaceIndex ? turn : old
+                      )
+              }
+            : c
+        )
+      }));
     }
-    change((d) => ({
-      ...d,
-      threads: d.threads.map((c) =>
-        c.id === destination
-          ? {
-              ...c,
-              turns:
-                replaceIndex === undefined
-                  ? [...c.turns, turn]
-                  : c.turns.map((old, index) =>
-                      index === replaceIndex ? turn : old
-                    )
-            }
-          : c
-      )
-    }));
-  });
+  );
   const live = stream?.threadId === id ? stream : undefined;
+  const status = useEntryStatus(
+    current,
+    selection,
+    () => startReview(id),
+    () => {
+      if (mode !== "chat") setMode("chat");
+    },
+    (turn, clear) => {
+      setJump(undefined);
+      setWarning("");
+      clearBlocked();
+      change((d) => {
+        const latest = d.threads.find((c) => c.id === id) ?? current;
+        return {
+          ...d,
+          threads: [
+            {
+              ...latest,
+              title: latest.title || clipStudioText(turn.question, 48),
+              turns: [...latest.turns, turn]
+            },
+            ...d.threads.filter((c) => c.id !== id)
+          ]
+        };
+      });
+      desk.select(id);
+      if (clear && draft.chat?.trim() === turn.question)
+        void patch({ chat: "" });
+    }
+  );
+  const plan =
+    mode === "chat"
+      ? planRequest(question, status.intentFor(question))
+      : undefined;
+  const remaining =
+    draft.remainingPreview?.text === question
+      ? draft.remainingPreview
+      : undefined;
+  const askingStatus = plan?.skill === "status";
+  const autoPreview = plan?.skill === "preview";
+  const [approval, setApproval] = useState<{
+    id: string;
+    plan: PreviewPlan;
+    rules: string;
+    clear: boolean;
+    onAccepted?: () => void;
+  }>();
+  const [suggestion, setSuggestion] = useState<string>();
+  const incompatible =
+    pro &&
+    !askingStatus &&
+    !autoPreview &&
+    sendsImages(mode) &&
+    gallery.images.length > 0;
+  const checking = !!status.state.pending && !status.state.query?.preview;
   const busy = !!running;
   const here = running === id;
+  const picker = useSkillPicker(
+    mode === "chat" ? question : "",
+    id,
+    !busy && !checking && !gallery.loading,
+    selectSkill
+  );
   const localError = desk.failed || gallery.failed;
   const writing = desk.writing || gallery.writing;
   const leave =
@@ -360,6 +442,9 @@ function Workspace({ account }: { account: string }) {
     setReplacement(undefined);
     setConfirmTrial(undefined);
     setConfirmSend(false);
+    setApproval(undefined);
+    setSuggestion(undefined);
+    picker.close();
     if (narrow) setSide(false);
   }
   function create(template?: Template) {
@@ -380,6 +465,31 @@ function Workspace({ account }: { account: string }) {
     setQuery("");
     setPanel(!!template && !narrow);
     if (!narrow) requestAnimationFrame(() => input.current?.focus());
+  }
+  function selectSkill(skill: Skill) {
+    const slash = mode === "chat" && picker.slash;
+    if (slash) void patch({ chat: "" });
+    setWarning("");
+    clearBlocked();
+    if (skill === "status") {
+      if (question.trim() && !slash && mode === "chat")
+        void patch({ chat: "/status " + question.trim() });
+      else status.check();
+    } else if (
+      skill === "diagnose" ||
+      skill === "review" ||
+      skill === "diff" ||
+      skill === "check"
+    ) {
+      if (mode !== "chat") setMode("chat");
+      if (mode === "chat" && question.trim() && !slash)
+        void patch({ chat: skills[skill].command + " " + question.trim() });
+      else status.inspect(skill);
+      return;
+    } else if (skill === "chat" && mode === "chat") {
+      void patch({ chat: "/chat " + (slash ? "" : question) });
+    } else setMode(skill);
+    if (skill !== "status") input.current?.focus();
   }
   function setMode(next: Turn["mode"]) {
     clearBlocked();
@@ -403,13 +513,19 @@ function Workspace({ account }: { account: string }) {
       targets?: string[];
       rows?: Trial[];
       clear?: "chat" | "template";
+      agentRules?: string;
+      autoBatch?: { targets: string[]; rules: string; note?: string };
     } = {}
   ) {
-    if (!questions[0] || busy || !data) return false;
+    if (!questions[0] || busy || checking || !data) return false;
     const draftId = current.draftId ?? newWordNodeId();
-    const context = trialContext({ ...current, draftId }, draft, intent);
-    const images = sendsImages(intent) ? gallery.images : [];
-    if (gallery.missing && sendsImages(intent)) {
+    const auto = options.agentRules !== undefined;
+    const base = auto
+      ? { ...current, rules: options.agentRules!, references: [] }
+      : current;
+    const context = trialContext({ ...base, draftId }, draft, intent);
+    const images = !auto && sendsImages(intent) ? gallery.images : [];
+    if (!auto && gallery.missing && sendsImages(intent)) {
       setWarning(t("missingImage"));
       return false;
     }
@@ -421,6 +537,7 @@ function Workspace({ account }: { account: string }) {
       setWarning(t("contextLimit"));
       return false;
     }
+    status.clearFocus();
     setJump(undefined);
     update({
       draftId,
@@ -440,15 +557,121 @@ function Workspace({ account }: { account: string }) {
       images,
       selection,
       separatePinned: true,
-      versionRef: currentVersion
-        ? versionOf(currentVersion, data.templates)
-        : undefined,
+      versionRef:
+        currentVersion && base.rules === current.rules
+          ? versionOf(currentVersion, data.templates)
+          : undefined,
       checkpoints: checkpoints(patch, {
         ...options,
         usedImages: !!images.length
       })
     });
     return true;
+  }
+  function previewPrompts(plan: PreviewPlan) {
+    return plan.targets.map((word) =>
+      [
+        t("previewWord", { word }),
+        plan.note && t("trialNote", { note: plan.note })
+      ]
+        .filter(Boolean)
+        .join("\n")
+    );
+  }
+  function launchPreview(plan: PreviewPlan, rules: string, clear: boolean) {
+    return run(previewPrompts(plan), "preview", {
+      agentRules: rules,
+      autoBatch:
+        (clear || !draft.chat?.trim()) && plan.targets.length > 1
+          ? { targets: plan.targets, rules, note: plan.note }
+          : undefined,
+      clear: clear ? "chat" : undefined
+    });
+  }
+  function preparePreview(
+    plan: PreviewPlan,
+    clear: boolean,
+    candidate?: string,
+    onAccepted?: () => void
+  ) {
+    const rules = candidate ?? trialRules(current, plan.source);
+    if (rules === undefined || rules.length > 4000) {
+      setWarning(t("missingLatest"));
+      return false;
+    }
+    if (!rules.trim() && plan.targets.length > 1) {
+      setWarning(t("noTrialRules"));
+      return false;
+    }
+    if (
+      plan.targets.length > 1 ||
+      rules !== current.rules ||
+      candidate !== undefined ||
+      gallery.images.length ||
+      current.references.length
+    ) {
+      setApproval({ id, plan, rules, clear, onAccepted });
+      return false;
+    }
+    return launchPreview(plan, rules, clear);
+  }
+  function hasRuleMaterial() {
+    const context = trialContext(current, draft, "template");
+    const { history, requirements } = studioContext(context, false);
+    return !!(
+      context.rules.trim() ||
+      context.references.length ||
+      history.length ||
+      requirements.length ||
+      (sendsImages("template") && gallery.images.length)
+    );
+  }
+  function dispatch(text: string, clear = false, onAccepted?: () => void) {
+    if (!data || busy || checking || !text.trim()) return false;
+    setWarning("");
+    picker.close();
+    const step = planRequest(text, status.intentFor(text));
+    let accepted = true;
+    executeSkill(step, {
+      status: ({ intent }) => {
+        status.ask(text, clear, intent, onAccepted);
+        accepted = !onAccepted;
+      },
+      template: (task) => {
+        if (!task.text && !hasRuleMaterial()) {
+          accepted = false;
+          setWarning(t("missingSkillInput"));
+          return;
+        }
+        accepted = run(
+          [task.then ? text : task.text || t("draft")],
+          "template",
+          {
+            clear: clear ? "chat" : undefined
+          }
+        );
+      },
+      chat: (task) =>
+        (accepted = run([task.text], "chat", {
+          clear: clear ? "chat" : undefined
+        })),
+      preview: (task) => {
+        accepted =
+          clear && remaining
+            ? preparePreview(
+                { ...task, note: remaining.note },
+                true,
+                remaining.rules,
+                onAccepted
+              )
+            : preparePreview(task, clear, undefined, onAccepted);
+      },
+      clarify: (task) => {
+        accepted = false;
+        setWarning(t(task.why));
+      }
+    });
+    return accepted;
   }
   function startTrial(
     targets: string[],
@@ -509,28 +732,54 @@ function Workspace({ account }: { account: string }) {
         ? t("imageQuestion")
         : "");
   function inspectRequest() {
-    const selected = !canSubmit
+    const intent =
+      plan?.skill === "template" ? "template" : autoPreview ? "preview" : mode;
+    const currentRules = autoPreview
+      ? (remaining?.rules ?? trialRules(current, plan.source))
+      : current.rules;
+    if (currentRules === undefined) {
+      setWarning(t("missingLatest"));
+      return;
+    }
+    const base = autoPreview
+      ? { ...current, rules: currentRules, references: [] }
+      : current;
+    const context = trialContext(base, draft, intent);
+    const items = !canSubmit
       ? [""]
-      : preview
-        ? subset.length
-          ? subset
-          : terms
-        : [promptText];
-    const context = trialContext(current, draft, mode);
+      : autoPreview
+        ? previewPrompts(remaining ? { ...plan, note: remaining.note } : plan)
+        : preview
+          ? (subset.length ? subset : terms).map((word) =>
+              t("previewWord", { word })
+            )
+          : [
+              plan?.skill === "template" && !plan.then
+                ? plan.text || t("draft")
+                : plan?.skill === "chat"
+                  ? plan.text || promptText
+                  : promptText
+            ];
     try {
       setEstimate({
         source: contextSource,
         draft: drafts[id],
-        targets: selected.map((label) => ({
-          label,
-          body: requestInput(
-            context,
-            preview && label ? t("previewWord", { word: label }) : label,
-            mode,
-            sendsImages(mode) ? gallery.images : [],
-            undefined,
-            true,
-            selection
+        targets: items.map((q, index) => ({
+          label: autoPreview
+            ? plan.targets[index]!
+            : preview
+              ? (subset.length ? subset : terms)[index]!
+              : q,
+          body: withSkillSuggestions(
+            requestInput(
+              context,
+              q,
+              intent,
+              !autoPreview && sendsImages(intent) ? gallery.images : [],
+              undefined,
+              true,
+              selection
+            )
           )
         }))
       });
@@ -542,6 +791,10 @@ function Workspace({ account }: { account: string }) {
     setReceipts(rows.map((row) => ({ ...row, first: firstToken(row.id) })));
   }
   function submit(confirmed = false) {
+    if (picker.open && picker.slash) {
+      picker.accept();
+      return;
+    }
     if (preview) {
       if (!invalidTrial) {
         if (subset.length) startTrial(subset);
@@ -551,16 +804,21 @@ function Workspace({ account }: { account: string }) {
     }
     const q = promptText;
     if (!q || q.length > 4000) return;
-    if (!confirmed && draft.pending) {
+    if (!askingStatus && !confirmed && draft.pending) {
       setConfirmSend(true);
       return;
     }
-    run([q], mode, { clear: mode });
+    if (mode === "chat") dispatch(q, true);
+    else run([q], mode, { clear: mode });
   }
-  function setReferences(references: Thread["references"]) {
+  function setReferences(
+    references: Thread["references"],
+    entry?: EntryTarget,
+    edited?: number
+  ) {
+    status.referencesChanged(references, entry, edited);
     if (references.length > current.references.length) {
       if (preview) void patch({ trialReferences: false });
-      else if (!current.turns.length && !question.trim()) setMode("template");
     }
     update({ references });
   }
@@ -645,11 +903,7 @@ function Workspace({ account }: { account: string }) {
     : !!(
         question.trim() ||
         (sendsImages(mode) && gallery.images.length) ||
-        (mode === "template" &&
-          ((!draft.lean &&
-            (current.turns.length || current.references.length)) ||
-            pinned.length > 0 ||
-            current.rules.trim()))
+        (mode === "template" && hasRuleMaterial())
       );
   const localStatus = writing ? t("localSaving") : t("localSaved");
   const focus = draft.trials?.find((r) => r.word === draft.focus);
@@ -947,6 +1201,7 @@ function Workspace({ account }: { account: string }) {
             ) : (
               !initial && (
                 <Transcript
+                  status={status}
                   key={current.id + ":" + (jump?.index ?? "")}
                   turns={current.turns}
                   latestIndex={latestIndex}
@@ -964,7 +1219,7 @@ function Workspace({ account }: { account: string }) {
                   jump={jump?.id === id ? jump : undefined}
                   branch={(i) => setFork({ source: current, through: i + 1 })}
                   pin={(index, text) => setPinText({ index, text })}
-                  busy={busy}
+                  busy={busy || checking}
                   resume={(index) => {
                     const turn = current.turns[index]!;
                     const base =
@@ -981,7 +1236,40 @@ function Workspace({ account }: { account: string }) {
                   gallery={gallery}
                   live={live}
                   edit={edit}
-                  send={(q, m) => run([q], m)}
+                  send={(q, m, prior, onAccepted) => {
+                    if (m === "chat")
+                      return prior
+                        ? run([q], "chat")
+                        : dispatch(q, false, onAccepted);
+                    else if (
+                      m === "preview" &&
+                      prior &&
+                      !prior.sources.length &&
+                      !prior.images?.length
+                    )
+                      return run([q], m, {
+                        agentRules: prior.rules ?? current.rules
+                      });
+                    else return run([q], m);
+                  }}
+                  suggest={(command) => {
+                    const prepared = command.includes(" ")
+                      ? command
+                      : command + " ";
+                    if (draft.chat?.trim()) {
+                      setSuggestion(prepared);
+                      return;
+                    }
+                    void patch({ mode: "chat", chat: prepared });
+                    requestAnimationFrame(() => input.current?.focus());
+                  }}
+                  tryRules={(rules, targets) =>
+                    preparePreview(
+                      { skill: "preview", source: "latest", targets },
+                      false,
+                      rules
+                    )
+                  }
                   adopt={(text) => {
                     if (current.rules.trim() && current.rules !== text)
                       setReplacement(text);
@@ -1084,9 +1372,11 @@ function Workspace({ account }: { account: string }) {
                   onClose={() => setWarning("")}
                 />
               )}
+              <StatusControls status={status} />
               <References
+                status={status}
                 key={current.id}
-                disabled={here || gallery.loading}
+                disabled={here || checking || gallery.loading}
                 fileInput={attachment}
                 references={current.references}
                 images={gallery.images}
@@ -1118,25 +1408,52 @@ function Workspace({ account }: { account: string }) {
                           : current.name.trim() || t("ruleLabel")}
                       </Button>
                     )}
-                    <div className="studio-modes">
-                      <Segmented<Turn["mode"]>
-                        value={mode}
-                        aria-label={t("intent")}
-                        options={[
-                          { value: "template", label: t("extractRules") },
-                          { value: "preview", label: t("trialMode") },
-                          { value: "chat", label: t("askMode") }
-                        ]}
-                        disabled={here || reading}
-                        onChange={setMode}
-                      />
-                      {showLocal && !localError && (
-                        <span role="status">
-                          <Laptop />
-                          {localStatus}
-                        </span>
-                      )}
-                    </div>
+                    {(mode !== "chat" ||
+                      showLocal ||
+                      askingStatus ||
+                      autoPreview ||
+                      plan?.skill === "template") && (
+                      <div className="studio-skill-line">
+                        {mode !== "chat" ? (
+                          <Button
+                            size="small"
+                            type="text"
+                            className="studio-active-skill"
+                            title={t("closeSkill")}
+                            aria-label={t("closeSkill")}
+                            disabled={here || checking}
+                            onClick={() => setMode("chat")}
+                          >
+                            <Sparkles />
+                            {t(skills[mode].label)}
+                            <X />
+                          </Button>
+                        ) : askingStatus ? (
+                          <span>
+                            {plan?.skill === "status" && plan.intent.inspect
+                              ? t(inspectionSkills[plan.intent.inspect].label) +
+                                " · "
+                              : ""}
+                            {t("agentStatusHint")}
+                          </span>
+                        ) : autoPreview ? (
+                          <span>
+                            {t("agentPreviewHint", {
+                              count: plan.targets.length
+                            })}
+                          </span>
+                        ) : plan?.skill === "template" ? (
+                          <span>{t("agentTemplateHint")}</span>
+                        ) : null}
+                        {showLocal && !localError && (
+                          <span className="studio-local" role="status">
+                            <Laptop />
+                            {localStatus}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {picker.list}
                     {mode === "chat" && focus && (
                       <Button
                         type="link"
@@ -1149,6 +1466,7 @@ function Workspace({ account }: { account: string }) {
                     )}
                     <Input.TextArea
                       ref={input}
+                      {...picker.controls}
                       aria-label={t(
                         preview
                           ? "trialMode"
@@ -1159,7 +1477,7 @@ function Workspace({ account }: { account: string }) {
                       maxLength={preview ? undefined : 4000}
                       autoSize={{ minRows: 1, maxRows: showTrials ? 2 : 6 }}
                       value={question}
-                      disabled={here}
+                      disabled={here || checking}
                       placeholder={t(
                         preview
                           ? "terms"
@@ -1167,12 +1485,18 @@ function Workspace({ account }: { account: string }) {
                             ? "extractHint"
                             : "placeholder"
                       )}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        picker.typing();
+                        setWarning("");
                         void patch({
-                          [preview ? "terms" : mode]: e.target.value
-                        })
-                      }
+                          [preview ? "terms" : mode]: e.target.value,
+                          ...(mode === "chat"
+                            ? { remainingPreview: undefined }
+                            : {})
+                        });
+                      }}
                       onKeyDown={(e) => {
+                        if (picker.keyDown(e)) return;
                         if (
                           e.key === "Enter" &&
                           !e.shiftKey &&
@@ -1182,10 +1506,14 @@ function Workspace({ account }: { account: string }) {
                           e.preventDefault();
                           if (
                             !busy &&
+                            !checking &&
                             !reading &&
                             canSubmit &&
                             !incompatible &&
-                            (!gallery.missing || !sendsImages(mode))
+                            (askingStatus ||
+                              autoPreview ||
+                              !gallery.missing ||
+                              !sendsImages(mode))
                           )
                             submit();
                         }
@@ -1218,6 +1546,29 @@ function Workspace({ account }: { account: string }) {
                     )}
                     <div className="studio-bar">
                       {attach}
+                      {picker.button}
+                      {mode === "chat" &&
+                        !question.trim() &&
+                        (gallery.images.length > 0 ||
+                          current.references.length > 0) &&
+                        !draft.lean && (
+                          <Button
+                            size="small"
+                            type="text"
+                            disabled={
+                              reading || busy || checking || gallery.missing
+                            }
+                            onClick={() => {
+                              if (draft.pending) {
+                                setMode("template");
+                                return;
+                              }
+                              run([t("draft")], "template");
+                            }}
+                          >
+                            {t("extractRules")}
+                          </Button>
+                        )}
                       <ModelControls
                         key={id}
                         value={selection}
@@ -1229,25 +1580,32 @@ function Workspace({ account }: { account: string }) {
                         }}
                       />
                       <div className="studio-submit">
-                        {lexiconStudio.scale && (
-                          <ContextButton
-                            estimate={
-                              !here &&
-                              measured?.source === contextSource &&
-                              measured.draft === drafts[id]
-                                ? measured.result
-                                : undefined
-                            }
-                            last={here ? live?.context : latestContext}
-                            inspect={inspectRequest}
-                            disabled={
-                              here ||
-                              reading ||
-                              incompatible ||
-                              (gallery.missing && sendsImages(mode))
-                            }
-                          />
-                        )}
+                        {lexiconStudio.scale &&
+                          !askingStatus &&
+                          plan?.skill !== "clarify" &&
+                          !picker.open && (
+                            <ContextButton
+                              estimate={
+                                !here &&
+                                measured?.source === contextSource &&
+                                measured.draft === drafts[id]
+                                  ? measured.result
+                                  : undefined
+                              }
+                              last={here ? live?.context : latestContext}
+                              inspect={inspectRequest}
+                              disabled={
+                                here ||
+                                checking ||
+                                reading ||
+                                incompatible ||
+                                (!autoPreview &&
+                                  !askingStatus &&
+                                  gallery.missing &&
+                                  sendsImages(mode))
+                              }
+                            />
+                          )}
                         {here ? (
                           <Button
                             className="studio-send"
@@ -1265,10 +1623,14 @@ function Workspace({ account }: { account: string }) {
                             onClick={() => submit()}
                             disabled={
                               busy ||
+                              checking ||
                               reading ||
                               !canSubmit ||
                               incompatible ||
-                              (gallery.missing && sendsImages(mode))
+                              (!autoPreview &&
+                                !askingStatus &&
+                                gallery.missing &&
+                                sendsImages(mode))
                             }
                           >
                             {preview
@@ -1358,8 +1720,16 @@ function Workspace({ account }: { account: string }) {
                 !question &&
                 !gallery.images.length &&
                 !current.references.length &&
+                !status.state.focus &&
                 !current.rules && (
                   <div className="studio-guides">
+                    <Button
+                      icon={<BookOpen />}
+                      disabled={busy || checking}
+                      onClick={() => status.check()}
+                    >
+                      {t("guideStatus")}
+                    </Button>
                     <Button
                       icon={<Paperclip />}
                       onClick={() => {
@@ -1419,6 +1789,51 @@ function Workspace({ account }: { account: string }) {
           </StudioPane>
         </div>
       )}
+      <Modal
+        open={!!approval && approval.id === id}
+        title={t("confirmPreview")}
+        width={480}
+        okText={t("beginPreview")}
+        cancelText={t("cancel")}
+        onCancel={() => setApproval(undefined)}
+        onOk={() => {
+          if (!approval || approval.id !== id || busy || checking) return;
+          if (launchPreview(approval.plan, approval.rules, approval.clear))
+            approval.onAccepted?.();
+          setApproval(undefined);
+        }}
+      >
+        {approval && (
+          <Space direction="vertical">
+            <strong>{approval.plan.targets.join(" · ")}</strong>
+            <span>{t("cost", { count: approval.plan.targets.length })}</span>
+            {approval.rules !== current.rules && (
+              <span>{t("temporaryRules")}</span>
+            )}
+            <span>{t("previewSources")}</span>
+            {approval.rules && (
+              <details>
+                <summary>{t("currentRules")}</summary>
+                <p className="studio-plan-rules">{approval.rules}</p>
+              </details>
+            )}
+          </Space>
+        )}
+      </Modal>
+      <Modal
+        open={!!suggestion}
+        title={t("useDraft")}
+        width={480}
+        okText={t("confirm")}
+        cancelText={t("cancel")}
+        onCancel={() => setSuggestion(undefined)}
+        onOk={() => {
+          if (suggestion) void patch({ mode: "chat", chat: suggestion });
+          setSuggestion(undefined);
+        }}
+      >
+        {suggestion}
+      </Modal>
       {estimate && estimate.source === contextSource && (
         <EstimateDialog
           targets={estimate.targets}
