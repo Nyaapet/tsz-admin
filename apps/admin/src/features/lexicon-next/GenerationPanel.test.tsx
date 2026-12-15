@@ -1,5 +1,5 @@
 import { webcrypto } from "node:crypto";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import {
   act,
   fireEvent,
@@ -3002,4 +3002,557 @@ it("工作台模板只对本次明确选择的生成生效", async () => {
   expect(generate.mock.calls[0]?.[1]).toMatchObject({
     studio_instructions: "[definitions] 用 A1 词汇\n\n校园场景"
   });
+});
+
+function openFormChat(
+  chat: typeof import("@/lib/auth").lexiconStudio.chat,
+  withLookup = true,
+  lookup = vi.fn(async () => ({ candidate: null })),
+  overrides: Partial<ComponentProps<typeof GenerationPanel>> = {}
+) {
+  vi.stubGlobal("crypto", webcrypto);
+  const generate = vi.fn(async (_: string, input: NextAgentInput) => {
+    const data = result(input);
+    data.steps = [{ section: "forms", state: "completed", error: "" }];
+    data.proposals.definitions = [];
+    const value = { spelling: input.headword, dict_phonetic: "/bæŋk/" };
+    data.proposals.forms = [
+      {
+        pos: "noun",
+        forms: [{ form_type: "base", is_regular: true, uk: value, us: value }]
+      }
+    ];
+    return data;
+  });
+  const onFill = vi.fn<ComponentProps<typeof GenerationPanel>["onFill"]>(
+    () => true
+  );
+  const view = (word: string) => (
+    <GenerationPanel
+      entryId={word}
+      revision={1}
+      draft={{ ...draft, headword: word }}
+      medium="zh-Hans"
+      target="en-GB"
+      sections={["forms"]}
+      catalog={partOfSpeechCatalogFixture}
+      contextVersion="1"
+      examples={[]}
+      disabled={false}
+      generate={generate}
+      lookup={withLookup ? lookup : undefined}
+      askFormCandidate={withLookup ? vi.fn() : undefined}
+      chat={chat}
+      loadStudio={async () => ({
+        revision: 1,
+        document: JSON.stringify({
+          format: 1,
+          threads: [],
+          library: [],
+          templates: [
+            {
+              id: "a",
+              name: "词形规则",
+              section: "forms",
+              version: 1,
+              text: "使用 IPA"
+            }
+          ]
+        })
+      })}
+      onFill={onFill}
+      {...overrides}
+    >
+      <SectionAI section="forms" />
+    </GenerationPanel>
+  );
+  const { rerender } = render(view("bank"));
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成词形与发音" }));
+  const input = () => screen.getByRole("textbox", { name: "询问词形与发音" });
+  function send(text: string) {
+    fireEvent.change(input(), { target: { value: text } });
+    fireEvent.keyDown(input(), { key: "Enter" });
+  }
+  return {
+    generate,
+    onFill,
+    input,
+    send,
+    changeEntry: () => rerender(view("take"))
+  };
+}
+
+it("词形对话先讨论，再将模板和人工确认的要求用于候选，预览后才能写入", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValueOnce("英美读音一致。")
+    .mockResolvedValueOnce("名词复数为 banks。");
+  const { generate, onFill, input, send } = openFormChat(chat);
+  fireEvent.click(screen.getByRole("checkbox", { name: /同时生成候选/ }));
+  expect(chat).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("选择模板"));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /词形规则/ }));
+  fireEvent.change(input(), { target: { value: "英美读音呢？" } });
+  fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
+  fireEvent.keyDown(input(), { key: "Enter", keyCode: 229 });
+  fireEvent.keyDown(input(), { key: "Enter", shiftKey: true });
+  expect(chat).not.toHaveBeenCalled();
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await screen.findByText("英美读音一致。");
+  send("复数呢？");
+  await screen.findByText("名词复数为 banks。");
+  expect(chat.mock.calls[1]?.[0]).toMatchObject({
+    mode: "chat",
+    question: "复数呢？",
+    history: [
+      { role: "user", content: "英美读音呢？" },
+      { role: "assistant", content: "英美读音一致。" }
+    ],
+    references: [
+      expect.objectContaining({ text: expect.stringContaining("bank") })
+    ],
+    instructions: expect.stringContaining("词形")
+  });
+  expect(JSON.stringify(chat.mock.calls[1]?.[0])).toContain("使用 IPA");
+  expect(generate).not.toHaveBeenCalled();
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "加入生成要求" }).at(-1)!
+  );
+  const note = screen.getByRole("textbox", { name: "本次生成要求" });
+  expect(note).toHaveValue("名词复数为 banks。");
+  fireEvent.change(note, { target: { value: "只生成名词原形" } });
+  fireEvent.click(screen.getByRole("button", { name: "生成候选" }));
+  await screen.findByRole("button", { name: "预览配置" });
+  expect(generate).toHaveBeenCalledOnce();
+  expect(generate.mock.calls[0]?.[1]).toMatchObject({
+    headword: "bank",
+    sections: ["forms"],
+    studio_instructions: "[forms] 使用 IPA\n\n只生成名词原形"
+  });
+  fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+  expect(screen.getByText("英美读音一致。")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "查看候选" }));
+  fireEvent.click(screen.getByRole("button", { name: "预览配置" }));
+  expect(onFill).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "确认写入草稿" }));
+  expect(onFill).toHaveBeenCalledOnce();
+});
+
+it("词形对话停止和失败不采纳半截回答，切换词条丢弃迟到结果", async () => {
+  const first = deferred<string>();
+  const last = deferred<string>();
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockImplementationOnce(async (_input, delta) => {
+      delta("半截回复");
+      return first.promise;
+    })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockReturnValueOnce(last.promise)
+    .mockResolvedValueOnce("新的回复");
+  const { send, changeEntry, generate } = openFormChat(chat);
+  fireEvent.click(screen.getByRole("checkbox", { name: /同时生成候选/ }));
+  send("这是什么词形？");
+  await screen.findByText("半截回复");
+  expect(screen.getByRole("button", { name: "生成候选" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "停止回答" }));
+  expect(chat.mock.calls[0]?.[2]?.aborted).toBe(true);
+  await act(async () => first.resolve("旧答案"));
+  expect(screen.queryByRole("button", { name: "加入生成要求" })).toBeNull();
+  send("复数呢？");
+  await waitFor(() =>
+    expect(screen.getAllByRole("button", { name: "重试" })).toHaveLength(2)
+  );
+  const failed = within(screen.getAllByRole("article").at(-1)!);
+  fireEvent.click(failed.getByRole("button", { name: "重试" }));
+  expect(chat.mock.calls[1]?.[0].history).toEqual([]);
+  await waitFor(() => expect(chat).toHaveBeenCalledTimes(3));
+  expect(chat.mock.calls[2]?.[0].question).toBe("复数呢？");
+  changeEntry();
+  fireEvent.click(screen.getByRole("checkbox", { name: /同时生成候选/ }));
+  expect(chat.mock.calls[2]?.[2]?.aborted).toBe(true);
+  await act(async () => last.resolve("迟到的答案"));
+  expect(screen.queryByText("迟到的答案")).toBeNull();
+  send("过去式呢？");
+  await screen.findByText("新的回复");
+  expect(chat.mock.calls[3]?.[0].history).toEqual([]);
+  expect(JSON.stringify(chat.mock.calls[3]?.[0])).not.toContain("bank");
+  expect(generate).not.toHaveBeenCalled();
+});
+
+it("词形对话在未启用候选回查时仍先聊天、显式生成并预览，关闭清除本次对话", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValue("本次回答");
+  const { generate, onFill, send } = openFormChat(chat, false);
+  fireEvent.click(screen.getByRole("checkbox", { name: /同时生成候选/ }));
+  send("原形拼写");
+  await screen.findByText("本次回答");
+  expect(generate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "生成候选" }));
+  fireEvent.click(await screen.findByRole("button", { name: "预览配置" }));
+  expect(onFill).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "返回核对" }));
+  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+  fireEvent.click(screen.getByRole("button", { name: "AI 生成词形与发音" }));
+  expect(screen.queryByText("本次回答")).toBeNull();
+  expect(generate).toHaveBeenCalledOnce();
+});
+
+it("词形对话超长要求可精简，返回对话核对已修改的候选不会清空编辑", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValue("再次核对");
+  const { send, generate } = openFormChat(chat);
+  fireEvent.click(screen.getByText("选择模板"));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /词形规则/ }));
+  fireEvent.click(screen.getByRole("button", { name: "本次生成要求" }));
+  const note = screen.getByRole("textbox", { name: "本次生成要求" });
+  fireEvent.change(note, { target: { value: "词".repeat(4000) } });
+  expect(screen.getByRole("button", { name: "生成候选" })).toBeDisabled();
+  fireEvent.change(note, { target: { value: "名词" } });
+  fireEvent.click(screen.getByRole("button", { name: "生成候选" }));
+  fireEvent.click(await screen.findByRole("button", { name: "编辑原形" }));
+  fireEvent.change(screen.getByLabelText("美式词典音标"), {
+    target: { value: "/bɛŋk/" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "应用到候选" }));
+  fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+  expect(screen.getByRole("button", { name: "重新生成候选" })).toBeDisabled();
+  expect(note).toBeDisabled();
+  send("现在的美式音标是什么？");
+  await screen.findByText("再次核对");
+  expect(chat.mock.calls[0]?.[0].references[0]?.text).toContain("/bɛŋk/");
+  fireEvent.click(screen.getByRole("button", { name: "查看候选" }));
+  expect(
+    screen.getByRole("button", { name: "询问原形美式音标" })
+  ).toHaveTextContent("bɛŋk");
+  expect(generate).toHaveBeenCalledOnce();
+});
+
+it("词形对话保护尚未发送的逐条问题，清空问题后允许修改生成要求", async () => {
+  openFormChat(vi.fn());
+  fireEvent.click(screen.getByRole("button", { name: "生成候选" }));
+  fireEvent.click(await screen.findByRole("button", { name: "询问原形" }));
+  const question = screen.getByRole("textbox", { name: "向 AI 提问" });
+  fireEvent.change(question, { target: { value: "请核对重音" } });
+  fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+  fireEvent.click(screen.getByRole("button", { name: "本次生成要求" }));
+  const note = screen.getByRole("textbox", { name: "本次生成要求" });
+  expect(note).toBeDisabled();
+  expect(screen.getByRole("button", { name: "重新生成候选" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "查看候选" }));
+  const restored = screen.getByRole("textbox", { name: "向 AI 提问" });
+  expect(restored).toHaveValue("请核对重音");
+  expect(screen.getByRole("status")).toHaveTextContent("未发送");
+  expect(screen.getByRole("button", { name: "预览配置" })).toBeDisabled();
+  fireEvent.change(restored, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+  expect(note).toBeEnabled();
+});
+
+it("词形对话修改要求后不显示旧范围的查询错误，清空要求后重新查询", async () => {
+  const lookup = vi
+    .fn(async () => ({ candidate: null }))
+    .mockRejectedValueOnce(new Error("network"));
+  openFormChat(vi.fn(), true, lookup);
+  await screen.findByRole("button", { name: "重试" });
+  fireEvent.click(screen.getByRole("button", { name: "本次生成要求" }));
+  const note = screen.getByRole("textbox", { name: "本次生成要求" });
+  fireEvent.change(note, { target: { value: "名词" } });
+  expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
+  expect(lookup).toHaveBeenCalledOnce();
+  fireEvent.change(note, { target: { value: "" } });
+  await waitFor(() => expect(lookup).toHaveBeenCalledTimes(2));
+});
+
+const oxfordBank = {
+  source: "Oxford Learner’s Dictionaries",
+  status: "found",
+  locator: "https://www.oxfordlearnersdictionaries.com/definition/english/bank",
+  excerpt: "bank · 名词 · 英 [bæŋk] 美 [bæŋk] · 复数 banks"
+};
+function bankForms(input: NextAgentInput) {
+  const data = result(input);
+  data.steps = [{ section: "forms", state: "completed", error: "" }];
+  data.proposals.definitions = [];
+  data.sources = [
+    oxfordBank,
+    {
+      ...oxfordBank,
+      source: "Cambridge Dictionary",
+      status: "unavailable",
+      excerpt: "untrusted"
+    }
+  ];
+  data.proposals.forms = [
+    {
+      pos: "noun",
+      forms: ["base", "plural"].map((form_type) => {
+        const value =
+          form_type === "base"
+            ? { spelling: "bank", dict_phonetic: "bæŋk" }
+            : { spelling: "banks", dict_phonetic: "bæŋks" };
+        return { form_type, is_regular: true, uk: value, us: value };
+      })
+    }
+  ];
+  return data;
+}
+
+it("对话首轮先查词典并展示候选，逐条追问采纳后继续讨论，预览只写入已采纳的版本", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValueOnce("牛津给出了名词原形。")
+    .mockResolvedValueOnce("已对照最新候选。");
+  const generate = vi.fn(async (_: string, input: NextAgentInput) =>
+    bankForms(input)
+  );
+  const ask = vi.fn<import("@tsz/api-client").AskFormCandidate>(
+    async (_, input) => ({
+      request_id: input.request_id,
+      candidate_revision: input.candidate_revision,
+      answer: "单独修改复数美音",
+      result_type: "proposal",
+      sources: [oxfordBank],
+      changes: [
+        {
+          field: "dict_phonetic",
+          dialect: "us",
+          before: "bæŋks",
+          after: "bɛŋks"
+        }
+      ]
+    })
+  );
+  let available = false;
+  const { send, onFill } = openFormChat(chat, true, undefined, {
+    generate,
+    askFormCandidate: ask,
+    lookup: async (_, input) => ({
+      candidate: available
+        ? {
+            source_run_id: "original-source",
+            generated_at: "2026-12-13T00:00:00Z",
+            result: bankForms(input)
+          }
+        : null
+    })
+  });
+  expect(generate).not.toHaveBeenCalled();
+  expect(chat).not.toHaveBeenCalled();
+  await waitFor(() =>
+    expect(screen.queryByText(/正在查询上次候选/)).toBeNull()
+  );
+  available = true;
+  send("核对名词原形和复数");
+  await screen.findByText("牛津给出了名词原形。");
+  expect(generate).toHaveBeenCalledOnce();
+  expect(generate.mock.calls[0]?.[1].studio_instructions).toContain(
+    "核对名词原形和复数"
+  );
+  expect(chat.mock.calls[0]?.[0].references).toEqual([
+    expect.objectContaining({ text: expect.stringContaining("bæŋks") }),
+    { name: oxfordBank.source, text: oxfordBank.excerpt }
+  ]);
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByRole("link", { name: /牛津/ })).toHaveAttribute(
+    "href",
+    oxfordBank.locator
+  );
+  expect(dialog.getByRole("table", { name: "生成词形" })).toHaveTextContent(
+    "banks"
+  );
+  fireEvent.click(dialog.getByRole("button", { name: "询问复数美式音标" }));
+  const field = dialog.getByRole("textbox", { name: "向 AI 提问" });
+  fireEvent.change(field, { target: { value: "仅修改这里" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  fireEvent.click(await dialog.findByRole("button", { name: "采纳修改" }));
+  expect(ask.mock.calls[0]?.[1].target).toEqual({
+    pos: "noun",
+    form_type: "plural",
+    dialect: "us",
+    field: "dict_phonetic"
+  });
+  expect(ask.mock.calls[0]?.[1].source_run_id).toBe("original-source");
+  expect(dialog.getByRole("status")).toHaveTextContent("已调整 1 条");
+  send("请检查刚才的修改");
+  await screen.findByText("已对照最新候选。");
+  expect(chat.mock.calls[1]?.[0].references[0]?.text).toContain("bɛŋks");
+  expect(generate).toHaveBeenCalledOnce();
+  fireEvent.click(dialog.getByRole("button", { name: "采纳候选" }));
+  expect(onFill).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "确认写入草稿" }));
+  expect(onFill).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      proposals: expect.objectContaining({
+        forms: [
+          {
+            pos: "noun",
+            forms: [
+              expect.objectContaining({
+                us: { spelling: "bank", dict_phonetic: "bæŋk" }
+              }),
+              expect.objectContaining({
+                uk: { spelling: "banks", dict_phonetic: "bæŋks" },
+                us: { spelling: "banks", dict_phonetic: "bɛŋks" }
+              })
+            ]
+          }
+        ]
+      })
+    }),
+    expect.anything(),
+    [],
+    "original-source",
+    expect.any(Set)
+  );
+});
+
+it("仅聊天时主动查词典，找不到首选时改查其他来源，追问复用，切换词条后清除", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValueOnce("首答")
+    .mockResolvedValueOnce("续答");
+  const refreshReference = vi.fn<
+    NonNullable<ComponentProps<typeof GenerationPanel>["refreshReference"]>
+  >(async (_, input) => ({
+    ...oxfordBank,
+    source: input.source,
+    status: input.source === oxfordBank.source ? "unavailable" : "found"
+  }));
+  const { send, generate, changeEntry } = openFormChat(chat, true, undefined, {
+    refreshReference
+  });
+  fireEvent.click(screen.getByRole("checkbox", { name: /同时生成候选/ }));
+  send("查发音");
+  await screen.findByText("首答");
+  expect(refreshReference).toHaveBeenCalledTimes(2);
+  expect(refreshReference.mock.calls[0]?.[1]).toMatchObject({
+    headword: "bank",
+    base_revision: 1,
+    source: oxfordBank.source
+  });
+  expect(chat.mock.calls[0]?.[0].references[1]).toEqual({
+    name: "Cambridge Dictionary",
+    text: oxfordBank.excerpt
+  });
+  send("再解释一下");
+  await screen.findByText("续答");
+  expect(refreshReference).toHaveBeenCalledTimes(2);
+  expect(generate).not.toHaveBeenCalled();
+  changeEntry();
+  expect(screen.queryByRole("link", { name: /剑桥/ })).toBeNull();
+});
+
+it("查词典生成候选期间停止，迟到候选不显示也不继续调用聊天", async () => {
+  const chat = vi.fn();
+  const work = deferred<void>();
+  const generate = vi.fn(
+    async (_: string, input: NextAgentInput, _signal?: AbortSignal) => {
+      await work.promise;
+      return bankForms(input);
+    }
+  );
+  const { send, onFill } = openFormChat(chat, true, undefined, { generate });
+  await waitFor(() =>
+    expect(screen.queryByText(/正在查询上次候选/)).toBeNull()
+  );
+  send("核对发音");
+  await waitFor(() => expect(generate).toHaveBeenCalledOnce());
+  fireEvent.click(screen.getByRole("button", { name: "停止回答" }));
+  expect(generate.mock.calls[0]?.[2]?.aborted).toBe(true);
+  await act(async () => work.resolve());
+  expect(chat).not.toHaveBeenCalled();
+  expect(onFill).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "采纳候选" })).toBeNull();
+});
+
+it("回查完成前不抢先付费生成，命中后直接基于上次的候选和来源回答", async () => {
+  const pending = deferred<void>();
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValue("已有候选");
+  const { input, generate } = openFormChat(chat, true, undefined, {
+    lookup: async (_, request) => {
+      await pending.promise;
+      return {
+        candidate: {
+          result: bankForms(request),
+          source_run_id: "old",
+          generated_at: "2026-12-13T00:00:00Z"
+        }
+      };
+    }
+  });
+  fireEvent.change(input(), { target: { value: "复数怎么读" } });
+  const send = screen.getByRole("button", { name: "发送" });
+  expect(send).toBeDisabled();
+  fireEvent.keyDown(input(), { key: "Enter" });
+  await act(async () => pending.resolve());
+  await screen.findByRole("button", { name: "采纳候选" });
+  fireEvent.click(send);
+  await screen.findByText("已有候选");
+  expect(generate).not.toHaveBeenCalled();
+  expect(chat.mock.calls[0]?.[0].references[1]?.text).toBe(oxfordBank.excerpt);
+});
+
+it("重新生成后继续追问只引用当前候选的词典资料", async () => {
+  const chat = vi
+    .fn<typeof import("@/lib/auth").lexiconStudio.chat>()
+    .mockResolvedValueOnce("旧候选")
+    .mockResolvedValueOnce("新候选");
+  let run = 0;
+  const { send } = openFormChat(chat, true, undefined, {
+    generate: async (_, input) => {
+      const result = bankForms(input);
+      if (run++)
+        result.sources = [
+          {
+            ...oxfordBank,
+            source: "Cambridge Dictionary",
+            excerpt: "更新后的词典资料"
+          }
+        ];
+      return result;
+    }
+  });
+  await waitFor(() =>
+    expect(screen.queryByText(/正在查询上次候选/)).toBeNull()
+  );
+  send("查词典");
+  await screen.findByText("旧候选");
+  fireEvent.click(screen.getByRole("button", { name: "重新生成候选" }));
+  fireEvent.click(await screen.findByRole("button", { name: "返回对话" }));
+  send("对比最新读音");
+  await screen.findByText("新候选");
+  expect(chat.mock.calls[1]?.[0].references[1]?.text).toBe("更新后的词典资料");
+});
+
+it("未得到词形候选时后续提问仍按需生成，得到候选后复用已有结果", async () => {
+  const chat = vi.fn<typeof import("@/lib/auth").lexiconStudio.chat>(
+    async ({ question }) => "回复：" + question
+  );
+  const generate = vi.fn(async (_: string, input: NextAgentInput) => {
+    const data = bankForms(input);
+    if (input.studio_instructions !== "生成名词原形和复数") {
+      data.proposals.forms = [];
+    }
+    return data;
+  });
+  const { send, onFill } = openFormChat(chat, false, undefined, { generate });
+
+  for (const text of ["核对拼写", "再查一次读音", "生成名词原形和复数"]) {
+    send(text);
+    await screen.findByText("回复：" + text);
+  }
+  expect(generate).toHaveBeenCalledTimes(3);
+  expect(screen.getByRole("table", { name: "生成词形" })).toHaveTextContent(
+    "banks"
+  );
+  send("解释复数的发音");
+  await screen.findByText("回复：解释复数的发音");
+  expect(chat.mock.calls[3]?.[0].references[0]?.text).toContain("bæŋks");
+  expect(generate).toHaveBeenCalledTimes(3);
+  expect(onFill).not.toHaveBeenCalled();
 });

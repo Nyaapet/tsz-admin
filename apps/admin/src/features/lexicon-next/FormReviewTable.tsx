@@ -71,15 +71,17 @@ function Spelling({ row, label }: { row: ReviewRow; label: string }) {
 function Sound({
   row,
   label,
-  side
+  side,
+  dictionaryIPA
 }: {
   row: ReviewRow;
   label: string;
   side: "uk" | "us";
+  dictionaryIPA: boolean;
 }) {
   const { spelling, dict_phonetic: ipa } = row.current[side];
   const result = convertDictionaryToUnified(ipa, spelling, side, "citation");
-  const value = result.ok ? result.value : ipa;
+  const value = !dictionaryIPA && result.ok ? result.value : ipa;
   const { t } = useFormGenerationTranslation();
   const { t: editor } = useLexiconEditorTranslation();
   const name = editor(side === "uk" ? "dialect_uk" : "dialect_us");
@@ -114,10 +116,12 @@ function Sound({
 
 export function FormReviewTable({
   review,
-  title
+  title,
+  dictionaryIPA = false
 }: {
   review: FormReview;
   title: string;
+  dictionaryIPA?: boolean;
 }) {
   const { t } = useFormGenerationTranslation();
   const { t: editor } = useLexiconEditorTranslation();
@@ -151,7 +155,7 @@ export function FormReviewTable({
               {saved > 0
                 ? t("review_configured", { count: saved }) + " · "
                 : ""}
-              {editor("reading_citation")}
+              {dictionaryIPA ? t("form_chat_ipa") : editor("reading_citation")}
             </Typography.Text>
           }
         >
@@ -196,14 +200,24 @@ export function FormReviewTable({
                 key: "uk",
                 title: t("review_uk_sound"),
                 render: (_, row) => (
-                  <Sound row={row} label={label(row)} side="uk" />
+                  <Sound
+                    dictionaryIPA={dictionaryIPA}
+                    row={row}
+                    label={label(row)}
+                    side="uk"
+                  />
                 )
               },
               {
                 key: "us",
                 title: t("review_us_sound"),
                 render: (_, row) => (
-                  <Sound row={row} label={label(row)} side="us" />
+                  <Sound
+                    dictionaryIPA={dictionaryIPA}
+                    row={row}
+                    label={label(row)}
+                    side="us"
+                  />
                 )
               },
               {

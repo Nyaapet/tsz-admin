@@ -3110,6 +3110,7 @@ function EntryEditor({
       )}
       <GenerationPanel
         loadStudio={loadStudioDocument}
+        chat={lexiconStudio.chat}
         visible={writable && step !== "preview"}
         available={generationAvailable}
         catalog={grammarCatalog.data}

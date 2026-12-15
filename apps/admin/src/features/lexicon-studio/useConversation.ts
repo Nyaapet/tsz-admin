@@ -11,7 +11,7 @@ import {
   type Turn
 } from "./model";
 import { auditPreview, gradedRequest, wordGuard } from "./graded";
-type Chat = (
+export type StudioChat = (
   input: NextStudioChatInput,
   delta: (text: string) => void,
   signal: AbortSignal,
@@ -62,7 +62,7 @@ async function referenceHash(thread: Thread) {
   ).join("-");
 }
 export function useConversation(
-  chat: Chat,
+  chat: StudioChat,
   append: (id: string, turn: Turn, replaceIndex?: number) => void
 ) {
   const active = useRef<AbortController | null>(null);
