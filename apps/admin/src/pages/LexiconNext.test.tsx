@@ -7376,6 +7376,7 @@ function unifiedSentenceRequests(
     sentence_details: true,
     sentence_drafts: true,
     relations: true,
+    definition_details: true,
     dialect_pairs: dialectPairs
   });
   const saved: NextEntry = {
@@ -7823,8 +7824,32 @@ it("例句默认保存文字，重开后才可主动生成配音并重试", asyn
   await waitFor(() => expect(retry).not.toBeInTheDocument());
 }, 15_000);
 
-it("已有音色不能朗读新例句时仍保存文字，且不改另一语言的配音", async () => {
-  const { api, source } = unifiedSentenceRequests();
+it("例句配音失败重试保留另一语言和同次转为共用的释义原声设置", async () => {
+  const { api, source, saved } = unifiedSentenceRequests(true);
+  saved.dialect_senses = [];
+  const voice = {
+    voice_id: "sonia",
+    locale: "en-GB" as const,
+    enabled: true,
+    rate_percent: -5
+  };
+  saved.draft.senses[0]!.definitions = [
+    {
+      id: "original-uk",
+      locale: "en-GB",
+      style: "definition",
+      text: "the middle",
+      content: { version: 2, text: "the middle", annotations: [] },
+      voice_profile: {
+        voices: [voice],
+        dubbing: {
+          area: "meaning",
+          uk: { mode: "local" },
+          us: { mode: "local" }
+        }
+      }
+    }
+  ];
   source.draft.variants[0]!.voice_profile = {
     voices: [],
     dubbing: {
@@ -7851,6 +7876,8 @@ it("已有音色不能朗读新例句时仍保存文字，且不改另一语言�
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(button("设为英美共用"));
+  fireEvent.click(button("确认共用"));
   await editSentenceOriginal("英式英语", "The children watched the horses.");
   fireEvent.click(textAction("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
@@ -7864,6 +7891,20 @@ it("已有音色不能朗读新例句时仍保存文字，且不改另一语言�
     }
   ]);
   expect(input.sentence_changes[0].variant.voice_profile).toBeUndefined();
+  expect(input.draft.senses[0].definitions).toEqual([
+    {
+      ...saved.draft.senses[0]!.definitions[0],
+      locale: "en",
+      voice_profile: {
+        voices: [voice],
+        dubbing: {
+          area: "meaning",
+          uk: { mode: "local" },
+          us: { mode: "inherit" }
+        }
+      }
+    }
+  ]);
   expect(generate).not.toHaveBeenCalled();
   const persisted = await api.save.mock.results[1]!.value;
   expect(

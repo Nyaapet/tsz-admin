@@ -168,9 +168,14 @@ export function deferUnboundEntryDraftVoices(
   };
   const senses = next.senses.map((sense) => ({
     ...sense,
-    definitions: sense.definitions.map((value) =>
-      defer(previousDefinitions.get(value.id), value)
-    )
+    definitions: sense.definitions.map((value) => {
+      const saved = previousDefinitions.get(value.id);
+      // 转为共用会调整空侧音色池。重试时按相同范围比较，保留原侧配音。
+      const converted =
+        value.locale === "en" &&
+        (saved?.locale === "en-GB" || saved?.locale === "en-US");
+      return defer(converted ? shareDefinition(saved) : saved, value);
+    })
   }));
   const grammar = next.grammar_structures?.map((row) => ({
     ...row,
