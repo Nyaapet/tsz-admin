@@ -4192,7 +4192,13 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   : undefined))
         }
         onTextChange={(nextText, coalesce, caretAfterEdit) =>
-          changeText(nextText, false, coalesce, caretAfterEdit)
+          changeText(
+            // 释义接口不接受 Tab；等长替换保留光标和关联选区的坐标。
+            definitionMode ? nextText.replace(/\t/gu, " ") : nextText,
+            false,
+            coalesce,
+            caretAfterEdit
+          )
         }
         canUndo={past.length > 0}
         canRedo={future.length > 0}

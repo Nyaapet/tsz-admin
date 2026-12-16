@@ -677,7 +677,14 @@ it.each([
         );
       }
     };
-    await open();
+    const input = await open();
+    if (adjacent) {
+      fireEvent.input(input, {
+        inputType: "insertFromPaste",
+        target: { value: "My friends dress\tup." }
+      });
+      expect(input).toHaveValue(text);
+    }
     await openPicker();
     const choice = await screen.findByRole("button", {
       name: locale === "en" ? /美式.*装扮/ : new RegExp(gloss)
@@ -697,6 +704,8 @@ it.each([
     await waitFor(() => expect(changed).toHaveBeenCalledOnce());
     const [saved, untouched] = changed.mock.calls[0]![0] as NextDefinition[];
     expect(untouched).toEqual(other);
+    expect(saved?.text).toBe(text);
+    expect(saved?.content?.text).toBe(text);
     expect(saved?.associations).toEqual([
       expect.objectContaining({
         source_dialect: dialect,
