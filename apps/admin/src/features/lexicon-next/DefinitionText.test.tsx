@@ -681,9 +681,15 @@ it.each([
     if (adjacent) {
       fireEvent.input(input, {
         inputType: "insertFromPaste",
-        target: { value: "My friends dress\tup." }
+        target: {
+          value: "My friends dress\tup.",
+          selectionStart: 17,
+          selectionEnd: 17
+        }
       });
       expect(input).toHaveValue(text);
+      expect(input).toHaveProperty("selectionStart", 17);
+      expect(input).toHaveProperty("selectionEnd", 17);
     }
     await openPicker();
     const choice = await screen.findByRole("button", {
