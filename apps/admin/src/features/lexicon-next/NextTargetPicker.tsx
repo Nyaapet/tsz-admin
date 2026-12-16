@@ -16,6 +16,7 @@ import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useFormTypeLabel } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { nextTargetChoices, type NextTargetChoice } from "./nextTargetChoices";
+import "./nextTargetPicker.css";
 
 export function NextTargetPicker({
   literal,
@@ -127,18 +128,42 @@ export function NextTargetPicker({
       )}
       {entries.length > 1 && (
         <Flex gap="small" wrap>
-          {entries.map((entry) => (
-            <Button
-              key={entry.id}
-              aria-pressed={entry.id === selection?.id}
-              onClick={() => setSelectedId(entry.id)}
-            >
-              <span className="tsz-words">{entry.headword}</span>
-              {componentWords && entry.status === "draft" && (
-                <Tag>{t("panel_draft")}</Tag>
-              )}
-            </Button>
-          ))}
+          {entries.map((entry) => {
+            const annotation = entry.annotation_visible
+              ? entry.annotation?.trim()
+              : undefined;
+            const detail =
+              annotation ||
+              [...entry.part_of_speech.map(posLabel), entry.gloss?.trim()]
+                .filter(Boolean)
+                .join(" · ");
+            return (
+              <Button
+                key={entry.id}
+                className="lexicon-next-target-candidate"
+                aria-pressed={entry.id === selection?.id}
+                onClick={() => setSelectedId(entry.id)}
+              >
+                <span className="lexicon-next-target-candidate-label">
+                  <span className="tsz-words">{entry.headword}</span>
+                  {detail && (
+                    <span
+                      className="lexicon-next-target-candidate-detail"
+                      title={detail}
+                    >
+                      {detail}
+                    </span>
+                  )}
+                </span>
+                {entry.status === "draft" && (
+                  <Tag color="warning">{t("panel_draft")}</Tag>
+                )}
+                {entry.status === "published" && (
+                  <Tag color="success">{t("panel_published")}</Tag>
+                )}
+              </Button>
+            );
+          })}
         </Flex>
       )}
       {!loading && !error && !!selection && !choices.length && (
