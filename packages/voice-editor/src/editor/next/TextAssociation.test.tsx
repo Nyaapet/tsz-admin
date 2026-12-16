@@ -746,7 +746,14 @@ it("释义删除重叠的同形词时确认受影响关联，撤销恢复到原�
     <VoiceEditor
       mode="association"
       textRole="definition"
-      value={{ version: 2, text: "had had enough", annotations: [] }}
+      value={{
+        version: 2,
+        text: "had had enough",
+        annotations: [
+          { type: "bold", start: 0, end: 3 },
+          { type: "underline", start: 4, end: 7 }
+        ]
+      }}
       textLinks={[first, second]}
       onChange={observe}
     />
@@ -762,6 +769,91 @@ it("释义删除重叠的同形词时确认受影响关联，撤销恢复到原�
       { ...second, source_segments: first.source_segments }
     ])
   );
+  expect(observe.mock.lastCall?.[0].annotations).toEqual([
+    { type: "underline", start: 0, end: 3 }
+  ]);
   fireEvent.click(screen.getByLabelText("上一步"));
   expect(observe.mock.lastCall?.[1]).toEqual([first, second]);
 });
+
+it("释义可用键盘选词并打开关联目标", async () => {
+  const picker = vi.fn((_props: AssociationPickerProps) => (
+    <span>选择释义目标</span>
+  ));
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "one two", annotations: [] }}
+      renderAssociationPicker={picker}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "关联单词" }));
+  const w = screen.getByRole("button", { name: "关联 two（2）" });
+  expect(w.tabIndex).toBe(0);
+  w.focus();
+  fireEvent.keyDown(w, { key: "Enter" });
+  expect(await screen.findByText("选择释义目标")).toBeVisible();
+  expect(picker.mock.lastCall?.[0]).toMatchObject({
+    segments: [{ start: 4, end: 7, surface: "two" }]
+  });
+});
+
+it("释义已满 100 条关联时可点旧词检查但不能增加第 101 条", async () => {
+  const links = Array.from({ length: 100 }, (_, i) => ({
+    ...target,
+    id: String(i),
+    source_segments: [{ start: 2 * i, end: 2 * i + 1, surface: "a" }]
+  }));
+  const picker = vi.fn(() => <span>关联详情</span>);
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "a ".repeat(100) + "b", annotations: [] }}
+      textLinks={links}
+      renderAssociationPicker={picker}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByLabelText("关联单词"));
+  fireEvent.mouseDown(screen.getByLabelText("关联 b（101）"), { button: 0 });
+  expect(picker).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("100");
+  fireEvent.mouseDown(screen.getByLabelText("关联 a（1）"), { button: 0 });
+  expect(await screen.findByText("关联详情")).toBeVisible();
+});
+
+it.each(["word", "phrase"])(
+  "释义 %s 选词先检查词面和不连续片段上限",
+  (kind) => {
+    const word = "x".repeat(201);
+    const phrase = kind === "phrase";
+    const picker = vi.fn(() => <span>关联详情</span>);
+    render(
+      <VoiceEditor
+        mode="association"
+        textRole="definition"
+        value={{
+          version: 2,
+          text: phrase ? "a b ".repeat(21) : word,
+          annotations: []
+        }}
+        renderAssociationPicker={picker}
+        onChange={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByLabelText(phrase ? "关联短语" : "关联单词"));
+    for (let index = 0; index < (phrase ? 21 : 1); index++) {
+      fireEvent.mouseDown(
+        screen.getByLabelText(
+          phrase ? `关联 a（${index * 2 + 1}）` : `关联 ${word}（1）`
+        ),
+        { button: 0 }
+      );
+    }
+    expect(screen.getByRole("alert")).toHaveTextContent(phrase ? "20" : "200");
+    expect(picker).not.toHaveBeenCalled();
+  }
+);

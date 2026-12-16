@@ -2088,6 +2088,52 @@ new file mode 100644
 +++ b/dist/types/studio-scale.js
 @@ -0,0 +1 @@
 +export {};
+diff --git a/dist/voice-editor/core/edit-window.d.ts b/dist/voice-editor/core/edit-window.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/voice-editor/core/edit-window.d.ts
+@@ -0,0 +1,6 @@
++/** 一次编辑真正动过的那一段（旧坐标），由公共前缀 + 公共后缀圈出来。 */
++export declare function editWindow(before: readonly string[], after: readonly string[], caretAfterEdit?: number): {
++    prefix: number;
++    changedEnd: number;
++    delta: number;
++};
+diff --git a/dist/voice-editor/core/edit-window.js b/dist/voice-editor/core/edit-window.js
+new file mode 100644
+--- /dev/null
++++ b/dist/voice-editor/core/edit-window.js
+@@ -0,0 +1,30 @@
++/** 一次编辑真正动过的那一段（旧坐标），由公共前缀 + 公共后缀圈出来。 */
++export function editWindow(before, after, caretAfterEdit) {
++    let prefix = 0;
++    while (prefix < before.length &&
++        prefix < after.length &&
++        before[prefix] === after[prefix]) {
++        prefix += 1;
++    }
++    // 如 “had had” 删除首词时，相同前缀可能超过真实编辑点。光标按新文本码点计，
++    // 只有光标后整段确为未变后缀，才用它消除插入或删除位置的歧义。
++    if (caretAfterEdit !== undefined) {
++        const oldCaret = before.length - (after.length - caretAfterEdit);
++        const boundary = Math.min(caretAfterEdit, oldCaret);
++        if (boundary >= 0 &&
++            boundary < prefix &&
++            before.slice(oldCaret).join("") === after.slice(caretAfterEdit).join(""))
++            prefix = boundary;
++    }
++    let suffix = 0;
++    while (suffix < before.length - prefix &&
++        suffix < after.length - prefix &&
++        before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) {
++        suffix += 1;
++    }
++    return {
++        prefix,
++        changedEnd: before.length - suffix,
++        delta: after.length - before.length
++    };
++}
 diff --git a/dist/voice-editor/core/liaison.d.ts b/dist/voice-editor/core/liaison.d.ts
 --- a/dist/voice-editor/core/liaison.d.ts
 +++ b/dist/voice-editor/core/liaison.d.ts
@@ -2129,32 +2175,190 @@ diff --git a/dist/voice-editor/core/text-links.d.ts b/dist/voice-editor/core/tex
 diff --git a/dist/voice-editor/core/text-links.js b/dist/voice-editor/core/text-links.js
 --- a/dist/voice-editor/core/text-links.js
 +++ b/dist/voice-editor/core/text-links.js
-@@ -2,7 +2,7 @@ export function rangesOverlap(a, b) {
+@@ -1,9 +1,10 @@
++import { editWindow } from "./edit-window.js";
+ export function rangesOverlap(a, b) {
      return a.some((left) => b.some((right) => left.start < right.end && right.start < left.end));
  }
  /** 文本在关联外改动时平移；被改写的关联整条移除，禁止猜测重复词的位置。 */
 -export function remapTextLinks(previous, next, links) {
+-    if (previous === next)
 +export function remapTextLinks(previous, next, links, caretAfterEdit) {
-     if (previous === next)
++    if (!links.length || previous === next)
          return [...links];
      const before = Array.from(previous);
-@@ -41,6 +41,16 @@ export function remapTextLinks(previous, next, links) {
-         start < after.length &&
-         before[start] === after[start])
-         start++;
-+    // 如 “had had” 删除首词时，相同前缀可能超过真实编辑点。光标按新文本码点计，
-+    // 只有光标后整段确为未变后缀，才用它消除插入或删除位置的歧义。
-+    if (caretAfterEdit !== undefined) {
-+        const oldCaret = before.length - (after.length - caretAfterEdit);
-+        const boundary = Math.min(caretAfterEdit, oldCaret);
-+        if (boundary >= 0 &&
-+            boundary < start &&
-+            before.slice(oldCaret).join("") === after.slice(caretAfterEdit).join(""))
-+            start = boundary;
-+    }
-     let oldEnd = before.length;
-     let newEnd = after.length;
-     while (oldEnd > start &&
+     const after = Array.from(next);
+@@ -36,21 +37,10 @@ export function remapTextLinks(previous, next, links) {
+             return [{ ...link, source_segments: segments }];
+         });
+     }
+-    let start = 0;
+-    while (start < before.length &&
+-        start < after.length &&
+-        before[start] === after[start])
+-        start++;
+-    let oldEnd = before.length;
+-    let newEnd = after.length;
+-    while (oldEnd > start &&
+-        newEnd > start &&
+-        before[oldEnd - 1] === after[newEnd - 1]) {
+-        oldEnd--;
+-        newEnd--;
+-    }
+-    const delta = newEnd - oldEnd;
+-    const word = (char) => char !== undefined && /[\p{L}\p{N}'’\-]/u.test(char);
++    const { prefix: start, changedEnd: oldEnd, delta } = editWindow(before, after, caretAfterEdit);
++    const words = associationWords(next);
++    const starts = new Set(words.map((w) => w.start));
++    const ends = new Set(words.map((w) => w.end));
+     return links.flatMap((link) => {
+         const segments = [];
+         for (const segment of link.source_segments) {
+@@ -68,8 +58,11 @@ export function remapTextLinks(previous, next, links) {
+             else
+                 return [];
+             if (after.slice(mapped.start, mapped.end).join("") !== mapped.surface ||
+-                (word(after[mapped.start - 1]) && word(after[mapped.start])) ||
+-                (word(after[mapped.end - 1]) && word(after[mapped.end])))
++                !starts.has(mapped.start) ||
++                !ends.has(mapped.end) ||
++                after
++                    .slice(segments.at(-1)?.end ?? mapped.start, mapped.end)
++                    .some((char) => char === "\n" || char === "\r"))
+                 return [];
+             segments.push(mapped);
+         }
+@@ -121,13 +114,17 @@ export function wordSegments(text, ranges) {
+ }
+ /** 关联按词库的词边界取词，排除首尾标点，保留词内撇号与连字符。 */
+ export function associationWords(text) {
++    let cursor = 0;
++    let offset = 0;
+     return [
+         ...text.matchAll(/[\p{L}\p{N}\p{M}]+(?:['‘’ʼ‐‑\-]+[\p{L}\p{N}\p{M}]+)*/gu)
+     ].map((match) => {
+-        const start = Array.from(text.slice(0, match.index)).length;
++        const start = offset + Array.from(text.slice(cursor, match.index)).length;
++        cursor = match.index + match[0].length;
++        offset = start + Array.from(match[0]).length;
+         return {
+             start,
+-            end: start + Array.from(match[0]).length,
++            end: offset,
+             surface: match[0]
+         };
+     });
+diff --git a/dist/voice-editor/core/tokens.d.ts b/dist/voice-editor/core/tokens.d.ts
+--- a/dist/voice-editor/core/tokens.d.ts
++++ b/dist/voice-editor/core/tokens.d.ts
+@@ -155,4 +155,4 @@ export declare function annotationsToMarks(value: RichTextV2): MarkState;
+  * 改文本后重挂标注。停顿跟随原词间边界的码点位置，不依赖会随前插文字变化的词序号。
+  * 只有边界无法对应到新文本的同一词缝时才丢弃，不猜测相近单词或重复词的归属。
+  */
+-export declare function remapMarks(previousText: string, nextText: string, marks: MarkState): MarkState;
++export declare function remapMarks(previousText: string, nextText: string, marks: MarkState, caretAfterEdit?: number): MarkState;
+diff --git a/dist/voice-editor/core/tokens.js b/dist/voice-editor/core/tokens.js
+--- a/dist/voice-editor/core/tokens.js
++++ b/dist/voice-editor/core/tokens.js
+@@ -1,3 +1,4 @@
++import { editWindow } from "./edit-window.js";
+ import { liaisonAdjustment, liaisonAnchorSpans } from "./liaison.js";
+ import { normalizeGrammarLevel } from "./grammar-level.js";
+ /** 覆盖码点 position 的单元；不属于任何单元则为空。 */
+@@ -315,12 +316,14 @@ export function annotationsToMarks(value) {
+  * 改文本后重挂标注。停顿跟随原词间边界的码点位置，不依赖会随前插文字变化的词序号。
+  * 只有边界无法对应到新文本的同一词缝时才丢弃，不猜测相近单词或重复词的归属。
+  */
+-export function remapMarks(previousText, nextText, marks) {
++export function remapMarks(previousText, nextText, marks, caretAfterEdit) {
+     const before = tokenize(previousText);
+     const after = tokenize(nextText);
+-    const roles = remapRoleUnits(previousText, nextText, marks.roles);
+-    const edit = editWindow(previousText, nextText);
++    const previousPoints = Array.from(previousText);
+     const nextPoints = Array.from(nextText);
++    const edit = editWindow(previousPoints, nextPoints, caretAfterEdit);
++    const wordEdit = editedWordWindow(previousPoints, edit);
++    const roles = remapRoleUnits(previousText, nextText, marks.roles, wordEdit);
+     const gapByLeftEnd = new Map(after.map((token, index) => [token.end, index]));
+     const mapBoundary = (position, rightBias) => {
+         if (position < edit.prefix || (position === edit.prefix && !rightBias))
+@@ -363,7 +366,7 @@ export function remapMarks(previousText, nextText, marks) {
+      * 平移。压在改动段上的那一端已经不是原来那几个字母了，整条丢掉让人重标——
+      * 与其把弧线留在一处它不再指向的文字上，不如让它消失。
+      */
+-    const { cutStart, cutEnd, delta } = editedWordWindow(previousText, nextText);
++    const { cutStart, cutEnd, delta } = wordEdit;
+     const shiftAnchor = (anchor) => {
+         if (anchor.end <= cutStart)
+             return anchor;
+@@ -388,29 +391,7 @@ export function remapMarks(previousText, nextText, marks) {
+         roles,
+         liaisons,
+         pauses,
+-        passthrough: remapPassthrough(previousText, nextText, marks.passthrough)
+-    };
+-}
+-/** 一次编辑真正动过的那一段（旧坐标），由公共前缀 + 公共后缀圈出来。 */
+-function editWindow(previousText, nextText) {
+-    const before = Array.from(previousText);
+-    const after = Array.from(nextText);
+-    let prefix = 0;
+-    while (prefix < before.length &&
+-        prefix < after.length &&
+-        before[prefix] === after[prefix]) {
+-        prefix += 1;
+-    }
+-    let suffix = 0;
+-    while (suffix < before.length - prefix &&
+-        suffix < after.length - prefix &&
+-        before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) {
+-        suffix += 1;
+-    }
+-    return {
+-        prefix,
+-        changedEnd: before.length - suffix,
+-        delta: after.length - before.length
++        passthrough: remapPassthrough(previousText, nextText, marks.passthrough, edit)
+     };
+ }
+ /**
+@@ -419,9 +400,7 @@ function editWindow(previousText, nextText) {
+  * 在 editWindow 的基础上把改动段撑到整词：把 centre 改成 middle，按字符比对只有
+  * 末尾的 e 没动，可那已经是另一个词了，压在上面的标注整体作废才说得通。
+  */
+-function editedWordWindow(previousText, nextText) {
+-    const { prefix, changedEnd, delta } = editWindow(previousText, nextText);
+-    const before = Array.from(previousText);
++function editedWordWindow(before, { prefix, changedEnd, delta }) {
+     const isWordChar = (index) => index >= 0 && index < before.length && !/\s/u.test(before[index]);
+     let cutStart = prefix;
+     if (isWordChar(cutStart - 1) && isWordChar(cutStart)) {
+@@ -453,10 +432,10 @@ function trimTextRange(text, range) {
+  * 没动，可那已经是另一个词了，留着一个孤零零上了色的 e 只会让人困惑；
+  * 在词中间插一个字母同理，那个词的颜色整体作废，让人重标。
+  */
+-function remapRoleUnits(previousText, nextText, units) {
++function remapRoleUnits(previousText, nextText, units, wordEdit) {
+     if (previousText === nextText)
+         return units;
+-    const { cutStart, cutEnd, delta } = editedWordWindow(previousText, nextText);
++    const { cutStart, cutEnd, delta } = wordEdit;
+     const after = Array.from(nextText);
+     const kept = [];
+     for (const unit of units) {
+@@ -495,10 +474,9 @@ function remapRoleUnits(previousText, nextText, units) {
+  * 于是那个条件恒真：随便敲一个字符，整条例句的音标和高亮就被清空且毫无提示。
+  * 这跟 MarkState.passthrough 立的规矩（丢标注比标错更难发现）正好相反。
+  */
+-function remapPassthrough(previousText, nextText, annotations) {
++function remapPassthrough(previousText, nextText, annotations, { prefix, changedEnd, delta }) {
+     if (previousText === nextText)
+         return annotations;
+-    const { prefix, changedEnd, delta } = editWindow(previousText, nextText);
+     const kept = [];
+     for (const annotation of annotations) {
+         if (annotation.type === "pause")
 diff --git a/dist/voice-editor/marks/liaisonBowl.d.ts b/dist/voice-editor/marks/liaisonBowl.d.ts
 --- a/dist/voice-editor/marks/liaisonBowl.d.ts
 +++ b/dist/voice-editor/marks/liaisonBowl.d.ts

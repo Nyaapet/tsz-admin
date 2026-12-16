@@ -514,15 +514,7 @@ export function AnnotationStrip({
       data-target={target}
       data-brush={brush.kind}
     >
-      {/*
-       * 标注层对读屏隐藏：正文由下面那个 textarea 提供，两边都念的话同一句话会被
-       * 读两遍，连读模式下还会逐字母念「xxx 的第 1 个字母 p」。
-       * 注意 textarea 是它的兄弟而不是子节点，所以宿主按 data-v3-* 定位仍然有效。
-       *
-       * 词 / 词缝 / 字母只认鼠标（span 上不设 tabIndex、也不挂 onClick）：admin 是
-       * 内部后台，按项目约定不做无障碍适配，不为此把几十个 span 塞进 tab 序。
-       * 这些 role / aria-label 保留，是给测试用的定位锚点。
-       */}
+      {/* 仅在选词模式提供可聚焦的词按钮，其他模式由正文输入框提供读屏内容。 */}
       <div
         className="tsz-ve-strip"
         ref={containerRef}
@@ -535,7 +527,7 @@ export function AnnotationStrip({
           selectingTextRef.current = false;
           selectInlineText(event);
         }}
-        aria-hidden
+        aria-hidden={target !== "word"}
       >
         <LiaisonArcLayer
           arcs={displayArcs}
@@ -623,6 +615,22 @@ export function AnnotationStrip({
                     syncTextSelection(input);
                   }}
                   role={target === "word" ? "button" : undefined}
+                  tabIndex={
+                    target === "word" && linkWords.length ? 0 : undefined
+                  }
+                  onKeyDown={(event) => {
+                    if (
+                      target !== "word" ||
+                      event.repeat ||
+                      (event.key !== "Enter" && event.key !== " ")
+                    )
+                      return;
+                    const first = linkWords[0];
+                    if (first) {
+                      event.preventDefault();
+                      onWordRange?.(first);
+                    }
+                  }}
                   aria-label={
                     target === "word"
                       ? t("link", { p0: token.text, p1: token.index + 1 })

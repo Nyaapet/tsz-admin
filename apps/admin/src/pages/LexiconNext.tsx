@@ -113,6 +113,7 @@ import {
   normalizeGrammarVariants,
   previewDraft,
   repairReadingSpellingDraft,
+  hasDefinitionLinks,
   replaceFormEditor,
   withFormQuestionSettings
 } from "@/features/lexicon-next/model";
@@ -2466,6 +2467,16 @@ function EntryEditor({
                       }
                     >
                       <FormsStep
+                        deletePosDisabledReason={(code) =>
+                          !(definitionAssociationsAvailable && canAssociate) &&
+                          draft.senses.some(
+                            (sense) =>
+                              sense.part_of_speech === code &&
+                              hasDefinitionLinks(sense)
+                          )
+                            ? t("definition_link_permission_required")
+                            : undefined
+                        }
                         selectedPos={activePos}
                         onSelectedPosChange={setSelectedPos}
                         value={draft.form_editor ?? emptyEditor}

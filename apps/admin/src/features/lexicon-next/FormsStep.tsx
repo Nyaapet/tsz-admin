@@ -36,6 +36,7 @@ export function FormsStep({
   onChange,
   registerLeaveGuard,
   selectedPos,
+  deletePosDisabledReason,
   onSelectedPosChange,
   bindings
 }: {
@@ -47,6 +48,7 @@ export function FormsStep({
   onChange: (next: SharedFormsStepContentV3) => void;
   registerLeaveGuard: RegisterFormContentLeaveGuard;
   selectedPos?: string;
+  deletePosDisabledReason?: (code: string) => string | undefined;
   onSelectedPosChange?: (code: string) => void;
   bindings?: {
     senses: readonly (NextSense & { form_group_ids?: string[] })[];
@@ -119,6 +121,7 @@ export function FormsStep({
             emptyAddPosButton
             showPronunciationGuide={false}
             deletePosDescription={t("next_editor_remove_pos")}
+            deletePosDisabledReason={deletePosDisabledReason}
             activePosId={
               value.pos.find((pos) => pos.pos === selectedPos)?.pos_id ??
               (!onSelectedPosChange &&

@@ -1012,6 +1012,21 @@ export const voiceEditorMessages = {
     "被修改詞段的關聯已移除，請重新選擇；可撤銷恢復。",
     "Links in modified text were removed. Select them again; you can undo this."
   ],
+  definition_link_count: [
+    "每条释义最多关联 100 项，请先清除不需要的关联。",
+    "每條釋義最多關聯 100 項，請先清除不需要的關聯。",
+    "A definition can have up to 100 links. Remove a link first."
+  ],
+  definition_link_segments: [
+    "一个短语最多选择 20 段，请减少不连续的选区。",
+    "一個短語最多選擇 20 段，請減少不連續的選區。",
+    "Select up to 20 separate segments for a phrase."
+  ],
+  definition_link_length: [
+    "关联词面最多 200 个字符，请缩短选区。",
+    "關聯詞面最多 200 個字元，請縮短選區。",
+    "Shorten the linked text to 200 characters or fewer."
+  ],
   select_words_within_the_same_paragraph: [
     "请选择同一段落内的词语。",
     "請選擇同一段落內的詞語。",

@@ -48,6 +48,11 @@ export const lexiconEditorMessages = {
     "沒有符合的新版詞條",
     "No matching entries"
   ],
+  definition_link_permission_required: [
+    "含已关联的英文释义，需要单词与短语关联权限才能删除。",
+    "含已關聯的英文釋義，需要單詞與短語關聯權限才能刪除。",
+    "This includes linked definitions. Deletion requires permission to link words and phrases."
+  ],
   definition_specific_add: [
     "添加{{accent}}专属释义",
     "新增{{accent}}專屬釋義",

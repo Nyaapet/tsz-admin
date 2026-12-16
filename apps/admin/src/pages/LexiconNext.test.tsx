@@ -8898,3 +8898,67 @@ it("旧词形弹窗保存后采用服务端结果，立即可以检查发布", a
   fireEvent.click(stepButton(/^预览/));
   await waitFor(() => expect(button("复核并准备配音")).toBeEnabled());
 });
+
+it("无关联权限不能级联删除带关联的词性或词义，但仍能删除其他词义", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    form_editor: true,
+    definition_details: true,
+    definition_associations: true
+  });
+  const forms = formsFixture();
+  forms.pos.push(
+    ...formsFixture({ pos: "verb", pos_id: crypto.randomUUID(), forms: [] }).pos
+  );
+  const draft: NextDraft = {
+    ...entry.draft,
+    form_editor: applyFormsStructure(emptyFormEditor(), forms) as NonNullable<
+      NextDraft["form_editor"]
+    >,
+    senses: [
+      {
+        id: crypto.randomUUID(),
+        part_of_speech: "noun",
+        definitions: [
+          {
+            id: crypto.randomUUID(),
+            locale: "en-US",
+            text: "a center",
+            style: "definition",
+            associations: [
+              {
+                id: crypto.randomUUID(),
+                source_dialect: "us",
+                source_segments: [{ start: 2, end: 8, surface: "center" }],
+                target: { state: "pending", kind: "word", headword: "center" }
+              }
+            ]
+          }
+        ],
+        equivalents: []
+      },
+      {
+        id: crypto.randomUUID(),
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: []
+      },
+      {
+        id: crypto.randomUUID(),
+        part_of_speech: "verb",
+        definitions: [],
+        equivalents: []
+      }
+    ]
+  };
+  api.get.mockResolvedValue({ ...entry, draft });
+  mount(api);
+  await screen.findByRole("button", { name: "编辑原形内容" });
+  expect(screen.getByRole("button", { name: "删除名词" })).toBeDisabled();
+  fireEvent.click(stepButton(/^词义与例句/));
+  expect(screen.getByRole("button", { name: "删除名词" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "删除词义 1" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "删除词义 2" })).toBeEnabled();
+  expect(api.save).not.toHaveBeenCalled();
+});

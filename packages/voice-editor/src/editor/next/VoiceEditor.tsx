@@ -1998,16 +1998,12 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     caretAfterEdit?: number
   ) => {
     if (readOnly || textReadOnly) return;
-    const nextMarks = remapMarks(text, nextText, marks);
+    const caret = definitionMode ? caretAfterEdit : undefined;
+    const nextMarks = remapMarks(text, nextText, marks, caret);
     const mapped = restoreTextLinksOnCorrection
       ? remapTextLinksWithRecovery(text, nextText, links, recoverableLinks)
       : {
-          links: remapTextLinks(
-            text,
-            nextText,
-            links,
-            definitionMode ? caretAfterEdit : undefined
-          ),
+          links: remapTextLinks(text, nextText, links, caret),
           recoverable: []
         };
     if (
@@ -2086,8 +2082,16 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       setOpenTool(undefined);
       return;
     }
+    if (definitionMode && links.length >= 100) {
+      setLinkNotice(createVoiceEditorMessage("definition_link_count"));
+      return;
+    }
     setInspectedLinkId(undefined);
     if (brush.targetKind === "word") {
+      if (definitionMode && range.end - range.start > 200) {
+        setLinkNotice(createVoiceEditorMessage("definition_link_length"));
+        return;
+      }
       setLinkNotice("");
       setLinkWords([range]);
       setLinkAnchor(range.start);
@@ -2098,6 +2102,20 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     const next = linkWords.some((item) => item.start === range.start)
       ? linkWords.filter((item) => item.start !== range.start)
       : [...linkWords, range];
+    if (definitionMode && next.length > linkWords.length) {
+      const segments = wordSegments(text, next);
+      if (segments.length > 20) {
+        setLinkNotice(createVoiceEditorMessage("definition_link_segments"));
+        return;
+      }
+      if (
+        Array.from(segments.map((segment) => segment.surface).join(" "))
+          .length > 200
+      ) {
+        setLinkNotice(createVoiceEditorMessage("definition_link_length"));
+        return;
+      }
+    }
     if (next.length > 1) {
       const start = Math.min(...next.map((item) => item.start));
       const end = Math.max(...next.map((item) => item.end));

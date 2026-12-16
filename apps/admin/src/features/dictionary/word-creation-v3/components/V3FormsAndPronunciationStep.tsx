@@ -100,6 +100,7 @@ export interface V3FormsAndPronunciationStepProps {
   showPronunciationGuide?: boolean;
   headingAction?: ReactNode;
   deletePosDescription?: ReactNode;
+  deletePosDisabledReason?: (code: string) => string | undefined;
   activePosId?: string;
   onActivePosChange?: (posId: string) => void;
   issues?: readonly V3DraftValidationIssue[];
@@ -167,6 +168,7 @@ export function V3FormsAndPronunciationStep({
   showPronunciationGuide = true,
   headingAction,
   deletePosDescription,
+  deletePosDisabledReason,
   activePosId,
   onActivePosChange,
   issues = [],
@@ -433,6 +435,7 @@ export function V3FormsAndPronunciationStep({
           const label = catalogItem
             ? localizedCatalogName(catalogItem, i18n.language)
             : partOfSpeechLabel(pos.pos);
+          const blockedReason = deletePosDisabledReason?.(pos.pos);
           const posReferences = posReferenceCount(referenceGuard.index, pos);
           return {
             key: pos.pos_id,
@@ -452,10 +455,12 @@ export function V3FormsAndPronunciationStep({
               value.pos.length > 1
                 ? {
                     onConfirm: () => deletePos(pos.pos_id),
+                    disabled: !!blockedReason,
                     hint:
-                      posReferences > 0
+                      blockedReason ??
+                      (posReferences > 0
                         ? referenceBlockedHint(posReferences, t)
-                        : undefined
+                        : undefined)
                   }
                 : undefined,
             children: (
