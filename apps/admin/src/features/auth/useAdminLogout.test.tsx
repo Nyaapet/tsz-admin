@@ -12,6 +12,7 @@ vi.mock("@/lib/auth", async () => {
 });
 
 import { createAdminAuthRuntime } from "@tsz/shared/auth";
+import { getReloadProtection, useReloadProtection } from "@tsz/shared/recovery";
 import { authRuntime, api } from "@/lib/auth";
 import { useAdminLogout } from "./useAdminLogout";
 
@@ -38,13 +39,20 @@ afterEach(() => {
 it("后台退出请求失败后，重建页面不能通过残留 Cookie 自动恢复登录", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("location", {
-    replace: vi.fn(),
+    replace: vi.fn(() =>
+      expect(getReloadProtection(window).getState()).toBe("clean")
+    ),
     pathname: "/settings/profile"
   });
   authRuntime.persistSession({ access_token: "admin-old", expires_in: 900 });
   authRuntime.store.getState().setProfile(profile);
   vi.spyOn(api.auth, "logout").mockRejectedValue(new TypeError("offline"));
-  const { result } = renderHook(() => useAdminLogout());
+  const { result } = renderHook(() => {
+    const editing = authRuntime.store((state) => !!state.profile);
+    useReloadProtection("signed-in-editor", editing ? "dirty" : "clean");
+    return useAdminLogout();
+  });
+  expect(getReloadProtection(window).getState()).toBe("dirty");
 
   await act(() => result.current());
 

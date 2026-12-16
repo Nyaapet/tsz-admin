@@ -5,6 +5,7 @@ import {
 } from "../permissions/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
+import { useReloadProtection } from "@tsz/shared/recovery";
 // 管理员管理（super_admin 专属）：列表、筛选、验证码建号，以及行操作（启禁用 / 重置密码）。
 // 全对接真实接口；超管账号不可被互操作（后端 403），整行操作按钮前端先置灰。
 import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
@@ -61,6 +62,7 @@ export function AdminManagement() {
   const [pageSize, setPageSize] = useState(10);
   const [createOpen, setCreateOpen] = useState(false);
   const [createPending, setCreatePending] = useState(false);
+  const [editingAdminChanged, setEditingAdminChanged] = useState(false);
   const [resetResult, setResetResult] = useState<{
     password: string;
     name: string;
@@ -84,7 +86,23 @@ export function AdminManagement() {
   // 禁掉全部「建号 / 重置密码」入口，把秘密的产生串行化。
   const secretBusy =
     createPending || resetPassword.isPending || resetResult !== null;
+  useReloadProtection(
+    "admin-password-result",
+    createPending || resetPassword.isPending
+      ? "saving"
+      : resetResult
+        ? "transient"
+        : "clean"
+  );
 
+  useReloadProtection(
+    "admin-edit",
+    updateAdmin.isPending
+      ? "saving"
+      : editingAdmin && editingAdminChanged
+        ? "dirty"
+        : "clean"
+  );
   const applyFilters = (values: FilterValues) => {
     setFilters(values);
     setPage(1);
@@ -216,6 +234,7 @@ export function AdminManagement() {
               reason={t("super_administrators_cannot_be_modified")}
               disabled={isSuper}
               onClick={() => {
+                setEditingAdminChanged(false);
                 editForm.setFieldsValue({ display_name: record.display_name });
                 setEditingAdmin(record);
               }}
@@ -466,6 +485,11 @@ export function AdminManagement() {
           form={editForm}
           layout="vertical"
           disabled={updateAdmin.isPending}
+          onValuesChange={(_, values) =>
+            setEditingAdminChanged(
+              values.display_name !== editingAdmin?.display_name
+            )
+          }
           onFinish={(values) => {
             if (!editingAdmin || updateAdmin.isPending) return;
             void updateAdmin

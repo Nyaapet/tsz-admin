@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import {
   useLexiconEditorTranslation,
@@ -224,6 +225,10 @@ function InlineSentenceCard({
   const update = (next: NextSentenceVariant) => workspace.update(source, next);
   const [advanced, setAdvanced] = useState<NextSentenceVariant>();
   const [advancedDirty, setAdvancedDirty] = useState(false);
+  useReloadProtection(
+    "inline-sentence-editor",
+    advanced && advancedDirty ? "dirty" : "clean"
+  );
   const advancedInitial = useRef("");
   const { modal } = App.useApp();
   const [localError, setLocalError] = useState<string>();

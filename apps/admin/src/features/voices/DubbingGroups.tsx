@@ -41,7 +41,7 @@ import {
 import { App, Modal, Popconfirm } from "@tsz/ui/admin/overlays";
 import { Checkbox, Form, Input, Select } from "@tsz/ui/admin/forms";
 import { useEffect, useState, type ReactNode } from "react";
-import { useUnsavedChanges } from "@tsz/shared/recovery";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useBlocker } from "react-router-dom";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";
@@ -140,7 +140,10 @@ export function DubbingGroups({
   const saving = !!savingId;
   const dirty = Object.keys(drafts).length > 0 || settingsDirty;
   const blocker = useBlocker(dirty || saving);
-  useUnsavedChanges("dubbing-groups", dirty || saving);
+  useReloadProtection(
+    "dubbing-groups",
+    saving ? "saving" : dirty ? "dirty" : "clean"
+  );
   useEffect(() => {
     onDirtyChange(dirty || saving);
     return () => onDirtyChange(false);

@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import { useAccessTranslation, AccessText } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
@@ -54,6 +55,10 @@ export function PermissionChangeDialog({
   const busy = useRef(false);
   const recoveryStarted = useRef(false);
   const [recovery, setRecovery] = useState<"reading" | "read" | "failed">();
+  useReloadProtection(
+    "permission-change",
+    saving ? "saving" : recovery ? "dirty" : "clean"
+  );
   const conflict = recovery !== undefined;
   const [current, setCurrent] = useState<PermissionPreviewResponse>();
   const preview = useQuery({

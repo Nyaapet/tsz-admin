@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { HttpError, type AskExampleCandidate } from "@tsz/api-client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import type {
   NextAgentResult,
   ExampleAssistantInput,
@@ -279,12 +280,10 @@ export function useExampleReview(
       r.data.turns?.length ||
       r.data.question?.trim()
   );
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useReloadProtection(
+    "example-review",
+    busy ? "saving" : dirty ? "dirty" : "clean"
+  );
   // Rebuild translation indexes after filtering and sorting, never use display order as source identity.
   function proposals() {
     return {

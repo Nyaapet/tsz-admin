@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   useCoinTranslation,
   CoinText,
@@ -71,6 +72,7 @@ function Management({ profile }: { profile: AdminProfile }) {
   const qc = useQueryClient();
   const [searchForm] = Form.useForm<CoinAccountsQuery>();
   const [creditForm] = Form.useForm<CreditFields>();
+  const [creditChanged, setCreditChanged] = useState(false);
   const [search, setSearch] = useState<CoinAccountsQuery>();
   const [selected, setSelected] = useState<CoinAccount>();
   const [entryPage, setEntryPage] = useState(1);
@@ -81,6 +83,16 @@ function Management({ profile }: { profile: AdminProfile }) {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ReactNode>();
+  useReloadProtection(
+    "coin-operation",
+    busy
+      ? "saving"
+      : confirmation ||
+          (selected && creditChanged) ||
+          (reversing && reason.trim())
+        ? "dirty"
+        : "clean"
+  );
   const creditIntent = useRef<{ fingerprint: string; key: string } | undefined>(
     undefined
   );
@@ -126,6 +138,7 @@ function Management({ profile }: { profile: AdminProfile }) {
     setSnapshot(undefined);
     setError(undefined);
     creditForm.resetFields();
+    setCreditChanged(false);
   }
   function keyFor(ref: typeof creditIntent, value: object) {
     const fingerprint = JSON.stringify(value);
@@ -159,6 +172,7 @@ function Management({ profile }: { profile: AdminProfile }) {
       creditIntent.current = undefined;
       setConfirmation(undefined);
       creditForm.resetFields();
+      setCreditChanged(false);
       await refresh();
       void message.success(<CoinText message="credited" />);
     } catch (e) {
@@ -346,6 +360,17 @@ function Management({ profile }: { profile: AdminProfile }) {
                 form={creditForm}
                 layout="vertical"
                 initialValues={{ category: "purchase" }}
+                onValuesChange={(_, values) =>
+                  setCreditChanged(
+                    Boolean(
+                      values.amount ||
+                      (values.category && values.category !== "purchase") ||
+                      values.event_id ||
+                      values.reason ||
+                      values.evidence_ref
+                    )
+                  )
+                }
                 onFinish={confirm}
                 style={{ maxWidth: 600 }}
               >

@@ -1,6 +1,7 @@
 // 自助与强制改密均撤销已有会话，成功后整页跳回登录。
 import { HttpError } from "@tsz/api-client";
 import { passwordLengthError } from "@tsz/shared";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { App } from "@tsz/ui/admin/overlays";
 import { Button, Card, Typography } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
@@ -45,6 +46,7 @@ export function ChangePassword() {
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
   const [submitting, setSubmitting] = useState(false);
+  const [hasInput, setHasInput] = useState<boolean>();
   useEffect(() => {
     const issue = serverError.current;
     if (issue && form.getFieldError(issue.field).length)
@@ -63,6 +65,14 @@ export function ChangePassword() {
   const prefillCurrent =
     (location.state as { currentPassword?: string } | null)?.currentPassword ??
     "";
+  const clearProtection = useReloadProtection(
+    "admin-change-password",
+    submitting
+      ? "saving"
+      : (hasInput ?? Boolean(prefillCurrent))
+        ? "transient"
+        : "clean"
+  );
 
   const submit = async () => {
     const { current_password, new_password } = await form.validateFields();
@@ -71,6 +81,7 @@ export function ChangePassword() {
     try {
       await api.auth.changePassword(current_password, new_password);
       message.success(<AdminText message="password_success" />);
+      clearProtection();
       window.location.replace("/login?reset=success");
     } catch (err) {
       if (
@@ -122,7 +133,8 @@ export function ChangePassword() {
           form={form}
           layout="vertical"
           initialValues={{ current_password: prefillCurrent }}
-          onValuesChange={(changed) => {
+          onValuesChange={(changed, values) => {
+            setHasInput(Object.values(values).some(Boolean));
             if (serverError.current && serverError.current.field in changed)
               serverError.current = null;
           }}
@@ -225,7 +237,10 @@ export function ChangePassword() {
               block
               disabled={submitting}
               style={{ marginTop: 8 }}
-              onClick={() => void logout()}
+              onClick={() => {
+                clearProtection();
+                void logout();
+              }}
             >
               {t("account_sign_out")}
             </Button>

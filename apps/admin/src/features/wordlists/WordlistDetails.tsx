@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
@@ -86,6 +87,10 @@ export function WordlistDetails({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<React.ReactNode>("");
   const [busy, setBusy] = useState(false);
+  useReloadProtection(
+    "wordlist-review",
+    busy ? "saving" : action === "reject" && reason.trim() ? "dirty" : "clean"
+  );
   const key = ["admin-wordlists", adminId, list.id];
   const reviews = useQuery({
     queryKey: [...key, "reviews"],

@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { DraftSaveActions } from "./DraftSaveActions";
 import { discardStaleDraftAudio } from "./draftAudio";
 import { SectionAI } from "./GenerationActions";
@@ -178,6 +179,10 @@ function GrammarText({
   });
   const dirty =
     draft !== undefined && JSON.stringify(draft) !== JSON.stringify(variant);
+  useReloadProtection(
+    "lexicon-variant",
+    applying ? "saving" : dirty ? "dirty" : "clean"
+  );
   const { modal, message } = App.useApp();
   useLayoutEffect(() => {
     if (draft === undefined || !registerLeaveGuard) return;

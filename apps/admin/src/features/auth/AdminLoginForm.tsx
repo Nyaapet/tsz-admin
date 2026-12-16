@@ -1,5 +1,6 @@
 import { HttpError, InvalidAdminProfileResponseError } from "@tsz/api-client";
 import { isCode, isPhone, readTestResourceRun } from "@tsz/shared";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useAdminTranslation } from "@/i18n";
 import { AdminBootFallback } from "@/i18n/boot";
 import { adminAuthError } from "@/i18n/auth";
@@ -76,6 +77,16 @@ export function AdminLoginForm({
   const profile = useAuthStore((s) => s.profile);
   const redirecting = !!profile && !reauthenticateAs;
   const loading = submitting || redirecting;
+  useReloadProtection(
+    "admin-login",
+    redirecting
+      ? "clean"
+      : submitting || sending
+        ? "saving"
+        : account !== (reauthenticateAs?.phone ?? "") || password || code
+          ? "transient"
+          : "clean"
+  );
   const pendingView = loading ? submittedView : undefined;
   const t = pendingView?.t ?? translate;
   const permissionModelIncompatible = useAuthStore(

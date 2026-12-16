@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
 import {
@@ -100,6 +101,16 @@ function SubPartFormModal({
   const [form] = Form.useForm<SubPartFormValues>();
   const create = useCreateSubPartOfSpeech();
   const update = useUpdateSubPartOfSpeech();
+  const [changed, setChanged] = useState(false);
+  const baseline = useRef<Partial<SubPartFormValues>>({});
+  useReloadProtection(
+    "sub-part-of-speech",
+    create.isPending || update.isPending
+      ? "saving"
+      : open && changed
+        ? "dirty"
+        : "clean"
+  );
   // 预填值放 ref 而不是 effect 依赖：列表随时可能重拉，跟着重跑那个 effect 会连带
   // resetFields 清空正在填的表单。
   const nextSortOrderForRef = useRef(nextSortOrderFor);
@@ -109,8 +120,9 @@ function SubPartFormModal({
 
   useEffect(() => {
     if (!open) return;
+    setChanged(false);
     if (value) {
-      form.setFieldsValue({
+      baseline.current = {
         part_of_speech_id: value.part_of_speech_id,
         name_zh: value.name_zh,
         name_en: value.name_en,
@@ -118,8 +130,13 @@ function SubPartFormModal({
         abbreviation: value.abbreviation,
         full_name_en: value.full_name_en,
         sort_order: value.sort_order
-      });
+      };
+      form.setFieldsValue(baseline.current);
     } else {
+      baseline.current = {
+        part_of_speech_id: parentId,
+        sort_order: parentId ? nextSortOrderForRef.current(parentId) : undefined
+      };
       form.resetFields();
       form.setFieldValue("part_of_speech_id", parentId);
       // 「全部」视图下没有固定父级，序号等用户选完再预填。
@@ -182,7 +199,22 @@ function SubPartFormModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={submit}>
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={submit}
+        onValuesChange={(_, fields) => {
+          const keys = new Set([
+            ...Object.keys(fields),
+            ...Object.keys(baseline.current)
+          ] as (keyof SubPartFormValues)[]);
+          setChanged(
+            [...keys].some(
+              (key) => (fields[key] ?? "") !== (baseline.current[key] ?? "")
+            )
+          );
+        }}
+      >
         <Row gutter={16}>
           <Col span={12}>
             <Form.Item

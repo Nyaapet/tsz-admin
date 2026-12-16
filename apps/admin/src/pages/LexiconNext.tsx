@@ -26,7 +26,6 @@ import {
 import { flushSync } from "react-dom";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  useBeforeUnload,
   useBlocker,
   useLocation,
   useNavigate,
@@ -49,7 +48,7 @@ import { AdminControls } from "@tsz/ui/admin/context";
 import { regionalVariants } from "@tsz/shared";
 import { clearVoiceAudio } from "@tsz/voice-editor/core";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
-import { snapshotKey } from "@tsz/shared/recovery";
+import { snapshotKey, useReloadProtection } from "@tsz/shared/recovery";
 import { ContentEditPermissions } from "@/features/dictionary/contentEditPermissions";
 import { FormsStep, emptyFormEditor } from "@/features/lexicon-next/FormsStep";
 import {
@@ -1536,12 +1535,10 @@ function EntryEditor({
     }
     blocker.proceed();
   }
-  useBeforeUnload((event) => {
-    if (dirty || busy || formContentBlocksNavigation) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-  });
+  useReloadProtection(
+    "lexicon-entry",
+    busy ? "saving" : unsaved ? "dirty" : "clean"
+  );
   async function run(
     operation: () => Promise<void>,
     options: { preserveDraft?: boolean } = {}

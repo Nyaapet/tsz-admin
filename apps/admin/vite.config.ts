@@ -90,7 +90,7 @@ export default defineConfig(({ mode, command }) => {
         transformIndexHtml(html) {
           return html.replace(
             '<meta charset="UTF-8" />',
-            `<meta charset="UTF-8" /><script>${resourceRecoveryScript(releaseId, ["/assets/"])}</script>`
+            `<meta charset="UTF-8" /><script>${resourceRecoveryScript(releaseId, ["/assets/"], { protection: "registered" })}</script>`
           );
         },
         generateBundle() {

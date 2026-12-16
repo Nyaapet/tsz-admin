@@ -1,6 +1,6 @@
 import { useAdminTranslation } from "@/i18n";
 import { useEffect } from "react";
-import { isResourceError } from "@tsz/shared/recovery";
+import { getReloadProtection, isResourceError } from "@tsz/shared/recovery";
 import { Button, Result, Space, Typography } from "@tsz/ui/admin/display";
 import { useRouteError } from "react-router-dom";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
@@ -49,11 +49,28 @@ export function RouteErrorPage() {
         }
         extra={
           <Space wrap size={12}>
-            <Button type="primary" onClick={() => window.location.reload()}>
+            <Button
+              type="primary"
+              onClick={(event) =>
+                getReloadProtection(window).requestNavigation(
+                  () => window.location.reload(),
+                  "retry",
+                  event.nativeEvent
+                )
+              }
+            >
               {t("error_reload")}
             </Button>
             {/* 整页跳转：出错后 router 状态可能已不可靠，走新的入口更稳。 */}
-            <Button onClick={() => window.location.assign("/")}>
+            <Button
+              onClick={(event) =>
+                getReloadProtection(window).requestNavigation(
+                  () => window.location.assign("/"),
+                  "retry",
+                  event.nativeEvent
+                )
+              }
+            >
               {t("error_home")}
             </Button>
           </Space>

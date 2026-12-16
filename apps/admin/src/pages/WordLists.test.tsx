@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
+import { JSDOM, VirtualConsole } from "jsdom";
+import { resourceRecoveryScript } from "@tsz/shared/recovery";
 import type { AdminWordlist } from "@tsz/types";
 import { browserQueryDefaults } from "@tsz/shared";
 import { WordListsPage } from "./WordLists";
@@ -110,6 +112,47 @@ beforeEach(() => {
     ]
   });
 });
+it.each([WordListsPage, ReviewsPage])(
+  "%s 的列表搜索不会拦住版本更新",
+  async (Page) => {
+    mount(<Page />);
+    const search = await screen.findByLabelText("搜索词表");
+    const dom = new JSDOM("<html><body></body></html>", {
+      url: "https://example.test/wordlists",
+      runScripts: "outside-only",
+      virtualConsole: new VirtualConsole()
+    });
+    const { window } = dom;
+    try {
+      window.fetch = vi.fn(async () => Response.json({ release_id: "new" }));
+      window.confirm = vi.fn(() => false);
+      const field = window.document.importNode(
+        search as HTMLInputElement,
+        true
+      );
+      window.document.body.append(field);
+      window.eval(
+        resourceRecoveryScript("old", ["/assets/"], {
+          protection: "registered"
+        })
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      window.dispatchEvent(new window.Event("tsz:app-ready"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      field.value = "centre";
+      field.dispatchEvent(new window.Event("input", { bubbles: true }));
+      const update = window.document.querySelector<HTMLButtonElement>(
+        ".tsz-recovery-action"
+      );
+      expect(update).not.toBeNull();
+      update!.click();
+      expect(window.confirm).not.toHaveBeenCalled();
+    } finally {
+      window.close();
+    }
+  }
+);
+
 it("词表详情与审核中的释义保留 ExtraBold 用途", () => {
   mount(
     <WordlistEntryView
@@ -889,6 +932,9 @@ it("驳回提交等待期间锁定原因，失败后保留原输入", async () =
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
   const reason = screen.getByLabelText("操作原因");
   fireEvent.change(reason, { target: { value: "保留的驳回原因" } });
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(false);
   const dialog = reason.closest<HTMLElement>('[role="dialog"]')!;
   fireEvent.click(within(dialog).getByText(/^确\s*认$/));
   await waitFor(() => expect(api.wordlists.decision).toHaveBeenCalledTimes(1));
@@ -896,6 +942,9 @@ it("驳回提交等待期间锁定原因，失败后保留原输入", async () =
   fail(new Error("temporary failure"));
   await waitFor(() => expect(reason).toBeEnabled());
   expect(reason).toHaveValue("保留的驳回原因");
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(false);
   expect(
     within(dialog).getByText(/旧审核不会覆盖已修改的内容/)
   ).toBeInTheDocument();

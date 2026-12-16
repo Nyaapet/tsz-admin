@@ -1,4 +1,5 @@
 import { useLexiconEditorTranslation } from "../i18n/editor";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   defaultLexiconEditorTranslation as creationDefaultT,
   type LexiconEditorTranslation as CreationTranslation,
@@ -891,6 +892,14 @@ export function UnifiedCreateEntryStep({
   const [pending, setPending] = useState<PendingCreation>();
   const [prepared, setPrepared] = useState<PendingCreation>();
   const [createAttempt, setCreateAttempt] = useState<CreateAttempt>();
+  useReloadProtection(
+    "legacy-lexicon-create",
+    busy === "creating"
+      ? "saving"
+      : value.trim() || createAttempt
+        ? "dirty"
+        : "clean"
+  );
   const existingDraftId =
     duplicateWord?.wordId ?? prepared?.detection.existing_draft_id;
   const [annotationSession, setAnnotationSession] = useState<{

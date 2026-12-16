@@ -2,11 +2,12 @@ import {
   useWorkspaceTranslation,
   type WorkspaceMessage
 } from "@/features/dictionary/i18n/workspace";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
 import {
   readSnapshot,
   snapshotKey,
+  useReloadProtection,
   writeSnapshot,
   type DraftSnapshot
 } from "@tsz/shared/recovery";
@@ -67,25 +68,10 @@ export function useDraftRecovery<T>({
       setError("backup_write_error");
     }
   }, [key, loaded, saved, error, dirty, revision, savedRevision, value]);
-  useEffect(() => {
-    const notify = (active: boolean) =>
-      window.dispatchEvent(
-        new CustomEvent("tsz:edit-state", {
-          detail: { id: entity, dirty: active }
-        })
-      );
-    notify(dirty || busy || !!saved);
-    const prevent = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    if (dirty || busy || saved)
-      window.addEventListener("beforeunload", prevent);
-    return () => {
-      notify(false);
-      window.removeEventListener("beforeunload", prevent);
-    };
-  }, [entity, dirty, busy, saved]);
+  useReloadProtection(
+    "draft-recovery",
+    busy ? "saving" : dirty || saved ? "dirty" : "clean"
+  );
   const discard = () => {
     try {
       if (key) sessionStorage.removeItem(key);

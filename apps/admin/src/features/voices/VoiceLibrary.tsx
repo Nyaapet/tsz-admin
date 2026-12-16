@@ -44,7 +44,7 @@ import {
   type CSSProperties
 } from "react";
 import { UNSAFE_DataRouterContext, useBlocker } from "react-router-dom";
-import { useUnsavedChanges } from "@tsz/shared/recovery";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { api, useAnyPermission, useAuthStore, usePermission } from "@/lib/auth";
 import {
   accentNames,
@@ -289,13 +289,13 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const metadataBusy = Object.values(metadataEditors).some(
     (state) => state.busy
   );
-  useUnsavedChanges(
+  useReloadProtection(
     "voice-library-settings",
-    settingsDirty ||
-      settingsBusy ||
-      metadataDirty ||
-      metadataBusy ||
-      Object.keys(groupDrafts).length > 0
+    settingsBusy || metadataBusy
+      ? "saving"
+      : settingsDirty || metadataDirty || Object.keys(groupDrafts).length > 0
+        ? "dirty"
+        : "clean"
   );
   function updateDirty(values: VoiceForm) {
     const baseline = settingsBaseline.current;

@@ -1,4 +1,5 @@
 import { clearOtherSnapshots } from "@tsz/shared/recovery";
+import { flushSync } from "react-dom";
 import { api, clearSession } from "@/lib/auth";
 import { clearAdminSessionReturn } from "./sessionReturn";
 
@@ -19,7 +20,8 @@ function finishLocalLogout() {
   } catch {
     // 存储不可用不能阻断本地退出登录。
   }
-  clearSession();
+  // 整页离开前先卸载已退出账号的编辑器，释放它们的离页保护。
+  flushSync(clearSession);
   window.location.replace("/login");
 }
 

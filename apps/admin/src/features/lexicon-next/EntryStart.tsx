@@ -5,7 +5,7 @@ import { Alert, Button, Card, Space, Typography } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { Search, Plus } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
-import { snapshotKey } from "@tsz/shared/recovery";
+import { snapshotKey, useReloadProtection } from "@tsz/shared/recovery";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
 import type {
   CreateNextEntry,
@@ -87,6 +87,14 @@ export function EntryStart({
   const [error, setError] = useState<string>();
   const [fieldError, setFieldError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
+  useReloadProtection(
+    "lexicon-create",
+    busy === "create" || busy === "assistant"
+      ? "saving"
+      : value.trim() || uncertain
+        ? "dirty"
+        : "clean"
+  );
   const [annotationDialog, setAnnotationDialog] = useState<{
     entries: NextWorkspaceEntry[];
     initialValue?: string;

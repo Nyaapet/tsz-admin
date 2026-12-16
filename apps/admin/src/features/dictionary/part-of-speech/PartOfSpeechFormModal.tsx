@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation } from "@/features/content/i18n";
 import { usePermission } from "@/lib/auth";
@@ -7,7 +8,7 @@ import type {
   CreatePartOfSpeechInput,
   PartOfSpeechConfig
 } from "@tsz/types";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCreatePartOfSpeech, useUpdatePartOfSpeech } from "./api";
 import { PartOfSpeechSharedFields } from "./PartOfSpeechSharedFields";
 
@@ -73,6 +74,12 @@ export function PartOfSpeechFormModal({
   const create = useCreatePartOfSpeech();
   const update = useUpdatePartOfSpeech();
   const pending = create.isPending || update.isPending;
+  const [changed, setChanged] = useState(false);
+  const baseline = useRef<Partial<PartFormValues>>({});
+  useReloadProtection(
+    "part-of-speech-form",
+    pending ? "saving" : open && changed ? "dirty" : "clean"
+  );
   // 预填值放 ref 而不是 effect 依赖：目录随时可能重拉，跟着重跑那个 effect 会连带
   // resetFields 清空正在填的表单。
   const defaultSortOrderRef = useRef(defaultSortOrder);
@@ -80,16 +87,19 @@ export function PartOfSpeechFormModal({
 
   useEffect(() => {
     if (!open) return;
+    setChanged(false);
     if (value) {
-      form.setFieldsValue({
+      baseline.current = {
         name_zh: value.name_zh,
         name_en: value.name_en,
         abbreviation: value.abbreviation,
         short_name_zh: value.short_name_zh,
         full_name_en: value.full_name_en,
         sort_order: value.sort_order
-      });
+      };
+      form.setFieldsValue(baseline.current);
     } else {
+      baseline.current = { sort_order: defaultSortOrderRef.current };
       form.resetFields();
       form.setFieldValue("sort_order", defaultSortOrderRef.current);
     }
@@ -139,7 +149,22 @@ export function PartOfSpeechFormModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={submit}>
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={submit}
+        onValuesChange={(_, fields) => {
+          const keys = new Set([
+            ...Object.keys(fields),
+            ...Object.keys(baseline.current)
+          ] as (keyof PartFormValues)[]);
+          setChanged(
+            [...keys].some(
+              (key) => (fields[key] ?? "") !== (baseline.current[key] ?? "")
+            )
+          );
+        }}
+      >
         <PartOfSpeechSharedFields
           placeholders={{
             name_zh: t("example_noun_zh"),

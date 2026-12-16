@@ -1,6 +1,7 @@
 import { LexiconEditorModal } from "../../LexiconEditorModal";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LocalLexiconError } from "../../i18n/local-error-messages";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { V3FormsAudioTasks } from "./V3FormsAudioTasks";
 import {
   useLexiconEditorTranslation,
@@ -351,6 +352,10 @@ export function V3FormContentModal({
     JSON.stringify(current) !== initialEditor.current ||
     JSON.stringify(labels) !== JSON.stringify(original.current) ||
     assignmentDirty;
+  useReloadProtection(
+    "lexicon-form-content",
+    saving ? "saving" : dirty ? "dirty" : "clean"
+  );
   const state = useRef({
     dirty,
     editor,

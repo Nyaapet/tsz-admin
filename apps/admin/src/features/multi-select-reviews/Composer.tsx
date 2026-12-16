@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -147,8 +148,14 @@ export function Composer({
   const [proposal, setProposal] = useState<ReviewProposal | undefined>(() =>
     recommended ? prefill(recommended) : undefined
   );
+  const [baseline, setBaseline] = useState(proposal);
   const [last, setLast] = useState<
-    { sheet: ReviewMaterial; proposal: ReviewProposal } | undefined
+    | {
+        sheet: ReviewMaterial;
+        proposal: ReviewProposal;
+        baseline: ReviewProposal;
+      }
+    | undefined
   >();
   const inspect = useMutation({
     mutationFn: (selection: ReviewSelection) =>
@@ -156,22 +163,37 @@ export function Composer({
     onSuccess: (result) => {
       setCurrent(result);
       const same = previous?.material_hash === result.material_hash;
+      const initial = initialProposal(result.material);
+      const original = same ? previous.proposal : initial;
       setProposal(
         last
-          ? retain(
-              last.sheet,
-              last.proposal,
-              initialProposal(result.material),
-              result.material
-            )
-          : same
-            ? previous.proposal
-            : initialProposal(result.material)
+          ? retain(last.sheet, last.proposal, initial, result.material)
+          : original
+      );
+      setBaseline(
+        last
+          ? retain(last.sheet, last.baseline, initial, result.material)
+          : original
       );
     },
     retry: false
   });
   const save = useReviewAction(batch, done);
+  const proposalChanged = proposal
+    ? JSON.stringify(proposal) !== JSON.stringify(baseline)
+    : !!last && JSON.stringify(last.proposal) !== JSON.stringify(last.baseline);
+  const selectionChanged =
+    selected !== (prior && prior.target_entry_id + ":" + prior.structure_id) ||
+    JSON.stringify(wrong) !==
+      JSON.stringify(prior?.distractor_definition_ids ?? []);
+  useReloadProtection(
+    "multi-select-composer",
+    save.busy
+      ? "saving"
+      : proposalChanged || selectionChanged
+        ? "dirty"
+        : "clean"
+  );
   const busy = inspect.isPending || save.busy || swapping;
   const sheet = current?.material;
   const held = sheet?.distractors.some((o) =>
@@ -179,7 +201,11 @@ export function Composer({
   );
   function replaceOption(next: SuggestedQuestion) {
     if (!sheet || !proposal) return;
-    setProposal(retain(sheet, proposal, prefill(next), next.material));
+    const initial = prefill(next);
+    setProposal(retain(sheet, proposal, initial, next.material));
+    setBaseline(
+      retain(sheet, baseline ?? initialProposal(sheet), initial, next.material)
+    );
     setCurrent(next);
     setWrong(next.material.selection.distractor_definition_ids);
     setReplaced(true);
@@ -220,7 +246,12 @@ export function Composer({
     });
   }
   function change() {
-    if (sheet && proposal) setLast({ sheet, proposal });
+    if (sheet && proposal)
+      setLast({
+        sheet,
+        proposal,
+        baseline: baseline ?? initialProposal(sheet)
+      });
     setManual(true);
     setCurrent(undefined);
     setProposal(undefined);

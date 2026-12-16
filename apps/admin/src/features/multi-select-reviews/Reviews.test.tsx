@@ -311,10 +311,16 @@ it("缺主题时由教研判断，换项无解时保留已编辑的原稿", asyn
   const reason = await screen.findByRole("textbox", { name: "排斥理由 1" });
   expect(reason).toHaveValue("");
   expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(true);
+  expect(
     screen.getByRole("textbox", { name: "干扰项与题干的主题联系" })
   ).toHaveValue("");
   fireEvent.click(screen.getAllByRole("button", { name: "用途不同" })[0]!);
   expect(reason).toHaveValue("“直尺”与“记事本”用途不同。");
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "替换 stapler" }));
   await screen.findByText(/没有可用的替换项/);
   expect(reason).toHaveValue("“直尺”与“记事本”用途不同。");

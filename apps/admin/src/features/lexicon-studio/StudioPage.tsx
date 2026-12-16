@@ -56,7 +56,8 @@ import { StudioPane, useStudioLayout } from "./Panels";
 import { TemplateEditor } from "./TemplateEditor";
 import { useGallery } from "./useGallery";
 import { useEffect, useState, useRef, type ComponentRef } from "react";
-import { useBlocker, useBeforeUnload } from "react-router-dom";
+import { useBlocker } from "react-router-dom";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   SquarePen,
   X,
@@ -350,12 +351,10 @@ function Workspace({ account }: { account: string }) {
     writing ||
     (localError && Object.values(drafts).some(hasInput));
   const blocker = useBlocker(leave);
-  useBeforeUnload((e) => {
-    if (leave) {
-      e.preventDefault();
-      e.returnValue = "";
-    }
-  });
+  useReloadProtection(
+    "lexicon-studio",
+    busy || writing ? "saving" : leave ? "dirty" : "clean"
+  );
   // Defer destructive cleanup until a server acknowledgement. Reloading a
   // conflict may restore this thread, including its original images.
   useEffect(() => {

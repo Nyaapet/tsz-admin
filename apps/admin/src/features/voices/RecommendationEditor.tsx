@@ -5,6 +5,7 @@ import {
 } from "./i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 import { speechAccentGroup } from "@tsz/shared";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminSpeechVoice, AdminDubbingRecommendation } from "@tsz/types";
 import { EmptyState, Button, Space, Typography } from "@tsz/ui/admin/display";
 import { Checkbox, Form, Input, Radio } from "@tsz/ui/admin/forms";
@@ -76,6 +77,12 @@ export function RecommendationEditor({
   const [ssmlDrafts, setSsmlDrafts] = useState<Record<string, SsmlDraft>>({});
   const voiceDrafts = useRef(new Map<string, RecommendationSeed>());
   const [selectedAliases, setSelectedAliases] = useState<string[]>([]);
+  useReloadProtection(
+    "voice-recommendation",
+    selectedAliases.length || JSON.stringify(value) !== JSON.stringify(initial)
+      ? "dirty"
+      : "clean"
+  );
   const sideVoices = voices.filter(
     (voice) => speechAccentGroup(voice.locale, voice.accent) === side
   );

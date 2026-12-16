@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import {
   useAccessTranslation,
@@ -446,6 +447,15 @@ export function PermissionManagement() {
   const [customColor, setCustomColor] = useState("#2053FF");
   const [busy, setBusy] = useState(false);
   const [audits, setAudits] = useState(false);
+  const tagChanged =
+    editingTag &&
+    (tagName.trim() !== (editingTag === "new" ? "" : editingTag.name) ||
+      tagColor !==
+        (editingTag === "new" ? "default" : (editingTag.color ?? "default")));
+  useReloadProtection(
+    "permission-tags",
+    busy ? "saving" : tagChanged ? "dirty" : "clean"
+  );
   const reload = () =>
     client.invalidateQueries({ queryKey: ["permission-system"] });
   const mutateTags = async (

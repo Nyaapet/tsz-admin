@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useSentenceTranslation } from "./i18n";
 import {
@@ -64,6 +65,10 @@ export function SentencePublicationModal({
   const [error, setError] = useLexiconEditorMessageState();
   const [blocked, setBlocked] = useState(false);
   const [uncertain, setUncertain] = useState(false);
+  useReloadProtection(
+    "sentence-publication",
+    pending ? "saving" : reason.trim() || uncertain ? "dirty" : "clean"
+  );
   const key = useRef(crypto.randomUUID());
   const busy = useRef(false);
   const impact = useQuery({
