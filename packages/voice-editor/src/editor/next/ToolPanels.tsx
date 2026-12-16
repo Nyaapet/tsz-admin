@@ -1101,7 +1101,7 @@ export interface PausePanelProps {
   active: boolean;
   showInactiveHint?: boolean;
   readOnly?: boolean;
-  hasWords: boolean;
+  canApply: boolean;
   brush: Brush;
   location?: { before: string; after: string };
   duration?: number;
@@ -1118,7 +1118,7 @@ export function PausePanel({
   active,
   showInactiveHint = true,
   readOnly,
-  hasWords,
+  canApply,
   brush,
   location,
   duration,
@@ -1133,7 +1133,7 @@ export function PausePanel({
   const continuous = brush.kind === "pause";
   const current = continuous ? brush.durationMs : duration;
   const choices = [250, 500, 750, 1000, 2000, 3000];
-  const disabled = readOnly || !active || !hasWords;
+  const disabled = !canApply;
   const submit = () => {
     if (disabled) return;
     const raw = customPause.trim();

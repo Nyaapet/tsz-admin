@@ -371,11 +371,17 @@
   max-width: none;
   white-space: nowrap;
 }
+.tsz-ve-dialog-options .tsz-ve-pause-button.ui-btn {
+  height: var(--ui-control-height-sm);
+  color: var(--ui-color-text-secondary);
+}
+.tsz-ve-dialog-options .tsz-ve-pause-button.ui-btn[aria-pressed="true"],
 .tsz-ve-dialog-tools .tsz-ve-tool-toggle.ui-btn[aria-pressed="true"] {
   color: var(--ui-color-primary);
   background: var(--ui-color-primary-bg);
   border-color: var(--ui-color-info-border);
 }
+.tsz-ve-dialog-options .tsz-ve-pause-button.ui-btn:disabled,
 .tsz-ve-dialog-tools .tsz-ve-tool-toggle.ui-btn:disabled {
   color: var(--ui-color-text-disabled);
 }

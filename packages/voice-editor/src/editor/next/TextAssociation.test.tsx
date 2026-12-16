@@ -696,3 +696,72 @@ it("仅关联模式可结束未完成的选择并继续保存", async () => {
     if (picker) expect(picker).not.toBeVisible();
   });
 });
+
+it("清除旧释义的语法标注只改角色，不改文本关联和字形", () => {
+  const onChange = vi.fn();
+  const links = [
+    { ...target, source_segments: [{ start: 0, end: 6, surface: "mother" }] }
+  ];
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      textLinks={links}
+      associationsReadOnly
+      value={{
+        version: 2,
+        text: "mother helps",
+        annotations: [
+          { type: "emphasis", start: 0, end: 6, level: "core" },
+          { type: "bold", start: 7, end: 12 }
+        ]
+      }}
+      onChange={onChange}
+    />
+  );
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "清除语法标注" }));
+  expect(onChange).toHaveBeenCalledWith(
+    {
+      version: 2,
+      text: "mother helps",
+      annotations: [{ type: "bold", start: 7, end: 12 }]
+    },
+    links
+  );
+});
+
+it("释义删除重叠的同形词时确认受影响关联，撤销恢复到原词", async () => {
+  const first = {
+    ...target,
+    source_segments: [{ start: 0, end: 3, surface: "had" }]
+  };
+  const second = {
+    ...target,
+    id: "second",
+    source_segments: [{ start: 4, end: 7, surface: "had" }]
+  };
+  const observe = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "had had enough", annotations: [] }}
+      textLinks={[first, second]}
+      onChange={observe}
+    />
+  );
+  const input = screen.getByLabelText("语音编辑器");
+  fireEvent.input(input, {
+    inputType: "deleteByCut",
+    target: { value: "had enough", selectionStart: 0, selectionEnd: 0 }
+  });
+  fireEvent.click(await screen.findByText("确认修改"));
+  await waitFor(() =>
+    expect(observe.mock.lastCall?.[1]).toEqual([
+      { ...second, source_segments: first.source_segments }
+    ])
+  );
+  fireEvent.click(screen.getByLabelText("上一步"));
+  expect(observe.mock.lastCall?.[1]).toEqual([first, second]);
+});

@@ -10,7 +10,9 @@ import {
   useState
 } from "react";
 import { flushSync } from "react-dom";
-import type { NextDefinition } from "@tsz/types";
+import type { NextDefinition, SharedSentenceAnnotation } from "@tsz/types";
+import type { LexiconNextRequests } from "@/pages/LexiconNext";
+import { SharedSentenceAssociationPicker } from "@/features/sentences/SharedSentenceAssociationPicker";
 import { savedVoiceAudioAsset, speechAccentGroup } from "@tsz/shared";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
@@ -33,11 +35,17 @@ import "@tsz/voice-editor/styles.css";
 import "./sentences.css";
 const VoiceEditor = lazy(() =>
   import("@tsz/voice-editor/editor").then((module) => ({
-    default: module.VoiceEditor
+    default: module.VoiceEditor<SharedSentenceAnnotation>
   }))
 );
 
+export interface DefinitionAssociationContext {
+  requests: LexiconNextRequests;
+  mediumLocale: string;
+}
+
 export function DefinitionText({
+  associationContext,
   definition,
   initialVoiceLocale,
   label,
@@ -49,6 +57,7 @@ export function DefinitionText({
   registerLeaveGuard
 }: {
   definition: NextDefinition;
+  associationContext?: DefinitionAssociationContext;
   initialVoiceLocale?: "en-GB" | "en-US";
   label: string;
   placeholder?: string;
@@ -194,6 +203,7 @@ export function DefinitionText({
             }}
           >
             <RichTextReadOnly
+              textRole="definition"
               className={
                 definition.text
                   ? "lexicon-next-sentence-text lexicon-next-grammar-content"
@@ -245,18 +255,34 @@ export function DefinitionText({
         {draft && (
           <Suspense fallback={<span role="status">正在加载编辑器</span>}>
             <VoiceEditor
-              mode="grammar"
+              mode="association"
               textRole="definition"
               initialVoiceLocale={initialVoiceLocale}
               placeholder={placeholder}
               readOnly={disabled || applying}
-              value={toRichTextV2(
-                draft.content ?? {
-                  version: 2,
-                  text: draft.text,
-                  annotations: []
-                }
-              )}
+              value={content}
+              textLinks={draft.associations}
+              associationsReadOnly={!associationContext}
+              renderAssociationPicker={
+                associationContext
+                  ? (props) => (
+                      <SharedSentenceAssociationPicker
+                        {...props}
+                        dialect={
+                          definition.locale === "en-GB"
+                            ? "uk"
+                            : definition.locale === "en-US"
+                              ? "us"
+                              : "common"
+                        }
+                        nextRequests={associationContext.requests}
+                        nextTargetLocale={definition.locale}
+                        nextMediumLocale={associationContext.mediumLocale}
+                        matchByKind
+                      />
+                    )
+                  : undefined
+              }
               contextLabel={label}
               contextKey={definition.id}
               locale={
@@ -283,10 +309,18 @@ export function DefinitionText({
               onAudioAssetsChange={(audio_assets) =>
                 setDraft((current) => current && { ...current, audio_assets })
               }
-              onChange={(content) =>
+              onChange={(content, associations) =>
                 setDraft(
                   (current) =>
-                    current && { ...current, text: content.text, content }
+                    current && {
+                      ...current,
+                      text: content.text,
+                      content,
+                      ...(associationContext &&
+                      (associations?.length || current.associations)
+                        ? { associations: associations ?? [] }
+                        : {})
+                    }
                 )
               }
               allowTextOnlyCompletion
@@ -305,6 +339,10 @@ export function DefinitionText({
                           ...draft,
                           text: result.value.text,
                           content: result.value,
+                          ...(associationContext &&
+                          (result.textLinks?.length || draft.associations)
+                            ? { associations: result.textLinks ?? [] }
+                            : {}),
                           voice_profile: result.voiceProfile ?? undefined,
                           audio_assets: result.audioAssets ?? []
                         }
@@ -330,6 +368,9 @@ export function DefinitionText({
                       {
                         ...definition,
                         text: applied.content?.text ?? applied.text,
+                        ...(applied.associations !== undefined
+                          ? { associations: applied.associations }
+                          : {}),
                         voice_profile: applied.voice_profile,
                         audio_assets: applied.audio_assets,
                         content: applied.content ?? {

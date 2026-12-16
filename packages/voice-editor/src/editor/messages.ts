@@ -756,6 +756,12 @@ export const voiceEditorMessages = {
     "詞性提示符",
     "Part-of-speech indicator"
   ],
+  definition_grammar_marks_warning: [
+    "释义中的语法标注可能导致配音漏读，请清除后再应用。",
+    "釋義中的語法標註可能導致配音漏讀，請清除後再套用。",
+    "Grammar marks may cause words to be skipped in the audio. Clear them before applying this definition."
+  ],
+  clear_grammar_marks: ["清除语法标注", "清除語法標註", "Clear grammar marks"],
   grammar_structure_annotation: [
     "语法结构标注",
     "語法結構標註",

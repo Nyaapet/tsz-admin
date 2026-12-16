@@ -48,6 +48,7 @@ import {
 } from "@/features/dictionary/i18n/editor";
 import { GrammarStructures } from "./GrammarStructures";
 import { grammarSelectMatchesSense } from "./model";
+import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { DefinitionRows } from "./DefinitionRows";
 import { ContentRows } from "./ContentRows";
 import { replaceFormEditor } from "./model";
@@ -93,6 +94,7 @@ export function MeaningsStep({
   grammarAudioAvailable = false,
   grammarFormLinksAvailable = false,
   definitionDetailsAvailable = false,
+  definitionAssociationsAvailable = false,
   sentencesAvailable = false,
   sentenceAssociationsAvailable = false,
   sentenceDetailsAvailable = false,
@@ -125,6 +127,7 @@ export function MeaningsStep({
   grammarAudioAvailable?: boolean;
   grammarFormLinksAvailable?: boolean;
   definitionDetailsAvailable?: boolean;
+  definitionAssociationsAvailable?: boolean;
   sentencesAvailable?: boolean;
   sentenceAssociationsAvailable?: boolean;
   sentenceDetailsAvailable?: boolean;
@@ -757,9 +760,18 @@ export function MeaningsStep({
                                 )}
 
                                 {definitionDetailsAvailable ? (
-                                  <>
+                                  <PartOfSpeechLabelsProvider
+                                    items={catalog.data?.items}
+                                  >
                                     {[target, medium].map((locale) => (
                                       <DefinitionRows
+                                        associationContext={
+                                          definitionAssociationsAvailable &&
+                                          requests &&
+                                          locale === target
+                                            ? { requests, mediumLocale: medium }
+                                            : undefined
+                                        }
                                         key={locale}
                                         dialectUsage={
                                           locale === target
@@ -816,7 +828,7 @@ export function MeaningsStep({
                                         }
                                       />
                                     ))}
-                                  </>
+                                  </PartOfSpeechLabelsProvider>
                                 ) : (
                                   <>
                                     <ContentRows

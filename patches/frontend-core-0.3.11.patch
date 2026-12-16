@@ -6,8 +6,8 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
      "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
 -    "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -    "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
-+    "_source": "/Users/darwish/.codex/worktrees/studio-model-controls/tsz-rust/docs/openapi.json",
-+    "_source_sha256": "017983dd093a16988970b62083de6eaa2fcd36b175bbe1cebd475374c70b6ec4",
++    "_source": "/Users/darwish/.codex/worktrees/zentao-306/tsz-rust/docs/openapi.json",
++    "_source_sha256": "43569549caa8655fc7d254b9a120e7d2026b529546b0567b6cb80663468c99eb",
      "roots": [
          "LexiconTaxonomy",
          "LexiconTaxonomyKind",
@@ -146,7 +146,27 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
              },
              "additionalProperties": false
          },
-@@ -6130,6 +6213,35 @@
+@@ -4823,6 +4906,7 @@
+                 "create_idempotency": { "type": "boolean" },
+                 "creation_snapshot": { "type": "boolean" },
+                 "dedicated_forms": { "type": "boolean" },
++                "definition_associations": { "type": "boolean" },
+                 "definition_details": { "type": "boolean" },
+                 "dialect_pairs": { "type": ["boolean", "null"] },
+                 "dictionary_refresh": { "type": "boolean" },
+@@ -4865,6 +4949,11 @@
+             "type": "object",
+             "required": ["id", "locale", "text", "style"],
+             "properties": {
++                "associations": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextSentenceAnnotation" },
++                    "maxItems": 100
++                },
+                 "audio_assets": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/AudioAsset" },
+@@ -6130,6 +6219,35 @@
              },
              "additionalProperties": false
          },
@@ -182,7 +202,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioChatInput": {
              "type": "object",
              "required": [
-@@ -6160,7 +6272,9 @@
+@@ -6160,7 +6278,9 @@
                  },
                  "instructions": { "type": "string", "maxLength": 4000 },
                  "mode": { "$ref": "#/$defs/NextStudioMode" },
@@ -192,7 +212,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
                  "references": {
                      "type": "array",
                      "items": { "$ref": "#/$defs/NextStudioReference" },
-@@ -6175,6 +6289,15 @@
+@@ -6175,6 +6295,15 @@
              },
              "additionalProperties": false
          },
@@ -208,7 +228,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioDocument": {
              "type": "object",
              "required": ["revision", "document"],
-@@ -6184,6 +6307,34 @@
+@@ -6184,6 +6313,34 @@
              },
              "additionalProperties": false
          },
@@ -243,7 +263,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioEvent": {
              "oneOf": [
                  {
-@@ -6249,6 +6400,42 @@
+@@ -6249,6 +6406,42 @@
              "type": "string",
              "enum": ["chat", "template", "preview"]
          },
@@ -286,7 +306,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioReference": {
              "type": "object",
              "required": ["name", "text"],
-@@ -6258,6 +6445,52 @@
+@@ -6258,6 +6451,52 @@
              },
              "additionalProperties": false
          },
@@ -339,7 +359,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextWorkspaceCreator": {
              "type": "object",
              "required": ["id", "display_name"],
-@@ -6342,200 +6575,6 @@
+@@ -6342,200 +6581,6 @@
              "type": "string",
              "enum": ["draft", "published", "archived"]
          },
@@ -543,7 +563,18 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
 diff --git a/dist/api-client/admin.d.ts b/dist/api-client/admin.d.ts
 --- a/dist/api-client/admin.d.ts
 +++ b/dist/api-client/admin.d.ts
-@@ -72,38 +72,15 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
+@@ -62,7 +62,9 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
+         draftSchema: () => Promise<import("../types/lexicon-next.js").NextDraftSchemaCompatibility>;
+         create: (input: import("../types/lexicon-next.js").CreateNextEntry) => Promise<import("../types/lexicon-next.js").NextEntry>;
+         detect: (input: import("../types/lexicon-next.js").NextDetectionInput) => Promise<import("../types/lexicon-next.js").NextDetectionResult>;
+-        matchEntries: (input: import("../types/lexicon-next.js").NextEntryMatchInput, annotationKind?: "word" | "phrase", componentWords?: boolean) => Promise<import("../types/lexicon-next.js").NextEntryMatches>;
++        matchEntries: (input: import("../types/lexicon-next.js").NextEntryMatchInput, annotationKind?: "word" | "phrase", scope?: boolean | {
++            associationKind: "word" | "phrase";
++        }) => Promise<import("../types/lexicon-next.js").NextEntryMatches>;
+         get: (id: string) => Promise<import("../types/lexicon-next.js").NextEntry>;
+         save: (id: string, input: import("../types/lexicon-next.js").SaveNextDraft) => Promise<import("../types/lexicon-next.js").NextEntry>;
+         view: (id: string, selection: import("../types/lexicon-next.js").NextViewQuery) => Promise<import("../types/lexicon-next.js").NextEntryView>;
+@@ -72,38 +74,15 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
          save: (input: import("../types/lexicon-studio.js").NextStudioDocument, signal?: AbortSignal) => Promise<import("../types/lexicon-studio.js").NextStudioDocument>;
          chat: (input: import("../types/lexicon-studio.js").NextStudioChatInput, onDelta: (text: string) => void, signal?: AbortSignal, onContext?: (context: import("../types/lexicon-studio.js").NextStudioContext) => void) => Promise<string>;
      };
@@ -664,6 +695,108 @@ diff --git a/dist/api-client/index.js b/dist/api-client/index.js
 -export * from "./lexicon-studio.js";
 +export { createLexiconStudioEndpoints, LexiconStudioStreamError } from "./lexicon-studio.js";
 +export * from "./studio-scale.js";
+diff --git a/dist/api-client/lexicon-next.d.ts b/dist/api-client/lexicon-next.d.ts
+--- a/dist/api-client/lexicon-next.d.ts
++++ b/dist/api-client/lexicon-next.d.ts
+@@ -37,7 +37,9 @@ export declare function createLexiconNextEndpoints(http: HttpClient): {
+     draftSchema: () => Promise<NextDraftSchemaCompatibility>;
+     create: (input: CreateNextEntry) => Promise<NextEntry>;
+     detect: (input: NextDetectionInput) => Promise<NextDetectionResult>;
+-    matchEntries: (input: NextEntryMatchInput, annotationKind?: "word" | "phrase", componentWords?: boolean) => Promise<NextEntryMatches>;
++    matchEntries: (input: NextEntryMatchInput, annotationKind?: "word" | "phrase", scope?: boolean | {
++        associationKind: "word" | "phrase";
++    }) => Promise<NextEntryMatches>;
+     get: (id: string) => Promise<NextEntry>;
+     save: (id: string, input: SaveNextDraft) => Promise<NextEntry>;
+     view: (id: string, selection: NextViewQuery) => Promise<NextEntryView>;
+diff --git a/dist/api-client/lexicon-next.js b/dist/api-client/lexicon-next.js
+--- a/dist/api-client/lexicon-next.js
++++ b/dist/api-client/lexicon-next.js
+@@ -46,6 +46,11 @@ const sentenceReviewItemsHeader = { "x-tsz-next-sentence-review-items": "v1" };
+ export function createLexiconNextEndpoints(http) {
+     const root = "/lexicon-next";
+     let definitionDetails = false;
++    let definitionAssociations = false;
++    const definitionHeaders = {
++        "x-tsz-next-definitions": "v1",
++        "x-tsz-next-definition-associations": "v1"
++    };
+     let dedicatedForms = false;
+     let sentenceDrafts = false;
+     let relations = false;
+@@ -65,7 +70,7 @@ export function createLexiconNextEndpoints(http) {
+             "x-tsz-next-relations": "v1",
+             ...componentUsagesHeader,
+             ...dedicatedFormsHeader,
+-            "x-tsz-next-definitions": "v1",
++            ...definitionHeaders,
+             "x-tsz-next-forms": "v1",
+             "X-TSZ-Reading-Spelling-Speech": "v1",
+             "x-tsz-next-form-questions": "v1",
+@@ -161,6 +166,7 @@ export function createLexiconNextEndpoints(http) {
+         publication: (id) => http
+             .get(`${entry(id)}/publication`, {
+             headers: {
++                ...definitionHeaders,
+                 "X-TSZ-Reading-Spelling-Speech": "v1",
+                 "x-tsz-next-dialect-pairs": "v1",
+                 "x-tsz-next-form-questions": "v1",
+@@ -203,6 +209,7 @@ export function createLexiconNextEndpoints(http) {
+         publish: (id, input) => http
+             .post(`${entry(id)}/publications`, input, {
+             headers: {
++                ...definitionHeaders,
+                 "X-TSZ-Reading-Spelling-Speech": "v1",
+                 "x-tsz-next-form-questions": "v1",
+                 "x-tsz-next-published-sentence-texts": "v1",
+@@ -292,6 +299,8 @@ export function createLexiconNextEndpoints(http) {
+             creationSnapshot = capabilities.creation_snapshot === true;
+             senseGroupSubtitles = capabilities.sense_group_subtitles === true;
+             definitionDetails = capabilities.definition_details === true;
++            definitionAssociations =
++                definitionDetails && capabilities.definition_associations === true;
+             dedicatedForms = capabilities.dedicated_forms === true;
+             sentenceDrafts = capabilities.sentence_drafts === true;
+             dialectPairs = capabilities.dialect_pairs === true;
+@@ -325,16 +334,20 @@ export function createLexiconNextEndpoints(http) {
+             headers: { "x-tsz-next-dictionary-pos": "v1" }
+         })
+             .then((value) => decode("NextDetectionResult", value)),
+-        matchEntries: (input, annotationKind, componentWords = false) => http
++        matchEntries: (input, annotationKind, scope = false) => http
+             .post(`${root}/entry-matches`, input, {
+             headers: {
+                 ...editorOptions.headers,
+-                ...(componentWords
+-                    ? { "x-tsz-next-component-match": "v1" }
+-                    : { "x-tsz-next-annotation-rule": "v1" }),
+-                ...(annotationKind
+-                    ? { "x-tsz-next-annotation-kind": annotationKind }
+-                    : {})
++                ...(typeof scope === "object"
++                    ? { "x-tsz-next-association-match": scope.associationKind }
++                    : scope
++                        ? { "x-tsz-next-component-match": "v1" }
++                        : {
++                            "x-tsz-next-annotation-rule": "v1",
++                            ...(annotationKind
++                                ? { "x-tsz-next-annotation-kind": annotationKind }
++                                : {})
++                        })
+             }
+         })
+             .then((value) => decode("NextEntryMatches", value)),
+@@ -371,6 +384,10 @@ export function createLexiconNextEndpoints(http) {
+                 input.sentence_changes?.some((change) => change.variant.associations !== undefined)) {
+                 return Promise.reject(new ClientResponseError("例句关联能力尚未确认，请重新打开词条"));
+             }
++            if (!definitionAssociations &&
++                input.draft.senses.some((sense) => sense.definitions.some((row) => row.associations !== undefined))) {
++                return Promise.reject(new ClientResponseError("释义关联能力尚未确认，请重新打开词条"));
++            }
+             if (!definitionDetails &&
+                 input.draft.senses.some((sense) => sense.definitions.some((row) => row.level !== undefined ||
+                     row.grammar_unbound !== undefined ||
 diff --git a/dist/api-client/lexicon-studio.d.ts b/dist/api-client/lexicon-studio.d.ts
 --- a/dist/api-client/lexicon-studio.d.ts
 +++ b/dist/api-client/lexicon-studio.d.ts
@@ -1042,6 +1175,26 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "get /api/v1/admin/chatgpt": "fc5f1bff2c9fba82e9187994bd451cc148106c1cfba301b57441ee660f83b5b2",
      "get /api/v1/admin/chatgpt/login/{attempt_id}": "7d4ac9671fdb22bc9e23f6963dde2d0d3775659d7c1bcb080991e55bd6a1293f",
      "get /api/v1/admin/chatgpt/setup": "44f1d4e4a3c3e20eb0509570a22a358a948f9de63799a49f379653c70f5d663e",
+@@ -103,15 +103,15 @@
+     "get /api/v1/admin/coins/accounts/{owner_type}/{owner_id}/entries": "368db11226ffd0408dce0edcd7827713c1058d6ad41b0649a1c553a066b3c48c",
+     "get /api/v1/admin/coins/operations": "49a279c90cfab43a0dbbe4b0158fa230dbe04b33923e10d407c3635a2db34965",
+     "get /api/v1/admin/dashboard/overview": "153bf3bdd48d86b966811eef6094039a8a70f72f43b99e83cd08fd818a4e64e7",
+-    "get /api/v1/admin/lexicon-next/capabilities": "0a4f57a04c92c0ddd4959b9e0d0faee5fd262f7026f72f86c546ca81d70bb664",
++    "get /api/v1/admin/lexicon-next/capabilities": "49539b766870c999f938e86a70835ed8ca1358f8b96afc29cb59cde4c7c0a609",
+     "get /api/v1/admin/lexicon-next/draft-schema": "37fb470f05208ed201adb30d659d2dc7eceaf7059bdbb725d25d0e94eaecb573",
+     "get /api/v1/admin/lexicon-next/entries": "2974bfffd7514012e75a6288a11e410c810e5fa3bc488930aa7ac63294742b45",
+-    "get /api/v1/admin/lexicon-next/entries/{id}": "2298893605fd8d4e75c07873a3d18e69db8f3e0723430ea45292cd24e872247d",
++    "get /api/v1/admin/lexicon-next/entries/{id}": "06021a2172699753993eca7991b2ddd9ea953f910f95f6c40fb7eb50ea128d73",
+     "get /api/v1/admin/lexicon-next/entries/{id}/assessment": "6de743819bbb5d561f85a1482a6c84fd001c46bffd001698ef88f35a41838db4",
+     "get /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks/latest": "5931597a90867e168191a28104b9fbceccba5b2263fb3d7b55a8bfb193a62af9",
+     "get /api/v1/admin/lexicon-next/entries/{id}/inbound-references": "c785ec491a6a25899b95a32822e9992fabbef1f645f709dfa8d54656bf98308a",
+-    "get /api/v1/admin/lexicon-next/entries/{id}/publication": "47a56085105c94e26781134c4c11a24941c6a4bc03eb1c300f7312d2c297bb86",
+-    "get /api/v1/admin/lexicon-next/entries/{id}/view": "1482b9e96b866f8fa2d83099eb9cb773ffb55e44059829ebdd1a46073c302819",
++    "get /api/v1/admin/lexicon-next/entries/{id}/publication": "3f96ab9f559336cf75ec779c0ac70e9b1a25e1499dcb1cc8ff462e73efa657b9",
++    "get /api/v1/admin/lexicon-next/entries/{id}/view": "fd41d4571053c384359a5e828429014c31bc1bc0fb27bc306708bc3dce10e232",
+     "get /api/v1/admin/lexicon-next/equivalent-catalog": "df81c6c8f1f8c62f06b3955531f735f41704fb99e0cdc2641b9f32293f7bbcb4",
+     "get /api/v1/admin/lexicon-next/sentence-referencing-entries": "2f1678b8e87daf6bf4a7302e671228997a6eae3ccfcdfabec855cc385ba9e824",
+     "get /api/v1/admin/lexicon-next/sentences": "dc664ec25ce1e3d190baa4d11dd63c9e65a124ef2cb44ab9ae4fc2cd9a4ef1bb",
 @@ -147,13 +147,6 @@
      "get /api/v1/admin/lexicon/taxonomies/{kind}": "56743c64e9d2a91d6f1b3dd43d24a73869f75a36a79aa0494bd5fb4edb152023",
      "get /api/v1/admin/me/coins/entries": "29299db1426d6c4ddbcf50a8f913df84747205fa0f0c7228f8f194a4b67a25ea",
@@ -1064,6 +1217,27 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "post /api/v1/admin/auth/change-password": "3b021be0161d05b82d2f91df622b535cfe73e910e96e4ed422d5c4d0a7481b27",
      "post /api/v1/admin/auth/login": "dfaf4168bd432f377a76ba75e53e95eaf3c02a8a843c129d82b6366715275888",
      "post /api/v1/admin/auth/login-code": "c799940a4bf4e90db01735f59127c746437637e8b234403ed96ec99d6493c5ae",
+@@ -221,7 +215,7 @@
+     "post /api/v1/admin/coins/manual-credits": "51e184cf92cb38320455a3fdc90978ee0ffa21a45351955e99a072221a8f00fd",
+     "post /api/v1/admin/coins/manual-credits/{operation_id}/reversal": "6588f39fad44f5e6c3302ad5f9df99e49ef41f8bdecf387eccd775b1570b7b95",
+     "post /api/v1/admin/lexicon-next/detections": "141cf57e3801be5c586e3971909a66675cdf9cbeeacbddf23edde841d409c58f",
+-    "post /api/v1/admin/lexicon-next/entries": "5c1ca8da963f97c2febcba59d761e652e9b00c773df8e482434f9ea150914655",
++    "post /api/v1/admin/lexicon-next/entries": "78c0e491320b2abaaf0252090e73ab1317feb3d437312bf0bc5a7264fcaa2378",
+     "post /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks": "1f005149ac8d79bf61c52ea58e6d4662dab7c812c4532ff4a610f7a4cdf20331",
+     "post /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": "3b37f7200985229270329c28709c3a41a9a8b8f9286a57342ba879eb199ceb49",
+     "post /api/v1/admin/lexicon-next/entries/{id}/generation": "40260a6fd0f130b3b41fff9377130bd7efe03221cbae5cc38e14aa3e4ea20269",
+@@ -230,9 +224,9 @@
+     "post /api/v1/admin/lexicon-next/entries/{id}/generation/dictionary-reference": "55edf2824031457ce4ea53e4a896825984cb3b34834bd85444bda38c756ed77a",
+     "post /api/v1/admin/lexicon-next/entries/{id}/generation/example-assistant": "3d9a41f35cdc78f0d8faa2ee215f97a2c07d6003b07d6d83019648f387c23c33",
+     "post /api/v1/admin/lexicon-next/entries/{id}/publication-preview": "45dcbb01841ede26de6e03e79e759c9da5ef55844d054a09d054641d385f5c49",
+-    "post /api/v1/admin/lexicon-next/entries/{id}/publications": "bc026f6f30e24c6fe9a8f38ccabf27fd38ee42a8192ede1d81c7603fc75c4fdb",
++    "post /api/v1/admin/lexicon-next/entries/{id}/publications": "41a40a7bcf9d147f79f3ec65ea525dab00489140c6fb8afccac2a4be062cbdcc",
+     "post /api/v1/admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm": "a52ca237762fe72d1acacd1dccaf900a66aa817397564bdebb834d6f4c976816",
+-    "post /api/v1/admin/lexicon-next/entry-matches": "738d55b8f3c3021f853fe7476114fb165cdc2d2b0ca7c076b08610bf6e3c8aa2",
++    "post /api/v1/admin/lexicon-next/entry-matches": "23003a23bb5d91a0c9b91cdfab6e24b6b98a751ded8099e7ff3424a1098af54a",
+     "post /api/v1/admin/lexicon-next/sentences": "5b6045bbe97292d6cb15d5f5324d876819116df5419355bfbf4dc784df59be8c",
+     "post /api/v1/admin/lexicon-next/studio/chat": "9a52d838d67fc41b06404b4c40776a55cf32345a3360b33ae3a8a17611e3300c",
+     "post /api/v1/admin/lexicon-next/workspace/commands": "5f22a88998abeaaa826bb7b0906e05fdfdbd035daa45ef4afba45a2ebbaeda8a",
 @@ -268,10 +262,6 @@
      "post /api/v1/admin/lexicon/sentences/{id}/untrash": "80c6dc27d80abc3dcaf81b149d635f6adf57cee62436967c3775e12b4dc1c2aa",
      "post /api/v1/admin/lexicon/sentences/{id}/withdraw": "db3e8282fdc647ba5debdf11963417ddf5958e6985b444ff10708f71a3cad796",
@@ -1075,14 +1249,17 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "post /api/v1/admin/permission-changes": "0b310853586a7d0c83673abbd2621557954d6fe965ca334022633bc403e64525",
      "post /api/v1/admin/permission-changes/preview": "095831b42d1c1181b3cc983a92a2feea48822d9b7c19ec7e8138893d47ca54b1",
      "post /api/v1/admin/permission-tag-changes": "01177bb6b6a4320c95f29a9e79bf1d277480e22ef68ed9889c599d67943410c5",
-@@ -293,6 +283,7 @@
+@@ -293,8 +283,9 @@
      "post /api/v1/admin/wordlists/{id}/review-requests/{request_id}/decision": "c486e31ed48c179fb8df90af748d8c1f2f1a23d5bad36f87f32705b1b0189fcd",
      "post /api/v1/admin/wordlists/{id}/visibility": "249f0fad6c0a671035384c5ac015ed3e3302d69a32439f76e4f7ae0b01795542",
      "post /api/v1/admin/wordlists/{id}/withdraw": "a9b583422fc877db3c6fd881f4c39dcb3efa7b5d00a18edc3ed028a4c5f5c668",
 +    "put /api/v1/admin/ai-models/model": "bc1b261943f67a37bfe4e46c33fd1ec1f8c203aca31187db15f99bf9b0efad09",
      "put /api/v1/admin/chatgpt/account": "7577a00b18b8b52d223adb04f302281733275a3f45dd3910341e5057a1049788",
-     "put /api/v1/admin/lexicon-next/entries/{id}": "b9647216a5905ea5eb6e5bce207edb5d562a8322d0ebfc4a03def43aa9e0bcf9",
+-    "put /api/v1/admin/lexicon-next/entries/{id}": "b9647216a5905ea5eb6e5bce207edb5d562a8322d0ebfc4a03def43aa9e0bcf9",
++    "put /api/v1/admin/lexicon-next/entries/{id}": "03e52000b635900a5ff49e2d381d00b90a99fb733aa8429e4c13f6aee4834986",
      "put /api/v1/admin/lexicon-next/entries/{id}/assessment": "4a56c280e3969bb63b871c476de2727defd3ab42a6eb9395333f5a440e877150",
+     "put /api/v1/admin/lexicon-next/sentences/{id}": "7f5b59605d160ce67e0c8d59f15ef6c4689e2ec5feb5d35a15c44360b61c9641",
+     "put /api/v1/admin/lexicon-next/studio": "4a67c287c7231e0dc21bc2c2036974933ce4ccf4bf548f1a812de6bac046ba7f",
 @@ -303,7 +294,6 @@
      "put /api/v1/admin/lexicon/entries/{id}/steps/forms": "ec02a7e0ec8aedb7523404ff519076929c8f133166603f69ec72967c2b0d0931",
      "put /api/v1/admin/lexicon/entries/{id}/steps/meanings": "9ddefa83c4c8485c8bce4fd2b7d9fbe582afc856dd6d55d996396a918f17e1ba",
@@ -1115,6 +1292,17 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
      "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
      "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",
+@@ -590,8 +587,8 @@
+     "#/components/schemas/NextAnnotationInput": "92a35fbf3f55aebf17cbbfe6f9515165c3348d5fecf3e2f8e242726e1d4497fd",
+     "#/components/schemas/NextAnnotationResult": "da19ba32b74b6565f41e2b46f96711deadee006e6b0ab5c775793e9a7fa05149",
+     "#/components/schemas/NextAssessmentState": "0cc42bed74d91790c3865966ca2eccc604f1d1504b76bc0a6a1495eec73f7bbc",
+-    "#/components/schemas/NextCapabilities": "ffb9e67327d8e1cc311fd48d1c3824bd70411d38910c7bd50b8280f3c89a3662",
+-    "#/components/schemas/NextDefinition": "6cabac4d65fcbacaa63f0af23972cdb1618010d4b46204a2ac740e6b3b892bd7",
++    "#/components/schemas/NextCapabilities": "a55505eaf3afab675d1068dcc5a06ba52f6fad3360c37110d4f466a355eeb7fd",
++    "#/components/schemas/NextDefinition": "c65f2f31e770317fb66f4f9d7f5534682a7313e11f559eeebcf8948d0bda9ab0",
+     "#/components/schemas/NextDefinitionStyle": "5303e0b3829913dd51755a3fe61a9f1dccdfde8f2ecb3d921f5d4fd0d41371f8",
+     "#/components/schemas/NextDetection": "e72aede4b2b45e53e8470ea31ef98500d8cf5e6e8a76da74592361dbcf17d106",
+     "#/components/schemas/NextDetectionInput": "37a274c1eddaf7c57b3d57777f71cbe8c48f8301b1b27bc71b325cae39676279",
 @@ -684,38 +681,20 @@
      "#/components/schemas/NextSentenceTranslationMetadata": "ebd84638acb3ac0c2317b14fb6c13758432fdff9ea4966ebec80bb4c910dcb8a",
      "#/components/schemas/NextSentenceTranslationStyle": "51391a9c1343fdcee4eec4df267d293cc77f5e40db0ba7c63d8db87942ba81e3",
@@ -1165,8 +1353,8 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
    "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
 -  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -  "_generatedAt": "2026-12-15T01:27:47.198Z",
-+  "_source": "/Users/darwish/.codex/worktrees/studio-model-controls/tsz-rust/docs/openapi.json",
-+  "_generatedAt": "2026-12-15T07:44:51.702Z",
++  "_source": "/Users/darwish/.codex/worktrees/zentao-306/tsz-rust/docs/openapi.json",
++  "_generatedAt": "2026-12-16T00:01:49.763Z",
    "paths": {
      "/admin/admins": ["get", "post"],
      "/admin/admins/create-code": ["post"],
@@ -1215,7 +1403,123 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/admin/permission-audits": ["get"],
      "/admin/permission-changes": ["post"],
      "/admin/permission-changes/preview": ["post"],
-@@ -3104,6 +3097,36 @@
+@@ -426,6 +419,12 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-definitions",
+         "in": "header",
+@@ -544,6 +543,12 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-definitions",
+         "in": "header",
+@@ -606,6 +611,12 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-definitions",
+         "in": "header",
+@@ -668,6 +679,12 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-definitions",
+         "in": "header",
+@@ -826,6 +843,18 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
++        "name": "x-tsz-next-definitions",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-dialect-pairs",
+         "in": "header",
+@@ -890,6 +919,18 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
++        "name": "x-tsz-next-definitions",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-form-questions",
+         "in": "header",
+@@ -928,6 +969,12 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-definition-associations",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-definitions",
+         "in": "header",
+@@ -1032,6 +1079,12 @@
+         "required": false,
+         "schema": { "type": ["string", "null"] }
+       },
++      {
++        "name": "x-tsz-next-association-match",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+         "name": "x-tsz-next-component-match",
+         "in": "header",
+@@ -3104,6 +3157,36 @@
          "schema": { "type": "string" }
        }
      ],
@@ -1252,7 +1556,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "get /admin/lexicon-next/workspace/creators": [
        {
          "name": "created_by",
-@@ -4513,6 +4536,26 @@
+@@ -4513,6 +4596,26 @@
          "422": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -1279,7 +1583,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "post /admin/lexicon-next/studio/chat": {
        "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
        "responses": {
-@@ -4526,6 +4569,50 @@
+@@ -4526,6 +4629,50 @@
          "503": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -1330,7 +1634,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "post /admin/lexicon-next/test-fixtures/dialect-pair": {
        "request": { "$ref": "#/components/schemas/DialectPairFixtureRequest" },
        "responses": {
-@@ -10306,12 +10393,28 @@
+@@ -10306,12 +10453,28 @@
            "maximum": 100,
            "minimum": -100
          },
@@ -1359,7 +1663,20 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          }
        },
        "additionalProperties": false
-@@ -11305,6 +11408,26 @@
+@@ -10488,6 +10651,12 @@
+       "type": "object",
+       "required": ["id", "locale", "text", "style"],
+       "properties": {
++        "associations": {
++          "type": "array",
++          "items": { "$ref": "#/components/schemas/NextSentenceAnnotation" },
++          "description": "English word and phrase links. Omit to preserve links on an unchanged definition.\nSend an empty array to clear them. Ranges use Unicode scalar offsets in text.",
++          "maxItems": 100
++        },
+         "audio_assets": {
+           "type": "array",
+           "items": { "$ref": "#/components/schemas/AudioAsset" },
+@@ -11305,6 +11474,26 @@
        },
        "additionalProperties": false
      },
@@ -1386,7 +1703,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioChatInput": {
        "type": "object",
        "required": [
-@@ -11343,7 +11466,15 @@
+@@ -11343,7 +11532,15 @@
          },
          "instructions": { "type": "string", "maxLength": 4000 },
          "mode": { "$ref": "#/components/schemas/NextStudioMode" },
@@ -1402,7 +1719,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          "references": {
            "type": "array",
            "items": { "$ref": "#/components/schemas/NextStudioReference" },
-@@ -11360,6 +11491,15 @@
+@@ -11360,6 +11557,15 @@
        },
        "additionalProperties": false
      },
@@ -1418,7 +1735,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioDocument": {
        "type": "object",
        "required": ["revision", "document"],
-@@ -11400,6 +11540,20 @@
+@@ -11400,6 +11606,20 @@
        "type": "string",
        "enum": ["chat", "template", "preview"]
      },
@@ -1570,6 +1887,26 @@ diff --git a/dist/types/index.js b/dist/types/index.js
  export * from "./lexicon-taxonomies.js";
  export * from "./teacher-classes.js";
  export * from "./classroom.js";
+diff --git a/dist/types/lexicon-next.d.ts b/dist/types/lexicon-next.d.ts
+--- a/dist/types/lexicon-next.d.ts
++++ b/dist/types/lexicon-next.d.ts
+@@ -8,6 +8,8 @@ export interface NextForm {
+     text: string;
+ }
+ export interface NextDefinition {
++    /** Omit to preserve existing links. An explicit empty list clears them. */
++    associations?: SharedSentenceAnnotation[];
+     level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+     /** true = explicitly unbound; omitted = not selected. */
+     grammar_unbound?: true;
+@@ -250,6 +252,7 @@ export interface NextCapabilities {
+     relations?: boolean;
+     sentence_details?: boolean;
+     definition_details?: boolean;
++    definition_associations?: boolean;
+     sentences?: boolean;
+     equivalent_metadata?: boolean;
+     equivalent_suggestions?: boolean;
 diff --git a/dist/types/lexicon-studio.d.ts b/dist/types/lexicon-studio.d.ts
 --- a/dist/types/lexicon-studio.d.ts
 +++ b/dist/types/lexicon-studio.d.ts
@@ -1777,6 +2114,47 @@ diff --git a/dist/voice-editor/core/liaison.js b/dist/voice-editor/core/liaison.
  ];
  export const LIAISON_ADJUSTMENT_LIMITS = {
      left_offset_pct: 100,
+diff --git a/dist/voice-editor/core/text-links.d.ts b/dist/voice-editor/core/text-links.d.ts
+--- a/dist/voice-editor/core/text-links.d.ts
++++ b/dist/voice-editor/core/text-links.d.ts
+@@ -1,7 +1,7 @@
+ import type { SentenceSourceRangeV3, TextLinkV3 } from "../../types/index.js";
+ export declare function rangesOverlap(a: readonly SentenceSourceRangeV3[], b: readonly SentenceSourceRangeV3[]): boolean;
+ /** 文本在关联外改动时平移；被改写的关联整条移除，禁止猜测重复词的位置。 */
+-export declare function remapTextLinks<TLink extends Pick<TextLinkV3, "source_segments">>(previous: string, next: string, links: readonly TLink[]): TLink[];
++export declare function remapTextLinks<TLink extends Pick<TextLinkV3, "source_segments">>(previous: string, next: string, links: readonly TLink[], caretAfterEdit?: number): TLink[];
+ /** 仅在当前编辑会话内保留；不作为仍有效的关联提交给宿主。 */
+ export interface RecoverableTextLink<TLink> {
+     text: string;
+diff --git a/dist/voice-editor/core/text-links.js b/dist/voice-editor/core/text-links.js
+--- a/dist/voice-editor/core/text-links.js
++++ b/dist/voice-editor/core/text-links.js
+@@ -2,7 +2,7 @@ export function rangesOverlap(a, b) {
+     return a.some((left) => b.some((right) => left.start < right.end && right.start < left.end));
+ }
+ /** 文本在关联外改动时平移；被改写的关联整条移除，禁止猜测重复词的位置。 */
+-export function remapTextLinks(previous, next, links) {
++export function remapTextLinks(previous, next, links, caretAfterEdit) {
+     if (previous === next)
+         return [...links];
+     const before = Array.from(previous);
+@@ -41,6 +41,16 @@ export function remapTextLinks(previous, next, links) {
+         start < after.length &&
+         before[start] === after[start])
+         start++;
++    // 如 “had had” 删除首词时，相同前缀可能超过真实编辑点。光标按新文本码点计，
++    // 只有光标后整段确为未变后缀，才用它消除插入或删除位置的歧义。
++    if (caretAfterEdit !== undefined) {
++        const oldCaret = before.length - (after.length - caretAfterEdit);
++        const boundary = Math.min(caretAfterEdit, oldCaret);
++        if (boundary >= 0 &&
++            boundary < start &&
++            before.slice(oldCaret).join("") === after.slice(caretAfterEdit).join(""))
++            start = boundary;
++    }
+     let oldEnd = before.length;
+     let newEnd = after.length;
+     while (oldEnd > start &&
 diff --git a/dist/voice-editor/marks/liaisonBowl.d.ts b/dist/voice-editor/marks/liaisonBowl.d.ts
 --- a/dist/voice-editor/marks/liaisonBowl.d.ts
 +++ b/dist/voice-editor/marks/liaisonBowl.d.ts

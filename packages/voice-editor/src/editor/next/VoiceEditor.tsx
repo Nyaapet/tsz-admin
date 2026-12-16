@@ -225,7 +225,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   waitForInitialVoiceProfileOnSave = false,
   requireLocalVoiceSelection = false,
   allowTextOnlyCompletion = false,
-  previewEnabled = true,
+  previewEnabled: allowPreview = true,
   loadRecommendations,
   recommendationArea,
   autoRecommend,
@@ -357,8 +357,14 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const [marks, setMarks] = useState<MarkState>(() =>
     annotationsToMarks(initial.value)
   );
-  const [pendingText, setPendingText] = useState<string>();
-  const pendingTextCoalesceRef = useRef(true);
+  const definitionMode = mode === "association" && textRole === "definition";
+  const hasDefinitionRoles = definitionMode && marks.roles.length > 0;
+  const previewEnabled = allowPreview && !hasDefinitionRoles;
+  const [pendingText, setPendingText] = useState<{
+    value: string;
+    coalesce: boolean;
+    caretAfterEdit?: number;
+  }>();
   const [loadError, setLoadError] = useState(initial.error ?? "");
   const [brush, setBrush] = useState<Brush>(DEFAULT_BRUSH);
   const [textSelection, setTextSelection] = useState<{
@@ -498,10 +504,15 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   );
   const [customPause, setCustomPause] = useState("");
   const [openTool, setOpenTool] = useState<string>();
+  const pauseInSettings = definitionMode && !!dialog;
+  const pauseAvailable =
+    tokens.length > 1 && speechCapabilities?.supportsPause !== false;
   const pauseActive =
     openTool === "pause" ||
     brush.kind === "pause" ||
     (!readOnly && brush.kind === "none" && pauseGap !== undefined);
+  const canApplyPause =
+    !readOnly && pauseAvailable && (pauseActive || pauseInSettings);
 
   /**
    * 撤销/重做栈。快照存「文本 + 全部标注」，因为改文本会连带重挂标注，
@@ -1980,12 +1991,25 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     setValidationMessage("");
   };
 
-  const changeText = (nextText: string, confirmed = false, coalesce = true) => {
+  const changeText = (
+    nextText: string,
+    confirmed = false,
+    coalesce = true,
+    caretAfterEdit?: number
+  ) => {
     if (readOnly || textReadOnly) return;
     const nextMarks = remapMarks(text, nextText, marks);
     const mapped = restoreTextLinksOnCorrection
       ? remapTextLinksWithRecovery(text, nextText, links, recoverableLinks)
-      : { links: remapTextLinks(text, nextText, links), recoverable: [] };
+      : {
+          links: remapTextLinks(
+            text,
+            nextText,
+            links,
+            definitionMode ? caretAfterEdit : undefined
+          ),
+          recoverable: []
+        };
     if (
       !confirmed &&
       (nextMarks.liaisons.length < marks.liaisons.length ||
@@ -1993,8 +2017,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           Object.keys(marks.pauses).length ||
         mapped.links.length < links.length)
     ) {
-      pendingTextCoalesceRef.current = coalesce;
-      setPendingText(nextText);
+      setPendingText({ value: nextText, coalesce, caretAfterEdit });
       return;
     }
     setLinkNotice(
@@ -2407,8 +2430,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   };
 
   const applyPause = (durationMs: number) => {
-    if (readOnly || !pauseActive || speechCapabilities?.supportsPause === false)
-      return;
+    if (!canApplyPause) return;
     if (brush.kind === "pause" || pauseGap === undefined) {
       changeBrush({ kind: "pause", durationMs });
       setOpenTool(undefined);
@@ -2673,7 +2695,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
 
   /** 自定义停顿按毫秒输入，与底层模型同单位，避免多一层换算。 */
   const applyCustomPause = (raw: string) => {
-    if (readOnly || !pauseActive) return;
+    if (!canApplyPause) return;
     const durationMs = Number(raw.trim());
     if (
       !raw.trim() ||
@@ -3627,8 +3649,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         brush.kind === "pause" ? formatPauseLabel(pauseDuration) : undefined,
       className: "tsz-ve-pause-button",
       active: pauseActive,
-      disabled:
-        tokens.length < 2 || speechCapabilities?.supportsPause === false,
+      disabled: !pauseAvailable,
       disabledReason:
         speechCapabilities?.supportsPause === false
           ? t("this_voice_does_not_support_pauses_yet")
@@ -3638,9 +3659,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       content: (
         <PausePanel
           active={pauseActive}
-          showInactiveHint={mode !== "grammar"}
+          showInactiveHint={mode !== "grammar" && !pauseInSettings}
           readOnly={readOnly}
-          hasWords={tokens.length > 1}
+          canApply={canApplyPause}
           brush={brush}
           location={
             pauseGap !== undefined
@@ -3973,6 +3994,12 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     if (tool.key === "uploads" && !showAudioUpload) return false;
     if (mode === "voice-trial")
       return ["phoneme", "reading-link", "reading", "pause"].includes(tool.key);
+    if (
+      definitionMode &&
+      tool.key === "roles" &&
+      (!renderAssociationPicker || linksReadOnly)
+    )
+      return false;
     if (contentReadOnly) return tool.key === "roles" || tool.key === "text";
     if (textReadOnly && tool.key === "text") return false;
     if (mode === "spelling-settings")
@@ -4014,11 +4041,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     mode !== "actual-pron" &&
     !contentReadOnly;
   const annotationDialog =
-    (mode === "grammar" &&
-      (recommendationArea === "grammar" ||
-        (recommendationArea === "meaning" && textRole === "definition"))) ||
-    (recommendationArea === "example" &&
-      (mode === "grammar" || mode === "association"));
+    (mode === "grammar" && recommendationArea === "grammar") ||
+    ((mode === "grammar" || mode === "association") &&
+      (recommendationArea === "example" ||
+        (recommendationArea === "meaning" && textRole === "definition")));
   const settingsDialog = Boolean(
     hasLocalPool &&
     dialog &&
@@ -4039,6 +4065,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const markup = (
     <>
       <MarkupPanel
+        pauseInSettings={pauseInSettings}
         singleWord={mode === "spelling-settings" && tokens.length < 2}
         precision={precision}
         measureBowlRef={precision ? measureBowlRef : undefined}
@@ -4093,6 +4120,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         selectedPauseGap={pauseGap}
         actions={renderActions?.(
           !blockingError &&
+            !hasDefinitionRoles &&
             audioReadyForCompletion &&
             pendingText === undefined &&
             !pendingConflict &&
@@ -4145,8 +4173,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   ? t("grammar_structure_example")
                   : undefined))
         }
-        onTextChange={(nextText, coalesce) =>
-          changeText(nextText, false, coalesce)
+        onTextChange={(nextText, coalesce, caretAfterEdit) =>
+          changeText(nextText, false, coalesce, caretAfterEdit)
         }
         canUndo={past.length > 0}
         canRedo={future.length > 0}
@@ -4447,6 +4475,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     (speechLinks.length > 0 && speechCapabilities?.supportsPhoneme === false);
   const editorReady =
     !blockingError &&
+    !hasDefinitionRoles &&
     !unsupportedSpeech &&
     pendingText === undefined &&
     !pendingConflict &&
@@ -4604,7 +4633,12 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         cancelText={t("keep_original_text")}
         onOk={() => {
           if (pendingText !== undefined)
-            changeText(pendingText, true, pendingTextCoalesceRef.current);
+            changeText(
+              pendingText.value,
+              true,
+              pendingText.coalesce,
+              pendingText.caretAfterEdit
+            );
           setPendingText(undefined);
         }}
         onCancel={() => setPendingText(undefined)}
@@ -4648,6 +4682,20 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           )}
         </p>
       </Modal>
+      {hasDefinitionRoles && (
+        <Alert
+          type="warning"
+          showIcon
+          title={t("definition_grammar_marks_warning")}
+          action={
+            !readOnly && (
+              <Button size="small" onClick={() => paintRoles([])}>
+                {t("clear_grammar_marks")}
+              </Button>
+            )
+          }
+        />
+      )}
       {conflictCount > 0 && (
         <Alert
           type="warning"

@@ -999,7 +999,13 @@ export function PronunciationPreviewControls({
           asset.is_default &&
           speechAccentGroup(asset.locale) === speechAccentGroup(targetLocale)
       )?.id);
-  const assetOnly = assetOnlyProp || context.readOnly || !!selectedAssetId;
+  // 旧释义的语法标注可能让合成漏词。纠正前只允许播放既有录音。
+  const assetOnly =
+    assetOnlyProp ||
+    context.readOnly ||
+    !!selectedAssetId ||
+    (recommendationArea === "meaning" &&
+      content?.annotations.some((mark) => mark.type === "emphasis"));
   const { message } = App.useApp();
   const [busy, setBusy] = useState(false);
   const [resolveRequested, setResolveRequested] = useState(false);

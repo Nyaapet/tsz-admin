@@ -282,6 +282,7 @@ export function publicationIssueLocation(
       { locale: localized(definition.locale) }
     );
     warningLabel = `${senseLabel} · ${rowLabel} ${number}`;
+    if (issue.field === "associations") focusField = "audio_assets";
     if (definition.locale === "en") {
       const regionalLocales = new Set(
         sense.definitions.map((row) => row.locale)

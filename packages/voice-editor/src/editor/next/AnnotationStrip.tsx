@@ -98,7 +98,11 @@ export interface AnnotationStripProps {
   /** 宿主用于错误定位的 data-* 属性；必须落在可聚焦的输入框上。 */
   inputDataAttributes?: Record<string, string>;
   inputPlaceholder?: string;
-  onTextChange: (value: string, coalesce?: boolean) => void;
+  onTextChange: (
+    value: string,
+    coalesce?: boolean,
+    caretAfterEdit?: number
+  ) => void;
   /** 语法结构落笔：绝对码点区间 [start, end)；单击一个字母是 click，拖过一段是 drag。 */
   onRoleRange: (start: number, end: number, mode: "click" | "drag") => void;
   /** 语法结构画笔上一次单击上色的字母，标出来让人知道下一次同词单击会与它接上。 */
@@ -896,9 +900,16 @@ export function AnnotationStrip({
         }}
         onChange={(event) => {
           const { inputType } = event.nativeEvent as InputEvent;
-          if (inputType === "insertFromPaste" || inputType === "deleteByCut")
-            onTextChange(event.target.value, false);
-          else onTextChange(event.target.value);
+          const { value, selectionStart, selectionEnd } = event.currentTarget;
+          const coalesce =
+            inputType !== "insertFromPaste" && inputType !== "deleteByCut";
+          onTextChange(
+            value,
+            coalesce,
+            inputType && selectionStart === selectionEnd && linkedRanges?.length
+              ? Array.from(value.slice(0, selectionEnd)).length
+              : undefined
+          );
         }}
       />
     </div>
