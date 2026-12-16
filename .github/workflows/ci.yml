@@ -32,6 +32,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  pr-test-reuse:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      reuse: ${{ steps.proof.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Look for a successful PR test run for this tree
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_pr_test_proof.py
+
   quality:
     runs-on: ubuntu-22.04
     timeout-minutes: 25
@@ -57,6 +79,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm test:node-runtime
       - run: pnpm test:shared-package
+      - name: Test PR result reuse
+        run: python3 -B -m unittest discover -s scripts -p test_ci_pr_test_proof.py
       - name: Verify Admin deployment
         run: node --test deploy/api-deployment-wait.test.mjs deploy/deploy-admin.test.mjs deploy/publish-release.test.mjs
       - name: Test production CI source gate
@@ -106,6 +130,8 @@ jobs:
           key: ${{ steps.node-pnpm.outputs.cache-key }}
 
   unit-coverage:
+    needs: pr-test-reuse
+    if: ${{ !cancelled() && needs.pr-test-reuse.outputs.reuse != 'true' }}
     name: unit-coverage (${{ matrix.module }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -162,7 +188,8 @@ jobs:
           retention-days: 1
 
   coverage-merge:
-    needs: unit-coverage
+    needs: [unit-coverage, pr-test-reuse]
+    if: ${{ !cancelled() && needs.unit-coverage.result == 'success' && needs.pr-test-reuse.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -222,7 +249,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   verify:
-    needs: [quality, unit-coverage, coverage-merge]
+    needs: [quality, unit-coverage, coverage-merge, pr-test-reuse]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -231,7 +258,21 @@ jobs:
           QUALITY_RESULT: ${{ needs.quality.result }}
           TEST_RESULT: ${{ needs.unit-coverage.result }}
           COVERAGE_RESULT: ${{ needs.coverage-merge.result }}
-        run: test "$QUALITY_RESULT" = success && test "$TEST_RESULT" = success && test "$COVERAGE_RESULT" = success
+          REUSE_PR_TESTS: ${{ needs.pr-test-reuse.outputs.reuse }}
+        run: |
+          expected_test_result=success
+          if [ "$REUSE_PR_TESTS" = true ]; then
+            expected_test_result=skipped
+          fi
+          test "$QUALITY_RESULT" = success &&
+            test "$TEST_RESULT" = "$expected_test_result" &&
+            test "$COVERAGE_RESULT" = "$expected_test_result"
+      # The successful step records the PR merge checkout, not the branch head.
+      - name: "PR #${{ github.event.pull_request.number }} tested ${{ github.sha }}"
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.event.pull_request.head.repo.id == github.event.repository.id
+        run: echo "Runtime test gates passed for $GITHUB_SHA."
 
   production-hotfix-image:
     needs: [quality, verify]
