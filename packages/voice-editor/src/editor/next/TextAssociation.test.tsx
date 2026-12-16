@@ -696,3 +696,236 @@ it("仅关联模式可结束未完成的选择并继续保存", async () => {
     if (picker) expect(picker).not.toBeVisible();
   });
 });
+
+it("清除旧释义的语法标注只改角色，不改文本关联和字形", () => {
+  const onChange = vi.fn();
+  const links = [
+    { ...target, source_segments: [{ start: 0, end: 6, surface: "mother" }] }
+  ];
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      textLinks={links}
+      associationsReadOnly
+      value={{
+        version: 2,
+        text: "mother helps",
+        annotations: [
+          { type: "emphasis", start: 0, end: 6, level: "core" },
+          { type: "bold", start: 7, end: 12 }
+        ]
+      }}
+      onChange={onChange}
+    />
+  );
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "清除语法标注" }));
+  expect(onChange).toHaveBeenCalledWith(
+    {
+      version: 2,
+      text: "mother helps",
+      annotations: [{ type: "bold", start: 7, end: 12 }]
+    },
+    links
+  );
+});
+
+it("释义删除重叠的同形词时确认受影响关联，撤销恢复到原词", async () => {
+  const first = {
+    ...target,
+    source_segments: [{ start: 0, end: 3, surface: "had" }]
+  };
+  const second = {
+    ...target,
+    id: "second",
+    source_segments: [{ start: 4, end: 7, surface: "had" }]
+  };
+  const observe = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{
+        version: 2,
+        text: "had had enough",
+        annotations: [
+          { type: "bold", start: 0, end: 3 },
+          { type: "underline", start: 4, end: 7 }
+        ]
+      }}
+      textLinks={[first, second]}
+      onChange={observe}
+    />
+  );
+  const input = screen.getByLabelText("语音编辑器");
+  fireEvent.input(input, {
+    inputType: "deleteByCut",
+    target: { value: "had enough", selectionStart: 0, selectionEnd: 0 }
+  });
+  fireEvent.click(await screen.findByText("确认修改"));
+  await waitFor(() =>
+    expect(observe.mock.lastCall?.[1]).toEqual([
+      { ...second, source_segments: first.source_segments }
+    ])
+  );
+  expect(observe.mock.lastCall?.[0].annotations).toEqual([
+    { type: "underline", start: 0, end: 3 }
+  ]);
+  fireEvent.click(screen.getByLabelText("上一步"));
+  expect(observe.mock.lastCall?.[1]).toEqual([first, second]);
+});
+
+it("释义可用键盘选词并打开关联目标", async () => {
+  const picker = vi.fn((_props: AssociationPickerProps) => (
+    <span>选择释义目标</span>
+  ));
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "one two", annotations: [] }}
+      renderAssociationPicker={picker}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "关联单词" }));
+  const w = screen.getByRole("button", { name: "关联 two（2）" });
+  expect(w.tabIndex).toBe(0);
+  w.focus();
+  fireEvent.keyDown(w, { key: "Enter" });
+  expect(await screen.findByText("选择释义目标")).toBeVisible();
+  expect(picker.mock.lastCall?.[0]).toMatchObject({
+    segments: [{ start: 4, end: 7, surface: "two" }]
+  });
+});
+
+it("释义已满 100 条关联时可点旧词检查但不能增加第 101 条", async () => {
+  const links = Array.from({ length: 100 }, (_, i) => ({
+    ...target,
+    id: String(i),
+    source_segments: [{ start: 2 * i, end: 2 * i + 1, surface: "a" }]
+  }));
+  const picker = vi.fn(() => <span>关联详情</span>);
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "a ".repeat(100) + "b", annotations: [] }}
+      textLinks={links}
+      renderAssociationPicker={picker}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByLabelText("关联单词"));
+  fireEvent.mouseDown(screen.getByLabelText("关联 b（101）"), { button: 0 });
+  expect(picker).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("100");
+  fireEvent.mouseDown(screen.getByLabelText("关联 a（1）"), { button: 0 });
+  expect(await screen.findByText("关联详情")).toBeVisible();
+});
+
+it.each(["word", "phrase"])(
+  "释义 %s 选词先检查词面和不连续片段上限",
+  (kind) => {
+    const word = "x".repeat(201);
+    const phrase = kind === "phrase";
+    const picker = vi.fn(() => <span>关联详情</span>);
+    render(
+      <VoiceEditor
+        mode="association"
+        textRole="definition"
+        value={{
+          version: 2,
+          text: phrase ? "a b ".repeat(21) : word,
+          annotations: []
+        }}
+        renderAssociationPicker={picker}
+        onChange={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByLabelText(phrase ? "关联短语" : "关联单词"));
+    for (let index = 0; index < (phrase ? 21 : 1); index++) {
+      fireEvent.mouseDown(
+        screen.getByLabelText(
+          phrase ? `关联 a（${index * 2 + 1}）` : `关联 ${word}（1）`
+        ),
+        { button: 0 }
+      );
+    }
+    expect(screen.getByRole("alert")).toHaveTextContent(phrase ? "20" : "200");
+    expect(picker).not.toHaveBeenCalled();
+  }
+);
+
+it("没有关联时剪切重复词也保留实际剩余词的格式", () => {
+  const observe = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{
+        version: 2,
+        text: "had had enough",
+        annotations: [
+          { type: "bold", start: 0, end: 3 },
+          { type: "underline", start: 4, end: 7 }
+        ]
+      }}
+      onChange={observe}
+    />
+  );
+  fireEvent.input(screen.getByLabelText("语音编辑器"), {
+    inputType: "deleteByCut",
+    target: { value: "had enough", selectionStart: 0, selectionEnd: 0 }
+  });
+  expect(observe.mock.lastCall?.[0].annotations).toEqual([
+    { type: "underline", start: 0, end: 3 }
+  ]);
+});
+
+it("键盘可选择斜线后独立的词段", async () => {
+  const picker = vi.fn((_props: AssociationPickerProps) => (
+    <span>词段详情</span>
+  ));
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "and/or", annotations: [] }}
+      renderAssociationPicker={picker}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "关联单词" }));
+  const w = screen.getByRole("button", { name: /关联 or（/ });
+  w.focus();
+  fireEvent.keyDown(w, { key: " " });
+  expect(await screen.findByText("词段详情")).toBeVisible();
+  expect(picker.mock.lastCall?.[0]).toMatchObject({
+    segments: [{ start: 4, end: 6, surface: "or" }]
+  });
+});
+
+it("取消已选词导致短语拆成第 21 段时保留合法选区", () => {
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "a a a" + " x a".repeat(19), annotations: [] }}
+      renderAssociationPicker={() => null}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByLabelText("关联短语"));
+  const pick = (index: number) =>
+    fireEvent.mouseDown(screen.getByLabelText(`关联 a（${index}）`), {
+      button: 0
+    });
+  pick(1);
+  pick(2);
+  for (let i = 3; i <= 41; i += 2) pick(i);
+  expect(screen.queryByRole("alert")).toBeNull();
+  pick(2);
+  expect(screen.getByRole("alert")).toHaveTextContent("20");
+});

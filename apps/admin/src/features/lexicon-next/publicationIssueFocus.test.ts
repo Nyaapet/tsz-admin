@@ -60,3 +60,42 @@ it("按语言标识展开折叠的英文释义，再聚焦正确的添加按钮"
     container.remove();
   }
 });
+
+it("两侧都有专属行时仍可从发布检查直接展开通用释义并聚焦正文", async () => {
+  const definitions = ["en", "en-GB", "en-US"].map((locale) => ({
+    id: locale,
+    locale,
+    text: "a job",
+    style: "sentence" as const
+  }));
+  const location = publicationIssueLocation(
+    {
+      schema_version: 1,
+      headword: "job",
+      forms: [],
+      senses: [
+        { id: "sense", part_of_speech: "noun", definitions, equivalents: [] }
+      ]
+    },
+    { node_id: "en", field: "associations", message: "待关联" },
+    "en-US"
+  );
+  const item = document.createElement("details");
+  item.className = "lexicon-definition-shared";
+  item.innerHTML =
+    '<summary>通用释义</summary><div data-v3-node-id="en"><button data-v3-field="audio_assets">正文</button></div>';
+  document.body.append(item);
+  const button = item.querySelector("button")!;
+  button.scrollIntoView = vi.fn();
+  try {
+    expect(location.warning?.canLocate).toBe(true);
+    expect(location.locale).toBe("en-US");
+    await new Promise<void>((resolve) =>
+      focusPublicationIssue(location, new AbortController().signal, resolve)
+    );
+    expect(item.open).toBe(true);
+    expect(button).toHaveFocus();
+  } finally {
+    item.remove();
+  }
+});

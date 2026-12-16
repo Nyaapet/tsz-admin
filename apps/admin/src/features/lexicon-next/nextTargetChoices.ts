@@ -38,25 +38,28 @@ export function nextTargetChoices(
     const senses = entry.draft.senses.filter(
       (sense) => sense.part_of_speech === pos.pos
     );
-    const firstBase = pos.forms.find((form) => form.form_type === "base");
-    if (!firstBase) continue;
+    const groupsByForm = new Map(
+      pos.form_groups.flatMap((group) =>
+        group.members.map((member) => [member.form_id, group] as const)
+      )
+    );
+    const regularBase = pos.forms.find(
+      (f) =>
+        f.form_type === "base" && groupsByForm.get(f.id)?.scope !== "dedicated"
+    );
     for (const form of pos.forms) {
-      const group = pos.form_groups.find((group) =>
-        group.members.some((member) => member.form_id === form.id)
-      );
+      const group = groupsByForm.get(form.id);
       const dedicated = group?.scope === "dedicated";
       const base =
-        componentWords || dedicated
-          ? pos.forms.find(
-              (candidate) =>
-                candidate.form_type === "base" &&
-                (candidate.id === form.id ||
-                  (form.form_type !== "base" &&
-                    group?.members.some(
-                      (member) => member.form_id === candidate.id
-                    )))
-            )
-          : firstBase;
+        form.form_type === "base"
+          ? form
+          : ((group &&
+              pos.forms.find(
+                (candidate) =>
+                  candidate.form_type === "base" &&
+                  groupsByForm.get(candidate.id) === group
+              )) ??
+            (componentWords || dedicated ? undefined : regularBase));
       if (!base) continue;
       const matched = regionalVariants(form.regional_variants).filter(
         (variant) =>
@@ -70,20 +73,24 @@ export function nextTargetChoices(
         : senses;
       for (const variant of matched) {
         for (const sense of allowedSenses) {
-          const definition = sense.definitions.find(
-            (row) =>
-              row.locale === mediumLocale &&
-              (!componentWords || row.text.trim())
-          );
+          const definition = (locale: string) =>
+            sense.definitions.find(
+              (row) => row.locale === locale && row.text.trim()
+            )?.text;
+          const mediumGloss =
+            definition(mediumLocale) ??
+            sense.equivalents.find(
+              (row) => row.locale === mediumLocale && row.text.trim()
+            )?.text;
+          if (componentWords && !mediumGloss) continue;
+          const region =
+            targetLocale === "en" && variant.dialect !== "common"
+              ? variant.dialect === "uk"
+                ? "en-GB"
+                : "en-US"
+              : targetLocale;
           const gloss =
-            definition?.text ??
-            (componentWords
-              ? sense.equivalents.find(
-                  (row) => row.locale === mediumLocale && row.text.trim()
-                )?.text
-              : undefined) ??
-            "";
-          if (componentWords && !gloss.trim()) continue;
+            mediumGloss ?? definition(region) ?? definition("en") ?? "";
           result.push({
             target_word_id: entry.id,
             target_pos_id: pos.pos_id,
@@ -94,9 +101,8 @@ export function nextTargetChoices(
             target_dialect: variant.dialect,
             headword: variant.spelling,
             gloss,
-            ...(componentWords
-              ? { form_type: form.form_type, part_of_speech: pos.pos }
-              : {})
+            form_type: form.form_type,
+            part_of_speech: pos.pos
           });
         }
       }

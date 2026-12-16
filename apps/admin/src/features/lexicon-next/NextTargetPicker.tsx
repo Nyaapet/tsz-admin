@@ -1,4 +1,5 @@
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import type { SentenceTarget } from "@tsz/types";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,6 +19,8 @@ import { nextTargetChoices, type NextTargetChoice } from "./nextTargetChoices";
 
 export function NextTargetPicker({
   literal,
+  associationKind,
+  selectedTarget,
   targetLocale,
   mediumLocale,
   requests,
@@ -27,6 +30,8 @@ export function NextTargetPicker({
   selfEntryId
 }: {
   literal: string;
+  associationKind?: "word" | "phrase";
+  selectedTarget?: Extract<SentenceTarget, { state: "linked" }>;
   targetLocale: string;
   mediumLocale: string;
   requests: LexiconNextRequests;
@@ -40,7 +45,7 @@ export function NextTargetPicker({
   const formTypeLabel = useFormTypeLabel();
   const posLabel = usePartOfSpeechLabel();
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState<string>();
+  const [selectedId, setSelectedId] = useState(selectedTarget?.target_entry_id);
   const matches = useQuery({
     queryKey: [
       "admin-lexicon-next",
@@ -49,6 +54,7 @@ export function NextTargetPicker({
       literal,
       mediumLocale,
       componentWords,
+      associationKind,
       page
     ],
     queryFn: () =>
@@ -61,7 +67,7 @@ export function NextTargetPicker({
           page_size: 20
         },
         undefined,
-        true
+        associationKind ? { associationKind } : true
       ),
     retry: false
   });
@@ -138,21 +144,34 @@ export function NextTargetPicker({
       {!loading && !error && !!selection && !choices.length && (
         <Empty description={t("target_entry_no_choices")} />
       )}
-      {choices.map((choice) => (
-        <Button
-          key={`${choice.target_base_form_id}:${choice.target_form_id}:${choice.target_variant_id}:${choice.target_sense_id}`}
-          onClick={() => onSelect(choice)}
-        >
-          <span className="tsz-words">{choice.headword}</span>
-          {choice.form_type && choice.part_of_speech
-            ? ` · ${posLabel(choice.part_of_speech)} · ${formTypeLabel(choice.form_type)}`
-            : ""}
-          {choice.gloss ? ` · ${choice.gloss}` : ""}
-          {componentWords &&
-            entries.length === 1 &&
-            selection?.status === "draft" && <Tag>{t("panel_draft")}</Tag>}
-        </Button>
-      ))}
+      {choices.map((choice) => {
+        const current =
+          selectedTarget?.target_entry_id === choice.target_word_id &&
+          selectedTarget.target_form_id === choice.target_form_id &&
+          selectedTarget.target_variant_id === choice.target_variant_id &&
+          selectedTarget.target_sense_id === choice.target_sense_id;
+        return (
+          <Button
+            key={`${choice.target_base_form_id}:${choice.target_form_id}:${choice.target_variant_id}:${choice.target_sense_id}`}
+            aria-pressed={associationKind ? current : undefined}
+            onClick={() => onSelect(choice)}
+          >
+            <span className="tsz-words">{choice.headword}</span>
+            {(associationKind || componentWords) &&
+            choice.form_type &&
+            choice.part_of_speech
+              ? ` · ${posLabel(choice.part_of_speech)} · ${formTypeLabel(choice.form_type)}`
+              : ""}
+            {associationKind &&
+              ` · ${t(choice.target_dialect === "uk" ? "dialect_uk" : choice.target_dialect === "us" ? "dialect_us" : "common")}`}
+            {choice.gloss ? ` · ${choice.gloss}` : ""}
+            {componentWords &&
+              entries.length === 1 &&
+              selection?.status === "draft" && <Tag>{t("panel_draft")}</Tag>}
+            {current && <Tag color="success">{t("panel_linked")}</Tag>}
+          </Button>
+        );
+      })}
       {(matches.data?.pagination.total_pages ?? 0) > 1 && (
         <Flex gap="small">
           <Button disabled={page === 1} onClick={() => movePage(page - 1)}>

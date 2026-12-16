@@ -148,3 +148,112 @@ it("only offers the bound sense for dedicated forms in both target pickers", () 
   expect(choices(false)).toEqual(["location"]);
   expect(choices(true)).toEqual(["location"]);
 });
+
+it("同形专用和普通原形各自绑定，不把其他词义专用原形挂到普通词形", () => {
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({ forms: [commonFormFixture({ spelling: "cut" })] })
+  );
+  if (!isSharedForms(form_editor)) throw new Error("Expected shared forms");
+  const pos = form_editor.pos[0]!;
+  const dedicated = pos.form_groups[0]!;
+  dedicated.scope = "dedicated";
+  const regular = { ...pos.forms[0]!, id: "other-base" };
+  pos.forms.push(regular);
+  pos.form_groups.push({
+    ...dedicated,
+    id: "regular",
+    scope: "general",
+    members: [{ id: "other", form_id: regular.id }]
+  });
+  const entry: NextEntry = {
+    id: "word",
+    kind: "word",
+    target_language: "en",
+    owner_id: "owner",
+    revision: 1,
+    updated_at: "2026-12-11T00:00:00Z",
+    draft: {
+      schema_version: 1,
+      headword: "cut",
+      forms: [],
+      form_editor,
+      senses: [
+        {
+          id: "other-sense",
+          part_of_speech: pos.pos,
+          definitions: [],
+          equivalents: []
+        }
+      ]
+    }
+  };
+  expect(nextTargetChoices(entry, "cut", "en", "zh-Hans")).toMatchObject([
+    { target_form_id: regular.id, target_base_form_id: regular.id }
+  ]);
+});
+
+it("同形多义优先非空媒介语释义，其次译词、对应口音及通用英文，成分用词仍需中文", () => {
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({ forms: [commonFormFixture({ spelling: "bank" })] })
+  );
+  if (!isSharedForms(form_editor)) throw new Error("Expected shared forms");
+  const def = (locale: string, text: string) => ({
+    locale,
+    text,
+    style: "definition" as const,
+    id: locale + text
+  });
+  const entry: NextEntry = {
+    id: "bank",
+    kind: "word",
+    target_language: "en",
+    owner_id: "owner",
+    revision: 1,
+    updated_at: "2026-12-11T00:00:00Z",
+    draft: {
+      schema_version: 1,
+      headword: "bank",
+      forms: [],
+      form_editor,
+      senses: [
+        {
+          id: "a",
+          definitions: [def("zh-Hans", " ")],
+          equivalents: [{ id: "x", locale: "zh-Hans", text: "银行" }]
+        },
+        {
+          id: "b",
+          definitions: [],
+          equivalents: [{ id: "y", locale: "zh-Hans", text: "河岸" }]
+        },
+        {
+          id: "c",
+          definitions: [
+            def("en", "common"),
+            def("en-US", "American"),
+            def("en-GB", "British")
+          ],
+          equivalents: []
+        },
+        {
+          id: "d",
+          definitions: [def("en-US", "US"), def("en", "shared")],
+          equivalents: []
+        },
+        {
+          id: "e",
+          definitions: [def("zh-Hans", "金融机构")],
+          equivalents: [{ id: "z", locale: "zh-Hans", text: "银行" }]
+        }
+      ].map((s) => ({ ...s, part_of_speech: form_editor.pos[0]!.pos }))
+    }
+  };
+  const labels = (component = false) =>
+    nextTargetChoices(entry, "bank", "en-GB", "zh-Hans", component).map(
+      (v) => v.gloss
+    );
+  expect(labels()).toEqual(["银行", "河岸", "British", "shared", "金融机构"]);
+  expect(labels(true)).toEqual(["银行", "河岸", "金融机构"]);
+});

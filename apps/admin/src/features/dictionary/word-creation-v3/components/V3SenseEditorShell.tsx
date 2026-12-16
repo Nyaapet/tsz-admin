@@ -47,6 +47,7 @@ export function SenseEditorShell({
   onDelete,
   confirmDelete,
   canDelete,
+  deleteDisabledReason,
   nodeId,
   referenceCount = 0
 }: {
@@ -61,6 +62,7 @@ export function SenseEditorShell({
   onDelete: () => void;
   confirmDelete: boolean;
   canDelete: boolean;
+  deleteDisabledReason?: string;
   nodeId: string;
   /** 指向本词义的引用数；大于 0 时不能删除。 */
   referenceCount?: number;
@@ -134,7 +136,7 @@ export function SenseEditorShell({
                 <Tooltip
                   title={
                     !canDelete
-                      ? t("one_sense_required")
+                      ? (deleteDisabledReason ?? t("one_sense_required"))
                       : referenceCount > 0
                         ? referenceBlockedHint(referenceCount, t)
                         : undefined

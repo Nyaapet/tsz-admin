@@ -158,9 +158,9 @@
   font-size: 14pt;
 }
 
-.tsz-ve-editor[data-mode="grammar"]:is(
+.tsz-ve-editor:is(
     [data-text-role="definition"],
-    [data-text-role="example"]
+    [data-mode="grammar"][data-text-role="example"]
   )
   :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
   font-family: var(--tsz-font-fallback);

@@ -19,7 +19,10 @@ import {
 } from "@/features/dictionary/word-creation-v3/sortableRows";
 import { PronunciationPreviewProvider } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
-import { DefinitionText } from "./DefinitionText";
+import {
+  DefinitionText,
+  type DefinitionAssociationContext
+} from "./DefinitionText";
 import {
   lexiconLocaleLabel,
   useLexiconEditorTranslation
@@ -48,6 +51,7 @@ interface DefinitionRowsProps {
   rows: NextDefinition[];
   locale: string;
   dialectUsage?: NextDialectUsage;
+  associationContext?: DefinitionAssociationContext;
   label: string;
   scopeId: string;
   disabled: boolean;
@@ -95,6 +99,10 @@ export function DefinitionRows(props: DefinitionRowsProps) {
     !shared.length &&
     !(visible.length && other.length) &&
     singleRegion.some((row) => row.text.trim());
+  const sharingDisabled =
+    disabled ||
+    (!props.associationContext &&
+      singleRegion.some((row) => row.associations?.length));
   const sourceChanged =
     shareSource &&
     (!canShare || JSON.stringify(shareSource) !== JSON.stringify(singleRegion));
@@ -104,7 +112,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
     onChange((current) => [...current, row]);
   };
   const confirmSharing = () => {
-    if (disabled || !shareSource || sourceChanged) return;
+    if (sharingDisabled || !shareSource || sourceChanged) return;
     const sourceLocale = shareSource[0]!.locale;
     onChange((current) =>
       current.map((row) =>
@@ -146,7 +154,11 @@ export function DefinitionRows(props: DefinitionRowsProps) {
               total: singleRegion.length
             })}
             {!disabled && (
-              <Button size="small" onClick={() => setShareSource(singleRegion)}>
+              <Button
+                size="small"
+                disabled={sharingDisabled}
+                onClick={() => setShareSource(singleRegion)}
+              >
                 {t("definition_share")}
               </Button>
             )}
@@ -163,7 +175,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
           cancelText={t("cancel")}
           onCancel={() => setShareSource(undefined)}
           onOk={confirmSharing}
-          okButtonProps={{ disabled: disabled || sourceChanged }}
+          okButtonProps={{ disabled: sharingDisabled || sourceChanged }}
         >
           {sourceChanged ? (
             <Alert type="warning" title={t("definition_scope_changed")} />
@@ -216,6 +228,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
       {pending && (
         <DefinitionText
           definition={pending}
+          associationContext={props.associationContext}
           label={t("definition_specific_title", { accent })}
           initialVoiceLocale={locale === "en-US" ? "en-US" : "en-GB"}
           disabled={disabled || remaining <= 0}
@@ -268,6 +281,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
 
 function DefinitionTable({
   rows: visible,
+  associationContext,
   locale,
   label,
   scopeId,
@@ -402,6 +416,7 @@ function DefinitionTable({
                   {english ? (
                     <DefinitionText
                       definition={row}
+                      associationContext={associationContext}
                       initialVoiceLocale={
                         locale === "en-US" ? "en-US" : "en-GB"
                       }
@@ -417,6 +432,9 @@ function DefinitionTable({
                                   ...item,
                                   text: next.text,
                                   content: next.content,
+                                  ...(next.associations !== undefined
+                                    ? { associations: next.associations }
+                                    : {}),
                                   voice_profile: next.voice_profile,
                                   audio_assets: next.audio_assets
                                 }
@@ -503,7 +521,10 @@ function DefinitionTable({
                     aria-label={t("next_editor_delete_label", {
                       label: name
                     })}
-                    disabled={disabled}
+                    disabled={
+                      disabled ||
+                      (!associationContext && !!row.associations?.length)
+                    }
                     onClick={() =>
                       onChange((current) =>
                         current.filter((item) => item.id !== row.id)

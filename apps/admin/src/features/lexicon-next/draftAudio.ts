@@ -18,7 +18,19 @@ type DraftAudio = Pick<
 >;
 
 export function shareDefinition(row: NextDefinition): NextDefinition {
-  const shared = row.locale === "en" ? row : { ...row, locale: "en" };
+  const shared =
+    row.locale === "en"
+      ? row
+      : {
+          ...row,
+          locale: "en",
+          ...(row.associations && {
+            associations: row.associations.map((link) => ({
+              ...link,
+              source_dialect: "common"
+            }))
+          })
+        };
   const profile = row.voice_profile;
   const pool = profile?.dubbing;
   if (!pool) return shared;

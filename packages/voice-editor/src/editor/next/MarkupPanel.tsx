@@ -51,6 +51,7 @@ export interface MarkupPanelProps extends Pick<
   | "bowlEdit"
 > {
   mode: VoiceEditorProps["mode"];
+  pauseInSettings?: boolean;
   singleWord?: boolean;
   precision?: boolean;
   resetLiaison?: ReactNode;
@@ -86,6 +87,7 @@ export interface MarkupPanelProps extends Pick<
 
 export function MarkupPanel({
   mode,
+  pauseInSettings,
   singleWord,
   precision,
   onRemoveLiaison,
@@ -245,7 +247,9 @@ export function MarkupPanel({
           isVoices
             ? voicesExpanded
             : isPause
-              ? Boolean(tool.active)
+              ? pauseInSettings
+                ? undefined
+                : Boolean(tool.active)
               : tool.content
                 ? inline || openTool === tool.key
                 : undefined
@@ -344,11 +348,14 @@ export function MarkupPanel({
       selectedLiaisonIndex={selectedLiaisonIndex}
     />
   );
-  // 弹窗常驻停顿入口，点击后再展开时长，避免占用正文下方的标注区。
-  const pause = focused
-    ? bottomTools.find((tool) => tool.key === "pause")
-    : undefined;
-  const rows = bottomTools.filter((tool) => tool !== pause || tool.active);
+  // 英文释义在配音区常驻停顿和时长，其他弹窗仍从正文工具栏展开。
+  const toolbarPause =
+    focused && !pauseInSettings
+      ? bottomTools.find((tool) => tool.key === "pause")
+      : undefined;
+  const rows = bottomTools.filter(
+    (tool) => tool !== toolbarPause || tool.active
+  );
   const lowerTools = (
     <>
       {rows.length > 0 && (
@@ -359,10 +366,12 @@ export function MarkupPanel({
               className="tsz-ve-tool-row"
               data-tool={tool.key}
             >
-              {tool !== pause && (
+              {tool !== toolbarPause && (
                 <>
                   {trigger(tool, true)}
-                  <span className="tsz-ve-toolbar-divider" aria-hidden />
+                  {!(pauseInSettings && tool.key === "pause") && (
+                    <span className="tsz-ve-toolbar-divider" aria-hidden />
+                  )}
                 </>
               )}
               {tool.key === "voices" && uploadTool && renderTool(uploadTool)}
@@ -396,11 +405,13 @@ export function MarkupPanel({
       (marks.liaisons.length > 0 ||
         Object.keys(marks.pauses).length > 0 ||
         brush.kind === "erase");
-    const hidePause = singleWord && !pause?.active && !showErase;
+    const hidePause = singleWord && !toolbarPause?.active && !showErase;
     const showToolbar =
       !isIpa &&
       !hidePause &&
-      (pause || showErase || visibleTools.some((tool) => tool.key !== "text"));
+      (toolbarPause ||
+        showErase ||
+        visibleTools.some((tool) => pauseInSettings || tool.key !== "text"));
     const formatTools = headerTools.filter(contextual);
     const showRoles =
       grammarMode && selectionText && !draft.start && !contentReadOnly;
@@ -431,7 +442,7 @@ export function MarkupPanel({
             showToolbar && (
               <>
                 {visibleTools.map(renderTool)}
-                {pause && trigger(pause, true)}
+                {toolbarPause && trigger(toolbarPause, true)}
                 {showErase && renderTool(eraseTool)}
               </>
             )
@@ -450,7 +461,7 @@ export function MarkupPanel({
             )
           }
           hint={
-            hidePause || (mode === "spelling-settings" && pause?.active)
+            hidePause || (mode === "spelling-settings" && toolbarPause?.active)
               ? null
               : !isIpa
                 ? status
@@ -498,7 +509,13 @@ export function MarkupPanel({
         >
           {strip}
         </DialogTextPanel>
-        <div className="tsz-ve-dialog-options">{lowerTools}</div>
+        <div
+          className="tsz-ve-dialog-options"
+          role={pauseInSettings ? "group" : undefined}
+          aria-label={pauseInSettings ? t("voice_settings") : undefined}
+        >
+          {lowerTools}
+        </div>
       </>
     );
   }

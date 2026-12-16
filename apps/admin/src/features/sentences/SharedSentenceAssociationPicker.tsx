@@ -1,5 +1,6 @@
 import { useLexiconEditorTranslation } from "../dictionary/i18n/editor";
 import { useState } from "react";
+import { associationWords } from "@tsz/voice-editor/core";
 import { linkedSentenceAnnotation } from "./associationModel";
 import { Alert, Button, Flex, Typography } from "@tsz/ui/admin/display";
 import { Input, Radio } from "@tsz/ui/admin/forms";
@@ -22,7 +23,8 @@ export interface SentenceTargetLabel {
 }
 
 export function SharedSentenceAssociationPicker({
-  kind,
+  kind: selectedKind,
+  matchByKind = false,
   segments,
   selected,
   onSelect,
@@ -39,19 +41,27 @@ export function SharedSentenceAssociationPicker({
   nextMediumLocale
 }: AssociationPickerProps<SharedSentenceAnnotation> & {
   dialect: Dialect;
-  labels: Record<string, SentenceTargetLabel>;
+  labels?: Record<string, SentenceTargetLabel>;
+  matchByKind?: boolean;
   /** 例句所处词条／词义：候选排序时默认置顶（任务 #34）。 */
   sourceEntryId?: string;
   sourceSenseId?: string;
   sourcePosId?: string;
   sourceForms?: AdminWordV3["forms"];
-  onTargetLabel: (id: string, label: SentenceTargetLabel) => void;
+  onTargetLabel?: (id: string, label: SentenceTargetLabel) => void;
   nextRequests?: LexiconNextRequests;
   nextTargetLocale?: string;
   nextMediumLocale?: string;
 }) {
   const { t } = useLexiconEditorTranslation();
   const literal = segments.map((segment) => segment.surface).join(" ");
+  // 连续短语在草稿中合并成一个区间，重开时按词数识别，不受当前工具影响。
+  const kind =
+    matchByKind && selected
+      ? associationWords(literal).length > 1
+        ? "phrase"
+        : "word"
+      : selectedKind;
   const [mode, setMode] = useState<"linked" | "pending">(
     selected?.target.state === "pending" ? "pending" : "linked"
   );
@@ -89,7 +99,7 @@ export function SharedSentenceAssociationPicker({
     const target = selected.target;
     const label =
       target.state === "linked"
-        ? labels[`${target.target_entry_id}:${target.target_sense_id}`]
+        ? labels?.[`${target.target_entry_id}:${target.target_sense_id}`]
         : target;
     return (
       <Flex vertical gap="small" style={{ maxWidth: "min(760px, 85vw)" }}>
@@ -198,6 +208,12 @@ export function SharedSentenceAssociationPicker({
           }
           mediumLocale={nextMediumLocale ?? "zh-Hans"}
           requests={nextRequests}
+          associationKind={matchByKind ? kind : undefined}
+          selectedTarget={
+            matchByKind && selected?.target.state === "linked"
+              ? selected.target
+              : undefined
+          }
           onSelect={(next) =>
             onSelect({
               id: selected?.id ?? crypto.randomUUID(),
@@ -250,6 +266,11 @@ export function SharedSentenceAssociationPicker({
         </>
       )}
       <Flex justify="end" gap="small">
+        {matchByKind && selected && (
+          <Button size="small" onClick={onCancel}>
+            {t("panel_close")}
+          </Button>
+        )}
         <Button size="small" onClick={() => onSelect(undefined)}>
           {selected ? t("panel_clear_link") : t("panel_cancel_selection")}
         </Button>
@@ -260,7 +281,7 @@ export function SharedSentenceAssociationPicker({
             disabled={mode === "linked" ? !choice : !literal.trim()}
             onClick={() => {
               if (mode === "linked" && choice)
-                onTargetLabel(
+                onTargetLabel?.(
                   `${choice.target_word_id}:${choice.target_sense_id}`,
                   {
                     headword: choice.target_headword,

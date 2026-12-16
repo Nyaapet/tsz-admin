@@ -9,6 +9,7 @@ import {
 import { expect, it, vi } from "vitest";
 import type { NextDefinition, NextDialectUsage } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
+import { api } from "@/lib/auth";
 import { DefinitionRows } from "./DefinitionRows";
 
 vi.mock("@/lib/auth", async (original) => ({
@@ -47,7 +48,8 @@ function setup(
   disabled = false,
   rows = initial,
   remaining = 10,
-  usage?: NextDialectUsage
+  usage?: NextDialectUsage,
+  canAssociate = false
 ) {
   function Harness() {
     const [value, setValue] = useState(rows);
@@ -60,6 +62,11 @@ function setup(
         <DefinitionRows
           rows={value}
           dialectUsage={usage}
+          associationContext={
+            canAssociate
+              ? { requests: api.lexiconNext, mediumLocale: "zh-Hans" }
+              : undefined
+          }
           locale={locale}
           scopeId="s"
           label="释义"
@@ -372,3 +379,33 @@ it("专属释义确认有效正文后才覆盖通用组，取消或删除最后�
   expect(screen.getByRole("table")).toHaveTextContent("centre");
   expect(draft()).toEqual([common]);
 });
+
+it.each([true, false])(
+  "单侧改为共用须有权限并同步关联来源，授权=%s",
+  (canAssociate) => {
+    const link = {
+      id: "link",
+      source_dialect: "uk",
+      source_segments: [{ start: 0, end: 6, surface: "centre" }],
+      target: { state: "pending" as const, kind: "word", headword: "centre" }
+    };
+    const row = { ...initial[0]!, associations: [link] };
+    const draft = setup(false, [row], 10, "general", canAssociate);
+    const share = screen.getByRole("button", { name: "设为英美共用" });
+    if (!canAssociate) {
+      expect(share).toBeDisabled();
+      expect(screen.getByRole("button", { name: "删除释义 1" })).toBeDisabled();
+      expect(draft()).toEqual([row]);
+      return;
+    }
+    fireEvent.click(share);
+    fireEvent.click(screen.getByRole("button", { name: "确认共用" }));
+    expect(draft()).toEqual([
+      {
+        ...row,
+        locale: "en",
+        associations: [{ ...link, source_dialect: "common" }]
+      }
+    ]);
+  }
+);

@@ -113,6 +113,7 @@ import {
   normalizeGrammarVariants,
   previewDraft,
   repairReadingSpellingDraft,
+  hasDefinitionLinks,
   replaceFormEditor,
   withFormQuestionSettings
 } from "@/features/lexicon-next/model";
@@ -419,6 +420,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               sentenceDetailsAvailable={
                 capability.data?.sentence_details === true
               }
+              definitionAssociationsAvailable={
+                capability.data?.definition_associations === true
+              }
               definitionDetailsAvailable={
                 capability.data?.definition_details === true
               }
@@ -466,6 +470,7 @@ function EntryLoader({
   grammarAudioAvailable,
   grammarFormLinksAvailable,
   definitionDetailsAvailable,
+  definitionAssociationsAvailable,
   sentencesAvailable,
   sentenceAssociationsAvailable,
   sentenceDetailsAvailable,
@@ -486,6 +491,7 @@ function EntryLoader({
   grammarAudioAvailable: boolean;
   grammarFormLinksAvailable: boolean;
   definitionDetailsAvailable: boolean;
+  definitionAssociationsAvailable: boolean;
   sentencesAvailable: boolean;
   sentenceAssociationsAvailable: boolean;
   sentenceDetailsAvailable: boolean;
@@ -655,6 +661,7 @@ function EntryLoader({
       grammarAudioAvailable={grammarAudioAvailable}
       grammarFormLinksAvailable={grammarFormLinksAvailable}
       definitionDetailsAvailable={definitionDetailsAvailable}
+      definitionAssociationsAvailable={definitionAssociationsAvailable}
       sentenceDraftsAvailable={sentenceDraftsAvailable}
       sentenceDetailsAvailable={sentenceDetailsAvailable}
       sentencesAvailable={sentencesAvailable}
@@ -690,6 +697,7 @@ function EntryEditor({
   grammarAudioAvailable,
   grammarFormLinksAvailable,
   definitionDetailsAvailable,
+  definitionAssociationsAvailable,
   sentencesAvailable,
   sentenceAssociationsAvailable,
   sentenceDetailsAvailable,
@@ -710,6 +718,7 @@ function EntryEditor({
   grammarAudioAvailable: boolean;
   grammarFormLinksAvailable: boolean;
   definitionDetailsAvailable: boolean;
+  definitionAssociationsAvailable: boolean;
   sentencesAvailable: boolean;
   sentenceAssociationsAvailable: boolean;
   sentenceDetailsAvailable: boolean;
@@ -1099,6 +1108,7 @@ function EntryEditor({
     }
   );
   const canEdit = usePermission("words.edit");
+  const canAssociate = usePermission("words.associate");
   const editOthers = usePermission("words.edit_others");
   const writable =
     !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
@@ -2457,6 +2467,16 @@ function EntryEditor({
                       }
                     >
                       <FormsStep
+                        deletePosDisabledReason={(code) =>
+                          !(definitionAssociationsAvailable && canAssociate) &&
+                          draft.senses.some(
+                            (sense) =>
+                              sense.part_of_speech === code &&
+                              hasDefinitionLinks(sense)
+                          )
+                            ? t("definition_link_permission_required")
+                            : undefined
+                        }
                         selectedPos={activePos}
                         onSelectedPosChange={setSelectedPos}
                         value={draft.form_editor ?? emptyEditor}
@@ -2626,6 +2646,9 @@ function EntryEditor({
             grammarAudioAvailable={grammarAudioAvailable}
             grammarFormLinksAvailable={grammarFormLinksAvailable}
             definitionDetailsAvailable={definitionDetailsAvailable}
+            definitionAssociationsAvailable={
+              definitionAssociationsAvailable && canAssociate
+            }
             sentenceDetailsAvailable={sentenceDetailsAvailable}
             sentencesAvailable={sentencesAvailable}
             sentenceAssociationsAvailable={sentenceAssociationsAvailable}

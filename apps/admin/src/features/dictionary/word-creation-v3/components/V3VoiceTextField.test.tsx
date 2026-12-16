@@ -2309,6 +2309,9 @@ it("释义完成后显示三种格式，重开取消保持保存内容和另一�
   fireEvent.click(screen.getByLabelText("打开释义 英式正文编辑器"));
   await screen.findByLabelText("标注工具栏", {}, { timeout: 10000 });
   const input = screen.getByLabelText("释义 英式正文") as HTMLTextAreaElement;
+  const settings = within(screen.getByRole("group", { name: "配音设置" }));
+  expect(settings.getByRole("button", { name: "停顿" })).toBeEnabled();
+  expect(settings.getByLabelText("自定义停顿秒")).toBeEnabled();
   input.focus();
   input.setSelectionRange(2, 5);
   fireEvent.mouseUp(input);

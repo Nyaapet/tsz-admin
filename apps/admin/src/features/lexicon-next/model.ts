@@ -27,6 +27,10 @@ export const localeLabels: Record<string, string> = {
   "zh-Hant": "繁体中文"
 };
 
+export function hasDefinitionLinks(sense: NextSense) {
+  return sense.definitions.some((row) => !!row.associations?.length);
+}
+
 export function newGrammarStructure(
   pos: string,
   idFactory: () => string = () => crypto.randomUUID()

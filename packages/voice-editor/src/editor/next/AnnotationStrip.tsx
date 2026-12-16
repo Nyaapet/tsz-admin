@@ -98,7 +98,11 @@ export interface AnnotationStripProps {
   /** 宿主用于错误定位的 data-* 属性；必须落在可聚焦的输入框上。 */
   inputDataAttributes?: Record<string, string>;
   inputPlaceholder?: string;
-  onTextChange: (value: string, coalesce?: boolean) => void;
+  onTextChange: (
+    value: string,
+    coalesce?: boolean,
+    caretAfterEdit?: number
+  ) => void;
   /** 语法结构落笔：绝对码点区间 [start, end)；单击一个字母是 click，拖过一段是 drag。 */
   onRoleRange: (start: number, end: number, mode: "click" | "drag") => void;
   /** 语法结构画笔上一次单击上色的字母，标出来让人知道下一次同词单击会与它接上。 */
@@ -510,15 +514,7 @@ export function AnnotationStrip({
       data-target={target}
       data-brush={brush.kind}
     >
-      {/*
-       * 标注层对读屏隐藏：正文由下面那个 textarea 提供，两边都念的话同一句话会被
-       * 读两遍，连读模式下还会逐字母念「xxx 的第 1 个字母 p」。
-       * 注意 textarea 是它的兄弟而不是子节点，所以宿主按 data-v3-* 定位仍然有效。
-       *
-       * 词 / 词缝 / 字母只认鼠标（span 上不设 tabIndex、也不挂 onClick）：admin 是
-       * 内部后台，按项目约定不做无障碍适配，不为此把几十个 span 塞进 tab 序。
-       * 这些 role / aria-label 保留，是给测试用的定位锚点。
-       */}
+      {/* 仅在选词模式提供可聚焦的词按钮，其他模式由正文输入框提供读屏内容。 */}
       <div
         className="tsz-ve-strip"
         ref={containerRef}
@@ -531,7 +527,7 @@ export function AnnotationStrip({
           selectingTextRef.current = false;
           selectInlineText(event);
         }}
-        aria-hidden
+        aria-hidden={target !== "word"}
       >
         <LiaisonArcLayer
           arcs={displayArcs}
@@ -583,6 +579,25 @@ export function AnnotationStrip({
             start: token.start + word.start,
             end: token.start + word.end
           }));
+          // and/or 等片段包含多个可独立关联的词，每个词在首字素提供一个键盘入口。
+          const keyboardWord = (
+            word: (typeof linkWords)[number],
+            label: string
+          ) => ({
+            role: "button" as const,
+            tabIndex: 0,
+            "aria-label": t("link", { p0: label, p1: token.index + 1 }),
+            onKeyDown: (event: ReactKeyboardEvent<HTMLSpanElement>) => {
+              if (event.repeat || (event.key !== "Enter" && event.key !== " "))
+                return;
+              event.preventDefault();
+              onWordRange?.(word);
+            }
+          });
+          const singleWord =
+            target === "word" && linkWords.length === 1
+              ? linkWords[0]
+              : undefined;
           // 拖选跨过词缝时，那段空白也描进预览里，看得出是连着的一段。
           const gapClass =
             nextToken && covers(selectedRange, token.end, nextToken.start)
@@ -618,12 +633,7 @@ export function AnnotationStrip({
                     );
                     syncTextSelection(input);
                   }}
-                  role={target === "word" ? "button" : undefined}
-                  aria-label={
-                    target === "word"
-                      ? t("link", { p0: token.text, p1: token.index + 1 })
-                      : undefined
-                  }
+                  {...(singleWord && keyboardWord(singleWord, token.text))}
                   onMouseDown={(event) => {
                     if (target !== "word" || event.button !== 0) return;
                     event.preventDefault();
@@ -645,6 +655,10 @@ export function AnnotationStrip({
                   {letters.map(({ text: letter, offset }) => {
                     const start = token.start + offset;
                     const end = start + Array.from(letter).length;
+                    const segment =
+                      target === "word" && !singleWord
+                        ? linkWords.find((w) => w.start === start)
+                        : undefined;
                     const unit = unitAt(marks.roles, start);
                     const roleClass = unit ? ` is-${unit.level}` : "";
                     const formatClass = (
@@ -700,14 +714,20 @@ export function AnnotationStrip({
                         key={offset}
                         ref={registerLetter(start)}
                         className={`tsz-ve-letter${roleClass}${formatClass}${speechClass}${textSelectedClass}${anchorRole ? ` is-anchor-${anchorRole}` : ""}${selectedClass}${anchorClass}${linkedRanges?.some((range) => covers(range, start, end)) ? " is-linked" : ""}${selectedLinkRanges?.some((range) => covers(range, start, end)) ? " is-link-selected" : ""}`}
-                        role="button"
-                        aria-label={t("letter", {
-                          p0: token.text,
-                          p1: offset + 1,
-                          p2: letter
-                        })}
-                        aria-pressed={Boolean(anchorRole)}
-                        aria-disabled={target !== "letter"}
+                        {...(target === "word"
+                          ? segment
+                            ? keyboardWord(segment, segment.surface)
+                            : { "aria-hidden": true }
+                          : {
+                              role: "button",
+                              "aria-label": t("letter", {
+                                p0: token.text,
+                                p1: offset + 1,
+                                p2: letter
+                              }),
+                              "aria-pressed": Boolean(anchorRole),
+                              "aria-disabled": target !== "letter"
+                            })}
                         data-codepoint={start}
                         data-level={unit?.level}
                         data-letter={letter}
@@ -896,9 +916,16 @@ export function AnnotationStrip({
         }}
         onChange={(event) => {
           const { inputType } = event.nativeEvent as InputEvent;
-          if (inputType === "insertFromPaste" || inputType === "deleteByCut")
-            onTextChange(event.target.value, false);
-          else onTextChange(event.target.value);
+          const { value, selectionStart, selectionEnd } = event.currentTarget;
+          const coalesce =
+            inputType !== "insertFromPaste" && inputType !== "deleteByCut";
+          onTextChange(
+            value,
+            coalesce,
+            inputType && selectionStart === selectionEnd
+              ? Array.from(value.slice(0, selectionEnd)).length
+              : undefined
+          );
         }}
       />
     </div>

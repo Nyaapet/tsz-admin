@@ -48,9 +48,10 @@ import {
 } from "@/features/dictionary/i18n/editor";
 import { GrammarStructures } from "./GrammarStructures";
 import { grammarSelectMatchesSense } from "./model";
+import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { DefinitionRows } from "./DefinitionRows";
 import { ContentRows } from "./ContentRows";
-import { replaceFormEditor } from "./model";
+import { hasDefinitionLinks, replaceFormEditor } from "./model";
 import { emptyFormEditor } from "./FormsStep";
 import { DEFAULT_DEFINITION_PLAN } from "@/features/dictionary/word-creation-v3/meaningsModel";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
@@ -93,6 +94,7 @@ export function MeaningsStep({
   grammarAudioAvailable = false,
   grammarFormLinksAvailable = false,
   definitionDetailsAvailable = false,
+  definitionAssociationsAvailable = false,
   sentencesAvailable = false,
   sentenceAssociationsAvailable = false,
   sentenceDetailsAvailable = false,
@@ -125,6 +127,7 @@ export function MeaningsStep({
   grammarAudioAvailable?: boolean;
   grammarFormLinksAvailable?: boolean;
   definitionDetailsAvailable?: boolean;
+  definitionAssociationsAvailable?: boolean;
   sentencesAvailable?: boolean;
   sentenceAssociationsAvailable?: boolean;
   sentenceDetailsAvailable?: boolean;
@@ -389,6 +392,8 @@ export function MeaningsStep({
           const senses = value.senses.filter(
             (sense) => (sense.part_of_speech ?? "") === code
           );
+          const lockedPos =
+            !definitionAssociationsAvailable && senses.some(hasDefinitionLinks);
           const expandedId =
             expanded[code] === undefined ? senses[0]?.id : expanded[code];
           return {
@@ -412,7 +417,10 @@ export function MeaningsStep({
             remove:
               formEditorAvailable && formPos && forms.pos.length > 1
                 ? {
-                    disabled,
+                    disabled: disabled || lockedPos,
+                    hint: lockedPos
+                      ? t("definition_link_permission_required")
+                      : undefined,
                     onConfirm: () => removePos(formPos.pos_id)
                   }
                 : undefined,
@@ -533,6 +541,9 @@ export function MeaningsStep({
                           index: index + 1
                         });
                         const isExpanded = expandedId === sense.id;
+                        const lockedSense =
+                          !definitionAssociationsAvailable &&
+                          hasDefinitionLinks(sense);
                         return (
                           <GenerationSenseScope
                             key={sense.id}
@@ -566,8 +577,14 @@ export function MeaningsStep({
                                   [code]: open ? sense.id : null
                                 }))
                               }
+                              deleteDisabledReason={
+                                lockedSense
+                                  ? t("definition_link_permission_required")
+                                  : undefined
+                              }
                               canDelete={
                                 !disabled &&
+                                !lockedSense &&
                                 ((!senseMetadataAvailable && !formPos) ||
                                   senses.length > 1)
                               }
@@ -757,9 +774,18 @@ export function MeaningsStep({
                                 )}
 
                                 {definitionDetailsAvailable ? (
-                                  <>
+                                  <PartOfSpeechLabelsProvider
+                                    items={catalog.data?.items}
+                                  >
                                     {[target, medium].map((locale) => (
                                       <DefinitionRows
+                                        associationContext={
+                                          definitionAssociationsAvailable &&
+                                          requests &&
+                                          locale === target
+                                            ? { requests, mediumLocale: medium }
+                                            : undefined
+                                        }
                                         key={locale}
                                         dialectUsage={
                                           locale === target
@@ -816,7 +842,7 @@ export function MeaningsStep({
                                         }
                                       />
                                     ))}
-                                  </>
+                                  </PartOfSpeechLabelsProvider>
                                 ) : (
                                   <>
                                     <ContentRows
