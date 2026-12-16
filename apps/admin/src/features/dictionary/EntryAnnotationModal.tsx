@@ -5,6 +5,7 @@ import {
   type LexiconEditorTranslation as CreationTranslation
 } from "./i18n/editor";
 import { useState } from "react";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import type { EntryAnnotationGroup } from "@tsz/types";
 import {
   Alert,
@@ -103,6 +104,13 @@ export function EntryAnnotationModal({
   const incomingRows = rows.filter((row) => row.incoming);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(rows.map((row) => [row.key, row.annotation ?? ""]))
+  );
+  const changed = rows.some(
+    (row) => !row.readOnly && (values[row.key] ?? "") !== (row.annotation ?? "")
+  );
+  useReloadProtection(
+    "entry-annotation",
+    busy ? "saving" : changed || frozen ? "dirty" : "clean"
   );
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const errors = annotationErrors(

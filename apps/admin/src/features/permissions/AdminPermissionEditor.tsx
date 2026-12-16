@@ -1,6 +1,7 @@
 import { useAccessTranslation, accessLabel } from "./i18n";
 import { XIcon, PlusIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   EmptyState,
   Alert,
@@ -83,6 +84,10 @@ function PermissionSelection({
   };
   const grant = selected.filter((key) => !snapshot.permissions.includes(key));
   const revoke = snapshot.permissions.filter((key) => !selected.includes(key));
+  useReloadProtection(
+    "admin-permission-editor",
+    grant.length || revoke.length ? "dirty" : "clean"
+  );
   return (
     <Flex vertical gap={16} style={{ height: "100%", minHeight: 0 }}>
       <Flex justify="space-between" align="center" gap={16}>

@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useUserTranslation, UserText } from "../users/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button } from "@tsz/ui/admin/display";
@@ -19,6 +20,7 @@ export function RevokeTeacherButton({
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm<{ reason: string }>();
+  const [hasReason, setHasReason] = useState(false);
   const mutation = useMutation({
     mutationFn: ({ reason }: { reason: string }) =>
       api.teacherCertification.revoke(userId, reason.trim()),
@@ -33,6 +35,10 @@ export function RevokeTeacherButton({
       onSuccess?.();
     }
   });
+  useReloadProtection(
+    "teacher-revoke",
+    mutation.isPending ? "saving" : open && hasReason ? "dirty" : "clean"
+  );
   if (!allowed) return null;
   return (
     <>
@@ -40,6 +46,7 @@ export function RevokeTeacherButton({
         danger
         onClick={() => {
           form.resetFields();
+          setHasReason(false);
           mutation.reset();
           setOpen(true);
         }}
@@ -64,6 +71,9 @@ export function RevokeTeacherButton({
           layout="vertical"
           onFinish={(value) => mutation.mutate(value)}
           preserve={false}
+          onValuesChange={(_, values) =>
+            setHasReason(Boolean(values.reason?.trim()))
+          }
         >
           <Form.Item
             name="reason"

@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { RotateCwIcon } from "lucide-react";
@@ -128,6 +129,7 @@ function ApplicationQueue() {
     decision: "approve" | "reject";
   }>();
   const [form] = Form.useForm<{ reason?: string }>();
+  const [hasReason, setHasReason] = useState(false);
   const list = useQuery({
     queryKey: ["teacher-applications", adminId, page, pageSize, status],
     queryFn: () => api.teacherCertification.list(page, pageSize, status)
@@ -154,11 +156,20 @@ function ApplicationQueue() {
       void message.success(<TeacherText message="success" />);
     }
   });
+  useReloadProtection(
+    "teacher-review",
+    mutation.isPending
+      ? "saving"
+      : action?.decision === "reject" && hasReason
+        ? "dirty"
+        : "clean"
+  );
   function review(
     application: TeacherApplication,
     decision: "approve" | "reject"
   ) {
     form.resetFields();
+    setHasReason(false);
     mutation.reset();
     setAction({ application, decision });
   }
@@ -393,6 +404,9 @@ function ApplicationQueue() {
           form={form}
           layout="vertical"
           preserve={false}
+          onValuesChange={(_, values) =>
+            setHasReason(Boolean(values.reason?.trim()))
+          }
           onFinish={(value) => {
             if (canReview) mutation.mutate(value);
           }}

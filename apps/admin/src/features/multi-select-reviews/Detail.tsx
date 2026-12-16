@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useState } from "react";
 import type {
   PrivateReview,
@@ -149,6 +150,14 @@ export function Detail({
     });
   }
   const pending = action.busy;
+  useReloadProtection(
+    "question-review",
+    pending
+      ? "saving"
+      : comment.trim() || checked.length || reason.trim()
+        ? "dirty"
+        : "clean"
+  );
   return (
     <>
       <PageHeader

@@ -8,6 +8,7 @@ import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState } from "react";
 import type { CreateAdminInput } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { useCreateAdmin, useRequestCreateAdminCode } from "./api";
 
 interface FormValues {
@@ -38,6 +39,17 @@ export function CreateAdminModal({
   const [form] = Form.useForm<FormValues>();
   const createAdmin = useCreateAdmin();
   const requestCode = useRequestCreateAdminCode();
+  const [hasInput, setHasInput] = useState(false);
+  useReloadProtection(
+    "admin-create",
+    !open
+      ? "clean"
+      : createAdmin.isPending
+        ? "saving"
+        : hasInput
+          ? "dirty"
+          : "clean"
+  );
   // isPending 要到下一次渲染才更新；ref 同步拦截同一帧内的重复提交。
   const submitInFlight = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<
@@ -48,6 +60,7 @@ export function CreateAdminModal({
     if (open) {
       form.resetFields();
       setFieldErrors({});
+      setHasInput(false);
     }
   }, [open, form]);
 
@@ -144,14 +157,15 @@ export function CreateAdminModal({
         form={form}
         layout="vertical"
         style={{ marginTop: 12 }}
-        onValuesChange={(changed) =>
+        onValuesChange={(changed, values) => {
+          setHasInput(Object.values(values).some(Boolean));
           setFieldErrors((current) => ({
             ...current,
             ...Object.fromEntries(
               Object.keys(changed).map((key) => [key, undefined])
             )
-          }))
-        }
+          }));
+        }}
       >
         <Form.Item
           name="phone"

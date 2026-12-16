@@ -1,4 +1,5 @@
 import { hasDisplayNameForbiddenChars } from "@tsz/shared";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { RoleActionErrorText } from "./action-error";
 import {
   useAccessTranslation,
@@ -50,6 +51,17 @@ export function RoleFormModal({ open, role, onClose }: Props) {
   const invalidate = useInvalidateRoles();
 
   const [nameTaken, setNameTaken] = useState(false);
+  const [changed, setChanged] = useState(false);
+  useReloadProtection(
+    "admin-role",
+    !open
+      ? "clean"
+      : createRole.isPending || updateRole.isPending
+        ? "saving"
+        : changed
+          ? "dirty"
+          : "clean"
+  );
   const isEdit = role !== null;
   const items = catalog.data?.permissions ?? [];
 
@@ -58,6 +70,7 @@ export function RoleFormModal({ open, role, onClose }: Props) {
   useEffect(() => {
     if (open) {
       setNameTaken(false);
+      setChanged(false);
       form.setFieldsValue({
         name: role?.name ?? "",
         description: role?.description ?? "",
@@ -134,8 +147,16 @@ export function RoleFormModal({ open, role, onClose }: Props) {
         form={form}
         layout="vertical"
         style={{ marginTop: 12 }}
-        onValuesChange={(changed) => {
-          if ("name" in changed) setNameTaken(false);
+        onValuesChange={(fields, values) => {
+          if ("name" in fields) setNameTaken(false);
+          const permissions = values.permissions ?? [];
+          const original = role?.permissions ?? [];
+          setChanged(
+            values.name !== (role?.name ?? "") ||
+              (values.description ?? "") !== (role?.description ?? "") ||
+              permissions.length !== original.length ||
+              permissions.some((key) => !original.includes(key))
+          );
         }}
       >
         <Form.Item

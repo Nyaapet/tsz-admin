@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   useLayoutEffect,
   useRef,
@@ -219,6 +220,14 @@ export function SectionStudio(props: Props) {
     );
   const inFlight = !!running || checking;
   const busy = inFlight || disabled || reviewing;
+  useReloadProtection(
+    "lexicon-section-studio",
+    running
+      ? "saving"
+      : question.trim() || rules.trim() || images.length
+        ? "dirty"
+        : "clean"
+  );
   const sendBlocked =
     busy ||
     lookupPending ||

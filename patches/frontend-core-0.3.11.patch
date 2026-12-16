@@ -3074,3 +3074,324 @@ new file mode 100644
 +        ...(right_tip_x_pct && { right_tip_x_pct })
 +    };
 +}
+diff --git a/dist/resource-recovery.d.ts b/dist/resource-recovery.d.ts
+index c441f0f9..0b0dd99f 100644
+--- a/dist/resource-recovery.d.ts
++++ b/dist/resource-recovery.d.ts
+@@ -1,3 +1,15 @@
+-export declare function installResourceRecovery(releaseId: string, prefixes: string[]): void;
+-export declare const resourceRecoveryScript: (releaseId: string, prefixes: string[]) => string;
++export type ReloadProtectionState = "clean" | "transient" | "dirty" | "saving";
++export declare function getReloadProtection(target: Window): {
++    getState: () => ReloadProtectionState;
++    setState(token: string | symbol, state: ReloadProtectionState): void;
++    setStartupInput(check: () => boolean): void;
++    subscribe(listener: () => void): () => void;
++    requestNavigation(navigate: () => void, kind: "update" | "retry", event?: Event): boolean;
++};
++type RecoveryOptions = {
++    protection: "legacy" | "registered";
++};
++export declare function installResourceRecovery(releaseId: string, prefixes: string[], options?: RecoveryOptions, createGuard?: typeof getReloadProtection): void;
++export declare const resourceRecoveryScript: (releaseId: string, prefixes: string[], options?: RecoveryOptions) => string;
+ export declare function isResourceError(error: unknown): boolean;
++export {};
+diff --git a/dist/resource-recovery.js b/dist/resource-recovery.js
+index d9d19c90..24d97d53 100644
+--- a/dist/resource-recovery.js
++++ b/dist/resource-recovery.js
+@@ -1,10 +1,105 @@
+-// 必须自包含：序列化后在应用入口模块之前执行，入口 JS/CSS 失败时仍可提示。
+-export function installResourceRecovery(releaseId, prefixes) {
++// Also serialized into the HTML bootstrap. Keep all runtime dependencies inside this function.
++export function getReloadProtection(target) {
++    const key = Symbol.for("tsz:reload-protection:v1");
++    const host = target;
++    const existing = host[key];
++    if (existing)
++        return existing;
++    const states = new Map();
++    const listeners = new Set();
++    let hasStartupInput = () => false;
++    const prevent = (event) => {
++        event.preventDefault();
++        event.returnValue = "";
++    };
++    const getState = () => {
++        let result = "clean";
++        for (const state of states.values()) {
++            if (state === "saving")
++                return state;
++            if (state === "dirty" || result === "clean")
++                result = state;
++        }
++        return result === "clean" && hasStartupInput() ? "transient" : result;
++    };
++    const notify = () => listeners.forEach((listener) => listener());
++    const controller = {
++        getState,
++        setState(token, state) {
++            if ((states.get(token) ?? "clean") === state)
++                return;
++            const wasActive = states.size > 0;
++            if (state === "clean")
++                states.delete(token);
++            else
++                states.set(token, state);
++            if (!wasActive && states.size)
++                target.addEventListener("beforeunload", prevent);
++            if (wasActive && !states.size)
++                target.removeEventListener("beforeunload", prevent);
++            notify();
++        },
++        setStartupInput(check) {
++            hasStartupInput = check;
++            notify();
++        },
++        subscribe(listener) {
++            listeners.add(listener);
++            return () => {
++                listeners.delete(listener);
++            };
++        },
++        requestNavigation(navigate, kind, event) {
++            const state = getState();
++            if (state === "saving")
++                return false;
++            const native = states.size > 0 &&
++                event?.isTrusted &&
++                target.top === target &&
++                target.document.visibilityState === "visible" &&
++                target.navigator.userActivation?.hasBeenActive;
++            if (state !== "clean" && !native) {
++                if (kind === "update")
++                    return false;
++                const html = target.document.documentElement;
++                const language = html.lang;
++                const strings = state === "dirty"
++                    ? [
++                        "重试可能丢失当前未保存的修改。仍要继续吗？",
++                        "重試可能遺失目前未儲存的修改。仍要繼續嗎？",
++                        "Retrying may discard your unsaved changes. Continue?"
++                    ]
++                    : [
++                        "重试会清除当前页面的临时内容。仍要继续吗？",
++                        "重試會清除目前頁面的暫時內容。仍要繼續嗎？",
++                        "Retrying will clear temporary content on this page. Continue?"
++                    ];
++                const message = html.hasAttribute("data-interface-locale-ready")
++                    ? strings[language === "zh-Hant"
++                        ? 1
++                        : language === "en-US" || language === "en-GB"
++                            ? 2
++                            : 0]
++                    : `${strings[2]} / ${strings[0]}`;
++                if (!target.confirm(message))
++                    return false;
++            }
++            navigate();
++            return true;
++        }
++    };
++    host[key] = controller;
++    return controller;
++}
++// 序列化后在应用入口模块之前执行，控制器工厂随脚本一起注入。
++export function installResourceRecovery(releaseId, prefixes, options, createGuard = getReloadProtection) {
+     const attemptsKey = "tsz:resource-reload";
+     const dismissedKey = "tsz:resource-dismissed";
+     const stylesId = "tsz-resource-recovery-style";
+-    const edits = new Map();
++    const guard = createGuard(window);
++    const legacy = options?.protection !== "registered";
+     let touched = false;
++    const startupInputs = new Map();
+     let failed = false;
+     let ready = false;
+     let pending;
+@@ -56,6 +151,16 @@ export function installResourceRecovery(releaseId, prefixes) {
+             "請先儲存目前修改，再重新整理更新。",
+             "Save your changes before reloading."
+         ],
++        "正在保存，完成后可刷新。": [
++            "正在保存，完成后可刷新。",
++            "正在儲存，完成後可重新整理。",
++            "Saving. You can reload when it finishes."
++        ],
++        "刷新会清除当前页面的临时内容。": [
++            "刷新会清除当前页面的临时内容。",
++            "重新整理會清除目前頁面的暫時內容。",
++            "Reloading will clear temporary content on this page."
++        ],
+         "刷新即可使用最新内容。": [
+             "刷新即可使用最新内容。",
+             "重新整理即可使用最新內容。",
+@@ -103,8 +208,14 @@ export function installResourceRecovery(releaseId, prefixes) {
+                 ? 2
+                 : 0];
+     };
+-    const dirty = () => touched || [...edits.values()].some(Boolean);
+-    const reload = () => {
++    const dirty = () => touched || guard.getState() !== "clean";
++    const reload = (event) => {
++        if (!legacy) {
++            guard.requestNavigation(() => location.reload(), failed ? "retry" : "update", event);
++            return;
++        }
++        if (guard.getState() === "saving")
++            return;
+         if (dirty() &&
+             !window.confirm(text("可能有未保存的输入。请先保存；刷新后可在原编辑页面恢复已备份内容。仍要刷新吗？") ||
+                 "Unsaved input may be lost. Reload? / 未保存的输入可能丢失，仍要刷新吗？"))
+@@ -125,7 +236,7 @@ export function installResourceRecovery(releaseId, prefixes) {
+     const versionNotice = (fatal = false) => ({
+         tone: "info",
+         title: "有新版本可用",
+-        body: dirty() ? "请先保存当前修改，再刷新更新。" : "刷新即可使用最新内容。",
++        body: "刷新即可使用最新内容。",
+         action: "刷新更新",
+         dismissible: !fatal,
+         version: latest || releaseId
+@@ -148,7 +259,19 @@ export function installResourceRecovery(releaseId, prefixes) {
+         banner.setAttribute("aria-live", notice.tone === "danger" ? "assertive" : "polite");
+         layout.icon.innerHTML = notice.tone === "danger" ? iconAlert : iconArrow;
+         layout.title.textContent = text(notice.title);
+-        layout.body.textContent = text(notice.body);
++        const state = guard.getState();
++        const body = text(state === "saving"
++            ? "正在保存，完成后可刷新。"
++            : notice.tone === "danger"
++                ? notice.body
++                : state === "transient"
++                    ? "刷新会清除当前页面的临时内容。"
++                    : dirty()
++                        ? "请先保存当前修改，再刷新更新。"
++                        : notice.body);
++        if (layout.body.textContent !== body)
++            layout.body.textContent = body;
++        layout.action.disabled = state === "saving";
+         layout.action.textContent = text(notice.action) || "↻";
+         layout.action.setAttribute("aria-label", text(notice.action) || "Reload / 重新加载");
+         banner.style.display = "";
+@@ -324,22 +447,46 @@ export function installResourceRecovery(releaseId, prefixes) {
+     // 不吞掉拒绝：React Router 仍保留正常错误语义，草稿快照在卸载前持续写入。
+     window.addEventListener("vite:preloadError", () => resourceFailure());
+     window.addEventListener("tsz:resource-error", () => resourceFailure());
++    guard.subscribe(() => {
++        if (currentNotice && !queued)
++            paint(currentNotice);
++    });
+     window.addEventListener("tsz:edit-state", (event) => {
+         const detail = event
+             .detail;
+-        if (detail.dirty)
+-            edits.set(detail.id, true);
+-        else
+-            edits.delete(detail.id);
++        if (detail)
++            guard.setState(detail.id, detail.dirty ? "dirty" : "clean");
+     });
++    const hasStartupInput = () => {
++        for (const [field, pathname] of startupInputs) {
++            if (!field.isConnected ||
++                pathname !== location.pathname ||
++                (ready && !field.closest("[data-tsz-reload-pending]"))) {
++                startupInputs.delete(field);
++            }
++        }
++        return startupInputs.size > 0;
++    };
+     document.addEventListener("input", (event) => {
+-        if (event.target instanceof HTMLInputElement ||
+-            event.target instanceof HTMLTextAreaElement ||
+-            (event.target instanceof HTMLElement && event.target.isContentEditable))
+-            touched = true;
++        const target = event.target;
++        if (target instanceof HTMLInputElement ||
++            target instanceof HTMLTextAreaElement ||
++            (target instanceof HTMLElement && target.isContentEditable)) {
++            if (legacy) {
++                touched = true;
++                if (currentNotice && !queued)
++                    paint(currentNotice);
++            }
++            else if (!ready || target.closest("[data-tsz-reload-pending]")) {
++                startupInputs.set(target, location.pathname);
++                guard.setStartupInput(hasStartupInput);
++            }
++        }
+     }, true);
+     window.addEventListener("tsz:app-ready", () => {
+         ready = true;
++        if (!legacy)
++            guard.setStartupInput(hasStartupInput);
+         if (latest && latest !== releaseId)
+             show(versionNotice(failed));
+         window.setTimeout(() => {
+@@ -353,12 +500,6 @@ export function installResourceRecovery(releaseId, prefixes) {
+             }
+         }, 60_000);
+     }, { once: true });
+-    window.addEventListener("beforeunload", (event) => {
+-        if ([...edits.values()].some(Boolean)) {
+-            event.preventDefault();
+-            event.returnValue = "";
+-        }
+-    });
+     window.addEventListener("online", () => {
+         if (failed)
+             void probe(true);
+@@ -369,7 +510,7 @@ export function installResourceRecovery(releaseId, prefixes) {
+     });
+     void probe();
+ }
+-export const resourceRecoveryScript = (releaseId, prefixes) => `(${installResourceRecovery.toString()})(${JSON.stringify(releaseId).replace(/</g, "\\u003c")},${JSON.stringify(prefixes)});`;
++export const resourceRecoveryScript = (releaseId, prefixes, options) => `(${installResourceRecovery.toString()})(${JSON.stringify(releaseId).replace(/</g, "\\u003c")},${JSON.stringify(prefixes)},${JSON.stringify(options)},(${getReloadProtection.toString()}));`;
+ export function isResourceError(error) {
+     return (error instanceof Error &&
+         /Unable to preload CSS|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading (?:CSS )?chunk .+ failed/i.test(`${error.name}: ${error.message}`));
+diff --git a/dist/shared/recovery/useUnsavedChanges.d.ts b/dist/shared/recovery/useUnsavedChanges.d.ts
+index 504ab7e8..ea419a3f 100644
+--- a/dist/shared/recovery/useUnsavedChanges.d.ts
++++ b/dist/shared/recovery/useUnsavedChanges.d.ts
+@@ -1 +1,3 @@
++import { type ReloadProtectionState } from "../../resource-recovery.js";
+ export declare function useUnsavedChanges(id: string, active: boolean): void;
++export declare function useReloadProtection(scope: string, state: ReloadProtectionState): () => void;
+diff --git a/dist/shared/recovery/useUnsavedChanges.js b/dist/shared/recovery/useUnsavedChanges.js
+index 8d2f1a95..8b484154 100644
+--- a/dist/shared/recovery/useUnsavedChanges.js
++++ b/dist/shared/recovery/useUnsavedChanges.js
+@@ -1,18 +1,19 @@
+ "use client";
+-import { useEffect } from "react";
++import { useCallback, useLayoutEffect, useState } from "react";
++import { getReloadProtection } from "../../resource-recovery.js";
+ export function useUnsavedChanges(id, active) {
+-    useEffect(() => {
+-        const notify = (dirty) => window.dispatchEvent(new CustomEvent("tsz:edit-state", { detail: { id, dirty } }));
+-        notify(active);
+-        const prevent = (event) => {
+-            event.preventDefault();
+-            event.returnValue = "";
+-        };
+-        if (active)
+-            window.addEventListener("beforeunload", prevent);
++    useReloadProtection(id, active ? "dirty" : "clean");
++}
++export function useReloadProtection(scope, state) {
++    const [token] = useState(() => Symbol(scope));
++    useLayoutEffect(() => {
++        const protection = getReloadProtection(window);
+         return () => {
+-            notify(false);
+-            window.removeEventListener("beforeunload", prevent);
++            protection.setState(token, "clean");
+         };
+-    }, [id, active]);
++    }, [token]);
++    useLayoutEffect(() => {
++        getReloadProtection(window).setState(token, state);
++    }, [token, state]);
++    return useCallback(() => getReloadProtection(window).setState(token, "clean"), [token]);
+ }

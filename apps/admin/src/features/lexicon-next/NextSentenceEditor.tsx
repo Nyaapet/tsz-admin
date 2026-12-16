@@ -3,6 +3,7 @@ import {
   lexiconLocaleLabel
 } from "@/features/dictionary/i18n/editor";
 import { DraftSaveActions } from "./DraftSaveActions";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   deferUnboundDraftVoice,
   discardStaleDraftAudio,
@@ -89,6 +90,12 @@ function TranslationField({
   const { t } = useLexiconEditorTranslation();
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState(value.content);
+  useReloadProtection(
+    "sentence-translation",
+    open && JSON.stringify(content) !== JSON.stringify(value.content)
+      ? "dirty"
+      : "clean"
+  );
   return (
     <>
       <Button
@@ -251,7 +258,12 @@ export function NextSentenceEditor({
     latest.current = { draft, generate: audio.retry };
   });
   const { modal, message } = App.useApp();
-  const dirty = translationOpen || JSON.stringify(draft) !== initial.current;
+  const draftChanged = JSON.stringify(draft) !== initial.current;
+  const dirty = translationOpen || draftChanged;
+  useReloadProtection(
+    "next-sentence",
+    applying ? "saving" : draftChanged ? "dirty" : "clean"
+  );
   const confirmLeave = () => {
     return new Promise<boolean>((resolve) =>
       modal.confirm({

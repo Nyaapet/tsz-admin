@@ -2,6 +2,7 @@ import type { FormReviewKey } from "./formReviewMessages";
 import { useEffect, useRef, useState } from "react";
 import { HttpError, type AskFormCandidate } from "@tsz/api-client";
 import { convertDictionaryToUnified } from "@tsz/shared";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import type {
   AssistantCandidateForm as Form,
   AssistantCandidatePos,
@@ -87,13 +88,13 @@ export function useFormReview(
   const changed = rows.filter((r) => r.versions.length).length;
   const waiting = rows.filter((r) => r.proposal || r.editing).length;
   const busy = rows.some((r) => r.pending);
-  const dirty = !!(changed || waiting);
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  const dirty =
+    !!(changed || waiting) ||
+    rows.some((row) => !!row.question.trim() || row.turns.length > 0);
+  useReloadProtection(
+    "form-review",
+    busy ? "saving" : dirty ? "dirty" : "clean"
+  );
 
   function select(active?: Selection) {
     set((prev) => ({ ...(prev.id === id ? prev : session), active }));

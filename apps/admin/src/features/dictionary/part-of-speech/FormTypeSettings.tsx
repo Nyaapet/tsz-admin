@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
@@ -90,6 +91,8 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
   const [form] = Form.useForm<Values>();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<FormTypeConfig>();
+  const [changed, setChanged] = useState(false);
+  const baseline = useRef<Partial<Values>>({});
   const list = useQuery({
     queryKey: [...partOfSpeechKeys.all, "form-types", kind, query],
     queryFn: () => partOfSpeechDataSource.listFormTypes({ ...query, kind }),
@@ -141,16 +144,28 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
     },
     onError: (error) => message.error(<ContentError error={error} />)
   });
+  useReloadProtection(
+    "form-type-edit",
+    save.isPending ? "saving" : open && changed ? "dirty" : "clean"
+  );
   useEffect(() => {
     if (!open) return;
+    setChanged(false);
     if (editing) {
-      form.setFieldsValue({
+      baseline.current = {
         ...editing,
         default_question_eligible: editing.default_question_eligible ?? true,
         is_default: editing.is_default ?? true
-      });
+      };
+      form.setFieldsValue(baseline.current);
       return;
     }
+    baseline.current = {
+      is_default: true,
+      default_question_eligible: true,
+      sort_order: nextSortOrderRef.current,
+      part_of_speech_id: query.part_of_speech_id
+    };
     form.resetFields();
     form.setFieldValue("is_default", true);
     form.setFieldValue("default_question_eligible", true);
@@ -392,6 +407,15 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
         <Form
           form={form}
           layout="vertical"
+          onValuesChange={(_, fields) =>
+            setChanged(
+              Object.keys(fields).some(
+                (key) =>
+                  (fields[key as keyof Values] ?? "") !==
+                  (baseline.current[key as keyof Values] ?? "")
+              )
+            )
+          }
           onFinish={(values) => {
             if (canEdit) save.mutate(values);
           }}

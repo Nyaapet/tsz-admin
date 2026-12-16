@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   useLexiconEditorTranslation,
   useLexiconEditorMessageState,
@@ -110,6 +111,16 @@ export function LexiconAssistant({
   const [candidateBusy, setCandidateBusy] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState<string>();
+  useReloadProtection(
+    "lexicon-assistant",
+    !open
+      ? "clean"
+      : pending || candidateBusy
+        ? "saving"
+        : question.trim()
+          ? "dirty"
+          : "clean"
+  );
   const [error, setError] = useLexiconEditorMessageState();
   const [liveAnswer, setLiveAnswer] = useState("");
   const [liveStatus, setLiveStatus] = useState<string>();

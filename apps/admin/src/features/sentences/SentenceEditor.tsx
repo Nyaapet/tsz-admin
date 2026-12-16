@@ -130,15 +130,6 @@ export function SentenceEditor({
   const dirty =
     pendingEditor || JSON.stringify(content) !== initialContent.current;
   const router = useContext(UNSAFE_DataRouterContext);
-  useEffect(() => {
-    if (!dirty) return;
-    const prevent = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", prevent);
-    return () => window.removeEventListener("beforeunload", prevent);
-  }, [dirty]);
   const [targetLabels, setTargetLabels] = useState<
     Record<string, SentenceTargetLabel>
   >(() =>

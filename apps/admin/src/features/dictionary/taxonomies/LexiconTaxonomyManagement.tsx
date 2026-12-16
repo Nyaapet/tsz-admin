@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,6 +44,7 @@ export function LexiconTaxonomyManagement({
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<LexiconTaxonomy>();
   const [open, setOpen] = useState(false);
+  const [changed, setChanged] = useState(false);
   const [form] = Form.useForm<CreateLexiconTaxonomyInput>();
   const taxonomyKey = ["lexicon-taxonomies", kind] as const;
   const list = useQuery({
@@ -91,7 +93,12 @@ export function LexiconTaxonomyManagement({
         void refresh();
     }
   });
+  useReloadProtection(
+    "lexicon-taxonomy",
+    !open ? "clean" : save.isPending ? "saving" : changed ? "dirty" : "clean"
+  );
   const showForm = (item?: LexiconTaxonomy) => {
+    setChanged(false);
     setEditing(item);
     form.resetFields();
     form.setFieldsValue(
@@ -269,6 +276,14 @@ export function LexiconTaxonomyManagement({
         <Form
           form={form}
           layout="vertical"
+          onValuesChange={(_, values) =>
+            setChanged(
+              values.name_zh !== (editing?.name_zh ?? "") ||
+                values.name_en !== (editing?.name_en ?? "") ||
+                values.code !== (editing?.code ?? "") ||
+                (values.sort_order ?? 0) !== (editing?.sort_order ?? 0)
+            )
+          }
           onFinish={(values) => {
             if (canEdit && !save.isPending) save.mutate(values);
           }}

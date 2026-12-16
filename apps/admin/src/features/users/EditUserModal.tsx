@@ -4,7 +4,8 @@ import { UserActionErrorText } from "./action-error";
 // （1–50 字符、trim 后非空）；联系方式走用户自己的绑定流程，不在此改。
 import { App, Modal } from "@tsz/ui/admin/overlays";
 import { Form, Input } from "@tsz/ui/admin/forms";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminUser } from "@tsz/types";
 import { DISPLAY_NAME_MAX, hasDisplayNameForbiddenChars } from "@tsz/shared";
 import { usePermission } from "@/lib/auth";
@@ -21,8 +22,14 @@ export function EditUserModal({ user, onClose }: Props) {
   const { message } = App.useApp();
   const [form] = Form.useForm<{ display_name: string }>();
   const updateUser = useUpdateUser();
+  const [changed, setChanged] = useState(false);
+  useReloadProtection(
+    "admin-edit-user",
+    updateUser.isPending ? "saving" : user && changed ? "dirty" : "clean"
+  );
 
   useEffect(() => {
+    setChanged(false);
     if (user) form.setFieldsValue({ display_name: user.display_name });
   }, [user, form]);
 
@@ -56,7 +63,14 @@ export function EditUserModal({ user, onClose }: Props) {
       onCancel={onClose}
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" style={{ marginTop: 12 }}>
+      <Form
+        form={form}
+        layout="vertical"
+        style={{ marginTop: 12 }}
+        onValuesChange={(_, values) =>
+          setChanged(values.display_name !== user?.display_name)
+        }
+      >
         <Form.Item
           name="display_name"
           label={t("name")}

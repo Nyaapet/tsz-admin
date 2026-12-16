@@ -308,8 +308,14 @@ it.each([
       })
     );
     await waitFor(() => expect(save).toBeEnabled());
+    expect(
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+    ).toBe(false);
     fireEvent.click(save);
     expect(await screen.findByText(copy.saved)).toBeVisible();
+    expect(
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+    ).toBe(true);
     expect(api.save).toHaveBeenCalledWith(
       id,
       expect.objectContaining({ expected_revision: 1 })

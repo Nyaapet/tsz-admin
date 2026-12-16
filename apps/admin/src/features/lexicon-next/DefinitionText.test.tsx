@@ -334,7 +334,13 @@ it("只读不能打开释义编辑或修改宿主草稿", async () => {
 it("未应用的局部草稿阻止离开，继续编辑保留输入，明确放弃才关闭", async () => {
   const { changed, leave } = setup();
   const editor = await openEditor();
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(true);
   fireEvent.change(editor, { target: { value: "new body" } });
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(false);
   let decision!: Promise<boolean>;
   act(() => {
     decision = leave()!;
@@ -355,6 +361,9 @@ it("未应用的局部草稿阻止离开，继续编辑保留输入，明确放�
     ).getByRole("button", { name: "放弃修改" })
   );
   expect(await decision).toBe(true);
+  expect(
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+  ).toBe(true);
   expect(changed).not.toHaveBeenCalled();
   expect(speech.generate).not.toHaveBeenCalled();
 });

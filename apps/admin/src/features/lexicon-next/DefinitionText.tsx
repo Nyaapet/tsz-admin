@@ -1,3 +1,4 @@
+import { useReloadProtection } from "@tsz/shared/recovery";
 import { DraftSaveActions } from "./DraftSaveActions";
 import { discardStaleDraftAudio, shareDefinition } from "./draftAudio";
 import {
@@ -137,6 +138,10 @@ export function DefinitionText({
   });
   const dirty =
     draft !== undefined && JSON.stringify(draft) !== JSON.stringify(definition);
+  useReloadProtection(
+    "lexicon-definition",
+    applying ? "saving" : dirty ? "dirty" : "clean"
+  );
   const { modal, message } = App.useApp();
   useLayoutEffect(() => {
     if (draft === undefined || !registerLeaveGuard) return;

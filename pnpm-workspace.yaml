@@ -23,6 +23,6 @@ overrides:
   "source-map-js@<1.2.2": "1.2.2"
   "zod@>=4.0.0 <4.6.6": "4.6.7"
 
-# 共享包正式发行连读两端横移、通用模型、工作台增量接口和释义关联后移除。
+# 共享包正式发行连读两端横移、通用模型、工作台增量接口、释义关联和更新保护后移除对应补丁。
 patchedDependencies:
   "@nyaapet/tsz-frontend-core@0.3.11": patches/frontend-core-0.3.11.patch
