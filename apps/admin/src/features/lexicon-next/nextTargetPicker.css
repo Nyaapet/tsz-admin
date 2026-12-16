@@ -1,0 +1,21 @@
+.lexicon-next-target-candidate {
+  max-inline-size: 100%;
+}
+
+.lexicon-next-target-candidate[aria-pressed="true"] {
+  border-color: var(--ui-color-primary);
+}
+
+.lexicon-next-target-candidate-label {
+  display: grid;
+  min-inline-size: 0;
+  max-inline-size: 20rem;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
+.lexicon-next-target-candidate-detail {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
