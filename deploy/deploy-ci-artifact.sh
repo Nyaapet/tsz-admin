@@ -122,8 +122,24 @@ SH
   recheck_deploy_source "$component"
 }
 
+upload_deploy_artifact() {
+  local upload="$1" remote_stage="$2" basis="$3"
+  local options=(-az --no-o --no-g --timeout=180 --stats -e "$DEPLOY_RSYNC_RSH")
+  if [[ -z "$basis" ]]; then
+    echo '==> upload mode: full'
+    rsync "${options[@]}" "$upload/" "tshb-test:$remote_stage/"
+    return
+  fi
+
+  # The accepted release is a receiver-side basis. A pruned basis sends the full files.
+  echo "==> upload mode: incremental (basis: $basis)"
+  rsync "${options[@]}" --exclude=/artifact/ "$upload/" "tshb-test:$remote_stage/" || return
+  rsync "${options[@]}" --checksum --copy-dest="$basis" \
+    "$upload/artifact/" "tshb-test:$remote_stage/artifact/"
+}
+
 publish_deploy_artifact() {
-  local component="$1" destination="$2" remote_stage upload="$2/upload"
+  local component="$1" destination="$2" remote_stage upload="$2/upload" basis_name basis=""
   node --input-type=module - "$destination/artifact-record.json" "$destination/bundle/release.json" "$DEPLOY_CI_RUN_ATTEMPT" <<'NODE'
 import fs from 'node:fs';
 const artifact = JSON.parse(fs.readFileSync(process.argv[2]));
@@ -145,6 +161,12 @@ NODE
   for file in releases.mjs active-api.mjs provenance.mjs publish-release.sh publish-compatible.sh deploy-metrics.sh deploy-metrics.mjs; do
     cp "$DEPLOY_BUILD_ROOT/deploy/$file" "$upload/$file"
   done
+  if [[ "$component" = admin && -f "$destination/selection.json" ]]; then
+    basis_name="$(node -e 'const basis = require(process.argv[1]).upload_basis; if (typeof basis === "string") process.stdout.write(basis)' "$destination/selection.json")" || return
+    if [[ "$basis_name" =~ ^[A-Za-z0-9-]+$ ]]; then
+      basis="/opt/tsz-releases/admin/releases/$basis_name"
+    fi
+  fi
   deploy_phase remote-stage
   remote_stage="$(deploy_ssh tshb-test 'mktemp -d /opt/tsz-release-stage.XXXXXX')"
   [[ "$remote_stage" =~ ^/opt/tsz-release-stage\.[a-zA-Z0-9]{6}$ ]] || {
@@ -154,8 +176,7 @@ NODE
   DEPLOY_REMOTE_STAGE="$remote_stage"
   echo "==> remote stage: $remote_stage"
   deploy_phase upload
-  rsync -az --no-o --no-g --timeout=180 --stats -e "$DEPLOY_RSYNC_RSH" \
-    "$upload/" "tshb-test:$remote_stage/"
+  upload_deploy_artifact "$upload" "$remote_stage" "$basis" || return
   deploy_phase source-recheck-publish
   recheck_deploy_source "$component"
   local expected_api_sha="${DEPLOY_EXPECTED_API_SHA:-}"

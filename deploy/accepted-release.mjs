@@ -57,7 +57,14 @@ export async function readAcceptedRelease({
       );
     }
   }
-  return { schema_version: 1, manifest, receipt };
+  return {
+    schema_version: 1,
+    manifest,
+    receipt,
+    ...(component === "admin" && receipt && /^[A-Za-z0-9-]+$/.test(release)
+      ? { release_name: release }
+      : {})
+  };
 }
 
 export function probeAcceptedRelease(component, releaseId) {

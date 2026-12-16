@@ -20,6 +20,7 @@ import {
 } from "./provenance.mjs";
 import { buildConfig } from "./release-artifact.mjs";
 import { selectComponent } from "./select-component.mjs";
+import { readAcceptedRelease } from "./accepted-release.mjs";
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), "tsz-admin-transaction."));
@@ -217,8 +218,8 @@ for (const failed of [false, true]) {
 }
 
 test("changed Admin build settings require publication at the same source SHA", async (t) => {
-  const { baseline } = await fixture(t);
-  const manifest = JSON.parse(baseline);
+  const f = await fixture(t);
+  const manifest = JSON.parse(f.baseline);
   const receipt = {
     schema_version: 1,
     component: "admin",
@@ -238,14 +239,99 @@ test("changed Admin build settings require publication at the same source SHA", 
     checks: { entry: "passed" },
     config: buildConfig("admin", {})
   };
-  const result = selectComponent({
-    component: "admin",
-    candidate: {
-      ...receipt,
-      config: buildConfig("admin", { DEPLOY_VOICE_EDITOR: "false" })
-    },
-    state: { schema_version: 1, manifest, receipt }
-  });
+  const receiptDirectory = join(f.admin, "manifests");
+  const receiptPath = join(receiptDirectory, "previous.ci.json");
+  await mkdir(receiptDirectory);
+  await writeFile(receiptPath, JSON.stringify(receipt));
+  const readState = () =>
+    readAcceptedRelease({
+      component: "admin",
+      releasesRoot: join(f.opt, "tsz-releases"),
+      manifestsRoot: f.manifests
+    });
+  const select = (state) =>
+    selectComponent({
+      component: "admin",
+      candidate: {
+        ...receipt,
+        config: buildConfig("admin", { DEPLOY_VOICE_EDITOR: "false" })
+      },
+      state
+    });
+  const state = await readState();
+  const result = select(state);
   assert.equal(result.action, "deploy");
   assert.equal(result.reason, "build-config-changed");
+  assert.equal(result.upload_basis, "previous");
+  assert.equal(
+    select({ ...state, release_name: "../current" }).upload_basis,
+    undefined
+  );
+  await rm(receiptPath);
+  assert.equal(select(await readState()).upload_basis, undefined);
+});
+
+test("Admin upload reconstructs the candidate from an accepted basis or a full copy", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "tsz-admin-transfer."));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const basis = join(root, "basis");
+  const upload = join(root, "upload");
+  await mkdir(basis);
+  await mkdir(join(upload, "artifact"), { recursive: true });
+  const shared = "same accepted asset\n";
+  await writeFile(join(basis, "shared.js"), shared);
+  await writeFile(join(basis, "removed.js"), "old asset only");
+  await writeFile(join(upload, "artifact/shared.js"), shared);
+  await writeFile(join(upload, "artifact/new.js"), "new Admin asset");
+  await writeFile(join(upload, "candidate.json"), "candidate receipt");
+
+  const script = [
+    "set -euo pipefail",
+    "source deploy/deploy-ci-artifact.sh",
+    "DEPLOY_RSYNC_RSH=ssh",
+    "rsync() {",
+    '  local target="${@: -1}"',
+    '  command rsync "${@:1:$#-1}" "${target#tshb-test:}"',
+    "}",
+    'upload_deploy_artifact "$@"'
+  ].join("\n");
+  for (const [label, selectedBasis] of [
+    ["incremental", basis],
+    ["pruned", join(root, "pruned-release")],
+    ["full", ""]
+  ]) {
+    const stage = join(root, label);
+    await mkdir(stage);
+    const result = spawnSync(
+      "bash",
+      ["-c", script, "admin-upload-test", upload, stage, selectedBasis],
+      { encoding: "utf8" }
+    );
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(
+      result.stdout,
+      label === "full" ? /upload mode: full/ : /upload mode: incremental/
+    );
+    assert.equal(
+      await readFile(join(stage, "artifact/shared.js"), "utf8"),
+      shared
+    );
+    assert.equal(
+      await readFile(join(stage, "artifact/new.js"), "utf8"),
+      "new Admin asset"
+    );
+    assert.equal(
+      await readFile(join(stage, "candidate.json"), "utf8"),
+      "candidate receipt"
+    );
+    await assert.rejects(readFile(join(stage, "artifact/removed.js")), {
+      code: "ENOENT"
+    });
+  }
+
+  assert.equal(await readFile(join(basis, "shared.js"), "utf8"), shared);
+  assert.equal(
+    await readFile(join(basis, "removed.js"), "utf8"),
+    "old asset only"
+  );
 });

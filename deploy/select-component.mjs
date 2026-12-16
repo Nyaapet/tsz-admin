@@ -73,12 +73,24 @@ export function selectComponent({ component, candidate, state, cwd }) {
     candidate_sha: candidate.identity.sha,
     accepted_sha: state.manifest?.source?.git_sha ?? null
   };
-  const deploy = (reason) => ({ ...result, reason });
+  let uploadBasis;
+  const deploy = (reason) => ({
+    ...result,
+    reason,
+    ...(uploadBasis && { upload_basis: uploadBasis })
+  });
   if (state.manifest === null) return deploy("no-accepted-manifest");
   const manifest = validateManifest(state.manifest);
   assert.equal(manifest.component, component);
   if (state.receipt === null) return deploy("no-accepted-ci-receipt");
   validateReceipt(state.receipt, manifest);
+  if (
+    component === "admin" &&
+    typeof state.release_name === "string" &&
+    /^[A-Za-z0-9-]+$/.test(state.release_name)
+  ) {
+    uploadBasis = state.release_name;
+  }
   if (
     state.receipt.node !== candidate.node ||
     !isDeepStrictEqual(state.receipt.config, candidate.config)
