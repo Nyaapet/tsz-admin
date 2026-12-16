@@ -42,6 +42,7 @@ export interface MarkupPanelProps extends Pick<
   | "linkedRanges"
   | "onWordRange"
   | "textReadOnly"
+  | "normalizeTabs"
   | "onTextSelection"
   | "onCaretChange"
   | "onInspectPause"
@@ -123,6 +124,7 @@ export function MarkupPanel({
   inputLabel,
   inputDataAttributes,
   inputPlaceholder,
+  normalizeTabs,
   onTextChange,
   canUndo,
   canRedo,
@@ -326,6 +328,7 @@ export function MarkupPanel({
       inputLabel={inputLabel}
       inputDataAttributes={inputDataAttributes}
       inputPlaceholder={inputPlaceholder}
+      normalizeTabs={normalizeTabs}
       onTextChange={onTextChange}
       text={text}
       marks={marks}

@@ -4191,6 +4191,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   ? t("grammar_structure_example")
                   : undefined))
         }
+        normalizeTabs={definitionMode}
         onTextChange={(nextText, coalesce, caretAfterEdit) =>
           changeText(nextText, false, coalesce, caretAfterEdit)
         }

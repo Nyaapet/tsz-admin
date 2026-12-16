@@ -98,6 +98,7 @@ export interface AnnotationStripProps {
   /** 宿主用于错误定位的 data-* 属性；必须落在可聚焦的输入框上。 */
   inputDataAttributes?: Record<string, string>;
   inputPlaceholder?: string;
+  normalizeTabs?: boolean;
   onTextChange: (
     value: string,
     coalesce?: boolean,
@@ -153,6 +154,7 @@ export function AnnotationStrip({
   inputLabel,
   showSpeechMarks = false,
   inputDataAttributes,
+  normalizeTabs,
   inputPlaceholder,
   onTextChange,
   onRoleRange,
@@ -916,14 +918,26 @@ export function AnnotationStrip({
         }}
         onChange={(event) => {
           const { inputType } = event.nativeEvent as InputEvent;
-          const { value, selectionStart, selectionEnd } = event.currentTarget;
+          const input = event.currentTarget;
+          const { value, selectionStart, selectionEnd, selectionDirection } =
+            input;
+          const next = normalizeTabs ? value.replace(/\t/gu, " ") : value;
+          // 在 React 同步受控值前做等长替换，避免原生文本框把选区移到文末。
+          if (next !== value) {
+            input.value = next;
+            input.setSelectionRange(
+              selectionStart,
+              selectionEnd,
+              selectionDirection
+            );
+          }
           const coalesce =
             inputType !== "insertFromPaste" && inputType !== "deleteByCut";
           onTextChange(
-            value,
+            next,
             coalesce,
             inputType && selectionStart === selectionEnd
-              ? Array.from(value.slice(0, selectionEnd)).length
+              ? Array.from(next.slice(0, selectionEnd)).length
               : undefined
           );
         }}
