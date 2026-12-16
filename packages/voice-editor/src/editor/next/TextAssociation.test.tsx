@@ -857,3 +857,75 @@ it.each(["word", "phrase"])(
     expect(picker).not.toHaveBeenCalled();
   }
 );
+
+it("没有关联时剪切重复词也保留实际剩余词的格式", () => {
+  const observe = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{
+        version: 2,
+        text: "had had enough",
+        annotations: [
+          { type: "bold", start: 0, end: 3 },
+          { type: "underline", start: 4, end: 7 }
+        ]
+      }}
+      onChange={observe}
+    />
+  );
+  fireEvent.input(screen.getByLabelText("语音编辑器"), {
+    inputType: "deleteByCut",
+    target: { value: "had enough", selectionStart: 0, selectionEnd: 0 }
+  });
+  expect(observe.mock.lastCall?.[0].annotations).toEqual([
+    { type: "underline", start: 0, end: 3 }
+  ]);
+});
+
+it("键盘可选择斜线后独立的词段", async () => {
+  const picker = vi.fn((_props: AssociationPickerProps) => (
+    <span>词段详情</span>
+  ));
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "and/or", annotations: [] }}
+      renderAssociationPicker={picker}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "关联单词" }));
+  const w = screen.getByRole("button", { name: /关联 or（/ });
+  w.focus();
+  fireEvent.keyDown(w, { key: " " });
+  expect(await screen.findByText("词段详情")).toBeVisible();
+  expect(picker.mock.lastCall?.[0]).toMatchObject({
+    segments: [{ start: 4, end: 6, surface: "or" }]
+  });
+});
+
+it("取消已选词导致短语拆成第 21 段时保留合法选区", () => {
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{ version: 2, text: "a a a" + " x a".repeat(19), annotations: [] }}
+      renderAssociationPicker={() => null}
+      onChange={vi.fn()}
+    />
+  );
+  fireEvent.click(screen.getByLabelText("关联短语"));
+  const pick = (index: number) =>
+    fireEvent.mouseDown(screen.getByLabelText(`关联 a（${index}）`), {
+      button: 0
+    });
+  pick(1);
+  pick(2);
+  for (let i = 3; i <= 41; i += 2) pick(i);
+  expect(screen.queryByRole("alert")).toBeNull();
+  pick(2);
+  expect(screen.getByRole("alert")).toHaveTextContent("20");
+});

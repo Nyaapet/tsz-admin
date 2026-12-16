@@ -579,6 +579,25 @@ export function AnnotationStrip({
             start: token.start + word.start,
             end: token.start + word.end
           }));
+          // and/or 等片段包含多个可独立关联的词，每个词在首字素提供一个键盘入口。
+          const keyboardWord = (
+            word: (typeof linkWords)[number],
+            label: string
+          ) => ({
+            role: "button" as const,
+            tabIndex: 0,
+            "aria-label": t("link", { p0: label, p1: token.index + 1 }),
+            onKeyDown: (event: ReactKeyboardEvent<HTMLSpanElement>) => {
+              if (event.repeat || (event.key !== "Enter" && event.key !== " "))
+                return;
+              event.preventDefault();
+              onWordRange?.(word);
+            }
+          });
+          const singleWord =
+            target === "word" && linkWords.length === 1
+              ? linkWords[0]
+              : undefined;
           // 拖选跨过词缝时，那段空白也描进预览里，看得出是连着的一段。
           const gapClass =
             nextToken && covers(selectedRange, token.end, nextToken.start)
@@ -614,28 +633,7 @@ export function AnnotationStrip({
                     );
                     syncTextSelection(input);
                   }}
-                  role={target === "word" ? "button" : undefined}
-                  tabIndex={
-                    target === "word" && linkWords.length ? 0 : undefined
-                  }
-                  onKeyDown={(event) => {
-                    if (
-                      target !== "word" ||
-                      event.repeat ||
-                      (event.key !== "Enter" && event.key !== " ")
-                    )
-                      return;
-                    const first = linkWords[0];
-                    if (first) {
-                      event.preventDefault();
-                      onWordRange?.(first);
-                    }
-                  }}
-                  aria-label={
-                    target === "word"
-                      ? t("link", { p0: token.text, p1: token.index + 1 })
-                      : undefined
-                  }
+                  {...(singleWord && keyboardWord(singleWord, token.text))}
                   onMouseDown={(event) => {
                     if (target !== "word" || event.button !== 0) return;
                     event.preventDefault();
@@ -657,6 +655,10 @@ export function AnnotationStrip({
                   {letters.map(({ text: letter, offset }) => {
                     const start = token.start + offset;
                     const end = start + Array.from(letter).length;
+                    const segment =
+                      target === "word" && !singleWord
+                        ? linkWords.find((w) => w.start === start)
+                        : undefined;
                     const unit = unitAt(marks.roles, start);
                     const roleClass = unit ? ` is-${unit.level}` : "";
                     const formatClass = (
@@ -712,14 +714,20 @@ export function AnnotationStrip({
                         key={offset}
                         ref={registerLetter(start)}
                         className={`tsz-ve-letter${roleClass}${formatClass}${speechClass}${textSelectedClass}${anchorRole ? ` is-anchor-${anchorRole}` : ""}${selectedClass}${anchorClass}${linkedRanges?.some((range) => covers(range, start, end)) ? " is-linked" : ""}${selectedLinkRanges?.some((range) => covers(range, start, end)) ? " is-link-selected" : ""}`}
-                        role="button"
-                        aria-label={t("letter", {
-                          p0: token.text,
-                          p1: offset + 1,
-                          p2: letter
-                        })}
-                        aria-pressed={Boolean(anchorRole)}
-                        aria-disabled={target !== "letter"}
+                        {...(target === "word"
+                          ? segment
+                            ? keyboardWord(segment, segment.surface)
+                            : { "aria-hidden": true }
+                          : {
+                              role: "button",
+                              "aria-label": t("letter", {
+                                p0: token.text,
+                                p1: offset + 1,
+                                p2: letter
+                              }),
+                              "aria-pressed": Boolean(anchorRole),
+                              "aria-disabled": target !== "letter"
+                            })}
                         data-codepoint={start}
                         data-level={unit?.level}
                         data-letter={letter}
@@ -914,7 +922,7 @@ export function AnnotationStrip({
           onTextChange(
             value,
             coalesce,
-            inputType && selectionStart === selectionEnd && linkedRanges?.length
+            inputType && selectionStart === selectionEnd
               ? Array.from(value.slice(0, selectionEnd)).length
               : undefined
           );

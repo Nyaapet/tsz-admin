@@ -2102,7 +2102,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     const next = linkWords.some((item) => item.start === range.start)
       ? linkWords.filter((item) => item.start !== range.start)
       : [...linkWords, range];
-    if (definitionMode && next.length > linkWords.length) {
+    if (definitionMode) {
       const segments = wordSegments(text, next);
       if (segments.length > 20) {
         setLinkNotice(createVoiceEditorMessage("definition_link_segments"));
