@@ -286,11 +286,12 @@ export function publicationIssueLocation(
       const regionalLocales = new Set(
         sense.definitions.map((row) => row.locale)
       );
-      definitionLocale = [target, "en-GB", "en-US"].find(
-        (locale) =>
-          (locale === "en-GB" || locale === "en-US") &&
-          !regionalLocales.has(locale)
-      );
+      definitionLocale =
+        [target, "en-GB", "en-US"].find(
+          (locale) =>
+            (locale === "en-GB" || locale === "en-US") &&
+            !regionalLocales.has(locale)
+        ) ?? target;
     }
     canLocate = !!definitionLocale && editors?.definitions !== false;
   } else if (grammar) {
@@ -410,6 +411,10 @@ export function focusPublicationIssue(
     const scope =
       scopes.find((node) => node.dataset.v3Field === location.focusField) ??
       scopes[0];
+    const retained = scope?.closest<HTMLDetailsElement>(
+      "details.lexicon-definition-shared"
+    );
+    if (retained && !retained.open) retained.open = true;
     const controlSelector =
       'input:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [role="combobox"], button:not([disabled])';
     if (!opened && location.formId) {

@@ -20,6 +20,8 @@ export function isMeaningGenerationSection(
 
 export interface GenerationTarget {
   section: NextAgentSection | "all";
+  /** 只在编辑确认回填时指定，生成请求仍使用当前地区。 */
+  shareDefinition?: boolean;
   pos?: string;
   senseId?: string;
   equivalentBatch?: number;

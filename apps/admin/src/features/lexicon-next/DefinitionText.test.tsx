@@ -15,6 +15,7 @@ import { DefinitionText } from "./DefinitionText";
 
 const speech = vi.hoisted(() => ({
   generate: vi.fn(),
+  resolve: undefined as ReturnType<typeof vi.fn> | undefined,
   preview: vi.fn(),
   canGenerate: true
 }));
@@ -25,6 +26,9 @@ vi.mock("@/lib/auth", async (original) => ({
 }));
 vi.mock("@/features/dictionary/voice-editor/dataSource", () => ({
   adminVoicePreviewAdapter: {
+    get resolveVoices() {
+      return speech.resolve;
+    },
     listVoices: async () => [
       {
         id: "sonia",
@@ -77,6 +81,7 @@ const asset = {
 };
 beforeEach(() => {
   speech.canGenerate = true;
+  speech.resolve = undefined;
   speech.generate.mockReset();
   speech.preview.mockReset();
 });
@@ -127,6 +132,81 @@ async function openEditor(action = "应用并生成配音") {
   );
   return editor;
 }
+
+it("共用正文仅有英音时，美式侧提示待配音并按美式选择播放来源", () => {
+  const definition = {
+    ...initial,
+    locale: "en",
+    text: "we",
+    content: { version: 2 as const, text: "we", annotations: [] },
+    voice_profile: {
+      voices: [
+        { ...initial.voice_profile!.voices[0]!, audio_asset_id: "uk-only" }
+      ]
+    }
+  };
+  const side = (locale: "en-GB" | "en-US") => (
+    <App>
+      <PronunciationPreviewProvider>
+        <DefinitionText
+          definition={definition}
+          label="释义"
+          initialVoiceLocale={locale}
+          disabled={false}
+          onChange={vi.fn()}
+        />
+      </PronunciationPreviewProvider>
+    </App>
+  );
+  const view = render(side("en-US"));
+  expect(screen.getByText("美式待配音")).toBeVisible();
+  expect(screen.getByRole("button", { name: /播放语音/ })).toHaveAttribute(
+    "data-playback-dialect",
+    "us"
+  );
+  view.rerender(side("en-GB"));
+  expect(screen.queryByText(/待配音/)).toBeNull();
+  expect(speech.generate).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "单侧音色用于共用正文时保持原侧，空侧不合成（生成配音 %s）",
+  async (generate) => {
+    speech.resolve = vi.fn(async ({ accent }) => {
+      if (accent !== "gb") throw new Error("美式未选音色");
+      return { voices: initial.voice_profile!.voices };
+    });
+    speech.generate.mockResolvedValue(asset);
+    const { changed } = setup(false, {
+      ...initial,
+      locale: "en",
+      voice_profile: {
+        ...initial.voice_profile!,
+        dubbing: {
+          area: "meaning",
+          uk: { mode: "local" },
+          us: { mode: "local" }
+        }
+      }
+    });
+    const action = generate ? "应用并生成配音" : "应用正文";
+    const editor = await openEditor(action);
+    fireEvent.change(editor, { target: { value: "the speaker and others" } });
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: action })
+    );
+    await waitFor(() => expect(changed).toHaveBeenCalledOnce());
+    expect(changed.mock.calls[0]![0].voice_profile).toMatchObject({
+      voices: [{ voice_id: "sonia", locale: "en-GB" }],
+      dubbing: { uk: { mode: "local" }, us: { mode: "inherit" } }
+    });
+    expect(speech.generate).toHaveBeenCalledTimes(generate ? 1 : 0);
+    if (generate)
+      expect(
+        changed.mock.calls[0]![0].voice_profile.voices[0].audio_asset_id
+      ).toBe(asset.id);
+  }
+);
 
 it("没有可用音色仍可应用正文，且不请求合成或试读", async () => {
   const { changed } = setup(false, {

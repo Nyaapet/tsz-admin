@@ -112,8 +112,18 @@
 .lexicon-definition-shared summary {
   cursor: pointer;
 }
-.lexicon-definition-shared ol {
-  margin: var(--ui-space-2) 0 0;
+.lexicon-definition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.lexicon-definition-actions > .word-section-add-button {
+  flex: 1 1 auto;
+  width: auto;
+}
+.lexicon-definition-list {
+  margin: var(--ui-space-2) 0;
+  overflow-wrap: anywhere;
   padding-inline-start: var(--ui-space-5);
   color: var(--ui-color-text);
 }

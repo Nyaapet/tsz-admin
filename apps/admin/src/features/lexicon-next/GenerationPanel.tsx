@@ -36,6 +36,7 @@ import type {
   NextAgentResult,
   NextAgentSection,
   NextDraft,
+  NextDialectUsage,
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
@@ -65,7 +66,11 @@ import {
 } from "./generationContext";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
-import { generationSenses, scopedProposals } from "./generatedDraft";
+import {
+  canFillSharedDefinition,
+  generationSenses,
+  scopedProposals
+} from "./generatedDraft";
 import { equivalentKey } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
 import { GenerationResult } from "./GenerationResult";
@@ -185,6 +190,7 @@ function hasUsableCandidates({ result, run }: Generation) {
 
 export function GenerationPanel({
   children,
+  dialectUsageFor,
   visible = true,
   available = true,
   catalog,
@@ -212,6 +218,7 @@ export function GenerationPanel({
   onFill
 }: {
   children: ReactNode;
+  dialectUsageFor?: (id: string) => NextDialectUsage;
   visible?: boolean;
   available?: boolean;
   catalog?: PartOfSpeechCatalogResponse;
@@ -1097,6 +1104,15 @@ export function GenerationPanel({
 
   const relationsLayout = selection.section === "relations";
   const englishDefinitionLayout = isEnglishDefinition(selection);
+  const shareableDefinition =
+    englishDefinitionLayout &&
+    selection.senseId &&
+    dialectUsageFor?.(selection.senseId) === "general" &&
+    draft.senses.some(
+      (sense) =>
+        sense.id === selection.senseId &&
+        canFillSharedDefinition(sense.definitions)
+    );
   const scopedSection = examplesLayout
     ? "examples"
     : relationsLayout
@@ -1380,31 +1396,54 @@ export function GenerationPanel({
   const acceptAction = canUse &&
     (!formChat || catalog) &&
     !(examplesLayout && returnToEditor) && (
-      <Button
-        type={returnToEditor ? undefined : "primary"}
-        disabled={
-          locked ||
-          pending ||
-          chatBusy ||
-          applyingCandidate ||
-          (examplesLayout &&
-            (missingExamples ||
-              exampleReview.busy ||
-              !exampleReview.selected.length ||
-              !!exampleReview.waiting)) ||
-          (reviewing && (review.busy || !!review.waiting || unsentFormQuestion))
-        }
-        loading={applyingCandidate}
-        onClick={() => prepareFill(generation)}
-      >
-        {formChat
-          ? tForms("form_chat_accept")
-          : reviewing || examplesLayout
-            ? tForms("review_preview")
-            : sectionChat
-              ? tForms("section_apply")
-              : t("entry_ai_use_candidates")}
-      </Button>
+      <>
+        {shareableDefinition && (
+          <Button
+            disabled={locked || pending || chatBusy || applyingCandidate}
+            onClick={() =>
+              prepareFill({
+                ...generation,
+                run: {
+                  ...generation.run,
+                  binding: { ...generation.run.binding, shareDefinition: true }
+                }
+              })
+            }
+          >
+            {t("definition_ai_share")}
+          </Button>
+        )}
+        <Button
+          type={returnToEditor ? undefined : "primary"}
+          disabled={
+            locked ||
+            pending ||
+            chatBusy ||
+            applyingCandidate ||
+            (examplesLayout &&
+              (missingExamples ||
+                exampleReview.busy ||
+                !exampleReview.selected.length ||
+                !!exampleReview.waiting)) ||
+            (reviewing &&
+              (review.busy || !!review.waiting || unsentFormQuestion))
+          }
+          loading={applyingCandidate}
+          onClick={() => prepareFill(generation)}
+        >
+          {shareableDefinition
+            ? t("definition_ai_regional", {
+                accent: t(target === "en-US" ? "dialect_us" : "dialect_uk")
+              })
+            : formChat
+              ? tForms("form_chat_accept")
+              : reviewing || examplesLayout
+                ? tForms("review_preview")
+                : sectionChat
+                  ? tForms("section_apply")
+                  : t("entry_ai_use_candidates")}
+        </Button>
+      </>
     );
   const generationActions = (
     <Space wrap>

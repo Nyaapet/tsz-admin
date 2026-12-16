@@ -1,5 +1,10 @@
 import { HttpError } from "@tsz/api-client";
-import type { NextDraft, NextSentenceVariant } from "@tsz/types";
+import { speechAccentGroup } from "@tsz/shared";
+import type {
+  NextDefinition,
+  NextDraft,
+  NextSentenceVariant
+} from "@tsz/types";
 import { v3ContentFingerprint } from "@/features/dictionary/word-creation-v3/saveFlow";
 import {
   normalizeSpeechLiaisons,
@@ -11,6 +16,35 @@ type DraftAudio = Pick<
   NextSentenceVariant,
   "locale" | "content" | "voice_profile" | "audio_assets"
 >;
+
+export function shareDefinition(row: NextDefinition): NextDefinition {
+  const shared = row.locale === "en" ? row : { ...row, locale: "en" };
+  const profile = row.voice_profile;
+  const pool = profile?.dubbing;
+  if (!pool) return shared;
+  // 共用正文保存时服务端校验两侧。仅选一侧音色的编辑器也会把另一侧
+  // 写成 local，空池改为继承，保留原有版本、音频及来源。
+  const selected = profile.voices
+    .filter((voice) => voice.enabled)
+    .map((voice) =>
+      speechAccentGroup(voice.locale ?? row.locale, voice.accent)
+    );
+  if (selected.includes(undefined)) return shared;
+  const empty = (["uk", "us"] as const).find(
+    (side) =>
+      side !== speechAccentGroup(row.locale) &&
+      pool[side].mode === "local" &&
+      !selected.includes(side)
+  );
+  if (!empty) return shared;
+  return {
+    ...shared,
+    voice_profile: {
+      ...profile,
+      dubbing: { ...pool, [empty]: { mode: "inherit" } }
+    }
+  };
+}
 
 export function discardStaleDraftAudio<T extends DraftAudio>(
   previous: DraftAudio | undefined,
@@ -134,9 +168,14 @@ export function deferUnboundEntryDraftVoices(
   };
   const senses = next.senses.map((sense) => ({
     ...sense,
-    definitions: sense.definitions.map((value) =>
-      defer(previousDefinitions.get(value.id), value)
-    )
+    definitions: sense.definitions.map((value) => {
+      const saved = previousDefinitions.get(value.id);
+      // 转为共用会调整空侧音色池。重试时按相同范围比较，保留原侧配音。
+      const converted =
+        value.locale === "en" &&
+        (saved?.locale === "en-GB" || saved?.locale === "en-US");
+      return defer(converted ? shareDefinition(saved) : saved, value);
+    })
   }));
   const grammar = next.grammar_structures?.map((row) => ({
     ...row,

@@ -990,6 +990,57 @@ it("协商能力时可单独改写和清空区间副标题", () => {
   ]);
 });
 
+it("美式空栏能将英式旧稿转为共用，目录与释义表一起更新", () => {
+  function Editor() {
+    const [draft, setDraft] = useState<NextDraft>({
+      schema_version: 1,
+      headword: "we",
+      forms: [],
+      senses: [
+        {
+          id: "we-1",
+          part_of_speech: "pronoun",
+          equivalents: [],
+          definitions: [
+            {
+              id: "british",
+              locale: "en-GB",
+              text: "me and other people",
+              style: "definition"
+            }
+          ]
+        }
+      ]
+    });
+    return (
+      <MeaningsStep
+        value={draft}
+        kind="word"
+        formEditorAvailable={false}
+        target="en-US"
+        medium="zh-Hans"
+        partOfSpeechCodes={["pronoun"]}
+        disabled={false}
+        onChange={setDraft}
+        definitionDetailsAvailable
+        dialectUsageFor={() => "general"}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Editor />
+    </QueryClientProvider>
+  );
+  expect(screen.queryByRole("table", { name: "美式英语释义" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "设为英美共用" }));
+  fireEvent.click(screen.getByRole("button", { name: "确认共用" }));
+  expect(screen.getByText("1. me and other people")).toBeVisible();
+  expect(screen.getByRole("table", { name: "美式英语释义" })).toHaveTextContent(
+    "me and other people"
+  );
+});
+
 it("词义摘要和美式释义表都回退到英美通用内容", () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
