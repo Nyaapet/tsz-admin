@@ -12,6 +12,12 @@ import { CEFR_OPTIONS } from "./labels";
 import { useLexiconListTranslation } from "./i18n/list";
 import type { WordFilterValues } from "./listQuery";
 const { RangePicker } = DatePicker;
+const instantFilterFields: (keyof WordFilterValues)[] = [
+  "pos",
+  "updatedBy",
+  "kind",
+  "createdBy"
+];
 interface Options {
   value: string;
   label: string;
@@ -25,6 +31,7 @@ export function WordListFilters({
   form,
   filters,
   applyFilters,
+  applyInstantFilters,
   trashMode,
   advancedExpanded,
   setAdvancedExpanded,
@@ -44,6 +51,7 @@ export function WordListFilters({
   form: ReturnType<typeof Form.useForm<WordFilterValues>>[0];
   filters: WordFilterValues;
   applyFilters: (values: WordFilterValues) => void;
+  applyInstantFilters?: (values: WordFilterValues) => void;
   trashMode: boolean;
   advancedExpanded: boolean;
   setAdvancedExpanded: (update: (current: boolean) => boolean) => void;
@@ -224,6 +232,14 @@ export function WordListFilters({
         labelAlign="left"
         colon={false}
         onFinish={applyFilters}
+        onValuesChange={(changed) => {
+          if (
+            applyInstantFilters &&
+            instantFilterFields.some((field) => Object.hasOwn(changed, field))
+          ) {
+            applyInstantFilters({ ...filters, ...changed });
+          }
+        }}
         className="word-search-form"
       >
         {languages && (
@@ -425,6 +441,14 @@ export function WordListFilters({
                 delete next[item.key];
                 if (item.key === "headword") delete next.keyword;
                 if (item.key === "range") delete next.rangeTimezone;
+                if (
+                  applyInstantFilters &&
+                  instantFilterFields.includes(item.key)
+                ) {
+                  form.setFieldValue(item.key, undefined);
+                  applyInstantFilters(next);
+                  return;
+                }
                 applyFilters(next);
               }}
             >
