@@ -119,6 +119,7 @@ export function EntryList({
   const { pageSize } = parsed;
   const page = parsed.page <= 4294967295 ? parsed.page : 1;
   const [form] = Form.useForm<WordFilterValues>();
+  const preserveFormForSearch = useRef<string | undefined>(undefined);
   const [advancedExpanded, setAdvancedExpanded] = useState(
     Boolean(
       filters.kind ||
@@ -261,27 +262,41 @@ export function EntryList({
   const [error, setError] = useState<string>();
   const [conflict, setConflict] = useState(false);
   useEffect(() => {
+    const preserveForm = preserveFormForSearch.current === serialized;
+    preserveFormForSearch.current = undefined;
+    if (preserveForm) return;
     form.resetFields();
     form.setFieldsValue({
       ...filters,
       headword: filters.headword ?? filters.keyword
     });
-  }, [filters, form]);
+  }, [filters, form, serialized]);
   useEffect(() => {
     setSelected({});
     setOpenActionRow(undefined);
   }, [trashMode, actor?.id, actor?.permission_version, target, medium]);
-  function applyFilters(values: WordFilterValues) {
+  function applyFilters(
+    values: WordFilterValues,
+    { preserveForm = false } = {}
+  ) {
     if (
+      !preserveForm &&
       values.range?.some(Boolean) &&
       (!values.range[0]?.isValid() || !values.range[1]?.isValid())
     )
       return;
+    const nextSearch = withLanguages(
+      serializeWordListSearchParams(values, 1, pageSize)
+    );
+    if (preserveForm) {
+      const nextSerialized = nextSearch.toString();
+      if (nextSerialized === serialized) return;
+      // 下拉框已更新表单。同步列表 URL 时保留尚未提交的输入。
+      preserveFormForSearch.current = nextSerialized;
+    }
     setSelected({});
     setOpenActionRow(undefined);
-    setSearch(
-      withLanguages(serializeWordListSearchParams(values, 1, pageSize))
-    );
+    setSearch(nextSearch);
   }
   function reset() {
     form.resetFields();
@@ -800,6 +815,11 @@ export function EntryList({
         form={form}
         filters={filters}
         applyFilters={applyFilters}
+        applyInstantFilters={
+          trashMode
+            ? undefined
+            : (values) => applyFilters(values, { preserveForm: true })
+        }
         trashMode={trashMode}
         advancedExpanded={advancedExpanded}
         setAdvancedExpanded={setAdvancedExpanded}

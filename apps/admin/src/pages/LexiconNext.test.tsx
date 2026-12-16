@@ -4501,16 +4501,37 @@ it("列表查询筛选与分页走新版接口，列表入口和创建入口使�
   expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
 });
 
-it("新版列表按任务布局显示高级筛选并提交最后更新人", async () => {
+it("新版列表即时应用四个下拉筛选并保留未提交的搜索文字", async () => {
   const api = requests();
   const updaterId = "00000000-0000-4000-8000-000000000009";
+  const creatorId = "00000000-0000-4000-8000-000000000010";
   api.updaters.mockResolvedValue([{ id: updaterId, display_name: "更新者" }]);
-  api.workspaceList.mockResolvedValue({
-    items: [listRow()],
-    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  api.creators.mockResolvedValue([{ id: creatorId, display_name: "创建者" }]);
+  api.workspaceList.mockImplementation(async (query) => {
+    const total = query.updated_by ? 1 : 45;
+    return {
+      items: [
+        listRow({ headword: query.updated_by ? "filtered centre" : "centre" })
+      ],
+      pagination: {
+        total,
+        page: query.page,
+        page_size: 20,
+        total_pages: Math.ceil(total / 20)
+      }
+    };
   });
-  mount(api, "/lexicon-next");
+  api.stats.mockImplementation(async (query) => ({
+    total: query.updated_by ? 1 : 45,
+    today: 0,
+    month: 0
+  }));
+  mount(api, "/lexicon-next?headword=centre&page=2");
   await screen.findByText("centre");
+  const headword = screen.getByRole("searchbox", { name: "词条" });
+  const gloss = screen.getByRole("searchbox", { name: "词义" });
+  fireEvent.change(headword, { target: { value: "strike" } });
+  fireEvent.change(gloss, { target: { value: "击打" } });
   fireEvent.click(button("更多筛选"));
   const toggle = button("收起筛选");
   const panel = document.getElementById(toggle.getAttribute("aria-controls")!);
@@ -4520,11 +4541,69 @@ it("新版列表按任务布局显示高级筛选并提交最后更新人", asyn
   const updater = screen.getByLabelText("最后更新人");
   fireEvent.mouseDown(updater.closest(".ui-select")!);
   fireEvent.click(await screen.findByText("更新者"));
+  expect(await screen.findByText("filtered centre")).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByText(/符合筛选的词条/)).toHaveTextContent(
+      /符合筛选的词条\s*1/
+    )
+  );
+  expect(api.workspaceList).toHaveBeenLastCalledWith({
+    target_language: "en",
+    medium_locale: "zh-Hans",
+    headword: "centre",
+    updated_by: updaterId,
+    page: 1,
+    page_size: 20
+  });
+
+  for (const [field, option, key, value] of [
+    ["基本词性", "名词", "pos", "noun"],
+    ["词条类型", "单词", "kind", "word"],
+    ["创建人", "创建者", "created_by", creatorId]
+  ] as const) {
+    fireEvent.mouseDown(screen.getByLabelText(field).closest(".ui-select")!);
+    fireEvent.click(await screen.findByText(option, { exact: true }));
+    await waitFor(() =>
+      expect(api.workspaceList).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          [key]: value,
+          updated_by: updaterId,
+          page: 1
+        })
+      )
+    );
+  }
+
+  fireEvent.click(
+    screen
+      .getByLabelText("最后更新人")
+      .closest(".ui-select")!
+      .querySelector(".ui-select-clear")!
+  );
+  expect(await screen.findByText("centre")).toBeVisible();
+  expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("strike");
+  expect(screen.getByRole("searchbox", { name: "词义" })).toHaveValue("击打");
+
+  const expectedFilters = {
+    target_language: "en",
+    medium_locale: "zh-Hans",
+    created_by: creatorId,
+    kind: "word",
+    pos: "noun",
+    page: 1,
+    page_size: 20
+  };
+  expect(api.workspaceList).toHaveBeenLastCalledWith({
+    ...expectedFilters,
+    headword: "centre"
+  });
   fireEvent.click(button("搜索"));
   await waitFor(() =>
-    expect(api.workspaceList).toHaveBeenLastCalledWith(
-      expect.objectContaining({ updated_by: updaterId, page: 1 })
-    )
+    expect(api.workspaceList).toHaveBeenLastCalledWith({
+      ...expectedFilters,
+      headword: "strike",
+      gloss: "击打"
+    })
   );
 });
 
