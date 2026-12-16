@@ -147,10 +147,7 @@ export function NextTargetPicker({
                 <span className="lexicon-next-target-candidate-label">
                   <span className="tsz-words">{entry.headword}</span>
                   {detail && (
-                    <span
-                      className="lexicon-next-target-candidate-detail"
-                      title={detail}
-                    >
+                    <span className="lexicon-next-target-candidate-detail">
                       {detail}
                     </span>
                   )}

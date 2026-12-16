@@ -16,9 +16,6 @@
 }
 
 .lexicon-next-target-candidate-detail {
-  overflow: hidden;
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
