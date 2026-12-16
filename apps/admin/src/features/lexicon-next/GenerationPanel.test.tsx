@@ -1143,6 +1143,9 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
 it.each([false, true])(
   "英语释义候选兼容纯正文和推荐字段（推荐：%s）",
   async (suggestions) => {
+    const fillDefinition = vi.fn<
+      ComponentProps<typeof GenerationPanel>["onFill"]
+    >(() => true);
     vi.stubGlobal("crypto", webcrypto);
     const ready = deferred<void>();
     const generate = vi.fn(async (_id: string, input: NextAgentInput) => {
@@ -1171,6 +1174,7 @@ it.each([false, true])(
     function TestPanel({ gloss }: { gloss?: string }) {
       return (
         <GenerationPanel
+          dialectUsageFor={() => "general"}
           entryId="entry"
           revision={1}
           draft={{
@@ -1219,7 +1223,7 @@ it.each([false, true])(
           examples={[]}
           disabled={false}
           generate={generate}
-          onFill={() => true}
+          onFill={fillDefinition}
         >
           <GenerationSenseScope id="second" label="词义 2">
             <SectionAI
@@ -1271,11 +1275,24 @@ it.each([false, true])(
     ).not.toBeInTheDocument();
     fireEvent.click(dialog.getByRole("tab", { name: "美式英语释义候选" }));
     expect(dialog.getByText("Next day")).toBeVisible();
-    expect(dialog.getByRole("button", { name: "一键配置" })).toBeEnabled();
+    expect(dialog.getByRole("button", { name: "仅回填美式" })).toBeEnabled();
     expect(generate).toHaveBeenCalledOnce();
     expect(generate.mock.calls[0]![1].senses).toEqual([
       { pos: "noun", gloss: "次日" }
     ]);
+    fireEvent.click(
+      dialog.getByRole("button", {
+        name: suggestions ? "按英美共用回填" : "仅回填美式"
+      })
+    );
+    await waitFor(() => expect(fillDefinition).toHaveBeenCalledOnce());
+    const binding = fillDefinition.mock.calls[0]![1];
+    expect(binding).toMatchObject({
+      section: "definitions",
+      senseId: "second",
+      locale: "en-US"
+    });
+    expect(binding.shareDefinition ?? false).toBe(suggestions);
   }
 );
 

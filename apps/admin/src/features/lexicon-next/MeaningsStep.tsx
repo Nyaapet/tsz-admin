@@ -35,6 +35,7 @@ import { Plus } from "lucide-react";
 import type {
   DraftFormsStepContentV3,
   NextDefinition,
+  NextDialectUsage,
   NextPhraseComponentUsage,
   NextDraft,
   NextSense,
@@ -70,6 +71,7 @@ import { useSortableRows } from "@/features/dictionary/word-creation-v3/sortable
 export function MeaningsStep({
   value,
   renderDialect,
+  dialectUsageFor,
   focusIssue,
   entryId,
   relationsAvailable = false,
@@ -101,6 +103,7 @@ export function MeaningsStep({
 }: {
   value: NextDraft;
   renderDialect?: (id: string) => React.ReactNode;
+  dialectUsageFor?: (id: string) => NextDialectUsage;
   focusIssue?: { senseId?: string };
   entryId?: string;
   relationsAvailable?: boolean;
@@ -758,6 +761,11 @@ export function MeaningsStep({
                                     {[target, medium].map((locale) => (
                                       <DefinitionRows
                                         key={locale}
+                                        dialectUsage={
+                                          locale === target
+                                            ? dialectUsageFor?.(sense.id)
+                                            : undefined
+                                        }
                                         scopeId={`${sense.id}:${locale}`}
                                         rows={sense.definitions}
                                         locale={locale}

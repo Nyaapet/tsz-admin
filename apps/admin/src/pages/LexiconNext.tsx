@@ -841,6 +841,11 @@ function EntryEditor({
       saved.dialect_senses?.find((v) => v.sense_id === s.id);
     return row ? [row] : [];
   });
+  const dialectUsageFor =
+    definitionDetailsAvailable && saved.dialect_senses
+      ? (id: string) =>
+          dialectSenses.find((row) => row.sense_id === id)?.usage ?? "general"
+      : undefined;
   const pairChanges = dialectSenses
     .filter((row) => editedPairs[row.sense_id])
     .map((row) => {
@@ -2563,6 +2568,7 @@ function EntryEditor({
         </div>
         <div hidden={step !== "meanings"} inert={step !== "meanings"}>
           <MeaningsStep
+            dialectUsageFor={dialectUsageFor}
             renderDialect={
               saved.dialect_senses === undefined
                 ? undefined
@@ -3111,6 +3117,7 @@ function EntryEditor({
         <SentenceDraftAudioTasks workspace={sentenceWorkspace} />
       )}
       <GenerationPanel
+        dialectUsageFor={dialectUsageFor}
         loadStudio={loadStudioDocument}
         chat={lexiconStudio.chat}
         visible={writable && step !== "preview"}

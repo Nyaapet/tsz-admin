@@ -1,13 +1,19 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import type { NextDefinition } from "@tsz/types";
+import type { NextDefinition, NextDialectUsage } from "@tsz/types";
+import { App } from "@tsz/ui/admin/overlays";
 import { DefinitionRows } from "./DefinitionRows";
 
-vi.mock("./DefinitionText", () => ({
-  DefinitionText: ({ definition }: { definition: NextDefinition }) => (
-    <span>{definition.text}</span>
-  )
+vi.mock("@/lib/auth", async (original) => ({
+  ...(await original<typeof import("@/lib/auth")>()),
+  usePermission: () => false
 }));
 const initial: NextDefinition[] = [
   {
@@ -37,16 +43,23 @@ const initial: NextDefinition[] = [
   { id: "us", locale: "en-US", text: "center", style: "definition" },
   { id: "hant", locale: "zh-Hant", text: "中央", style: "definition" }
 ];
-function setup(disabled = false, rows = initial, remaining = 10) {
+function setup(
+  disabled = false,
+  rows = initial,
+  remaining = 10,
+  usage?: NextDialectUsage
+) {
   function Harness() {
     const [value, setValue] = useState(rows);
     const [locale, setLocale] = useState("en-GB");
     return (
       <>
         <button onClick={() => setLocale("en-US")}>美式</button>
+        <button onClick={() => setLocale("en-GB")}>英式</button>
         <button onClick={() => setLocale("zh-Hans")}>中文</button>
         <DefinitionRows
           rows={value}
+          dialectUsage={usage}
           locale={locale}
           scopeId="s"
           label="释义"
@@ -61,7 +74,11 @@ function setup(disabled = false, rows = initial, remaining = 10) {
       </>
     );
   }
-  render(<Harness />);
+  render(
+    <App>
+      <Harness />
+    </App>
+  );
   return (): NextDefinition[] =>
     JSON.parse(screen.getByLabelText("草稿").textContent!);
 }
@@ -208,12 +225,146 @@ it("空释义达到上限时保留原因并禁用添加", () => {
   expect(screen.getByRole("button", { name: "添加释义" })).toBeDisabled();
 });
 
-it("新增专属释义可查看保留的通用原文，删除后恢复通用内容", () => {
+it("英美通用词义新增与追加使用同一组，切换后可调序、删除", () => {
+  const draft = setup(false, [], 10, "general");
+  fireEvent.click(screen.getByRole("button", { name: "美式" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加共用释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加共用释义" }));
+  const added = draft();
+  expect(added.map((row) => row.locale)).toEqual(["en", "en"]);
+  fireEvent.click(screen.getByRole("button", { name: "英式" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "拖动释义 1" }), {
+    key: "ArrowDown"
+  });
+  expect(draft()).toEqual([added[1], added[0]]);
+  fireEvent.click(screen.getByRole("button", { name: "删除释义 1" }));
+  expect(draft()).toEqual([added[0]]);
+  fireEvent.click(screen.getByRole("button", { name: "美式" }));
+  expect(screen.getByRole("table").querySelectorAll("tbody tr")).toHaveLength(
+    1
+  );
+});
+
+it("从空侧确认共用整组，取消不写入，保留稳定 ID、配音、语法和中文", () => {
+  const rows = initial.slice(0, 3);
+  const draft = setup(false, rows, 0, "general");
+  const share = () =>
+    fireEvent.click(screen.getByRole("button", { name: "设为英美共用" }));
+  share();
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "取消" })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "美式" }));
+  expect(draft()).toEqual(rows);
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByText("centre")).toBeVisible();
+  expect(screen.getByText("middle")).toBeVisible();
+  share();
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: "确认共用" })
+  );
+  expect(draft()).toEqual([
+    { ...rows[0], locale: "en" },
+    rows[1],
+    { ...rows[2], locale: "en" }
+  ]);
+  expect(screen.getByRole("table")).toHaveTextContent("middle");
+});
+
+it.each([
+  ["en-GB", "uk", "us"],
+  ["en-US", "us", "uk"]
+] as const)(
+  "单侧 %s 转为共用时保留原配音，仅让新增的空音色池继承推荐",
+  (locale, source, other) => {
+    const voice = {
+      voice_id: "single",
+      locale,
+      enabled: true,
+      rate_percent: 10,
+      audio_asset_id: "saved"
+    };
+    const row: NextDefinition = {
+      ...initial[0]!,
+      locale,
+      voice_profile: {
+        voices: [voice],
+        dubbing: {
+          area: "meaning",
+          uk: { mode: "local" },
+          us: { mode: "local" }
+        }
+      }
+    };
+    const draft = setup(false, [row], 3, "general");
+    fireEvent.click(screen.getByRole("button", { name: "设为英美共用" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认共用" }));
+    expect(draft()).toEqual([
+      {
+        ...row,
+        locale: "en",
+        voice_profile: {
+          voices: [voice],
+          dubbing: {
+            area: "meaning",
+            [source]: { mode: "local" },
+            [other]: { mode: "inherit" }
+          }
+        }
+      }
+    ]);
+  }
+);
+
+it("两侧都有专属内容时仍可修正或删除保留的共用行", () => {
+  const blank: NextDefinition = {
+    id: "blank",
+    text: "",
+    style: "definition",
+    locale: "en"
+  };
+  const draft = setup(false, [...initial, blank], 2, "general");
+  fireEvent.click(screen.getByText(/保留的通用释义/));
+  choose("通用英语释义 1 等级", "A2");
+  expect(draft().at(-1)).toEqual({ ...blank, level: "A2" });
+  fireEvent.click(screen.getByRole("button", { name: "删除通用英语释义 1" }));
+  expect(draft()).toEqual(initial);
+});
+
+it.each([
+  [true, initial.slice(0, 1), "general"],
+  [false, initial, "general"],
+  [false, initial.slice(0, 1), "en-GB"]
+] as const)(
+  "只读、双侧或地区专用数据不提供整组转换 %#",
+  (disabled, rows, usage) => {
+    setup(disabled, rows, 10, usage);
+    expect(screen.queryByRole("button", { name: "设为英美共用" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "添加共用释义" })).toBeNull();
+  }
+);
+
+it("专属释义确认有效正文后才覆盖通用组，取消或删除最后一条恢复通用内容", async () => {
   const common = { ...initial[0]!, id: "common", locale: "en" };
-  const draft = setup(false, [common]);
-  expect(screen.getByText("英美通用")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: /添加英式专属释义/ }));
-  expect(draft()[1]).toMatchObject({ locale: "en-GB", text: "" });
+  const draft = setup(false, [common], 10, "general");
+  const add = screen.getByRole("button", { name: "添加英式专属释义" });
+  fireEvent.click(add);
+  expect(draft()).toEqual([common]);
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(await dialog.findByRole("button", { name: "取消" }));
+  expect(draft()).toEqual([common]);
+  fireEvent.click(add);
+  const form = within(await screen.findByRole("dialog"));
+  const editor = await form.findByRole("textbox", { name: "英式专属释义" });
+  fireEvent.change(editor, { target: { value: "   " } });
+  const apply = form.getByRole("button", { name: "应用正文" });
+  expect(apply).toBeDisabled();
+  fireEvent.change(editor, { target: { value: "a centre" } });
+  await waitFor(() => expect(apply).toBeEnabled());
+  fireEvent.click(apply);
+  await waitFor(() =>
+    expect(draft()[1]).toMatchObject({ locale: "en-GB", text: "a centre" })
+  );
   const summary = screen.getByText(/保留的通用释义/);
   fireEvent.click(summary);
   expect(screen.getByText("centre")).toBeVisible();

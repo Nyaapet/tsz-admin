@@ -37,6 +37,16 @@ import {
   recommendDefinitionGrammar
 } from "./definitionSuggestion";
 
+export function canFillSharedDefinition(rows: NextDefinition[]) {
+  return !rows.some(
+    (row) =>
+      row.locale === "en-GB" ||
+      row.locale === "en-US" ||
+      (row.locale === "en" &&
+        (row.text.trim() || row.content?.text || row.audio_assets?.length))
+  );
+}
+
 function validGeneratedText(text: string, limit: number, multiline = false) {
   return (
     !!text.trim() &&
@@ -378,7 +388,19 @@ export function fillGeneratedDraft(
                 catalog
               )
             : undefined;
-        fillDefinition(sense, target, row.english, {
+        const share =
+          binding?.shareDefinition &&
+          isEnglishDefinition(binding) &&
+          binding.senseId === sense.id;
+        if (
+          share &&
+          (!canFillSharedDefinition(sense.definitions) ||
+            existingDialect.some(
+              (row) => row.sense_id === sense.id && row.usage !== "general"
+            ))
+        )
+          continue;
+        fillDefinition(sense, share ? "en" : target, row.english, {
           ...englishDefinitionSuggestion(row),
           ...(grammar && { grammar_structure_id: grammar.id })
         });

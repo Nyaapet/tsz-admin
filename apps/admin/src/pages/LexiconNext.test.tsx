@@ -4100,7 +4100,10 @@ describe("新版词库手工闭环", () => {
     expect(api.save).not.toHaveBeenCalled();
     expect(api.publish).not.toHaveBeenCalled();
   });
-  it("发布提醒定位另一方言的释义，保留不可编辑节点的位置", async () => {
+  it.each([
+    ["英式英语释义", "en-GB"],
+    ["通用英语释义", "en-US"]
+  ])("发布提醒定位 %s，包括双侧专属下保留的共用组", async (label, locale) => {
     const scroll = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = vi.fn();
     onTestFinished(() => {
@@ -4235,21 +4238,22 @@ describe("新版词库手工闭环", () => {
       "词义 2 · 简体中文解释 2 · 请选择释义等级",
       "请选择释义等级"
     ]);
-    for (const location of [
-      /通用英语释义/,
-      /通用英语语法结构/,
-      /通用英语词形/
-    ]) {
+    for (const location of [/通用英语语法结构/, /通用英语词形/]) {
       expect(warningList.getByText(location)).toBeVisible();
       expect(warningList.queryByRole("button", { name: location })).toBeNull();
     }
-    fireEvent.click(warningList.getByRole("button", { name: /英式英语释义/ }));
+    fireEvent.click(
+      warningList.getByRole("button", { name: new RegExp(label) })
+    );
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "编辑英式英语释义 1" })
+        screen.getByRole("button", { name: `编辑${label} 1` })
       ).toHaveFocus()
     );
-    expect(router.state.location.search).toContain("target_locale=en-GB");
+    if (label === "通用英语释义") {
+      expect(button("编辑通用英语释义 1")).toBeVisible();
+    }
+    expect(router.state.location.search).toContain(`target_locale=${locale}`);
     expect(api.save).not.toHaveBeenCalled();
     expect(api.publish).not.toHaveBeenCalled();
   });
@@ -6880,6 +6884,56 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
       ]
     }
   });
+});
+
+it("通用词义使用当前方言设置，切换英美并保存共用释义只提交同一个 ID", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, definition_details: true });
+  const definition = {
+    id: "one",
+    locale: "en-GB",
+    text: "the middle",
+    style: "definition"
+  };
+  api.get.mockResolvedValue({
+    ...entry,
+    dialect_senses: [],
+    draft: {
+      ...entry.draft,
+      senses: [
+        {
+          id: "s1",
+          part_of_speech: "noun",
+          definitions: [definition],
+          equivalents: []
+        }
+      ]
+    }
+  });
+  mount(api);
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(screen.getByRole("radio", { name: "英式专用" }));
+  expect(screen.queryByRole("button", { name: "设为英美共用" })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "英美通用" }));
+  await chooseLanguage("美式英语");
+  fireEvent.click(await screen.findByRole("button", { name: "设为英美共用" }));
+  fireEvent.click(button("确认共用"));
+  expect(screen.getByRole("table", { name: "美式英语释义" })).toHaveTextContent(
+    "the middle"
+  );
+  await chooseLanguage("英式英语");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "保留草稿并切换" })
+  );
+  expect(screen.getByRole("table", { name: "英式英语释义" })).toHaveTextContent(
+    "the middle"
+  );
+  fireEvent.click(button("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
+    { ...definition, locale: "en" }
+  ]);
 });
 
 it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正文", async () => {

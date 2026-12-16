@@ -389,7 +389,10 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
     english_level: "A2",
     english_style: "sentence"
   } as const;
-  const apply = (definitions: NextDraft["senses"][number]["definitions"]) =>
+  const apply = (
+    definitions: NextDraft["senses"][number]["definitions"],
+    shareDefinition = false
+  ) =>
     fillGeneratedDraft(
       {
         schema_version: 1,
@@ -432,7 +435,12 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
       [],
       {},
       [],
-      { section: "definitions", senseId: "greeting", locale: "en-US" }
+      {
+        section: "definitions",
+        senseId: "greeting",
+        locale: "en-US",
+        shareDefinition
+      }
     ).draft.senses[0]?.definitions;
   const suggested = {
     id: expect.any(String),
@@ -442,6 +450,7 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
     style: "sentence"
   };
   expect(apply([])).toEqual([suggested]);
+  expect(apply([], true)).toEqual([{ ...suggested, locale: "en" }]);
 
   const rated = {
     id: "rated",
@@ -459,6 +468,11 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
 
   const manual = { ...rated, text: "A manually written definition." };
   expect(apply([manual])).toEqual([manual]);
+  expect(apply([manual], true)).toEqual([manual]);
+  const sharedBlank = { ...rated, locale: "en" };
+  expect(apply([sharedBlank], true)).toEqual([
+    { ...sharedBlank, text: candidate.english }
+  ]);
 });
 
 it("英语释义只绑定已有且唯一匹配细分词性的结构，保留手工绑定决定", () => {
