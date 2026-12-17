@@ -6,7 +6,7 @@ import "./sentences.css";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   dialectHeadword,
-  preferredLocaleRows,
+  senseSummary,
   draftNodeCount,
   remainingComponentUsages,
   ensureMeaningTemplates,
@@ -527,15 +527,7 @@ export function MeaningsStep({
                               "A1") as keyof typeof DEFAULT_DEFINITION_PLAN
                           ] ?? [];
                         const summary =
-                          sense.equivalents.find(
-                            (row) => row.locale === medium && row.text.trim()
-                          )?.text ||
-                          sense.definitions.find(
-                            (row) => row.locale === medium && row.text.trim()
-                          )?.text ||
-                          preferredLocaleRows(sense.definitions, target).find(
-                            (row) => row.text.trim()
-                          )?.text ||
+                          senseSummary(sense, target, medium) ||
                           t("dialect_pair_missing");
                         const senseLabel = t("review_sense", {
                           index: index + 1

@@ -397,6 +397,18 @@ export function preferredLocaleRows<T extends { locale: string }>(
     : rows.filter((row) => row.locale === target.split("-")[0]);
 }
 
+export function senseSummary(sense: NextSense, target: string, medium: string) {
+  return (
+    sense.equivalents.find((row) => row.locale === medium && row.text.trim())
+      ?.text ||
+    sense.definitions.find((row) => row.locale === medium && row.text.trim())
+      ?.text ||
+    preferredLocaleRows(sense.definitions, target).find((row) =>
+      row.text.trim()
+    )?.text
+  );
+}
+
 export function previewDraft(
   draft: NextDraft,
   target: string,

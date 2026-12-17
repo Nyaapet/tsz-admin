@@ -24,7 +24,12 @@ import {
   useState
 } from "react";
 import { flushSync } from "react-dom";
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useQueries,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query";
 import {
   useBlocker,
   useLocation,
@@ -126,6 +131,7 @@ import {
   type LexiconEditorTranslation,
   useLexiconEditorTranslation
 } from "@/features/dictionary/i18n/editor";
+import { sentenceQueryKey } from "@/features/lexicon-next/sentenceModel";
 import { EntryLayout } from "@/features/lexicon-next/EntryLayout";
 import { EntryBasicsSnapshot } from "@/features/lexicon-next/EntryBasicsSnapshot";
 import {
@@ -1089,6 +1095,30 @@ function EntryEditor({
   const referencedSentenceIds = new Set(
     draft.senses.flatMap((s) => s.sentence_ids ?? [])
   );
+  const [overviewExamplesExpanded, setOverviewExamplesExpanded] =
+    useState(false);
+  const canViewExamples = sentencesAvailable && canAccessSentence;
+  const legacyOverviewExamples = useQueries({
+    queries:
+      canViewExamples && overviewExamplesExpanded && !sentenceDraftsAvailable
+        ? [...referencedSentenceIds].map((id) => ({
+            queryKey: sentenceQueryKey(profile?.id, id),
+            queryFn: () => requests.sentence(id),
+            staleTime: Infinity,
+            retry: false
+          }))
+        : []
+  });
+  const overviewExamples = canViewExamples
+    ? {
+        ...Object.fromEntries(
+          legacyOverviewExamples.flatMap(({ data }) =>
+            data ? [[data.id, data]] : []
+          )
+        ),
+        ...sentenceWorkspace.resources
+      }
+    : undefined;
   const existingExamples = Object.values(sentenceWorkspace.resources).filter(
     (s) => {
       const v = s.draft.variants.find((row) => row.locale === target);
@@ -2178,7 +2208,13 @@ function EntryEditor({
           </Space>
         ) : undefined
       }
-      relationsAvailable={relationsAvailable}
+      language={language.target_language}
+      target={target}
+      medium={medium}
+      catalog={grammarCatalog.data}
+      dialectUsageFor={dialectUsageFor}
+      sentenceResources={overviewExamples}
+      onExamplesExpand={() => setOverviewExamplesExpanded(true)}
       publicationStatus={publication.data?.status}
       draft={draft}
       languageSearch={languageSearch}

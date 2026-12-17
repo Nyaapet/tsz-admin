@@ -5643,10 +5643,10 @@ it("Step 2 复用 V1 词性、词形与发音编辑，沿用 Step 1 的语言，
     screen.getByLabelText("展开词条概览", { selector: "button" })
   );
   fireEvent.click(
-    screen.getByLabelText("展开英语词形", { selector: "button" })
+    screen.getByLabelText("展开词形变化", { selector: "button" })
   );
   const formProgress = within(
-    screen.getByRole("region", { name: "英语词形摘要" })
+    screen.getByRole("region", { name: "词形变化摘要" })
   );
   expect(formProgress.getByText("0 项")).toBeVisible();
   expect(formProgress.getByText("暂未添加")).toBeVisible();
@@ -5693,6 +5693,13 @@ it("Step 2 复用 V1 词性、词形与发音编辑，沿用 Step 1 的语言，
   expect(
     screen.getAllByText("centre").some((element) => element.closest("td"))
   ).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  fireEvent.click(screen.getByRole("button", { name: "展开词形变化" }));
+  expect(
+    within(screen.getByRole("region", { name: "词形变化摘要" })).getByText(
+      "通用英语：centre"
+    )
+  ).toBeVisible();
   expect(api.get).toHaveBeenCalledTimes(2);
 });
 
@@ -7179,6 +7186,18 @@ it("Step3下一步和当前草稿预览都读取当前目标语言例句", async
   });
   mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`);
   await screen.findByDisplayValue("centre");
+  fireEvent.click(button("展开词条概览"));
+  fireEvent.click(button("展开多维例句"));
+  const overview = within(screen.getByRole("region", { name: "多维例句摘要" }));
+  expect(await overview.findByText("Scoped example")).toBeVisible();
+  expect(overview.getByText("1 项")).toBeVisible();
+  expect(api.sentence).toHaveBeenCalledOnce();
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: "词条概览" })).getByRole(
+      "button",
+      { name: "收起词条概览" }
+    )
+  );
   fireEvent.click(button(/词义与例句/));
   fireEvent.click(button("下一步：预览"));
   await waitFor(() =>

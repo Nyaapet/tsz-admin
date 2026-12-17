@@ -42,6 +42,9 @@ export function normalizeTranslationFreedom(
     metadata: { ...row.metadata, freedom, sources: row.metadata?.sources ?? [] }
   };
 }
+export const sentenceQueryKey = (actor: string | undefined, id: string) =>
+  ["admin-lexicon-next", "sentence", actor, id] as const;
+
 export function sentenceError(
   variant: NextSentenceVariant,
   t: LexiconEditorTranslation = defaultLexiconEditorTranslation
