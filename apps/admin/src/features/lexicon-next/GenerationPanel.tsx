@@ -1369,14 +1369,16 @@ export function GenerationPanel({
                     input: generation.run.input,
                     locale: selection.locale,
                     senseLabel: selection.senseLabel,
-                    definitionGrammar: englishDefinitionLayout
-                      ? recommendDefinitionGrammar(
-                          draft,
-                          selection.senseId,
-                          target,
-                          catalog
-                        )?.text
-                      : undefined,
+                    definitionGrammar:
+                      previewSection === "definitions" && selection.locale
+                        ? recommendDefinitionGrammar(
+                            draft,
+                            selection.senseId,
+                            selection.locale,
+                            target,
+                            catalog
+                          )
+                        : undefined,
                     medium,
                     sectionLabel:
                       sectionLabel ?? t(`entry_ai_${previewSection}`)

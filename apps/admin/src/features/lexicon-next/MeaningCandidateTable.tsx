@@ -233,7 +233,7 @@ export function MeaningCandidateTable({
             </ul>
           </section>
         ))}
-        {englishDefinition && definitionGrammar && (
+        {definitionGrammar && (
           <div className="lexicon-definition-candidate-grammar">
             <span>
               {generationText("entry_ai_definition_grammar_suggestion")}

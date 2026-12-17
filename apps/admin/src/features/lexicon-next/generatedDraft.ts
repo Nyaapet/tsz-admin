@@ -19,10 +19,13 @@ import { planFormCandidates } from "@/features/dictionary/assistant/formCandidat
 import { normalizeSentenceSurface } from "@/features/sentences/associationModel";
 import { emptyFormEditor } from "./FormsStep";
 import {
+  defaultDefinitionGrammar,
+  fillNewGrammarDefaults,
   generalSense,
   grammarSubPosValid,
   newSense,
-  newGrammarStructure
+  newGrammarStructure,
+  withDefaultDefinitionGrammar
 } from "./model";
 import { newSentenceVariant } from "./sentenceDrafts";
 import {
@@ -32,10 +35,7 @@ import {
   suggestedCommonness
 } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
-import {
-  englishDefinitionSuggestion,
-  recommendDefinitionGrammar
-} from "./definitionSuggestion";
+import { englishDefinitionSuggestion } from "./definitionSuggestion";
 
 export function canFillSharedDefinition(rows: NextDefinition[]) {
   return !rows.some(
@@ -251,8 +251,7 @@ export function fillGeneratedDraft(
     sense: NextDraft["senses"][number],
     locale: string,
     text: string,
-    suggestion: ReturnType<typeof englishDefinitionSuggestion> &
-      Pick<NextDefinition, "grammar_structure_id"> = {}
+    suggestion: ReturnType<typeof englishDefinitionSuggestion> = {}
   ) => {
     if (!validGeneratedText(text, 5000, true)) return;
     // A regional definition also inherits the common English row.
@@ -266,21 +265,37 @@ export function fillGeneratedDraft(
     )
       return;
     // Fill an existing blank row without changing its editor-owned style.
-    const blank = sense.definitions.find(
+    const grammarId = defaultDefinitionGrammar(
+      draft.grammar_structures,
+      sense,
+      catalog
+    )?.id;
+    const blankIndex = sense.definitions.findIndex(
       (d) => d.locale === locale && !d.content?.text && !d.audio_assets?.length
     );
+    const blank = sense.definitions[blankIndex];
     if (blank) {
-      blank.text = text;
-      if (!blank.level && suggestion.level) blank.level = suggestion.level;
-      if (
-        !blank.grammar_structure_id &&
-        !blank.grammar_unbound &&
-        suggestion.grammar_structure_id
-      )
-        blank.grammar_structure_id = suggestion.grammar_structure_id;
-      if (blank.content) blank.content = { version: 2, text, annotations: [] };
+      const filled = {
+        ...blank,
+        text,
+        ...(!blank.level && suggestion.level
+          ? { level: suggestion.level }
+          : {}),
+        ...(blank.content
+          ? { content: { version: 2 as const, text, annotations: [] } }
+          : {})
+      };
+      sense.definitions[blankIndex] = withDefaultDefinitionGrammar(
+        filled,
+        grammarId
+      );
     } else
-      sense.definitions.push({ ...definition(locale, text), ...suggestion });
+      sense.definitions.push(
+        withDefaultDefinitionGrammar(
+          { ...definition(locale, text), ...suggestion },
+          grammarId
+        )
+      );
   };
   for (const row of proposals.senses) {
     if (binding?.pos && row.pos !== binding.pos) continue;
@@ -379,15 +394,6 @@ export function fillGeneratedDraft(
     const sense = indexed[row.sense];
     if (sense) {
       if (!binding?.locale || binding.locale === target) {
-        const grammar =
-          binding && isEnglishDefinition(binding)
-            ? recommendDefinitionGrammar(
-                current,
-                binding.senseId,
-                target,
-                catalog
-              )
-            : undefined;
         const share =
           binding?.shareDefinition &&
           isEnglishDefinition(binding) &&
@@ -400,10 +406,12 @@ export function fillGeneratedDraft(
             ))
         )
           continue;
-        fillDefinition(sense, share ? "en" : target, row.english, {
-          ...englishDefinitionSuggestion(row),
-          ...(grammar && { grammar_structure_id: grammar.id })
-        });
+        fillDefinition(
+          sense,
+          share ? "en" : target,
+          row.english,
+          englishDefinitionSuggestion(row)
+        );
       }
       if (!binding?.locale || binding.locale === medium)
         fillDefinition(sense, medium, row.explanation);
@@ -615,5 +623,15 @@ export function fillGeneratedDraft(
   const skippedForms = forms.rows.filter(
     (row) => !row.changed && row.message && row.message !== "candidate_filled"
   );
+  if (proposals.grammar.length) {
+    draft.senses = draft.senses.map((sense) =>
+      fillNewGrammarDefaults(
+        sense,
+        current.grammar_structures,
+        draft.grammar_structures,
+        catalog
+      )
+    );
+  }
   return { draft, resources, dialect, skippedForms };
 }

@@ -6602,7 +6602,7 @@ it("语义区间在只读词条中不能新增、修改、删除或排序", asyn
   expect(api.save).not.toHaveBeenCalled();
 });
 
-it("语法结构排序后保存顺序，保留其他词性和释义引用", async () => {
+it("语法结构排序后新增释义默认选首项，保存回读保留全部引用", async () => {
   const api = requests();
   api.capabilities.mockResolvedValue({ ...caps, grammar_structures: true });
   const grammar = (id: string, pos: string, text: string) => ({
@@ -6614,8 +6614,11 @@ it("语法结构排序后保存顺序，保留其他词性和释义引用", asyn
       content: { version: 2 as const, text, annotations: [] }
     }))
   });
-  const first = grammar("first", "noun", "a job");
-  const second = grammar("second", "noun", "a position");
+  const first = { ...grammar("first", "noun", "a job"), sub_pos: "N-COUNT" };
+  const second = {
+    ...grammar("second", "noun", "a position"),
+    sub_pos: "N-COUNT"
+  };
   const other = grammar("other", "verb", "to work");
   const draft: NextDraft = {
     ...entry.draft,
@@ -6624,6 +6627,7 @@ it("语法结构排序后保存顺序，保留其他词性和释义引用", asyn
       {
         id: "sense",
         part_of_speech: "noun",
+        sub_pos: "N-COUNT",
         definitions: [
           {
             id: "definition",
@@ -6647,11 +6651,15 @@ it("语法结构排序后保存顺序，保留其他词性和释义引用", asyn
   fireEvent.keyDown(handle, { key: "ArrowUp" });
   const firstEditor = () => button("编辑语法结构 1 英式英语内容");
   expect(firstEditor()).toHaveTextContent("a position");
+  await edit("简体中文解释", "工作");
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
   const saved: NextDraft = api.save.mock.calls[0]![1].draft;
   expect(saved.grammar_structures).toEqual([second, other, first]);
-  expect(saved.senses).toEqual(draft.senses);
+  expect(saved.senses[0]?.definitions).toMatchObject([
+    draft.senses[0]!.definitions[0]!,
+    { locale: "zh-Hans", text: "工作", grammar_structure_id: second.id }
+  ]);
 
   await waitForEntryReady();
   mounted.unmount();
@@ -6660,6 +6668,11 @@ it("语法结构排序后保存顺序，保留其他词性和释义引用", asyn
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
   expect(firstEditor()).toHaveTextContent("a position");
+  expect(
+    screen
+      .getByRole("combobox", { name: "简体中文解释 1 语法结构" })
+      .closest(".ui-select")
+  ).toHaveTextContent("a position");
 });
 
 it("目录缓存更新后，停留在预览页也立即去除失效结构且不改草稿", async () => {

@@ -1081,7 +1081,7 @@ it("板块工作台从语法入口先核对再写入，没有历史候选接口�
   ]);
 });
 
-it("从第二个词义的中文解释发起时，只提交该词义并保留目标语言", async () => {
+it("从第二个词义生成中文解释，预览该词义推荐的语法结构", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const generate = vi.fn(async (_id: string, input: NextAgentInput) =>
     result(input)
@@ -1090,6 +1090,7 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
   const senses = ["first", "second"].map((id, i) => ({
     id,
     part_of_speech: "noun",
+    sub_pos: i ? "N-COUNT" : "N-UNCOUNT",
     definitions: [],
     equivalents: [{ id: "e" + i, locale: "zh-Hans", text: i ? "次日" : "未来" }]
   }));
@@ -1097,7 +1098,29 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
     <GenerationPanel
       entryId="entry"
       revision={1}
-      draft={{ ...draft, senses }}
+      draft={{
+        ...draft,
+        senses,
+        grammar_structures: [
+          {
+            id: "grammar",
+            part_of_speech: "noun",
+            sub_pos: "N-COUNT",
+            variants: [
+              {
+                id: "common",
+                locale: "en",
+                content: {
+                  version: 2,
+                  text: "the following day",
+                  annotations: []
+                }
+              }
+            ]
+          }
+        ]
+      }}
+      catalog={partOfSpeechCatalogFixture}
       medium="zh-Hans"
       target="en-GB"
       sections={["definitions", "groups"]}
@@ -1120,6 +1143,8 @@ it("从第二个词义的中文解释发起时，只提交该词义并保留目�
   const dialog = within(screen.getByRole("dialog"));
   fireEvent.click(dialog.getByRole("button", { name: "AI 生成简体中文解释" }));
   expect(await dialog.findByText("第二天")).toBeVisible();
+  expect(dialog.getByText("建议绑定语法结构")).toBeVisible();
+  expect(dialog.getByText("the following day")).toBeVisible();
   expect(dialog.queryByText("Next day")).not.toBeInTheDocument();
   expect(onFill).not.toHaveBeenCalled();
   fireEvent.click(dialog.getByRole("button", { name: "一键配置" }));
@@ -1208,6 +1233,22 @@ it.each([false, true])(
                     content: {
                       version: 2,
                       text: "the following day",
+                      annotations: []
+                    }
+                  }
+                ]
+              },
+              {
+                id: "other-day-grammar",
+                part_of_speech: "noun",
+                sub_pos: "N-COUNT",
+                variants: [
+                  {
+                    id: "other-day-common",
+                    locale: "en",
+                    content: {
+                      version: 2,
+                      text: "on another day",
                       annotations: []
                     }
                   }
