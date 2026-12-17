@@ -212,6 +212,7 @@ export function entryOverviewRows(
       englishFilled &&
       mediumFilled &&
       !grammarIssues.has(sense.id) &&
+      !sense.definitions.some(({ id }) => grammarIssues.has(id)) &&
       (!draft?.sense_groups || namedGroups.has(sense.sense_group_id ?? ""))
     );
     return {

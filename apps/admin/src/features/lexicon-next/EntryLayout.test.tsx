@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
-import type { NextDraft, NextSentence } from "@tsz/types";
+import type { NextDefinition, NextDraft, NextSentence } from "@tsz/types";
 import { EntryLayout } from "./EntryLayout";
 
 it("步骤条显示正确标题且不显示副标题", () => {
@@ -47,9 +47,27 @@ const draft: NextDraft = {
       part_of_speech: "noun",
       sense_group_id: "position",
       definitions: [
-        { id: "en1", locale: "en", text: "middle", style: "definition" },
-        { id: "en2", locale: "en", text: "central point", style: "definition" },
-        { id: "zh", locale: "zh-Hans", text: "中央", style: "definition" }
+        {
+          id: "en1",
+          locale: "en",
+          text: "middle",
+          style: "definition",
+          grammar_structure_id: "grammar"
+        },
+        {
+          id: "en2",
+          locale: "en",
+          text: "central point",
+          style: "definition",
+          grammar_unbound: true
+        },
+        {
+          id: "zh",
+          locale: "zh-Hans",
+          text: "中央",
+          style: "definition",
+          grammar_unbound: true
+        }
       ],
       equivalents: [{ id: "equivalent", locale: "zh-Hans", text: "中心" }],
       sentence_ids: ["linked"]
@@ -250,4 +268,67 @@ it("已有无译词声明按所属媒介语言计入词义完成情况", () => {
   expect(progress).toHaveAttribute("data-readiness-state", "complete");
   rerender(editor(saved, { medium: "zh-Hant" }));
   expect(progress).toHaveAttribute("data-readiness-state", "incomplete");
+});
+
+it.each([
+  {
+    reason: "语法结构不存在",
+    selectedId: "removed-grammar",
+    repair: { grammar_structure_id: "grammar" }
+  },
+  {
+    reason: "语法结构词性不匹配",
+    selectedId: "verb-grammar",
+    repair: { grammar_unbound: true as const }
+  }
+])("释义的$reason时，所属义项不计为完成", ({ selectedId, repair }) => {
+  const sense = draft.senses[0]!;
+  const withBinding = (
+    binding: Pick<NextDefinition, "grammar_structure_id" | "grammar_unbound">
+  ): NextDraft => ({
+    ...draft,
+    grammar_structures: [
+      ...draft.grammar_structures!,
+      {
+        id: "verb-grammar",
+        part_of_speech: "verb",
+        variants: [
+          { id: "verb-text", locale: "en", content: richText("to centre") }
+        ]
+      }
+    ],
+    senses: [
+      {
+        ...sense,
+        definitions: [
+          ...sense.definitions,
+          {
+            id: "us-definition",
+            locale: "en-US",
+            text: "the middle part",
+            style: "definition",
+            ...binding
+          }
+        ]
+      }
+    ]
+  });
+
+  const { rerender } = render(
+    editor(withBinding({ grammar_structure_id: selectedId }))
+  );
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  const senses = expand("多维词义");
+  expect(senses.getByText("中心").closest("li")).toHaveAttribute(
+    "data-pending",
+    "true"
+  );
+  expect(screen.getByText("4/7")).toBeVisible();
+
+  rerender(editor(withBinding(repair)));
+  expect(senses.getByText("中心").closest("li")).toHaveAttribute(
+    "data-pending",
+    "false"
+  );
+  expect(screen.getByText("5/7")).toBeVisible();
 });
