@@ -317,7 +317,7 @@ export const lexiconEditorPanelMessages = {
     "整句釋義",
     "Full-sentence definition"
   ],
-  panel_definition: ["定义释义", "定義釋義", "Definition"],
+  panel_definition: ["分析释义", "分析釋義", "Definition"],
   panel_usage: ["用法", "用法", "Usage"],
   panel_grammar_structure_is_unavailable: [
     "语法结构已失效",

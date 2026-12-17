@@ -110,6 +110,8 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
     grammar_unbound: true
   });
   expect(draft()[0]).not.toHaveProperty("grammar_structure_id");
+  choose("释义 1 方式", "分析");
+  expect(draft()[0]).toMatchObject({ id: "gb1", style: "definition" });
   choose("释义 1 语法结构", "未选择");
   expect(draft()[0]).not.toHaveProperty("grammar_unbound");
   choose("释义 1 等级", "未评估");

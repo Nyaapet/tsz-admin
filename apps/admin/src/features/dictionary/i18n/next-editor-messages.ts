@@ -693,7 +693,7 @@ export const nextEditorMessages = {
   ],
   next_editor_add_row: ["添加{{label}}", "新增{{label}}", "Add {{label}}"],
   next_editor_no_rows: ["尚无{{label}}", "尚無{{label}}", "No {{label}} yet"],
-  next_editor_definition_mode: ["定义", "定義", "Definition"],
+  next_editor_definition_mode: ["分析", "分析", "Definition"],
   next_editor_empty_brackets: ["（空白）", "（空白）", "(empty)"],
   next_editor_missing_section: [
     "缺少{{section}}",

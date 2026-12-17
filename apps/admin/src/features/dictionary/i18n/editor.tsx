@@ -893,7 +893,7 @@ export const lexiconEditorMessages = {
     "e.g. Core geometric and physical space"
   ],
   add_sense_group: ["添加语义区间", "新增語義區間", "Add sense group"],
-  definition_mode: ["定义释义", "定義釋義", "Definition"],
+  definition_mode: ["分析释义", "分析釋義", "Definition"],
   sentence_mode: ["整句释义", "整句釋義", "Full-sentence definition"],
   switch_chinese: [
     "切换为中文释义",

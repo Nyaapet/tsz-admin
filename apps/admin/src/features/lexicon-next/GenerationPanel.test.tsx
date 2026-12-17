@@ -1259,7 +1259,7 @@ it.each([false, true])(
     );
     if (suggestions) {
       expect(dialog.getByText("建议等级 A2")).toBeVisible();
-      expect(dialog.getByText("建议方式 定义")).toBeVisible();
+      expect(dialog.getByText("建议方式 分析")).toBeVisible();
       expect(textOnly).not.toBeInTheDocument();
     } else {
       expect(textOnly).toBeVisible();
