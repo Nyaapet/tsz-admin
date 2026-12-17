@@ -757,6 +757,15 @@ export function Preview({
                     <PhraseComponentSummary
                       rows={sense.component_usages ?? []}
                     />
+                    {requests && sense.relations && (
+                      <RelationsPreview
+                        frozenTargets={relationTargets}
+                        rows={sense.relations}
+                        target={view.target_locale}
+                        medium={view.medium_locale}
+                        requests={requests}
+                      />
+                    )}
                     {publishedSentenceTexts && (
                       <PublishedExamples
                         texts={publishedSentenceTexts}
@@ -794,15 +803,6 @@ export function Preview({
                           requests={requests}
                         />
                       </div>
-                    )}
-                    {requests && sense.relations && (
-                      <RelationsPreview
-                        frozenTargets={relationTargets}
-                        rows={sense.relations}
-                        target={view.target_locale}
-                        medium={view.medium_locale}
-                        requests={requests}
-                      />
                     )}
                     {[
                       ...new Set(
@@ -906,6 +906,14 @@ export function DraftSummary({
             />
             <DraftEquivalentSummary sense={sense} />
             <PhraseComponentSummary rows={sense.component_usages ?? []} />
+            {requests && sense.relations && (
+              <RelationsPreview
+                rows={sense.relations}
+                target={target}
+                medium={medium}
+                requests={requests}
+              />
+            )}
             {sense.sentence_ids?.flatMap(
               (id) =>
                 sentenceResources?.[id]?.draft.variants.map((variant) => (
@@ -935,14 +943,6 @@ export function DraftSummary({
                     ))}
                   </div>
                 )) ?? []
-            )}
-            {requests && sense.relations && (
-              <RelationsPreview
-                rows={sense.relations}
-                target={target}
-                medium={medium}
-                requests={requests}
-              />
             )}
           </section>
         ))}

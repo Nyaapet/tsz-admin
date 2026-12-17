@@ -536,6 +536,8 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
           definitionDetailsAvailable
           senseMetadataAvailable
           equivalentMetadataAvailable
+          entryId="entry"
+          relationsAvailable
           sentencesAvailable
           requests={requests}
           target="en-GB"
@@ -595,6 +597,17 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     expect(
       screen.getByRole("textbox", { name: "批量录入常见译词" })
     ).toBeEnabled();
+    const equivalents = screen.getByRole("region", {
+      name: "简体中文常见译词"
+    });
+    const relations = screen.getByRole("region", { name: "拓展词" });
+    expect(screen.getByRole("region", { name: "简体中文解释" })).toAppearBefore(
+      equivalents
+    );
+    expect(equivalents).toAppearBefore(relations);
+    expect(relations).toAppearBefore(
+      screen.getByRole("button", { name: "切换多维例句" })
+    );
     const saved = JSON.parse(screen.getByLabelText("词性前置草稿").textContent!)
       .senses[0];
     expect(saved.part_of_speech).toBe("noun");
