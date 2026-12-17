@@ -209,3 +209,55 @@ it("只有查看权限时不能处理问题", async () => {
   await screen.findByText("give up");
   expect(screen.queryByRole("button", { name: "处理" })).toBeNull();
 });
+
+it("冲突重读只保留理由，不能以旧负责人、状态和回查版本覆盖他人结案", async () => {
+  requests.update.mockRejectedValueOnce(new Error("版本冲突"));
+  requests.list.mockResolvedValueOnce(page).mockResolvedValue({
+    ...page,
+    items: [
+      {
+        ...issue,
+        revision: 4,
+        status: "resolved",
+        assignee_id: "admin-2",
+        reason: "另一位编辑已回查"
+      }
+    ]
+  });
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "处理" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.change(dialog.getByLabelText("处理理由"), {
+    target: { value: "原草稿" }
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "由我处理" }));
+  fireEvent.click(dialog.getByRole("button", { name: "查找已发布词条" }));
+  fireEvent.mouseDown(
+    await dialog.findByRole("combobox", { name: "选择回查词条" })
+  );
+  fireEvent.click(await screen.findByTitle("give up"));
+  fireEvent.click(dialog.getByRole("button", { name: "保存处理" }));
+  fireEvent.click(await dialog.findByRole("button", { name: "重新读取问题" }));
+  await dialog.findByText("已重新读取，请核对状态后保存");
+  expect(dialog.getByLabelText("处理理由")).toHaveValue("原草稿");
+  expect(dialog.getByText("另一位编辑已回查")).toBeVisible();
+  expect(dialog.getByRole("button", { name: "由我处理" })).toBeVisible();
+  expect(dialog.queryByRole("combobox", { name: "选择回查词条" })).toBeNull();
+  expect(dialog.getByRole("button", { name: "保存处理" })).toBeDisabled();
+  expect(requests.update).toHaveBeenCalledTimes(1);
+});
+
+it("回查同名词条时可区分发布记录", async () => {
+  findPublications.mockResolvedValue([
+    { entryId: "entry-1", publicationId: "one", headword: "give up" },
+    { entryId: "entry-2", publicationId: "two", headword: "give up" }
+  ]);
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "处理" }));
+  fireEvent.click(screen.getByRole("button", { name: "查找已发布词条" }));
+  fireEvent.mouseDown(
+    await screen.findByRole("combobox", { name: "选择回查词条" })
+  );
+  expect(await screen.findByTitle("give up · entry-2")).toBeVisible();
+  expect(screen.getByTitle("give up · entry-1")).toBeVisible();
+});

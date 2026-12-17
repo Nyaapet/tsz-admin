@@ -72,7 +72,7 @@ export function LookupIssues({
   const [appliedAssignee, setAppliedAssignee] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<LookupIssue>();
-  const selectedId = useRef<string | undefined>(undefined);
+  const activeIssue = useRef<LookupIssue | undefined>(undefined);
   const [nextStatus, setNextStatus] =
     useState<LookupIssueStatus>("in_progress");
   const [reason, setReason] = useState("");
@@ -115,7 +115,7 @@ export function LookupIssues({
         ...(publication.trim() && { publication_id: publication.trim() })
       }),
     onSuccess: async () => {
-      selectedId.current = undefined;
+      activeIssue.current = undefined;
       setSelected(undefined);
       await queryClient.invalidateQueries({
         queryKey: ["admin-lookup-issues"]
@@ -125,14 +125,14 @@ export function LookupIssues({
   const publicationSearch = useMutation({
     mutationFn: (issue: LookupIssue) => findPublications(issue),
     onSuccess: (candidates, issue) => {
-      if (selectedId.current === issue.id) setPublications(candidates);
+      if (activeIssue.current === issue) setPublications(candidates);
     }
   });
   function open(issue: LookupIssue) {
     mutation.reset();
     publicationSearch.reset();
     setRefreshResult(undefined);
-    selectedId.current = issue.id;
+    activeIssue.current = issue;
     setSelected(issue);
     setNextStatus(issue.status === "pending" ? "in_progress" : issue.status);
     setReason("");
@@ -307,7 +307,7 @@ export function LookupIssues({
         }}
         onCancel={() => {
           if (!mutation.isPending) {
-            selectedId.current = undefined;
+            activeIssue.current = undefined;
             setSelected(undefined);
           }
         }}
@@ -398,7 +398,13 @@ export function LookupIssues({
                 value={publication || undefined}
                 options={publications.map((candidate) => ({
                   value: candidate.publicationId,
-                  label: candidate.headword
+                  label: publications.some(
+                    (other) =>
+                      other.entryId !== candidate.entryId &&
+                      other.headword === candidate.headword
+                  )
+                    ? `${candidate.headword} · ${candidate.entryId.slice(-8)}`
+                    : candidate.headword
                 }))}
                 onChange={setPublication}
               />
@@ -417,6 +423,7 @@ export function LookupIssues({
                     onClick={() =>
                       void (async () => {
                         const result = await query.refetch();
+                        if (activeIssue.current !== selected) return;
                         if (result.isError) {
                           setRefreshResult("loadError");
                           return;
@@ -424,9 +431,15 @@ export function LookupIssues({
                         const current = result.data?.items.find(
                           (item) => item.id === selected.id
                         );
-                        if (selectedId.current !== selected.id) return;
                         if (current) {
+                          // Keep the local reason, but never replay decisions based on a stale revision.
+                          activeIssue.current = current;
                           setSelected(current);
+                          setNextStatus(current.status);
+                          setNextAssignee(current.assignee_id ?? "");
+                          setPublication("");
+                          setPublications(undefined);
+                          publicationSearch.reset();
                           setRefreshResult("refreshed");
                           mutation.reset();
                         } else {
@@ -444,6 +457,20 @@ export function LookupIssues({
               <Alert
                 type={refreshResult === "refreshed" ? "info" : "warning"}
                 title={t(refreshResult)}
+                description={
+                  refreshResult === "refreshed" && (
+                    <div>
+                      <div>
+                        {t("assignee")}:{" "}
+                        {selected.assignee_id &&
+                        selected.assignee_id === currentAdminId
+                          ? t("me")
+                          : (selected.assignee_id ?? "—")}
+                      </div>
+                      {selected.reason && <div>{selected.reason}</div>}
+                    </div>
+                  )
+                }
               />
             )}
           </div>
