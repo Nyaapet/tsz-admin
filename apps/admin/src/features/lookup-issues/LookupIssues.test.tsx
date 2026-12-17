@@ -261,3 +261,24 @@ it("回查同名词条时可区分发布记录", async () => {
   expect(await screen.findByTitle("give up · entry-2")).toBeVisible();
   expect(screen.getByTitle("give up · entry-1")).toBeVisible();
 });
+
+it("补词可以按原词查找发布版，保留反馈的实际词面", async () => {
+  const alias = {
+    ...issue,
+    term: "colour",
+    entry_id: null,
+    publication_id: null
+  };
+  requests.list.mockResolvedValue({ ...page, items: [alias] });
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "处理" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const field = dialog.getByRole("textbox", { name: "回查词头" });
+  expect(field).toHaveValue("colour");
+  fireEvent.change(field, { target: { value: "color" } });
+  fireEvent.click(dialog.getByRole("button", { name: "查找已发布词条" }));
+  await waitFor(() =>
+    expect(findPublications).toHaveBeenCalledWith(alias, "color")
+  );
+  expect(dialog.getByText("colour")).toBeVisible();
+});

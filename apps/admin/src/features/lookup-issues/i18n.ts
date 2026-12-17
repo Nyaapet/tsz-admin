@@ -9,6 +9,7 @@ const messages = {
   assignMe: ["由我处理", "由我處理", "Assign to me"],
   assignedMe: ["已选择由我处理", "已選擇由我處理", "Assigned to me"],
   myIssues: ["只看我的", "只看我的", "Assigned to me"],
+  lookupHeadword: ["回查词头", "回查詞頭", "Headword to verify"],
   findPublication: [
     "查找已发布词条",
     "尋找已發布詞條",

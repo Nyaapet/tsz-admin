@@ -62,7 +62,10 @@ export function LookupIssues({
   requests: ReturnType<typeof createLookupIssuesEndpoints>;
   canEdit: boolean;
   currentAdminId?: string;
-  findPublications: (issue: LookupIssue) => Promise<PublishedCandidate[]>;
+  findPublications: (
+    issue: LookupIssue,
+    headword: string
+  ) => Promise<PublishedCandidate[]>;
   loadExample: (issue: LookupIssue) => Promise<string[] | null>;
 }) {
   const { t } = useLookupIssueText();
@@ -77,6 +80,7 @@ export function LookupIssues({
     useState<LookupIssueStatus>("in_progress");
   const [reason, setReason] = useState("");
   const [nextAssignee, setNextAssignee] = useState("");
+  const [headword, setHeadword] = useState("");
   const [publication, setPublication] = useState("");
   const [publications, setPublications] = useState<PublishedCandidate[]>();
   const [refreshResult, setRefreshResult] = useState<
@@ -123,7 +127,8 @@ export function LookupIssues({
     }
   });
   const publicationSearch = useMutation({
-    mutationFn: (issue: LookupIssue) => findPublications(issue),
+    mutationFn: (issue: LookupIssue) =>
+      findPublications(issue, headword.trim()),
     onSuccess: (candidates, issue) => {
       if (activeIssue.current === issue) setPublications(candidates);
     }
@@ -136,6 +141,7 @@ export function LookupIssues({
     setSelected(issue);
     setNextStatus(issue.status === "pending" ? "in_progress" : issue.status);
     setReason("");
+    setHeadword(issue.term ?? "");
     setNextAssignee(issue.assignee_id ?? "");
     setPublication("");
     setPublications(undefined);
@@ -371,7 +377,24 @@ export function LookupIssues({
               </Button>
             </div>
             <div>
+              {!selected.entry_id && (
+                <label>
+                  {t("lookupHeadword")}
+                  <Input
+                    disabled={publicationSearch.isPending}
+                    value={headword}
+                    maxLength={100}
+                    onChange={(e) => {
+                      setHeadword(e.target.value);
+                      setPublication("");
+                      setPublications(undefined);
+                      publicationSearch.reset();
+                    }}
+                  />
+                </label>
+              )}
               <Button
+                disabled={!selected.entry_id && !headword.trim()}
                 loading={publicationSearch.isPending}
                 onClick={() => {
                   setPublication("");
@@ -436,6 +459,7 @@ export function LookupIssues({
                           activeIssue.current = current;
                           setSelected(current);
                           setNextStatus(current.status);
+                          setHeadword(current.term ?? "");
                           setNextAssignee(current.assignee_id ?? "");
                           setPublication("");
                           setPublications(undefined);

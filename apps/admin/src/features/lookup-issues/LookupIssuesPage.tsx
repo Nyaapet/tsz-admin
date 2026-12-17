@@ -12,13 +12,13 @@ async function loadExample(issue: LookupIssue): Promise<string[] | null> {
     : null;
 }
 
-async function findPublications(issue: LookupIssue) {
+async function findPublications(issue: LookupIssue, headword: string) {
   const entries = issue.entry_id
     ? [await api.lexiconNext.workspaceEntry(issue.entry_id)]
-    : issue.term
+    : headword
       ? (
           await api.lexiconNext.workspaceList({
-            headword: issue.term,
+            headword,
             target_language: "en",
             medium_locale: "zh-Hans",
             status: "published",
