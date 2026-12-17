@@ -288,3 +288,69 @@ it("通用英语不能吞掉缺失的美式语法变体", async () => {
     ).some((issue) => issue.field === "variants")
   ).toBe(false);
 });
+
+it("多选时保留历史标签与变体，英美共享，可单删、清空且遵守只读权限", async () => {
+  const initial = {
+    id: "shared",
+    part_of_speech: "noun",
+    sub_pos: "N-COUNT",
+    variants: ["en-GB", "en-US"].map((locale) => ({
+      id: locale,
+      locale,
+      content: { version: 2 as const, text: "work", annotations: [] }
+    }))
+  };
+  function Harness() {
+    const [rows, setRows] = useState<NextGrammarStructure[]>([initial]);
+    const [target, setTarget] = useState("en-GB");
+    const [disabled, setDisabled] = useState(false);
+    return (
+      <>
+        <button onClick={() => setTarget("en-US")}>切换美式</button>
+        <button onClick={() => setDisabled(true)}>只读</button>
+        <GrammarStructures
+          rows={rows}
+          pos="noun"
+          catalog={partOfSpeechCatalogFixture.items.find(
+            (p) => p.code === "noun"
+          )}
+          multiSubPos
+          target={target}
+          disabled={disabled}
+          referenceCount={() => 0}
+          onChange={setRows}
+        />
+        <output aria-label="保存内容">{JSON.stringify(rows[0])}</output>
+      </>
+    );
+  }
+  render(
+    <App>
+      <Harness />
+    </App>
+  );
+  const saved = () =>
+    JSON.parse(screen.getByLabelText("保存内容").textContent!);
+  const box = () =>
+    screen.getByRole("combobox", { name: "语法结构 1 细分词性" });
+  fireEvent.mouseDown(box());
+  fireEvent.click(
+    await screen.findByText("不可数名词", {
+      selector: ".ui-select-item-option-content"
+    })
+  );
+  expect(saved()).toEqual({
+    id: "shared",
+    part_of_speech: "noun",
+    variants: initial.variants,
+    sub_pos_codes: ["N-COUNT", "N-UNCOUNT"]
+  });
+  fireEvent.click(screen.getByText("切换美式"));
+  expect(box().closest(".ui-select")).toHaveTextContent("不可数名词");
+  fireEvent.click(document.querySelector(".ui-select-selection-item-remove")!);
+  expect(saved().sub_pos_codes).toEqual(["N-UNCOUNT"]);
+  fireEvent.click(document.querySelector(".ui-select-clear")!);
+  expect(saved().sub_pos_codes).toEqual([]);
+  fireEvent.click(screen.getByText("只读"));
+  expect(box()).toBeDisabled();
+});

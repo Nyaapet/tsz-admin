@@ -7,6 +7,7 @@ import {
   partOfSpeechLabel,
   relationLabel
 } from "@/features/dictionary/word-creation-v3/presentation";
+import { grammarNumbers } from "./model";
 import { regionalVariants } from "@tsz/shared";
 import type { NextDraft, NextSentence, WordCreationStep } from "@tsz/types";
 import {
@@ -163,7 +164,9 @@ export function publicationIssueLocation(
   );
   const variant =
     matchedGrammarVariant ??
-    grammar?.variants.find((v) => !v.content.text.trim());
+    (issue.field === "sub_pos"
+      ? undefined
+      : grammar?.variants.find((v) => !v.content.text.trim()));
   const editor = draft.form_editor;
   const pos = editor?.pos.find(
     (p) =>
@@ -296,15 +299,12 @@ export function publicationIssueLocation(
     }
     canLocate = !!definitionLocale && editors?.definitions !== false;
   } else if (grammar) {
-    const number =
-      draft
-        .grammar_structures!.filter(
-          (row) => row.part_of_speech === grammar.part_of_speech
-        )
-        .indexOf(grammar) + 1;
+    const number = grammarNumbers(draft.grammar_structures).get(grammar.id)!;
     if (issue.field === "audio_assets") focusField = "variants";
     canLocate =
-      (variant?.locale === "en-GB" || variant?.locale === "en-US") &&
+      (issue.field === "sub_pos" ||
+        variant?.locale === "en-GB" ||
+        variant?.locale === "en-US") &&
       editors?.grammar !== false;
     const region =
       matchedGrammarVariant ??

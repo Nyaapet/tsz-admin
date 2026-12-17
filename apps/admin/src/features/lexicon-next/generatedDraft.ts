@@ -3,6 +3,7 @@ import type {
   NextDialectSense,
   NextAgentResult,
   NextAgentGroup,
+  NextGrammarStructure,
   NextSenseGroup,
   NextSentence,
   NextDefinition,
@@ -23,6 +24,9 @@ import {
   fillNewGrammarDefaults,
   generalSense,
   grammarSubPosValid,
+  grammarSubPosCodes,
+  grammarTagsValid,
+  withGrammarSubPos,
   newSense,
   newGrammarStructure,
   withDefaultDefinitionGrammar
@@ -227,7 +231,8 @@ export function fillGeneratedDraft(
   existingDialect: NextDialectSense[] = [],
   binding?: GenerationTarget,
   sourceRunId = result.run_id,
-  selectedPronunciations?: ReadonlySet<string>
+  selectedPronunciations?: ReadonlySet<string>,
+  multiSubPos = false
 ) {
   const draft = structuredClone(current);
   const originals = generationSenses(current, medium, binding);
@@ -330,7 +335,23 @@ export function fillGeneratedDraft(
     const subPos = grammarSubPosValid(row.pos, row.sub_pos, catalog)
       ? row.sub_pos
       : undefined;
-    const existing = samePos.find((grammar) =>
+    const compatible = samePos.filter((grammar) => {
+      const codes = grammarSubPosCodes(grammar);
+      return (
+        !codes.length ||
+        ((!subPos || codes.includes(subPos)) &&
+          grammarTagsValid(grammar, catalog))
+      );
+    });
+    const fillMissingTag = (grammar: NextGrammarStructure) => {
+      if (subPos && !grammarSubPosCodes(grammar).length)
+        grammars[grammars.indexOf(grammar)] = withGrammarSubPos(
+          grammar,
+          [subPos],
+          multiSubPos
+        );
+    };
+    const existing = (multiSubPos ? compatible : samePos).find((grammar) =>
       grammar.variants.some(
         (v) =>
           (v.locale === target || v.locale === "en") &&
@@ -338,11 +359,11 @@ export function fillGeneratedDraft(
       )
     );
     if (existing) {
-      if (!existing.sub_pos && subPos) existing.sub_pos = subPos;
+      fillMissingTag(existing);
       continue;
     }
 
-    const writable = samePos.flatMap((grammar) => {
+    const writable = compatible.flatMap((grammar) => {
       const variant = grammar.variants.find((v) => v.locale === target);
       if (
         !variant ||
@@ -363,23 +384,21 @@ export function fillGeneratedDraft(
       writable.find(({ grammar }) =>
         grammar.variants.some((v) => v.content.text.trim() === pattern)
       ) ??
-      writable.find(
-        ({ grammar }) =>
-          (!subPos || !grammar.sub_pos || grammar.sub_pos === subPos) &&
-          grammar.variants.every((v) => !v.content.text.trim())
+      writable.find(({ grammar }) =>
+        grammar.variants.every((v) => !v.content.text.trim())
       );
     const content = { version: 2 as const, text: pattern, annotations: [] };
     if (placeholder) {
       placeholder.variant.content = content;
-      if (!placeholder.grammar.sub_pos && subPos)
-        placeholder.grammar.sub_pos = subPos;
+      fillMissingTag(placeholder.grammar);
     } else {
       const grammar = newGrammarStructure(row.pos);
       const variant = grammar.variants.find((v) => v.locale === target);
       if (!variant) continue;
       variant.content = content;
-      if (subPos) grammar.sub_pos = subPos;
-      grammars.push(grammar);
+      grammars.push(
+        withGrammarSubPos(grammar, subPos ? [subPos] : [], multiSubPos)
+      );
     }
   }
   for (const row of proposals.definitions) {

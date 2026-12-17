@@ -424,15 +424,7 @@ export function previewDraft(
     ...(draft.grammar_structures !== undefined
       ? {
           grammar_structures: draft.grammar_structures
-            .filter(
-              (grammar) =>
-                !catalog ||
-                grammarSubPosValid(
-                  grammar.part_of_speech,
-                  grammar.sub_pos,
-                  catalog
-                )
-            )
+            .filter((grammar) => !catalog || grammarTagsValid(grammar, catalog))
             .map((grammar) => ({
               ...grammar,
               variants: preferredLocaleRows(grammar.variants, target)
@@ -646,15 +638,65 @@ export function grammarSubPosValid(
     : part.sub_parts.length === 0;
 }
 
+export function grammarSubPosCodes(grammar: NextGrammarStructure): string[] {
+  return grammar.sub_pos_codes ?? (grammar.sub_pos ? [grammar.sub_pos] : []);
+}
+
+export function withGrammarSubPos(
+  grammar: NextGrammarStructure,
+  codes: string[],
+  multiSubPos: boolean
+): NextGrammarStructure {
+  const next = { ...grammar };
+  delete next.sub_pos;
+  delete next.sub_pos_codes;
+  if (multiSubPos) next.sub_pos_codes = codes;
+  else if (codes[0]) next.sub_pos = codes[0];
+  return next;
+}
+
+export function grammarDraftForSave(
+  draft: NextDraft,
+  multiSubPos: boolean,
+  t: LexiconEditorTranslation,
+  saved: NextDraft["grammar_structures"]
+): NextDraft {
+  if (
+    !multiSubPos &&
+    [saved, draft.grammar_structures].some((rows) =>
+      rows?.some((row) => grammarSubPosCodes(row).length > 1)
+    )
+  )
+    throw new Error(t("next_editor_multi_subpos_unsupported"));
+  if (!draft.grammar_structures?.length) return draft;
+  return {
+    ...draft,
+    grammar_structures: draft.grammar_structures.map((grammar) =>
+      withGrammarSubPos(grammar, grammarSubPosCodes(grammar), multiSubPos)
+    )
+  };
+}
+
+export function grammarTagsValid(
+  grammar: NextGrammarStructure,
+  catalog: PartOfSpeechCatalogResponse
+) {
+  const codes = grammarSubPosCodes(grammar);
+  return codes.length
+    ? codes.every((code) =>
+        grammarSubPosValid(grammar.part_of_speech, code, catalog)
+      )
+    : grammarSubPosValid(grammar.part_of_speech, undefined, catalog);
+}
+
 export function grammarMatchesSense(
   grammar: NextGrammarStructure,
   sense: NextSense,
   catalog?: PartOfSpeechCatalogResponse
 ): boolean {
   return (
-    grammar.part_of_speech === sense.part_of_speech &&
-    (grammar.sub_pos ?? "") === (sense.sub_pos ?? "") &&
-    grammarSubPosValid(grammar.part_of_speech, grammar.sub_pos, catalog)
+    grammarSelectMatchesSense(grammar, sense) &&
+    grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog)
   );
 }
 
@@ -663,11 +705,22 @@ export function grammarSelectMatchesSense(
   grammar: NextGrammarStructure,
   sense: NextSense
 ): boolean {
-  return (
-    grammar.part_of_speech === sense.part_of_speech &&
-    (grammar.sub_pos ?? "") === (sense.sub_pos ?? "")
-  );
+  if (grammar.part_of_speech !== sense.part_of_speech) return false;
+  const codes = grammarSubPosCodes(grammar);
+  return sense.sub_pos ? codes.includes(sense.sub_pos) : !codes.length;
 }
+
+export function grammarNumbers(rows: NextGrammarStructure[] = []) {
+  const counts = new Map<string, number>();
+  const numbers = new Map<string, number>();
+  for (const { id, part_of_speech } of rows) {
+    const number = (counts.get(part_of_speech) ?? 0) + 1;
+    counts.set(part_of_speech, number);
+    numbers.set(id, number);
+  }
+  return numbers;
+}
+
 export function grammarText(
   grammar: NextGrammarStructure,
   locale: string
@@ -703,6 +756,7 @@ export function defaultDefinitionGrammar(
   return grammars?.find(
     (grammar) =>
       grammarSelectMatchesSense(grammar, sense) &&
+      (!catalog || grammarTagsValid(grammar, catalog)) &&
       grammarContentComplete(grammar)
   );
 }
@@ -744,10 +798,7 @@ export function grammarBindingIssues(
   if (draft.grammar_structures === undefined) return [];
   const issues: NextGrammarIssue[] = [];
   for (const grammar of draft.grammar_structures) {
-    if (
-      catalog &&
-      !grammarSubPosValid(grammar.part_of_speech, grammar.sub_pos, catalog)
-    )
+    if (catalog && !grammarTagsValid(grammar, catalog))
       issues.push({
         node_id: grammar.id,
         field: "sub_pos",

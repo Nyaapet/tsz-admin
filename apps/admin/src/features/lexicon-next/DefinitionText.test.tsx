@@ -640,7 +640,6 @@ it.each([
           scopeId="d"
           disabled={false}
           grammarDisabled={false}
-          grammarLocale="en-GB"
           remaining={10}
           associationContext={{ requests, mediumLocale: "zh-Hant" }}
           onChange={(update) => {

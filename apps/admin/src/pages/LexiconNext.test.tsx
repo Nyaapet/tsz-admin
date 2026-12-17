@@ -9093,3 +9093,56 @@ it("无关联权限不能级联删除带关联的词性或词义，但仍能删�
   expect(screen.getByRole("button", { name: "删除词义 2" })).toBeEnabled();
   expect(api.save).not.toHaveBeenCalled();
 });
+
+it.each([true, false])(
+  "多标签草稿只在服务声明支持时保存（能力 %s）",
+  async (enabled) => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      grammar_structures: true,
+      ...(enabled && { grammar_multi_sub_pos: true })
+    });
+    const grammar = {
+      id: "g",
+      part_of_speech: "noun",
+      sub_pos_codes: ["N-UNCOUNT", "N-COUNT"],
+      variants: ["en-GB", "en-US"].map((locale) => ({
+        id: locale,
+        locale,
+        content: { version: 2, text: "work", annotations: [] }
+      }))
+    };
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: {
+        ...entry.draft,
+        senses: [
+          {
+            id: "sense",
+            part_of_speech: "noun",
+            sub_pos: "N-COUNT",
+            definitions: [],
+            equivalents: []
+          }
+        ],
+        grammar_structures: [grammar]
+      }
+    });
+    mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`);
+    await waitForEntryReady();
+    await edit("简体中文解释", "工作");
+    fireEvent.click(button("保存完整草稿"));
+    if (!enabled) {
+      expect(
+        (await screen.findAllByText(/当前服务不支持.*多个细分词性/))[0]
+      ).toBeVisible();
+      expect(api.save).not.toHaveBeenCalled();
+      return;
+    }
+    await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+    const saved: NextDraft = api.save.mock.calls[0]![1].draft;
+    expect(saved.grammar_structures).toEqual([grammar]);
+    expect(saved.senses[0]?.definitions[0]?.grammar_structure_id).toBe("g");
+  }
+);

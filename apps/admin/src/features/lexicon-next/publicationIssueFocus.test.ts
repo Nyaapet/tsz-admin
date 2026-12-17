@@ -99,3 +99,35 @@ it("两侧都有专属行时仍可从发布检查直接展开通用释义并聚�
     item.remove();
   }
 });
+
+it("结构正文完整时仍可按词性内编号定位失效标签", () => {
+  const grammar_structures = ["noun", "verb", "noun"].map(
+    (part_of_speech, index) => ({
+      id: String(index),
+      part_of_speech,
+      variants: ["en-GB", "en-US"].map((locale) => ({
+        id: index + locale,
+        locale,
+        content: { version: 2 as const, text: "work", annotations: [] }
+      }))
+    })
+  );
+  expect(
+    publicationIssueLocation(
+      {
+        schema_version: 1,
+        headword: "work",
+        forms: [],
+        senses: [],
+        grammar_structures
+      },
+      { node_id: "2", field: "sub_pos", message: "" },
+      "en-US"
+    )
+  ).toMatchObject({
+    focusNodeId: "2",
+    focusField: "sub_pos",
+    locale: "en-US",
+    warning: { canLocate: true, label: "名词 · 语法结构 2" }
+  });
+});
