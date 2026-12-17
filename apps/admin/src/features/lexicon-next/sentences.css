@@ -1,6 +1,4 @@
-.lexicon-next-sentence-text,
-.v3-product-progress-group[data-progress-key="definitions"]
-  .v3-product-progress-text {
+.lexicon-next-sentence-text {
   font-family: var(--tsz-font-fallback);
 }
 .lexicon-next-sentence-text.is-reading-size {

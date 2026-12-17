@@ -27,11 +27,13 @@ const clamp = (value: number, min: number, max: number) =>
 export function FloatingEntryOverview({
   children,
   pageRef,
-  step
+  step,
+  onOpen
 }: {
   children: ReactNode;
   pageRef: RefObject<HTMLDivElement | null>;
   step?: WordCreationStep;
+  onOpen?: () => void;
 }) {
   const { t } = useWorkspaceTranslation();
   const id = useId();
@@ -208,6 +210,7 @@ export function FloatingEntryOverview({
           }
           suppressClick.current = false;
           place();
+          if (!open) onOpen?.();
           setOpen(!open);
         }}
         onPointerDown={(event) => {

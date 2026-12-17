@@ -78,7 +78,11 @@ export function V3ProductProgressList({
             <span className="word-progress-label">{row.label}</span>
             {/* 计数与折叠指示同占一个网格项：进度行是三列 grid，多一项会被挤到次行 */}
             <span className="v3-product-progress-trailing">
-              {!(row.completed && row.value === "完成") && (
+              {!(
+                showCompletionIcon &&
+                row.completed &&
+                row.value === "完成"
+              ) && (
                 <Typography.Text type="secondary">
                   {typeof row.value === "number"
                     ? t("item_count", { count: row.value })

@@ -190,6 +190,17 @@ export const lexiconEditorMessages = {
     "No equivalent identified"
   ],
   dialect_pair_pending: ["待配对", "待配對", "Not yet paired"],
+  entry_overview_pending_content: ["待填写", "待填寫", "Needs content"],
+  entry_overview_examples_loading: [
+    "正在读取例句",
+    "正在讀取例句",
+    "Loading examples"
+  ],
+  entry_overview_examples_unavailable: [
+    "例句暂不可查看",
+    "例句暫不可檢視",
+    "Examples unavailable"
+  ],
   dialect_pair_missing: ["未填写释义", "未填寫釋義", "No definition"],
   dialect_pair_occupied: ["已被配对", "已被配對", "Already paired"],
   dialect_pair_search: [

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
-import type { NextDraft } from "@tsz/types";
+import type { NextDefinition, NextDraft, NextSentence } from "@tsz/types";
 import { EntryLayout } from "./EntryLayout";
 
 it("步骤条显示正确标题且不显示副标题", () => {
@@ -23,154 +23,312 @@ it("步骤条显示正确标题且不显示副标题", () => {
   expect(steps.queryByText(/基本词性|目标语言|结构核对/)).toBeNull();
 });
 
-it("概览统计通用英语一次，忽略空白，随草稿切换英美、删空内容更新", () => {
-  const draft: NextDraft = {
-    schema_version: 1,
-    headword: "centre",
-    forms: [{ id: "common", locale: "en", text: "centre" }],
+const draft: NextDraft = {
+  schema_version: 1,
+  headword: "centre",
+  forms: [{ id: "common", locale: "en", text: "centre" }],
+  sense_groups: [
+    { id: "position", name_zh: "位置", name_en: "Position" },
+    { id: "unfinished", name_zh: "机构", name_en: " " }
+  ],
+  grammar_structures: [
+    {
+      id: "grammar",
+      part_of_speech: "noun",
+      variants: [
+        { id: "uk", locale: "en-GB", content: richText("the centre") },
+        { id: "us", locale: "en-US", content: richText("the center") }
+      ]
+    }
+  ],
+  senses: [
+    {
+      id: "sense1",
+      part_of_speech: "noun",
+      sense_group_id: "position",
+      definitions: [
+        {
+          id: "en1",
+          locale: "en",
+          text: "middle",
+          style: "definition",
+          grammar_structure_id: "grammar"
+        },
+        {
+          id: "en2",
+          locale: "en",
+          text: "central point",
+          style: "definition",
+          grammar_unbound: true
+        },
+        {
+          id: "zh",
+          locale: "zh-Hans",
+          text: "中央",
+          style: "definition",
+          grammar_unbound: true
+        }
+      ],
+      equivalents: [{ id: "equivalent", locale: "zh-Hans", text: "中心" }],
+      sentence_ids: ["linked"]
+    },
+    {
+      id: "sense2",
+      part_of_speech: "noun",
+      sense_group_id: "position",
+      definitions: [],
+      equivalents: [],
+      sentence_ids: ["linked"]
+    }
+  ]
+};
+
+function richText(text: string) {
+  return { version: 2 as const, text, annotations: [] };
+}
+
+function example(id: string, uk: string, us: string): NextSentence {
+  return {
+    id,
+    owner_id: "editor",
+    updated_at: "2026-12-17T00:00:00Z",
+    revision: 1,
+    reference_count: 1,
+    target_language: "en",
+    draft: {
+      schema_version: 1,
+      variants: [
+        {
+          id: `${id}-uk`,
+          locale: "en-GB",
+          level: "A1",
+          content: richText(uk),
+          translations: []
+        },
+        {
+          id: `${id}-us`,
+          locale: "en-US",
+          level: "A1",
+          content: richText(us),
+          translations: []
+        }
+      ]
+    }
+  };
+}
+
+function editor(
+  value: NextDraft,
+  options: {
+    target?: string;
+    medium?: string;
+    sentenceResources?: Record<string, NextSentence>;
+  } = {}
+) {
+  return (
+    <MemoryRouter>
+      <EntryLayout draft={value} step="meanings" {...options}>
+        正文
+      </EntryLayout>
+    </MemoryRouter>
+  );
+}
+
+function expand(label: string) {
+  fireEvent.click(screen.getByRole("button", { name: `展开${label}` }));
+  return within(screen.getByRole("region", { name: `${label}摘要` }));
+}
+
+it("按旧版顺序展示七项，释义和译词按所属义项计数", () => {
+  render(editor(draft));
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+
+  const rows = within(
+    screen.getByRole("dialog", { name: "词条概览" })
+  ).getAllByRole("button", { name: /^展开(?!词条概览)/ });
+  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+    "展开语言识别",
+    "展开基本词性",
+    "展开词形变化",
+    "展开语义区间",
+    "展开语法结构",
+    "展开多维词义",
+    "展开多维例句"
+  ]);
+  expect(
+    rows.map((row) => row.querySelector(".word-progress-index")?.textContent)
+  ).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+  expect(screen.getByText("4/7")).toBeVisible();
+  expect(expand("语言识别").getByText(/English/)).toBeVisible();
+  expect(expand("基本词性").getByText("名词")).toBeVisible();
+  const senses = expand("多维词义");
+  expect(senses.getByRole("button").parentElement).toHaveTextContent("2 项");
+  expect(senses.getByText("中心")).toBeVisible();
+  expect(senses.getByText("未填写释义")).toBeVisible();
+  expect(senses.getByRole("button")).toHaveAttribute(
+    "data-readiness-state",
+    "incomplete"
+  );
+});
+
+it("明细即时更新，保留空语义区间的待填状态并忽略空白词形", () => {
+  const { rerender } = render(editor(draft));
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  const forms = expand("词形变化");
+  const groups = expand("语义区间");
+  const grammar = expand("语法结构");
+  expect(forms.getByText("1 项")).toBeVisible();
+  expect(forms.getByText("通用英语：centre")).toBeVisible();
+  expect(groups.getByText("位置 · Position")).toBeVisible();
+  expect(groups.getByText("机构").closest("li")).toHaveAttribute(
+    "data-pending",
+    "true"
+  );
+  expect(grammar.getByText("the centre")).toBeVisible();
+
+  rerender(
+    editor(
+      {
+        ...draft,
+        forms: [{ id: "blank", locale: "en-US", text: " " }],
+        sense_groups: [
+          { id: "position", name_zh: "位置", name_en: "Position" },
+          { id: "unfinished", name_zh: "机构", name_en: "Institution" }
+        ]
+      },
+      { target: "en-US" }
+    )
+  );
+  expect(forms.getByText("0 项")).toBeVisible();
+  expect(forms.getByText("暂未添加")).toBeVisible();
+  expect(groups.getByText("机构 · Institution").closest("li")).toHaveAttribute(
+    "data-pending",
+    "false"
+  );
+  expect(groups.getByRole("button")).toHaveAttribute(
+    "data-readiness-state",
+    "complete"
+  );
+  expect(grammar.getByText("the center")).toBeVisible();
+  expect(grammar.queryByText("the centre")).toBeNull();
+});
+
+it("多维例句按关联资源去重，随口音、解除关联和可见权限更新", () => {
+  const sentenceResources = {
+    linked: example(
+      "linked",
+      "Meet me at the centre.",
+      "Meet me at the center."
+    ),
+    unused: example("unused", "Unlinked example.", "Unlinked example.")
+  };
+  const { rerender } = render(editor(draft, { sentenceResources }));
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  const examples = expand("多维例句");
+  expect(examples.getByText("1 项")).toBeVisible();
+  expect(examples.getByText("Meet me at the centre.")).toBeVisible();
+  expect(examples.queryByText("Unlinked example.")).toBeNull();
+
+  rerender(editor(draft, { sentenceResources, target: "en-US" }));
+  expect(examples.getByText("Meet me at the center.")).toBeVisible();
+  rerender(editor(draft));
+  expect(examples.queryByText("Meet me at the centre.")).toBeNull();
+  expect(examples.queryByText("1 项")).toBeNull();
+
+  rerender(
+    editor(
+      {
+        ...draft,
+        senses: draft.senses.map((sense) => ({ ...sense, sentence_ids: [] }))
+      },
+      { sentenceResources }
+    )
+  );
+  expect(examples.getByText("0 项")).toBeVisible();
+  expect(examples.getByText("暂未添加")).toBeVisible();
+});
+
+it("已有无译词声明按所属媒介语言计入词义完成情况", () => {
+  const sense = draft.senses[0]!;
+  const saved: NextDraft = {
+    ...draft,
     senses: [
       {
-        id: "sense",
-        part_of_speech: null,
-        definitions: [
-          { id: "en", locale: "en", text: "middle", style: "definition" },
-          { id: "zh", locale: "zh-Hans", text: " ", style: "definition" }
-        ],
-        equivalents: []
+        ...sense,
+        definitions: sense.definitions.filter((row) => row.locale === "en"),
+        equivalents: [],
+        no_equivalents: ["zh-Hans"]
       }
     ]
   };
-  const layout = (value: NextDraft) => (
-    <MemoryRouter>
-      <EntryLayout draft={value} step="forms">
-        正文
-      </EntryLayout>
-    </MemoryRouter>
-  );
-  const { rerender } = render(layout(draft));
+  const { rerender } = render(editor(saved));
   fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
-  for (const label of ["英语词形", "英文释义", "中文解释"])
-    fireEvent.click(screen.getByRole("button", { name: `展开${label}` }));
-  const forms = within(screen.getByRole("region", { name: "英语词形摘要" }));
-  const definitions = within(
-    screen.getByRole("region", { name: "英文释义摘要" })
-  );
-  const meanings = within(screen.getByRole("region", { name: "中文解释摘要" }));
-  expect(forms.getByRole("button", { name: /英语词形/ })).not.toHaveAttribute(
-    "aria-current"
-  );
-  expect(forms.getByText("1 项")).toBeVisible();
-  expect(forms.getByText("通用英语：centre")).toBeVisible();
-  expect(definitions.getByText("1 项")).toBeVisible();
-  expect(definitions.getByText("通用英语：middle")).toBeVisible();
-  expect(meanings.getByText("0 项")).toBeVisible();
-  expect(meanings.getByText("暂未添加")).toBeVisible();
-  expect(screen.getByText("2/4")).toBeVisible();
-
-  rerender(
-    layout({
-      ...draft,
-      forms: [
-        { id: "uk", locale: "en-GB", text: "centre" },
-        { id: "us", locale: "en-US", text: "center" }
-      ]
-    })
-  );
-  expect(forms.getByText("2 项")).toBeVisible();
-  expect(forms.queryByText("通用英语：centre")).toBeNull();
-  expect(forms.getByText("英式英语：centre")).toBeVisible();
-  expect(forms.getByText("美式英语：center")).toBeVisible();
-
-  rerender(layout({ ...draft, forms: [], senses: [] }));
-  expect(forms.getByText("0 项")).toBeVisible();
-  expect(forms.getByText("暂未添加")).toBeVisible();
-  expect(definitions.getByText("0 项")).toBeVisible();
-  expect(definitions.getByText("暂未添加")).toBeVisible();
-  expect(screen.getByText("0/4")).toBeVisible();
+  const summary = screen.getByRole("region", { name: "多维词义摘要" });
+  const progress = within(summary).getByRole("button");
+  expect(progress).toHaveAttribute("data-readiness-state", "complete");
+  rerender(editor(saved, { medium: "zh-Hant" }));
+  expect(progress).toHaveAttribute("data-readiness-state", "incomplete");
 });
 
-it("语义区间摘要随名称修改更新完成状态，保留区间顺序和身份", () => {
-  const draft: NextDraft = {
-    schema_version: 1,
-    headword: "centre",
-    forms: [],
-    senses: [],
-    sense_groups: [{ id: "group", name_zh: "", name_en: "" }]
-  };
-  const layout = (value: NextDraft) => (
-    <MemoryRouter>
-      <EntryLayout draft={value} step="meanings">
-        正文
-      </EntryLayout>
-    </MemoryRouter>
-  );
-  const { rerender } = render(layout(draft));
-  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
-  fireEvent.click(screen.getByRole("button", { name: "展开语义区间" }));
-  const summary = within(screen.getByRole("region", { name: "语义区间摘要" }));
-  expect(summary.getByText("待填写语义区间")).toBeVisible();
-  expect(screen.getByText("0/5")).toBeVisible();
-  rerender(
-    layout({
-      ...draft,
-      sense_groups: [{ id: "group", name_zh: "位置", name_en: "position" }]
-    })
-  );
-  expect(summary.getByText("位置 · position")).toBeVisible();
-  expect(screen.getByText("1/5")).toBeVisible();
-});
-
-it("概览完成项仍显示数字序号，不显示完成图标", () => {
-  const draft: NextDraft = {
-    schema_version: 1,
-    headword: "centre",
-    forms: [
-      { id: "uk", locale: "en-GB", text: "centre" },
-      { id: "us", locale: "en-US", text: "center" }
+it.each([
+  {
+    reason: "语法结构不存在",
+    selectedId: "removed-grammar",
+    repair: { grammar_structure_id: "grammar" }
+  },
+  {
+    reason: "语法结构词性不匹配",
+    selectedId: "verb-grammar",
+    repair: { grammar_unbound: true as const }
+  }
+])("释义的$reason时，所属义项不计为完成", ({ selectedId, repair }) => {
+  const sense = draft.senses[0]!;
+  const withBinding = (
+    binding: Pick<NextDefinition, "grammar_structure_id" | "grammar_unbound">
+  ): NextDraft => ({
+    ...draft,
+    grammar_structures: [
+      ...draft.grammar_structures!,
+      {
+        id: "verb-grammar",
+        part_of_speech: "verb",
+        variants: [
+          { id: "verb-text", locale: "en", content: richText("to centre") }
+        ]
+      }
     ],
     senses: [
       {
-        id: "sense",
-        part_of_speech: null,
+        ...sense,
         definitions: [
+          ...sense.definitions,
           {
-            id: "en-GB",
-            locale: "en-GB",
-            text: "middle",
-            style: "definition"
-          },
-          {
-            id: "en-US",
+            id: "us-definition",
             locale: "en-US",
-            text: "middle",
-            style: "definition"
+            text: "the middle part",
+            style: "definition",
+            ...binding
           }
-        ],
-        equivalents: [
-          { id: "zh-Hans", locale: "zh-Hans", text: "中心" },
-          { id: "zh-Hant", locale: "zh-Hant", text: "中心" }
         ]
       }
     ]
-  };
+  });
 
-  render(
-    <MemoryRouter>
-      <EntryLayout draft={draft} step="forms">
-        正文
-      </EntryLayout>
-    </MemoryRouter>
+  const { rerender } = render(
+    editor(withBinding({ grammar_structure_id: selectedId }))
   );
   fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  const senses = expand("多维词义");
+  expect(senses.getByText("中心").closest("li")).toHaveAttribute(
+    "data-pending",
+    "true"
+  );
+  expect(screen.getByText("4/7")).toBeVisible();
 
-  const rows = Array.from(
-    document.querySelectorAll<HTMLElement>(".word-creation-progress-row")
+  rerender(editor(withBinding(repair)));
+  expect(senses.getByText("中心").closest("li")).toHaveAttribute(
+    "data-pending",
+    "false"
   );
-  expect(rows).toHaveLength(4);
-  expect(
-    rows.map((row) => row.querySelector(".word-progress-index")?.textContent)
-  ).toEqual(["1", "2", "3", "4"]);
-  expect(rows.every((row) => !row.querySelector(".word-progress-done"))).toBe(
-    true
-  );
+  expect(screen.getByText("5/7")).toBeVisible();
 });

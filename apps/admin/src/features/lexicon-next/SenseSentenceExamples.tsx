@@ -6,7 +6,11 @@ import {
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { InlineSentenceExamples } from "./InlineSentenceExamples";
 import { useSentenceDraftWorkspace } from "./sentenceDrafts";
-import { sentenceStyles, translationStyle } from "./sentenceModel";
+import {
+  sentenceQueryKey,
+  sentenceStyles,
+  translationStyle
+} from "./sentenceModel";
 import { SentenceReadingPreview } from "./SentenceReadingPreview";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,13 +43,6 @@ import {
 } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import "./sentences.css";
-const sentenceKey = (actor: string | undefined, id: string) => [
-  "admin-lexicon-next",
-  "sentence",
-  actor,
-  id
-];
-
 function SentenceResource({
   id,
   target,
@@ -63,7 +60,7 @@ function SentenceResource({
   const actor = useAuthStore((s) => s.profile);
   const canRead = usePermission("sentences.access");
   const query = useQuery({
-    queryKey: sentenceKey(actor?.id, id),
+    queryKey: sentenceQueryKey(actor?.id, id),
     queryFn: () => requests.sentence(id),
     enabled: canRead,
     retry: false
@@ -527,7 +524,7 @@ export function SenseSentenceExamples({
           registerLeaveGuard={registerLeaveGuard}
           onClose={() => setEditing(undefined)}
           onSaved={(source) => {
-            client.setQueryData(sentenceKey(actor?.id, source.id), source);
+            client.setQueryData(sentenceQueryKey(actor?.id, source.id), source);
             void client.invalidateQueries({
               queryKey: ["admin-lexicon-next", "sentence-list"]
             });
