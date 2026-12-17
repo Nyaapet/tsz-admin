@@ -258,6 +258,7 @@ describe("V3MeaningsPreview", () => {
     expect(screen.getByText("可数名词")).toBeVisible();
     expect(screen.getByText("依赖上下文")).toBeVisible();
     expect(screen.getByRole("heading", { name: "中心位置" })).toBeVisible();
+    expect(screen.getByText("分析释义 2")).toBeVisible();
     expect(screen.getByText("the middle point")).toBeVisible();
     expect(
       screen.getByText("the middle point").closest("[data-text-role]")

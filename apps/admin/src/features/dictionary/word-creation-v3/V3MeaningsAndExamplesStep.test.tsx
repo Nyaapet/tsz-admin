@@ -4320,7 +4320,7 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     fireEvent.mouseDown(screen.getByLabelText("定义 1 释义方式"));
     expect(optionsIn("整句释义").map((option) => option.textContent)).toEqual([
-      "定义释义",
+      "分析释义",
       "整句释义"
     ]);
     fireEvent.click(optionsIn("整句释义")[1]!);

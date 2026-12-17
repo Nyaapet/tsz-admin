@@ -169,7 +169,7 @@ const messages = {
     "建議方式 {{style}}",
     "Suggested style: {{style}}"
   ],
-  entry_ai_definition_style_definition: ["定义", "定義", "Definition"],
+  entry_ai_definition_style_definition: ["分析", "分析", "Definition"],
   entry_ai_definition_style_sentence: ["整句", "整句", "Full sentence"],
   entry_ai_definition_grammar_suggestion: [
     "建议绑定语法结构",
