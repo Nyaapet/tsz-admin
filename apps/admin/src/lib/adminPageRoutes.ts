@@ -21,6 +21,10 @@ export const ADMIN_PAGE_ROUTES = {
     path: "lexicon-next/multi-select-reviews",
     handle: { permission: "words.access" }
   },
+  lookupIssues: {
+    path: "lexicon-next/lookup-issues",
+    handle: { permission: "words.access" }
+  },
   lexiconNextNew: {
     path: "lexicon-next/new",
     handle: { permission: "words.create" }

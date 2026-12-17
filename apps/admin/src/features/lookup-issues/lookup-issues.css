@@ -1,0 +1,9 @@
+.lookup-issues-page {
+  display: grid;
+  gap: var(--ui-space-6);
+}
+
+.lookup-issues-form {
+  display: grid;
+  gap: var(--ui-space-2);
+}

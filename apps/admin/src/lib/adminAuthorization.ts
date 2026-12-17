@@ -29,6 +29,7 @@ const MODULE_QUERY_ROOTS: Record<string, readonly string[]> = {
   coins: ["admin-coins"],
   words: [
     "admin-words",
+    "admin-lookup-issues",
     "inbound-references",
     "admin-lexicon-next-inbound-references",
     "admin-speech-voices",

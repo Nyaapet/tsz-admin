@@ -67,6 +67,13 @@ function renderAt(path: string) {
 }
 
 describe("ConsoleSidebar", () => {
+  it("词库管理员可以从菜单打开查词问题队列", () => {
+    setLevel("admin", ["words.access"]);
+    renderAt("/");
+    fireEvent.click(screen.getByText("词库管理"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "查词问题" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/lexicon-next/lookup-issues");
+  });
   it("权限判断与共享内核一致：未知角色携带已知key也不显示业务菜单", () => {
     const current = useAuthStore.getState().profile!;
     useAuthStore.getState().setProfile({
