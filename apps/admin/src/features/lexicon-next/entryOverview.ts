@@ -35,6 +35,7 @@ export interface EntryOverviewOptions {
   medium?: string;
   catalog?: PartOfSpeechCatalogResponse;
   sentenceResources?: Readonly<Record<string, NextSentence>>;
+  examplesLoading?: boolean;
   dialectUsageFor?: (senseId: string) => NextDialectUsage;
 }
 
@@ -83,6 +84,7 @@ export function entryOverviewRows(
     medium = "zh-Hans",
     catalog,
     sentenceResources,
+    examplesLoading = false,
     dialectUsageFor
   }: EntryOverviewOptions,
   t: LexiconEditorTranslation,
@@ -200,9 +202,11 @@ export function entryOverviewRows(
         row.text.trim()
       )
     );
-    const mediumFilled = [...sense.definitions, ...sense.equivalents].some(
-      (row) => row.locale === medium && row.text.trim()
-    );
+    const mediumFilled =
+      sense.no_equivalents?.includes(medium) ||
+      [...sense.definitions, ...sense.equivalents].some(
+        (row) => row.locale === medium && row.text.trim()
+      );
     const complete = Boolean(
       sense.part_of_speech &&
       englishFilled &&
@@ -227,15 +231,18 @@ export function entryOverviewRows(
             (row) => row.locale === target
           );
           const text = variant?.content.text.trim();
+          const label = resource
+            ? t("next_sentence_no_example_for_locale", {
+                locale: lexiconLocaleLabel(target, t)
+              })
+            : t(
+                examplesLoading
+                  ? "entry_overview_examples_loading"
+                  : "next_sentence_linked_not_loaded"
+              );
           return {
             key: id,
-            label:
-              text ||
-              (resource
-                ? t("next_sentence_no_example_for_locale", {
-                    locale: lexiconLocaleLabel(target, t)
-                  })
-                : t("next_sentence_linked_not_loaded")),
+            label: text || label,
             pending: !text || !variant || Boolean(sentenceError(variant, t))
           };
         }

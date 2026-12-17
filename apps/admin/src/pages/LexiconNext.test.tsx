@@ -49,6 +49,7 @@ import { LexiconNextPage, type LexiconNextRequests } from "./LexiconNext";
 import * as voiceEditorSource from "@/features/dictionary/voice-editor/dataSource";
 
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
+import { deferred } from "@/features/dictionary/word-creation/wordCreation.test.helper";
 import {
   commonFormFixture,
   formsFixture,
@@ -7153,7 +7154,7 @@ it("Step3下一步和当前草稿预览都读取当前目标语言例句", async
       ]
     }
   });
-  api.sentence.mockResolvedValue({
+  const source: NextSentence = {
     id: "example",
     target_language: "en",
     owner_id: "editor",
@@ -7183,10 +7184,20 @@ it("Step3下一步和当前草稿预览都读取当前目标语言例句", async
         }
       ]
     }
-  });
+  };
+  const pendingExample = deferred<NextSentence>();
+  api.sentence
+    .mockReturnValueOnce(pendingExample.promise)
+    .mockResolvedValue(source);
   mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`);
   await screen.findByDisplayValue("centre");
   fireEvent.click(button("展开词条概览"));
+  const overviewDialog = within(
+    screen.getByRole("dialog", { name: "词条概览" })
+  );
+  expect(overviewDialog.getByText("正在读取例句")).toBeVisible();
+  pendingExample.resolve(source);
+  expect(await overviewDialog.findByText("3/7")).toBeVisible();
   fireEvent.click(button("展开多维例句"));
   const overview = within(screen.getByRole("region", { name: "多维例句摘要" }));
   expect(await overview.findByText("Scoped example")).toBeVisible();

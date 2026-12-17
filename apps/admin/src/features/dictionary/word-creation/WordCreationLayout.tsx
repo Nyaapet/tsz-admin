@@ -31,6 +31,7 @@ interface Props {
   allowBasicsStep?: boolean;
   readOnly?: boolean;
   onStepChange?: (step: WordCreationStep) => void;
+  onOverviewOpen?: () => void;
   presentation: {
     wordExists: boolean;
     breadcrumbTitle: ReactNode;
@@ -54,6 +55,7 @@ export function WordCreationLayout({
   allowBasicsStep = false,
   readOnly,
   onStepChange,
+  onOverviewOpen,
   presentation,
   children
 }: Props) {
@@ -133,7 +135,11 @@ export function WordCreationLayout({
       </nav>
 
       <div className="word-creation-shell">
-        <FloatingEntryOverview pageRef={pageRef} step={currentStep}>
+        <FloatingEntryOverview
+          pageRef={pageRef}
+          step={currentStep}
+          onOpen={onOverviewOpen}
+        >
           <section className="word-creation-summary" aria-label={t("summary")}>
             <Button
               type="text"

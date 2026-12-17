@@ -103,6 +103,7 @@ function editor(
   value: NextDraft,
   options: {
     target?: string;
+    medium?: string;
     sentenceResources?: Record<string, NextSentence>;
   } = {}
 ) {
@@ -227,4 +228,26 @@ it("多维例句按关联资源去重，随口音、解除关联和可见权限�
   );
   expect(examples.getByText("0 项")).toBeVisible();
   expect(examples.getByText("暂未添加")).toBeVisible();
+});
+
+it("已有无译词声明按所属媒介语言计入词义完成情况", () => {
+  const sense = draft.senses[0]!;
+  const saved: NextDraft = {
+    ...draft,
+    senses: [
+      {
+        ...sense,
+        definitions: sense.definitions.filter((row) => row.locale === "en"),
+        equivalents: [],
+        no_equivalents: ["zh-Hans"]
+      }
+    ]
+  };
+  const { rerender } = render(editor(saved));
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  const summary = screen.getByRole("region", { name: "多维词义摘要" });
+  const progress = within(summary).getByRole("button");
+  expect(progress).toHaveAttribute("data-readiness-state", "complete");
+  rerender(editor(saved, { medium: "zh-Hant" }));
+  expect(progress).toHaveAttribute("data-readiness-state", "incomplete");
 });

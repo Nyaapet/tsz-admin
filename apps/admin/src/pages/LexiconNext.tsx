@@ -1095,12 +1095,11 @@ function EntryEditor({
   const referencedSentenceIds = new Set(
     draft.senses.flatMap((s) => s.sentence_ids ?? [])
   );
-  const [overviewExamplesExpanded, setOverviewExamplesExpanded] =
-    useState(false);
+  const [overviewOpened, setOverviewOpened] = useState(false);
   const canViewExamples = sentencesAvailable && canAccessSentence;
   const legacyOverviewExamples = useQueries({
     queries:
-      canViewExamples && overviewExamplesExpanded && !sentenceDraftsAvailable
+      canViewExamples && overviewOpened && !sentenceDraftsAvailable
         ? [...referencedSentenceIds].map((id) => ({
             queryKey: sentenceQueryKey(profile?.id, id),
             queryFn: () => requests.sentence(id),
@@ -2214,7 +2213,8 @@ function EntryEditor({
       catalog={grammarCatalog.data}
       dialectUsageFor={dialectUsageFor}
       sentenceResources={overviewExamples}
-      onExamplesExpand={() => setOverviewExamplesExpanded(true)}
+      examplesLoading={legacyOverviewExamples.some((query) => query.isPending)}
+      onOverviewOpen={() => setOverviewOpened(true)}
       publicationStatus={publication.data?.status}
       draft={draft}
       languageSearch={languageSearch}

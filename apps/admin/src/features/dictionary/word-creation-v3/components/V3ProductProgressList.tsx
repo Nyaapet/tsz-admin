@@ -23,12 +23,10 @@ export interface V3ProductProgressListRow {
  */
 export function V3ProductProgressList({
   currentKey,
-  onExpand,
   showCompletionIcon = true,
   rows
 }: {
   currentKey?: string;
-  onExpand?: (key: string) => void;
   showCompletionIcon?: boolean;
   rows: readonly V3ProductProgressListRow[];
 }) {
@@ -58,13 +56,12 @@ export function V3ProductProgressList({
             )}
             className="word-creation-progress-row"
             data-readiness-state={row.completed ? "complete" : "incomplete"}
-            onClick={() => {
-              if (!expanded[row.key]) onExpand?.(row.key);
+            onClick={() =>
               setExpanded((current) => ({
                 ...current,
                 [row.key]: !current[row.key]
-              }));
-            }}
+              }))
+            }
             title={row.statusDescription}
             type="button"
           >

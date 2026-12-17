@@ -18,7 +18,7 @@ export function EntryLayout({
   languageSearch,
   exists = true,
   publicationStatus = "draft",
-  onExamplesExpand,
+  onOverviewOpen,
   ...overviewOptions
 }: {
   draft?: NextDraft;
@@ -29,7 +29,7 @@ export function EntryLayout({
   exists?: boolean;
   publicationStatus?: "draft" | "published" | "archived";
   languageSearch?: string;
-  onExamplesExpand?: () => void;
+  onOverviewOpen?: () => void;
 } & EntryOverviewOptions) {
   const { t, i18n } = useLexiconEditorTranslation();
   const { t: workspaceT } = useWorkspaceTranslation();
@@ -46,6 +46,7 @@ export function EntryLayout({
   return (
     <WordCreationLayout
       headerAction={headerAction}
+      onOverviewOpen={onOverviewOpen}
       currentStep={step}
       onStepChange={onStepChange}
       allowBasicsStep={exists}
@@ -82,15 +83,11 @@ export function EntryLayout({
                 : t("panel_draft")}
           </Tag>
         ),
-        progressBadge: `${progress.filter((row) => row.completed).length}/${progress.length}`,
+        progressBadge: overviewOptions.examplesLoading
+          ? t("entry_overview_examples_loading")
+          : `${progress.filter((row) => row.completed).length}/${progress.length}`,
         progress: (
-          <V3ProductProgressList
-            showCompletionIcon={false}
-            rows={progress}
-            onExpand={(key) => {
-              if (key === "sentences") onExamplesExpand?.();
-            }}
-          />
+          <V3ProductProgressList showCompletionIcon={false} rows={progress} />
         )
       }}
     >
