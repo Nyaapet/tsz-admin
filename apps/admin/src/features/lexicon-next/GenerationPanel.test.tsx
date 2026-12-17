@@ -1165,9 +1165,13 @@ it("从第二个词义生成中文解释，预览该词义推荐的语法结构"
   );
 });
 
-it.each([false, true])(
-  "英语释义候选兼容纯正文和推荐字段（推荐：%s）",
-  async (suggestions) => {
+it.each([
+  { suggestions: false, sharedUnbound: false },
+  { suggestions: true, sharedUnbound: false },
+  { suggestions: false, sharedUnbound: true }
+])(
+  "英语释义候选展示实际回填的语法推荐（推荐字段：$suggestions，共用行不绑定：$sharedUnbound）",
+  async ({ suggestions, sharedUnbound }) => {
     const fillDefinition = vi.fn<
       ComponentProps<typeof GenerationPanel>["onFill"]
     >(() => true);
@@ -1215,7 +1219,17 @@ it.each([false, true])(
                 id: "second",
                 part_of_speech: "noun",
                 sub_pos: "N-COUNT",
-                definitions: [],
+                definitions: sharedUnbound
+                  ? [
+                      {
+                        id: "shared",
+                        locale: "en",
+                        text: "",
+                        style: "definition",
+                        grammar_unbound: true
+                      }
+                    ]
+                  : [],
                 equivalents: gloss
                   ? [{ id: "e2", locale: "zh-Hans", text: gloss }]
                   : []
@@ -1293,8 +1307,13 @@ it.each([false, true])(
     expect(dialog.getByText("正在生成美式英语释义…")).toBeVisible();
     await act(async () => ready.resolve());
     expect(await dialog.findByText("Next day")).toBeVisible();
-    expect(dialog.getByText("建议绑定语法结构")).toBeVisible();
-    expect(dialog.getByText("the following day")).toBeVisible();
+    const grammar = dialog.getByText("the following day");
+    expect(grammar).toBeVisible();
+    expect(grammar.parentElement).toHaveTextContent("建议绑定语法结构");
+    if (sharedUnbound) {
+      expect(grammar.parentElement).toHaveTextContent("仅回填美式");
+      expect(grammar.parentElement).not.toHaveTextContent("按英美共用回填");
+    }
     const textOnly = dialog.queryByText(
       "本次只生成释义正文，释义等级和方式可在回填后设置。"
     );

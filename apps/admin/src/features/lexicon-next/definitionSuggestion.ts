@@ -20,6 +20,24 @@ export function englishDefinitionSuggestion(
   };
 }
 
+export function findDefinitionFillIndex(
+  rows: NextDefinition[],
+  locale: string
+) {
+  // A regional definition also inherits the common English row.
+  const hasText = rows.some(
+    (row) =>
+      (row.locale === locale ||
+        (locale.startsWith("en-") && row.locale === "en")) &&
+      row.text.trim()
+  );
+  if (hasText) return null;
+  return rows.findIndex(
+    (row) =>
+      row.locale === locale && !row.content?.text && !row.audio_assets?.length
+  );
+}
+
 export function recommendDefinitionGrammar(
   draft: NextDraft,
   senseId: string | undefined,
@@ -28,16 +46,11 @@ export function recommendDefinitionGrammar(
   catalog?: PartOfSpeechCatalogResponse
 ) {
   const sense = draft.senses.find(({ id }) => id === senseId);
-  if (
-    !sense ||
-    sense.definitions.some(
-      (row) =>
-        (row.locale === locale ||
-          (locale.startsWith("en-") && row.locale === "en")) &&
-        (row.text.trim() || row.grammar_structure_id || row.grammar_unbound)
-    )
-  )
-    return undefined;
+  if (!sense) return undefined;
+  const index = findDefinitionFillIndex(sense.definitions, locale);
+  if (index === null) return undefined;
+  const row = sense.definitions[index];
+  if (row?.grammar_structure_id || row?.grammar_unbound) return undefined;
 
   const grammar = defaultDefinitionGrammar(
     draft.grammar_structures,

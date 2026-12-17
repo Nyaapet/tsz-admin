@@ -35,7 +35,10 @@ import {
   suggestedCommonness
 } from "./equivalents";
 import { generatedRelationCandidates } from "./generatedRelations";
-import { englishDefinitionSuggestion } from "./definitionSuggestion";
+import {
+  englishDefinitionSuggestion,
+  findDefinitionFillIndex
+} from "./definitionSuggestion";
 
 export function canFillSharedDefinition(rows: NextDefinition[]) {
   return !rows.some(
@@ -254,25 +257,14 @@ export function fillGeneratedDraft(
     suggestion: ReturnType<typeof englishDefinitionSuggestion> = {}
   ) => {
     if (!validGeneratedText(text, 5000, true)) return;
-    // A regional definition also inherits the common English row.
-    if (
-      sense.definitions.some(
-        (d) =>
-          (d.locale === locale ||
-            (locale.startsWith("en-") && d.locale === "en")) &&
-          d.text.trim()
-      )
-    )
-      return;
-    // Fill an existing blank row without changing its editor-owned style.
+    const blankIndex = findDefinitionFillIndex(sense.definitions, locale);
+    if (blankIndex === null) return;
     const grammarId = defaultDefinitionGrammar(
       draft.grammar_structures,
       sense,
       catalog
     )?.id;
-    const blankIndex = sense.definitions.findIndex(
-      (d) => d.locale === locale && !d.content?.text && !d.audio_assets?.length
-    );
+    // Fill an existing blank row without changing its editor-owned style.
     const blank = sense.definitions[blankIndex];
     if (blank) {
       const filled = {

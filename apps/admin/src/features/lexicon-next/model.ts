@@ -682,10 +682,15 @@ export function defaultDefinitionGrammar(
   sense: NextSense,
   catalog?: PartOfSpeechCatalogResponse
 ) {
-  if (!sense.sub_pos) return undefined;
+  if (
+    !sense.sub_pos ||
+    (catalog &&
+      !grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog))
+  )
+    return undefined;
   return grammars?.find(
     (grammar) =>
-      grammarMatchesSense(grammar, sense, catalog) &&
+      grammarSelectMatchesSense(grammar, sense) &&
       grammarContentComplete(grammar)
   );
 }

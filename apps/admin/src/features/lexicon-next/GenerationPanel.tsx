@@ -1113,6 +1113,9 @@ export function GenerationPanel({
         sense.id === selection.senseId &&
         canFillSharedDefinition(sense.definitions)
     );
+  const regionalDefinitionAction = t("definition_ai_regional", {
+    accent: t(target === "en-US" ? "dialect_us" : "dialect_uk")
+  });
   const scopedSection = examplesLayout
     ? "examples"
     : relationsLayout
@@ -1311,6 +1314,38 @@ export function GenerationPanel({
       }}
     />
   );
+  const regionalGrammar =
+    previewSection === "definitions" && selection.locale
+      ? recommendDefinitionGrammar(
+          draft,
+          selection.senseId,
+          selection.locale,
+          target,
+          catalog
+        )
+      : undefined;
+  const sharedGrammar =
+    previewSection === "definitions" && shareableDefinition
+      ? recommendDefinitionGrammar(
+          draft,
+          selection.senseId,
+          "en",
+          target,
+          catalog
+        )
+      : undefined;
+  const suggestedGrammar = regionalGrammar ?? sharedGrammar;
+  const definitionGrammar = suggestedGrammar
+    ? {
+        text: suggestedGrammar,
+        action:
+          shareableDefinition && regionalGrammar !== sharedGrammar
+            ? regionalGrammar
+              ? regionalDefinitionAction
+              : t("definition_ai_share")
+            : undefined
+      }
+    : undefined;
   const resultView = previewSection && generation && showPreview && (
     <PartOfSpeechLabelsProvider items={catalog?.items}>
       <FormTypeLabelsProvider items={formTypes}>
@@ -1369,16 +1404,7 @@ export function GenerationPanel({
                     input: generation.run.input,
                     locale: selection.locale,
                     senseLabel: selection.senseLabel,
-                    definitionGrammar:
-                      previewSection === "definitions" && selection.locale
-                        ? recommendDefinitionGrammar(
-                            draft,
-                            selection.senseId,
-                            selection.locale,
-                            target,
-                            catalog
-                          )
-                        : undefined,
+                    definitionGrammar,
                     medium,
                     sectionLabel:
                       sectionLabel ?? t(`entry_ai_${previewSection}`)
@@ -1434,9 +1460,7 @@ export function GenerationPanel({
           onClick={() => prepareFill(generation)}
         >
           {shareableDefinition
-            ? t("definition_ai_regional", {
-                accent: t(target === "en-US" ? "dialect_us" : "dialect_uk")
-              })
+            ? regionalDefinitionAction
             : formChat
               ? tForms("form_chat_accept")
               : reviewing || examplesLayout

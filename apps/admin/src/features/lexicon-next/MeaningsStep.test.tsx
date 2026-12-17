@@ -57,11 +57,12 @@ function nounGrammar(
 function renderGrammarDraft(
   grammar_structures: NextGrammarStructure[],
   definitions: NextDefinition[] = [],
-  sub_pos?: string
+  sub_pos?: string,
+  catalogResponse = Promise.resolve(partOfSpeechCatalogFixture)
 ) {
   const catalog = vi
     .spyOn(partOfSpeechDataSource, "catalog")
-    .mockResolvedValue(partOfSpeechCatalogFixture);
+    .mockReturnValue(catalogResponse);
   onTestFinished(() => catalog.mockRestore());
   const initial: NextDraft = {
     schema_version: 1,
@@ -123,6 +124,37 @@ async function chooseGrammarOption(label: string, option: string) {
     })
   );
 }
+
+it("词性目录加载期间新增释义也能使用草稿里已配置的结构", async () => {
+  let resolveCatalog!: (value: typeof partOfSpeechCatalogFixture) => void;
+  const catalogResponse = new Promise<typeof partOfSpeechCatalogFixture>(
+    (resolve) => {
+      resolveCatalog = resolve;
+    }
+  );
+  const definitions = renderGrammarDraft(
+    [nounGrammar("first", "a job", "N-COUNT")],
+    [{ id: "old", locale: "zh-Hans", text: "职业", style: "definition" }],
+    "N-COUNT",
+    catalogResponse
+  );
+  expect(
+    screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "添加英式英语释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  resolveCatalog(partOfSpeechCatalogFixture);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
+    ).toBeEnabled()
+  );
+  expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
+  expect(definitions().slice(1)).toMatchObject([
+    { locale: "en-GB", grammar_structure_id: "first" },
+    { locale: "zh-Hans", grammar_structure_id: "first" }
+  ]);
+});
 
 it("新增各语种释义默认选择第一条完整匹配的结构，手选和不绑定可以独立修改", async () => {
   const definitions = renderGrammarDraft(
