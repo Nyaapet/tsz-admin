@@ -1,11 +1,4 @@
-import type {
-  Dialect,
-  NextEntry,
-  WordFormTypeV3,
-  PublishedSentenceTargetCandidateV3,
-  SentenceTargetCandidateFormV3,
-  SentenceTargetSenseV3
-} from "@tsz/types";
+import type { Dialect, NextEntry, WordFormTypeV3 } from "@tsz/types";
 import { expandFormContents, regionalVariants } from "@tsz/shared";
 import { normalizeSentenceSurface } from "@/features/sentences/associationModel";
 
@@ -109,50 +102,4 @@ export function nextTargetChoices(
     }
   }
   return result;
-}
-
-/** Converts a Next entry into the legacy candidate shape used by read-only summaries. */
-export function nextTargetCandidate(
-  entry: NextEntry,
-  literal: string,
-  targetLocale: string,
-  mediumLocale: string
-): PublishedSentenceTargetCandidateV3 | undefined {
-  const choices = nextTargetChoices(entry, literal, targetLocale, mediumLocale);
-  const first = choices[0];
-  if (!first) return undefined;
-  const forms: SentenceTargetCandidateFormV3[] = choices.map((choice) => ({
-    form_id: choice.target_form_id,
-    variant_id: choice.target_variant_id,
-    form_type: "base",
-    spelling: choice.headword,
-    dialect: choice.target_dialect,
-    base_form_ids: [choice.target_base_form_id],
-    allowed_sense_ids: [choice.target_sense_id]
-  }));
-  const senses: SentenceTargetSenseV3[] = choices.map((choice) => ({
-    sense_id: choice.target_sense_id,
-    pos_id: choice.target_pos_id,
-    base_form_id: choice.target_base_form_id,
-    level: "A1",
-    gloss: choice.gloss
-  }));
-  return {
-    entry_id: entry.id,
-    pos_id: first.target_pos_id,
-    base_form_id: first.target_base_form_id,
-    headword: first.headword,
-    kind: entry.kind,
-    pos:
-      entry.draft.senses.find((sense) => sense.id === first.target_sense_id)
-        ?.part_of_speech ?? "",
-    matched_form_id: first.target_form_id,
-    matched_variant_id: first.target_variant_id,
-    matched_dialect: first.target_dialect,
-    matched_form_type: "base",
-    component_usages: [],
-    forms,
-    matches: [],
-    senses
-  };
 }
