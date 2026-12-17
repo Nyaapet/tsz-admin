@@ -10,7 +10,13 @@ import {
   draftNodeCount,
   remainingComponentUsages,
   ensureMeaningTemplates,
-  newSense
+  newSense,
+  defaultDefinitionGrammar,
+  fillNewGrammarDefaults,
+  grammarSelectMatchesSense,
+  hasDefinitionLinks,
+  replaceFormEditor,
+  withDefaultDefinitionGrammar
 } from "./model";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import {
@@ -36,6 +42,7 @@ import type {
   DraftFormsStepContentV3,
   NextDefinition,
   NextDialectUsage,
+  NextGrammarStructure,
   NextPhraseComponentUsage,
   NextDraft,
   NextSense,
@@ -47,11 +54,9 @@ import {
   useLexiconEditorTranslation
 } from "@/features/dictionary/i18n/editor";
 import { GrammarStructures } from "./GrammarStructures";
-import { grammarSelectMatchesSense } from "./model";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { DefinitionRows } from "./DefinitionRows";
 import { ContentRows } from "./ContentRows";
-import { hasDefinitionLinks, replaceFormEditor } from "./model";
 import { emptyFormEditor } from "./FormsStep";
 import { DEFAULT_DEFINITION_PLAN } from "@/features/dictionary/word-creation-v3/meaningsModel";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
@@ -286,19 +291,82 @@ export function MeaningsStep({
         )
       )
   });
-  function updateSense(id: string, patch: Partial<NextSense>) {
-    onChange((current) => ({
-      ...current,
-      ...(grammarAvailable
-        ? { grammar_structures: current.grammar_structures ?? [] }
-        : {}),
-      ...(senseGroupsAvailable && patch.sense_group_id
-        ? { sense_groups: current.sense_groups ?? groups }
-        : {}),
-      senses: current.senses.map((sense) =>
-        sense.id === id ? { ...sense, ...patch } : sense
-      )
-    }));
+  function updateSense(
+    id: string,
+    changes: Partial<NextSense> | ((sense: NextSense) => Partial<NextSense>)
+  ) {
+    onChange((current) => {
+      const sense = current.senses.find((row) => row.id === id);
+      if (!sense) return current;
+      const patch = typeof changes === "function" ? changes(sense) : changes;
+      const next = { ...sense, ...patch };
+      const scopeChanged =
+        next.part_of_speech !== sense.part_of_speech ||
+        (next.sub_pos ?? "") !== (sense.sub_pos ?? "");
+      if (grammarAvailable && (scopeChanged || patch.definitions)) {
+        const grammar = defaultDefinitionGrammar(
+          current.grammar_structures,
+          next,
+          catalog.data
+        );
+        if (grammar) {
+          const existing = new Set(sense.definitions.map((row) => row.id));
+          next.definitions = next.definitions.map((row) =>
+            scopeChanged || !existing.has(row.id)
+              ? withDefaultDefinitionGrammar(row, grammar.id)
+              : row
+          );
+        }
+      }
+      return {
+        ...current,
+        ...(grammarAvailable
+          ? { grammar_structures: current.grammar_structures ?? [] }
+          : {}),
+        ...(senseGroupsAvailable && patch.sense_group_id
+          ? { sense_groups: current.sense_groups ?? groups }
+          : {}),
+        senses: current.senses.map((row) => (row.id === id ? next : row))
+      };
+    });
+  }
+  function updateGrammarStructures(
+    update: (rows: NextGrammarStructure[]) => NextGrammarStructure[]
+  ) {
+    onChange((current) => {
+      const previous = current.grammar_structures ?? [];
+      const grammar_structures = update(previous);
+      const present = new Set(grammar_structures.map((row) => row.id));
+      const removed = new Set(
+        previous.filter((row) => !present.has(row.id)).map((row) => row.id)
+      );
+      return {
+        ...current,
+        grammar_structures,
+        senses: current.senses.map((sense) => {
+          const filled = fillNewGrammarDefaults(
+            sense,
+            previous,
+            grammar_structures,
+            catalog.data
+          );
+          if (!removed.size) return filled;
+          return {
+            ...filled,
+            definitions: filled.definitions.map((definition) => {
+              if (
+                !definition.grammar_structure_id ||
+                !removed.has(definition.grammar_structure_id)
+              )
+                return definition;
+              const next = { ...definition };
+              delete next.grammar_structure_id;
+              return next;
+            })
+          };
+        })
+      };
+    });
   }
   function updateSensePos(id: string, next: string | undefined) {
     const change: Partial<NextSense> & { form_group_ids?: string[] } = {
@@ -451,40 +519,7 @@ export function MeaningsStep({
                         0
                       )
                     }
-                    onChange={(update) =>
-                      onChange((current) => {
-                        const grammar_structures = update(
-                          current.grammar_structures ?? []
-                        );
-                        const removed = new Set(
-                          (current.grammar_structures ?? [])
-                            .filter(
-                              (g) =>
-                                !grammar_structures.some(
-                                  (row) => row.id === g.id
-                                )
-                            )
-                            .map((g) => g.id)
-                        );
-                        return {
-                          ...current,
-                          grammar_structures,
-                          senses: current.senses.map((sense) => ({
-                            ...sense,
-                            definitions: sense.definitions.map((definition) => {
-                              if (
-                                !definition.grammar_structure_id ||
-                                !removed.has(definition.grammar_structure_id)
-                              )
-                                return definition;
-                              const next = { ...definition };
-                              delete next.grammar_structure_id;
-                              return next;
-                            })
-                          }))
-                        };
-                      })
-                    }
+                    onChange={updateGrammarStructures}
                   />
                 )}
                 <div className="word-sense-list">
@@ -826,18 +861,8 @@ export function MeaningsStep({
                                         }
                                         registerLeaveGuard={registerLeaveGuard}
                                         onChange={(update) =>
-                                          onChange((current) => ({
-                                            ...current,
-                                            senses: current.senses.map((row) =>
-                                              row.id === sense.id
-                                                ? {
-                                                    ...row,
-                                                    definitions: update(
-                                                      row.definitions
-                                                    )
-                                                  }
-                                                : row
-                                            )
+                                          updateSense(sense.id, (row) => ({
+                                            definitions: update(row.definitions)
                                           }))
                                         }
                                       />

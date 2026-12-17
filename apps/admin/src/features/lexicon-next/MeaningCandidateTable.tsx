@@ -26,7 +26,7 @@ export type MeaningCandidates = {
   input: NextAgentInput;
   locale?: string;
   senseLabel?: string;
-  definitionGrammar?: string;
+  definitionGrammar?: { text: string; action?: string };
   medium: string;
   sectionLabel: string;
 };
@@ -233,12 +233,13 @@ export function MeaningCandidateTable({
             </ul>
           </section>
         ))}
-        {englishDefinition && definitionGrammar && (
+        {definitionGrammar && (
           <div className="lexicon-definition-candidate-grammar">
             <span>
               {generationText("entry_ai_definition_grammar_suggestion")}
             </span>
-            <strong lang={input.target}>{definitionGrammar}</strong>
+            <strong lang={input.target}>{definitionGrammar.text}</strong>
+            {definitionGrammar.action && <Tag>{definitionGrammar.action}</Tag>}
           </div>
         )}
         {englishDefinition && !hasSuggestion && (

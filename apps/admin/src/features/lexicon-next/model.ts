@@ -6,6 +6,7 @@ import {
 import { regionalVariants, speechAccentGroup } from "@tsz/shared";
 import { commonnessUnits, equivalentKey } from "./equivalents";
 import type {
+  NextDefinition,
   NextDraft,
   NextDialectSense,
   NextGrammarStructure,
@@ -666,6 +667,64 @@ export function grammarText(
     )?.content.text ?? ""
   );
 }
+
+function grammarContentComplete(grammar: NextGrammarStructure): boolean {
+  const locales = new Set(grammar.variants.map((variant) => variant.locale));
+  const hasRegionalVariants = locales.has("en-GB") || locales.has("en-US");
+  const validLocales = hasRegionalVariants
+    ? locales.size === 2 && locales.has("en-GB") && locales.has("en-US")
+    : locales.size === 1 && locales.has("en");
+  return validLocales && grammar.variants.every((v) => v.content.text.trim());
+}
+
+export function defaultDefinitionGrammar(
+  grammars: NextDraft["grammar_structures"],
+  sense: NextSense,
+  catalog?: PartOfSpeechCatalogResponse
+) {
+  if (
+    !sense.sub_pos ||
+    (catalog &&
+      !grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog))
+  )
+    return undefined;
+  return grammars?.find(
+    (grammar) =>
+      grammarSelectMatchesSense(grammar, sense) &&
+      grammarContentComplete(grammar)
+  );
+}
+
+export function withDefaultDefinitionGrammar(
+  definition: NextDefinition,
+  grammarId: string | undefined
+): NextDefinition {
+  return grammarId &&
+    !definition.grammar_structure_id &&
+    !definition.grammar_unbound
+    ? { ...definition, grammar_structure_id: grammarId }
+    : definition;
+}
+
+export function fillNewGrammarDefaults(
+  sense: NextSense,
+  previous: NextDraft["grammar_structures"],
+  grammars: NextDraft["grammar_structures"],
+  catalog?: PartOfSpeechCatalogResponse
+): NextSense {
+  if (!sense.definitions.length) return sense;
+  const grammar = defaultDefinitionGrammar(grammars, sense, catalog);
+  // A new first choice after reordering must not refill a cleared selection.
+  if (!grammar || defaultDefinitionGrammar(previous, sense, catalog))
+    return sense;
+  return {
+    ...sense,
+    definitions: sense.definitions.map((row) =>
+      withDefaultDefinitionGrammar(row, grammar.id)
+    )
+  };
+}
+
 export function grammarBindingIssues(
   draft: NextDraft,
   catalog?: PartOfSpeechCatalogResponse
@@ -682,16 +741,7 @@ export function grammarBindingIssues(
         field: "sub_pos",
         message: "语法结构需要绑定当前基本词性下有效的细分词性"
       });
-    const locales = new Set(grammar.variants.map((variant) => variant.locale));
-    const hasRegionalVariants = locales.has("en-GB") || locales.has("en-US");
-    const invalidLocaleShape = hasRegionalVariants
-      ? locales.size !== 2 || !locales.has("en-GB") || !locales.has("en-US")
-      : locales.size !== 1 || !locales.has("en");
-    if (
-      !grammar.variants.length ||
-      grammar.variants.some((v) => !v.content.text.trim()) ||
-      invalidLocaleShape
-    )
+    if (!grammarContentComplete(grammar))
       issues.push({
         node_id: grammar.id,
         field: "variants",

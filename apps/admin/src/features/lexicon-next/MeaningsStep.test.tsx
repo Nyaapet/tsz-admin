@@ -9,8 +9,10 @@ import {
 } from "@testing-library/react";
 import { expect, it, onTestFinished, vi } from "vitest";
 import type {
+  NextDefinition,
   NextDraft,
   NextEntry,
+  NextGrammarStructure,
   NextPhraseComponentUsage
 } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
@@ -31,6 +33,241 @@ vi.mock("@/lib/auth", async (original) => ({
   ...(await original<typeof import("@/lib/auth")>()),
   usePermission: () => true
 }));
+
+function nounGrammar(
+  id: string,
+  text: string,
+  sub_pos?: string,
+  locale = "en"
+): NextGrammarStructure {
+  return {
+    id,
+    part_of_speech: "noun",
+    sub_pos,
+    variants: [
+      {
+        id: `${id}-variant`,
+        locale,
+        content: { version: 2, text, annotations: [] }
+      }
+    ]
+  };
+}
+
+function renderGrammarDraft(
+  grammar_structures: NextGrammarStructure[],
+  definitions: NextDefinition[] = [],
+  sub_pos?: string,
+  catalogResponse = Promise.resolve(partOfSpeechCatalogFixture)
+) {
+  const catalog = vi
+    .spyOn(partOfSpeechDataSource, "catalog")
+    .mockReturnValue(catalogResponse);
+  onTestFinished(() => catalog.mockRestore());
+  const initial: NextDraft = {
+    schema_version: 1,
+    headword: "job",
+    forms: [],
+    grammar_structures,
+    senses: [
+      {
+        id: "noun",
+        part_of_speech: "noun",
+        sub_pos,
+        definitions,
+        equivalents: []
+      }
+    ]
+  };
+  function Harness() {
+    const [draft, setDraft] = useState(initial);
+    const [target, setTarget] = useState("en-GB");
+    return (
+      <>
+        <button onClick={() => setTarget("en-US")}>切换美式</button>
+        <MeaningsStep
+          value={draft}
+          kind="word"
+          formEditorAvailable={false}
+          target={target}
+          medium="zh-Hans"
+          partOfSpeechCodes={["noun"]}
+          disabled={false}
+          grammarAvailable
+          definitionDetailsAvailable
+          onChange={setDraft}
+        />
+        <output aria-label="释义草稿">{JSON.stringify(draft)}</output>
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <App>
+        <Harness />
+      </App>
+    </QueryClientProvider>
+  );
+  return (): NextDefinition[] =>
+    (JSON.parse(screen.getByLabelText("释义草稿").textContent!) as NextDraft)
+      .senses[0]!.definitions;
+}
+
+async function chooseGrammarOption(label: string, option: string) {
+  const select = screen.getByRole("combobox", { name: label });
+  await waitFor(() => expect(select).toBeEnabled());
+  fireEvent.mouseDown(select);
+  fireEvent.click(
+    await screen.findByText(option, {
+      selector:
+        ".ui-select-dropdown:not(.ui-select-dropdown-hidden) .ui-select-item-option-content"
+    })
+  );
+}
+
+it("词性目录加载期间新增释义也能使用草稿里已配置的结构", async () => {
+  let resolveCatalog!: (value: typeof partOfSpeechCatalogFixture) => void;
+  const catalogResponse = new Promise<typeof partOfSpeechCatalogFixture>(
+    (resolve) => {
+      resolveCatalog = resolve;
+    }
+  );
+  const definitions = renderGrammarDraft(
+    [nounGrammar("first", "a job", "N-COUNT")],
+    [{ id: "old", locale: "zh-Hans", text: "职业", style: "definition" }],
+    "N-COUNT",
+    catalogResponse
+  );
+  expect(
+    screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "添加英式英语释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  resolveCatalog(partOfSpeechCatalogFixture);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
+    ).toBeEnabled()
+  );
+  expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
+  expect(definitions().slice(1)).toMatchObject([
+    { locale: "en-GB", grammar_structure_id: "first" },
+    { locale: "zh-Hans", grammar_structure_id: "first" }
+  ]);
+});
+
+it("新增各语种释义默认选择第一条完整匹配的结构，手选和不绑定可以独立修改", async () => {
+  const definitions = renderGrammarDraft(
+    [
+      nounGrammar("wrong", "work", "N-UNCOUNT"),
+      nounGrammar("incomplete", "the job", "N-COUNT", "en-GB"),
+      nounGrammar("first", "a job", "N-COUNT"),
+      nounGrammar("second", "another job", "N-COUNT")
+    ],
+    [],
+    "N-COUNT"
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", {
+        name: "语法结构 1 细分词性"
+      })
+    ).toBeEnabled()
+  );
+  fireEvent.click(screen.getByRole("button", { name: "添加英式英语释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  expect(definitions()).toMatchObject([
+    { locale: "en-GB", grammar_structure_id: "first" },
+    { locale: "zh-Hans", grammar_structure_id: "first" }
+  ]);
+
+  await chooseGrammarOption("英式英语释义 1 语法结构", "3. another job");
+  await chooseGrammarOption("简体中文解释 1 语法结构", "不绑定");
+  fireEvent.click(screen.getByRole("button", { name: "切换美式" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加美式英语释义" }));
+  expect(definitions()).toMatchObject([
+    { locale: "en-GB", grammar_structure_id: "second" },
+    { locale: "zh-Hans", grammar_unbound: true },
+    { locale: "en-US", grammar_structure_id: "first" }
+  ]);
+  expect(definitions()[1]).not.toHaveProperty("grammar_structure_id");
+
+  await chooseGrammarOption("美式英语释义 1 语法结构", "未选择");
+  expect(definitions()[2]).not.toHaveProperty("grammar_structure_id");
+
+  fireEvent.keyDown(screen.getByRole("button", { name: "拖动语法结构 4" }), {
+    key: "ArrowUp"
+  });
+  fireEvent.click(screen.getByRole("button", { name: "添加美式英语释义" }));
+  expect(definitions()[2]).not.toHaveProperty("grammar_structure_id");
+  expect(definitions()[3]).toMatchObject({
+    locale: "en-US",
+    grammar_structure_id: "second"
+  });
+});
+
+it.each([
+  ["词义 1 细分词性", undefined, "N-COUNT"],
+  ["语法结构 1 细分词性", "N-COUNT", undefined]
+] as const)(
+  "设置%s后只补尚未选择的释义",
+  async (label, senseSubPos, grammarSubPos) => {
+    const definitions = renderGrammarDraft(
+      [
+        nounGrammar("first", "a job", grammarSubPos),
+        nounGrammar("selected", "work", "N-UNCOUNT")
+      ],
+      [
+        { id: "english", locale: "en", text: "paid work", style: "definition" },
+        {
+          id: "chinese",
+          locale: "zh-Hans",
+          text: "工作",
+          style: "definition",
+          grammar_unbound: true
+        },
+        {
+          id: "selected",
+          locale: "zh-Hans",
+          text: "职业",
+          style: "definition",
+          grammar_structure_id: "selected"
+        }
+      ],
+      senseSubPos
+    );
+    expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
+    await chooseGrammarOption(label, "可数名词");
+    expect(definitions()).toMatchObject([
+      { id: "english", grammar_structure_id: "first" },
+      { id: "chinese", grammar_unbound: true },
+      { id: "selected", grammar_structure_id: "selected" }
+    ]);
+    expect(definitions()[1]).not.toHaveProperty("grammar_structure_id");
+  }
+);
+
+it("打开旧草稿时保留未选状态，新增时跳过其他词性及未填完整的结构", async () => {
+  const definitions = renderGrammarDraft(
+    [
+      nounGrammar("wrong", "work", "N-UNCOUNT"),
+      nounGrammar("empty", "", "N-COUNT")
+    ],
+    [{ id: "existing", locale: "en", text: "paid work", style: "definition" }],
+    "N-COUNT"
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", {
+        name: "语法结构 1 细分词性"
+      })
+    ).toBeEnabled()
+  );
+  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  expect(definitions()).toHaveLength(2);
+  expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
+  expect(definitions()[1]).not.toHaveProperty("grammar_structure_id");
+});
 
 it("确认删除词义只移除目标，保留弹窗打开期间回写的草稿和音频", async () => {
   const initial: NextDraft = {

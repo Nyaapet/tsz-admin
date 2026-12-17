@@ -475,7 +475,7 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
   ]);
 });
 
-it("英语释义只绑定已有且唯一匹配细分词性的结构，保留手工绑定决定", () => {
+it("采纳释义默认关联第一条完整匹配的结构，保留手工绑定决定", () => {
   const grammar: NonNullable<NextDraft["grammar_structures"]>[number] = {
     id: "matching-grammar",
     part_of_speech: "verb",
@@ -511,10 +511,11 @@ it("英语释义只绑定已有且唯一匹配细分词性的结构，保留手�
       translations: []
     }
   };
-  const apply = (
+  const applyRows = (
     grammar_structures: NextDraft["grammar_structures"],
     definitions: NextDraft["senses"][number]["definitions"] = [],
-    sub_pos: string = "V-I"
+    sub_pos: string = "V-I",
+    locale = "en-US"
   ) =>
     fillGeneratedDraft(
       {
@@ -540,15 +541,33 @@ it("英语释义只绑定已有且唯一匹配细分词性的结构，保留手�
       [],
       {},
       [],
-      { section: "definitions", senseId: "rely", locale: "en-US" }
-    ).draft.senses[0]?.definitions[0];
+      { section: "definitions", senseId: "rely", locale }
+    ).draft.senses[0]!.definitions;
+  const apply = (...args: Parameters<typeof applyRows>) =>
+    applyRows(...args)[0];
 
   expect(
     apply([{ ...grammar, id: "wrong", sub_pos: "V-UNKNOWN" }, grammar])
   ).toMatchObject({ grammar_structure_id: "matching-grammar" });
-  expect(apply([grammar, { ...grammar, id: "second" }])).not.toHaveProperty(
-    "grammar_structure_id"
-  );
+  expect(apply([grammar, { ...grammar, id: "second" }])).toMatchObject({
+    grammar_structure_id: "matching-grammar"
+  });
+  expect(
+    apply([grammar, { ...grammar, id: "second" }], [], "V-I", "zh-Hans")
+  ).toMatchObject({
+    locale: "zh-Hans",
+    grammar_structure_id: "matching-grammar"
+  });
+  expect(
+    apply([
+      {
+        ...grammar,
+        id: "incomplete",
+        variants: grammar.variants.map((row) => ({ ...row, locale: "en-US" }))
+      },
+      grammar
+    ])
+  ).toMatchObject({ grammar_structure_id: "matching-grammar" });
   expect(
     apply([
       {
@@ -574,6 +593,15 @@ it("英语释义只绑定已有且唯一匹配细分词性的结构，保留手�
   expect(
     apply([grammar], [{ ...blank, grammar_structure_id: "manual-grammar" }])
   ).toMatchObject({ grammar_structure_id: "manual-grammar" });
+  expect(
+    applyRows(
+      [grammar],
+      [{ ...blank, locale: "zh-Hans", grammar_unbound: true }]
+    )
+  ).toMatchObject([
+    { locale: "zh-Hans", grammar_unbound: true },
+    { locale: "en-US", grammar_structure_id: "matching-grammar" }
+  ]);
 });
 
 describe("语法结构候选回填", () => {
@@ -699,6 +727,49 @@ describe("语法结构候选回填", () => {
         .slice(4)
         .map((row) => row.variants.map((variant) => variant.content.text))
     ).toEqual([["rely on somebody for advice", ""]]);
+  });
+
+  it("采纳语法结构并补齐另一方言后关联已录入的未选释义", () => {
+    const grammar = newGrammarStructure("verb");
+    grammar.sub_pos = "V-I";
+    grammar.variants[1]!.content.text = "rely on somebody";
+    const filled = apply(
+      {
+        ...original,
+        grammar_structures: [grammar],
+        senses: [
+          {
+            id: "sense",
+            part_of_speech: "verb",
+            sub_pos: "V-I",
+            equivalents: [],
+            definitions: [
+              {
+                id: "english",
+                locale: "en",
+                text: "to depend on",
+                style: "definition"
+              },
+              {
+                id: "chinese",
+                locale: "zh-Hans",
+                text: "依赖",
+                style: "definition",
+                grammar_unbound: true
+              }
+            ]
+          }
+        ]
+      },
+      [{ pos: "verb", pattern: "rely on somebody", sub_pos: "V-I" }]
+    );
+    expect(filled.senses[0]?.definitions).toMatchObject([
+      { id: "english", grammar_structure_id: grammar.id },
+      { id: "chinese", grammar_unbound: true }
+    ]);
+    expect(filled.senses[0]?.definitions[1]).not.toHaveProperty(
+      "grammar_structure_id"
+    );
   });
 });
 

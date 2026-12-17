@@ -5,7 +5,7 @@ import type {
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
 import { CEFR_LEVELS } from "@/features/dictionary/labels";
-import { grammarMatchesSense, grammarText } from "./model";
+import { defaultDefinitionGrammar, grammarText } from "./model";
 
 export function englishDefinitionSuggestion(
   row: NextAgentDefinition
@@ -20,30 +20,42 @@ export function englishDefinitionSuggestion(
   };
 }
 
+export function findDefinitionFillIndex(
+  rows: NextDefinition[],
+  locale: string
+) {
+  // A regional definition also inherits the common English row.
+  const hasText = rows.some(
+    (row) =>
+      (row.locale === locale ||
+        (locale.startsWith("en-") && row.locale === "en")) &&
+      row.text.trim()
+  );
+  if (hasText) return null;
+  return rows.findIndex(
+    (row) =>
+      row.locale === locale && !row.content?.text && !row.audio_assets?.length
+  );
+}
+
 export function recommendDefinitionGrammar(
   draft: NextDraft,
   senseId: string | undefined,
   locale: string,
+  grammarLocale: string,
   catalog?: PartOfSpeechCatalogResponse
 ) {
   const sense = draft.senses.find(({ id }) => id === senseId);
-  if (
-    !sense?.sub_pos ||
-    sense.definitions.some(
-      (row) =>
-        (row.locale === locale || row.locale === "en") &&
-        (row.text.trim() || row.grammar_structure_id || row.grammar_unbound)
-    )
-  )
-    return undefined;
+  if (!sense) return undefined;
+  const index = findDefinitionFillIndex(sense.definitions, locale);
+  if (index === null) return undefined;
+  const row = sense.definitions[index];
+  if (row?.grammar_structure_id || row?.grammar_unbound) return undefined;
 
-  let match: { id: string; text: string } | undefined;
-  for (const grammar of draft.grammar_structures ?? []) {
-    if (!grammarMatchesSense(grammar, sense, catalog)) continue;
-    const text = grammarText(grammar, locale).trim();
-    if (!text) continue;
-    if (match) return undefined;
-    match = { id: grammar.id, text };
-  }
-  return match;
+  const grammar = defaultDefinitionGrammar(
+    draft.grammar_structures,
+    sense,
+    catalog
+  );
+  return grammar && grammarText(grammar, grammarLocale).trim();
 }
