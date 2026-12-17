@@ -93,6 +93,7 @@ const GROUPS: Group[] = [
         "nav_lexicon_next"
       ),
       pageLeaf(ADMIN_PAGE_ROUTES.lexiconStudio, "nav_lexicon_studio"),
+      pageLeaf(ADMIN_PAGE_ROUTES.lookupIssues, "nav_lookup_issues"),
       pageLeaf(
         ADMIN_PAGE_ROUTES.multiSelectReviews,
         "nav_multi_select_reviews"

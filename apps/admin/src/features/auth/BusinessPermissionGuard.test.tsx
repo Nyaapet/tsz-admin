@@ -22,6 +22,13 @@ const profile: AdminProfile = {
 };
 beforeEach(() => useAuthStore.getState().setProfile(profile));
 describe("菜单之外的直链门禁", () => {
+  it("查词问题队列使用词库查看权限", () => {
+    expect(
+      Object.values(ADMIN_PAGE_ROUTES).find(
+        (route) => route.path === "lexicon-next/lookup-issues"
+      )
+    ).toMatchObject({ handle: { permission: "words.access" } });
+  });
   it.each([
     "/ai-ledger/",
     "/permissions/",

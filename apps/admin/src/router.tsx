@@ -127,6 +127,14 @@ export const router = createBrowserRouter([
             })
           },
           {
+            ...ADMIN_PAGE_ROUTES.lookupIssues,
+            lazy: async () => ({
+              Component: (
+                await import("@/features/lookup-issues/LookupIssuesPage")
+              ).LookupIssuesPage
+            })
+          },
+          {
             ...ADMIN_PAGE_ROUTES.lexiconNext,
             lazy: async () => ({
               Component: (await import("@/pages/LexiconNext")).LexiconNextPage
