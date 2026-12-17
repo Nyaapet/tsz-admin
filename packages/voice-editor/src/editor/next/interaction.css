@@ -529,6 +529,23 @@
   pointer-events: auto;
   cursor: text;
 }
+/* 拖动中由浏览器绘制，松手后再交给输入框的标注选区。 */
+.tsz-ve-canvas.has-inline-layout[data-target="none"] .tsz-ve-strip::selection,
+.tsz-ve-canvas.has-inline-layout[data-target="none"]
+  .tsz-ve-strip
+  *::selection {
+  background: var(--ui-color-info-border);
+}
+.tsz-ve-strip[data-target="none"]:active .is-text-selected {
+  background-color: transparent;
+}
+/* 重新拖选时隐藏上一次选区的计数和操作，留住原位置以免正文移动。 */
+.tsz-ve-ipa-stage:has(
+    .tsz-ve-strip[data-target="none"]:active .is-text-selected
+  )
+  :is(.tsz-ve-ipa-hint, .tsz-ve-ipa-selection) {
+  visibility: hidden;
+}
 .tsz-ve-canvas.has-inline-layout .tsz-ve-canvas-input {
   pointer-events: none;
   caret-color: transparent;
@@ -538,7 +555,7 @@
 }
 .tsz-ve-letter.is-text-selected,
 .tsz-ve-whitespace.is-text-selected {
-  background: #b2d7ff;
+  background: var(--ui-color-info-border);
 }
 .tsz-ve-canvas.has-inline-layout .tsz-ve-letter,
 .tsz-ve-whitespace {

@@ -100,6 +100,7 @@ import {
 } from "./audioAssets";
 import { VoiceDialog } from "../dialog";
 import { MarkupPanel, type DropdownTool } from "./MarkupPanel";
+import { pasteFormats, type FormattedPaste } from "./clipboard";
 import { VoiceVersions } from "./VoiceVersions";
 import { LocalVoicePool } from "./LocalVoicePool";
 import { AudioReview, downloadBlob, type ReviewAudio } from "./AudioReview";
@@ -358,12 +359,17 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     annotationsToMarks(initial.value)
   );
   const definitionMode = mode === "association" && textRole === "definition";
+  const supportsTextFormats =
+    textFormattingEnabled &&
+    (mode === "association" || (mode === "grammar" && textRole === "example"));
+  const [pasteCaret, setPasteCaret] = useState<{ offset: number }>();
   const hasDefinitionRoles = definitionMode && marks.roles.length > 0;
   const previewEnabled = allowPreview && !hasDefinitionRoles;
   const [pendingText, setPendingText] = useState<{
     value: string;
     coalesce: boolean;
     caretAfterEdit?: number;
+    paste?: FormattedPaste;
   }>();
   const [loadError, setLoadError] = useState(initial.error ?? "");
   const [brush, setBrush] = useState<Brush>(DEFAULT_BRUSH);
@@ -412,6 +418,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   /** 换笔、改文本、撤销重做、连读成线……凡是字母会挪或语义失效的时刻，瞬态状态一起清。 */
   const resetTransient = useCallback(() => {
     setTextSelection(undefined);
+    setPasteCaret(undefined);
     setSpellingNotice("");
     setCaretPosition(undefined);
     setPauseGap(undefined);
@@ -1727,7 +1734,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       recoverableTextLinks: recoverableLinks
     };
     const after = next(before);
-    if (!canApplySnapshot(after)) return;
+    if (!canApplySnapshot(after)) return false;
     if (!options?.typing && after.textLinks !== before.textLinks) {
       // 主动改动关联后以新选择为准；只有撤销该操作才会恢复旧记录。
       after.recoverableTextLinks = [];
@@ -1749,6 +1756,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     setRecoverableLinks(after.recoverableTextLinks ?? []);
     setValidationMessage("");
     setSpellingNotice("");
+    return true;
   };
 
   const initialVoiceProfilePending =
@@ -1995,10 +2003,11 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     nextText: string,
     confirmed = false,
     coalesce = true,
-    caretAfterEdit?: number
+    caretAfterEdit?: number,
+    paste?: FormattedPaste
   ) => {
-    if (readOnly || textReadOnly) return;
-    const caret = definitionMode ? caretAfterEdit : undefined;
+    if (readOnly || textReadOnly || (paste && !supportsTextFormats)) return;
+    const caret = definitionMode || paste ? caretAfterEdit : undefined;
     const nextMarks = remapMarks(text, nextText, marks, caret);
     const mapped = restoreTextLinksOnCorrection
       ? remapTextLinksWithRecovery(text, nextText, links, recoverableLinks)
@@ -2013,8 +2022,25 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           Object.keys(marks.pauses).length ||
         mapped.links.length < links.length)
     ) {
-      setPendingText({ value: nextText, coalesce, caretAfterEdit });
+      setPendingText({ value: nextText, coalesce, caretAfterEdit, paste });
       return;
+    }
+    if (paste) {
+      const passthrough = pasteFormats(marks, nextMarks, paste);
+      const issues = validateRichTextV2({
+        version: 2,
+        text: nextText,
+        annotations: marksToAnnotations(nextText, { ...nextMarks, passthrough })
+      });
+      if (issues.length) {
+        setValidationMessage(richTextIssueMessage(issues[0]));
+        return;
+      }
+      nextMarks.passthrough = normalizeRichTextV2({
+        version: 2,
+        text: nextText,
+        annotations: passthrough
+      }).annotations;
     }
     setLinkNotice(
       restoreTextLinksOnCorrection
@@ -2031,7 +2057,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     );
     // 剪切和粘贴仍是正文编辑，只在操作前后打断连续输入的历史合并。
     if (!coalesce) typingRunRef.current = 0;
-    commit(
+    const applied = commit(
       () => ({
         text: nextText,
         textLinks: mapped.links,
@@ -2043,6 +2069,11 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     );
     if (!coalesce) typingRunRef.current = 0;
     resetTransient();
+    if (applied && paste) {
+      setPasteCaret({
+        offset: Array.from(nextText).slice(0, paste.caret).join("").length
+      });
+    }
     if (precision) setBrush(DEFAULT_BRUSH);
   };
 
@@ -3475,7 +3506,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           }
         ]
       : []),
-    ...(mode === "association" && textFormattingEnabled
+    ...(supportsTextFormats
       ? [
           {
             key: "bold",
@@ -4192,8 +4223,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   : undefined))
         }
         normalizeTabs={definitionMode}
-        onTextChange={(nextText, coalesce, caretAfterEdit) =>
-          changeText(nextText, false, coalesce, caretAfterEdit)
+        formattedClipboard={supportsTextFormats}
+        pasteCaret={pasteCaret}
+        onTextChange={(nextText, coalesce, caretAfterEdit, paste) =>
+          changeText(nextText, false, coalesce, caretAfterEdit, paste)
         }
         canUndo={past.length > 0}
         canRedo={future.length > 0}
@@ -4656,7 +4689,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
               pendingText.value,
               true,
               pendingText.coalesce,
-              pendingText.caretAfterEdit
+              pendingText.caretAfterEdit,
+              pendingText.paste
             );
           setPendingText(undefined);
         }}
