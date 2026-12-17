@@ -16,7 +16,255 @@ function select(start: number, end: number) {
   input.setSelectionRange(start, end);
   fireEvent.mouseUp(input);
   fireEvent.select(input);
+  return input;
 }
+
+function clipboard(plain = "", html = "") {
+  const data = new Map([
+    ["text/plain", plain],
+    ["text/html", html]
+  ]);
+  return {
+    setData: (type: string, value: string) => data.set(type, value),
+    getData: (type: string) => data.get(type) ?? ""
+  };
+}
+
+it("从带关联的释义复制部分文字，覆盖例句同名词时只替换选中范围的字形，能整步撤销", () => {
+  const source = render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{
+        version: 2,
+        text: "😀 use we now",
+        annotations: [
+          { type: "bold", start: 2, end: 8 },
+          { type: "italic", start: 6, end: 8 },
+          { type: "underline", start: 7, end: 12 }
+        ]
+      }}
+      textLinks={[
+        {
+          id: "original",
+          source_segments: [{ start: 6, end: 8, surface: "we" }]
+        }
+      ]}
+      onChange={vi.fn()}
+    />
+  );
+  const clipboardData = clipboard();
+  fireEvent.copy(select(7, 9), { clipboardData });
+  expect(clipboardData.getData("text/plain")).toBe("we");
+  source.unmount();
+
+  const before: RichTextV2 = {
+    version: 2,
+    text: "😀 we we",
+    annotations: [
+      { type: "underline", start: 2, end: 4 },
+      { type: "italic", start: 5, end: 7 }
+    ]
+  };
+  const onChange = vi.fn();
+  render(
+    <VoiceEditor
+      mode="grammar"
+      textRole="example"
+      textLinks={[]}
+      value={before}
+      onChange={onChange}
+    />
+  );
+  const input = select(3, 5);
+  fireEvent.paste(input, { clipboardData });
+  fireEvent.keyUp(input, { key: "v", ctrlKey: true });
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(onChange.mock.lastCall).toEqual([
+    {
+      version: 2,
+      text: "😀 we we",
+      annotations: [
+        { type: "italic", start: 2, end: 4 },
+        { type: "bold", start: 2, end: 4 },
+        { type: "underline", start: 3, end: 4 },
+        { type: "italic", start: 5, end: 7 }
+      ]
+    },
+    []
+  ]);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([5, 5]);
+  select(3, 5);
+  expect(screen.getByRole("button", { name: "加粗" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(screen.getByRole("button", { name: "下划线" })).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  fireEvent.keyDown(input, { key: "z", ctrlKey: true });
+  expect(onChange.mock.lastCall).toEqual([before, []]);
+});
+
+it("用加粗文字覆盖同一词的前缀时保留连读，撤销只还原字形", () => {
+  const onChange = vi.fn();
+  const liaison = {
+    type: "liaison" as const,
+    start: 1,
+    end: 4,
+    start_len: 1,
+    end_len: 1
+  };
+  const value: RichTextV2 = {
+    version: 2,
+    text: "we believe",
+    annotations: [liaison]
+  };
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={value}
+      onChange={onChange}
+    />
+  );
+  const input = select(3, 5);
+  fireEvent.paste(input, { clipboardData: clipboard("be", "<b>be</b>") });
+  expect(screen.queryByRole("button", { name: "确认修改" })).toBeNull();
+  expect(onChange.mock.lastCall?.[0].annotations).toEqual([
+    liaison,
+    { type: "bold", start: 3, end: 5 }
+  ]);
+  fireEvent.keyDown(input, { key: "z", ctrlKey: true });
+  expect(onChange.mock.lastCall?.[0]).toEqual(value);
+});
+
+it("粘贴网页时仅保留可见文字的实际样式，识别继承和显式取消", () => {
+  const onChange = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      value={{ version: 2, text: "", annotations: [] }}
+      onChange={onChange}
+    />
+  );
+  const clipboardData = clipboard(
+    "we can",
+    '<html><head><title>Document1</title></head><body><b><i><span style="font-weight:inherit;font-style:unset">we</span></i></b> <span style="display:none">hidden</span><u style="text-decoration:none">can</u></body></html>'
+  );
+  fireEvent.paste(select(0, 0), { clipboardData });
+  expect(onChange.mock.lastCall?.[0]).toEqual({
+    version: 2,
+    text: "we can",
+    annotations: [
+      { type: "italic", start: 0, end: 2 },
+      { type: "bold", start: 0, end: 2 }
+    ]
+  });
+});
+
+it("外部富文本按原文换行、字重和嵌套样式粘贴，保留两侧格式", () => {
+  const onChange = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      textRole="definition"
+      value={{
+        version: 2,
+        text: "😀 xx!",
+        annotations: [{ type: "italic", start: 2, end: 5 }]
+      }}
+      onChange={onChange}
+    />
+  );
+  const input = select(3, 5);
+  const clipboardData = clipboard(
+    "We can\r\ntry.",
+    '<p><span style="font-weight:700">We</span> <i>can</i></p>\n<p><u><b>try</b></u>.</p>'
+  );
+  fireEvent.paste(input, { clipboardData });
+  expect(onChange.mock.lastCall?.[0]).toEqual({
+    version: 2,
+    text: "😀 We can\ntry.!",
+    annotations: [
+      { type: "bold", start: 2, end: 4 },
+      { type: "italic", start: 5, end: 8 },
+      { type: "bold", start: 9, end: 12 },
+      { type: "underline", start: 9, end: 12 },
+      { type: "italic", start: 13, end: 14 }
+    ]
+  });
+  expect(input.selectionEnd).toBe(14);
+});
+
+it("在相同单词前粘贴带格式的副本时，原词的关联和读法跟随原词", () => {
+  const onChange = vi.fn();
+  const link = {
+    id: "had",
+    source_segments: [{ start: 0, end: 3, surface: "had" }]
+  };
+  const reading = {
+    ...link,
+    id: "reading",
+    target_word_id: "have",
+    target_pos_id: "verb",
+    target_form_id: "past",
+    target_variant_id: "uk",
+    target_dialect: "uk" as const
+  };
+  render(
+    <VoiceEditor
+      mode="association"
+      restoreTextLinksOnCorrection
+      value={{ version: 2, text: "had enough", annotations: [] }}
+      textLinks={[link]}
+      readingLinks={[reading]}
+      onChange={onChange}
+    />
+  );
+  fireEvent.paste(select(0, 0), {
+    clipboardData: clipboard("had ", "<b>had</b> ")
+  });
+  const original = [{ start: 4, end: 7, surface: "had" }];
+  expect(onChange.mock.lastCall).toEqual([
+    {
+      version: 2,
+      text: "had had enough",
+      annotations: [{ type: "bold", start: 0, end: 3 }]
+    },
+    [{ ...link, source_segments: original }],
+    [{ ...reading, source_segments: original }]
+  ]);
+});
+
+it("替换已关联词时先确认，确认后一次应用粘贴文字及格式", async () => {
+  const onChange = vi.fn();
+  render(
+    <VoiceEditor
+      mode="association"
+      value={{ version: 2, text: "our job", annotations: [] }}
+      textLinks={[
+        { id: "job", source_segments: [{ start: 4, end: 7, surface: "job" }] }
+      ]}
+      onChange={onChange}
+    />
+  );
+  const input = select(4, 7);
+  const clipboardData = clipboard("work", "<strong>work</strong>");
+  fireEvent.paste(input, { clipboardData });
+  expect(input).toHaveValue("our job");
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole("button", { name: "确认修改" }));
+  expect(onChange.mock.lastCall).toEqual([
+    {
+      version: 2,
+      text: "our work",
+      annotations: [{ type: "bold", start: 4, end: 8 }]
+    },
+    []
+  ]);
+});
 
 it("释义例句格式共用选区、独立部分取消，清空和撤销保留业务关联", () => {
   const value: RichTextV2 = { version: 2, text: "a job", annotations: [] };

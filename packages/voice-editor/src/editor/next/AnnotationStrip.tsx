@@ -16,11 +16,17 @@ import { Tooltip } from "@tsz/ui/admin/overlays";
 import { PronunciationHandles, type BowlDrag } from "./PronunciationHandles";
 import { recommendedBowl } from "./bowlAdjustment";
 import { SelectionPanel } from "./SelectionPanel";
+import {
+  copyFormattedText,
+  readFormattedPaste,
+  type FormattedPaste
+} from "./clipboard";
 import { associationWords } from "@nyaapet/tsz-frontend-core/voice/core/text-links";
 import {
   Fragment,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useImperativeHandle,
   useRef,
@@ -99,10 +105,13 @@ export interface AnnotationStripProps {
   inputDataAttributes?: Record<string, string>;
   inputPlaceholder?: string;
   normalizeTabs?: boolean;
+  formattedClipboard?: boolean;
+  pasteCaret?: { offset: number };
   onTextChange: (
     value: string,
     coalesce?: boolean,
-    caretAfterEdit?: number
+    caretAfterEdit?: number,
+    paste?: FormattedPaste
   ) => void;
   /** 语法结构落笔：绝对码点区间 [start, end)；单击一个字母是 click，拖过一段是 drag。 */
   onRoleRange: (start: number, end: number, mode: "click" | "drag") => void;
@@ -155,6 +164,8 @@ export function AnnotationStrip({
   showSpeechMarks = false,
   inputDataAttributes,
   normalizeTabs,
+  formattedClipboard,
+  pasteCaret,
   inputPlaceholder,
   onTextChange,
   onRoleRange,
@@ -349,6 +360,58 @@ export function AnnotationStrip({
     return (contents.textContent ?? "").length;
   };
 
+  const offsetAtPoint = (x: number, y: number) => {
+    const position = document.caretPositionFromPoint?.(x, y);
+    if (position) return sourceOffset(position.offsetNode, position.offset);
+    const range = document.caretRangeFromPoint?.(x, y);
+    return range && sourceOffset(range.startContainer, range.startOffset);
+  };
+
+  const applySelection = (
+    input: HTMLTextAreaElement,
+    anchor: number,
+    focus: number
+  ) => {
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(
+      Math.min(anchor, focus),
+      Math.max(anchor, focus),
+      focus < anchor ? "backward" : "forward"
+    );
+    syncTextSelection(input);
+  };
+
+  const beginInlineSelection = (event: ReactMouseEvent) => {
+    const input = inputRef.current;
+    if (
+      !inlineLayout ||
+      target !== "none" ||
+      event.button !== 0 ||
+      event.defaultPrevented ||
+      !input
+    )
+      return;
+    selectingTextRef.current = !event.shiftKey;
+    if (!event.shiftKey) return;
+
+    // 原生 Shift 点击无法跨越输入框和字形层，先保留输入框的固定端。
+    event.preventDefault();
+    const focus = offsetAtPoint(event.clientX, event.clientY);
+    if (focus == null) return;
+    const anchor =
+      input.selectionDirection === "backward"
+        ? input.selectionEnd
+        : input.selectionStart;
+    applySelection(input, anchor, focus);
+  };
+
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (input && pasteCaret) {
+      applySelection(input, pasteCaret.offset, pasteCaret.offset);
+    }
+  }, [pasteCaret]);
+
   // 格式与停顿按实际宽度排版。显示层定位选区，键盘、输入法和剪贴板仍交给原生文本框。
   const selectInlineText = (
     event: Pick<MouseEvent, "button" | "clientX" | "clientY">
@@ -358,41 +421,46 @@ export function AnnotationStrip({
     const input = inputRef.current;
     const selection = window.getSelection();
     if (!container || !input || !selection?.rangeCount) return;
-    const range = selection.getRangeAt(0);
     if (!container.contains(selection.anchorNode)) return;
-    const hit = range.collapsed
-      ? document.caretRangeFromPoint?.(event.clientX, event.clientY)
-      : undefined;
-    const selected =
-      hit && container.contains(hit.startContainer) ? hit : range;
+    if (selection.isCollapsed) {
+      const caret =
+        offsetAtPoint(event.clientX, event.clientY) ??
+        sourceOffset(selection.anchorNode!, selection.anchorOffset);
+      if (caret !== undefined) applySelection(input, caret, caret);
+      return;
+    }
     const bounds = document.createRange();
     bounds.selectNodeContents(container);
     const offsetOf = (node: Node, offset: number) =>
       sourceOffset(node, offset) ??
       (bounds.comparePoint(node, offset) < 0 ? 0 : text.length);
-    const start = offsetOf(selected.startContainer, selected.startOffset);
-    const end = offsetOf(selected.endContainer, selected.endOffset);
     const anchor = offsetOf(selection.anchorNode!, selection.anchorOffset);
     const focus = offsetOf(selection.focusNode!, selection.focusOffset);
-    input.focus({ preventScroll: true });
-    input.setSelectionRange(
-      start,
-      end,
-      focus < anchor ? "backward" : "forward"
-    );
-    syncTextSelection(input);
+    applySelection(input, anchor, focus);
   };
 
   // 拖选可以在画布外松手；仅接管始于当前正文的手势，不抢走其他控件的焦点。
   useEffect(() => {
-    const finish = (event: MouseEvent) => {
-      if (!selectingTextRef.current) return;
+    const cancel = () => {
       selectingTextRef.current = false;
+    };
+    const finish = (event: MouseEvent) => {
+      if (!selectingTextRef.current || event.button !== 0) return;
+      cancel();
       selectInlineText(event);
     };
     document.addEventListener("mouseup", finish);
-    return () => document.removeEventListener("mouseup", finish);
+    document.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
+    return () => {
+      document.removeEventListener("mouseup", finish);
+      document.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+    };
   });
+  useEffect(() => {
+    selectingTextRef.current = false;
+  }, [text, inlineLayout, target]);
 
   const renderWhitespace = (value: string, from: number) =>
     !inlineLayout &&
@@ -490,10 +558,7 @@ export function AnnotationStrip({
         centerY +
         (event.key === "ArrowUp" ? -1 : 1) *
           parseFloat(getComputedStyle(container).lineHeight);
-      const hit = document.caretRangeFromPoint?.(x, y);
-      next = hit
-        ? sourceOffset(hit.startContainer, hit.startOffset)
-        : undefined;
+      next = offsetAtPoint(x, y) ?? undefined;
     }
     if (next === undefined || next === null) return;
     event.preventDefault();
@@ -502,12 +567,7 @@ export function AnnotationStrip({
         ? input.selectionEnd
         : input.selectionStart
       : next;
-    input.setSelectionRange(
-      Math.min(anchor, next),
-      Math.max(anchor, next),
-      next < anchor ? "backward" : "forward"
-    );
-    syncTextSelection(input);
+    applySelection(input, anchor, next);
   };
 
   return (
@@ -521,14 +581,7 @@ export function AnnotationStrip({
         className="tsz-ve-strip"
         ref={containerRef}
         data-target={target}
-        onMouseDown={(event) => {
-          selectingTextRef.current =
-            inlineLayout && target === "none" && event.button === 0;
-        }}
-        onMouseUp={(event) => {
-          selectingTextRef.current = false;
-          selectInlineText(event);
-        }}
+        onMouseDown={beginInlineSelection}
         aria-hidden={target !== "word"}
       >
         <LiaisonArcLayer
@@ -906,6 +959,29 @@ export function AnnotationStrip({
           syncTextSelection(event.currentTarget);
         }}
         onClick={(event) => syncTextSelection(event.currentTarget)}
+        onCopy={(event) => {
+          if (
+            formattedClipboard &&
+            copyFormattedText(event.clipboardData, event.currentTarget, marks)
+          )
+            event.preventDefault();
+        }}
+        onPaste={(event) => {
+          if (
+            !formattedClipboard ||
+            event.currentTarget.readOnly ||
+            event.defaultPrevented
+          )
+            return;
+          const result = readFormattedPaste(
+            event.clipboardData,
+            event.currentTarget,
+            Boolean(normalizeTabs)
+          );
+          if (!result) return;
+          event.preventDefault();
+          onTextChange(result.value, false, result.paste.caret, result.paste);
+        }}
         onKeyDown={navigateInlineText}
         onKeyUp={(event) => {
           // 全选范围未变时浏览器不一定派发 select，仍需恢复撤销后清空的工具栏选区。

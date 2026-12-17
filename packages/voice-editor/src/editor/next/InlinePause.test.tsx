@@ -3,6 +3,56 @@ import { expect, it, vi } from "vitest";
 import type { RichTextAnnotation } from "@tsz/types";
 import { VoiceEditor } from "./VoiceEditor";
 
+it("跨行 Shift 点击沿用输入框锚点，反向越过停顿后仍能续选", () => {
+  const onChange = vi.fn();
+  const { container } = render(
+    <VoiceEditor
+      mode="association"
+      value={{
+        version: 2,
+        text: "😀 a job\nfor you",
+        annotations: [{ type: "pause", at: 3, duration_ms: 200 }]
+      }}
+      onChange={onChange}
+    />
+  );
+  const input = screen.getByLabelText<HTMLTextAreaElement>("语音编辑器");
+  input.focus();
+  input.setSelectionRange(5, 5);
+  const original = Object.getOwnPropertyDescriptor(
+    document,
+    "caretPositionFromPoint"
+  );
+  const hit = vi.fn();
+  Object.defineProperty(document, "caretPositionFromPoint", {
+    value: hit,
+    configurable: true
+  });
+  const extend = (point: number) => {
+    const glyph = container.querySelector(
+      `[data-codepoint="${point}"] .tsz-ve-letter-text`
+    )!;
+    hit.mockReturnValue({ offsetNode: glyph.firstChild, offset: 0 });
+    const event = { button: 0, shiftKey: true, clientX: 8, clientY: 30 };
+    fireEvent.mouseDown(glyph, event);
+    fireEvent.mouseUp(glyph, event);
+    return [input.selectionStart, input.selectionEnd, input.selectionDirection];
+  };
+  try {
+    expect(extend(12)).toEqual([5, 13, "forward"]);
+    expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(
+      "job\nfor "
+    );
+    expect(extend(0)).toEqual([0, 5, "backward"]);
+    expect(extend(6)).toEqual([5, 7, "forward"]);
+    expect(onChange).not.toHaveBeenCalled();
+  } finally {
+    if (original)
+      Object.defineProperty(document, "caretPositionFromPoint", original);
+    else Reflect.deleteProperty(document, "caretPositionFromPoint");
+  }
+});
+
 it("混合格式向编辑区外拖选后，裁切正文选区并恢复输入焦点", () => {
   const { container } = render(
     <>
@@ -61,6 +111,7 @@ it.each<RichTextAnnotation>([
       .firstChild!,
     1
   );
+  fireEvent.mouseDown(container.querySelector(".tsz-ve-strip")!, { button: 0 });
   window.getSelection()!.removeAllRanges();
   window.getSelection()!.addRange(range);
   fireEvent.mouseUp(container.querySelector(".tsz-ve-strip")!, { button: 0 });
@@ -94,6 +145,9 @@ it.each(["a b  ", "a b\n\n", "a b \n\n  "])(
     const range = document.createRange();
     range.selectNodeContents(strip);
     range.collapse(false);
+    fireEvent.mouseDown(container.querySelector(".tsz-ve-strip")!, {
+      button: 0
+    });
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);
     fireEvent.mouseUp(strip, { button: 0, clientX: 20, clientY: 300 });
@@ -205,6 +259,7 @@ it("跨行内停顿选字按原文映射，标签不进入正文或斜体范围"
       .firstChild!,
     1
   );
+  fireEvent.mouseDown(container.querySelector(".tsz-ve-strip")!, { button: 0 });
   window.getSelection()!.removeAllRanges();
   window.getSelection()!.addRange(range);
   fireEvent.mouseUp(container.querySelector(".tsz-ve-strip")!, { button: 0 });
@@ -253,6 +308,7 @@ it("标签后方选区、键盘光标和原文编辑使用同一套码点", () =
       .firstChild!,
     1
   );
+  fireEvent.mouseDown(container.querySelector(".tsz-ve-strip")!, { button: 0 });
   window.getSelection()!.removeAllRanges();
   window.getSelection()!.addRange(range);
   fireEvent.mouseUp(container.querySelector(".tsz-ve-strip")!, { button: 0 });
@@ -294,6 +350,7 @@ it("标签后方选区、键盘光标和原文编辑使用同一套码点", () =
     value: vi.fn(() => endRange)
   });
   range.setEnd(range.startContainer, range.startOffset);
+  fireEvent.mouseDown(container.querySelector(".tsz-ve-strip")!, { button: 0 });
   window.getSelection()!.removeAllRanges();
   window.getSelection()!.addRange(range);
   try {

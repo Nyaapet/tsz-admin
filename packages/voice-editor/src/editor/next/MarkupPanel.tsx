@@ -43,6 +43,8 @@ export interface MarkupPanelProps extends Pick<
   | "onWordRange"
   | "textReadOnly"
   | "normalizeTabs"
+  | "formattedClipboard"
+  | "pasteCaret"
   | "onTextSelection"
   | "onCaretChange"
   | "onInspectPause"
@@ -125,6 +127,8 @@ export function MarkupPanel({
   inputDataAttributes,
   inputPlaceholder,
   normalizeTabs,
+  formattedClipboard,
+  pasteCaret,
   onTextChange,
   canUndo,
   canRedo,
@@ -329,6 +333,8 @@ export function MarkupPanel({
       inputDataAttributes={inputDataAttributes}
       inputPlaceholder={inputPlaceholder}
       normalizeTabs={normalizeTabs}
+      formattedClipboard={formattedClipboard}
+      pasteCaret={pasteCaret}
       onTextChange={onTextChange}
       text={text}
       marks={marks}

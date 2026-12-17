@@ -158,7 +158,7 @@ it("英文独立例句的译文校验和保存操作随界面语言切换", asyn
     variant: { content: { text: "The rain has stopped." } }
   });
 });
-it("独立例句默认保存文字，无需生成配音", async () => {
+it("独立例句保存粘贴的字形范围，无需生成配音", async () => {
   const { saveSentence } = setup();
   const editor = await screen.findByRole("textbox", { name: "英式英语例句" });
   const translations = screen.getByRole("button", { name: "添加译文" });
@@ -171,12 +171,28 @@ it("独立例句默认保存文字，无需生成配音", async () => {
     translations.compareDocumentPosition(picker) &
       Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy();
-  fireEvent.change(editor, { target: { value: "The rain has stopped." } });
+  const content = new Map([
+    ["text/plain", "The rain has stopped."],
+    ["text/html", "The <strong><em>rain</em></strong> has <u>stopped</u>."]
+  ]);
+  fireEvent.paste(editor, {
+    clipboardData: { getData: (type: string) => content.get(type) ?? "" }
+  });
+  expect(editor).toHaveValue("The rain has stopped.");
   fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
   await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
   expect(saveSentence.mock.calls[0]![1]).toMatchObject({
     expected_revision: 3,
-    variant: { content: { text: "The rain has stopped." } }
+    variant: {
+      content: {
+        text: "The rain has stopped.",
+        annotations: [
+          { type: "italic", start: 4, end: 8 },
+          { type: "bold", start: 4, end: 8 },
+          { type: "underline", start: 13, end: 20 }
+        ]
+      }
+    }
   });
   expect(speech.generate).not.toHaveBeenCalled();
   expect(speech.preview).not.toHaveBeenCalled();
