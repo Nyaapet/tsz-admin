@@ -269,10 +269,13 @@ it("发布检查定位到美式配音，手动保存默认音色不改动英式�
   expect(document.activeElement?.closest('[role="radiogroup"]')).toBe(
     within(us).getByRole("radiogroup")
   );
-  fireEvent.click(
-    within(us).getByRole("button", { name: "美式词形拼写配音设置" })
-  );
-  fireEvent.click(await screen.findByRole("button", { name: /^保存.*修改$/ }));
+  const settings = "美式词形拼写配音设置";
+  await act(async () => {
+    fireEvent.click(within(us).getByRole("button", { name: settings }));
+    // 保存按钮由懒加载的语音编辑器渲染，等待首次加载完成。
+    await import("@tsz/voice-editor/editor");
+  });
+  fireEvent.click(screen.getByRole("button", { name: `保存${settings}修改` }));
   fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
   await waitFor(() => expect(applied).toHaveBeenCalledOnce());
   const saved = applied.mock.calls[0]![0] as SharedFormsStepContentV3;
