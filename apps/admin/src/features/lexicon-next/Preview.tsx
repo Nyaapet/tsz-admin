@@ -40,7 +40,7 @@ import type {
   NextPublication,
   NextSentence
 } from "@tsz/types";
-import { draftForms } from "./model";
+import { draftForms, grammarNumbers } from "./model";
 import "./preview.css";
 import "./sentences.css";
 
@@ -528,6 +528,11 @@ export function Preview({
   const showIndex = Boolean(heading && view.senses.length > 1);
   const publishedFormEditor =
     published && formQuestionsAvailable ? dialectDraft?.form_editor : undefined;
+  const invalidDefinitions = new Set(
+    view.grammar_issues
+      ?.filter((issue) => issue.field === "grammar_structure_id")
+      .map((issue) => issue.node_id)
+  );
   const warnings = [
     ...new Set(view.grammar_issues?.map((issue) => issue.message))
   ];
@@ -810,6 +815,7 @@ export function Preview({
                           ...sense.target_definitions,
                           ...sense.medium_definitions
                         ]
+                          .filter((d) => !invalidDefinitions.has(d.id))
                           .map((d) => d.grammar_structure_id)
                           .filter(Boolean)
                       )
@@ -860,6 +866,7 @@ export function DraftSummary({
   medium?: string;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const numbers = grammarNumbers(draft.grammar_structures);
   return (
     <PronunciationPreviewProvider readOnly>
       <div className="lexicon-next-preview">
@@ -870,9 +877,16 @@ export function DraftSummary({
           missing={t("next_editor_forms")}
           textClassName="tsz-words"
         />
-        {draft.grammar_structures?.map((grammar, index) => (
+        {draft.grammar_structures?.map((grammar) => (
           <section key={grammar.id}>
-            <h4>{t("grammar_index", { index: index + 1 })}</h4>
+            <h4>
+              {partOfSpeechLabel(
+                grammar.part_of_speech,
+                t,
+                grammar.part_of_speech
+              )}{" "}
+              · {t("grammar_index", { index: numbers.get(grammar.id)! })}
+            </h4>
             {grammar.variants.map((variant) => (
               <div key={variant.id}>
                 {lexiconLocaleLabel(variant.locale, t)}：

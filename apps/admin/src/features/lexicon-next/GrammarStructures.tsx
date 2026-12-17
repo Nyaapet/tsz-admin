@@ -54,7 +54,11 @@ import {
   sortableRowClass,
   useSortableRows
 } from "@/features/dictionary/word-creation-v3/sortableRows";
-import { newGrammarStructure } from "./model";
+import {
+  newGrammarStructure,
+  grammarSubPosCodes,
+  withGrammarSubPos
+} from "./model";
 import "@tsz/voice-editor/styles.css";
 const VoiceEditor = lazy(() =>
   import("@tsz/voice-editor/editor").then((module) => ({
@@ -428,6 +432,7 @@ export function GrammarStructures({
   target,
   disabled,
   referenceCount,
+  multiSubPos = false,
   audioAvailable = false,
   formLinksAvailable = false,
   requests = api.lexiconNext,
@@ -441,6 +446,7 @@ export function GrammarStructures({
   target: string;
   disabled: boolean;
   referenceCount: (id: string) => number;
+  multiSubPos?: boolean;
   audioAvailable?: boolean;
   formLinksAvailable?: boolean;
   requests?: LexiconNextRequests;
@@ -484,6 +490,13 @@ export function GrammarStructures({
       {visibleRows.map((row, index) => {
         const variant = row.variants.find((v) => v.locale === target);
         const subParts = catalog?.sub_parts ?? [];
+        const codes = grammarSubPosCodes(row);
+        const invalid = !catalog
+          ? []
+          : codes.filter(
+              (code) => !subParts.some((part) => part.code === code)
+            );
+        const multiple = multiSubPos || codes.length > 1;
         return (
           <div
             key={row.id}
@@ -508,32 +521,43 @@ export function GrammarStructures({
             <Select
               aria-label={t("next_editor_grammar_subpos", { index: index + 1 })}
               data-v3-field="sub_pos"
-              disabled={disabled}
-              placeholder={t("next_editor_select_subpos")}
-              value={row.sub_pos || undefined}
+              mode={multiple ? "multiple" : undefined}
+              allowClear={multiSubPos}
+              disabled={
+                disabled ||
+                (!multiSubPos && multiple) ||
+                (multiSubPos && !subParts.length && !codes.length)
+              }
+              placeholder={t(
+                multiSubPos && catalog && !subParts.length
+                  ? "next_editor_no_subpos"
+                  : "next_editor_select_subpos"
+              )}
+              status={invalid.length ? "error" : undefined}
+              value={multiple ? codes : codes[0]}
               options={[
-                ...(!catalog?.sub_pos_required
+                ...(!multiple && !catalog?.sub_pos_required
                   ? [{ value: "", label: t("next_editor_no_subpos") }]
                   : []),
-                ...(row.sub_pos &&
-                !subParts.some((part) => part.code === row.sub_pos)
-                  ? [
-                      {
-                        value: row.sub_pos,
-                        label: t("next_editor_invalid_subpos"),
-                        disabled: true
-                      }
-                    ]
-                  : []),
+                ...invalid.map((code) => ({
+                  value: code,
+                  label: `${t("next_editor_invalid_subpos")} · ${code}`
+                })),
                 ...subParts.map((part) => ({
                   value: part.code,
                   label: part.name_zh
                 }))
               ]}
-              onChange={(sub_pos: string) =>
+              onChange={(value: string | string[]) =>
                 onChange((rows) =>
                   rows.map((item) =>
-                    item.id === row.id ? { ...item, sub_pos } : item
+                    item.id === row.id
+                      ? withGrammarSubPos(
+                          item,
+                          Array.isArray(value) ? value : value ? [value] : [],
+                          multiSubPos
+                        )
+                      : item
                   )
                 )
               }

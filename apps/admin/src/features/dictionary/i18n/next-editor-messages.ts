@@ -635,6 +635,11 @@ export const nextEditorMessages = {
     "Select a subcategory"
   ],
   next_editor_no_subpos: ["不指定细分词性", "不指定細分詞性", "No subcategory"],
+  next_editor_multi_subpos_unsupported: [
+    "当前服务不支持为语法结构选择多个细分词性，请升级服务后再保存。",
+    "目前服務不支援為文法結構選擇多個細分詞性，請升級服務後再儲存。",
+    "Upgrade the service before saving grammar patterns with multiple subcategories."
+  ],
   next_editor_invalid_subpos: [
     "已失效的细分词性",
     "已失效的細分詞性",

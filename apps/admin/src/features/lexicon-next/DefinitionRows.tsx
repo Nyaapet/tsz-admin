@@ -1,10 +1,6 @@
 import { SectionAI } from "./GenerationActions";
 import { useState } from "react";
-import type {
-  NextDefinition,
-  NextDialectUsage,
-  NextGrammarStructure
-} from "@tsz/types";
+import type { NextDefinition, NextDialectUsage } from "@tsz/types";
 import { Alert, Button, Tag } from "@tsz/ui/admin/display";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { SenseEmptyState } from "./SenseEmptyState";
@@ -30,7 +26,7 @@ import {
   useLexiconEditorTranslation
 } from "@/features/dictionary/i18n/editor";
 import { shareDefinition } from "./draftAudio";
-import { grammarText, preferredLocaleRows } from "./model";
+import { preferredLocaleRows } from "./model";
 import "./definitions.css";
 
 function newDefinition(locale: string): NextDefinition {
@@ -57,8 +53,7 @@ interface DefinitionRowsProps {
   label: string;
   scopeId: string;
   disabled: boolean;
-  grammars?: NextGrammarStructure[];
-  grammarLocale: string;
+  grammars?: { value: string; label: string }[];
   grammarDisabled: boolean;
   remaining: number;
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
@@ -289,7 +284,6 @@ function DefinitionTable({
   scopeId,
   disabled,
   grammars,
-  grammarLocale,
   grammarDisabled,
   registerLeaveGuard,
   onChange
@@ -349,7 +343,7 @@ function DefinitionTable({
             const name = `${label} ${index + 1}`;
             const invalidGrammar =
               !!row.grammar_structure_id &&
-              !grammars?.some((g) => g.id === row.grammar_structure_id);
+              !grammars?.some((g) => g.value === row.grammar_structure_id);
             return (
               <tr
                 role="row"
@@ -508,10 +502,7 @@ function DefinitionTable({
                                 }
                               ]
                             : []),
-                          ...grammars.map((g, i) => ({
-                            value: g.id,
-                            label: `${i + 1}. ${grammarText(g, grammarLocale) || t("next_editor_no_dialect_content")}`
-                          }))
+                          ...grammars
                         ]}
                         onChange={(id) => {
                           const next = { ...row };

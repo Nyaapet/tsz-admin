@@ -1,4 +1,6 @@
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
+import { defaultLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import { recommendDefinitionGrammar } from "./definitionSuggestion";
 import { describe, expect, it } from "vitest";
 import type { NextDraft } from "@tsz/types";
 import {
@@ -6,6 +8,8 @@ import {
   draftProblem,
   ensureMeaningTemplates,
   grammarBindingIssues,
+  defaultDefinitionGrammar,
+  grammarDraftForSave,
   grammarMatchesSense,
   grammarSelectMatchesSense,
   normalizeGrammarVariants
@@ -572,4 +576,181 @@ it("保存只有通用英语的旧草稿时复制英美两侧内容", () => {
   expect(normalized.every((variant) => variant.content.text === "a job")).toBe(
     true
   );
+});
+
+it("多标签结构只显示一次，移除后仅对应释义失效，恢复后沿用原引用", () => {
+  const grammar = {
+    id: "shared",
+    part_of_speech: "noun",
+    sub_pos_codes: ["N-COUNT", "N-UNCOUNT"],
+    variants: [
+      {
+        id: "v",
+        locale: "en",
+        content: { version: 2 as const, text: "work", annotations: [] }
+      }
+    ]
+  };
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "work",
+    forms: [],
+    grammar_structures: [grammar],
+    senses: ["N-COUNT", "N-UNCOUNT", "N-PROPER"].map((sub_pos, index) => ({
+      id: "s" + index,
+      part_of_speech: "noun",
+      sub_pos,
+      definitions: [
+        {
+          id: "d" + index,
+          locale: "en",
+          style: "definition",
+          text: "work",
+          ...(index === 2
+            ? { grammar_unbound: true }
+            : { grammar_structure_id: "shared" })
+        }
+      ],
+      equivalents: []
+    }))
+  };
+  const preview = () =>
+    previewDraft(draft, "en-GB", "zh-Hans", partOfSpeechCatalogFixture);
+  expect(preview().grammar_issues).toEqual([]);
+  expect(preview().grammar_structures).toHaveLength(1);
+  expect(grammarSelectMatchesSense(grammar, draft.senses[2]!)).toBe(false);
+  grammar.sub_pos_codes = ["N-COUNT"];
+  expect(preview().grammar_issues).toMatchObject([
+    { node_id: "d1", field: "grammar_structure_id" }
+  ]);
+  expect(preview().senses[1]!.target_definitions[0]?.grammar_structure_id).toBe(
+    "shared"
+  );
+  grammar.sub_pos_codes = ["N-UNCOUNT", "N-COUNT"];
+  expect(preview().grammar_issues).toEqual([]);
+  grammar.sub_pos_codes = [];
+  expect(preview().grammar_issues?.map((i) => i.node_id)).toEqual([
+    "shared",
+    "d0",
+    "d1"
+  ]);
+  expect(
+    grammarMatchesSense(
+      { ...grammar, part_of_speech: "prep" },
+      { ...draft.senses[0]!, part_of_speech: "prep", sub_pos: "" },
+      {
+        ...partOfSpeechCatalogFixture,
+        items: [
+          {
+            ...partOfSpeechCatalogFixture.items[0]!,
+            code: "prep",
+            sub_parts: []
+          }
+        ]
+      }
+    )
+  ).toBe(true);
+});
+
+it("旧服务不可用删除整行覆盖多标签，单标签按协商格式提交", () => {
+  const row = {
+    id: "shared",
+    part_of_speech: "noun",
+    variants: [],
+    sub_pos_codes: ["N-COUNT", "N-UNCOUNT"]
+  };
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "work",
+    forms: [],
+    senses: [],
+    grammar_structures: []
+  };
+  expect(() =>
+    grammarDraftForSave(draft, false, defaultLexiconEditorTranslation, [row])
+  ).toThrow(/多个细分词性/);
+  draft.grammar_structures = [{ ...row, sub_pos_codes: ["N-COUNT"] }];
+  const old = grammarDraftForSave(
+    draft,
+    false,
+    defaultLexiconEditorTranslation,
+    []
+  );
+  expect(old.grammar_structures).toEqual([
+    { id: "shared", part_of_speech: "noun", variants: [], sub_pos: "N-COUNT" }
+  ]);
+  expect(
+    grammarDraftForSave(old, true, defaultLexiconEditorTranslation, [])
+  ).toEqual(draft);
+});
+
+it("混合失效标签保留合法引用，排除整行预览和自动推荐", () => {
+  const grammar = {
+    id: "g",
+    part_of_speech: "noun",
+    sub_pos_codes: ["N-COUNT", "retired"],
+    variants: [
+      {
+        id: "v",
+        locale: "en",
+        content: { version: 2 as const, text: "a work", annotations: [] }
+      }
+    ]
+  };
+  const sense = {
+    id: "s",
+    part_of_speech: "noun",
+    sub_pos: "N-COUNT",
+    definitions: [
+      {
+        id: "def",
+        locale: "zh-Hans",
+        style: "definition" as const,
+        text: "作品",
+        grammar_structure_id: "g"
+      }
+    ],
+    equivalents: []
+  };
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "work",
+    forms: [],
+    grammar_structures: [grammar],
+    senses: [sense]
+  };
+  const view = previewDraft(
+    draft,
+    "en-GB",
+    "zh-Hans",
+    partOfSpeechCatalogFixture
+  );
+  expect(view.grammar_issues).toMatchObject([
+    { node_id: "g", field: "sub_pos" }
+  ]);
+  expect(view.grammar_structures).toEqual([]);
+  expect(view.senses[0]?.medium_definitions[0]?.grammar_structure_id).toBe("g");
+  expect(grammarSelectMatchesSense(grammar, sense)).toBe(true);
+  expect(
+    defaultDefinitionGrammar([grammar], sense, partOfSpeechCatalogFixture)
+  ).toBeUndefined();
+  expect(
+    recommendDefinitionGrammar(
+      draft,
+      "s",
+      "en-GB",
+      "en-GB",
+      partOfSpeechCatalogFixture
+    )
+  ).toBeUndefined();
+  grammar.sub_pos_codes = ["N-UNCOUNT", "N-COUNT"];
+  expect(
+    recommendDefinitionGrammar(
+      draft,
+      "s",
+      "en-GB",
+      "en-GB",
+      partOfSpeechCatalogFixture
+    )
+  ).toBe("a work");
 });

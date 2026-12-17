@@ -4,12 +4,7 @@ import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Languages, Trash2, Plus } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SenseEmptyState } from "./SenseEmptyState";
-import type {
-  NextDefinition,
-  NextEquivalent,
-  NextGrammarStructure
-} from "@tsz/types";
-import { grammarText } from "./model";
+import type { NextDefinition, NextEquivalent } from "@tsz/types";
 import { useState } from "react";
 import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import { V3RowIndex } from "@/features/dictionary/word-creation-v3/components/V3RowIndex";
@@ -25,7 +20,6 @@ export function ContentRows({
   textClassName,
   disabled,
   grammars,
-  grammarLocale = locale,
   onChange
 }: {
   rows: Row[];
@@ -36,8 +30,7 @@ export function ContentRows({
   grouped?: boolean;
   textClassName?: string;
   disabled: boolean;
-  grammars?: NextGrammarStructure[];
-  grammarLocale?: string;
+  grammars?: { value: string; label: string }[];
   onChange: (rows: Row[]) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -119,6 +112,7 @@ export function ContentRows({
       {visible.map((row, index) => (
         <div
           key={row.id}
+          data-v3-node-id={definition ? row.id : undefined}
           className={grouped ? "lexicon-next-content-row" : "lexicon-next-row"}
         >
           {grouped && <V3RowIndex index={index} />}
@@ -147,13 +141,15 @@ export function ContentRows({
                   label,
                   index: index + 1
                 })}
+                data-v3-field="grammar_structure_id"
                 placeholder={t("select_grammar")}
                 disabled={disabled}
                 value={(row as NextDefinition).grammar_structure_id}
                 status={
                   (row as NextDefinition).grammar_structure_id &&
                   !grammars.some(
-                    (g) => g.id === (row as NextDefinition).grammar_structure_id
+                    (g) =>
+                      g.value === (row as NextDefinition).grammar_structure_id
                   )
                     ? "error"
                     : undefined
@@ -161,7 +157,8 @@ export function ContentRows({
                 options={[
                   ...((row as NextDefinition).grammar_structure_id &&
                   !grammars.some(
-                    (g) => g.id === (row as NextDefinition).grammar_structure_id
+                    (g) =>
+                      g.value === (row as NextDefinition).grammar_structure_id
                   )
                     ? [
                         {
@@ -171,10 +168,7 @@ export function ContentRows({
                         }
                       ]
                     : []),
-                  ...grammars.map((g, i) => ({
-                    value: g.id,
-                    label: `${i + 1}. ${grammarText(g, grammarLocale) || t("next_editor_no_dialect_content")}`
-                  }))
+                  ...grammars
                 ]}
                 notFoundContent={t("next_editor_subpos_grammar_first")}
                 onChange={(grammar_structure_id: string) =>

@@ -109,6 +109,7 @@ import {
   draftNodeCount,
   draftProblem,
   generalSense,
+  grammarDraftForSave,
   normalizeGrammarVariants,
   previewDraft,
   repairReadingSpellingDraft,
@@ -405,6 +406,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
                 ai?.equivalent_suggestions === true
               }
               grammarAvailable={capability.data?.grammar_structures === true}
+              grammarMultiSubPos={
+                capability.data?.grammar_multi_sub_pos === true
+              }
               grammarAudioAvailable={capability.data?.grammar_audio === true}
               grammarFormLinksAvailable={
                 capability.data?.grammar_form_links === true
@@ -466,6 +470,7 @@ function EntryLoader({
   equivalentMetadataAvailable,
   equivalentSuggestionsAvailable,
   grammarAvailable,
+  grammarMultiSubPos,
   grammarAudioAvailable,
   grammarFormLinksAvailable,
   definitionDetailsAvailable,
@@ -487,6 +492,7 @@ function EntryLoader({
   equivalentMetadataAvailable: boolean;
   equivalentSuggestionsAvailable: boolean;
   grammarAvailable: boolean;
+  grammarMultiSubPos: boolean;
   grammarAudioAvailable: boolean;
   grammarFormLinksAvailable: boolean;
   definitionDetailsAvailable: boolean;
@@ -657,6 +663,7 @@ function EntryLoader({
       equivalentMetadataAvailable={equivalentMetadataAvailable}
       equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
       grammarAvailable={grammarAvailable}
+      grammarMultiSubPos={grammarMultiSubPos}
       grammarAudioAvailable={grammarAudioAvailable}
       grammarFormLinksAvailable={grammarFormLinksAvailable}
       definitionDetailsAvailable={definitionDetailsAvailable}
@@ -693,6 +700,7 @@ function EntryEditor({
   equivalentMetadataAvailable,
   equivalentSuggestionsAvailable,
   grammarAvailable,
+  grammarMultiSubPos,
   grammarAudioAvailable,
   grammarFormLinksAvailable,
   definitionDetailsAvailable,
@@ -714,6 +722,7 @@ function EntryEditor({
   equivalentMetadataAvailable: boolean;
   equivalentSuggestionsAvailable: boolean;
   grammarAvailable: boolean;
+  grammarMultiSubPos: boolean;
   grammarAudioAvailable: boolean;
   grammarFormLinksAvailable: boolean;
   definitionDetailsAvailable: boolean;
@@ -1652,6 +1661,12 @@ function EntryEditor({
         const current = withoutRetiredContrasts(original);
         const sanitized = sanitizeNextDraft(current);
         const normalized = normalizeGrammarVariants(sanitized.draft);
+        const payload = grammarDraftForSave(
+          normalized,
+          grammarMultiSubPos,
+          t,
+          saved.draft.grammar_structures
+        );
         if (sanitized.repaired) {
           draftRef.current = normalized;
           setDraft(normalized);
@@ -1687,13 +1702,13 @@ function EntryEditor({
               ? { sentence_changes: sentenceChanges }
               : {})
           });
-        const result = await persist(normalized, changes)
+        const result = await persist(payload, changes)
           .catch((error: unknown) => {
             if (withSentenceAudio || !isUnavailableDraftVoice(error))
               throw error;
             const textDraft = deferUnboundEntryDraftVoices(
               saved.draft,
-              normalized
+              payload
             );
             const textChanges = changes.map((change) => {
               const previous = saved.sentence_resources
@@ -1707,7 +1722,7 @@ function EntryEditor({
                 : { ...change, variant };
             });
             if (
-              textDraft === normalized &&
+              textDraft === payload &&
               textChanges.every((change, i) => change === changes[i])
             )
               throw error;
@@ -2640,6 +2655,7 @@ function EntryEditor({
             meaningLabels
             equivalentMetadataAvailable={equivalentMetadataAvailable}
             grammarAvailable={grammarAvailable}
+            grammarMultiSubPos={grammarMultiSubPos}
             grammarAudioAvailable={grammarAudioAvailable}
             grammarFormLinksAvailable={grammarFormLinksAvailable}
             definitionDetailsAvailable={definitionDetailsAvailable}
@@ -3236,7 +3252,8 @@ function EntryEditor({
             dialectSenses,
             binding,
             sourceRunId,
-            selectedPronunciations
+            selectedPronunciations,
+            grammarMultiSubPos
           );
           const nextCount = draftNodeCount(next.draft);
           if (nextCount > 500 && nextCount > draftNodeCount(draft))

@@ -13,6 +13,8 @@ import {
   newSense,
   defaultDefinitionGrammar,
   fillNewGrammarDefaults,
+  grammarNumbers,
+  grammarText,
   grammarSelectMatchesSense,
   hasDefinitionLinks,
   replaceFormEditor,
@@ -96,6 +98,7 @@ export function MeaningsStep({
   meaningLabels = false,
   requests,
   grammarAvailable = false,
+  grammarMultiSubPos = false,
   grammarAudioAvailable = false,
   grammarFormLinksAvailable = false,
   definitionDetailsAvailable = false,
@@ -129,6 +132,7 @@ export function MeaningsStep({
   meaningLabels?: boolean;
   requests?: LexiconNextRequests;
   grammarAvailable?: boolean;
+  grammarMultiSubPos?: boolean;
   grammarAudioAvailable?: boolean;
   grammarFormLinksAvailable?: boolean;
   definitionDetailsAvailable?: boolean;
@@ -201,6 +205,7 @@ export function MeaningsStep({
         [sense.part_of_speech ?? ""]: sense.id
       }));
   }, [focusIssue, value.senses]);
+  const numbers = grammarNumbers(value.grammar_structures);
   const codes = [
     ...new Set([
       ...(value.form_editor?.pos.map((pos) => pos.pos) ?? []),
@@ -503,6 +508,7 @@ export function MeaningsStep({
                     catalog={catalog.data?.items.find(
                       (item) => item.code === code
                     )}
+                    multiSubPos={grammarMultiSubPos}
                     audioAvailable={grammarAudioAvailable}
                     formLinksAvailable={grammarFormLinksAvailable}
                     requests={requests}
@@ -575,6 +581,16 @@ export function MeaningsStep({
                         const senseLabel = t("review_sense", {
                           index: index + 1
                         });
+                        const grammars = grammarAvailable
+                          ? (value.grammar_structures ?? [])
+                              .filter((g) =>
+                                grammarSelectMatchesSense(g, sense)
+                              )
+                              .map((g) => ({
+                                value: g.id,
+                                label: `${numbers.get(g.id)}. ${grammarText(g, target) || t("next_editor_no_dialect_content")}`
+                              }))
+                          : undefined;
                         const isExpanded = expandedId === sense.id;
                         const lockedSense =
                           !definitionAssociationsAvailable &&
@@ -830,7 +846,6 @@ export function MeaningsStep({
                                         scopeId={`${sense.id}:${locale}`}
                                         rows={sense.definitions}
                                         locale={locale}
-                                        grammarLocale={target}
                                         label={t(
                                           locale === target
                                             ? "next_editor_definition_for_locale"
@@ -844,18 +859,7 @@ export function MeaningsStep({
                                         )}
                                         disabled={contentDisabled}
                                         remaining={remainingNodes}
-                                        grammars={
-                                          grammarAvailable
-                                            ? (
-                                                value.grammar_structures ?? []
-                                              ).filter((g) =>
-                                                grammarSelectMatchesSense(
-                                                  g,
-                                                  sense
-                                                )
-                                              )
-                                            : undefined
-                                        }
+                                        grammars={grammars}
                                         grammarDisabled={
                                           catalog.isPending || catalog.isError
                                         }
@@ -884,19 +888,7 @@ export function MeaningsStep({
                                       definitionTemplates={definitionPlan.filter(
                                         (plan) => plan.language === "en"
                                       )}
-                                      grammars={
-                                        grammarAvailable
-                                          ? (
-                                              value.grammar_structures ?? []
-                                            ).filter((g) =>
-                                              grammarSelectMatchesSense(
-                                                g,
-                                                sense
-                                              )
-                                            )
-                                          : undefined
-                                      }
-                                      grammarLocale={target}
+                                      grammars={grammars}
                                       textClassName="lexicon-next-sentence-text is-reading-size"
                                       disabled={contentDisabled}
                                       onChange={(definitions) =>
@@ -920,19 +912,7 @@ export function MeaningsStep({
                                       definitionTemplates={definitionPlan.filter(
                                         (plan) => plan.language === "zh"
                                       )}
-                                      grammars={
-                                        grammarAvailable
-                                          ? (
-                                              value.grammar_structures ?? []
-                                            ).filter((g) =>
-                                              grammarSelectMatchesSense(
-                                                g,
-                                                sense
-                                              )
-                                            )
-                                          : undefined
-                                      }
-                                      grammarLocale={target}
+                                      grammars={grammars}
                                       disabled={contentDisabled}
                                       onChange={(definitions) =>
                                         updateSense(sense.id, {

@@ -70,7 +70,6 @@ function setup(
           locale={locale}
           scopeId="s"
           label="释义"
-          grammarLocale="en-GB"
           grammars={[]}
           grammarDisabled={false}
           remaining={remaining}

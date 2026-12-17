@@ -611,7 +611,11 @@ describe("语法结构候选回填", () => {
     forms: [],
     senses: []
   };
-  const apply = (draft: NextDraft, grammar: NextAgentGrammar[]) =>
+  const apply = (
+    draft: NextDraft,
+    grammar: NextAgentGrammar[],
+    multiSubPos = false
+  ) =>
     fillGeneratedDraft(
       draft,
       {
@@ -642,8 +646,49 @@ describe("语法结构候选回填", () => {
       [],
       {},
       [],
-      { section: "grammar", pos: "verb" }
+      { section: "grammar", pos: "verb" },
+      undefined,
+      undefined,
+      multiSubPos
     ).draft;
+
+  it("多选下复用包含推荐标签的同文行，保护人工标签和异类占位", () => {
+    const shared = {
+      ...newGrammarStructure("verb"),
+      sub_pos_codes: ["V-T", "V-I"]
+    };
+    shared.variants[1]!.content.text = "rely on somebody";
+    const blank = { ...newGrammarStructure("verb"), sub_pos_codes: ["V-T"] };
+    const filled = apply(
+      { ...original, grammar_structures: [blank, shared] },
+      [
+        { pos: "verb", pattern: "rely on somebody", sub_pos: "V-I" },
+        { pos: "verb", pattern: "rely on evidence", sub_pos: "V-I" }
+      ],
+      true
+    );
+    const rows = filled.grammar_structures!;
+    expect(rows[0]).toEqual(blank);
+    expect(rows[1]?.variants[0]?.content.text).toBe("rely on somebody");
+    expect(rows[1]?.sub_pos_codes).toEqual(["V-T", "V-I"]);
+    expect(rows[1]).not.toHaveProperty("sub_pos");
+    expect(rows[2]?.sub_pos_codes).toEqual(["V-I"]);
+    expect(rows[2]).not.toHaveProperty("sub_pos");
+  });
+
+  it("有失效标签的占位不接受 AI 回填", () => {
+    const stale = {
+      ...newGrammarStructure("verb"),
+      sub_pos_codes: ["V-I", "retired"]
+    };
+    const rows = apply(
+      { ...original, grammar_structures: [stale] },
+      [{ pos: "verb", pattern: "rely on somebody", sub_pos: "V-I" }],
+      true
+    ).grammar_structures!;
+    expect(rows[0]).toEqual(stale);
+    expect(rows[1]?.sub_pos_codes).toEqual(["V-I"]);
+  });
 
   it("按顺序回填同一词性的全部候选，保留初始占位 ID", () => {
     const blank = newGrammarStructure("verb");

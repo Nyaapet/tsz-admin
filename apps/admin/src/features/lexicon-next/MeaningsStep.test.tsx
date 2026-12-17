@@ -25,6 +25,8 @@ import {
   formsFixture
 } from "@/features/dictionary/word-creation-v3/fixtures";
 import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
+import { previewDraft } from "./model";
+import { DraftSummary, Preview } from "./Preview";
 import { MeaningsStep } from "./MeaningsStep";
 import { readFileSync } from "node:fs";
 import { api } from "@/lib/auth";
@@ -58,7 +60,12 @@ function renderGrammarDraft(
   grammar_structures: NextGrammarStructure[],
   definitions: NextDefinition[] = [],
   sub_pos?: string,
-  catalogResponse = Promise.resolve(partOfSpeechCatalogFixture)
+  {
+    catalogResponse = Promise.resolve(partOfSpeechCatalogFixture),
+    definitionDetailsAvailable = true,
+    pos = "noun",
+    grammarMultiSubPos = false
+  } = {}
 ) {
   const catalog = vi
     .spyOn(partOfSpeechDataSource, "catalog")
@@ -66,13 +73,13 @@ function renderGrammarDraft(
   onTestFinished(() => catalog.mockRestore());
   const initial: NextDraft = {
     schema_version: 1,
-    headword: "job",
+    headword: pos === "pronoun" ? "we" : "job",
     forms: [],
     grammar_structures,
     senses: [
       {
-        id: "noun",
-        part_of_speech: "noun",
+        id: pos,
+        part_of_speech: pos,
         sub_pos,
         definitions,
         equivalents: []
@@ -91,10 +98,11 @@ function renderGrammarDraft(
           formEditorAvailable={false}
           target={target}
           medium="zh-Hans"
-          partOfSpeechCodes={["noun"]}
+          partOfSpeechCodes={[pos]}
           disabled={false}
           grammarAvailable
-          definitionDetailsAvailable
+          grammarMultiSubPos={grammarMultiSubPos}
+          definitionDetailsAvailable={definitionDetailsAvailable}
           onChange={setDraft}
         />
         <output aria-label="释义草稿">{JSON.stringify(draft)}</output>
@@ -136,7 +144,7 @@ it("词性目录加载期间新增释义也能使用草稿里已配置的结构"
     [nounGrammar("first", "a job", "N-COUNT")],
     [{ id: "old", locale: "zh-Hans", text: "职业", style: "definition" }],
     "N-COUNT",
-    catalogResponse
+    { catalogResponse }
   );
   expect(
     screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
@@ -181,7 +189,7 @@ it("新增各语种释义默认选择第一条完整匹配的结构，手选和�
     { locale: "zh-Hans", grammar_structure_id: "first" }
   ]);
 
-  await chooseGrammarOption("英式英语释义 1 语法结构", "3. another job");
+  await chooseGrammarOption("英式英语释义 1 语法结构", "4. another job");
   await chooseGrammarOption("简体中文解释 1 语法结构", "不绑定");
   fireEvent.click(screen.getByRole("button", { name: "切换美式" }));
   fireEvent.click(screen.getByRole("button", { name: "添加美式英语释义" }));
@@ -1365,4 +1373,167 @@ it("空词性目录说明原因，重试成功后可添加首个词性", async (
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "添加词性" })).toBeEnabled()
   );
+});
+
+it.each([true, false])(
+  "同文结构筛选后英中释义保留组内编号和引用 ID（详细释义 %s）",
+  async (details) => {
+    const catalog = structuredClone(partOfSpeechCatalogFixture);
+    const pronoun = catalog.items.find((item) => item.code === "pronoun")!;
+    pronoun.sub_parts = ["PL", "SG", "OTHER"].map((code) => ({
+      ...pronoun.sub_parts[0]!,
+      id: code,
+      code,
+      name_zh: code
+    }));
+    const grammar = (id: string, code: string) => ({
+      ...nounGrammar(id, "we", code),
+      part_of_speech: "pronoun"
+    });
+    const definitions = renderGrammarDraft(
+      [
+        grammar("plural", "PL"),
+        grammar("singular", "SG"),
+        grammar("other", "OTHER"),
+        grammar("shared", "SG")
+      ],
+      ["en-GB", "zh-Hans"].map((locale) => ({
+        id: locale,
+        locale,
+        style: "definition",
+        text: "we",
+        grammar_structure_id: "singular"
+      })),
+      "SG",
+      {
+        definitionDetailsAvailable: details,
+        pos: "pronoun",
+        catalogResponse: Promise.resolve(catalog)
+      }
+    );
+    const labels = ["英式英语释义 1 语法结构", "简体中文解释 1 语法结构"];
+    for (const label of labels) {
+      const select = screen.getByRole("combobox", { name: label });
+      expect(select.closest(".ui-select")).toHaveTextContent("2. we");
+      await chooseGrammarOption(label, "4. we");
+      expect(select.closest(".ui-select")).toHaveTextContent("4. we");
+      await chooseGrammarOption(label, "2. we");
+    }
+    expect(definitions().map((d) => d.grammar_structure_id)).toEqual([
+      "singular",
+      "singular"
+    ]);
+    fireEvent.keyDown(screen.getByRole("button", { name: "拖动语法结构 2" }), {
+      key: "ArrowUp"
+    });
+    for (const label of labels)
+      expect(
+        screen.getByRole("combobox", { name: label }).closest(".ui-select")
+      ).toHaveTextContent("1. we");
+    expect(definitions().map((d) => d.grammar_structure_id)).toEqual([
+      "singular",
+      "singular"
+    ]);
+  }
+);
+
+it("草稿摘要按基本词性独立编号", () => {
+  render(
+    <DraftSummary
+      draft={{
+        schema_version: 1,
+        headword: "work",
+        forms: [],
+        senses: [],
+        grammar_structures: [
+          nounGrammar("one", "work"),
+          { ...nounGrammar("verb", "work"), part_of_speech: "verb" },
+          nounGrammar("two", "work")
+        ]
+      }}
+    />
+  );
+  expect(
+    screen.getByRole("heading", { name: /动词.*第 1 条语法结构/ })
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: /名词.*第 2 条语法结构/ })
+  ).toBeVisible();
+});
+
+it("移除标签不改绑其他候选，恢复后原引用重新生效", async () => {
+  const definitions = renderGrammarDraft(
+    [
+      nounGrammar("fallback", "other", "N-COUNT"),
+      {
+        ...nounGrammar("shared", "work"),
+        sub_pos_codes: ["N-COUNT", "N-UNCOUNT"]
+      }
+    ],
+    [
+      {
+        id: "def",
+        style: "definition",
+        locale: "en-GB",
+        text: "work",
+        grammar_structure_id: "shared"
+      }
+    ],
+    "N-COUNT",
+    { grammarMultiSubPos: true }
+  );
+  const selected = () =>
+    screen
+      .getByRole("combobox", { name: "英式英语释义 1 语法结构" })
+      .closest(".ui-select");
+  const control = screen.getByRole("combobox", { name: "语法结构 2 细分词性" });
+  await waitFor(() => expect(control).toBeEnabled());
+  expect(selected()).toHaveTextContent("2. work");
+  fireEvent.click(
+    control
+      .closest(".ui-select")!
+      .querySelector(".ui-select-selection-item-remove")!
+  );
+  expect(selected()).toHaveTextContent("语法引用失效");
+  expect(definitions()[0]?.grammar_structure_id).toBe("shared");
+  await chooseGrammarOption("语法结构 2 细分词性", "可数名词");
+  expect(selected()).toHaveTextContent("2. work");
+  expect(definitions()[0]?.grammar_structure_id).toBe("shared");
+});
+
+it("预览保留失效提示，仅在标签仍匹配的词义下展示结构正文", () => {
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "work",
+    forms: [],
+    grammar_structures: [nounGrammar("shared", "a work", "N-COUNT")],
+    senses: ["N-COUNT", "N-UNCOUNT"].map((sub_pos) => ({
+      id: sub_pos,
+      part_of_speech: "noun",
+      sub_pos,
+      definitions: [
+        {
+          id: "d" + sub_pos,
+          locale: "en",
+          text: "work",
+          style: "definition",
+          grammar_structure_id: "shared"
+        }
+      ],
+      equivalents: []
+    }))
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Preview
+        view={previewDraft(
+          draft,
+          "en-GB",
+          "zh-Hans",
+          partOfSpeechCatalogFixture
+        )}
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getAllByLabelText("语法结构")).toHaveLength(1);
 });
