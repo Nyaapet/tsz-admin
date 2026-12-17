@@ -1,18 +1,22 @@
 .lexicon-next-definition-scroll {
   overflow-x: auto;
+  container: definition-rows / inline-size;
 }
 .lexicon-next-definition-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 640px;
   table-layout: fixed;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 .lexicon-next-definition-table th,
 .lexicon-next-definition-table td {
-  padding: var(--ui-space-3) var(--ui-space-2);
+  box-sizing: border-box;
+  padding: var(--word-row-padding) var(--word-row-gap) var(--word-row-padding) 0;
   text-align: left;
   vertical-align: middle;
+}
+.lexicon-next-definition-row:where(:not(:last-child)) > td {
   border-bottom: 1px solid var(--ui-color-border-secondary);
 }
 /* 表格保留单元格接收拖放，避免落在表格本身。 */
@@ -42,51 +46,74 @@
   bottom: 0;
 }
 .lexicon-next-definition-table th {
-  background: var(--ui-color-fill-alter);
-  font-size: var(--ui-font-size-compact);
+  padding-block-end: var(--ui-space-1);
+  font-size: var(--ui-font-size-sm);
   color: var(--ui-color-text-secondary);
-  font-weight: var(--ui-font-weight-medium);
-  white-space: nowrap;
+  font-weight: var(--ui-font-weight-regular);
 }
-.lexicon-next-definition-table th:first-child,
-.lexicon-next-definition-table th:last-child {
-  width: 56px;
+.lexicon-next-definition-table th:first-child {
+  width: calc(var(--word-leading-width) + var(--word-row-gap));
 }
 .lexicon-next-definition-table th:nth-child(2) {
-  width: 112px;
+  width: var(--ui-control-height);
+}
+.lexicon-next-definition-table[data-unassessed] th:nth-child(2) {
+  width: 56px;
 }
 .lexicon-next-definition-table th:nth-child(3) {
-  width: 96px;
+  width: 108px;
 }
-.lexicon-next-definition-table th:nth-child(5) {
+.lexicon-next-definition-table:lang(en) th:nth-child(3) {
   width: 240px;
 }
-@container word-creation-content (max-width: 1020px) {
+.lexicon-next-definition-table:lang(en)[data-unassessed] th:nth-child(2) {
+  width: 108px;
+}
+.lexicon-next-definition-table th:is(:nth-child(4), :nth-child(5)) {
+  padding-inline-start: var(--ui-space-1);
+}
+.lexicon-next-definition-table th:nth-child(5) {
+  width: 268px;
+}
+@container definition-rows (max-width: 960px) {
   .lexicon-next-definition-table th:nth-child(5) {
-    width: 176px;
+    width: 184px;
   }
 }
-.lexicon-next-definition-table :is(th, td):first-child,
 .lexicon-next-definition-table :is(th, td):last-child {
-  text-align: center;
+  width: var(--ui-control-height-sm);
+  padding-inline-end: 0;
 }
 .lexicon-next-definition-row:is(:hover, :focus-within) {
   background: var(--ui-color-fill-alter);
 }
+.lexicon-definition-mode {
+  display: flex;
+  align-items: center;
+  gap: var(--word-row-gap);
+  white-space: nowrap;
+}
 .lexicon-next-definition-table .ui-select {
   width: 100%;
 }
-.lexicon-next-definition-table .lexicon-next-grammar-text,
-.lexicon-next-definition-table textarea.ui-input {
-  min-height: calc(var(--ui-control-height) + var(--ui-space-6));
-  padding: var(--ui-space-2) var(--ui-space-3);
-  line-height: var(--ui-line-height);
+.lexicon-next-definition-table
+  .word-definition-text-select:hover:not(.ui-select-disabled) {
+  color: var(--ui-color-primary);
+  background: var(--ui-color-primary-bg);
 }
 .lexicon-next-definition-table .lexicon-next-grammar-text {
-  align-items: flex-start;
+  padding: 0;
+  gap: 0;
+}
+.lexicon-next-definition-table .lexicon-next-grammar-text > :first-child {
+  padding: var(--ui-space-1) var(--ui-space-3);
 }
 .lexicon-next-definition-table .lexicon-next-grammar-text > .ui-btn-icon {
-  align-self: center;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 var(--ui-control-height);
+  border-inline-start: 1px solid var(--ui-color-border);
 }
 .lexicon-next-definition-table [role="alert"] {
   color: var(--ui-color-error);
@@ -117,7 +144,11 @@
   flex-wrap: wrap;
   gap: var(--ui-space-2);
 }
-.lexicon-definition-actions > .word-section-add-button {
+.lexicon-next-meanings
+  .lexicon-definition-actions
+  > .word-section-add-button.ui-btn {
+  min-height: var(--ui-control-height);
+  margin-block: 0;
   flex: 1 1 auto;
   width: auto;
 }
@@ -128,7 +159,7 @@
   color: var(--ui-color-text);
 }
 
-/* 编辑页在此宽度下无法为表格留足 760px。用媒体查询兼容旧版 iPad。 */
+/* 窄屏保留拖动和序号，正文与语法各占一行。 */
 @media (max-width: 920px) {
   .lexicon-next-definition-table,
   .lexicon-next-definition-table tbody {
@@ -147,10 +178,17 @@
     position: relative;
     align-items: center;
     grid-template-columns:
-      var(--ui-control-height) minmax(0, 1fr) minmax(0, 1fr)
-      var(--ui-control-height);
+      var(--word-leading-width) max-content minmax(0, 1fr)
+      var(--ui-control-height-sm);
     gap: var(--ui-space-2);
     padding: var(--ui-space-3) var(--ui-space-1);
+  }
+  .lexicon-next-definition-row .word-definition-text-select {
+    width: auto;
+  }
+  .lexicon-definition-mode {
+    flex-wrap: wrap;
+    gap: 0 var(--word-row-gap);
   }
   .lexicon-next-definition-row + .lexicon-next-definition-row {
     border-top: 1px solid var(--ui-color-border-secondary);
@@ -165,6 +203,13 @@
   }
   .lexicon-next-definition-row > td:is(:nth-child(4), :nth-child(5)) {
     grid-column: 1/-1;
+  }
+  @container definition-rows (max-width: 336px) {
+    .lexicon-next-definition-table:lang(en)
+      .lexicon-next-definition-row
+      > td:nth-child(3) {
+      grid-column: 1 / -1;
+    }
   }
   .lexicon-next-definition-row > td:last-child {
     grid-area: 1 / 4;
