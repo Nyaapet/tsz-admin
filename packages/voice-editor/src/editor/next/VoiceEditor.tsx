@@ -1999,6 +1999,23 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     setValidationMessage("");
   };
 
+  const mapLinksAfterEdit = (nextText: string, caret?: number) => {
+    const retained = remapTextLinks(text, nextText, links, caret);
+    if (
+      !restoreTextLinksOnCorrection ||
+      (retained.length === links.length && !recoverableLinks.length)
+    )
+      return { links: retained, recoverable: [] };
+
+    // 按实际编辑位置平移一次。恢复逻辑只检查原文是否已还原，避免按重复词重新定位。
+    const retainedIds = new Set(retained.map((link) => link.id));
+    const removed = links.filter((link) => !retainedIds.has(link.id));
+    return remapTextLinksWithRecovery(nextText, nextText, retained, [
+      ...recoverableLinks,
+      ...removed.map((link) => ({ text, link }))
+    ]);
+  };
+
   const changeText = (
     nextText: string,
     confirmed = false,
@@ -2008,13 +2025,12 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   ) => {
     if (readOnly || textReadOnly || (paste && !supportsTextFormats)) return;
     const caret = definitionMode || paste ? caretAfterEdit : undefined;
-    const nextMarks = remapMarks(text, nextText, marks, caret);
-    const mapped = restoreTextLinksOnCorrection
-      ? remapTextLinksWithRecovery(text, nextText, links, recoverableLinks)
-      : {
-          links: remapTextLinks(text, nextText, links, caret),
-          recoverable: []
-        };
+    // 同文覆盖只替换字形，词内的光标位置不代表连读端点被改写。
+    const nextMarks =
+      nextText === text
+        ? { ...marks }
+        : remapMarks(text, nextText, marks, caret);
+    const mapped = mapLinksAfterEdit(nextText, caret);
     if (
       !confirmed &&
       (nextMarks.liaisons.length < marks.liaisons.length ||
@@ -2061,7 +2077,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       () => ({
         text: nextText,
         textLinks: mapped.links,
-        readingLinks: remapTextLinks(text, nextText, speechLinks),
+        readingLinks: remapTextLinks(text, nextText, speechLinks, caret),
         recoverableTextLinks: mapped.recoverable,
         marks: nextMarks
       }),

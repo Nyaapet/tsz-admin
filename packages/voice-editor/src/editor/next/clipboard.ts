@@ -62,19 +62,23 @@ function inlineStyles(node: HTMLElement, inherited: Styles): Styles {
   const { fontWeight, fontStyle, textDecoration, textDecorationLine } =
     node.style;
   const decoration = textDecorationLine || textDecoration;
+  const inherits = (value: string) => value === "inherit" || value === "unset";
+  const bold = fontWeight
+    ? fontWeight === "bold" ||
+      fontWeight === "bolder" ||
+      Number(fontWeight) >= 600
+    : inherited.bold || node.matches("b,strong");
+  const italic = fontStyle
+    ? fontStyle === "italic" || fontStyle.startsWith("oblique")
+    : inherited.italic || node.matches("i,em");
   return {
-    bold: fontWeight
-      ? fontWeight === "bold" ||
-        fontWeight === "bolder" ||
-        Number(fontWeight) >= 600
-      : inherited.bold || node.matches("b,strong"),
-    italic: fontStyle
-      ? fontStyle === "italic" || fontStyle.startsWith("oblique")
-      : inherited.italic || node.matches("i,em"),
+    bold: inherits(fontWeight) ? inherited.bold : bold,
+    italic: inherits(fontStyle) ? inherited.italic : italic,
     underline:
       inherited.underline ||
-      node.matches("u") ||
-      decoration.split(/\s+/).includes("underline")
+      (decoration
+        ? decoration.split(/\s+/).includes("underline")
+        : node.matches("u"))
   };
 }
 
@@ -101,7 +105,8 @@ function readFormats(html: string, text: string): FormatRange[] {
     }
     if (
       !(node instanceof HTMLElement) ||
-      node.matches("script,style,noscript,template,[hidden]")
+      node.matches("script,style,noscript,template,title,[hidden]") ||
+      node.style.display === "none"
     )
       return true;
     const current = inlineStyles(node, inherited);
