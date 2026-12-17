@@ -8,7 +8,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import type {
   GenerateVoiceAudioRequest,
   RichTextV2,
@@ -16,8 +16,13 @@ import type {
   SharedFormsStepContentV3,
   WordPronunciationV3
 } from "@tsz/types";
+import {
+  focusPublicationIssue,
+  publicationIssueLocation
+} from "@/features/lexicon-next/publicationIssueFocus";
 import { PronunciationPreviewProvider } from "../../word-creation/PronunciationPreview";
 import { V3FormContentModal } from "./V3FormContentModal";
+import { ReadingSpellingSpeechContext } from "../speechSettingsContext";
 import { VoiceSaveContext } from "../voiceSaveContext";
 import {
   commonFormFixture,
@@ -169,7 +174,9 @@ function setup(
                 saveAudio: options.saveAudio
               }}
             >
-              {modal}
+              <ReadingSpellingSpeechContext.Provider value>
+                {modal}
+              </ReadingSpellingSpeechContext.Provider>
             </VoiceSaveContext.Provider>
           ) : (
             modal
@@ -199,12 +206,28 @@ it("智能词库应用草稿仅保存编辑结果", async () => {
   expect(save).toHaveBeenCalledOnce();
   expect(speech.generate).not.toHaveBeenCalled();
 });
-it("explicitly saves the inherited spelling source for one accent without changing the other", async () => {
-  const save = vi.fn(async () => true);
-  const { applied } = setup(undefined, [], false, {
+
+it("直接应用草稿保留默认拼写来源，不自动配置或生成正式音频", async () => {
+  const { applied, forms } = setup(undefined, [], false, {
+    onlineDraft: true,
+    save: async () => true,
+    pronunciation: {
+      synthesis: { alphabet: "ipa", ipa: "", ups: "", use_spelling: true }
+    }
+  });
+  expect(
+    screen.queryAllByRole("button", { name: /配置正式配音/ })
+  ).toHaveLength(0);
+  fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
+  await waitFor(() => expect(applied).toHaveBeenCalledWith(forms));
+  expect(speech.generate).not.toHaveBeenCalled();
+});
+
+it("发布检查定位到美式配音，手动保存默认音色不改动英式或生成正式音频", async () => {
+  const { applied, forms } = setup(undefined, [], false, {
     loadCatalogOnMount: false,
     onlineDraft: true,
-    save,
+    save: async () => true,
     pronunciation: {
       synthesis: {
         alphabet: "ipa",
@@ -217,15 +240,45 @@ it("explicitly saves the inherited spelling source for one accent without changi
     }
   });
   const us = screen.getByRole("region", { name: "美式配音来源" });
-  fireEvent.click(
-    within(us).getByRole("button", { name: "保留当前音色并配置正式配音" })
+  const regional = forms.contents[0]!.regional_variants;
+  if (regional.mode !== "common") throw new Error("fixture changed");
+  const location = publicationIssueLocation(
+    {
+      schema_version: 1,
+      headword: "centre",
+      forms: [],
+      senses: [],
+      form_editor: forms
+    },
+    {
+      field: "follow_along_readiness",
+      node_id: regional.common.pronunciations[0]!.id,
+      target_locale: "en-US",
+      message: ""
+    },
+    "en-GB"
   );
+  const scroll = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => {
+    HTMLElement.prototype.scrollIntoView = scroll;
+  });
+  await new Promise<void>((resolve) =>
+    focusPublicationIssue(location, new AbortController().signal, resolve)
+  );
+  expect(document.activeElement?.closest('[role="radiogroup"]')).toBe(
+    within(us).getByRole("radiogroup")
+  );
+  fireEvent.click(
+    within(us).getByRole("button", { name: "美式词形拼写配音设置" })
+  );
+  fireEvent.click(await screen.findByRole("button", { name: /^保存.*修改$/ }));
   fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
   await waitFor(() => expect(applied).toHaveBeenCalledOnce());
   const saved = applied.mock.calls[0]![0] as SharedFormsStepContentV3;
-  const regional = saved.contents[0]!.regional_variants;
-  if (regional.mode !== "common") throw new Error("fixture changed");
-  expect(regional.common.pronunciations[0]?.synthesis).toMatchObject({
+  const savedRegional = saved.contents[0]!.regional_variants;
+  if (savedRegional.mode !== "common") throw new Error("fixture changed");
+  expect(savedRegional.common.pronunciations[0]?.synthesis).toMatchObject({
     uk: { source: "none" },
     us: { source: "spelling" }
   });

@@ -270,8 +270,8 @@ export function publicationIssueLocation(
   if (issue.field === "follow_along_readiness" && issue.target_locale) {
     focusField =
       issue.target_locale === "en-US"
-        ? "follow_along_demo_us"
-        : "follow_along_demo_uk";
+        ? "synthesis.us.source"
+        : "synthesis.uk.source";
   }
   if (definition && sense) {
     const number =
