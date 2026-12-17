@@ -7788,6 +7788,9 @@ it("例句弹窗编辑和草稿预览零写入，统一保存提交英美两侧�
   ).toHaveTextContent("Local British.");
   fireEvent.click(textAction("下一步：预览"));
   const preview = screen.getByLabelText("多维例句预览");
+  expect(screen.getByRole("region", { name: "拓展词" })).toAppearBefore(
+    preview
+  );
   expect(within(preview).getByText("Local British.")).toBeVisible();
   expect(within(preview).getByText("本地译文")).toBeVisible();
   expect(api.save).not.toHaveBeenCalled();

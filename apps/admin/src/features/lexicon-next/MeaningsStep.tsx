@@ -1017,23 +1017,6 @@ export function MeaningsStep({
                                       }}
                                     />
                                   )}
-                                {sentencesAvailable && requests && (
-                                  <SenseSentenceExamples
-                                    detailsAvailable={sentenceDetailsAvailable}
-                                    associationsAvailable={
-                                      sentenceAssociationsAvailable
-                                    }
-                                    ids={sense.sentence_ids}
-                                    target={target}
-                                    medium={medium}
-                                    disabled={contentDisabled}
-                                    requests={requests}
-                                    registerLeaveGuard={registerLeaveGuard}
-                                    onChange={(sentence_ids) =>
-                                      updateSense(sense.id, { sentence_ids })
-                                    }
-                                  />
-                                )}
                                 {equivalentMetadataAvailable ? (
                                   <EquivalentRows
                                     key={medium}
@@ -1089,6 +1072,23 @@ export function MeaningsStep({
                                             : row
                                         )
                                       }))
+                                    }
+                                  />
+                                )}
+                                {sentencesAvailable && requests && (
+                                  <SenseSentenceExamples
+                                    detailsAvailable={sentenceDetailsAvailable}
+                                    associationsAvailable={
+                                      sentenceAssociationsAvailable
+                                    }
+                                    ids={sense.sentence_ids}
+                                    target={target}
+                                    medium={medium}
+                                    disabled={contentDisabled}
+                                    requests={requests}
+                                    registerLeaveGuard={registerLeaveGuard}
+                                    onChange={(sentence_ids) =>
+                                      updateSense(sense.id, { sentence_ids })
                                     }
                                   />
                                 )}
