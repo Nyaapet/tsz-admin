@@ -1,5 +1,5 @@
 import { HttpError, InvalidAdminProfileResponseError } from "@tsz/api-client";
-import { isCode, isPhone, readTestResourceRun } from "@tsz/shared";
+import { isPhone, readTestResourceRun } from "@tsz/shared";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useAdminTranslation } from "@/i18n";
 import { AdminBootFallback } from "@/i18n/boot";
@@ -18,6 +18,7 @@ import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";
 import { interfacePreferences } from "@/lib/interface-preferences";
 import type { AdminProfile } from "@tsz/types";
 import { readAdminSessionReturn } from "./sessionReturn";
+import { isAdminVerificationCode } from "./verification-code";
 import "./admin-login.css";
 
 // redirect 参数来自 URL、用户可控。只接受站内绝对路径（单个 "/" 开头），拒绝
@@ -132,11 +133,11 @@ export function AdminLoginForm({
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  // 三要素 2FA：手机号 + 密码(必填，原样验证) + 验证码(4–8 位数字) 齐全才可提交；锁定期间禁提交。
+  // 三要素 2FA：手机号、密码和验证码齐全才可提交；锁定期间禁提交。
   const canSubmit =
     isPhone(account) &&
     password.length > 0 &&
-    isCode(code) &&
+    isAdminVerificationCode(code) &&
     !loading &&
     !locked;
   // 发码：仅手机号合法、不在倒计时、无在途发码时可点。

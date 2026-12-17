@@ -185,15 +185,15 @@ const fixedAccessMessages = {
     "請輸入驗證碼",
     "Enter the verification code"
   ],
-  enter_the_6_digit_verification_code: [
-    "请输入 6 位数字验证码",
-    "請輸入 6 位數字驗證碼",
-    "Enter the 6-digit verification code"
+  enter_a_valid_verification_code: [
+    "请输入有效的验证码",
+    "請輸入有效的驗證碼",
+    "Enter a valid verification code"
   ],
-  "6_digit_code_sent_to_the_current_super_administrator_s_phone": [
-    "当前超管手机号收到的 6 位验证码",
-    "目前超級管理員手機收到的 6 位驗證碼",
-    "6-digit code sent to the current super administrator’s phone"
+  code_sent_to_the_current_super_administrator_s_phone: [
+    "当前超管手机号收到的验证码",
+    "目前超級管理員手機收到的驗證碼",
+    "Code sent to the current super administrator’s phone"
   ],
   get_code: ["获取验证码", "取得驗證碼", "Get code"],
   temporary_password_copied: [
