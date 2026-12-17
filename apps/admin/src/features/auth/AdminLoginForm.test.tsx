@@ -165,6 +165,21 @@ beforeEach(() => {
 });
 
 describe("AdminLoginForm — 2FA", () => {
+  it.each([
+    ["00000", true],
+    ["123456", true],
+    ["12345", false],
+    ["1234", false],
+    ["1234567", false]
+  ])("验证码 %s 的登录可用状态为 %s", (code, enabled) => {
+    render(<AdminLoginForm />);
+    fill({ code });
+    expect(screen.getByRole("button", { name: LOGIN_BUTTON })).toHaveProperty(
+      "disabled",
+      !enabled
+    );
+  });
+
   it("登录成功但旧profile缺授权版本时明确要求升级，而不是诱导网络重试", async () => {
     mockLogin.mockResolvedValueOnce(authResponse());
     mockProfile.mockImplementationOnce(async () =>

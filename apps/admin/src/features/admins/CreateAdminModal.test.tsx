@@ -79,7 +79,7 @@ function fill(values: {
   }
   if (values.code !== undefined) {
     fireEvent.change(
-      screen.getByPlaceholderText("当前超管手机号收到的 6 位验证码"),
+      screen.getByPlaceholderText("当前超管手机号收到的验证码"),
       {
         target: { value: values.code }
       }
@@ -129,6 +129,20 @@ describe("CreateAdminModal", () => {
       })
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("接受五位模拟码并将其原样提交", async () => {
+    mockCreate.mockResolvedValue(createResponse());
+    renderModal();
+    fill({ phone: "13800138000", display_name: "小王", code: "00000" });
+    fireEvent.click(screen.getByRole("button", { name: CREATE }));
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith({
+        phone: "13800138000",
+        display_name: "小王",
+        code: "00000"
+      })
+    );
   });
 
   it("建号请求进行中禁止取消和重复提交", async () => {

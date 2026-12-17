@@ -10,6 +10,7 @@ import type { CreateAdminInput } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useCreateAdmin, useRequestCreateAdminCode } from "./api";
+import { isAdminVerificationCode } from "../auth/verification-code";
 
 interface FormValues {
   phone: string;
@@ -233,16 +234,17 @@ export function CreateAdminModal({
               message: <AccessText message="enter_the_verification_code" />
             },
             {
-              pattern: /^\d{6}$/,
-              message: (
-                <AccessText message="enter_the_6_digit_verification_code" />
-              )
+              validator: (_, value: string) =>
+                isAdminVerificationCode(value)
+                  ? Promise.resolve()
+                  : Promise.reject(new Error("invalid_code")),
+              message: <AccessText message="enter_a_valid_verification_code" />
             }
           ]}
         >
           <Input
             placeholder={t(
-              "6_digit_code_sent_to_the_current_super_administrator_s_phone"
+              "code_sent_to_the_current_super_administrator_s_phone"
             )}
             maxLength={6}
             inputMode="numeric"

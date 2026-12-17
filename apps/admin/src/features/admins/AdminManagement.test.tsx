@@ -195,7 +195,7 @@ describe("AdminManagement", () => {
       target: { value: "新来的" }
     });
     fireEvent.change(
-      screen.getByPlaceholderText("当前超管手机号收到的 6 位验证码"),
+      screen.getByPlaceholderText("当前超管手机号收到的验证码"),
       { target: { value: "123456" } }
     );
     fireEvent.click(screen.getByText(/^创\s?建$/));
