@@ -39,7 +39,8 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { App, Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { Input, Select, type SelectProps } from "@tsz/ui/admin/forms";
+import { DEFINITION_TEXT_SELECT_PROPS } from "./definitionTextSelect";
+import { Input, Select } from "@tsz/ui/admin/forms";
 import type {
   Dialect,
   DialectModeV3,
@@ -725,18 +726,6 @@ const DEFINITION_STYLE_OPTIONS: Array<{
   { label: "definition_mode", value: "definition" },
   { label: "sentence_mode", value: "sentence" }
 ];
-
-const DEFINITION_TEXT_SELECT_PROPS = {
-  className: "word-definition-text-select",
-  classNames: { popup: { root: "word-definition-text-options" } },
-  variant: "borderless",
-  suffixIcon: null,
-  popupMatchSelectWidth: false,
-  popupAlign: {
-    points: ["tc", "bc"],
-    overflow: { adjustX: true, adjustY: true, shiftX: true }
-  }
-} satisfies SelectProps;
 
 type ModalApi = ReturnType<typeof App.useApp>["modal"];
 

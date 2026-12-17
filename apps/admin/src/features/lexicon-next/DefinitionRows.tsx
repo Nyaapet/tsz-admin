@@ -11,6 +11,8 @@ import { SenseEmptyState } from "./SenseEmptyState";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { V3RowIndex } from "@/features/dictionary/word-creation-v3/components/V3RowIndex";
+import { DEFINITION_TEXT_SELECT_PROPS } from "@/features/dictionary/word-creation-v3/definitionTextSelect";
 import { SortableDragHandle } from "@/features/dictionary/word-creation-v3/components/SortableDragHandle";
 import {
   reorderVisibleRows,
@@ -292,7 +294,7 @@ function DefinitionTable({
   registerLeaveGuard,
   onChange
 }: DefinitionRowsProps) {
-  const { t } = useLexiconEditorTranslation();
+  const { t, i18n } = useLexiconEditorTranslation();
   const english = locale === "en" || locale.startsWith("en-");
   const update = (next: NextDefinition) =>
     onChange((current) =>
@@ -308,32 +310,37 @@ function DefinitionTable({
     <div className="lexicon-next-definition-scroll">
       <table
         className="lexicon-next-definition-table"
+        lang={i18n.language}
+        data-unassessed={visible.some((row) => !row.level) || undefined}
         role="table"
         aria-label={label}
       >
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col">
-              {t("next_editor_sort")}
+              <span className="sr-only">{t("next_editor_sort")}</span>
             </th>
             <th role="columnheader" scope="col">
-              {t("next_editor_level")}
+              <span className="sr-only">{t("next_editor_level")}</span>
             </th>
             <th role="columnheader" scope="col">
-              {t("next_editor_mode")}
+              <span className="sr-only">{t("next_editor_mode")}</span>
             </th>
             <th role="columnheader" scope="col">
-              {t(
-                english
-                  ? "next_editor_definition_text_audio"
-                  : "next_editor_definition_text"
-              )}
+              {t("definition_sentence")}
+              <span className="sr-only">
+                {t(
+                  english
+                    ? "next_editor_definition_text_audio"
+                    : "next_editor_definition_text"
+                )}
+              </span>
             </th>
             <th role="columnheader" scope="col">
               {t("next_editor_grammar_structure")}
             </th>
             <th role="columnheader" scope="col">
-              {t("actions")}
+              <span className="sr-only">{t("actions")}</span>
             </th>
           </tr>
         </thead>
@@ -358,16 +365,20 @@ function DefinitionTable({
                 onDrop={(event) => sorting.handleDrop(event, index)}
               >
                 <td role="cell">
-                  <SortableDragHandle
-                    index={index}
-                    label={t("next_editor_drag_row", { label: name })}
-                    singleItemTitle={t("next_editor_sort_minimum")}
-                    sorting={sorting}
-                    dragImageSelector=".lexicon-next-definition-row"
-                  />
+                  <span className="word-sort-leading">
+                    <SortableDragHandle
+                      index={index}
+                      label={t("next_editor_drag_row", { label: name })}
+                      singleItemTitle={t("next_editor_sort_minimum")}
+                      sorting={sorting}
+                      dragImageSelector=".lexicon-next-definition-row"
+                    />
+                    <V3RowIndex index={index} />
+                  </span>
                 </td>
                 <td role="cell">
                   <Select
+                    {...DEFINITION_TEXT_SELECT_PROPS}
                     aria-label={t("next_editor_labeled_level", {
                       label: name
                     })}
@@ -393,24 +404,35 @@ function DefinitionTable({
                   />
                 </td>
                 <td role="cell">
-                  <Select
-                    aria-label={t("next_editor_labeled_mode", {
-                      label: name
-                    })}
-                    value={row.style}
-                    disabled={disabled}
-                    options={[
-                      {
-                        value: "definition",
-                        label: t("next_editor_definition_mode")
-                      },
-                      {
-                        value: "sentence",
-                        label: t("next_editor_style_sentence")
+                  <div className="lexicon-definition-mode">
+                    <span>{t(english ? "english" : "chinese")}</span>
+                    <Select
+                      {...DEFINITION_TEXT_SELECT_PROPS}
+                      labelRender={({ value }) =>
+                        t(
+                          value === "sentence"
+                            ? "sentence_mode"
+                            : "definition_mode"
+                        )
                       }
-                    ]}
-                    onChange={(style) => update({ ...row, style })}
-                  />
+                      aria-label={t("next_editor_labeled_mode", {
+                        label: name
+                      })}
+                      value={row.style}
+                      disabled={disabled}
+                      options={[
+                        {
+                          value: "definition",
+                          label: t("next_editor_definition_mode")
+                        },
+                        {
+                          value: "sentence",
+                          label: t("next_editor_style_sentence")
+                        }
+                      ]}
+                      onChange={(style) => update({ ...row, style })}
+                    />
+                  </div>
                 </td>
                 <td role="cell">
                   {english ? (
