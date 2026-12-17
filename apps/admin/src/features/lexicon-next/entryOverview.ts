@@ -23,6 +23,7 @@ import type {
 } from "@tsz/types";
 import {
   grammarBindingIssues,
+  grammarSubPosCodes,
   grammarText,
   preferredLocaleRows,
   senseSummary
@@ -176,17 +177,16 @@ export function entryOverviewRows(
   );
   const grammarDetails = grammars.map((grammar) => {
     const text = grammarText(grammar, target).trim();
-    const subPos = posCatalog
-      .get(grammar.part_of_speech)
-      ?.sub_parts.find((item) => item.code === grammar.sub_pos);
-    const subLabel = subPos
-      ? localizedCatalogName(subPos, interfaceLocale)
-      : grammar.sub_pos;
+    const subParts = posCatalog.get(grammar.part_of_speech)?.sub_parts;
+    const subLabels = grammarSubPosCodes(grammar).map((code) => {
+      const part = subParts?.find((item) => item.code === code);
+      return part ? localizedCatalogName(part, interfaceLocale) : code;
+    });
     return {
       pos: grammar.part_of_speech,
       detail: {
         key: grammar.id,
-        label: [subLabel, text || t("entry_overview_pending_content")]
+        label: [...subLabels, text || t("entry_overview_pending_content")]
           .filter(Boolean)
           .join(" · "),
         pending: grammarIssues.has(grammar.id)

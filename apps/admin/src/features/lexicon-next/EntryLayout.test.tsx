@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
 import type { NextDefinition, NextDraft, NextSentence } from "@tsz/types";
+import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 import { EntryLayout } from "./EntryLayout";
 
 it("步骤条显示正确标题且不显示副标题", () => {
@@ -169,6 +170,26 @@ it("按旧版顺序展示七项，释义和译词按所属义项计数", () => {
     "data-readiness-state",
     "incomplete"
   );
+});
+
+it("词条概览在同一条语法结构上列出所有细分词性", () => {
+  const value = structuredClone(draft);
+  value.grammar_structures![0]!.sub_pos_codes = ["N-COUNT", "N-UNCOUNT"];
+  render(
+    <MemoryRouter>
+      <EntryLayout
+        draft={value}
+        step="meanings"
+        catalog={partOfSpeechCatalogFixture}
+      >
+        正文
+      </EntryLayout>
+    </MemoryRouter>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
+  const grammar = expand("语法结构");
+  expect(grammar.getByText(/可数名词.+不可数名词.+the centre/)).toBeVisible();
+  expect(grammar.getByText("1 项")).toBeVisible();
 });
 
 it("明细即时更新，保留空语义区间的待填状态并忽略空白词形", () => {
