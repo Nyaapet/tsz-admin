@@ -352,3 +352,36 @@ it("空分组还有其他未导入的词性引用时，保留它和其他词性�
   expect(imported.draft.senses[1]?.definitions.length).toBe(2);
   expect(imported.draft.senses[1]?.sense_group_id).not.toBe("empty");
 });
+it("跨义项复用例句尊重逐项跳过和等级选择", () => {
+  const copy = structuredClone(doc);
+  copy.senses[1]!.examples = [copy.senses[0]!.examples[0]!];
+  const preview = (value: string) =>
+    buildImport(copy, url, target, {
+      "example:01:0": "B1",
+      "example:02:0": value
+    });
+  for (const v of ["skip", "", "A2"]) {
+    const plan = preview(v);
+    expect(plan.draft.senses[1]?.sentence_ids).toBeUndefined();
+    expect(plan.rows.find((r) => r.key === "example:02:0")).toMatchObject({
+      choice: "level",
+      status: v === "skip" ? "skip" : "review"
+    });
+  }
+  const confirmed = preview("B1");
+  expect(confirmed.draft.senses[1]?.sentence_ids).toEqual([
+    confirmed.sentences[0]?.id
+  ]);
+});
+it("新建词义内部的同译词分数冲突可明确选择", () => {
+  const copy = structuredClone(doc);
+  const words = copy.senses[0]!.equivalents;
+  words.push({ ...words[0]!, score: "72" });
+  const key = buildImport(copy, url, target, {}).rows.find(
+    (r) => r.status === "conflict"
+  )!.key;
+  expect(
+    buildImport(copy, url, target, { [key]: "use" }).draft.senses[0]!
+      .equivalents[0]!.metadata?.commonness[0]?.score
+  ).toBe("72.0");
+});

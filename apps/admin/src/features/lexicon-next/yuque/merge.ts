@@ -136,7 +136,8 @@ function planChildren(
   }
   function choose(row: ImportRow) {
     row.choice = "use";
-    row.key += ":" + s.id;
+    row.key +=
+      ":" + (target.draft.senses.some((v) => v.id === s.id) ? s.id : "new");
     const apply = choices[row.key] === "use";
     row.status = apply ? "add" : "conflict";
     return apply;
@@ -329,6 +330,14 @@ function planChildren(
       !clean(r.translation, 5000)
     )
       continue;
+    const selected = level(r.level) || level(choices[row.key] ?? "");
+    if (!level(r.level)) {
+      row.choice = "level";
+      if (choices[row.key] === "skip") {
+        row.status = "skip";
+        continue;
+      }
+    }
     const candidates = [
       ...Object.values(target.resources),
       ...sentences
@@ -348,24 +357,20 @@ function planChildren(
         !variant.translations.some(
           (t) => t.locale === medium && same(t.content.text, r.translation)
         ) ||
-        (r.level && variant.level !== r.level)
+        (selected && variant.level !== selected)
       )
         continue;
       if (s.sentence_ids?.includes(hit.id)) {
+        delete row.choice;
         row.status = "same";
         continue;
       }
-      if (candidates.length !== 1) continue;
+      if (!selected || candidates.length !== 1) continue;
       (s.sentence_ids ??= []).push(hit.id);
       row.status = "add";
       continue;
     }
-    if (!level(r.level)) row.choice = "level";
-    const selected = level(r.level) || level(choices[row.key] ?? "");
-    if (!selected) {
-      if (choices[row.key] === "skip") row.status = "skip";
-      continue;
-    }
+    if (!selected) continue;
     const variant = newSentenceVariant(target.target);
     variant.level = selected;
     variant.content.text = r.text;
