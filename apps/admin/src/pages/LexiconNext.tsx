@@ -2804,7 +2804,11 @@ function EntryEditor({
                 reviewDraft,
                 target,
                 medium,
-                grammarCatalog.data
+                grammarCatalog.data,
+                {
+                  sharedDefinitions:
+                    definitionDetailsAvailable && !publishedVersion
+                }
               )}
             />
           )}
@@ -2845,7 +2849,8 @@ function EntryEditor({
                       draft,
                       target,
                       medium,
-                      grammarCatalog.data
+                      grammarCatalog.data,
+                      { sharedDefinitions: definitionDetailsAvailable }
                     )}
                   />
                 )

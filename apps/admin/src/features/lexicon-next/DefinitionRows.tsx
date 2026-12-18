@@ -52,14 +52,17 @@ export function DefinitionRows(props: DefinitionRowsProps) {
   const [collapsed, setCollapsed] = useState(false);
   const english = locale === "en" || locale.startsWith("en-");
   // 切换口音只改变视图。编辑英文释义时才将旧地区行原位转为共用。
+  const regional = (row: NextDefinition) =>
+    row.locale === "en-GB" || row.locale === "en-US";
+  // 地区行会整组遮挡 en，缺少关联权限时不能只转换其中一部分。
+  const sharingBlocked =
+    english &&
+    !props.associationContext &&
+    rows.some((row) => regional(row) && row.associations?.length);
   const sharedRows = (current: NextDefinition[]) =>
-    current.map((row) =>
-      english &&
-      (row.locale === "en-GB" || row.locale === "en-US") &&
-      (props.associationContext || !row.associations?.length)
-        ? shareDefinition(row)
-        : row
-    );
+    !english || sharingBlocked
+      ? current
+      : current.map((row) => (regional(row) ? shareDefinition(row) : row));
   const visible = definitionRowsForLocale(sharedRows(rows), locale);
   const changeRows: DefinitionRowsProps["onChange"] = (update) =>
     onChange((current) => update(sharedRows(current)));
@@ -95,11 +98,16 @@ export function DefinitionRows(props: DefinitionRowsProps) {
         className="word-section-add-button"
         data-v3-field="definitions"
         icon={<Plus aria-hidden />}
-        disabled={disabled || remaining <= 0}
+        disabled={disabled || remaining <= 0 || sharingBlocked}
         onClick={addRow}
       >
         {t("next_editor_add_row", { label })}
       </Button>
+      {sharingBlocked && !disabled && (
+        <span className="lexicon-next-muted">
+          {t("definition_share_permission_required")}
+        </span>
+      )}
     </SenseSection>
   );
   return english ? (

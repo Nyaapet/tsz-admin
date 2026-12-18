@@ -1,3 +1,4 @@
+import { toRichTextV2 } from "@tsz/voice-editor/core";
 import {
   displayDefinition,
   type DefinitionSpelling
@@ -453,11 +454,31 @@ export function senseSummary(
     : text;
 }
 
+function previewSharedDefinitions(
+  draft: NextDraft,
+  sense: NextSense,
+  target: string
+) {
+  const spelling = definitionSpelling(draft, sense.id, target);
+  const rows = definitionRowsForLocale(sense.definitions, target);
+  if (!spelling) return rows;
+  return rows.map((row) => {
+    const content = displayDefinition(
+      toRichTextV2(
+        row.content ?? { version: 2, text: row.text, annotations: [] }
+      ),
+      spelling
+    );
+    return { ...row, text: content.text, ...(row.content && { content }) };
+  });
+}
+
 export function previewDraft(
   draft: NextDraft,
   target: string,
   medium: string,
-  catalog?: PartOfSpeechCatalogResponse
+  catalog?: PartOfSpeechCatalogResponse,
+  { sharedDefinitions = false } = {}
 ): NextEntryView {
   const forms = preferredLocaleRows(draftForms(draft), target);
   return {
@@ -482,7 +503,9 @@ export function previewDraft(
     forms,
     missing_forms: !forms.length,
     senses: draft.senses.map((sense) => {
-      const target_definitions = preferredLocaleRows(sense.definitions, target);
+      const target_definitions = sharedDefinitions
+        ? previewSharedDefinitions(draft, sense, target)
+        : preferredLocaleRows(sense.definitions, target);
       const medium_definitions = sense.definitions.filter(
         (row) => row.locale === medium
       );

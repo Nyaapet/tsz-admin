@@ -48,6 +48,11 @@ export const lexiconEditorMessages = {
     "沒有符合的新版詞條",
     "No matching entries"
   ],
+  definition_share_permission_required: [
+    "已有地区释义关联了单词或短语，需由有对应关联权限的编辑添加共用释义。",
+    "已有地區釋義關聯了單字或片語，需由有對應關聯權限的編輯新增共用釋義。",
+    "An existing regional definition has links. An editor with linking permission can add shared definitions."
+  ],
   definition_link_permission_required: [
     "含已关联的英文释义，需要单词与短语关联权限才能删除。",
     "含已關聯的英文釋義，需要單詞與短語關聯權限才能刪除。",

@@ -321,9 +321,13 @@ it.each([false, true])(
         }
       ]
     };
-    const draft = setup(false, [row], 10, canAssociate);
+    const second = initial[2]!;
+    const draft = setup(false, [row, second], 10, canAssociate);
     fireEvent.click(screen.getByRole("button", { name: "美式" }));
-    expect(draft()).toEqual([row]);
+    expect(draft()).toEqual([row, second]);
+    const add = screen.getByRole("button", { name: "添加释义" });
+    if (canAssociate) expect(add).toBeEnabled();
+    else expect(add).toBeDisabled();
     const remove = screen.getByRole("button", { name: "删除释义 1" });
     if (canAssociate) expect(remove).toBeEnabled();
     else expect(remove).toBeDisabled();
@@ -339,7 +343,8 @@ it.each([false, true])(
             source_dialect: canAssociate ? "common" : "uk"
           }
         ]
-      }
+      },
+      { ...second, locale: canAssociate ? "en" : "en-GB" }
     ]);
   }
 );
