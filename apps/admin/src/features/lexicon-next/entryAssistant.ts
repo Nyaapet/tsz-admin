@@ -105,25 +105,6 @@ export function isEntryAssistantLocale(
   return locale === "en-GB" || locale === "en-US";
 }
 
-type StartInput = Parameters<StartEntryAssistant>[1];
-
-export function readPendingAssistantStart(key: string, medium: string) {
-  try {
-    const input = readSnapshot<StartInput>(key, sessionStorage)?.value;
-    if (
-      input &&
-      input.medium_locale === medium &&
-      isEntryAssistantLocale(input.target_locale) &&
-      typeof input.request_id === "string" &&
-      Number.isSafeInteger(input.base_revision) &&
-      input.base_revision > 0
-    )
-      return input;
-  } catch {
-    // The open editor keeps the same command in memory if storage is blocked.
-  }
-}
-
 export function readPendingAssistantRetry(key: string) {
   try {
     const input = readSnapshot<EntryAssistantRetry>(key, sessionStorage)?.value;

@@ -1,5 +1,3 @@
-import { FormReviewTable } from "./FormReviewTable";
-import type { FormReview } from "./useFormReview";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
@@ -423,11 +421,11 @@ function GrammarCandidateTable({
   const { t } = useLexiconEditorTranslation();
   const posLabel = usePartOfSpeechLabel();
   const subPosLabel = useSubPartOfSpeechLabel();
-  const groups = new Map<string, Map<string, string | undefined>>();
-  for (const { pos, pattern, sub_pos } of grammar) {
-    const patterns = groups.get(pos) ?? new Map<string, string | undefined>();
-    patterns.set(pattern, patterns.get(pattern) ?? sub_pos);
-    groups.set(pos, patterns);
+  const groups = new Map<string, Map<string, NextAgentGrammar>>();
+  for (const row of grammar) {
+    const patterns = groups.get(row.pos) ?? new Map<string, NextAgentGrammar>();
+    patterns.set(JSON.stringify([row.pattern, row.sub_pos]), row);
+    groups.set(row.pos, patterns);
   }
   const dialect =
     target === "en-GB"
@@ -452,8 +450,8 @@ function GrammarCandidateTable({
       </thead>
       {[...groups].map(([pos, patterns]) => (
         <tbody key={pos}>
-          {[...patterns].map(([pattern, subPos], index) => (
-            <tr key={pattern}>
+          {[...patterns].map(([key, { pattern, sub_pos: subPos }], index) => (
+            <tr key={key}>
               {index === 0 && (
                 <th scope="rowgroup" rowSpan={patterns.size}>
                   {posLabel(pos)}
@@ -471,12 +469,11 @@ function GrammarCandidateTable({
 
 type GenerationResultProps = {
   candidatesOnly?: boolean;
-  exampleReview?: ReactNode;
   headword: string;
   sources: NextAgentSource[];
   refreshReference?: RefreshReference;
 } & (
-  | { section: "forms"; forms?: AssistantCandidatePos[]; review?: FormReview }
+  | { section: "forms"; forms?: AssistantCandidatePos[] }
   | { section: "grammar"; grammar: NextAgentGrammar[]; target: string }
   | {
       section: "groups";
@@ -578,21 +575,11 @@ export function GenerationResult(props: GenerationResultProps) {
         ]}
       />
     );
-  if (props.section === "examples" && props.exampleReview)
-    return switchableViews(props.exampleReview);
   if (props.section === "forms") {
     if (!props.forms) return props.sources.length ? reference : null;
     return switchableViews(
       props.forms.length ? (
-        props.review ? (
-          <FormReviewTable
-            review={props.review}
-            title={title}
-            dictionaryIPA={props.candidatesOnly}
-          />
-        ) : (
-          <FormCandidatePreview forms={props.forms} title={title} />
-        )
+        <FormCandidatePreview forms={props.forms} title={title} />
       ) : (
         <Card size="small">
           <Empty description={empty} />

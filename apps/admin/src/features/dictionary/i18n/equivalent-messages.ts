@@ -16,7 +16,7 @@ export const equivalentMessages = {
   ],
   eq_word: ["常见译词", "常見譯詞", "Equivalent"],
   eq_commonness: ["常见度", "常見度", "Commonness"],
-  eq_score: ["常见度 0.1–99.9", "常見度 0.1–99.9", "Commonness 0.1–99.9"],
+  eq_score: ["常见度 0.1–100", "常見度 0.1–100", "Commonness 0.1–100"],
   eq_score_label: [
     "{{word}}的常见度",
     "{{word}}的常見度",
@@ -56,9 +56,9 @@ export const equivalentMessages = {
     "Equivalents must have at most 200 characters and no control characters."
   ],
   eq_invalid_score: [
-    "请输入 0.1–99.9，最多一位小数。",
-    "請輸入 0.1–99.9，最多一位小數。",
-    "Enter 0.1–99.9 with at most one decimal place."
+    "请输入 0.1–100，最多一位小数。",
+    "請輸入 0.1–100，最多一位小數。",
+    "Enter 0.1–100 with at most one decimal place."
   ],
   eq_too_many: [
     "草稿内容已超出数量限制，请减少本批译词。",

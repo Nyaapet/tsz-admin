@@ -1165,35 +1165,3 @@
   align-items: center;
   gap: var(--ui-space-2);
 }
-
-.lexicon-next-ai-button:not(:disabled) {
-  color: var(--ui-color-primary);
-}
-
-/* AI 入口与折叠标题共用列宽，保留两个独立的点击区域。 */
-.word-sense-section-card
-  .ui-card-head-wrapper:has(> .ui-card-extra > .lexicon-next-ai-button) {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) auto 1fr;
-
-  > .ui-card-head-title,
-  .word-sense-section-title {
-    display: grid;
-    grid-area: 1 / 1 / 2 / -1;
-    grid-template-columns: subgrid;
-  }
-
-  .word-sense-section-title-actions {
-    grid-column: 3;
-    justify-self: end;
-  }
-
-  > .ui-card-extra {
-    grid-area: 1 / 2;
-    z-index: 1;
-  }
-}
-
-.lexicon-generation-drawer {
-  width: 100%;
-}

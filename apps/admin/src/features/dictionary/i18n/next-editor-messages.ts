@@ -1042,9 +1042,9 @@ export const nextEditorMessages = {
     "This meaning already has this equivalent in the medium language."
   ],
   next_editor_commonness_invalid: [
-    "请输入 0.1–99.9，最多一位小数。",
-    "請輸入 0.1–99.9，最多一位小數。",
-    "Enter 0.1–99.9 with at most one decimal place."
+    "请输入 0.1–100，最多一位小数。",
+    "請輸入 0.1–100，最多一位小數。",
+    "Enter 0.1–100 with at most one decimal place."
   ],
   next_editor_no_equivalents_conflict: [
     "无译词声明不能与已有译词并存。",

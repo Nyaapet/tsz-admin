@@ -1,4 +1,3 @@
-import { SectionAI } from "./GenerationActions";
 import { useRef, useState } from "react";
 import type {
   LexiconTaxonomy,
@@ -223,9 +222,6 @@ export function EquivalentRows({
   }
   return (
     <SenseSection
-      headerAction={
-        <SectionAI section="equivalents" label={title} disabled={disabled} />
-      }
       label={title}
       count={visible.length}
       unit={t("next_editor_content_unit")}
@@ -353,7 +349,7 @@ export function EquivalentRows({
                   <th scope="col">
                     {t("eq_commonness")}{" "}
                     <span className="lexicon-next-equivalent-score-range">
-                      0.1–99.9
+                      0.1–100
                     </span>
                   </th>
                   <th scope="col">{t("eq_registers")}</th>

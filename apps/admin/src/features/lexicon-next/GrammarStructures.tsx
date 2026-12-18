@@ -1,7 +1,6 @@
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { DraftSaveActions } from "./DraftSaveActions";
 import { discardStaleDraftAudio } from "./draftAudio";
-import { SectionAI } from "./GenerationActions";
 import {
   lazy,
   Suspense,
@@ -477,7 +476,6 @@ export function GrammarStructures({
             {t("next_editor_grammar_structure")} ·{" "}
             {lexiconLocaleLabel(target, t)}
           </h2>
-          <SectionAI section="grammar" pos={pos} disabled={disabled || !pos} />
         </div>
       }
     >

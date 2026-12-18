@@ -1,4 +1,3 @@
-import { SectionAI } from "./GenerationActions";
 import { useState } from "react";
 import type { NextDefinition, NextDialectUsage } from "@tsz/types";
 import { Alert, Button, Tag } from "@tsz/ui/admin/display";
@@ -121,14 +120,6 @@ export function DefinitionRows(props: DefinitionRowsProps) {
   const content = (
     <SenseSection
       definitionLocale={locale}
-      headerAction={
-        <SectionAI
-          section="definitions"
-          locale={locale}
-          label={label}
-          disabled={disabled}
-        />
-      }
       label={label}
       count={visible.length}
       unit={t("next_editor_content_unit")}

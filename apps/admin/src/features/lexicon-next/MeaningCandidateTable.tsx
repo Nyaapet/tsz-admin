@@ -326,7 +326,10 @@ export function MeaningCandidateTable({
           (row) => row.sense === existingCount + index
         );
         return {
-          context: posLabel(sense.pos),
+          context: [
+            describeSense(existingCount + index),
+            posLabel(sense.pos)
+          ].join(" · "),
           text: sense.gloss,
           lang: medium,
           note: [sense.level, dialect && dialectLabel(dialect.usage)]

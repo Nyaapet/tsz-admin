@@ -28,6 +28,7 @@
     "fflate": "^0.8.4",
     "i18next": "^27.2.10",
     "lucide-react": "^1.52.0",
+    "parse5": "8.0.1",
     "pdfjs-dist": "5.4.624",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -1,0 +1,113 @@
+.yuque-preview {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-5);
+  overflow-wrap: anywhere;
+}
+.yuque-preview h2,
+.yuque-preview h3 {
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  margin: 0;
+}
+.yuque-line,
+.yuque-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  flex-wrap: wrap;
+}
+.yuque-line > :last-child {
+  margin-inline-start: auto;
+}
+.yuque-bar {
+  margin: var(--ui-space-1) var(--studio-pad);
+  overflow-wrap: anywhere;
+}
+.yuque-bar strong {
+  overflow-wrap: anywhere;
+}
+.yuque-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: var(--ui-color-fill-alter);
+  border-radius: var(--ui-border-radius-lg);
+  padding: var(--ui-space-3);
+  gap: var(--ui-space-3);
+  margin: 0;
+}
+.yuque-stats dt,
+.yuque-before,
+.yuque-row .yuque-line {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.yuque-stats dd {
+  margin: 0;
+  font-size: var(--ui-font-size-heading);
+  font-weight: var(--ui-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.yuque-preview summary {
+  cursor: pointer;
+  padding: var(--ui-space-2) 0;
+}
+.yuque-changes {
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  padding: 0 var(--ui-space-3);
+}
+.yuque-changes summary {
+  font-weight: var(--ui-font-weight-medium);
+}
+.yuque-changes .ui-tag {
+  margin-inline-start: var(--ui-space-2);
+}
+.yuque-changes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.yuque-row {
+  padding: var(--ui-space-3) 0;
+  display: grid;
+  gap: var(--ui-space-1);
+  grid-template-columns: minmax(0, 1fr);
+  border-block-start: 1px solid var(--ui-color-border-secondary);
+}
+.yuque-row .ui-select {
+  width: fit-content;
+  max-width: 100%;
+}
+.yuque-outline p,
+.yuque-excerpt p {
+  white-space: pre-wrap;
+  margin: var(--ui-space-1) 0;
+}
+.yuque-excerpt {
+  max-height: 30vh;
+  overflow: auto;
+}
+.yuque-outline h3 {
+  margin-top: var(--ui-space-3);
+}
+@media (width <= 640px) {
+  .yuque-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .yuque-preview {
+    padding: var(--ui-space-3);
+  }
+}
+
+.yuque-origin {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  overflow-wrap: anywhere;
+  margin-block: var(--ui-space-2);
+}

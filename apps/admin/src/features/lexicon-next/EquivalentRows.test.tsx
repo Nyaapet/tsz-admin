@@ -11,6 +11,9 @@ import type { LexiconTaxonomy, NextSense } from "@tsz/types";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   equivalentScore,
+  commonnessUnits,
+  sortedEquivalents,
+  suggestedCommonness,
   parseEquivalentBatch,
   setEquivalentScore
 } from "./equivalents";
@@ -213,10 +216,10 @@ describe("媒介语译词", () => {
     };
     add("工作，职业");
     fireEvent.change(screen.getByRole("textbox", { name: "工作的常见度" }), {
-      target: { value: "100" }
+      target: { value: "100.1" }
     });
     expect(draftProblem({ ...draft, senses: [saved()] }, true)).toContain(
-      "0.1–99.9"
+      "0.1–100"
     );
     fireEvent.change(screen.getByRole("textbox", { name: "工作的常见度" }), {
       target: { value: "0.1" }
@@ -276,4 +279,31 @@ describe("媒介语译词", () => {
       words: []
     });
   });
+});
+
+it("通用和独立常见度允许满分，保存、继承及排序保留 100.0", async () => {
+  render(<Editor />);
+  add("工作，职业");
+  const score = () => screen.getByRole("textbox", { name: "工作的常见度" });
+  fireEvent.change(score(), { target: { value: "100" } });
+  fireEvent.blur(score());
+  expect(score()).toHaveValue("100.0");
+  await chooseDomain("商业");
+  expect(score()).toHaveValue("100.0");
+  fireEvent.change(score(), { target: { value: "100" } });
+  fireEvent.blur(score());
+  const word = saved().equivalents.find((r) => r.text === "工作")!;
+  expect(word.metadata?.commonness).toEqual([
+    { score: "100.0" },
+    { domain_id: "business", score: "100.0" }
+  ]);
+  const next = setEquivalentScore(
+    { id: "x", locale: "zh-Hans", text: "职业" },
+    undefined,
+    "99.9"
+  );
+  expect(sortedEquivalents([next, word])[0]).toBe(word);
+  expect(suggestedCommonness(100)).toBe("100.0");
+  for (const v of ["100.1", "100.00", "000", "0", "-1", "1e2"])
+    expect(commonnessUnits(v)).toBeUndefined();
 });

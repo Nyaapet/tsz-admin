@@ -62,22 +62,16 @@ import {
 } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 import { V3StepActions } from "@/features/dictionary/word-creation-v3/components/V3StepActions";
 import { Save } from "lucide-react";
-import {
-  EntryAssistantButton,
-  StartEntryAssistantButton
-} from "@/features/lexicon-next/GenerationActions";
+import { EntryAssistantButton } from "@/features/lexicon-next/GenerationActions";
 import {
   canRetryEntryAssistantTask,
   isEntryAssistantActive,
-  isEntryAssistantLocale,
   isSentenceReviewIssue,
   readPendingAssistantRetry,
-  readPendingAssistantStart,
   storePendingAssistantCommand,
   type EntryAssistantIssue,
   type EntryAssistantRequests,
-  type EntryAssistantRetry,
-  type StartEntryAssistant
+  type EntryAssistantRetry
 } from "@/features/lexicon-next/entryAssistant";
 import { EntryAssistantTaskPanel } from "@/features/lexicon-next/EntryAssistantTaskPanel";
 import { GenerationPanel } from "@/features/lexicon-next/GenerationPanel";
@@ -174,15 +168,7 @@ export type LexiconNextRequests = Omit<
 > &
   Pick<typeof lexiconWorkspace, "publicationPreview"> &
   EntryAssistantRequests &
-  Partial<
-    Pick<
-      typeof lexiconWorkspace,
-      | "entryStates"
-      | "manualCapabilities"
-      | "askFormCandidate"
-      | "askExampleCandidate"
-    >
-  >;
+  Partial<Pick<typeof lexiconWorkspace, "entryStates" | "manualCapabilities">>;
 const loadStudioDocument = (signal?: AbortSignal) =>
   loadCatalog(lexiconStudio, signal);
 const NEXT_DRAFT_SCHEMA_VERSION = NEXT_LOCAL_DRAFT_SCHEMA_VERSION;
@@ -362,24 +348,10 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               key={entryId}
               id={entryId}
               requests={requests}
-              startEntryTask={startEntryTask}
               assistantTasksAvailable={assistantTasksAvailable}
               sentenceReviewAvailable={sentenceReviewAvailable}
               language={language}
-              askExampleCandidate={
-                ai &&
-                "example_review" in ai &&
-                ai.example_review === true &&
-                ai.section_generation_candidates &&
-                ai.generation_candidates
-                  ? requests.askExampleCandidate
-                  : undefined
-              }
               generationAvailable={ai?.generation === true}
-              generationCandidatesAvailable={ai?.generation_candidates === true}
-              sectionCandidatesAvailable={
-                ai?.section_generation_candidates === true
-              }
               refreshReference={
                 ai?.dictionary_refresh === true
                   ? requests.refreshDictionaryReference
@@ -458,14 +430,10 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
 function EntryLoader({
   id,
   requests,
-  startEntryTask,
   assistantTasksAvailable,
   sentenceReviewAvailable,
   language,
   generationAvailable,
-  generationCandidatesAvailable,
-  askExampleCandidate,
-  sectionCandidatesAvailable,
   refreshReference,
   formEditorAvailable,
   dedicatedFormsAvailable,
@@ -511,13 +479,9 @@ function EntryLoader({
   componentUsagesAvailable: boolean;
   publishingAvailable: boolean;
   generationAvailable: boolean;
-  generationCandidatesAvailable: boolean;
-  askExampleCandidate?: LexiconNextRequests["askExampleCandidate"];
-  sectionCandidatesAvailable: boolean;
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   id: string;
   requests: LexiconNextRequests;
-  startEntryTask?: StartEntryAssistant;
   assistantTasksAvailable: boolean;
   sentenceReviewAvailable: boolean;
   language: NextLanguageCapability;
@@ -647,14 +611,10 @@ function EntryLoader({
       suggestedPartOfSpeech={creationState?.lexiconNextSuggestedPartOfSpeech}
       entryMedium={query.data.medium_locale ?? medium}
       requests={requests}
-      startEntryTask={startEntryTask}
       assistantTasksAvailable={assistantTasksAvailable}
       sentenceReviewAvailable={sentenceReviewAvailable}
       language={language}
       generationAvailable={generationAvailable}
-      generationCandidatesAvailable={generationCandidatesAvailable}
-      askExampleCandidate={askExampleCandidate}
-      sectionCandidatesAvailable={sectionCandidatesAvailable}
       refreshReference={refreshReference}
       archived={metadata.data.status === "archived"}
       publishingAvailable={publishingAvailable}
@@ -683,16 +643,12 @@ function EntryLoader({
 }
 function EntryEditor({
   generationAvailable,
-  generationCandidatesAvailable,
-  askExampleCandidate,
-  sectionCandidatesAvailable,
   refreshReference,
   initial,
   initialSummary,
   suggestedPartOfSpeech,
   entryMedium,
   requests,
-  startEntryTask,
   assistantTasksAvailable,
   sentenceReviewAvailable,
   language,
@@ -741,9 +697,6 @@ function EntryEditor({
   componentUsagesAvailable: boolean;
   publishingAvailable: boolean;
   generationAvailable: boolean;
-  generationCandidatesAvailable: boolean;
-  askExampleCandidate?: LexiconNextRequests["askExampleCandidate"];
-  sectionCandidatesAvailable: boolean;
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
   archived: boolean;
   initial: NextEntry;
@@ -751,7 +704,6 @@ function EntryEditor({
   suggestedPartOfSpeech?: readonly SuggestedPartOfSpeech[];
   entryMedium: string;
   requests: LexiconNextRequests;
-  startEntryTask?: StartEntryAssistant;
   assistantTasksAvailable: boolean;
   sentenceReviewAvailable: boolean;
   language: NextLanguageCapability;
@@ -985,16 +937,11 @@ function EntryEditor({
     ? t("draft_save_connection_failure")
     : operationError;
   const [assistantError, setAssistantError] = useState<string>();
-  const [startingAssistant, setStartingAssistant] = useState(false);
   const [retryingAssistant, setRetryingAssistant] = useState(false);
   const [retryDeniedTask, setRetryDeniedTask] = useState<string>();
   const assistantRetry = useRef<{ key: string; input: EntryAssistantRetry }>(
     undefined
   );
-  const assistantRequest = useRef<{
-    input: Parameters<StartEntryAssistant>[1];
-    startedRevision?: number;
-  }>(undefined);
   const [richTextRepairNotice, setRichTextRepairNotice] = useState(false);
   const [staleSentenceRestoreNotice, setStaleSentenceRestoreNotice] =
     useState(false);
@@ -1467,8 +1414,7 @@ function EntryEditor({
     setLocked(busy || formContentOpen);
     return () => setLocked(false);
   }, [busy, formContentOpen, setLocked]);
-  const [reviewDirty, setReviewDirty] = useState(false);
-  const unsaved = dirty || reviewDirty;
+  const unsaved = dirty;
   const leaveState = useRef({
     busy,
     formContentBlocksNavigation,
@@ -1648,11 +1594,7 @@ function EntryEditor({
       setBusy(false);
     }
   }
-  async function save(
-    options?: VoiceSaveOptions,
-    afterSave?: (entry: NextEntry) => Promise<void>,
-    withSentenceAudio = false
-  ) {
+  async function save(options?: VoiceSaveOptions, withSentenceAudio = false) {
     if (
       !writable ||
       conflict ||
@@ -1799,96 +1741,11 @@ function EntryEditor({
         else if (withSentenceAudio)
           void message.success(t("next_editor_audio_saved"));
         else void message.success(t("next_editor_saved"));
-        await afterSave?.(result);
       },
       { preserveDraft: true }
     );
   }
   const saveDraft = () => void save();
-  const assistantAvailable =
-    startEntryTask &&
-    writable &&
-    canAccessSentence &&
-    canAdminResourceAction(profile, "words", "publish", saved.owner_id);
-  const assistantDisabled =
-    busy ||
-    conflict ||
-    peerConflict ||
-    formContentOpen ||
-    !localSnapshotChecked ||
-    !!currentLocalSnapshot ||
-    (getEntryTask && !taskQuery.isSuccess) ||
-    isEntryAssistantActive(assistantTask) ||
-    assistantTask?.status === "needs_review" ||
-    assistantTask?.target_locale === target ||
-    (!dirty &&
-      assistantRequest.current?.startedRevision === saved.revision &&
-      assistantRequest.current.input.target_locale === target);
-
-  async function startAssistant() {
-    if (
-      !startEntryTask ||
-      !assistantAvailable ||
-      assistantDisabled ||
-      lock.current ||
-      !isEntryAssistantLocale(target)
-    )
-      return;
-    const targetLocale = target;
-    const account = profile?.id;
-    setAssistantError(undefined);
-    setStartingAssistant(true);
-    const start = async (entry: NextEntry) => {
-      const actor = useAuthStore.getState().profile;
-      if (
-        !account ||
-        actor?.id !== account ||
-        !hasAdminPermission(actor, "sentences.access") ||
-        !canAdminResourceAction(actor, "words", "edit", entry.owner_id) ||
-        !canAdminResourceAction(actor, "words", "publish", entry.owner_id)
-      )
-        return;
-      const key = snapshotKey(account, `lexicon-assistant-start:${entry.id}`);
-      const prior = assistantRequest.current;
-      const pending =
-        !dirty &&
-        (prior && prior.startedRevision === undefined
-          ? prior.input
-          : readPendingAssistantStart(key, medium));
-      const input = pending || {
-        request_id: newWordNodeId(),
-        base_revision: entry.revision,
-        target_locale: targetLocale,
-        medium_locale: medium
-      };
-      assistantRequest.current = { input };
-      storePendingAssistantCommand(key, input);
-      try {
-        await startEntryTask(entry.id, input);
-        storePendingAssistantCommand(key);
-        assistantRequest.current = { input, startedRevision: entry.revision };
-        if (getEntryTask) {
-          await queryClient.cancelQueries({ queryKey: assistantTaskKey });
-          void queryClient.invalidateQueries({ queryKey: assistantTaskKey });
-        }
-        void message.success(t("entry_ai_task_started"));
-      } catch (error) {
-        if (error instanceof HttpError && error.code === "revision_conflict") {
-          storePendingAssistantCommand(key);
-          assistantRequest.current = undefined;
-          setConflictBaseRevision((current) => current ?? entry.revision);
-        }
-        setAssistantError(failure(error, t));
-      }
-    };
-    try {
-      if (dirty) await save(undefined, start);
-      else await run(() => start(saved));
-    } finally {
-      setStartingAssistant(false);
-    }
-  }
-
   const retryEntryTask =
     assistantTasksAvailable &&
     assistantTask &&
@@ -2205,22 +2062,7 @@ function EntryEditor({
   const editor = (
     <EntryLayout
       headerAction={
-        writable && step !== "preview" ? (
-          <Space wrap>
-            {assistantAvailable && (
-              <StartEntryAssistantButton
-                disabled={assistantDisabled}
-                loading={startingAssistant}
-                onStart={() => void startAssistant()}
-              />
-            )}
-            <EntryAssistantButton
-              label={
-                assistantAvailable ? t("entry_ai_section_options") : undefined
-              }
-            />
-          </Space>
-        ) : undefined
+        writable && step !== "preview" ? <EntryAssistantButton /> : undefined
       }
       language={language.target_language}
       target={target}
@@ -2396,7 +2238,7 @@ function EntryEditor({
                 sentenceWorkspace.audioQueue.length > 0 && (
                   <Button
                     disabled={disabled || dirty || conflict || formContentOpen}
-                    onClick={() => void save(undefined, undefined, true)}
+                    onClick={() => void save(undefined, true)}
                   >
                     {t("next_editor_generate_example_audio")}
                   </Button>
@@ -3189,7 +3031,6 @@ function EntryEditor({
         <SentenceDraftAudioTasks workspace={sentenceWorkspace} />
       )}
       <GenerationPanel
-        dialectUsageFor={dialectUsageFor}
         loadStudio={loadStudioDocument}
         chat={lexiconStudio.chat}
         visible={writable && step !== "preview"}
@@ -3225,6 +3066,13 @@ function EntryEditor({
           !!currentLocalSnapshot ||
           !localSnapshotChecked
         }
+        disabledReason={
+          currentLocalSnapshot
+            ? t("entry_ai_restore_first")
+            : conflict
+              ? t("entry_ai_conflict_first")
+              : undefined
+        }
         configuredExamples={
           canAccessSentence
             ? Object.values(sentenceWorkspace.resources).map((resource) => {
@@ -3254,26 +3102,33 @@ function EntryEditor({
           pairChanges,
           grammarCatalog.data?.catalog_version
         ])}
-        generate={requests.generate}
-        askFormCandidate={requests.askFormCandidate}
-        onReviewDirty={setReviewDirty}
-        lookup={
-          generationCandidatesAvailable
-            ? requests.generationCandidates
+        importer={
+          profile && writable
+            ? {
+                actor: profile.id,
+                kind: saved.kind,
+                metadata: senseMetadataAvailable,
+                subtitles: senseGroupSubtitlesAvailable,
+                details: definitionDetailsAvailable,
+                scores: equivalentMetadataAvailable,
+                formQuestions: formQuestionsAvailable,
+                resources: canAccessSentence ? sentenceWorkspace.resources : {},
+                apply: (plan) => {
+                  for (const resource of plan.sentences)
+                    sentenceWorkspace.update(
+                      resource,
+                      resource.draft.variants[0]!
+                    );
+                  replaceDraft(plan.draft);
+                }
+              }
             : undefined
         }
-        askExampleCandidate={askExampleCandidate}
-        sectionCandidatesAvailable={sectionCandidatesAvailable}
+        generate={requests.generate}
         equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
         loadEquivalentCatalog={requests.equivalentCatalog}
         refreshReference={refreshReference}
-        onFill={(
-          result,
-          binding,
-          exampleIds,
-          sourceRunId,
-          selectedPronunciations
-        ) => {
+        onFill={(result, exampleIds) => {
           if (!grammarCatalog.data)
             throw new Error(t("local_candidate_catalog_loading"));
           const next = fillGeneratedDraft(
@@ -3286,9 +3141,9 @@ function EntryEditor({
             existingExamples.filter((s) => exampleIds.includes(s.id)),
             sentenceWorkspace.resources,
             dialectSenses,
-            binding,
-            sourceRunId,
-            selectedPronunciations,
+            undefined,
+            result.run_id,
+            undefined,
             grammarMultiSubPos
           );
           const nextCount = draftNodeCount(next.draft);
@@ -3311,8 +3166,7 @@ function EntryEditor({
               ...next.dialect
             }));
           replaceDraft(
-            formQuestionsAvailable &&
-              (binding.section === "forms" || binding.section === "all")
+            formQuestionsAvailable && result.proposals.forms.length > 0
               ? withFormQuestionSettings(
                   draft,
                   next.draft,
