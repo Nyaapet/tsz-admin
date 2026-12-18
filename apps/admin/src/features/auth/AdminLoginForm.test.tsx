@@ -166,7 +166,8 @@ beforeEach(() => {
 
 describe("AdminLoginForm — 2FA", () => {
   it.each([
-    ["00000", true],
+    ["00000", false],
+    ["000000", true],
     ["123456", true],
     ["12345", false],
     ["1234", false],
