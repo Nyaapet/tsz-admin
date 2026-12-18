@@ -1,5 +1,14 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { createPortal } from "react-dom";
+import { OverlayLayer } from "@tsz/ui/admin/overlays";
+import { Popover, PopoverContent, PopoverArrow } from "@tsz/ui/components";
 import { Button } from "@tsz/ui/admin/display";
 import {
   ChevronDownIcon,
@@ -97,6 +106,12 @@ export function DialogTextPanel({
   const [expanded, setExpanded] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const input = () => container.current?.querySelector("textarea");
+  const selectionId = useId();
+  const [dismissed, setDismissed] = useState(false);
+  const showSelection = Boolean(
+    !dismissed && !readOnly && !adjustment && (annotation || selection)
+  );
+  const layer = useContext(OverlayLayer);
   const adjusting = Boolean(adjustment);
   useLayoutEffect(() => {
     // 成线后收起原生选区，避免下一次输入覆盖刚刚标记的文字。
@@ -201,16 +216,53 @@ export function DialogTextPanel({
             )}
           </div>
         )}
-        {children}
+        <Popover
+          open={showSelection}
+          onOpenChange={(open) => setDismissed(!open)}
+        >
+          <div
+            onFocusCapture={() => setDismissed(false)}
+            onPointerDownCapture={() => setDismissed(false)}
+          >
+            {children}
+          </div>
+          <PopoverContent
+            role="group"
+            data-admin-floating=""
+            className="tsz-ve-selection-popover"
+            container={container.current?.closest<HTMLElement>(
+              '[role="dialog"]'
+            )}
+            style={{ zIndex: layer + 60 }}
+            side="bottom"
+            sideOffset={6}
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => event.preventDefault()}
+            onEscapeKeyDown={finish}
+            onInteractOutside={(event) => {
+              const target = event.target;
+              if (
+                target instanceof Element &&
+                (container.current?.contains(target) ||
+                  target.closest("[data-admin-floating]"))
+              )
+                event.preventDefault();
+            }}
+          >
+            <PopoverArrow width={14} height={7} />
+            <div id={selectionId} className="tsz-ve-ipa-selection">
+              {annotation}
+              {selection}
+            </div>
+          </PopoverContent>
+        </Popover>
         {!readOnly && (
-          <div role="toolbar" aria-label={t("annotation_toolbar")}>
-            {adjustment ||
-              ((annotation || selection) && (
-                <div className="tsz-ve-ipa-selection">
-                  {annotation}
-                  {selection}
-                </div>
-              ))}
+          <div
+            role="toolbar"
+            aria-label={t("annotation_toolbar")}
+            aria-owns={showSelection ? selectionId : undefined}
+          >
+            {adjustment}
             {count !== undefined && (
               <div className="tsz-ve-ipa-actions">
                 <span>

@@ -314,6 +314,7 @@ export function MarkupPanel({
   const pausePlacement = openTool === "pause" && brush.kind === "none";
   const strip = (
     <AnnotationStrip
+      selectionPopover={focused}
       directLiaison={
         precision &&
         !contentReadOnly &&

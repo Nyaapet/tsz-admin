@@ -99,7 +99,7 @@
 .tsz-ve-ipa-actions > span {
   margin-right: auto;
 }
-.tsz-ve-ipa .tsz-ve-selection-liaison {
+.tsz-ve-ipa-selection .tsz-ve-selection-liaison {
   justify-content: center;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -112,13 +112,17 @@
   gap: var(--ui-space-2);
 }
 .tsz-ve-precision-ranges,
-.tsz-ve-ipa-selection {
-  position: relative;
-  background: color-mix(
+.tsz-ve-selection-popover {
+  --selection-background: color-mix(
     in srgb,
     var(--ui-color-brand-deep) 25%,
     var(--ui-color-text)
   );
+}
+.tsz-ve-precision-ranges,
+.tsz-ve-selection-popover {
+  position: relative;
+  background: var(--selection-background);
   color: var(--ui-color-text-light-solid);
   box-shadow: var(--ui-shadow-overlay);
   border-radius: var(--ui-border-radius-lg);
@@ -126,7 +130,20 @@
   margin: 0 auto;
   box-sizing: border-box;
 }
+.tsz-ve-selection-popover {
+  border: 0;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  outline: none;
+}
+.tsz-ve-selection-popover > span > svg {
+  fill: var(--selection-background);
+}
 .tsz-ve-ipa-selection {
+  overflow-y: auto;
+  max-height: calc(
+    var(--radix-popover-content-available-height) - 2 * var(--ui-space-3)
+  );
   display: flex;
   align-items: center;
   justify-content: center;
@@ -138,8 +155,7 @@
 .tsz-ve-ipa-selection .tsz-ve-selection-liaison > span {
   color: var(--ui-color-brand-deep-text);
 }
-.tsz-ve-precision-ranges::before,
-.tsz-ve-ipa-selection::before {
+.tsz-ve-precision-ranges::before {
   content: "";
   position: absolute;
   top: -5px;
@@ -147,7 +163,7 @@
   width: 10px;
   height: 10px;
   transform: rotate(45deg);
-  background: inherit;
+  background: var(--selection-background);
 }
 .tsz-ve-precision-ranges {
   display: grid;
@@ -337,17 +353,11 @@
 .tsz-ve-prose .tsz-ve-arc {
   stroke: var(--ui-color-primary);
 }
-.tsz-ve-prose .tsz-ve-selection-liaison {
-  justify-content: center;
-  flex-wrap: wrap;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.tsz-ve-prose .tsz-ve-grammar-panel {
+.tsz-ve-ipa-selection .tsz-ve-grammar-panel {
   justify-content: center;
   gap: var(--ui-space-2);
 }
-.tsz-ve-prose .tsz-ve-grammar-panel .ui-space-compact {
+.tsz-ve-ipa-selection .tsz-ve-grammar-panel .ui-space-compact {
   flex-wrap: wrap;
 }
 .tsz-ve-dialog-tools {
@@ -433,7 +443,7 @@
   gap: var(--ui-space-1);
   flex-wrap: wrap;
 }
-.tsz-ve-editor
+.tsz-ve-selection-popover
   .tsz-ve-ipa-selection
   .ui-btn:is(.tsz-ve-tool-toggle, .tsz-ve-grammar-option) {
   color: var(--ui-color-text-light-solid);
@@ -441,11 +451,13 @@
   border: 1px solid transparent;
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
-.tsz-ve-editor .tsz-ve-ipa-selection .ui-btn:is(:hover, [aria-pressed="true"]) {
+.tsz-ve-selection-popover
+  .tsz-ve-ipa-selection
+  .ui-btn:is(:hover, [aria-pressed="true"]) {
   background: var(--ui-color-primary);
   color: var(--ui-color-text-light-solid);
 }
-.tsz-ve-editor .tsz-ve-ipa-selection .tsz-ve-pop-swatch {
+.tsz-ve-selection-popover .tsz-ve-ipa-selection .tsz-ve-pop-swatch {
   outline: 1px solid var(--ui-color-brand-deep-text);
 }
 .tsz-ve-ipa-selection .ui-btn:focus-visible {

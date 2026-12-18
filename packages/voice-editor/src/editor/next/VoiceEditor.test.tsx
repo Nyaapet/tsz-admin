@@ -4474,6 +4474,31 @@ describe("VoiceEditor 发音区", () => {
   });
 });
 
+it("选区操作浮在编辑区外，取消选区时收起", () => {
+  const { container } = render(<VoiceEditor {...props()} mode="actual-pron" />);
+  selectText(0, 3);
+  const action = button("添加连读");
+  expect(action.closest("[data-admin-floating]")).toBeTruthy();
+  expect(container).not.toContainElement(action);
+  selectText(3, 3);
+  expect(action).not.toBeInTheDocument();
+});
+
+it("切到另一个编辑器时收起原选区浮层", () => {
+  render(
+    <>
+      <VoiceEditor {...props()} mode="actual-pron" />
+      <VoiceEditor {...props()} mode="actual-pron" contextLabel="第二个发音" />
+    </>
+  );
+  selectText(0, 3);
+  const action = button("添加连读");
+  fireEvent.pointerDown(action);
+  expect(action).toBeInTheDocument();
+  act(() => screen.getByLabelText("第二个发音").focus());
+  expect(action).not.toBeInTheDocument();
+});
+
 it("按字段分工给工具：只有字典音标那一侧收走连读", () => {
   const view = props();
   // 缺省仍是老口径：没有语法结构，但连读还在。V2 向导那些不传 mode 的
