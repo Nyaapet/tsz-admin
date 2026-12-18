@@ -17,6 +17,7 @@ import type {
 } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { adminVoicePreviewAdapter } from "@/features/dictionary/voice-editor/dataSource";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 import { isSharedForms } from "@tsz/shared";
@@ -1583,3 +1584,68 @@ it("预览保留失效提示，仅在标签仍匹配的词义下展示结构正�
   );
   expect(screen.getAllByLabelText("语法结构")).toHaveLength(1);
 });
+
+it.each([
+  ["en-GB", "en-US"],
+  ["en-US", "en-GB"]
+] as const)(
+  "共用草稿预览按目标口音播放，保留 %s 原记录及发布快照的口音（目标 %s）",
+  (source, target) => {
+    const resolve = vi
+      .spyOn(adminVoicePreviewAdapter, "resolveAudio")
+      .mockImplementation(() => new Promise(() => {}));
+    onTestFinished(() => {
+      resolve.mockRestore();
+    });
+    const draft: NextDraft = {
+      schema_version: 1,
+      headword: "we",
+      forms: [],
+      senses: [
+        {
+          id: "sense",
+          part_of_speech: "pronoun",
+          equivalents: [],
+          definitions: [
+            {
+              id: "old",
+              locale: source,
+              style: "definition",
+              text: "me and other people",
+              voice_profile: {
+                voices: [source, target].map((locale) => ({
+                  voice_id: locale,
+                  locale,
+                  enabled: true,
+                  rate_percent: 0,
+                  audio_asset_id: "asset-" + locale
+                }))
+              }
+            }
+          ]
+        }
+      ]
+    };
+    const view = previewDraft(draft, target, "zh-Hans", undefined, {
+      sharedDefinitions: true
+    });
+    const client = new QueryClient();
+    const preview = (published: boolean) => (
+      <QueryClientProvider client={client}>
+        <Preview view={view} published={published} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(preview(false));
+    const play = () =>
+      fireEvent.click(screen.getByRole("button", { name: /播放语音/ }));
+    play();
+    expect(resolve).toHaveBeenCalledWith("asset-" + target, expect.anything());
+    expect(view.senses[0]!.target_definitions[0]!.locale).toBe(source);
+    rerender(preview(true));
+    play();
+    expect(resolve).toHaveBeenLastCalledWith(
+      "asset-" + source,
+      expect.anything()
+    );
+  }
+);

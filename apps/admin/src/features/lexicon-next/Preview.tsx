@@ -224,11 +224,13 @@ function PublishedFormQuestions({
 
 function Definitions({
   rows,
+  playbackLocale,
   missing,
   issues,
   grammarCatalogStatus
 }: {
   rows: NextDefinition[];
+  playbackLocale?: string;
   missing: string;
   issues?: NextGrammarIssue[];
   grammarCatalogStatus?: "loading" | "error";
@@ -237,6 +239,7 @@ function Definitions({
   return rows.length ? (
     <ul className="lexicon-review-definitions">
       {rows.map((row) => {
+        const audioLocale = playbackLocale ?? row.locale;
         const english = row.locale === "en" || row.locale.startsWith("en-");
         const content = row.content ?? {
           version: 2 as const,
@@ -254,9 +257,9 @@ function Definitions({
                     playbackOnly
                     assetOnly
                     dialect={
-                      row.locale === "en-GB"
+                      audioLocale === "en-GB"
                         ? "uk"
-                        : row.locale === "en-US"
+                        : audioLocale === "en-US"
                           ? "us"
                           : "common"
                     }
@@ -731,6 +734,9 @@ export function Preview({
                             <h3>{t("snapshot_definition_en")}</h3>
                             <Definitions
                               rows={sense.target_definitions}
+                              playbackLocale={
+                                published ? undefined : view.target_locale
+                              }
                               missing={t("snapshot_definition_en")}
                               issues={view.grammar_issues}
                               grammarCatalogStatus={grammarCatalogStatus}
