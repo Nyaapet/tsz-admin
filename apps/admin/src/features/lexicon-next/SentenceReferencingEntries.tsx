@@ -38,7 +38,11 @@ export function SentenceReferencingEntries({
 }) {
   const { t } = useSentenceTranslation();
   if (referenceCount === 0) {
-    return <Typography.Text type="secondary">{t("unlinked")}</Typography.Text>;
+    return (
+      <Typography.Text type="secondary">
+        {t("next_no_referencing_entries")}
+      </Typography.Text>
+    );
   }
   if (query.isError) {
     return onMore ? (
@@ -66,7 +70,11 @@ export function SentenceReferencingEntries({
     (entry) => entry.sentence_id === sentenceId
   );
   if (entries.length === 0) {
-    return <Typography.Text type="secondary">{t("unlinked")}</Typography.Text>;
+    return (
+      <Typography.Text type="secondary">
+        {t("next_no_referencing_entries")}
+      </Typography.Text>
+    );
   }
   const visible = onMore ? entries.slice(0, 2) : entries;
   return (

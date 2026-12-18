@@ -615,6 +615,7 @@ function InlineSentenceCard({
                         {...pickerProps}
                         dialect={target === "en-GB" ? "uk" : "us"}
                         nextRequests={requests}
+                        matchByKind
                         nextTargetLocale={target}
                         nextMediumLocale={medium}
                         labels={targetLabels}

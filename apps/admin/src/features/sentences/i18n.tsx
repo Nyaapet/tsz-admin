@@ -37,15 +37,25 @@ export const sentenceMessages = {
   next_all_levels: ["全部等级", "全部等級", "All levels"],
   next_translation_count: ["译文数", "譯文數", "Translations"],
   next_reference_count: ["词义引用", "詞義引用", "Sense references"],
+  next_referencing_entries: [
+    "引用此句的词条",
+    "引用此句的詞條",
+    "Entries using this example"
+  ],
+  next_no_referencing_entries: [
+    "暂无词条引用",
+    "暫無詞條引用",
+    "No entries use this example"
+  ],
   next_references_loading: [
-    "正在读取关联词条",
-    "正在讀取關聯詞條",
-    "Loading linked entries"
+    "正在读取引用此句的词条",
+    "正在讀取引用此句的詞條",
+    "Loading entries using this example"
   ],
   next_references_failed: [
-    "关联词条加载失败",
-    "關聯詞條載入失敗",
-    "Could not load linked entries"
+    "引用此句的词条加载失败",
+    "引用此句的詞條載入失敗",
+    "Could not load entries using this example"
   ],
   next_entry_archived: ["已归档", "已封存", "Archived"],
   next_search_archived_entries: [

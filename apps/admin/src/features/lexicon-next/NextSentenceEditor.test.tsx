@@ -12,6 +12,13 @@ import type { NextSentence } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { App } from "@tsz/ui/admin/overlays";
+import { isSharedForms } from "@tsz/shared";
+import {
+  commonFormFixture,
+  formsFixture
+} from "@/features/dictionary/word-creation-v3/fixtures";
+import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
+import { emptyFormEditor } from "./FormsStep";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 
@@ -104,23 +111,26 @@ beforeEach(() => {
 function setup(
   detailsAvailable = false,
   input = source,
-  locale: "zh-Hans" | "en-US" = "zh-Hans"
+  locale: "zh-Hans" | "en-US" = "zh-Hans",
+  targets?: Pick<LexiconNextRequests, "matchEntries" | "get">
 ) {
   const saveSentence = vi.fn().mockResolvedValue(source);
   const sentence = vi.fn();
   const onSaved = vi.fn();
   const onClose = vi.fn();
-  render(
+  const view = render(
     <InterfaceI18nProvider locale={locale}>
       <QueryClientProvider client={new QueryClient()}>
         <App>
           <NextSentenceEditor
             source={input}
+            associationsAvailable={!!targets}
             detailsAvailable={detailsAvailable}
             target="en-GB"
             medium="zh-Hans"
             requests={
               {
+                ...targets,
                 saveSentence,
                 sentence,
                 equivalentCatalog: async () => ({ registers: [], domains: [] })
@@ -133,7 +143,7 @@ function setup(
       </QueryClientProvider>
     </InterfaceI18nProvider>
   );
-  return { saveSentence, sentence, onSaved, onClose };
+  return { saveSentence, sentence, onSaved, onClose, unmount: view.unmount };
 }
 it("英文独立例句的译文校验和保存操作随界面语言切换", async () => {
   const { saveSentence } = setup(true, source, "en-US");
@@ -386,4 +396,87 @@ it("人工自由度保存保留历史元数据，非法精度阻止生成和写�
       }
     })
   ]);
+});
+
+it("例句按短语查询并保存具体词义，用单词工具重开仍显示原短语", async () => {
+  const input = structuredClone(source);
+  const variant = input.draft.variants[0]!;
+  variant.content.text = "They dress up daily.";
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({
+      forms: [commonFormFixture({ spelling: "dress up" })]
+    })
+  );
+  if (!isSharedForms(form_editor)) throw new Error("Expected shared forms");
+  const targets = {
+    matchEntries: vi.fn().mockResolvedValue({
+      items: [{ id: "phrase-id", kind: "phrase" }],
+      pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
+    }),
+    get: vi.fn().mockResolvedValue({
+      id: "phrase-id",
+      kind: "phrase",
+      draft: {
+        headword: "dress up",
+        form_editor,
+        senses: [
+          {
+            id: "sense-id",
+            part_of_speech: form_editor.pos[0]!.pos,
+            definitions: [{ locale: "zh-Hans", text: "装扮" }]
+          }
+        ]
+      }
+    })
+  };
+  const { saveSentence, unmount } = setup(true, input, "zh-Hans", targets);
+  const pick = (name: string) =>
+    fireEvent.mouseDown(screen.getByLabelText(name), { button: 0 });
+  fireEvent.click(await screen.findByRole("button", { name: "关联短语" }));
+  pick("关联 dress（2）");
+  pick("关联 up（3）");
+  fireEvent.click(await screen.findByRole("button", { name: "选择关联短语" }));
+  fireEvent.click(await screen.findByRole("button", { name: /装扮/ }));
+  expect(targets.matchEntries).toHaveBeenCalledWith(
+    expect.objectContaining({ surface: "dress up" }),
+    undefined,
+    { associationKind: "phrase" }
+  );
+  fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
+  await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
+  const saved = saveSentence.mock.calls[0]![1].variant;
+  expect(saved.associations).toMatchObject([
+    {
+      source_segments: [{ start: 5, end: 13, surface: "dress up" }],
+      target: {
+        state: "linked",
+        target_source: "lexicon_next",
+        target_entry_id: "phrase-id",
+        target_sense_id: "sense-id"
+      }
+    }
+  ]);
+  unmount();
+  variant.associations = saved.associations;
+  const reopened = setup(true, input, "zh-Hans", targets);
+  fireEvent.click(await screen.findByRole("button", { name: "关联单词" }));
+  pick("关联 up（3）");
+  expect(
+    await screen.findByRole("button", { name: /装扮/, pressed: true })
+  ).toBeVisible();
+  expect(targets.matchEntries.mock.lastCall?.[2]).toEqual({
+    associationKind: "phrase"
+  });
+  fireEvent.click(screen.getByRole("button", { name: "清除关联" }));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("radio", { name: "词条未创建，记为待关联" })
+    ).toBeNull()
+  );
+  fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
+  await waitFor(() => expect(reopened.saveSentence).toHaveBeenCalledOnce());
+  expect(reopened.saveSentence.mock.calls[0]![1].variant.associations).toEqual(
+    []
+  );
 });

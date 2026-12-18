@@ -280,7 +280,7 @@ function SentenceLibraryWorkspace({
     ...(canBrowseEntries
       ? [
           {
-            title: t("entries"),
+            title: t("next_referencing_entries"),
             key: "referencing_entries",
             width: 180,
             render: (_: unknown, row: NextSentenceListItem) => (
@@ -400,7 +400,7 @@ function SentenceLibraryWorkspace({
             />
           </Form.Item>
           {canBrowseEntries && (
-            <Form.Item label={t("entries")}>
+            <Form.Item label={t("next_referencing_entries")}>
               <Flex
                 vertical
                 onKeyDownCapture={(event) => {
@@ -411,7 +411,7 @@ function SentenceLibraryWorkspace({
               >
                 <Select<EntryOption | undefined>
                   id={entryPickerId}
-                  aria-label={t("entries")}
+                  aria-label={t("next_referencing_entries")}
                   showAction={["focus"]}
                   placeholder={t("next_referencing_entry_placeholder")}
                   labelInValue
@@ -640,7 +640,7 @@ function SentenceLibraryWorkspace({
             <Flex vertical gap="middle">
               <Typography.Text type="secondary">{current.id}</Typography.Text>
               {canBrowseEntries && (
-                <Card size="small" title={t("entries")}>
+                <Card size="small" title={t("next_referencing_entries")}>
                   <SentenceReferencingEntries
                     sentenceId={current.id}
                     referenceCount={current.reference_count}
