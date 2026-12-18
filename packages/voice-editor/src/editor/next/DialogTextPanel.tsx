@@ -238,7 +238,11 @@ export function DialogTextPanel({
             sideOffset={6}
             onOpenAutoFocus={(event) => event.preventDefault()}
             onCloseAutoFocus={(event) => event.preventDefault()}
-            onEscapeKeyDown={finish}
+            onEscapeKeyDown={(event) => {
+              // 清空选区即可关闭，避免把同一输入框后续的键盘选区也隐藏。
+              event.preventDefault();
+              finish();
+            }}
             onInteractOutside={(event) => {
               const target = event.target;
               if (

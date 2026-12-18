@@ -4484,6 +4484,19 @@ it("选区操作浮在编辑区外，取消选区时收起", () => {
   expect(action).not.toBeInTheDocument();
 });
 
+it("Esc 收起浮层后在原输入框用键盘重新选字仍显示操作", () => {
+  render(<VoiceEditor {...props()} mode="actual-pron" />);
+  selectText(0, 3);
+  const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+  const action = button("添加连读");
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(action).not.toBeInTheDocument();
+  expect(input).toHaveFocus();
+  input.setSelectionRange(3, 6);
+  fireEvent.select(input);
+  expect(button("添加连读")).toBeEnabled();
+});
+
 it("切到另一个编辑器时收起原选区浮层", () => {
   render(
     <>
