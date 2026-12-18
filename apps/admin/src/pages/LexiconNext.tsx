@@ -1643,12 +1643,14 @@ function EntryEditor({
       return false;
     return run(
       async () => {
-        const repaired = repairReadingSpellingDraft(draftRef.current);
-        if (repaired !== draftRef.current) {
-          flushSync(() => setDraft(repaired));
+        // 只补例句配音时沿用服务器原稿，避免持久化编辑器补出的空模板。
+        const source = withSentenceAudio ? saved.draft : draftRef.current;
+        const original = repairReadingSpellingDraft(source);
+        if (original !== source) {
+          flushSync(() => setDraft(original));
         }
         const validation =
-          draftProblem(draftRef.current, equivalentMetadataAvailable, t) ||
+          draftProblem(original, equivalentMetadataAvailable, t) ||
           (sentenceDraftsAvailable && sentenceWorkspace.validate());
         if (validation) {
           requestAnimationFrame(() =>
@@ -1660,7 +1662,6 @@ function EntryEditor({
           );
           throw new Error(validation);
         }
-        const original = draftRef.current;
         const current = withoutRetiredContrasts(original);
         const sanitized = sanitizeNextDraft(current);
         const normalized = normalizeGrammarVariants(sanitized.draft);

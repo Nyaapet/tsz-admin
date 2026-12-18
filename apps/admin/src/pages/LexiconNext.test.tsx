@@ -8080,11 +8080,23 @@ it("例句多个推荐音色部分成功时，刷新后只重试缺失音色", a
       expect.objectContaining({ version_id: "second-voice", enabled: true })
     ])
   );
-  api.get.mockResolvedValue(await api.save.mock.results[0]!.value);
   unmount();
+  // 旧稿缺少语法结构，重新打开时会展示空模板。只补配音不能把它写回。
+  const previousEntry = await api.save.mock.results[0]!.value;
+  const originalDraft = {
+    ...previousEntry.draft,
+    form_editor: applyFormsStructure(emptyFormEditor(), formsFixture())
+  };
+  api.capabilities.mockResolvedValue({
+    ...(await api.capabilities.mock.results[0]!.value),
+    form_editor: true,
+    grammar_structures: true
+  });
+  api.get.mockResolvedValue({ ...previousEntry, draft: originalDraft });
   mount(api);
   fireEvent.click(await screen.findByRole("button", { name: "生成例句配音" }));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
+  expect(api.save.mock.calls[1]![1].draft).toEqual(originalDraft);
   expect(
     generate.mock.calls.map(([input]) => input.setting.version_id)
   ).toEqual(["first-voice", "second-voice", "second-voice"]);
