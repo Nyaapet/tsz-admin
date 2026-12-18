@@ -22,6 +22,7 @@ export {
   Popover,
   PopoverTrigger,
   PopoverAnchor,
+  PopoverArrow,
   PopoverContent,
   PopoverClose
 } from "./popover";

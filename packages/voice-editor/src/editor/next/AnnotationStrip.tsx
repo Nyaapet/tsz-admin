@@ -1,3 +1,4 @@
+import { PopoverAnchor } from "@tsz/ui/components";
 import type { LiaisonBowl } from "@tsz/types";
 import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
 import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
@@ -79,6 +80,7 @@ function draftRole(
 }
 
 export interface AnnotationStripProps {
+  selectionPopover?: boolean;
   /** 停顿面板打开时显示词间插入位，不必预先拿起连续画笔。 */
   pausePlacement?: boolean;
   selectedPauseGap?: number;
@@ -149,6 +151,7 @@ export interface AnnotationStripProps {
  * 鼠标归谁由当前画笔决定：空手时归 textarea（放光标），拿起笔时归标注层。
  */
 export function AnnotationStrip({
+  selectionPopover,
   associationContent,
   associationAnchor,
   selectedLinkRanges,
@@ -206,6 +209,52 @@ export function AnnotationStrip({
   const selectingTextRef = useRef(false);
   const [textRange, setTextRange] = useState<CodeSpan>();
   const letterRefs = useRef(new Map<number, HTMLElement>());
+
+  // 使用排版后的字素坐标，避免按字符数估算变宽字体、停顿和换行。
+  const range =
+    textRange && textRange.start !== textRange.end
+      ? textRange
+      : (draft.end ?? draft.start);
+  const selectionAnchor = useMemo(
+    () => ({
+      current: {
+        get contextElement() {
+          return containerRef.current ?? undefined;
+        },
+        getBoundingClientRect() {
+          const fallback = () =>
+            containerRef.current?.getBoundingClientRect() ?? new DOMRect();
+          if (!range) return fallback();
+          // 跨行时从选区活动端向回量，只取同一行的文字。
+          const backward = inputRef.current?.selectionDirection === "backward";
+          let line: DOMRect | undefined;
+          for (
+            let i = backward ? range.start : range.end - 1;
+            i >= range.start && i < range.end;
+            i += backward ? 1 : -1
+          ) {
+            const rect = letterRefs.current.get(i)?.getBoundingClientRect();
+            if (!rect?.width) continue;
+            if (!line) {
+              line = rect;
+              continue;
+            }
+            if (rect.bottom <= line.top || rect.top >= line.bottom) break;
+            const left = Math.min(line.left, rect.left);
+            const top = Math.min(line.top, rect.top);
+            line = new DOMRect(
+              left,
+              top,
+              Math.max(line.right, rect.right) - left,
+              Math.max(line.bottom, rect.bottom) - top
+            );
+          }
+          return line ?? fallback();
+        }
+      }
+    }),
+    [range]
+  );
 
   const registerLetter = useCallback(
     (key: number) => (node: HTMLElement | null) => {
@@ -576,6 +625,7 @@ export function AnnotationStrip({
       data-target={target}
       data-brush={brush.kind}
     >
+      {selectionPopover && <PopoverAnchor virtualRef={selectionAnchor} />}
       {/* 仅在选词模式提供可聚焦的词按钮，其他模式由正文输入框提供读屏内容。 */}
       <div
         className="tsz-ve-strip"

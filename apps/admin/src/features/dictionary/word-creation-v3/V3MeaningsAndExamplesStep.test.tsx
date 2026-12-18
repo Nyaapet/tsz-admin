@@ -1433,13 +1433,14 @@ describe("V3MeaningsAndExamplesStep", () => {
     ).toBe("a centre of the city");
 
     // 选区标注保留在编辑器本地草稿内，完成之前不影响外层。
-    const activeEditor = input.closest(".tsz-ve-editor") as HTMLElement;
     input.focus();
     (input as HTMLTextAreaElement).setSelectionRange(2, 8);
     fireEvent.mouseUp(input);
     fireEvent.select(input);
-    // 只查询当前编辑器，避免全页大量字段的可及名计算拖慢并发测试。
-    const core = within(activeEditor).getByLabelText("标记为固定核心词");
+    // 选区操作通过 Portal 渲染，只查询当前标注工具栏关联的浮层。
+    const tools = document.getElementById(editor.getAttribute("aria-owns")!);
+    expect(tools).toBeInTheDocument();
+    const core = within(tools!).getByLabelText("标记为固定核心词");
     expect(core).toBeEnabled();
     fireEvent.click(core);
 

@@ -136,7 +136,7 @@
   flex: 1;
   min-width: 0;
 }
-.tsz-ve-editor .tsz-ve-tool-toggle.ui-btn {
+:is(.tsz-ve-editor, .tsz-ve-ipa-selection) .tsz-ve-tool-toggle.ui-btn {
   flex-shrink: 0;
   height: 30px;
   padding-inline: 8px;
@@ -329,16 +329,16 @@
 .tsz-ve-selection-liaison > span {
   flex-basis: 100%;
 }
-.tsz-ve-editor .tsz-ve-grammar-panel {
+:is(.tsz-ve-editor, .tsz-ve-ipa-selection) .tsz-ve-grammar-panel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
 }
-.tsz-ve-editor .tsz-ve-grammar-hint {
+:is(.tsz-ve-editor, .tsz-ve-ipa-selection) .tsz-ve-grammar-hint {
   display: none;
 }
-.tsz-ve-editor .tsz-ve-grammar-option.ui-btn,
+:is(.tsz-ve-editor, .tsz-ve-ipa-selection) .tsz-ve-grammar-option.ui-btn,
 .tsz-ve-selection-liaison .ui-btn {
   height: 30px;
   font-size: 12px;
@@ -543,7 +543,9 @@
 .tsz-ve-ipa-stage:has(
     .tsz-ve-strip[data-target="none"]:active .is-text-selected
   )
-  :is(.tsz-ve-ipa-hint, .tsz-ve-ipa-selection) {
+  .tsz-ve-ipa-hint,
+body:has(.tsz-ve-strip[data-target="none"]:active .is-text-selected)
+  .tsz-ve-selection-popover {
   visibility: hidden;
 }
 .tsz-ve-canvas.has-inline-layout .tsz-ve-canvas-input {

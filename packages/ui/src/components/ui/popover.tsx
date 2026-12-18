@@ -11,6 +11,7 @@ import { cn } from "../../lib/cn";
 const Popover = PopoverPrimitive.Root;
 const PopoverTrigger = PopoverPrimitive.Trigger;
 const PopoverAnchor = PopoverPrimitive.Anchor;
+const PopoverArrow = PopoverPrimitive.Arrow;
 const PopoverClose = PopoverPrimitive.Close;
 type PopoverContentProps = ComponentPropsWithoutRef<
   typeof PopoverPrimitive.Content
@@ -43,4 +44,11 @@ const PopoverContent = forwardRef<
 );
 PopoverContent.displayName = PopoverPrimitive.Content.displayName;
 
-export { Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverClose };
+export {
+  Popover,
+  PopoverTrigger,
+  PopoverAnchor,
+  PopoverArrow,
+  PopoverContent,
+  PopoverClose
+};

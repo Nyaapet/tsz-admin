@@ -2,7 +2,7 @@ import { useVoiceEditorTranslation } from "../i18n";
 import { EraserIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
 import { Tooltip } from "@tsz/ui/admin/overlays";
-import { useContext, useId, useState, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode, type Ref } from "react";
 import { DialogTextPanel } from "./DialogTextPanel";
 import { VoiceDialog } from "../dialog";
 import { createPortal } from "react-dom";
@@ -60,6 +60,7 @@ export interface MarkupPanelProps extends Pick<
   resetLiaison?: ReactNode;
   onRemoveLiaison?: () => void;
 
+  selectionToolsRef?: Ref<HTMLDivElement>;
   selectionText?: string;
   text: string;
   marks: MarkState;
@@ -96,6 +97,7 @@ export function MarkupPanel({
   onRemoveLiaison,
   resetLiaison,
 
+  selectionToolsRef,
   selectionText,
   associationContent,
   associationAnchor,
@@ -314,6 +316,7 @@ export function MarkupPanel({
   const pausePlacement = openTool === "pause" && brush.kind === "none";
   const strip = (
     <AnnotationStrip
+      selectionPopover={focused}
       directLiaison={
         precision &&
         !contentReadOnly &&
@@ -445,6 +448,7 @@ export function MarkupPanel({
     return (
       <>
         <DialogTextPanel
+          selectionToolsRef={selectionToolsRef}
           phonetic={isIpa}
           settings={soundSettings}
           toolbar={
