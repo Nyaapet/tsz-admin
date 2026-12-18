@@ -1,3 +1,8 @@
+import { toRichTextV2 } from "@tsz/voice-editor/core";
+import {
+  displayDefinition,
+  type DefinitionSpelling
+} from "./definitionSpelling";
 import {
   defaultLexiconEditorTranslation,
   lexiconLocaleLabel,
@@ -398,23 +403,82 @@ export function preferredLocaleRows<T extends { locale: string }>(
     : rows.filter((row) => row.locale === target.split("-")[0]);
 }
 
-export function senseSummary(sense: NextSense, target: string, medium: string) {
-  return (
+export function definitionSpelling(
+  draft: NextDraft,
+  senseId: string,
+  target: string
+) {
+  if (target !== "en-GB" && target !== "en-US") return;
+  const other = target === "en-US" ? "en-GB" : "en-US";
+  if (
+    !draft.form_editor &&
+    ![target, other].every((locale) =>
+      draft.forms.some((row) => row.locale === locale && row.text.trim())
+    )
+  )
+    return;
+  const from = dialectHeadword(draft, senseId, other).trim();
+  const to = dialectHeadword(draft, senseId, target).trim();
+  if (!from || !to || from === to) return;
+  return { from, to };
+}
+
+export function definitionRowsForLocale(
+  rows: NextDefinition[],
+  locale: string
+) {
+  if (locale !== "en" && !locale.startsWith("en-"))
+    return rows.filter((row) => row.locale === locale);
+  return rows.filter(
+    (row) => row.locale === "en" || row.locale.startsWith("en-")
+  );
+}
+
+export function senseSummary(
+  sense: NextSense,
+  target: string,
+  medium: string,
+  spelling?: DefinitionSpelling
+) {
+  const translation =
     sense.equivalents.find((row) => row.locale === medium && row.text.trim())
       ?.text ||
     sense.definitions.find((row) => row.locale === medium && row.text.trim())
-      ?.text ||
-    preferredLocaleRows(sense.definitions, target).find((row) =>
-      row.text.trim()
-    )?.text
-  );
+      ?.text;
+  if (translation) return translation;
+  const text = definitionRowsForLocale(sense.definitions, target).find((row) =>
+    row.text.trim()
+  )?.text;
+  return text && spelling
+    ? displayDefinition({ version: 2, text, annotations: [] }, spelling).text
+    : text;
+}
+
+function previewSharedDefinitions(
+  draft: NextDraft,
+  sense: NextSense,
+  target: string
+) {
+  const spelling = definitionSpelling(draft, sense.id, target);
+  const rows = definitionRowsForLocale(sense.definitions, target);
+  if (!spelling) return rows;
+  return rows.map((row) => {
+    const content = displayDefinition(
+      toRichTextV2(
+        row.content ?? { version: 2, text: row.text, annotations: [] }
+      ),
+      spelling
+    );
+    return { ...row, text: content.text, ...(row.content && { content }) };
+  });
 }
 
 export function previewDraft(
   draft: NextDraft,
   target: string,
   medium: string,
-  catalog?: PartOfSpeechCatalogResponse
+  catalog?: PartOfSpeechCatalogResponse,
+  { sharedDefinitions = false } = {}
 ): NextEntryView {
   const forms = preferredLocaleRows(draftForms(draft), target);
   return {
@@ -439,7 +503,9 @@ export function previewDraft(
     forms,
     missing_forms: !forms.length,
     senses: draft.senses.map((sense) => {
-      const target_definitions = preferredLocaleRows(sense.definitions, target);
+      const target_definitions = sharedDefinitions
+        ? previewSharedDefinitions(draft, sense, target)
+        : preferredLocaleRows(sense.definitions, target);
       const medium_definitions = sense.definitions.filter(
         (row) => row.locale === medium
       );

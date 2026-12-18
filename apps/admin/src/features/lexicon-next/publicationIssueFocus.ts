@@ -7,7 +7,7 @@ import {
   partOfSpeechLabel,
   relationLabel
 } from "@/features/dictionary/word-creation-v3/presentation";
-import { grammarNumbers } from "./model";
+import { definitionRowsForLocale, grammarNumbers } from "./model";
 import { regionalVariants } from "@tsz/shared";
 import type { NextDraft, NextSentence, WordCreationStep } from "@tsz/types";
 import {
@@ -275,9 +275,9 @@ export function publicationIssueLocation(
   }
   if (definition && sense) {
     const number =
-      sense.definitions
-        .filter((row) => row.locale === definition.locale)
-        .indexOf(definition) + 1;
+      definitionRowsForLocale(sense.definitions, definition.locale).indexOf(
+        definition
+      ) + 1;
     const rowLabel = t(
       definition.locale.startsWith("zh")
         ? "next_editor_explanation_for_locale"
@@ -286,17 +286,7 @@ export function publicationIssueLocation(
     );
     warningLabel = `${senseLabel} · ${rowLabel} ${number}`;
     if (issue.field === "associations") focusField = "audio_assets";
-    if (definition.locale === "en") {
-      const regionalLocales = new Set(
-        sense.definitions.map((row) => row.locale)
-      );
-      definitionLocale =
-        [target, "en-GB", "en-US"].find(
-          (locale) =>
-            (locale === "en-GB" || locale === "en-US") &&
-            !regionalLocales.has(locale)
-        ) ?? target;
-    }
+    if (definition.locale === "en") definitionLocale = target;
     canLocate = !!definitionLocale && editors?.definitions !== false;
   } else if (grammar) {
     const number = grammarNumbers(draft.grammar_structures).get(grammar.id)!;
@@ -412,10 +402,6 @@ export function focusPublicationIssue(
     const scope =
       scopes.find((node) => node.dataset.v3Field === location.focusField) ??
       scopes[0];
-    const retained = scope?.closest<HTMLDetailsElement>(
-      "details.lexicon-definition-shared"
-    );
-    if (retained && !retained.open) retained.open = true;
     const controlSelector =
       'input:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [role="combobox"], button:not([disabled])';
     if (!opened && location.formId) {

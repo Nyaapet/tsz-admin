@@ -754,3 +754,58 @@ it("混合失效标签保留合法引用，排除整行预览和自动推荐", (
     )
   ).toBe("a work");
 });
+
+it("详细草稿预览按同一组展示英文释义和词形，原稿及发布快照保留来源", () => {
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "colour",
+    forms: [
+      { id: "uk", locale: "en-GB", text: "colour" },
+      { id: "us", locale: "en-US", text: "color" }
+    ],
+    senses: [
+      {
+        id: "s",
+        part_of_speech: "noun",
+        equivalents: [],
+        definitions: [
+          {
+            id: "old",
+            locale: "en-GB",
+            text: "a colour",
+            style: "definition",
+            content: {
+              version: 2,
+              text: "a colour",
+              annotations: [
+                { type: "emphasis", start: 2, end: 8, level: "core" }
+              ]
+            }
+          },
+          {
+            id: "shared",
+            locale: "en",
+            text: "another colour",
+            style: "definition"
+          }
+        ]
+      }
+    ]
+  };
+  const before = structuredClone(draft);
+  const preview = previewDraft(draft, "en-US", "zh-Hans", undefined, {
+    sharedDefinitions: true
+  });
+  expect(preview.senses[0]?.target_definitions).toMatchObject([
+    {
+      id: "old",
+      text: "a color",
+      content: { text: "a color", annotations: [{ start: 2, end: 7 }] }
+    },
+    { id: "shared", text: "another color" }
+  ]);
+  expect(
+    previewDraft(draft, "en-US", "zh-Hans").senses[0]?.target_definitions
+  ).toEqual([before.senses[0]!.definitions[1]]);
+  expect(draft).toEqual(before);
+});

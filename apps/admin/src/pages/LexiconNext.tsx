@@ -2478,7 +2478,6 @@ function EntryEditor({
         </div>
         <div hidden={step !== "meanings"} inert={step !== "meanings"}>
           <MeaningsStep
-            dialectUsageFor={dialectUsageFor}
             renderDialect={
               saved.dialect_senses === undefined
                 ? undefined
@@ -2805,7 +2804,11 @@ function EntryEditor({
                 reviewDraft,
                 target,
                 medium,
-                grammarCatalog.data
+                grammarCatalog.data,
+                {
+                  sharedDefinitions:
+                    definitionDetailsAvailable && !publishedVersion
+                }
               )}
             />
           )}
@@ -2846,7 +2849,8 @@ function EntryEditor({
                       draft,
                       target,
                       medium,
-                      grammarCatalog.data
+                      grammarCatalog.data,
+                      { sharedDefinitions: definitionDetailsAvailable }
                     )}
                   />
                 )

@@ -5,6 +5,7 @@ import "./sentences.css";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   dialectHeadword,
+  definitionSpelling,
   senseSummary,
   draftNodeCount,
   remainingComponentUsages,
@@ -42,7 +43,6 @@ import { Plus } from "lucide-react";
 import type {
   DraftFormsStepContentV3,
   NextDefinition,
-  NextDialectUsage,
   NextGrammarStructure,
   NextPhraseComponentUsage,
   NextDraft,
@@ -50,10 +50,7 @@ import type {
   PartOfSpeechCatalogItem
 } from "@tsz/types";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import {
-  lexiconLocaleLabel,
-  useLexiconEditorTranslation
-} from "@/features/dictionary/i18n/editor";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { GrammarStructures } from "./GrammarStructures";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { DefinitionRows } from "./DefinitionRows";
@@ -78,7 +75,6 @@ import { useSortableRows } from "@/features/dictionary/word-creation-v3/sortable
 export function MeaningsStep({
   value,
   renderDialect,
-  dialectUsageFor,
   focusIssue,
   entryId,
   relationsAvailable = false,
@@ -112,7 +108,6 @@ export function MeaningsStep({
 }: {
   value: NextDraft;
   renderDialect?: (id: string) => React.ReactNode;
-  dialectUsageFor?: (id: string) => NextDialectUsage;
   focusIssue?: { senseId?: string };
   entryId?: string;
   relationsAvailable?: boolean;
@@ -560,8 +555,11 @@ export function MeaningsStep({
                             (sense.level ??
                               "A1") as keyof typeof DEFAULT_DEFINITION_PLAN
                           ] ?? [];
+                        const spelling = definitionDetailsAvailable
+                          ? definitionSpelling(value, sense.id, target)
+                          : undefined;
                         const summary =
-                          senseSummary(sense, target, medium) ||
+                          senseSummary(sense, target, medium, spelling) ||
                           t("dialect_pair_missing");
                         const senseLabel = t("review_sense", {
                           index: index + 1
@@ -811,6 +809,7 @@ export function MeaningsStep({
                                   >
                                     {[target, medium].map((locale) => (
                                       <DefinitionRows
+                                        spelling={spelling}
                                         associationContext={
                                           definitionAssociationsAvailable &&
                                           requests &&
@@ -819,24 +818,13 @@ export function MeaningsStep({
                                             : undefined
                                         }
                                         key={locale}
-                                        dialectUsage={
-                                          locale === target
-                                            ? dialectUsageFor?.(sense.id)
-                                            : undefined
-                                        }
                                         scopeId={`${sense.id}:${locale}`}
                                         rows={sense.definitions}
                                         locale={locale}
                                         label={t(
                                           locale === target
-                                            ? "next_editor_definition_for_locale"
-                                            : "next_editor_explanation_for_locale",
-                                          {
-                                            locale: lexiconLocaleLabel(
-                                              locale,
-                                              t
-                                            )
-                                          }
+                                            ? "snapshot_definition_en"
+                                            : "snapshot_definition_zh"
                                         )}
                                         disabled={contentDisabled}
                                         remaining={remainingNodes}
@@ -859,12 +847,7 @@ export function MeaningsStep({
                                       grouped
                                       rows={sense.definitions}
                                       locale={target}
-                                      label={t(
-                                        "next_editor_definition_for_locale",
-                                        {
-                                          locale: lexiconLocaleLabel(target, t)
-                                        }
-                                      )}
+                                      label={t("snapshot_definition_en")}
                                       definition
                                       definitionTemplates={definitionPlan.filter(
                                         (plan) => plan.language === "en"
@@ -883,12 +866,7 @@ export function MeaningsStep({
                                       grouped
                                       rows={sense.definitions}
                                       locale={medium}
-                                      label={t(
-                                        "next_editor_explanation_for_locale",
-                                        {
-                                          locale: lexiconLocaleLabel(medium, t)
-                                        }
-                                      )}
+                                      label={t("snapshot_definition_zh")}
                                       definition
                                       definitionTemplates={definitionPlan.filter(
                                         (plan) => plan.language === "zh"
@@ -1000,13 +978,27 @@ export function MeaningsStep({
                                     grouped
                                     rows={sense.equivalents}
                                     locale={medium}
-                                    label={t(
-                                      "next_editor_equivalent_for_locale",
-                                      { locale: lexiconLocaleLabel(medium, t) }
-                                    )}
+                                    label={t("eq_title")}
                                     disabled={contentDisabled}
                                     onChange={(equivalents) =>
                                       updateSense(sense.id, { equivalents })
+                                    }
+                                  />
+                                )}
+                                {sentencesAvailable && requests && (
+                                  <SenseSentenceExamples
+                                    detailsAvailable={sentenceDetailsAvailable}
+                                    associationsAvailable={
+                                      sentenceAssociationsAvailable
+                                    }
+                                    ids={sense.sentence_ids}
+                                    target={target}
+                                    medium={medium}
+                                    disabled={contentDisabled}
+                                    requests={requests}
+                                    registerLeaveGuard={registerLeaveGuard}
+                                    onChange={(sentence_ids) =>
+                                      updateSense(sense.id, { sentence_ids })
                                     }
                                   />
                                 )}
@@ -1033,23 +1025,6 @@ export function MeaningsStep({
                                             : row
                                         )
                                       }))
-                                    }
-                                  />
-                                )}
-                                {sentencesAvailable && requests && (
-                                  <SenseSentenceExamples
-                                    detailsAvailable={sentenceDetailsAvailable}
-                                    associationsAvailable={
-                                      sentenceAssociationsAvailable
-                                    }
-                                    ids={sense.sentence_ids}
-                                    target={target}
-                                    medium={medium}
-                                    disabled={contentDisabled}
-                                    requests={requests}
-                                    registerLeaveGuard={registerLeaveGuard}
-                                    onChange={(sentence_ids) =>
-                                      updateSense(sense.id, { sentence_ids })
                                     }
                                   />
                                 )}

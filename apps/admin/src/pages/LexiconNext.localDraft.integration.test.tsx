@@ -486,9 +486,9 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       }));
     const view = mount(api);
     fireEvent.click(
-      await screen.findByRole("button", { name: "添加简体中文解释" })
+      await screen.findByRole("button", { name: "添加中文释义" })
     );
-    const input = screen.getByRole("textbox", { name: "简体中文解释 1" });
+    const input = screen.getByRole("textbox", { name: "中文释义 1" });
     fireEvent.change(input, { target: { value: "雨后路面上的一小摊水" } });
     fireEvent.click(screen.getByRole("button", { name: "保存完整草稿" }));
     const alert = await screen.findByText(/草稿保存结果未确认，修改已保留/);
@@ -506,7 +506,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     view.unmount();
     mount(api);
     expect(
-      await screen.findByRole("textbox", { name: "简体中文解释 1" })
+      await screen.findByRole("textbox", { name: "中文释义 1" })
     ).toHaveValue("雨后路面上的一小摊水");
   });
 
@@ -582,7 +582,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     const text = "自动备份之后补写的解释";
     const first = mount(api);
     fireEvent.click(
-      await screen.findByRole("button", { name: "添加简体中文解释" })
+      await screen.findByRole("button", { name: "添加中文释义" })
     );
     await waitFor(async () => {
       const stored = await localDraftStore.readNextLocalDraft(key);
@@ -591,7 +591,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       ]);
     });
 
-    fireEvent.change(screen.getByRole("textbox", { name: "简体中文解释 1" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "中文释义 1" }), {
       target: { value: text }
     });
     await waitFor(async () => {
@@ -604,7 +604,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "恢复本地草稿" })
     );
-    expect(screen.getByRole("textbox", { name: "简体中文解释 1" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "中文释义 1" })).toHaveValue(
       text
     );
     expect(api.save).not.toHaveBeenCalled();
@@ -673,14 +673,11 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     const first = mount(api);
     const editDefinition = async () => {
       fireEvent.click(
-        await screen.findByRole("button", { name: "添加简体中文解释" })
+        await screen.findByRole("button", { name: "添加中文释义" })
       );
-      fireEvent.change(
-        screen.getByRole("textbox", { name: "简体中文解释 1" }),
-        {
-          target: { value: "只改释义" }
-        }
-      );
+      fireEvent.change(screen.getByRole("textbox", { name: "中文释义 1" }), {
+        target: { value: "只改释义" }
+      });
     };
     await editDefinition();
     await waitFor(async () => {

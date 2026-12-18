@@ -567,12 +567,27 @@ it("账号读取失败不加载错误范围，读取和保存均可重试", asyn
   ).toEqual({ ...accountChoice, target_locale: "en-GB" });
 });
 
+it("顶栏媒介语言保留繁体中文选项但暂不允许选中", async () => {
+  const api = requests();
+  const { router } = mount(api, "/lexicon-next");
+  const medium = await screen.findByRole("combobox", { name: "媒介语言" });
+  await chooseLanguage("繁体中文");
+  expect(medium.closest(".ui-select")).toHaveTextContent("简体中文");
+  expect(
+    new URLSearchParams(router.state.location.search).get("medium_locale")
+  ).toBe("zh-Hans");
+  expect(
+    screen
+      .getByText("繁体中文", { selector: ".ui-select-item-option-content" })
+      .closest(".ui-select-item-option")
+  ).toHaveClass("ui-select-item-option-disabled");
+});
+
 it("语言选择在离开重进和整页重新挂载后恢复，首个请求即使用记忆范围", async () => {
   const api = requests();
-  const first = mount(api, "/lexicon-next");
+  const first = mount(api, "/lexicon-next?medium_locale=zh-Hant");
   await screen.findByRole("combobox", { name: "目标语言" });
   await chooseLanguage("美式英语");
-  await chooseLanguage("繁体中文");
   await act(() => first.router.navigate("/words"));
   api.workspaceList.mockClear();
   await act(() => first.router.navigate("/lexicon-next"));
@@ -620,7 +635,11 @@ it("显式链接优先并更新记忆，不同账号的默认选择隔离", asyn
     screen.getByRole("combobox", { name: "目标语言" }).closest(".ui-select")
   ).toHaveTextContent("英式英语");
   await chooseLanguage("美式英语");
-  await chooseLanguage("繁体中文");
+  await act(() =>
+    remembered.router.navigate(
+      "/lexicon-next?target_locale=en-US&medium_locale=zh-Hant"
+    )
+  );
   remembered.unmount();
   act(() =>
     useAuthStore.setState({
@@ -721,10 +740,9 @@ it("顶栏语言组合贯穿列表、新建、编辑和返回，离开智能词�
   const boundEntry = { ...entry, medium_locale: "zh-Hant" };
   api.create.mockResolvedValue(boundEntry);
   api.get.mockResolvedValue(boundEntry);
-  const { router } = mount(api, "/lexicon-next");
+  const { router } = mount(api, "/lexicon-next?medium_locale=zh-Hant");
   await screen.findByRole("button", { name: "创建词条" });
   await chooseLanguage("美式英语");
-  await chooseLanguage("繁体中文");
   await waitFor(() =>
     expect(api.stats).toHaveBeenLastCalledWith({
       target_language: "en",
@@ -949,13 +967,13 @@ it("有未保存修改时切换目标语言需要确认保留草稿", async () =
 
 it("新建中切换媒介语言清除旧范围匹配，保留输入并重新检测", async () => {
   const api = requests();
-  mount(api, "/lexicon-next/new");
+  mount(api, "/lexicon-next/new?medium_locale=zh-Hant");
   fireEvent.change(await screen.findByLabelText("录入词条"), {
     target: { value: "centre" }
   });
   fireEvent.click(button("词典检测"));
   await screen.findByRole("button", { name: "确认创建" });
-  await chooseLanguage("繁体中文");
+  await chooseLanguage("简体中文");
   expect(screen.getByLabelText("录入词条")).toHaveValue("centre");
   expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
   fireEvent.click(button("词典检测"));
@@ -963,7 +981,7 @@ it("新建中切换媒介语言清除旧范围匹配，保留输入并重新检�
   expect(api.matchEntries).toHaveBeenLastCalledWith(
     {
       target_language: "en",
-      medium_locale: "zh-Hant",
+      medium_locale: "zh-Hans",
       surface: "centre",
       page: 1,
       page_size: 20
@@ -1010,6 +1028,7 @@ it("编辑中切换媒介语言保留编辑页，并按词条原媒介语言编�
   const api = requests();
   api.get.mockResolvedValue({
     ...entry,
+    medium_locale: "zh-Hant",
     draft: {
       ...entry.draft,
       senses: [
@@ -1019,8 +1038,8 @@ it("编辑中切换媒介语言保留编辑页，并按词条原媒介语言编�
           definitions: [
             {
               id: "definition",
-              locale: "zh-Hans",
-              text: "简体内容",
+              locale: "zh-Hant",
+              text: "繁体内容",
               style: "definition"
             }
           ],
@@ -1031,32 +1050,32 @@ it("编辑中切换媒介语言保留编辑页，并按词条原媒介语言编�
   });
   const { router } = mount(
     api,
-    `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`
+    `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hant`
   );
 
   await waitForEntryReady();
-  await chooseLanguage("繁体中文");
+  await chooseLanguage("简体中文");
 
   expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
   expect(
     new URLSearchParams(router.state.location.search).get("medium_locale")
-  ).toBe("zh-Hant");
+  ).toBe("zh-Hans");
   expect(
-    screen.getByText("当前词条归属简体中文，仍按该媒介语编辑和保存。")
+    screen.getByText("当前词条归属繁体中文，仍按该媒介语编辑和保存。")
   ).toBeVisible();
 
   fireEvent.click(stepButton(/^词义与例句/));
   const definition = await screen.findByRole("textbox", {
-    name: "简体中文解释 1"
+    name: "中文释义 1"
   });
-  fireEvent.change(definition, { target: { value: "保存后的简体内容" } });
+  fireEvent.change(definition, { target: { value: "保存后的繁体内容" } });
   fireEvent.click(button("保存完整草稿"));
 
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
   expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
     expect.objectContaining({
-      locale: "zh-Hans",
-      text: "保存后的简体内容"
+      locale: "zh-Hant",
+      text: "保存后的繁体内容"
     })
   ]);
 });
@@ -1086,18 +1105,19 @@ it("刷新编辑页后保留当前步骤", async () => {
 
 it("确认跨媒介切换时放弃修改会重载词条草稿", async () => {
   const api = requests();
-  mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`);
+  api.get.mockResolvedValue({ ...entry, medium_locale: "zh-Hant" });
+  mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hant`);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
   fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
     target: { value: "未保存内容" }
   });
 
-  await chooseLanguage("繁体中文");
+  await chooseLanguage("简体中文");
   await screen.findByRole("dialog", { name: "有未保存修改" });
   fireEvent.click(button("放弃修改并离开"));
 
-  await screen.findByText("当前词条归属简体中文，仍按该媒介语编辑和保存。");
+  await screen.findByText("当前词条归属繁体中文，仍按该媒介语编辑和保存。");
   expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue("centre");
 });
 
@@ -1769,17 +1789,17 @@ it("词典归一化仅用于匹配，创建保留输入；未知创建结果阻�
   const api = requests();
   api.detect.mockResolvedValue({ surface: "café", kind: "word", matches: [] });
   api.create.mockRejectedValue(new Error("网络连接中断"));
-  mount(api, "/lexicon-next/new");
+  mount(api, "/lexicon-next/new?medium_locale=zh-Hant");
   const input = await screen.findByLabelText("录入词条");
   fireEvent.change(input, { target: { value: "cafe\u0301" } });
   fireEvent.click(button("词典检测"));
   fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
   await screen.findByText(/创建结果未确认/);
-  await chooseLanguage("繁体中文");
+  await chooseLanguage("简体中文");
   expect(screen.getByText(/创建结果未确认/)).toBeVisible();
   expect(screen.getByLabelText("录入词条")).toBeDisabled();
   expect(api.create).toHaveBeenCalledExactlyOnceWith({
-    medium_locale: "zh-Hans",
+    medium_locale: "zh-Hant",
     target_language: "en",
     kind: "word",
     headword: "cafe\u0301"
@@ -3361,15 +3381,15 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(stepButton(/词义与例句/));
     await chooseBasicPos();
     fireEvent.click(button("添加词义"));
-    await edit("英式英语释义", "the middle");
-    await edit("简体中文解释", "中心位置");
-    await edit("简体中文译词", "中心");
+    await edit("英文释义", "the middle");
+    await edit("中文释义", "中心位置");
+    await edit("中文常见译词", "中心");
     await chooseLanguage("美式英语");
     fireEvent.click(
       await screen.findByRole("button", { name: "保留草稿并切换" })
     );
     await edit("美式英语词形", "center");
-    await edit("美式英语释义", "the center");
+    await edit("英文释义", "the center");
     await chooseLanguage("英式英语");
     fireEvent.click(
       await screen.findByRole("button", { name: "保留草稿并切换" })
@@ -3964,7 +3984,7 @@ describe("新版词库手工闭环", () => {
   it.each([
     ["英式英语释义", "en-GB"],
     ["通用英语释义", "en-US"]
-  ])("发布提醒定位 %s，包括双侧专属下保留的共用组", async (label, locale) => {
+  ])("发布提醒定位 %s，按统一表格行号定位历史记录", async (label, locale) => {
     const scroll = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = vi.fn();
     onTestFinished(() => {
@@ -4093,8 +4113,8 @@ describe("新版词库手工闭环", () => {
         .getAllByRole("button", { name: "请选择释义等级" })
         .map((button) => button.closest("li")?.textContent)
     ).toEqual([
-      "词义 1 · 美式英语释义 1 · 请选择释义等级",
-      "词义 1 · 英式英语释义 1 · 请选择释义等级",
+      "词义 1 · 美式英语释义 2 · 请选择释义等级",
+      "词义 1 · 英式英语释义 3 · 请选择释义等级",
       "词义 2 · 简体中文解释 1 · 请选择释义等级",
       "词义 2 · 简体中文解释 2 · 请选择释义等级",
       "请选择释义等级"
@@ -4108,12 +4128,11 @@ describe("新版词库手工闭环", () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: `编辑${label} 1` })
+        screen.getByRole("button", {
+          name: locale === "en-GB" ? "编辑英文释义 3" : "编辑英文释义 1"
+        })
       ).toHaveFocus()
     );
-    if (label === "通用英语释义") {
-      expect(button("编辑通用英语释义 1")).toBeVisible();
-    }
     expect(router.state.location.search).toContain(`target_locale=${locale}`);
     expect(api.save).not.toHaveBeenCalled();
     expect(api.publish).not.toHaveBeenCalled();
@@ -4194,15 +4213,13 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(stepButton(/词义与例句/));
     await chooseBasicPos();
     fireEvent.click(button("添加词义"));
-    fireEvent.click(button("添加英式英语释义"));
+    fireEvent.click(button("添加英文释义"));
     fireEvent.click(button("保存完整草稿"));
     await screen.findByText(/不能为空/);
     expect(api.save).not.toHaveBeenCalled();
     fireEvent.click(button("删除词义 1"));
     fireEvent.click(await screen.findByRole("button", { name: /取\s*消/ }));
-    expect(
-      screen.getByRole("textbox", { name: "英式英语释义 1" })
-    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "英文释义 1" })).toBeVisible();
   });
 });
 
@@ -4770,19 +4787,19 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   });
   const { router } = mount(
     api,
-    "/lexicon-next?target_language=en&medium_locale=zh-Hans&headword=centre&page=2"
+    "/lexicon-next?target_language=en&medium_locale=zh-Hant&headword=centre&page=2"
   );
   await screen.findByText("centre");
   expect(api.stats).toHaveBeenLastCalledWith({
     target_language: "en",
-    medium_locale: "zh-Hans",
+    medium_locale: "zh-Hant",
     headword: "centre"
   });
   fireEvent.click(button("第 3 页"));
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith({
       target_language: "en",
-      medium_locale: "zh-Hans",
+      medium_locale: "zh-Hant",
       headword: "centre",
       page: 3,
       page_size: 20
@@ -4791,11 +4808,11 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   fireEvent.click(
     await screen.findByRole("checkbox", { name: "选择「centre」" })
   );
-  await chooseLanguage("繁体中文");
+  await chooseLanguage("简体中文");
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith({
       target_language: "en",
-      medium_locale: "zh-Hant",
+      medium_locale: "zh-Hans",
       headword: "centre",
       page: 1,
       page_size: 20
@@ -4806,12 +4823,12 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   ).not.toBeChecked();
   expect(api.stats).toHaveBeenLastCalledWith({
     target_language: "en",
-    medium_locale: "zh-Hant",
+    medium_locale: "zh-Hans",
     headword: "centre"
   });
   expect(
     new URLSearchParams(router.state.location.search).get("medium_locale")
-  ).toBe("zh-Hant");
+  ).toBe("zh-Hans");
   fireEvent.click(
     await screen.findByRole("checkbox", { name: "选择「centre」" })
   );
@@ -4819,7 +4836,7 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith({
       target_language: "en",
-      medium_locale: "zh-Hans",
+      medium_locale: "zh-Hant",
       headword: "centre",
       page: 3,
       page_size: 20
@@ -4832,7 +4849,7 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith({
       target_language: "en",
-      medium_locale: "zh-Hans",
+      medium_locale: "zh-Hant",
       status: "archived",
       page: 1,
       page_size: 20
@@ -4842,7 +4859,7 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith({
       target_language: "en",
-      medium_locale: "zh-Hans",
+      medium_locale: "zh-Hant",
       page: 1,
       page_size: 20
     })
@@ -4851,18 +4868,18 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith({
       target_language: "en",
-      medium_locale: "zh-Hans",
+      medium_locale: "zh-Hant",
       page: 1,
       page_size: 20
     })
   );
   expect(api.stats).toHaveBeenLastCalledWith({
     target_language: "en",
-    medium_locale: "zh-Hans"
+    medium_locale: "zh-Hant"
   });
   expect(
     new URLSearchParams(router.state.location.search).get("medium_locale")
-  ).toBe("zh-Hans");
+  ).toBe("zh-Hant");
 });
 
 it("批量操作冻结版本、锁住 pending，未知结果沿用同一请求重试；发布入口保持不可用", async () => {
@@ -5243,7 +5260,7 @@ it("保存移除最后一项媒介内容后，返回列表立即刷新统计与�
   fireEvent.click(stepButton(/词义与例句/));
   fireEvent.click(stepButton(/词义与例句/));
   await chooseBasicPos("词义 1 词性");
-  fireEvent.click(button("删除简体中文解释 1"));
+  fireEvent.click(button("删除中文释义 1"));
   api.workspaceList.mockResolvedValue({
     items: [],
     pagination: { total: 0, page: 1, page_size: 20, total_pages: 0 }
@@ -5962,23 +5979,23 @@ it("Step3 按 Step2 词性归类，切换词性与折叠不丢失多语言内容
     "aria-selected",
     "true"
   );
-  fireEvent.change(screen.getByRole("textbox", { name: "英式英语释义 1" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "英文释义 1" }), {
     target: { value: "the middle" }
   });
-  fireEvent.click(button("收起英式英语释义"));
-  expect(screen.queryByRole("textbox", { name: "英式英语释义 1" })).toBeNull();
-  fireEvent.click(button("展开英式英语释义"));
-  expect(screen.getByRole("textbox", { name: "英式英语释义 1" })).toHaveValue(
+  fireEvent.click(button("收起英文释义"));
+  expect(screen.queryByRole("textbox", { name: "英文释义 1" })).toBeNull();
+  fireEvent.click(button("展开英文释义"));
+  expect(screen.getByRole("textbox", { name: "英文释义 1" })).toHaveValue(
     "the middle"
   );
   fireEvent.click(screen.getByRole("tab", { name: /动词/ }));
   fireEvent.click(button("添加词义"));
-  fireEvent.click(button("添加简体中文译词"));
-  fireEvent.change(screen.getByRole("textbox", { name: "简体中文译词 1" }), {
+  fireEvent.click(button("添加中文常见译词"));
+  fireEvent.change(screen.getByRole("textbox", { name: "中文常见译词 1" }), {
     target: { value: "集中于" }
   });
   fireEvent.click(screen.getByRole("tab", { name: /名词/ }));
-  expect(screen.getByRole("textbox", { name: "英式英语释义 1" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "英文释义 1" })).toHaveValue(
     "the middle"
   );
   fireEvent.click(button("保存完整草稿"));
@@ -6023,6 +6040,7 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
   ];
   api.get.mockResolvedValue({
     ...entry,
+    medium_locale: "zh-Hant",
     draft: {
       ...entry.draft,
       senses: [
@@ -6035,7 +6053,7 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
       ]
     }
   });
-  mount(api);
+  mount(api, `/lexicon-next/${id}?medium_locale=zh-Hant`);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
   expect(
@@ -6054,30 +6072,30 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
       name: "媒介语言"
     })
   ).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "英式英语释义 1" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "英文释义 1" })).toHaveValue(
     "a centre"
   );
   await chooseLanguage("美式英语");
-  fireEvent.change(screen.getByRole("textbox", { name: "美式英语释义 1" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "英文释义 1" }), {
     target: { value: "the center" }
   });
   await chooseLanguage("英式英语");
   fireEvent.click(
     await screen.findByRole("button", { name: "保留草稿并切换" })
   );
-  expect(screen.getByRole("textbox", { name: "英式英语释义 1" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "英文释义 1" })).toHaveValue(
     "a centre"
   );
   await chooseLanguage("美式英语");
   fireEvent.click(
     await screen.findByRole("button", { name: "保留草稿并切换" })
   );
-  await chooseLanguage("繁体中文");
+  await chooseLanguage("简体中文");
   fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
   expect(
     screen.getByRole("combobox", { name: "媒介语言" }).closest(".ui-select")
-  ).toHaveTextContent("简体中文");
-  expect(screen.getByRole("textbox", { name: "美式英语释义 1" })).toHaveValue(
+  ).toHaveTextContent("繁体中文");
+  expect(screen.getByRole("textbox", { name: "英文释义 1" })).toHaveValue(
     "the center"
   );
   fireEvent.click(button("保存完整草稿"));
@@ -6136,8 +6154,8 @@ it("Step3 从标签添加基本词性、排序，Step2 和保存请求沿用同�
     "true"
   );
   const meanings = within(screen.getByRole("tabpanel"));
-  fireEvent.click(meanings.getByRole("button", { name: "添加简体中文译词" }));
-  fireEvent.change(meanings.getByRole("textbox", { name: "简体中文译词 1" }), {
+  fireEvent.click(meanings.getByRole("button", { name: "添加中文常见译词" }));
+  fireEvent.change(meanings.getByRole("textbox", { name: "中文常见译词 1" }), {
     target: { value: "集中于" }
   });
   fireEvent.keyDown(tabs.getByRole("button", { name: "拖动动词" }), {
@@ -6170,7 +6188,7 @@ it("Step3 从标签添加基本词性、排序，Step2 和保存请求沿用同�
   fireEvent.click(
     within(screen.getByRole("tablist")).getByRole("tab", { name: /动词/ })
   );
-  expect(meanings.getByRole("textbox", { name: "简体中文译词 1" })).toHaveValue(
+  expect(meanings.getByRole("textbox", { name: "中文常见译词 1" })).toHaveValue(
     "集中于"
   );
   fireEvent.click(textAction("保存完整草稿"));
@@ -6216,7 +6234,7 @@ it("Step3 保存后重新打开保留词性顺序和词义，只读时禁用标�
   const mounted = mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  fireEvent.change(screen.getByRole("textbox", { name: "简体中文译词 1" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "中文常见译词 1" }), {
     target: { value: "集中于" }
   });
   fireEvent.click(button("保存完整草稿"));
@@ -6238,7 +6256,7 @@ it("Step3 保存后重新打开保留词性顺序和词义，只读时禁用标�
           .getAttribute("aria-label")
       )
   ).toEqual(["拖动动词", "拖动名词"]);
-  expect(screen.getByRole("textbox", { name: "简体中文译词 1" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "中文常见译词 1" })).toHaveValue(
     "集中于"
   );
   act(() =>
@@ -6343,7 +6361,7 @@ it.each(["词形与发音", "词义与例句"])(
     expect(screen.queryByRole("button", { name: "删除动词" })).toBeNull();
     expect(screen.getByRole("button", { name: "拖动动词" })).toBeDisabled();
     fireEvent.click(stepButton(/^词义与例句/));
-    expect(screen.getByRole("textbox", { name: "简体中文译词 1" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "中文常见译词 1" })).toHaveValue(
       "集中于"
     );
     fireEvent.click(button("保存完整草稿"));
@@ -6517,7 +6535,7 @@ it("语法结构排序后新增释义默认选首项，保存回读保留全部�
   fireEvent.keyDown(handle, { key: "ArrowUp" });
   const firstEditor = () => button("编辑语法结构 1 英式英语内容");
   expect(firstEditor()).toHaveTextContent("a position");
-  await edit("简体中文解释", "工作");
+  await edit("中文释义", "工作");
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
   const saved: NextDraft = api.save.mock.calls[0]![1].draft;
@@ -6536,7 +6554,7 @@ it("语法结构排序后新增释义默认选首项，保存回读保留全部�
   expect(firstEditor()).toHaveTextContent("a position");
   expect(
     screen
-      .getByRole("combobox", { name: "简体中文解释 1 语法结构" })
+      .getByRole("combobox", { name: "中文释义 1 语法结构" })
       .closest(".ui-select")
   ).toHaveTextContent("a position");
 });
@@ -6797,27 +6815,23 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
   };
   api.get.mockResolvedValue({ ...entry, revision: 7, draft: original });
   mount(api);
-  expect(screen.queryByRole("table", { name: "英式英语释义" })).toBeNull();
+  expect(screen.queryByRole("table", { name: "英文释义" })).toBeNull();
   expect(api.get).not.toHaveBeenCalled();
   await act(async () =>
     ready({ ...caps, definition_details: true, sense_metadata: true })
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  expect(screen.getByRole("table", { name: "英式英语释义" })).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: "编辑英式英语释义 1" })
-  ).toBeVisible();
-  expect(
-    screen.queryByRole("button", { name: "编辑简体中文解释 1" })
-  ).toBeNull();
+  expect(screen.getByRole("table", { name: "英文释义" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "编辑英文释义 1" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "编辑中文释义 1" })).toBeNull();
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "词义 1 等级" }));
   fireEvent.click(
     await screen.findByText("B1", {
       selector: ".ui-select-item-option-content"
     })
   );
-  const field = screen.getByRole("combobox", { name: "英式英语释义 1 等级" });
+  const field = screen.getByRole("combobox", { name: "英文释义 1 等级" });
   fireEvent.mouseDown(field);
   fireEvent.click(
     await screen.findByText("C1", {
@@ -6825,7 +6839,7 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
         ".ui-select-dropdown:not(.ui-select-dropdown-hidden) .ui-select-item-option-content"
     })
   );
-  fireEvent.change(screen.getByRole("textbox", { name: "简体中文解释 1" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "中文释义 1" }), {
     target: { value: "中央位置" }
   });
   fireEvent.click(button("保存完整草稿"));
@@ -6839,9 +6853,13 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
           ...original.senses[0],
           level: "B1",
           definitions: [
-            { ...original.senses[0]!.definitions[0], level: "C1" },
+            {
+              ...original.senses[0]!.definitions[0],
+              locale: "en",
+              level: "C1"
+            },
             { ...original.senses[0]!.definitions[1], text: "中央位置" },
-            original.senses[0]!.definitions[2]
+            { ...original.senses[0]!.definitions[2], locale: "en" }
           ]
         },
         original.senses[1]
@@ -6881,22 +6899,28 @@ it("通用词义使用当前方言设置，切换英美并保存共用释义只�
   expect(screen.queryByRole("button", { name: "设为英美共用" })).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "英美通用" }));
   await chooseLanguage("美式英语");
-  fireEvent.click(await screen.findByRole("button", { name: "设为英美共用" }));
-  fireEvent.click(button("确认共用"));
-  expect(screen.getByRole("table", { name: "美式英语释义" })).toHaveTextContent(
+  fireEvent.mouseDown(
+    await screen.findByRole("combobox", { name: "英文释义 1 等级" })
+  );
+  fireEvent.click(
+    await screen.findByText("C1", {
+      selector: ".ui-select-item-option-content"
+    })
+  );
+  expect(screen.getByRole("table", { name: "英文释义" })).toHaveTextContent(
     "the middle"
   );
   await chooseLanguage("英式英语");
   fireEvent.click(
     await screen.findByRole("button", { name: "保留草稿并切换" })
   );
-  expect(screen.getByRole("table", { name: "英式英语释义" })).toHaveTextContent(
+  expect(screen.getByRole("table", { name: "英文释义" })).toHaveTextContent(
     "the middle"
   );
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
   expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
-    { ...definition, locale: "en" }
+    { ...definition, locale: "en", level: "C1" }
   ]);
 });
 
@@ -6930,12 +6954,12 @@ it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正�
     target: { value: "center" }
   });
   fireEvent.click(stepButton(/^词义与例句/));
-  await waitFor(() => expect(button("编辑英式英语释义 1")).toBeEnabled());
-  fireEvent.click(button("编辑英式英语释义 1"));
+  await waitFor(() => expect(button("编辑英文释义 1")).toBeEnabled());
+  fireEvent.click(button("编辑英文释义 1"));
   const dialog = await screen.findByRole("dialog");
   const editor = await within(dialog).findByRole(
     "textbox",
-    { name: "英式英语释义 1" },
+    { name: "英文释义 1" },
     { timeout: 10_000 }
   );
   fireEvent.change(editor, { target: { value: "unapplied body" } });
@@ -6989,15 +7013,13 @@ it("已归档词条的新版释义表格保持只读", async () => {
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  expect(button("编辑英式英语释义 1")).toBeDisabled();
-  expect(button("添加英式英语释义")).toBeDisabled();
+  expect(button("编辑英文释义 1")).toBeDisabled();
+  expect(button("添加英文释义")).toBeDisabled();
   expect(
-    screen.getByRole("combobox", { name: "英式英语释义 1 等级" })
+    screen.getByRole("combobox", { name: "英文释义 1 等级" })
   ).toBeDisabled();
-  expect(
-    screen.getByRole("textbox", { name: "简体中文解释 1" })
-  ).toBeDisabled();
-  fireEvent.keyDown(button("拖动英式英语释义 1"), { key: "ArrowDown" });
+  expect(screen.getByRole("textbox", { name: "中文释义 1" })).toBeDisabled();
+  fireEvent.keyDown(button("拖动英文释义 1"), { key: "ArrowDown" });
   expect(api.save).not.toHaveBeenCalled();
 });
 
@@ -7678,8 +7700,8 @@ it("例句弹窗编辑和草稿预览零写入，统一保存提交英美两侧�
   ).toHaveTextContent("Local British.");
   fireEvent.click(textAction("下一步：预览"));
   const preview = screen.getByLabelText("多维例句预览");
-  expect(screen.getByRole("region", { name: "拓展词" })).toAppearBefore(
-    preview
+  expect(preview).toAppearBefore(
+    screen.getByRole("region", { name: "拓展词" })
   );
   expect(within(preview).getByText("Local British.")).toBeVisible();
   expect(within(preview).getByText("本地译文")).toBeVisible();
@@ -7867,8 +7889,14 @@ it("例句配音失败重试保留另一语言和同次转为共用的释义原�
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  fireEvent.click(button("设为英美共用"));
-  fireEvent.click(button("确认共用"));
+  fireEvent.mouseDown(
+    await screen.findByRole("combobox", { name: "英文释义 1 等级" })
+  );
+  fireEvent.click(
+    await screen.findByText("C1", {
+      selector: ".ui-select-item-option-content"
+    })
+  );
   await editSentenceOriginal("英式英语", "The children watched the horses.");
   fireEvent.click(textAction("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
@@ -7885,6 +7913,7 @@ it("例句配音失败重试保留另一语言和同次转为共用的释义原�
   expect(input.draft.senses[0].definitions).toEqual([
     {
       ...saved.draft.senses[0]!.definitions[0],
+      level: "C1",
       locale: "en",
       voice_profile: {
         voices: [voice],
@@ -8991,7 +9020,7 @@ it.each([true, false])(
     });
     mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`);
     await waitForEntryReady();
-    await edit("简体中文解释", "工作");
+    await edit("中文释义", "工作");
     fireEvent.click(button("保存完整草稿"));
     if (!enabled) {
       expect(

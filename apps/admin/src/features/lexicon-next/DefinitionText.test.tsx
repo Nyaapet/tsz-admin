@@ -144,7 +144,7 @@ async function openEditor(action = "应用并生成配音", label = "英文释�
   return editor;
 }
 
-it("共用正文仅有英音时，美式侧提示待配音并按美式选择播放来源", () => {
+it("共用正文仅有英音时不显示待配音提示，播放仍跟随所选口音", () => {
   const definition = {
     ...initial,
     locale: "en",
@@ -170,12 +170,16 @@ it("共用正文仅有英音时，美式侧提示待配音并按美式选择播�
     </App>
   );
   const view = render(side("en-US"));
-  expect(screen.getByText("美式待配音")).toBeVisible();
+  expect(screen.queryByText(/待配音/)).toBeNull();
   expect(screen.getByRole("button", { name: /播放语音/ })).toHaveAttribute(
     "data-playback-dialect",
     "us"
   );
   view.rerender(side("en-GB"));
+  expect(screen.getByRole("button", { name: /播放语音/ })).toHaveAttribute(
+    "data-playback-dialect",
+    "uk"
+  );
   expect(screen.queryByText(/待配音/)).toBeNull();
   expect(speech.generate).not.toHaveBeenCalled();
 });
@@ -570,9 +574,9 @@ it("停顿入口与时长常驻正文下方，可先选时长再插入，也可�
 });
 
 it.each([
-  ["en-GB", "uk", "word", "friends", "朋友"],
+  ["en-GB", "common", "word", "friends", "朋友"],
   ["en", "common", "phrase", "dress up", "装扮"],
-  ["en-US", "us", "phrase", "dress up", "装扮"]
+  ["en-US", "common", "phrase", "dress up", "装扮"]
 ] as const)(
   "释义 %s 可关联 %s 词段，应用后重开可取消或确认清除",
   async (locale, dialect, kind, literal, gloss) => {
@@ -657,9 +661,8 @@ it.each([
         </App>
       </QueryClientProvider>
     );
-    const open = () =>
-      openEditor("应用正文", locale === "en" ? "通用英语释义 1" : "英文释义 1");
-    if (locale === "en") fireEvent.click(screen.getByText(/保留的通用释义/));
+    const open = () => openEditor("应用正文", "英文释义 1");
+
     const openPicker = async (existing = false) => {
       fireEvent.click(
         screen.getByRole("button", {
@@ -708,7 +711,7 @@ it.each([
     apply();
     await waitFor(() => expect(changed).toHaveBeenCalledOnce());
     const [saved, untouched] = changed.mock.calls[0]![0] as NextDefinition[];
-    expect(untouched).toEqual(other);
+    expect(untouched).toEqual({ ...other, locale: "en" });
     expect(saved?.text).toBe(text);
     expect(saved?.content?.text).toBe(text);
     expect(saved?.associations).toEqual([

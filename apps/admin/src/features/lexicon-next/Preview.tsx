@@ -224,11 +224,13 @@ function PublishedFormQuestions({
 
 function Definitions({
   rows,
+  playbackLocale,
   missing,
   issues,
   grammarCatalogStatus
 }: {
   rows: NextDefinition[];
+  playbackLocale?: string;
   missing: string;
   issues?: NextGrammarIssue[];
   grammarCatalogStatus?: "loading" | "error";
@@ -237,6 +239,7 @@ function Definitions({
   return rows.length ? (
     <ul className="lexicon-review-definitions">
       {rows.map((row) => {
+        const audioLocale = playbackLocale ?? row.locale;
         const english = row.locale === "en" || row.locale.startsWith("en-");
         const content = row.content ?? {
           version: 2 as const,
@@ -254,9 +257,9 @@ function Definitions({
                     playbackOnly
                     assetOnly
                     dialect={
-                      row.locale === "en-GB"
+                      audioLocale === "en-GB"
                         ? "uk"
-                        : row.locale === "en-US"
+                        : audioLocale === "en-US"
                           ? "us"
                           : "common"
                     }
@@ -731,23 +734,26 @@ export function Preview({
                             <h3>{t("snapshot_definition_en")}</h3>
                             <Definitions
                               rows={sense.target_definitions}
+                              playbackLocale={
+                                published ? undefined : view.target_locale
+                              }
                               missing={t("snapshot_definition_en")}
                               issues={view.grammar_issues}
                               grammarCatalogStatus={grammarCatalogStatus}
                             />
                           </div>
                           <div>
-                            <h3>{t("review_explanation")}</h3>
+                            <h3>{t("snapshot_definition_zh")}</h3>
                             <Definitions
                               rows={sense.medium_definitions}
-                              missing={t("review_explanation")}
+                              missing={t("snapshot_definition_zh")}
                               issues={view.grammar_issues}
                               grammarCatalogStatus={grammarCatalogStatus}
                             />
                           </div>
                         </div>
                         <div>
-                          <h3>{t("review_equivalents")}</h3>
+                          <h3>{t("eq_title")}</h3>
                           <EquivalentPreview
                             rows={sense.equivalents}
                             noEquivalents={sense.no_equivalents}
@@ -762,15 +768,6 @@ export function Preview({
                     <PhraseComponentSummary
                       rows={sense.component_usages ?? []}
                     />
-                    {requests && sense.relations && (
-                      <RelationsPreview
-                        frozenTargets={relationTargets}
-                        rows={sense.relations}
-                        target={view.target_locale}
-                        medium={view.medium_locale}
-                        requests={requests}
-                      />
-                    )}
                     {publishedSentenceTexts && (
                       <PublishedExamples
                         texts={publishedSentenceTexts}
@@ -808,6 +805,15 @@ export function Preview({
                           requests={requests}
                         />
                       </div>
+                    )}
+                    {requests && sense.relations && (
+                      <RelationsPreview
+                        frozenTargets={relationTargets}
+                        rows={sense.relations}
+                        target={view.target_locale}
+                        medium={view.medium_locale}
+                        requests={requests}
+                      />
                     )}
                     {[
                       ...new Set(
@@ -920,14 +926,6 @@ export function DraftSummary({
             />
             <DraftEquivalentSummary sense={sense} />
             <PhraseComponentSummary rows={sense.component_usages ?? []} />
-            {requests && sense.relations && (
-              <RelationsPreview
-                rows={sense.relations}
-                target={target}
-                medium={medium}
-                requests={requests}
-              />
-            )}
             {sense.sentence_ids?.flatMap(
               (id) =>
                 sentenceResources?.[id]?.draft.variants.map((variant) => (
@@ -957,6 +955,14 @@ export function DraftSummary({
                     ))}
                   </div>
                 )) ?? []
+            )}
+            {requests && sense.relations && (
+              <RelationsPreview
+                rows={sense.relations}
+                target={target}
+                medium={medium}
+                requests={requests}
+              />
             )}
           </section>
         ))}

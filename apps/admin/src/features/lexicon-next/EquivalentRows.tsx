@@ -10,10 +10,7 @@ import { Alert, Button, Skeleton, Space, Tag } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { ChevronDown, Languages, Plus, Trash2 } from "lucide-react";
-import {
-  lexiconLocaleLabel,
-  useLexiconEditorTranslation
-} from "@/features/dictionary/i18n/editor";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import {
   commonnessUnits,
@@ -169,7 +166,7 @@ export function EquivalentRows({
     });
   const remove = (id: string) =>
     onChange({ equivalents: sense.equivalents.filter((row) => row.id !== id) });
-  const title = t("eq_title", { language: lexiconLocaleLabel(locale, t) });
+  const title = t("eq_title");
   const missing =
     catalog &&
     visible.some(
