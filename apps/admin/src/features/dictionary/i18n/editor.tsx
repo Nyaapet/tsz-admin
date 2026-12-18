@@ -260,9 +260,17 @@ export const lexiconEditorMessages = {
   ],
   dialect_pair_optional: ["说明（选填）", "說明（選填）", "Optional note"],
   ...equivalentMessages,
-  entry_ai_scope: ["生成范围", "生成範圍", "Generation scope"],
-  entry_ai_assistant: ["词条助手", "詞條助手", "Entry assistant"],
-  entry_ai_section_options: ["分板块生成", "分區塊生成", "Generate by section"],
+  entry_ai_restore_first: [
+    "请先关闭工作台，在编辑器中处理未提交的本地草稿。",
+    "請先關閉工作台，在編輯器中處理未提交的本機草稿。",
+    "Close the studio and resolve the local draft in the editor first."
+  ],
+  entry_ai_conflict_first: [
+    "请先关闭工作台，在编辑器中处理版本冲突。",
+    "請先關閉工作台，在編輯器中處理版本衝突。",
+    "Close the studio and resolve the version conflict in the editor first."
+  ],
+  entry_ai_assistant: ["AI 工作台", "AI 工作台", "AI studio"],
   entry_ai_start_task: [
     "一键启动词条助手",
     "一鍵啟動詞條助手",
@@ -370,70 +378,26 @@ export const lexiconEditorMessages = {
     "對此詞條啟動助手",
     "Start assistant for this entry"
   ],
-  entry_ai_generate_section: [
-    "AI 生成{{section}}",
-    "AI 生成{{section}}",
-    "Generate {{section}} with AI"
-  ],
   entry_ai_generate_entry: [
     "生成整个词条",
     "生成整個詞條",
     "Generate entire entry"
   ],
-  entry_ai_equivalent_batch: ["译词批次", "譯詞批次", "Translation batch"],
-  entry_ai_equivalent_batch_range: [
-    "第 {{from}}–{{to}} 条译词",
-    "第 {{from}}–{{to}} 條譯詞",
-    "Translations {{from}}–{{to}}"
-  ],
-  entry_ai_equivalent_batch_limit: [
-    "每批最多为 24 条已有译词生成建议，请打开具体词义的译词 AI 面板分批生成。",
-    "每批最多為 24 條已有譯詞生成建議，請開啟個別詞義的譯詞 AI 面板分批生成。",
-    "Each batch supports up to 24 existing translations. Open the translation panel for a specific sense to generate in batches."
-  ],
   entry_ai_refresh: ["重新生成", "重新生成", "Regenerate"],
-  entry_ai_use_candidates: ["一键配置", "一鍵配置", "Apply candidates"],
-  entry_ai_lookup_pending: [
-    "正在查询上次候选…",
-    "正在查詢上次候選…",
-    "Looking up previous candidates…"
-  ],
-  entry_ai_lookup_failed: [
-    "未能查询上次候选",
-    "未能查詢上次候選",
-    "Could not load previous candidates"
-  ],
   entry_ai_retry_fill: ["重试回填", "重試回填", "Retry applying results"],
   entry_ai_fill_failed: [
     "无法回填候选，请重试。",
     "無法回填候選，請重試。",
     "Could not use the candidates. Try again."
   ],
-  entry_ai_generated_at: ["生成于", "生成於", "Generated at"],
-  entry_ai_retry_lookup: ["重试", "重試", "Retry"],
   entry_ai_unavailable: [
     "词条生成服务暂不可用",
     "詞條生成服務暫不可用",
     "Entry generation is currently unavailable"
   ],
-  entry_ai_translation_ineligible: [
-    "仅可补全可编辑且缺少译文的例句",
-    "僅可補全可編輯且缺少譯文的例句",
-    "Only editable examples without a translation can be filled"
-  ],
   entry_ai_forms: ["词形与发音", "詞形與發音", "Forms and pronunciation"],
   entry_ai_senses: ["词义目录", "詞義目錄", "Sense index"],
   entry_ai_groups: ["语义区间", "語義區間", "Sense groups"],
-  entry_ai_definition_needs_gloss: [
-    "先填写当前词义的释义、解释或译词，再生成这一词义的内容。",
-    "先填寫目前詞義的釋義、解釋或譯詞，再生成這一詞義的內容。",
-    "Add a definition, explanation, or equivalent for this sense before generating content."
-  ],
-  entry_ai_groups_need_senses: [
-    "请先添加词性和词义。",
-    "請先新增詞性和詞義。",
-    "Add a part of speech and a meaning first."
-  ],
   entry_ai_grammar: ["语法结构", "語法結構", "Grammar patterns"],
   entry_ai_definitions: ["释义与解释", "釋義與解釋", "Definitions"],
   entry_ai_equivalents: ["常见译词", "常見譯詞", "Equivalents"],

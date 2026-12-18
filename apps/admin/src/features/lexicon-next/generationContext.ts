@@ -40,18 +40,9 @@ export function isEnglishDefinition({
   );
 }
 
-interface GenerationActions {
-  openAssistant: () => void;
-  generateSection: (target: GenerationTarget) => void;
-  available: boolean;
-  disabled: boolean;
-  sections: NextAgentSection[];
-  exampleIds: readonly string[];
-}
-export const GenerationContext = createContext<GenerationActions | null>(null);
-export const GenerationSense = createContext<
-  { id: string; label: string } | undefined
->(undefined);
+export const GenerationContext = createContext<
+  ((trigger: HTMLElement) => void) | null
+>(null);
 
 export const builtInDictionary = {
   source: "内置词典",

@@ -2013,164 +2013,18 @@ describe("词条助手一键启动", () => {
     expect(api.startEntryTask).not.toHaveBeenCalled();
   });
 
-  it("已有草稿的启动响应丢失后，即使草稿已推进也使用原请求", async () => {
+  it("已有词条只显示统一工作台，不直接启动自动保存任务", async () => {
     const api = assistantRequests();
-    api.startEntryTask.mockRejectedValueOnce(
-      new TypeError("启动请求结果未确认")
-    );
-    const first = mount(api);
-    await waitForEntryReady();
-    fireEvent.click(button(startLabel));
-    await screen.findByText("启动请求结果未确认");
-    first.unmount();
-    api.get.mockResolvedValue({ ...entry, revision: 2 });
     mount(api);
     await waitForEntryReady();
-    fireEvent.click(button(startLabel));
-    await waitFor(() => expect(api.startEntryTask).toHaveBeenCalledTimes(2));
-    expect(api.startEntryTask.mock.calls[1]).toEqual(
-      api.startEntryTask.mock.calls[0]
-    );
-  });
-
-  it("启动请求遇到过期草稿后进入版本比较", async () => {
-    const api = assistantRequests();
-    api.get
-      .mockResolvedValueOnce(entry)
-      .mockResolvedValue({ ...entry, revision: 2 });
-    api.startEntryTask.mockRejectedValueOnce(
-      new HttpError(409, "版本已过期", [], "revision_conflict")
-    );
-    mount(api);
-    await waitForEntryReady();
-    fireEvent.click(button(startLabel));
-    const compare = await screen.findByRole("button", {
-      name: "比较服务器版本"
-    });
-    expect(button(startLabel)).toBeDisabled();
-    fireEvent.click(compare);
-    expect(await screen.findByText("服务器 · 版本 2")).toBeVisible();
-    expect(api.startEntryTask).toHaveBeenCalledOnce();
-  });
-
-  it("保存期间被撤销发布权限时保留已保存草稿且不启动", async () => {
-    const api = assistantRequests();
-    api.get.mockResolvedValue({
-      ...entry,
-      draft: {
-        ...entry.draft,
-        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }]
-      }
-    });
-    api.save.mockImplementation(async (_id, input) => {
-      const profile = useAuthStore.getState().profile!;
-      useAuthStore.setState({
-        profile: {
-          ...profile,
-          permissions: profile.permissions?.filter(
-            (key) => key !== "words.publish"
-          )
-        }
-      });
-      return { ...entry, revision: 2, draft: input.draft };
-    });
-    mount(api);
-    await waitForEntryReady();
-    await edit("英式英语词形", "centres");
-    fireEvent.click(button(startLabel));
-    await screen.findByText("草稿已保存");
-    expect(api.save).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: startLabel })).toBeNull();
+    expect(screen.queryByRole("button", { name: "分板块生成" })).toBeNull();
+    fireEvent.click(button("AI 工作台"));
+    expect(
+      await screen.findByRole("dialog", { name: "AI 工作台" })
+    ).toBeVisible();
     expect(api.startEntryTask).not.toHaveBeenCalled();
-  });
-
-  it("保存失败不启动，保存成功后以新修订启动并保留人工例句引用", async () => {
-    const api = assistantRequests();
-    const sentenceId = "00000000-0000-4000-8000-000000000091";
-    const sentence: NextSentence = {
-      id: sentenceId,
-      target_language: "en",
-      owner_id: "editor",
-      revision: 3,
-      updated_at: entry.updated_at,
-      reference_count: 1,
-      draft: {
-        schema_version: 1,
-        variants: [
-          {
-            id: "00000000-0000-4000-8000-000000000092",
-            locale: "en-GB",
-            level: "A1",
-            content: {
-              version: 2,
-              text: "Meet me at the centre.",
-              annotations: []
-            },
-            metadata: { register_ids: [], domain_ids: [], sources: [] },
-            translations: []
-          }
-        ]
-      }
-    };
-    const source: NextEntry = {
-      ...entry,
-      sentence_resources: [sentence],
-      draft: {
-        ...entry.draft,
-        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }],
-        senses: [
-          {
-            id: "00000000-0000-4000-8000-000000000093",
-            part_of_speech: "noun",
-            definitions: [],
-            equivalents: [],
-            sentence_ids: [sentenceId]
-          }
-        ]
-      }
-    };
-    api.get.mockResolvedValue(source);
-    api.sentence.mockResolvedValue(sentence);
-    api.save.mockRejectedValueOnce(new Error("保存请求失败"));
-    mount(api);
-    await waitForEntryReady();
-    await edit("英式英语词形", "centres");
-    fireEvent.click(button(startLabel));
-    await screen.findByText("保存请求失败");
-    expect(api.startEntryTask).not.toHaveBeenCalled();
-    fireEvent.click(button(startLabel));
-    await waitFor(() =>
-      expect(api.startEntryTask).toHaveBeenCalledExactlyOnceWith(
-        id,
-        expect.objectContaining({ base_revision: 2, target_locale: "en-GB" })
-      )
-    );
-    expect(api.save.mock.lastCall?.[1].draft.senses[0].sentence_ids).toEqual([
-      sentenceId
-    ]);
-  });
-
-  it("已有草稿触发修订冲突时保留修改并阻止启动", async () => {
-    const api = assistantRequests();
-    api.get.mockResolvedValue({
-      ...entry,
-      draft: {
-        ...entry.draft,
-        forms: [{ id: UUIDS.form, locale: "en-GB", text: "centre" }]
-      }
-    });
-    api.save.mockRejectedValue(
-      new HttpError(409, "修订已变化", [], "revision_conflict")
-    );
-    mount(api);
-    await waitForEntryReady();
-    await edit("英式英语词形", "centres");
-    fireEvent.click(button(startLabel));
-    await screen.findByText(/服务器版本已更新/);
-    expect(button(startLabel)).toBeDisabled();
-    expect(screen.getByRole("textbox", { name: "英式英语词形 1" })).toHaveValue(
-      "centres"
-    );
-    expect(api.startEntryTask).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
   });
 
   it("唯一匹配的草稿按已有修订启动", async () => {
@@ -2192,12 +2046,12 @@ describe("词条助手一键启动", () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
-  it("后端未开放能力时保留原词条助手入口", async () => {
+  it("未开放后台任务时仍可打开整词 AI 工作台", async () => {
     const api = assistantRequests();
     api.capabilities.mockResolvedValue(caps);
     mount(api);
     await waitForEntryReady();
-    expect(button("词条助手")).toBeVisible();
+    expect(button("AI 工作台")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: startLabel })
     ).not.toBeInTheDocument();
@@ -5926,7 +5780,7 @@ it("冲突后内容窗口未关闭时禁止重载远端，关闭后才能采纳�
   expect(screen.queryByRole("button", { name: "编辑原形内容" })).toBeNull();
 });
 
-it("板块工作台采纳中文解释后保存重开，原有词形、出题设置与英文释义保持不变", async () => {
+it("整词工作台采纳候选后保存重开，原有词形、出题设置与英文释义保持不变", async () => {
   vi.stubGlobal("crypto", webcrypto);
   onTestFinished(() => {
     vi.unstubAllGlobals();
@@ -5998,7 +5852,7 @@ it("板块工作台采纳中文解释后保存重开，原有词形、出题设�
         forms: [],
         senses: [],
         groups: [],
-        grammar: [{ pos: "noun", pattern: "a different pattern" }],
+        grammar: [],
         dialect: [],
         relations: [],
         equivalents: [],
@@ -6009,20 +5863,24 @@ it("板块工作台采纳中文解释后保存重开，原有词形、出题设�
   );
   const mounted = mount(api);
   await waitForEntryReady();
+  expect(screen.queryByRole("button", { name: /^AI 生成/ })).toBeNull();
   fireEvent.click(stepButton(/^词义与例句/));
-  const start = await screen.findByRole("button", {
-    name: "AI 生成简体中文解释"
-  });
-  await waitFor(() => expect(start).toBeEnabled());
-  fireEvent.click(start);
-  const input = screen.getByRole("textbox", { name: "询问简体中文解释" });
+  expect(screen.queryByRole("button", { name: /^AI 生成/ })).toBeNull();
+  fireEvent.click(button("AI 工作台"));
+  const input = await screen.findByRole("textbox", { name: "询问当前词条" });
   fireEvent.change(input, { target: { value: "怎样解释这个含义？" } });
   fireEvent.keyDown(input, { key: "Enter" });
   await screen.findByText("用简体中文说明位置。");
-  fireEvent.click(button("预览改动"));
+  expect(api.generate).not.toHaveBeenCalled();
+  fireEvent.click(button("生成整个词条"));
   const accept = await screen.findByRole("button", { name: "采纳并写入草稿" });
   expect(api.generate.mock.calls[0]![1]).toMatchObject({
-    sections: ["definitions"],
+    sections: expect.arrayContaining([
+      "definitions",
+      "forms",
+      "senses",
+      "equivalents"
+    ]),
     studio_instructions: expect.stringContaining("用简体中文说明位置。")
   });
   expect(api.save).not.toHaveBeenCalled();

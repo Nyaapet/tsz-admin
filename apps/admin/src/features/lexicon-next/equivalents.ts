@@ -11,14 +11,14 @@ export function equivalentKey(text: string) {
 }
 
 export function commonnessUnits(value: string): number | undefined {
-  if (!/^\d{1,2}(?:\.\d)?$/u.test(value)) return undefined;
+  if (!/^(?:\d{1,2}|100)(?:\.\d)?$/u.test(value)) return undefined;
   const [whole, fraction = "0"] = value.split(".");
   const units = Number(whole) * 10 + Number(fraction);
-  return units >= 1 && units <= 999 ? units : undefined;
+  return units >= 1 && units <= 1000 ? units : undefined;
 }
 
 export function suggestedCommonness(score: number | undefined) {
-  if (score === undefined) return undefined;
+  if (score === undefined || !Number.isInteger(score * 10)) return undefined;
   const value = score.toFixed(1);
   return commonnessUnits(value) === undefined ? undefined : value;
 }

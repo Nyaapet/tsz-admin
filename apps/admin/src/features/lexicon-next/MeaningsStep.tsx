@@ -1,4 +1,3 @@
-import { GenerationSenseScope, SectionAI } from "./GenerationActions";
 import { Relations } from "./Relations";
 import { PhraseComponentWords } from "./PhraseComponentWords";
 import { SenseSentenceExamples } from "./SenseSentenceExamples";
@@ -410,7 +409,6 @@ export function MeaningsStep({
       {senseGroupsAvailable && (
         <AdminControls componentDisabled={disabled}>
           <V3SenseGroupsCard
-            headerAction={<SectionAI section="groups" disabled={disabled} />}
             groups={groups}
             subtitlesAvailable={senseGroupSubtitlesAvailable}
             idFactory={() => crypto.randomUUID()}
@@ -533,11 +531,6 @@ export function MeaningsStep({
                     <h3 className="lexicon-next-section-title">
                       {t("entry_ai_senses")}
                     </h3>
-                    <SectionAI
-                      section="senses"
-                      pos={code}
-                      disabled={contentDisabled}
-                    />
                   </div>
                   <SortableRows
                     items={disabled ? [] : senses}
@@ -588,11 +581,7 @@ export function MeaningsStep({
                           !definitionAssociationsAvailable &&
                           hasDefinitionLinks(sense);
                         return (
-                          <GenerationSenseScope
-                            key={sense.id}
-                            id={sense.id}
-                            label={senseLabel}
-                          >
+                          <section key={sense.id} aria-label={senseLabel}>
                             <SenseEditorShell
                               index={index}
                               nodeId={sense.id}
@@ -1066,7 +1055,7 @@ export function MeaningsStep({
                                 )}
                               </Flex>
                             </SenseEditorShell>
-                          </GenerationSenseScope>
+                          </section>
                         );
                       })
                     }

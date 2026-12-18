@@ -1,4 +1,3 @@
-import { SectionAI } from "./GenerationActions";
 import { Button, Space } from "@tsz/ui/admin/display";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Languages, Trash2, Plus } from "lucide-react";
@@ -249,14 +248,6 @@ export function ContentRows({
   return grouped ? (
     <SenseSection
       definitionLocale={definition ? locale : undefined}
-      headerAction={
-        <SectionAI
-          section={definition ? "definitions" : "equivalents"}
-          locale={locale}
-          label={label}
-          disabled={disabled}
-        />
-      }
       label={label}
       count={visible.length}
       unit={t("next_editor_content_unit")}

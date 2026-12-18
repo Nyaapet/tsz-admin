@@ -4,7 +4,6 @@ import {
   useLexiconEditorTranslation,
   lexiconLocaleLabel
 } from "@/features/dictionary/i18n/editor";
-import { SectionAI } from "./GenerationActions";
 import {
   lazy,
   Suspense,
@@ -445,13 +444,6 @@ function InlineSentenceCard({
                         index: index + 1
                       })}
                     </label>
-                    {index === 0 && (
-                      <SectionAI
-                        section="translations"
-                        sentenceId={source.id}
-                        disabled={!editable}
-                      />
-                    )}
                     <Tag>
                       {kind
                         ? t(sentenceStyles[kind])
@@ -746,7 +738,6 @@ export function InlineSentenceExamples({
   const [collapsed, setCollapsed] = useState(false);
   return (
     <SenseSection
-      headerAction={<SectionAI section="examples" disabled={disabled} />}
       label={t("next_sentence_section_title")}
       count={ids.length}
       unit={t("next_editor_content_unit")}

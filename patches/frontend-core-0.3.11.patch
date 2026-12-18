@@ -6,13 +6,17 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
      "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
 -    "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -    "_source_sha256": "3b068e29d618d24861952cdf507ac40e2800064571cbedb7cea46006e3894910",
-+    "_source": "/Users/darwish/.codex/worktrees/zentao-317-grammar-subpos/tsz-rust/docs/openapi.json",
-+    "_source_sha256": "44ed6a2206cd173337ed849a2f959024590a9e2146b824168b75ae79eedab796",
++    "_source": "/Users/darwish/.codex/worktrees/admin-workbench/tsz-rust/docs/openapi.json",
++    "_source_sha256": "346e223acc957912bd0b03f0c4bcc914aaf149029be615d70e09bc4dba1c4ff9",
      "roots": [
          "LexiconTaxonomy",
          "LexiconTaxonomyKind",
-@@ -23,6 +23,12 @@
+@@ -21,8 +21,16 @@
+         "NextPublishInput",
+         "NextPublicationState",
          "NextStudioDocument",
++        "NextStudioYuqueInput",
++        "NextStudioYuqueDocument",
          "NextStudioChatInput",
          "NextStudioEvent",
 +        "NextStudioThreadPage",
@@ -24,7 +28,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextAgentInput",
          "NextAgentResult",
          "NextAgentSource",
-@@ -67,19 +73,13 @@
+@@ -67,19 +75,13 @@
          "AiLedgerPage",
          "AiCostLedgerPage",
          "AiCostOverview",
@@ -46,7 +50,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "MemoryOverview",
          "MemoryPage",
          "MemoryItem",
-@@ -814,7 +814,80 @@
+@@ -814,7 +816,80 @@
              },
              "additionalProperties": false
          },
@@ -127,7 +131,69 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "AiPurposeCosts": {
              "type": "object",
              "required": ["purpose", "total"],
-@@ -4108,7 +4181,17 @@
+@@ -1190,7 +1265,8 @@
+             "required": ["correct", "answer"],
+             "properties": {
+                 "answer": { "type": "string" },
+-                "correct": { "type": "boolean" }
++                "correct": { "type": "boolean" },
++                "graded": { "type": "boolean" }
+             },
+             "additionalProperties": false
+         },
+@@ -1199,9 +1275,14 @@
+             "required": ["id", "definition", "part_of_speech", "options"],
+             "properties": {
+                 "definition": { "type": "string" },
++                "follow_along": { "$ref": "#/$defs/LearningFollowAlongQuestion" },
+                 "id": { "type": "string", "format": "uuid" },
++                "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
++                "multi_select": { "$ref": "#/$defs/LearningMultiSelect" },
+                 "options": { "type": "array", "items": { "type": "string" } },
+-                "part_of_speech": { "type": "string" }
++                "part_of_speech": { "type": "string" },
++                "question_type": { "$ref": "#/$defs/PracticeQuestionType" },
++                "translation": { "$ref": "#/$defs/LearningTranslationQuestion" }
+             },
+             "additionalProperties": false
+         },
+@@ -1408,6 +1489,10 @@
+                 "name": { "type": "string" },
+                 "participating": { "type": "integer" },
+                 "question_type": { "type": "string" },
++                "question_types": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/PracticeQuestionType" }
++                },
+                 "start_date": { "type": ["string", "null"], "format": "date" },
+                 "started": { "type": "integer" },
+                 "status": { "type": "string" },
+@@ -1464,6 +1549,7 @@
+                 "answered": { "type": "integer" },
+                 "correct": { "type": "integer" },
+                 "definition": { "type": "string" },
++                "graded": { "type": "integer" },
+                 "question_type": { "type": "string" },
+                 "word": { "type": "string" }
+             },
+@@ -2283,6 +2369,7 @@
+                 "follow_along_attempt_in_progress",
+                 "learning_run_unavailable",
+                 "learning_settings_required",
++                "learning_settings_already_initialized",
+                 "learning_insufficient_questions",
+                 "learning_already_answered",
+                 "handwriting_rate_limited",
+@@ -2303,6 +2390,8 @@
+                 "phone_binding_required",
+                 "phone_unbind_forbidden",
+                 "otp_rate_limited",
++                "dictionary_feedback_rate_limited",
++                "dictionary_feedback_conflict",
+                 "otp_unavailable",
+                 "class_code_rate_limited",
+                 "class_name_suggestions_rate_limited",
+@@ -4108,7 +4197,17 @@
                  "apex_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "curve_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
                  "left_tip_pct": { "type": "integer", "maximum": 100, "minimum": -100 },
@@ -146,7 +212,43 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
              },
              "additionalProperties": false
          },
-@@ -4823,6 +4906,7 @@
+@@ -4144,6 +4243,10 @@
+                 "wordlist"
+             ],
+             "properties": {
++                "descendant_wordlist_ids": {
++                    "type": "array",
++                    "items": { "type": "string", "format": "uuid" }
++                },
+                 "id": { "type": "string", "format": "uuid" },
+                 "name": { "type": "string" },
+                 "parent_id": { "type": ["string", "null"], "format": "uuid" },
+@@ -4181,6 +4284,10 @@
+             "type": "object",
+             "required": ["version", "wordlists"],
+             "properties": {
++                "unshareable_wordlist_ids": {
++                    "type": "array",
++                    "items": { "type": "string", "format": "uuid" }
++                },
+                 "version": { "type": "string" },
+                 "wordlists": {
+                     "type": "array",
+@@ -4514,7 +4621,12 @@
+             "type": "object",
+             "required": ["registers", "domains"],
+             "properties": {
+-                "commonness": { "type": "number", "maximum": 99.9, "minimum": 0.1 },
++                "commonness": {
++                    "type": "number",
++                    "multipleOf": 0.1,
++                    "maximum": 100,
++                    "minimum": 0.1
++                },
+                 "domains": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/NextAgentEquivalentOption" }
+@@ -4823,6 +4935,7 @@
                  "create_idempotency": { "type": "boolean" },
                  "creation_snapshot": { "type": "boolean" },
                  "dedicated_forms": { "type": "boolean" },
@@ -154,7 +256,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
                  "definition_details": { "type": "boolean" },
                  "dialect_pairs": { "type": ["boolean", "null"] },
                  "dictionary_refresh": { "type": "boolean" },
-@@ -4836,6 +4920,7 @@
+@@ -4836,6 +4949,7 @@
                  "generation_candidates": { "type": "boolean" },
                  "grammar_audio": { "type": "boolean" },
                  "grammar_form_links": { "type": "boolean" },
@@ -162,7 +264,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
                  "grammar_structures": { "type": "boolean" },
                  "language_rules_version": { "type": "string" },
                  "languages": {
-@@ -4865,6 +4950,11 @@
+@@ -4865,6 +4979,11 @@
              "type": "object",
              "required": ["id", "locale", "text", "style"],
              "properties": {
@@ -174,7 +276,16 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
                  "audio_assets": {
                      "type": "array",
                      "items": { "$ref": "#/$defs/AudioAsset" },
-@@ -5400,6 +5490,7 @@
+@@ -5298,7 +5417,7 @@
+                 "domain_id": { "type": "string", "format": "uuid" },
+                 "score": {
+                     "type": "string",
+-                    "pattern": "^(?:[0-9]|[1-9][0-9])(?:\\.[0-9])?$"
++                    "pattern": "^(?:0?0\\.[1-9]|(?:0?[1-9]|[1-9][0-9])(?:\\.[0-9])?|100(?:\\.0)?)$"
+                 }
+             },
+             "additionalProperties": false
+@@ -5400,6 +5519,7 @@
                  "id": { "type": "string", "format": "uuid" },
                  "part_of_speech": { "type": "string" },
                  "sub_pos": { "type": "string" },
@@ -182,7 +293,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
                  "variants": {
                      "type": "array",
                      "items": { "$ref": "#/$defs/NextGrammarVariant" }
-@@ -6130,6 +6221,35 @@
+@@ -6130,6 +6250,35 @@
              },
              "additionalProperties": false
          },
@@ -218,7 +329,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioChatInput": {
              "type": "object",
              "required": [
-@@ -6160,7 +6280,9 @@
+@@ -6160,7 +6309,9 @@
                  },
                  "instructions": { "type": "string", "maxLength": 4000 },
                  "mode": { "$ref": "#/$defs/NextStudioMode" },
@@ -228,7 +339,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
                  "references": {
                      "type": "array",
                      "items": { "$ref": "#/$defs/NextStudioReference" },
-@@ -6175,6 +6297,15 @@
+@@ -6175,6 +6326,15 @@
              },
              "additionalProperties": false
          },
@@ -244,7 +355,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioDocument": {
              "type": "object",
              "required": ["revision", "document"],
-@@ -6184,6 +6315,34 @@
+@@ -6184,6 +6344,34 @@
              },
              "additionalProperties": false
          },
@@ -279,7 +390,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioEvent": {
              "oneOf": [
                  {
-@@ -6249,6 +6408,42 @@
+@@ -6249,6 +6437,42 @@
              "type": "string",
              "enum": ["chat", "template", "preview"]
          },
@@ -322,7 +433,7 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "NextStudioReference": {
              "type": "object",
              "required": ["name", "text"],
-@@ -6258,6 +6453,52 @@
+@@ -6258,6 +6482,69 @@
              },
              "additionalProperties": false
          },
@@ -372,10 +483,27 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
 +            },
 +            "additionalProperties": false
 +        },
++        "NextStudioYuqueDocument": {
++            "type": "object",
++            "required": ["title", "body_html"],
++            "properties": {
++                "body_html": { "type": "string", "minLength": 1 },
++                "title": { "type": "string", "minLength": 1 }
++            },
++            "additionalProperties": false
++        },
++        "NextStudioYuqueInput": {
++            "type": "object",
++            "required": ["url"],
++            "properties": {
++                "url": { "type": "string", "maxLength": 2048, "minLength": 1 }
++            },
++            "additionalProperties": false
++        },
          "NextWorkspaceCreator": {
              "type": "object",
              "required": ["id", "display_name"],
-@@ -6342,200 +6583,6 @@
+@@ -6342,200 +6629,6 @@
              "type": "string",
              "enum": ["draft", "published", "archived"]
          },
@@ -576,10 +704,29 @@ diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client
          "OperationKind": {
              "type": "string",
              "enum": ["credit", "debit", "transfer", "account_closure_forfeit"]
+@@ -8621,6 +8714,10 @@
+                 "insufficient_days": { "type": "boolean" },
+                 "max_questions": { "type": "integer" },
+                 "min_questions": { "type": "integer" },
++                "missing_question_types": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/PracticeQuestionType" }
++                },
+                 "missing_settings": { "type": "integer" },
+                 "participating": { "type": "integer" },
+                 "private_count": { "type": "integer" }
+@@ -8646,6 +8743,7 @@
+                 "code": { "type": "string" },
+                 "created_at": { "type": "string", "format": "date-time" },
+                 "id": { "type": "string", "format": "uuid" },
++                "matched_wordlist_count": { "type": "integer" },
+                 "member_count": { "type": "integer" },
+                 "missing_settings": { "type": "integer" },
+                 "name": { "type": "string" },
 diff --git a/dist/api-client/admin.d.ts b/dist/api-client/admin.d.ts
 --- a/dist/api-client/admin.d.ts
 +++ b/dist/api-client/admin.d.ts
-@@ -62,7 +62,9 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
+@@ -62,48 +62,28 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
          draftSchema: () => Promise<import("../types/lexicon-next.js").NextDraftSchemaCompatibility>;
          create: (input: import("../types/lexicon-next.js").CreateNextEntry) => Promise<import("../types/lexicon-next.js").NextEntry>;
          detect: (input: import("../types/lexicon-next.js").NextDetectionInput) => Promise<import("../types/lexicon-next.js").NextDetectionResult>;
@@ -590,7 +737,10 @@ diff --git a/dist/api-client/admin.d.ts b/dist/api-client/admin.d.ts
          get: (id: string) => Promise<import("../types/lexicon-next.js").NextEntry>;
          save: (id: string, input: import("../types/lexicon-next.js").SaveNextDraft) => Promise<import("../types/lexicon-next.js").NextEntry>;
          view: (id: string, selection: import("../types/lexicon-next.js").NextViewQuery) => Promise<import("../types/lexicon-next.js").NextEntryView>;
-@@ -72,38 +74,15 @@ export declare function createAdminEndpoints(http: HttpClient, getSessionGenerat
+     };
+     lexiconStudio: {
+         get: (signal?: AbortSignal) => Promise<import("../types/lexicon-studio.js").NextStudioDocument>;
++        yuque: (input: import("../types/lexicon-studio.js").NextStudioYuqueInput, signal?: AbortSignal) => Promise<import("../types/lexicon-studio.js").NextStudioYuqueDocument>;
          save: (input: import("../types/lexicon-studio.js").NextStudioDocument, signal?: AbortSignal) => Promise<import("../types/lexicon-studio.js").NextStudioDocument>;
          chat: (input: import("../types/lexicon-studio.js").NextStudioChatInput, onDelta: (text: string) => void, signal?: AbortSignal, onContext?: (context: import("../types/lexicon-studio.js").NextStudioContext) => void) => Promise<string>;
      };
@@ -868,14 +1018,21 @@ diff --git a/dist/api-client/lexicon-next.js b/dist/api-client/lexicon-next.js
 diff --git a/dist/api-client/lexicon-studio.d.ts b/dist/api-client/lexicon-studio.d.ts
 --- a/dist/api-client/lexicon-studio.d.ts
 +++ b/dist/api-client/lexicon-studio.d.ts
-@@ -4,6 +4,7 @@ export declare class LexiconStudioStreamError extends Error {
+@@ -1,11 +1,13 @@
+-import type { NextStudioChatInput, NextStudioDocument, NextStudioContext } from "../types/index.js";
++import type { NextStudioChatInput, NextStudioDocument, NextStudioContext, NextStudioYuqueDocument, NextStudioYuqueInput } from "../types/index.js";
+ import type { HttpClient } from "./http.js";
+ export declare class LexiconStudioStreamError extends Error {
      readonly code: string;
      constructor(code: string);
  }
 +export declare function validateStudioChatOptions(input: NextStudioChatInput): void;
  export declare function createLexiconStudioEndpoints(http: HttpClient): {
      get: (signal?: AbortSignal) => Promise<NextStudioDocument>;
++    yuque: (input: NextStudioYuqueInput, signal?: AbortSignal) => Promise<NextStudioYuqueDocument>;
      save: (input: NextStudioDocument, signal?: AbortSignal) => Promise<NextStudioDocument>;
+     chat: (input: NextStudioChatInput, onDelta: (text: string) => void, signal?: AbortSignal, onContext?: (context: NextStudioContext) => void) => Promise<string>;
+ };
 diff --git a/dist/api-client/lexicon-studio.js b/dist/api-client/lexicon-studio.js
 --- a/dist/api-client/lexicon-studio.js
 +++ b/dist/api-client/lexicon-studio.js
@@ -897,7 +1054,25 @@ diff --git a/dist/api-client/lexicon-studio.js b/dist/api-client/lexicon-studio.
      if (typeof context_report !== "boolean")
          throw new ClientResponseError("上下文报告开关无效");
      if (typeof graded !== "boolean" || (graded && mode !== "preview"))
-@@ -187,7 +195,7 @@ export function createLexiconStudioEndpoints(http) {
+@@ -181,13 +189,25 @@ export function createLexiconStudioEndpoints(http) {
+         get: (signal) => http
+             .get(path, { signal, cache: "no-store" })
+             .then((value) => decodeDocument(value)),
++        yuque: async (input, signal) => {
++            if (!validateRuntimeSchema("NextStudioYuqueInput", input).valid)
++                throw new ClientResponseError("请提供有效的语雀文档链接");
++            const value = await http.post(`${path}/yuque`, input, {
++                signal,
++                retryOnUnauthorized: () => false,
++                headers: { "Cache-Control": "no-store" }
++            });
++            if (!validateRuntimeSchema("NextStudioYuqueDocument", value).valid)
++                throw new ClientResponseError("语雀文档格式异常，请重新读取");
++            return value;
++        },
+         save: async (input, signal) => {
+             if (encoder.encode(input.document).byteLength > documentByteLimit)
+                 throw new ClientResponseError("工作台文档超过 32 MiB，请精简后再保存");
              return decodeDocument(await http.put(path, input, { signal }), input);
          },
          chat: async (input, onDelta, signal, onContext) => {
@@ -990,15 +1165,19 @@ diff --git a/dist/api-client/runtime-schema.d.ts b/dist/api-client/runtime-schem
 +++ b/dist/api-client/runtime-schema.d.ts
 @@ -1,4 +1,4 @@
 -export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "OpenCodeModelProbeReport", "OpenCodeModelList", "OpenCodeProviderList", "OpenCodeConnectedProviderList", "OpenCodeModelSelection", "OpenCodeConnection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "OpenCodeLogin", "OpenCodeLoginStatus", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
-+export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
++export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioYuqueInput", "NextStudioYuqueDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
  export type RuntimeSchemaRoot = (typeof RUNTIME_SCHEMA_ROOTS)[number];
  export type RuntimeSchemaFailureReason = "invalid_multiple" | "above_maximum" | "ambiguous_union_match" | "below_minimum" | "enum_mismatch" | "invalid_format" | "invalid_schema" | "missing_required_property" | "no_union_match" | "too_few_items" | "too_long" | "too_many_items" | "too_short" | "unexpected_property" | "wrong_type";
  export type RuntimeSchemaReceivedType = "array" | "boolean" | "missing" | "null" | "number" | "object" | "string";
 diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.js
 --- a/dist/api-client/runtime-schema.js
 +++ b/dist/api-client/runtime-schema.js
-@@ -20,6 +20,12 @@ export const RUNTIME_SCHEMA_ROOTS = [
+@@ -18,8 +18,16 @@ export const RUNTIME_SCHEMA_ROOTS = [
+     "NextPublishInput",
+     "NextPublicationState",
      "NextStudioDocument",
++    "NextStudioYuqueInput",
++    "NextStudioYuqueDocument",
      "NextStudioChatInput",
      "NextStudioEvent",
 +    "NextStudioThreadPage",
@@ -1010,7 +1189,7 @@ diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.
      "NextAgentInput",
      "NextAgentResult",
      "NextAgentSource",
-@@ -64,19 +70,13 @@ export const RUNTIME_SCHEMA_ROOTS = [
+@@ -64,19 +72,13 @@ export const RUNTIME_SCHEMA_ROOTS = [
      "AiLedgerPage",
      "AiCostLedgerPage",
      "AiCostOverview",
@@ -1294,7 +1473,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "post /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks": "1f005149ac8d79bf61c52ea58e6d4662dab7c812c4532ff4a610f7a4cdf20331",
      "post /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": "3b37f7200985229270329c28709c3a41a9a8b8f9286a57342ba879eb199ceb49",
      "post /api/v1/admin/lexicon-next/entries/{id}/generation": "40260a6fd0f130b3b41fff9377130bd7efe03221cbae5cc38e14aa3e4ea20269",
-@@ -229,10 +223,10 @@
+@@ -229,12 +223,13 @@
      "post /api/v1/admin/lexicon-next/entries/{id}/generation/candidates": "ecf8396ea0ea206db0eed032d8bf5904cb57408ed3ddafc54948458568d33402",
      "post /api/v1/admin/lexicon-next/entries/{id}/generation/dictionary-reference": "55edf2824031457ce4ea53e4a896825984cb3b34834bd85444bda38c756ed77a",
      "post /api/v1/admin/lexicon-next/entries/{id}/generation/example-assistant": "3d9a41f35cdc78f0d8faa2ee215f97a2c07d6003b07d6d83019648f387c23c33",
@@ -1307,8 +1486,11 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
 +    "post /api/v1/admin/lexicon-next/entry-matches": "23003a23bb5d91a0c9b91cdfab6e24b6b98a751ded8099e7ff3424a1098af54a",
      "post /api/v1/admin/lexicon-next/sentences": "5b6045bbe97292d6cb15d5f5324d876819116df5419355bfbf4dc784df59be8c",
      "post /api/v1/admin/lexicon-next/studio/chat": "9a52d838d67fc41b06404b4c40776a55cf32345a3360b33ae3a8a17611e3300c",
++    "post /api/v1/admin/lexicon-next/studio/yuque": "08a6a7c493b7201d8adb87b9edd218e9fb33c27534cc1b75b884b9d74a59e611",
      "post /api/v1/admin/lexicon-next/workspace/commands": "5f22a88998abeaaa826bb7b0906e05fdfdbd035daa45ef4afba45a2ebbaeda8a",
-@@ -268,10 +262,6 @@
+     "post /api/v1/admin/lexicon/assistant": "370b097e355e66c061946f093f351f940648cdae538a0aaf3925ef133581cb49",
+     "post /api/v1/admin/lexicon/assistant/form-candidates": "b45f2806349850bcc4a134cb8c503f9bf8e4f2cda71ea23d348b509b7cafc6b7",
+@@ -268,10 +263,6 @@
      "post /api/v1/admin/lexicon/sentences/{id}/untrash": "80c6dc27d80abc3dcaf81b149d635f6adf57cee62436967c3775e12b4dc1c2aa",
      "post /api/v1/admin/lexicon/sentences/{id}/withdraw": "db3e8282fdc647ba5debdf11963417ddf5958e6985b444ff10708f71a3cad796",
      "post /api/v1/admin/lexicon/taxonomies/{kind}": "56d747faec9139ce906c8b024a185babd2416e256c68702edb5182036e8fefd0",
@@ -1319,7 +1501,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "post /api/v1/admin/permission-changes": "0b310853586a7d0c83673abbd2621557954d6fe965ca334022633bc403e64525",
      "post /api/v1/admin/permission-changes/preview": "095831b42d1c1181b3cc983a92a2feea48822d9b7c19ec7e8138893d47ca54b1",
      "post /api/v1/admin/permission-tag-changes": "01177bb6b6a4320c95f29a9e79bf1d277480e22ef68ed9889c599d67943410c5",
-@@ -293,8 +283,9 @@
+@@ -293,8 +284,9 @@
      "post /api/v1/admin/wordlists/{id}/review-requests/{request_id}/decision": "c486e31ed48c179fb8df90af748d8c1f2f1a23d5bad36f87f32705b1b0189fcd",
      "post /api/v1/admin/wordlists/{id}/visibility": "249f0fad6c0a671035384c5ac015ed3e3302d69a32439f76e4f7ae0b01795542",
      "post /api/v1/admin/wordlists/{id}/withdraw": "a9b583422fc877db3c6fd881f4c39dcb3efa7b5d00a18edc3ed028a4c5f5c668",
@@ -1330,7 +1512,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "put /api/v1/admin/lexicon-next/entries/{id}/assessment": "4a56c280e3969bb63b871c476de2727defd3ab42a6eb9395333f5a440e877150",
      "put /api/v1/admin/lexicon-next/sentences/{id}": "7f5b59605d160ce67e0c8d59f15ef6c4689e2ec5feb5d35a15c44360b61c9641",
      "put /api/v1/admin/lexicon-next/studio": "4a67c287c7231e0dc21bc2c2036974933ce4ccf4bf548f1a812de6bac046ba7f",
-@@ -303,7 +294,6 @@
+@@ -303,7 +295,6 @@
      "put /api/v1/admin/lexicon/entries/{id}/steps/forms": "ec02a7e0ec8aedb7523404ff519076929c8f133166603f69ec72967c2b0d0931",
      "put /api/v1/admin/lexicon/entries/{id}/steps/meanings": "9ddefa83c4c8485c8bce4fd2b7d9fbe582afc856dd6d55d996396a918f17e1ba",
      "put /api/v1/admin/lexicon/sentences/{id}": "d2c4fad101583fc702c3eff402e932e7549143fe602e4c041d8c1db99312f5fb",
@@ -1338,7 +1520,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "put /api/v1/admin/settings/parts-of-speech/form-sharing": "bf84125827fabb3f8ae7717332f804a2472aeae1ee61ae7b2f04d60368a0dd52",
      "put /api/v1/admin/speech/audio-update-settings": "6b6cf978a2a6dd9c8e87d06a3bbe5141c99a8550663254ceeb24065baffdf071",
      "put /api/v1/admin/speech/groups": "8c0d4f86da2dbb60c766fff8478c4194faeeceac46577f68b58be3d1dfb5935e",
-@@ -322,7 +312,7 @@
+@@ -322,7 +313,7 @@
      "#/components/schemas/AdminDialectPreference": "538ca8dd6ec37c93a515c7fb7b278ac294dc40dfe841159f6098172193cd1b6d",
      "#/components/schemas/AdminLexiconLanguages": "0ec31d8b30c58817cec70ef64c032362ad2b2a7c37ca9d478e774d2bb2b40acd",
      "#/components/schemas/AdminLoginOtpRequest": "069b2d2f5626e28c031d81ea3a84d23e17ef4f3c11112324b37560daa9a59fa3",
@@ -1347,7 +1529,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/AdminLoginResponse": "cf8fa8aec86bea9af0a1914069bc46ae5debc965bf2aa053dd9952d64fb97b0b",
      "#/components/schemas/AdminPermissions": "601963046f44b208bbd9b02bc8ff5abaf87643e53dde9e98e462c33c4719faf8",
      "#/components/schemas/AdminPreferences": "80637c1df772df499262f34844070a76a82391e1a0f341099c7b5b3349c31e7b",
-@@ -366,7 +356,14 @@
+@@ -366,7 +357,14 @@
      "#/components/schemas/AiLedgerPage": "a0cac97fcde2d6ee9572c23df44d074b175ec8f9ab7ef0c0d72762df196e8c23",
      "#/components/schemas/AiLedgerSummary": "afa54baa126dbd0050a5dbfea7121eb0d791a0b360f13e7309b8f8e039f07625",
      "#/components/schemas/AiModelPricing": "0cb95e8c5ca0d12e88eec59d7f542fb53b6cbf777df23c014f6349145331d70a",
@@ -1362,7 +1544,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/AiPurposeCosts": "4df2a6866ec574d5dcaf9a6a8aee1f1c62de349ffab4c6882939c15208a1e182",
      "#/components/schemas/AssistantCandidateForm": "820a3c7b7ac326acd3c39b76349fe690cbf142e3cdacfe43c9c8a3dca229a033",
      "#/components/schemas/AssistantCandidatePos": "8d27eba7bd60d338ac3b041edb2386a4f3ed38a6684106e25c6b7fbae333e5d4",
-@@ -559,7 +556,7 @@
+@@ -559,7 +557,7 @@
      "#/components/schemas/LexiconFormCandidatesResponse": "05ab21f9df8ae26e0b6f3c2c7b6fba3f6a0a21dca625e3726408a1a1d9dba820",
      "#/components/schemas/LexiconTaxonomy": "a0b29af44de75dfbfe04cf11c97355ae863cecd5d2425e169b8f179ae68c0518",
      "#/components/schemas/LexiconTaxonomyKind": "86305bcb01a413747f84655d59609f34031f492b22f463c3fad0f9952022ce4d",
@@ -1371,7 +1553,16 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
      "#/components/schemas/ManualCoinOperation": "a55dcc064e55ff0600d3080b7f511b3ef00855d93bce7210963f374471a90bb7",
      "#/components/schemas/ManualCoinOperationPage": "210118707fdf4c449e9aa199f00ac3a99ab60089ccd61a6aa33bf06b40ca18de",
-@@ -590,8 +587,8 @@
+@@ -572,7 +570,7 @@
+     "#/components/schemas/NextAgentDialect": "f103e351737cda196dbe0096a30d25f1a51eb18fb1d87f4d5fabaa6da125ae8a",
+     "#/components/schemas/NextAgentEquivalent": "7c144580a9b5ac1f9fa7dbd419e0941951af85d1db250a4d2b878de974e69a90",
+     "#/components/schemas/NextAgentEquivalentOption": "b9419fdc9ec8fb91ea3c23602445de54ceeada57bcc20f75ed545342997ad703",
+-    "#/components/schemas/NextAgentEquivalentSuggestion": "aa60f9a65e1ee29b5013b5f0887085a41486bce6851c1752ca4075214b164fcd",
++    "#/components/schemas/NextAgentEquivalentSuggestion": "ce8d842582ceab452cc6ac3a0e8b28559ef6f343854b7cab71f7209dd21d4dab",
+     "#/components/schemas/NextAgentExample": "fe040688a7252647611725663d647ca5962ebae11cae916569f87ec9962c1cd5",
+     "#/components/schemas/NextAgentGrammar": "0dfc9a59ba00afbe7186bf92e4e998e2f337b3b88bab3ef16682195ffa27315e",
+     "#/components/schemas/NextAgentGroup": "063121f8f028472717fb71f5ad81a24e00679071431cad635d7c5bfcb8c3a694",
+@@ -590,8 +588,8 @@
      "#/components/schemas/NextAnnotationInput": "92a35fbf3f55aebf17cbbfe6f9515165c3348d5fecf3e2f8e242726e1d4497fd",
      "#/components/schemas/NextAnnotationResult": "da19ba32b74b6565f41e2b46f96711deadee006e6b0ab5c775793e9a7fa05149",
      "#/components/schemas/NextAssessmentState": "0cc42bed74d91790c3865966ca2eccc604f1d1504b76bc0a6a1495eec73f7bbc",
@@ -1382,7 +1573,16 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/NextDefinitionStyle": "5303e0b3829913dd51755a3fe61a9f1dccdfde8f2ecb3d921f5d4fd0d41371f8",
      "#/components/schemas/NextDetection": "e72aede4b2b45e53e8470ea31ef98500d8cf5e6e8a76da74592361dbcf17d106",
      "#/components/schemas/NextDetectionInput": "37a274c1eddaf7c57b3d57777f71cbe8c48f8301b1b27bc71b325cae39676279",
-@@ -642,7 +639,7 @@
+@@ -619,7 +617,7 @@
+     "#/components/schemas/NextEquivalent": "8cbb867bbfa2581f099b77c57a9027ffec04ff8ebf9b0cfa9b1f0c1789d2a0fd",
+     "#/components/schemas/NextEquivalentCatalog": "d4325024ee28dc3fd1ed5911b9d03dd927ea305124d84a8372d57287fd859adb",
+     "#/components/schemas/NextEquivalentMetadata": "0cba29cdd457dbf7945edebb33437f2467663bb11443cce9ae82d1a7cb622037",
+-    "#/components/schemas/NextEquivalentScore": "39bdc320cbee72e5cd2e2ad6ac54c90b8e7b431f3250655f9d265b13faed0864",
++    "#/components/schemas/NextEquivalentScore": "0f98c525b45d6c3036989a41b00e9139d0406bf5d16b4a09410ccc75edf98fa7",
+     "#/components/schemas/NextExampleAssistantChange": "8f956ee1a18fbef0ba7ef11aaac5a06b11dc2370aae402e4608ed64c0556730b",
+     "#/components/schemas/NextExampleAssistantCurrent": "b9398aef6749300fc2573a666a8b9196d59ab1b04a2886e437f00f7e4f4fdd14",
+     "#/components/schemas/NextExampleAssistantField": "3cd413c2a6a6d902c532a9021c0e845058dd12b00679cefdfffb44b0f82d140d",
+@@ -642,7 +640,7 @@
      "#/components/schemas/NextGenerationCandidate": "26f516ec0cd71cc85f4beb3f4697246d17d3d257491e21ad3d729b86d59fb015",
      "#/components/schemas/NextGenerationCandidates": "ed1976cb78bfc663e5ae95ac35ede821ba536e3ec6e030b23abc060ea2cc4640",
      "#/components/schemas/NextGrammarIssue": "627ab4c5bd871c8624ab228ab7becf25b70a023a257c2415de936bf5fe330bf0",
@@ -1391,7 +1591,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/NextGrammarVariant": "15953e5829185ef6c03d913bb77546b55893aa2e4bb0d56f4175bd906f2b5837",
      "#/components/schemas/NextInboundReference": "736de0c1f6705acfb14f8ccb6dccba71c0d4c363da2e706652cf687553bea892",
      "#/components/schemas/NextInboundReferenceKind": "1e5dab4a9b51aa366ad9c5d20741d611ab0cc56e29cd6cb9719baee75ef45f42",
-@@ -684,38 +681,20 @@
+@@ -684,38 +682,22 @@
      "#/components/schemas/NextSentenceTranslationMetadata": "ebd84638acb3ac0c2317b14fb6c13758432fdff9ea4966ebec80bb4c910dcb8a",
      "#/components/schemas/NextSentenceTranslationStyle": "51391a9c1343fdcee4eec4df267d293cc77f5e40db0ba7c63d8db87942ba81e3",
      "#/components/schemas/NextSentenceVariant": "0d99e3e7224538b8fe3143d2f3ad05ba88caacaf4e9aa2e3e9307899e648b67c",
@@ -1405,6 +1605,8 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
 +    "#/components/schemas/NextStudioModel": "81d362962ed135e00ce375af5e82f67b8fc86709ff67cdf1ba8107fdc5d485b1",
 +    "#/components/schemas/NextStudioReasoningEffort": "70a641a34bf2df1393261fdb36c66e45e034f01700d49448466abce42412c7da",
      "#/components/schemas/NextStudioReference": "9daa8dc388abfe075017a3635d90aa940313d22705887768ee16344ceb6b80c0",
++    "#/components/schemas/NextStudioYuqueDocument": "f3417c49fab47d03d1ddb0f9045c2ed6f802b20746af01547dfb2269450e97e9",
++    "#/components/schemas/NextStudioYuqueInput": "afb6a20f17f53490ce33ffe2d4479719ccc5a138421991e9f107c312703016e0",
      "#/components/schemas/NextWorkspaceCreator": "b3b66d8896ece06c5cdb59ee2899468f29143cf922531ec1e818e001618da78a",
      "#/components/schemas/NextWorkspaceEntry": "6e755e0018672b62ea075f5f0436f9ffbb3332ca95f47bffde0425ab5850534a",
      "#/components/schemas/NextWorkspaceList": "bcb291874bb62e4c82e84bd6df5e4a94bd7dd3892f29ccd0967da8c327b063c9",
@@ -1441,8 +1643,8 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
    "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
 -  "_source": "/Users/darwish/.codex/worktrees/lexicon-ai-studio/tsz/../tsz-rust/docs/openapi.json",
 -  "_generatedAt": "2026-12-15T01:27:47.198Z",
-+  "_source": "/Users/darwish/.codex/worktrees/zentao-317-grammar-subpos/tsz-rust/docs/openapi.json",
-+  "_generatedAt": "2026-12-17T01:54:40.412Z",
++  "_source": "/Users/darwish/.codex/worktrees/admin-workbench/tsz-rust/docs/openapi.json",
++  "_generatedAt": "2026-12-18T04:08:31.290Z",
    "paths": {
      "/admin/admins": ["get", "post"],
      "/admin/admins/create-code": ["post"],
@@ -1455,7 +1657,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/admin/auth/activity": ["post"],
      "/admin/auth/change-password": ["post"],
      "/admin/auth/login": ["post"],
-@@ -58,6 +60,10 @@
+@@ -58,16 +60,29 @@
      "/admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm": [
        "post"
      ],
@@ -1466,7 +1668,11 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/admin/lexicon-next/entries/{id}/view": ["get"],
      "/admin/lexicon-next/entry-matches": ["post"],
      "/admin/lexicon-next/equivalent-catalog": ["get"],
-@@ -67,7 +73,13 @@
++    "/admin/lexicon-next/lookup-issues": ["get"],
++    "/admin/lexicon-next/lookup-issues/{id}": ["patch"],
+     "/admin/lexicon-next/sentence-referencing-entries": ["get"],
+     "/admin/lexicon-next/sentences": ["get", "post"],
+     "/admin/lexicon-next/sentences/by-referencing-entry": ["get"],
      "/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": ["get"],
      "/admin/lexicon-next/sentences/{id}": ["get", "put"],
      "/admin/lexicon-next/studio": ["get", "put"],
@@ -1477,10 +1683,11 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
 +    "/admin/lexicon-next/studio/receipt": ["post"],
 +    "/admin/lexicon-next/studio/threads": ["get"],
 +    "/admin/lexicon-next/studio/threads/{id}": ["get"],
++    "/admin/lexicon-next/studio/yuque": ["post"],
      "/admin/lexicon-next/test-fixtures/dialect-pair": ["post"],
      "/admin/lexicon-next/test-resources/copy-draft": ["post"],
      "/admin/lexicon-next/test-resources/multi-select-reviews": ["post"],
-@@ -146,21 +158,6 @@
+@@ -146,21 +161,6 @@
      "/admin/lexicon/taxonomies/{kind}/{id}": ["delete", "patch"],
      "/admin/me/coins/entries": ["get"],
      "/admin/me/coins/wallet": ["get"],
@@ -1502,7 +1709,34 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/admin/permission-audits": ["get"],
      "/admin/permission-changes": ["post"],
      "/admin/permission-changes/preview": ["post"],
-@@ -290,6 +287,7 @@
+@@ -249,6 +249,8 @@
+     "/dictionary": ["get"],
+     "/dictionary/entries/{id}": ["get"],
+     "/dictionary/entries/{id}/audio/{asset_id}": ["get"],
++    "/dictionary/feedback": ["post"],
++    "/dictionary/lookup": ["post"],
+     "/i18n/capabilities": ["get"],
+     "/me": ["get", "patch"],
+     "/me/account-deletion": ["get", "post"],
+@@ -258,6 +260,17 @@
+     "/me/class-tasks": ["get"],
+     "/me/class-tasks/{id}/answers": ["post"],
+     "/me/class-tasks/{id}/next": ["get"],
++    "/me/class-tasks/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
++      "delete",
++      "put"
++    ],
++    "/me/class-tasks/{run_id}/questions/{question_id}/follow-along/audio": [
++      "get"
++    ],
++    "/me/class-tasks/{work_id}/questions/{question_id}/translation": [
++      "get",
++      "post"
++    ],
+     "/me/classes": ["get"],
+     "/me/classes/applications": ["post"],
+     "/me/classes/joined": ["get"],
+@@ -290,6 +303,7 @@
      "/me/invitations/records": ["get"],
      "/me/learning-capabilities": ["get"],
      "/me/learning-plans": ["get", "post"],
@@ -1510,7 +1744,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/me/learning-plans/preview": ["post"],
      "/me/learning-plans/{id}": ["get", "patch"],
      "/me/learning-plans/{id}/archive": ["post"],
-@@ -300,6 +298,9 @@
+@@ -300,6 +314,9 @@
      "/me/learning-runs/{id}/answers": ["post"],
      "/me/learning-runs/{id}/questions": ["get"],
      "/me/learning-runs/{id}/questions/{question_id}/audio": ["get"],
@@ -1520,7 +1754,33 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "/me/learning-runs/{id}/questions/{question_id}/handwriting": ["post"],
      "/me/learning-runs/{id}/questions/{question_id}/translation": ["post"],
      "/me/learning-runs/{run_id}/questions/{question_id}/follow-along/attempts/{attempt_id}": [
-@@ -426,6 +427,12 @@
+@@ -312,7 +329,7 @@
+     "/me/learning-runs/{run_id}/questions/{question_id}/practice-audio/{kind}": [
+       "get"
+     ],
+-    "/me/learning-settings": ["put"],
++    "/me/learning-settings": ["patch", "post", "put"],
+     "/me/learning-tasks": ["get", "post"],
+     "/me/learning-tasks/preview": ["post"],
+     "/me/learning-tasks/{id}": ["get", "patch"],
+@@ -362,6 +379,8 @@
+     "/otp/send": ["post"],
+     "/teacher/classes": ["get", "post"],
+     "/teacher/classes/name-suggestions": ["get"],
++    "/teacher/classes/wordlist-matches": ["post"],
++    "/teacher/classes/wordlist-selection": ["post"],
+     "/teacher/classes/{id}": ["get", "patch"],
+     "/teacher/classes/{id}/applications": ["get"],
+     "/teacher/classes/{id}/applications/{request_id}": ["post"],
+@@ -370,6 +389,7 @@
+     "/teacher/classes/{id}/wordlists": ["get", "put"],
+     "/teacher/classes/{id}/wordlists/preview": ["post"],
+     "/teacher/classes/{id}/wordlists/{wordlist_id}": ["get"],
++    "/teacher/task-question-types": ["get"],
+     "/teacher/tasks": ["get", "post"],
+     "/teacher/tasks/preview": ["post"],
+     "/teacher/tasks/{id}": ["get"],
+@@ -426,6 +446,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1533,7 +1793,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-definitions",
          "in": "header",
-@@ -474,12 +481,24 @@
+@@ -474,12 +500,24 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1558,7 +1818,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-relations",
          "in": "header",
-@@ -544,6 +563,12 @@
+@@ -544,6 +582,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1571,7 +1831,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-definitions",
          "in": "header",
-@@ -562,6 +587,18 @@
+@@ -562,6 +606,18 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1590,7 +1850,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-relations",
          "in": "header",
-@@ -606,6 +643,12 @@
+@@ -606,6 +662,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1603,7 +1863,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-definitions",
          "in": "header",
-@@ -624,6 +667,18 @@
+@@ -624,6 +686,18 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1622,7 +1882,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-relations",
          "in": "header",
-@@ -668,6 +723,12 @@
+@@ -668,6 +742,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1635,7 +1895,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-definitions",
          "in": "header",
-@@ -686,6 +747,18 @@
+@@ -686,6 +766,18 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1654,7 +1914,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-relations",
          "in": "header",
-@@ -826,6 +899,18 @@
+@@ -826,6 +918,18 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1673,7 +1933,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-dialect-pairs",
          "in": "header",
-@@ -838,6 +923,18 @@
+@@ -838,6 +942,18 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1692,7 +1952,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-published-sentence-texts",
          "in": "header",
-@@ -864,6 +961,18 @@
+@@ -864,6 +980,18 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1711,7 +1971,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-sentence-review-items",
          "in": "header",
-@@ -890,12 +999,36 @@
+@@ -890,12 +1018,36 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1748,7 +2008,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-published-sentence-texts",
          "in": "header",
-@@ -921,6 +1054,14 @@
+@@ -921,6 +1073,14 @@
          "schema": { "type": ["string", "null"] }
        }
      ],
@@ -1763,7 +2023,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "get /admin/lexicon-next/entries/{id}/view": [
        {
          "name": "x-tsz-next-component-usages",
-@@ -928,6 +1069,12 @@
+@@ -928,6 +1088,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1776,7 +2036,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-definitions",
          "in": "header",
-@@ -964,6 +1111,12 @@
+@@ -964,6 +1130,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1789,7 +2049,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-medium-ownership",
          "in": "header",
-@@ -1032,6 +1185,12 @@
+@@ -1032,6 +1204,12 @@
          "required": false,
          "schema": { "type": ["string", "null"] }
        },
@@ -1802,7 +2062,22 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        {
          "name": "x-tsz-next-component-match",
          "in": "header",
-@@ -2709,6 +2868,14 @@
+@@ -2693,6 +2871,14 @@
+         "schema": { "type": ["string", "null"] }
+       }
+     ],
++    "post /dictionary/feedback": [
++      {
++        "name": "X-TSZ-Voice-Models",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      }
++    ],
+     "post /me/avatar": [
+       {
+         "name": "X-TSZ-Test-Run",
+@@ -2709,6 +2895,14 @@
          "schema": { "type": ["string", "null"] }
        }
      ],
@@ -1817,7 +2092,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "post /me/teacher-certification/files": [
        {
          "name": "X-TSZ-Test-Run",
-@@ -3104,6 +3271,36 @@
+@@ -3104,6 +3298,36 @@
          "schema": { "type": "string" }
        }
      ],
@@ -1854,7 +2129,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "get /admin/lexicon-next/workspace/creators": [
        {
          "name": "created_by",
-@@ -4210,7 +4407,8 @@
+@@ -4210,7 +4434,8 @@
          "200": { "$ref": "#/components/schemas/NextEntry" },
          "401": { "$ref": "#/components/schemas/ProblemDetails" },
          "403": { "$ref": "#/components/schemas/ProblemDetails" },
@@ -1864,7 +2139,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        }
      },
      "put /admin/lexicon-next/entries/{id}": {
-@@ -4358,7 +4556,8 @@
+@@ -4358,7 +4583,8 @@
          "200": { "$ref": "#/components/schemas/NextPublicationState" },
          "401": { "$ref": "#/components/schemas/ProblemDetails" },
          "403": { "$ref": "#/components/schemas/ProblemDetails" },
@@ -1874,7 +2149,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
        }
      },
      "post /admin/lexicon-next/entries/{id}/publication-preview": {
-@@ -4397,6 +4596,31 @@
+@@ -4397,6 +4623,31 @@
          "503": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -1906,7 +2181,34 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "get /admin/lexicon-next/entries/{id}/view": {
        "request": null,
        "responses": {
-@@ -4513,6 +4737,26 @@
+@@ -4424,6 +4675,26 @@
+         "403": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+     },
++    "get /admin/lexicon-next/lookup-issues": {
++      "request": null,
++      "responses": {
++        "200": { "$ref": "#/components/schemas/LookupIssuePage" },
++        "400": { "$ref": "#/components/schemas/ProblemDetails" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
++    "patch /admin/lexicon-next/lookup-issues/{id}": {
++      "request": { "$ref": "#/components/schemas/LookupIssueUpdate" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/LookupIssue" },
++        "400": { "$ref": "#/components/schemas/ProblemDetails" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "404": { "$ref": "#/components/schemas/ProblemDetails" },
++        "409": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
+     "get /admin/lexicon-next/sentence-referencing-entries": {
+       "request": null,
+       "responses": {
+@@ -4513,6 +4784,26 @@
          "422": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -1933,7 +2235,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "post /admin/lexicon-next/studio/chat": {
        "request": { "$ref": "#/components/schemas/NextStudioChatInput" },
        "responses": {
-@@ -4526,6 +4770,50 @@
+@@ -4526,6 +4817,62 @@
          "503": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -1981,10 +2283,22 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
 +        "422": { "$ref": "#/components/schemas/ProblemDetails" }
 +      }
 +    },
++    "post /admin/lexicon-next/studio/yuque": {
++      "request": { "$ref": "#/components/schemas/NextStudioYuqueInput" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/NextStudioYuqueDocument" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "413": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" },
++        "429": { "$ref": "#/components/schemas/ProblemDetails" },
++        "503": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
      "post /admin/lexicon-next/test-fixtures/dialect-pair": {
        "request": { "$ref": "#/components/schemas/DialectPairFixtureRequest" },
        "responses": {
-@@ -5974,6 +6262,15 @@
+@@ -5974,6 +6321,15 @@
          "503": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
@@ -2000,7 +2314,90 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "post /me/learning-plans/preview": {
        "request": { "$ref": "#/components/schemas/PreviewLearningPlan" },
        "responses": {
-@@ -10306,12 +10603,28 @@
+@@ -6098,6 +6454,26 @@
+         "503": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+     },
++    "patch /me/learning-settings": {
++      "request": { "$ref": "#/components/schemas/UpdateLearningVariant" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/LearningSettingsResponse" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "409": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
++    "post /me/learning-settings": {
++      "request": { "$ref": "#/components/schemas/LearningSettings" },
++      "responses": {
++        "200": { "$ref": "#/components/schemas/LearningSettingsResponse" },
++        "401": { "$ref": "#/components/schemas/ProblemDetails" },
++        "403": { "$ref": "#/components/schemas/ProblemDetails" },
++        "409": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
++      }
++    },
+     "put /me/learning-settings": {
+       "request": { "$ref": "#/components/schemas/LearningSettings" },
+       "responses": {
+@@ -7028,6 +7404,7 @@
+         "follow_along_attempt_in_progress",
+         "learning_run_unavailable",
+         "learning_settings_required",
++        "learning_settings_already_initialized",
+         "learning_insufficient_questions",
+         "learning_already_answered",
+         "handwriting_rate_limited",
+@@ -7048,6 +7425,8 @@
+         "phone_binding_required",
+         "phone_unbind_forbidden",
+         "otp_rate_limited",
++        "dictionary_feedback_rate_limited",
++        "dictionary_feedback_conflict",
+         "otp_unavailable",
+         "class_code_rate_limited",
+         "class_name_suggestions_rate_limited",
+@@ -9347,12 +9726,22 @@
+         "verification_code"
+       ],
+       "properties": {
+-        "code": { "type": "string" },
++        "code": {
++          "type": "string",
++          "maxLength": 6,
++          "minLength": 6,
++          "pattern": "^[0-9]{6}$"
++        },
+         "contact": { "type": "string" },
+         "verification_channel": {
+           "$ref": "#/components/schemas/ContactChannel"
+         },
+-        "verification_code": { "type": "string" }
++        "verification_code": {
++          "type": "string",
++          "maxLength": 6,
++          "minLength": 6,
++          "pattern": "^[0-9]{6}$"
++        }
+       },
+       "additionalProperties": false
+     },
+@@ -9366,7 +9755,12 @@
+         "verification_channel": {
+           "$ref": "#/components/schemas/ContactChannel"
+         },
+-        "verification_code": { "type": "string" }
++        "verification_code": {
++          "type": "string",
++          "maxLength": 6,
++          "minLength": 6,
++          "pattern": "^[0-9]{6}$"
++        }
+       },
+       "additionalProperties": false
+     },
+@@ -10306,12 +10700,28 @@
            "maximum": 100,
            "minimum": -100
          },
@@ -2029,7 +2426,30 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          }
        },
        "additionalProperties": false
-@@ -10488,6 +10801,12 @@
+@@ -10386,6 +10796,22 @@
+       },
+       "additionalProperties": false
+     },
++    "LookupIssueStatus": {
++      "type": "string",
++      "enum": ["pending", "in_progress", "verification", "resolved", "rejected"]
++    },
++    "LookupIssueUpdate": {
++      "type": "object",
++      "required": ["expected_revision", "status", "reason"],
++      "properties": {
++        "assignee_id": { "type": ["string", "null"], "format": "uuid" },
++        "expected_revision": { "type": "integer", "format": "int64" },
++        "publication_id": { "type": ["string", "null"], "format": "uuid" },
++        "reason": { "type": "string" },
++        "status": { "$ref": "#/components/schemas/LookupIssueStatus" }
++      },
++      "additionalProperties": false
++    },
+     "ManualPreviewRequest": {
+       "type": "object",
+       "required": ["voice_alias", "ssml"],
+@@ -10488,6 +10914,12 @@
        "type": "object",
        "required": ["id", "locale", "text", "style"],
        "properties": {
@@ -2042,7 +2462,16 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          "audio_assets": {
            "type": "array",
            "items": { "$ref": "#/components/schemas/AudioAsset" },
-@@ -10932,6 +11251,11 @@
+@@ -10752,7 +11184,7 @@
+           "type": "string",
+           "description": "Manual estimate, not a percentage. Exactly one decimal place on output.",
+           "example": "95.0",
+-          "pattern": "^(?:[0-9]|[1-9][0-9])(?:\\.[0-9])?$"
++          "pattern": "^(?:0?0\\.[1-9]|(?:0?[1-9]|[1-9][0-9])(?:\\.[0-9])?|100(?:\\.0)?)$"
+         }
+       },
+       "additionalProperties": false
+@@ -10932,6 +11364,11 @@
          "id": { "type": "string", "format": "uuid" },
          "part_of_speech": { "type": "string" },
          "sub_pos": { "type": "string" },
@@ -2054,7 +2483,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          "variants": {
            "type": "array",
            "items": { "$ref": "#/components/schemas/NextGrammarVariant" }
-@@ -11305,6 +11629,26 @@
+@@ -11305,6 +11742,26 @@
        },
        "additionalProperties": false
      },
@@ -2081,7 +2510,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioChatInput": {
        "type": "object",
        "required": [
-@@ -11343,7 +11687,15 @@
+@@ -11343,7 +11800,15 @@
          },
          "instructions": { "type": "string", "maxLength": 4000 },
          "mode": { "$ref": "#/components/schemas/NextStudioMode" },
@@ -2097,7 +2526,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
          "references": {
            "type": "array",
            "items": { "$ref": "#/components/schemas/NextStudioReference" },
-@@ -11360,6 +11712,15 @@
+@@ -11360,6 +11825,15 @@
        },
        "additionalProperties": false
      },
@@ -2113,7 +2542,7 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioDocument": {
        "type": "object",
        "required": ["revision", "document"],
-@@ -11400,6 +11761,20 @@
+@@ -11400,6 +11874,20 @@
        "type": "string",
        "enum": ["chat", "template", "preview"]
      },
@@ -2134,7 +2563,41 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "NextStudioReference": {
        "type": "object",
        "required": ["name", "text"],
-@@ -11709,6 +12084,56 @@
+@@ -11409,6 +11897,19 @@
+       },
+       "additionalProperties": false
+     },
++    "NextStudioYuqueInput": {
++      "type": "object",
++      "required": ["url"],
++      "properties": {
++        "url": {
++          "type": "string",
++          "description": "Public HTTPS document URL. Query and fragment are never sent upstream.",
++          "maxLength": 2048,
++          "minLength": 1
++        }
++      },
++      "additionalProperties": false
++    },
+     "PasswordChangeRequest": {
+       "type": "object",
+       "required": ["current_password", "new_password"],
+@@ -11433,7 +11934,12 @@
+       "type": "object",
+       "required": ["identifier", "code", "new_password"],
+       "properties": {
+-        "code": { "type": "string" },
++        "code": {
++          "type": "string",
++          "maxLength": 6,
++          "minLength": 6,
++          "pattern": "^[0-9]{6}$"
++        },
+         "identifier": { "type": "string" },
+         "new_password": {
+           "type": "string",
+@@ -11709,6 +12215,56 @@
        },
        "additionalProperties": false
      },
@@ -2191,6 +2654,35 @@ diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snaps
      "RegisterRequest": {
        "type": "object",
        "description": "联系方式恰好提供一种；验证码用途为 register。",
+@@ -11716,8 +12272,11 @@
+       "properties": {
+         "code": {
+           "type": "string",
+-          "description": "注册验证码（6 位）",
+-          "example": "123456"
++          "description": "六位数字验证码。",
++          "example": "123456",
++          "maxLength": 6,
++          "minLength": 6,
++          "pattern": "^[0-9]{6}$"
+         },
+         "email": {
+           "type": ["string", "null"],
+@@ -12964,6 +13523,14 @@
+         "sort_order": { "type": "integer", "format": "int32" }
+       }
+     },
++    "UpdateLearningVariant": {
++      "type": "object",
++      "required": ["english_variant"],
++      "properties": {
++        "english_variant": { "$ref": "#/components/schemas/EnglishVariant" }
++      },
++      "additionalProperties": false
++    },
+     "UpdateProfileRequest": {
+       "type": "object",
+       "required": ["display_name"],
 diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
 --- a/dist/contracts/sync-openapi.mjs
 +++ b/dist/contracts/sync-openapi.mjs
@@ -2202,8 +2694,12 @@ diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
    "get /admin/lexicon-next/sentences/by-referencing-entry",
    "get /admin/lexicon-next/sentences/by-referencing-entry/{entry_id}",
    "get /admin/lexicon-next/entries",
-@@ -84,6 +85,12 @@ const RUNTIME_SCHEMA_ROOTS = [
+@@ -82,8 +83,16 @@ const RUNTIME_SCHEMA_ROOTS = [
+   "NextPublishInput",
+   "NextPublicationState",
    "NextStudioDocument",
++  "NextStudioYuqueInput",
++  "NextStudioYuqueDocument",
    "NextStudioChatInput",
    "NextStudioEvent",
 +  "NextStudioThreadPage",
@@ -2215,7 +2711,7 @@ diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
    "NextAgentInput",
    "NextAgentResult",
    "NextAgentSource",
-@@ -128,19 +135,13 @@ const RUNTIME_SCHEMA_ROOTS = [
+@@ -128,19 +137,13 @@ const RUNTIME_SCHEMA_ROOTS = [
    "AiLedgerPage",
    "AiCostLedgerPage",
    "AiCostOverview",
@@ -2362,7 +2858,22 @@ diff --git a/dist/types/lexicon-next.d.ts b/dist/types/lexicon-next.d.ts
 diff --git a/dist/types/lexicon-studio.d.ts b/dist/types/lexicon-studio.d.ts
 --- a/dist/types/lexicon-studio.d.ts
 +++ b/dist/types/lexicon-studio.d.ts
-@@ -18,6 +18,10 @@ export interface NextStudioImage {
+@@ -3,6 +3,14 @@ export interface NextStudioDocument {
+     /** UTF-8 编码最多 32 MiB。 */
+     document: string;
+ }
++export interface NextStudioYuqueInput {
++    url: string;
++}
++export interface NextStudioYuqueDocument {
++    title: string;
++    /** 公开发布的正文，作为不可信输入解析，禁止直接插入页面。 */
++    body_html: string;
++}
+ export type NextStudioMode = "chat" | "template" | "preview";
+ export interface NextStudioMessage {
+     role: "user" | "assistant";
+@@ -18,6 +26,10 @@ export interface NextStudioImage {
      data_url: string;
  }
  export interface NextStudioChatInput {
