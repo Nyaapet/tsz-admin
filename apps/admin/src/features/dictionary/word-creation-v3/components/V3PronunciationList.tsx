@@ -12,8 +12,6 @@ import { V3PronunciationConvertAll } from "./V3PronunciationConvertAll";
 import { V3VoiceTextField } from "./V3VoiceTextField";
 import {
   GripVerticalIcon,
-  PlusIcon,
-  Trash2Icon,
   CircleMinusIcon,
   CirclePlusIcon
 } from "lucide-react";
@@ -248,67 +246,9 @@ export function V3PronunciationList({
                     }
                   />
                 );
-                const styleControl = (
-                  <div className="word-pronunciation-row">
-                    <label
-                      className="word-pronunciation-label"
-                      htmlFor={`${inputPrefix}-${pronunciation.id}-style`}
-                    >
-                      {t("reading")}
-                    </label>
-                    <Form.Item noStyle>
-                      <Select
-                        id={`${inputPrefix}-${pronunciation.id}-style`}
-                        aria-label={t("reading_label", {
-                          index: index + 1
-                        })}
-                        className="word-pronunciation-style-select"
-                        data-v3-field="style"
-                        data-v3-node-id={pronunciation.id}
-                        onChange={(style) =>
-                          onChange(
-                            updatePronunciation(content, pronunciation.id, {
-                              style
-                            })
-                          )
-                        }
-                        options={[
-                          {
-                            value: "citation",
-                            label: t("reading_citation")
-                          },
-                          {
-                            value: "normal",
-                            label: t("reading_normal")
-                          },
-                          {
-                            value: "strong",
-                            label: t("reading_strong")
-                          },
-                          {
-                            value: "weak",
-                            label: t("reading_weak")
-                          }
-                        ]}
-                        placeholder={t("style")}
-                        status={styleIssue ? "error" : undefined}
-                        value={pronunciation.style}
-                      />
-                    </Form.Item>
-                    {styleIssue ? (
-                      <Typography.Text
-                        className="word-field-help"
-                        type="danger"
-                      >
-                        {pronunciationFieldMessage(styleIssue, "style", t)}
-                      </Typography.Text>
-                    ) : null}
-                  </div>
-                );
                 return (
                   <div
                     className={`word-pronunciation-editor${draggingIndex === index ? " is-dragging" : ""}${dragOverIndex === index ? " is-drag-over" : ""}${dragOverIndex === index && draggingIndex !== undefined ? (draggingIndex < index ? " is-drag-over-after" : " is-drag-over-before") : ""}`}
-                    data-content-reading={inContentWindow || undefined}
                     data-field-key={field.key}
                     data-pronunciation-id={pronunciation.id}
                     data-v3-node-id={pronunciation.id}
@@ -460,22 +400,11 @@ export function V3PronunciationList({
                         size="small"
                         type="text"
                       />
-                      {inContentWindow && (
-                        <>
-                          <h3>{t("ipa_ordinal", { index: index + 1 })}</h3>
-                          {styleControl}
-                        </>
-                      )}
                       <Button
-                        className={
-                          inContentWindow ? "word-pronunciation-add" : undefined
-                        }
                         aria-label={t("insert_pronunciation", {
                           index: index + 1
                         })}
-                        icon={
-                          inContentWindow ? <PlusIcon /> : <CirclePlusIcon />
-                        }
+                        icon={<CirclePlusIcon />}
                         onClick={() => {
                           const next = newReading();
                           add(next, index + 1);
@@ -493,20 +422,15 @@ export function V3PronunciationList({
                         }}
                         size="small"
                         type="text"
-                      >
-                        {inContentWindow ? t("add_pronunciation") : null}
-                      </Button>
+                      />
                       <Button
-                        title={t("delete_pronunciation", { index: index + 1 })}
                         aria-label={t("delete_pronunciation", {
                           index: index + 1
                         })}
                         className="word-pronunciation-remove"
                         danger
                         disabled={disabled || fields.length === 1}
-                        icon={
-                          inContentWindow ? <Trash2Icon /> : <CircleMinusIcon />
-                        }
+                        icon={<CircleMinusIcon />}
                         onClick={() => {
                           remove(index);
                           onChange(
@@ -526,7 +450,67 @@ export function V3PronunciationList({
                     </div>
                     <div className="word-pronunciation-content">
                       <div className="word-pronunciation-fields word-pronunciation-floating-fields">
-                        {!inContentWindow && styleControl}
+                        <div className="word-pronunciation-row">
+                          <label
+                            className="word-pronunciation-label"
+                            htmlFor={`${inputPrefix}-${pronunciation.id}-style`}
+                          >
+                            {t("reading")}
+                          </label>
+                          <Form.Item noStyle>
+                            <Select
+                              id={`${inputPrefix}-${pronunciation.id}-style`}
+                              aria-label={t("reading_label", {
+                                index: index + 1
+                              })}
+                              className="word-pronunciation-style-select"
+                              data-v3-field="style"
+                              data-v3-node-id={pronunciation.id}
+                              onChange={(style) =>
+                                onChange(
+                                  updatePronunciation(
+                                    content,
+                                    pronunciation.id,
+                                    { style }
+                                  )
+                                )
+                              }
+                              options={[
+                                {
+                                  value: "citation",
+                                  label: t("reading_citation")
+                                },
+                                {
+                                  value: "normal",
+                                  label: t("reading_normal")
+                                },
+                                {
+                                  value: "strong",
+                                  label: t("reading_strong")
+                                },
+                                {
+                                  value: "weak",
+                                  label: t("reading_weak")
+                                }
+                              ]}
+                              placeholder={t("style")}
+                              status={styleIssue ? "error" : undefined}
+                              value={pronunciation.style}
+                            />
+                          </Form.Item>
+                          {styleIssue ? (
+                            <Typography.Text
+                              className="word-field-help"
+                              type="danger"
+                            >
+                              {pronunciationFieldMessage(
+                                styleIssue,
+                                "style",
+                                t
+                              )}
+                            </Typography.Text>
+                          ) : null}
+                        </div>
                         <div className="word-pronunciation-row">
                           <label
                             className="word-pronunciation-label"
