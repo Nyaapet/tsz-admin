@@ -1343,7 +1343,7 @@ diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.
      "#/components/schemas/AdminLexiconLanguages": "0ec31d8b30c58817cec70ef64c032362ad2b2a7c37ca9d478e774d2bb2b40acd",
      "#/components/schemas/AdminLoginOtpRequest": "069b2d2f5626e28c031d81ea3a84d23e17ef4f3c11112324b37560daa9a59fa3",
 -    "#/components/schemas/AdminLoginRequest": "279dca24dbdbeaaa1b10d361c0c588d79d969fb48ec3044db80ef32e0edb020d",
-+    "#/components/schemas/AdminLoginRequest": "36466bc1dbbce34a2a8b4352313aa00e69329c2de665b7fb48a54717ee7adb81",
++    "#/components/schemas/AdminLoginRequest": "03c1e35de5bd77fd2d53856a0a460b17bfab83c06ed740bd62228159b2b42f70",
      "#/components/schemas/AdminLoginResponse": "cf8fa8aec86bea9af0a1914069bc46ae5debc965bf2aa053dd9952d64fb97b0b",
      "#/components/schemas/AdminPermissions": "601963046f44b208bbd9b02bc8ff5abaf87643e53dde9e98e462c33c4719faf8",
      "#/components/schemas/AdminPreferences": "80637c1df772df499262f34844070a76a82391e1a0f341099c7b5b3349c31e7b",

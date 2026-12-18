@@ -131,16 +131,16 @@ describe("CreateAdminModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("接受五位模拟码并将其原样提交", async () => {
+  it("接受六位模拟码并将其原样提交", async () => {
     mockCreate.mockResolvedValue(createResponse());
     renderModal();
-    fill({ phone: "13800138000", display_name: "小王", code: "00000" });
+    fill({ phone: "13800138000", display_name: "小王", code: "000000" });
     fireEvent.click(screen.getByRole("button", { name: CREATE }));
     await waitFor(() =>
       expect(mockCreate).toHaveBeenCalledWith({
         phone: "13800138000",
         display_name: "小王",
-        code: "00000"
+        code: "000000"
       })
     );
   });
