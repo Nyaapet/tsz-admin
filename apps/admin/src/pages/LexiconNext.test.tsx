@@ -937,6 +937,89 @@ it("保存请求进行中，浏览器返回不能绕过语言锁", async () => {
   ).toHaveTextContent("美式英语");
 });
 
+it("humor 旧稿缺少语法结构时可直接切换口音，编辑模板后才提示保留草稿", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    form_editor: true,
+    grammar_structures: true,
+    definition_details: true
+  });
+  api.get.mockResolvedValue({
+    ...entry,
+    revision: 3,
+    draft: {
+      ...entry.draft,
+      headword: "humor",
+      form_editor: applyFormsStructure(emptyFormEditor(), formsFixture()),
+      senses: [
+        {
+          id: "sense",
+          part_of_speech: "noun",
+          definitions: [
+            {
+              id: "def",
+              locale: "en",
+              style: "definition",
+              text: "a sense of humor"
+            }
+          ],
+          equivalents: []
+        }
+      ]
+    }
+  });
+  const { router } = mount(
+    api,
+    `/lexicon-next/${id}?target_locale=en-US&step=preview`
+  );
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  const field = await screen.findByRole("combobox", {
+    name: "语法结构 1 细分词性"
+  });
+  await waitFor(() => expect(field).toBeEnabled());
+  await chooseLanguage("英式英语");
+  expect(screen.queryByRole("dialog", { name: "有未保存修改" })).toBeNull();
+  await waitFor(() =>
+    expect(router.state.location.search).toContain("target_locale=en-GB")
+  );
+  expect(button("保存完整草稿")).toBeDisabled();
+  fireEvent.mouseDown(
+    screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
+  );
+  fireEvent.click(
+    await screen.findByText("可数名词", {
+      selector: ".ui-select-item-option-content"
+    })
+  );
+  expect(button("保存完整草稿")).toBeEnabled();
+  await chooseLanguage("美式英语");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "保留草稿并切换" })
+  );
+  await waitFor(() =>
+    expect(router.state.location.search).toContain("target_locale=en-US")
+  );
+  expect(
+    screen
+      .getByRole("combobox", { name: "语法结构 1 细分词性" })
+      .closest(".ui-select")
+  ).toHaveTextContent("可数名词");
+  expect(api.save).not.toHaveBeenCalled();
+  fireEvent.click(button("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  expect(api.save.mock.calls[0]![1].draft.grammar_structures).toMatchObject([
+    { part_of_speech: "noun", sub_pos: "N-COUNT" }
+  ]);
+  await waitForEntryReady();
+  await chooseLanguage("英式英语");
+  await waitFor(() =>
+    expect(router.state.location.search).toContain("target_locale=en-GB")
+  );
+  expect(button("保存完整草稿")).toBeDisabled();
+});
+
 it("有未保存修改时切换目标语言需要确认保留草稿", async () => {
   const api = requests();
   const { router } = mount(api, `/lexicon-next/${id}?target_locale=en-GB`);

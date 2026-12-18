@@ -302,9 +302,7 @@ function InlineSentenceCard({
       <div className="next-sentence-entry-content">
         <div className="next-sentence-field-heading">
           <label htmlFor={`${fieldId}-original`}>
-            {t("next_sentence_original", {
-              locale: lexiconLocaleLabel(target, t)
-            })}
+            {t("next_sentence_original")}
           </label>
           <Button
             type="text"
@@ -360,11 +358,6 @@ function InlineSentenceCard({
             />
           </Button>
         </Space.Compact>
-        {source.revision > 0 && (
-          <span className="next-sentence-shared">
-            {t("next_sentence_shared_save")}
-          </span>
-        )}
         {catalog.isError && (
           <Alert
             type="error"
@@ -439,8 +432,7 @@ function InlineSentenceCard({
                 <div className="next-sentence-translation-heading">
                   <div className="next-sentence-translation-label">
                     <label htmlFor={`${fieldId}-translation-${row.id}`}>
-                      {t("next_sentence_translation_for_locale_index", {
-                        locale: lexiconLocaleLabel(medium, t),
+                      {t("next_sentence_chinese_translation_index", {
                         index: index + 1
                       })}
                     </label>

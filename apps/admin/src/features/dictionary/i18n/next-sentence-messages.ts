@@ -45,11 +45,7 @@ export const nextSentenceMessages = {
     "請填寫例句原文，或移除空白例句。",
     "Enter the example text or remove the empty example."
   ],
-  next_sentence_original: [
-    "{{locale}}原文",
-    "{{locale}}原文",
-    "{{locale}} text"
-  ],
+  next_sentence_original: ["英语原文", "英語原文", "English text"],
   next_sentence_unreference: ["移除引用", "移除引用", "Remove link"],
   next_sentence_pending_save: [
     "例句修改待保存",
@@ -77,11 +73,6 @@ export const nextSentenceMessages = {
     "輸入{{locale}}例句",
     "Enter a {{locale}} example"
   ],
-  next_sentence_shared_save: [
-    "保存将同步更新引用此例句的所有词义。",
-    "儲存後會同步更新引用此例句的所有詞義。",
-    "Saving updates all meanings that link to this example."
-  ],
   next_sentence_catalog_failed: [
     "语体与领域目录加载失败",
     "讀取語體與領域目錄失敗",
@@ -92,15 +83,15 @@ export const nextSentenceMessages = {
   next_sentence_select_level: ["请选择等级", "請選擇等級", "Select a level"],
   next_sentence_register: ["语体色彩", "語體色彩", "Register"],
   next_sentence_domain: ["行业领域", "行業領域", "Domain"],
-  next_sentence_translation_for_locale: [
-    "{{locale}}译文",
-    "{{locale}}譯文",
-    "{{locale}} translation"
+  next_sentence_chinese_translation: [
+    "中文译文",
+    "中文譯文",
+    "Chinese translation"
   ],
-  next_sentence_translation_for_locale_index: [
-    "{{locale}}译文 {{index}}",
-    "{{locale}}譯文 {{index}}",
-    "{{locale}} translation {{index}}"
+  next_sentence_chinese_translation_index: [
+    "中文译文 {{index}}",
+    "中文譯文 {{index}}",
+    "Chinese translation {{index}}"
   ],
   next_sentence_translation_index: [
     "译文 {{index}}",
@@ -176,10 +167,10 @@ export const nextSentenceMessages = {
     "引用現有例句",
     "Link an existing example"
   ],
-  next_sentence_pick_for_locale: [
-    "引用{{locale}}例句",
-    "引用{{locale}}例句",
-    "Link a {{locale}} example"
+  next_sentence_pick_english: [
+    "引用英文例句",
+    "引用英文例句",
+    "Link an English example"
   ],
   next_sentence_search: ["搜索例句", "搜尋例句", "Search examples"],
   next_sentence_search_action: ["搜索", "搜尋", "Search"],

@@ -5,6 +5,10 @@
   font-size: var(--ui-font-size-reading);
 }
 
+.next-sentence-picker .ui-table-thead > tr > th {
+  white-space: nowrap;
+}
+
 .next-sentence-fields {
   display: flex;
   flex-wrap: wrap;
@@ -86,10 +90,6 @@
 }
 .next-sentence-original-content.is-empty {
   color: var(--ui-color-text-placeholder);
-}
-.next-sentence-shared {
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-sm);
 }
 .next-sentence-taxonomies {
   display: flex;
