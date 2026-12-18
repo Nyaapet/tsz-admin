@@ -1,7 +1,7 @@
 import { useState } from "react";
-import type { NextDefinition, NextDialectUsage } from "@tsz/types";
-import { Alert, Button, Tag } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+import type { NextDefinition } from "@tsz/types";
+import { Button } from "@tsz/ui/admin/display";
+
 import { SenseEmptyState } from "./SenseEmptyState";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
@@ -20,34 +20,21 @@ import {
   DefinitionText,
   type DefinitionAssociationContext
 } from "./DefinitionText";
-import {
-  lexiconLocaleLabel,
-  useLexiconEditorTranslation
-} from "@/features/dictionary/i18n/editor";
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import type { DefinitionSpelling } from "./definitionSpelling";
 import { shareDefinition } from "./draftAudio";
-import { preferredLocaleRows } from "./model";
+import { definitionRowsForLocale } from "./model";
 import "./definitions.css";
 
 function newDefinition(locale: string): NextDefinition {
   return { id: crypto.randomUUID(), locale, text: "", style: "definition" };
 }
 
-function DefinitionList({ rows }: { rows: NextDefinition[] }) {
-  return (
-    <ol className="lexicon-definition-list">
-      {rows.map((row) => (
-        <li className="lexicon-next-sentence-text" key={row.id}>
-          {row.content?.text || row.text || "—"}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 interface DefinitionRowsProps {
+  spelling?: DefinitionSpelling;
   rows: NextDefinition[];
   locale: string;
-  dialectUsage?: NextDialectUsage;
+
   associationContext?: DefinitionAssociationContext;
   label: string;
   scopeId: string;
@@ -60,62 +47,25 @@ interface DefinitionRowsProps {
 }
 
 export function DefinitionRows(props: DefinitionRowsProps) {
-  const {
-    rows,
-    locale,
-    dialectUsage,
-    label,
-    scopeId,
-    disabled,
-    remaining,
-    registerLeaveGuard,
-    onChange
-  } = props;
+  const { rows, locale, label, disabled, remaining, onChange } = props;
   const { t } = useLexiconEditorTranslation();
   const [collapsed, setCollapsed] = useState(false);
-  const [pending, setPending] = useState<NextDefinition>();
-  const [shareSource, setShareSource] = useState<NextDefinition[]>();
   const english = locale === "en" || locale.startsWith("en-");
-  const visible = english
-    ? preferredLocaleRows(rows, locale)
-    : rows.filter((row) => row.locale === locale);
-  const shared =
-    english && locale !== "en" ? rows.filter((row) => row.locale === "en") : [];
-  const usingShared = shared.length > 0 && visible[0]?.locale === "en";
-  const accent = t(locale === "en-US" ? "dialect_us" : "dialect_uk");
-  const otherLocale = locale === "en-US" ? "en-GB" : "en-US";
-  const otherAccent = t(locale === "en-US" ? "dialect_uk" : "dialect_us");
-  const other = english ? rows.filter((row) => row.locale === otherLocale) : [];
-  const general = english && dialectUsage === "general";
-  const addShared =
-    general && (usingShared || (!visible.length && !other.length));
-  const singleRegion = visible.length ? visible : other;
-  const canShare =
-    general &&
-    !shared.length &&
-    !(visible.length && other.length) &&
-    singleRegion.some((row) => row.text.trim());
-  const sharingDisabled =
-    disabled ||
-    (!props.associationContext &&
-      singleRegion.some((row) => row.associations?.length));
-  const sourceChanged =
-    shareSource &&
-    (!canShare || JSON.stringify(shareSource) !== JSON.stringify(singleRegion));
-  const createSpecific = usingShared || (general && !visible.length);
-  const addRow = () => {
-    const row = newDefinition(addShared ? "en" : locale);
-    onChange((current) => [...current, row]);
-  };
-  const confirmSharing = () => {
-    if (sharingDisabled || !shareSource || sourceChanged) return;
-    const sourceLocale = shareSource[0]!.locale;
-    onChange((current) =>
-      current.map((row) =>
-        row.locale === sourceLocale ? shareDefinition(row) : row
-      )
+  // 切换口音只改变视图。编辑英文释义时才将旧地区行原位转为共用。
+  const sharedRows = (current: NextDefinition[]) =>
+    current.map((row) =>
+      english &&
+      (row.locale === "en-GB" || row.locale === "en-US") &&
+      (props.associationContext || !row.associations?.length)
+        ? shareDefinition(row)
+        : row
     );
-    setShareSource(undefined);
+  const visible = definitionRowsForLocale(sharedRows(rows), locale);
+  const changeRows: DefinitionRowsProps["onChange"] = (update) =>
+    onChange((current) => update(sharedRows(current)));
+  const addRow = () => {
+    const row = newDefinition(english ? "en" : locale);
+    changeRows((current) => [...current, row]);
   };
   const content = (
     <SenseSection
@@ -126,55 +76,10 @@ export function DefinitionRows(props: DefinitionRowsProps) {
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
-      {usingShared && (
-        <div className="lexicon-definition-scope">
-          <Tag>{t("definition_shared_scope")}</Tag>
-          {other.length
-            ? t("definition_other_specific", { accent: otherAccent })
-            : !disabled && t("definition_shared_impact")}
-        </div>
+      {visible.length > 0 && (
+        <DefinitionTable {...props} rows={visible} onChange={changeRows} />
       )}
-      {canShare && (
-        <>
-          <div className="lexicon-definition-scope">
-            {t("definition_other_available", {
-              accent: visible.length ? accent : otherAccent,
-              total: singleRegion.length
-            })}
-            {!disabled && (
-              <Button
-                size="small"
-                disabled={sharingDisabled}
-                onClick={() => setShareSource(singleRegion)}
-              >
-                {t("definition_share")}
-              </Button>
-            )}
-          </div>
-          {!visible.length && <DefinitionList rows={singleRegion} />}
-        </>
-      )}
-      {shareSource && (
-        <Modal
-          open
-          width={480}
-          title={t("definition_share")}
-          okText={t("definition_share_confirm")}
-          cancelText={t("cancel")}
-          onCancel={() => setShareSource(undefined)}
-          onOk={confirmSharing}
-          okButtonProps={{ disabled: sharingDisabled || sourceChanged }}
-        >
-          {sourceChanged ? (
-            <Alert type="warning" title={t("definition_scope_changed")} />
-          ) : (
-            t("definition_shared_impact")
-          )}
-          <DefinitionList rows={shareSource} />
-        </Modal>
-      )}
-      {visible.length > 0 && <DefinitionTable {...props} rows={visible} />}
-      {!visible.length && !canShare && (disabled || remaining <= 0) && (
+      {!visible.length && (disabled || remaining <= 0) && (
         <SenseEmptyState
           icon={BookOpen}
           description={
@@ -184,74 +89,17 @@ export function DefinitionRows(props: DefinitionRowsProps) {
           }
         />
       )}
-      <div className="lexicon-definition-actions">
-        {(addShared || !createSpecific) && (
-          <Button
-            block
-            type="dashed"
-            className="word-section-add-button"
-            data-v3-field="definitions"
-            icon={<Plus aria-hidden />}
-            disabled={disabled || remaining <= 0}
-            onClick={addRow}
-          >
-            {addShared
-              ? t("definition_shared_add")
-              : t("next_editor_add_row", { label })}
-          </Button>
-        )}
-        {createSpecific && (
-          <Button
-            type="dashed"
-            className="word-section-add-button"
-            data-v3-field="definitions"
-            icon={<Plus aria-hidden />}
-            disabled={disabled || remaining <= 0}
-            onClick={() => setPending(newDefinition(locale))}
-          >
-            {t("definition_specific_add", { accent })}
-          </Button>
-        )}
-      </div>
-      {pending && (
-        <DefinitionText
-          definition={pending}
-          associationContext={props.associationContext}
-          label={t("definition_specific_title", { accent })}
-          initialVoiceLocale={locale === "en-US" ? "en-US" : "en-GB"}
-          disabled={disabled || remaining <= 0}
-          registerLeaveGuard={registerLeaveGuard}
-          createHint={
-            usingShared
-              ? t("definition_specific_hint", { accent, total: shared.length })
-              : undefined
-          }
-          onCancelCreate={() => setPending(undefined)}
-          onChange={(created) => {
-            onChange((current) => [...current, created]);
-            setPending(undefined);
-          }}
-        />
-      )}
-      {!!shared.length && !usingShared && (
-        <details className="lexicon-definition-shared">
-          <summary>
-            {t("definition_shared_saved", { total: shared.length })}
-          </summary>
-          {other.length ? (
-            <DefinitionTable
-              {...props}
-              rows={shared}
-              label={t("next_editor_definition_for_locale", {
-                locale: lexiconLocaleLabel("en", t)
-              })}
-              scopeId={`${scopeId}:shared`}
-            />
-          ) : (
-            <DefinitionList rows={shared} />
-          )}
-        </details>
-      )}
+      <Button
+        block
+        type="dashed"
+        className="word-section-add-button"
+        data-v3-field="definitions"
+        icon={<Plus aria-hidden />}
+        disabled={disabled || remaining <= 0}
+        onClick={addRow}
+      >
+        {t("next_editor_add_row", { label })}
+      </Button>
     </SenseSection>
   );
   return english ? (
@@ -269,6 +117,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
 
 function DefinitionTable({
   rows: visible,
+  spelling,
   associationContext,
   locale,
   label,
@@ -423,6 +272,7 @@ function DefinitionTable({
                   {english ? (
                     <DefinitionText
                       definition={row}
+                      spelling={spelling}
                       associationContext={associationContext}
                       initialVoiceLocale={
                         locale === "en-US" ? "en-US" : "en-GB"

@@ -149,8 +149,8 @@ it("词性目录加载期间新增释义也能使用草稿里已配置的结构"
   expect(
     screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
   ).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "添加英式英语释义" }));
-  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加中文释义" }));
   resolveCatalog(partOfSpeechCatalogFixture);
   await waitFor(() =>
     expect(
@@ -159,7 +159,7 @@ it("词性目录加载期间新增释义也能使用草稿里已配置的结构"
   );
   expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
   expect(definitions().slice(1)).toMatchObject([
-    { locale: "en-GB", grammar_structure_id: "first" },
+    { locale: "en", grammar_structure_id: "first" },
     { locale: "zh-Hans", grammar_structure_id: "first" }
   ]);
 });
@@ -182,34 +182,34 @@ it("新增各语种释义默认选择第一条完整匹配的结构，手选和�
       })
     ).toBeEnabled()
   );
-  fireEvent.click(screen.getByRole("button", { name: "添加英式英语释义" }));
-  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加中文释义" }));
   expect(definitions()).toMatchObject([
-    { locale: "en-GB", grammar_structure_id: "first" },
+    { locale: "en", grammar_structure_id: "first" },
     { locale: "zh-Hans", grammar_structure_id: "first" }
   ]);
 
-  await chooseGrammarOption("英式英语释义 1 语法结构", "4. another job");
-  await chooseGrammarOption("简体中文解释 1 语法结构", "不绑定");
+  await chooseGrammarOption("英文释义 1 语法结构", "4. another job");
+  await chooseGrammarOption("中文释义 1 语法结构", "不绑定");
   fireEvent.click(screen.getByRole("button", { name: "切换美式" }));
-  fireEvent.click(screen.getByRole("button", { name: "添加美式英语释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
   expect(definitions()).toMatchObject([
-    { locale: "en-GB", grammar_structure_id: "second" },
+    { locale: "en", grammar_structure_id: "second" },
     { locale: "zh-Hans", grammar_unbound: true },
-    { locale: "en-US", grammar_structure_id: "first" }
+    { locale: "en", grammar_structure_id: "first" }
   ]);
   expect(definitions()[1]).not.toHaveProperty("grammar_structure_id");
 
-  await chooseGrammarOption("美式英语释义 1 语法结构", "未选择");
+  await chooseGrammarOption("英文释义 2 语法结构", "未选择");
   expect(definitions()[2]).not.toHaveProperty("grammar_structure_id");
 
   fireEvent.keyDown(screen.getByRole("button", { name: "拖动语法结构 4" }), {
     key: "ArrowUp"
   });
-  fireEvent.click(screen.getByRole("button", { name: "添加美式英语释义" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
   expect(definitions()[2]).not.toHaveProperty("grammar_structure_id");
   expect(definitions()[3]).toMatchObject({
-    locale: "en-US",
+    locale: "en",
     grammar_structure_id: "second"
   });
 });
@@ -271,7 +271,7 @@ it("打开旧草稿时保留未选状态，新增时跳过其他词性及未填�
       })
     ).toBeEnabled()
   );
-  fireEvent.click(screen.getByRole("button", { name: "添加简体中文解释" }));
+  fireEvent.click(screen.getByRole("button", { name: "添加中文释义" }));
   expect(definitions()).toHaveLength(2);
   expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
   expect(definitions()[1]).not.toHaveProperty("grammar_structure_id");
@@ -505,7 +505,7 @@ it("新词库语法富文本与细分词性绑定，改绑保留引用并筛选�
     expect(saved.senses[0].definitions[0].grammar_structure_id).toBe("grammar");
     expect(
       screen
-        .getByRole("combobox", { name: "简体中文解释 1 语法结构" })
+        .getByRole("combobox", { name: "中文释义 1 语法结构" })
         .closest(".ui-select")
     ).toHaveTextContent("细分词性不匹配");
   } finally {
@@ -628,23 +628,15 @@ it("已配置词性默认显示展开的词义与语法模板，切换英美保�
     );
     fireEvent.click(screen.getByRole("button", { name: "开启编辑" }));
     await screen.findByRole("combobox", { name: "语法结构 1 细分词性" });
-    expect(
-      screen.getByRole("button", { name: "添加英式英语释义" })
-    ).toBeVisible();
-    const definition = screen.getByRole("textbox", { name: "英式英语释义 1" });
+    expect(screen.getByRole("button", { name: "添加英文释义" })).toBeVisible();
+    const definition = screen.getByRole("textbox", { name: "英文释义 1" });
     expect(definition).toHaveValue("");
     expect(getComputedStyle(definition).fontFamily).toBe(
       "var(--tsz-font-fallback)"
     );
-    expect(screen.getByRole("textbox", { name: "英式英语释义 2" })).toHaveValue(
-      ""
-    );
-    expect(screen.getByRole("textbox", { name: "简体中文解释 1" })).toHaveValue(
-      ""
-    );
-    expect(screen.getByRole("textbox", { name: "简体中文解释 2" })).toHaveValue(
-      ""
-    );
+    expect(screen.getByRole("textbox", { name: "英文释义 2" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "中文释义 1" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "中文释义 2" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "删除词义 1" })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: "删除语法结构 1" })
@@ -664,14 +656,10 @@ it("已配置词性默认显示展开的词义与语法模板，切换英美保�
     ).toEqual(["en-GB", "en-US"]);
     fireEvent.click(screen.getByRole("button", { name: "切换美式" }));
     expect(
-      await screen.findByRole("button", { name: "添加美式英语释义" })
+      await screen.findByRole("button", { name: "添加英文释义" })
     ).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "美式英语释义 1" })).toHaveValue(
-      ""
-    );
-    expect(screen.getByRole("textbox", { name: "美式英语释义 2" })).toHaveValue(
-      ""
-    );
+    expect(screen.getByRole("textbox", { name: "英文释义 1" })).toHaveValue("");
+    expect(screen.getByRole("textbox", { name: "英文释义 2" })).toHaveValue("");
     expect(JSON.parse(screen.getByLabelText("模板草稿").textContent!)).toEqual(
       first
     );
@@ -806,8 +794,8 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     await waitFor(() => expect(requests.equivalentCatalog).toHaveBeenCalled());
     for (const name of [
       "添加词义",
-      "添加英式英语释义",
-      "添加简体中文解释",
+      "添加英文释义",
+      "添加中文释义",
       "添加例句",
       "引用已有例句"
     ]) {
@@ -832,8 +820,8 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     );
     for (const name of [
       "添加语法结构",
-      "添加英式英语释义",
-      "添加简体中文解释",
+      "添加英文释义",
+      "添加中文释义",
       "添加例句",
       "引用已有例句"
     ]) {
@@ -843,16 +831,15 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
       screen.getByRole("textbox", { name: "批量录入常见译词" })
     ).toBeEnabled();
     const equivalents = screen.getByRole("region", {
-      name: "简体中文常见译词"
+      name: "中文常见译词"
     });
     const relations = screen.getByRole("region", { name: "拓展词" });
-    expect(screen.getByRole("region", { name: "简体中文解释" })).toAppearBefore(
+    expect(screen.getByRole("region", { name: "中文释义" })).toAppearBefore(
       equivalents
     );
-    expect(equivalents).toAppearBefore(relations);
-    expect(relations).toAppearBefore(
-      screen.getByRole("button", { name: "切换多维例句" })
-    );
+    const examples = screen.getByRole("button", { name: "切换多维例句" });
+    expect(equivalents).toAppearBefore(examples);
+    expect(examples).toAppearBefore(relations);
     const saved = JSON.parse(screen.getByLabelText("词性前置草稿").textContent!)
       .senses[0];
     expect(saved.part_of_speech).toBe("noun");
@@ -1248,7 +1235,7 @@ it("协商能力时可单独改写和清空区间副标题", () => {
   ]);
 });
 
-it("美式空栏能将英式旧稿转为共用，目录与释义表一起更新", () => {
+it("美式直接显示英式旧稿，目录与释义表一致", () => {
   function Editor() {
     const [draft, setDraft] = useState<NextDraft>({
       schema_version: 1,
@@ -1281,7 +1268,6 @@ it("美式空栏能将英式旧稿转为共用，目录与释义表一起更新"
         disabled={false}
         onChange={setDraft}
         definitionDetailsAvailable
-        dialectUsageFor={() => "general"}
       />
     );
   }
@@ -1290,16 +1276,76 @@ it("美式空栏能将英式旧稿转为共用，目录与释义表一起更新"
       <Editor />
     </QueryClientProvider>
   );
-  expect(screen.queryByRole("table", { name: "美式英语释义" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "设为英美共用" }));
-  fireEvent.click(screen.getByRole("button", { name: "确认共用" }));
   expect(screen.getByText("1. me and other people")).toBeVisible();
-  expect(screen.getByRole("table", { name: "美式英语释义" })).toHaveTextContent(
+  expect(screen.getByRole("table", { name: "英文释义" })).toHaveTextContent(
     "me and other people"
   );
 });
 
-it("词义摘要和美式释义表都回退到英美通用内容", () => {
+it("切换只替换当前词条的完整拼写，保留标注和原稿", () => {
+  const text = "a colour, not discolour or centre";
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "colour",
+    forms: [
+      { id: "uk", locale: "en-GB", text: "colour" },
+      { id: "us", locale: "en-US", text: "color" }
+    ],
+    senses: [
+      {
+        id: "s",
+        part_of_speech: "noun",
+        equivalents: [],
+        definitions: [
+          {
+            id: "d",
+            locale: "en",
+            style: "definition",
+            text,
+            content: {
+              version: 2,
+              text,
+              annotations: [
+                { type: "emphasis", start: 2, end: 8, level: "core" }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  };
+  const onChange = vi.fn();
+  const client = new QueryClient();
+  const view = (target: string) => (
+    <QueryClientProvider client={client}>
+      <MeaningsStep
+        value={draft}
+        kind="word"
+        formEditorAvailable={false}
+        target={target}
+        medium="zh-Hans"
+        partOfSpeechCodes={["noun"]}
+        disabled={false}
+        onChange={onChange}
+        definitionDetailsAvailable
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(view("en-GB"));
+  expect(screen.getByRole("table")).toHaveTextContent(text);
+  onChange.mockClear();
+  rerender(view("en-US"));
+  expect(screen.getByText("1. a color, not discolour or centre")).toBeVisible();
+  expect(screen.getByRole("table")).toHaveTextContent(
+    "a color, not discolour or centre"
+  );
+  expect(screen.getByText("color")).toBeVisible();
+  rerender(view("en-GB"));
+  expect(screen.getByRole("table")).toHaveTextContent(text);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("混合旧稿按原顺序展示全部英文释义，摘要取第一条", () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MeaningsStep
@@ -1340,8 +1386,8 @@ it("词义摘要和美式释义表都回退到英美通用内容", () => {
       />
     </QueryClientProvider>
   );
-  expect(screen.getByText("1. The middle of an area")).toBeVisible();
-  expect(screen.getByRole("table", { name: "美式英语释义" })).toHaveTextContent(
+  expect(screen.getByText("1. Only in the UK")).toBeVisible();
+  expect(screen.getByRole("table", { name: "英文释义" })).toHaveTextContent(
     "The middle of an area"
   );
 });
@@ -1411,7 +1457,7 @@ it.each([true, false])(
         catalogResponse: Promise.resolve(catalog)
       }
     );
-    const labels = ["英式英语释义 1 语法结构", "简体中文解释 1 语法结构"];
+    const labels = ["英文释义 1 语法结构", "中文释义 1 语法结构"];
     for (const label of labels) {
       const select = screen.getByRole("combobox", { name: label });
       expect(select.closest(".ui-select")).toHaveTextContent("2. we");
@@ -1484,7 +1530,7 @@ it("移除标签不改绑其他候选，恢复后原引用重新生效", async (
   );
   const selected = () =>
     screen
-      .getByRole("combobox", { name: "英式英语释义 1 语法结构" })
+      .getByRole("combobox", { name: "英文释义 1 语法结构" })
       .closest(".ui-select");
   const control = screen.getByRole("combobox", { name: "语法结构 2 细分词性" });
   await waitFor(() => expect(control).toBeEnabled());

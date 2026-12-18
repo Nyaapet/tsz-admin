@@ -1,4 +1,8 @@
 import {
+  displayDefinition,
+  type DefinitionSpelling
+} from "./definitionSpelling";
+import {
   defaultLexiconEditorTranslation,
   lexiconLocaleLabel,
   type LexiconEditorTranslation
@@ -398,16 +402,55 @@ export function preferredLocaleRows<T extends { locale: string }>(
     : rows.filter((row) => row.locale === target.split("-")[0]);
 }
 
-export function senseSummary(sense: NextSense, target: string, medium: string) {
-  return (
+export function definitionSpelling(
+  draft: NextDraft,
+  senseId: string,
+  target: string
+) {
+  if (target !== "en-GB" && target !== "en-US") return;
+  const other = target === "en-US" ? "en-GB" : "en-US";
+  if (
+    !draft.form_editor &&
+    ![target, other].every((locale) =>
+      draft.forms.some((row) => row.locale === locale && row.text.trim())
+    )
+  )
+    return;
+  const from = dialectHeadword(draft, senseId, other).trim();
+  const to = dialectHeadword(draft, senseId, target).trim();
+  if (!from || !to || from === to) return;
+  return { from, to };
+}
+
+export function definitionRowsForLocale(
+  rows: NextDefinition[],
+  locale: string
+) {
+  if (locale !== "en" && !locale.startsWith("en-"))
+    return rows.filter((row) => row.locale === locale);
+  return rows.filter(
+    (row) => row.locale === "en" || row.locale.startsWith("en-")
+  );
+}
+
+export function senseSummary(
+  sense: NextSense,
+  target: string,
+  medium: string,
+  spelling?: DefinitionSpelling
+) {
+  const translation =
     sense.equivalents.find((row) => row.locale === medium && row.text.trim())
       ?.text ||
     sense.definitions.find((row) => row.locale === medium && row.text.trim())
-      ?.text ||
-    preferredLocaleRows(sense.definitions, target).find((row) =>
-      row.text.trim()
-    )?.text
-  );
+      ?.text;
+  if (translation) return translation;
+  const text = definitionRowsForLocale(sense.definitions, target).find((row) =>
+    row.text.trim()
+  )?.text;
+  return text && spelling
+    ? displayDefinition({ version: 2, text, annotations: [] }, spelling).text
+    : text;
 }
 
 export function previewDraft(

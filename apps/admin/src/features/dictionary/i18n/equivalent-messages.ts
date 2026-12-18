@@ -2,11 +2,7 @@ export const equivalentMessages = {
   eq_actions: ["操作", "操作", "Actions"],
   eq_required_text: ["请输入译词。", "請輸入譯詞。", "Enter an equivalent."],
   eq_unavailable_tag: ["标签不可用", "標籤無法使用", "Tag unavailable"],
-  eq_title: [
-    "{{language}}常见译词",
-    "{{language}}常見譯詞",
-    "{{language}} equivalents"
-  ],
+  eq_title: ["中文常见译词", "中文常見譯詞", "Common Chinese equivalents"],
   eq_add: ["添加译词", "新增譯詞", "Add equivalents"],
   eq_input: ["批量录入常见译词", "批次輸入常見譯詞", "Enter equivalents"],
   eq_input_hint: [

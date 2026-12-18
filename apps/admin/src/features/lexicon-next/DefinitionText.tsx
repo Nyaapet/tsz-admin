@@ -1,4 +1,8 @@
 import { useReloadProtection } from "@tsz/shared/recovery";
+import {
+  displayDefinition,
+  type DefinitionSpelling
+} from "./definitionSpelling";
 import { DraftSaveActions } from "./DraftSaveActions";
 import { discardStaleDraftAudio, shareDefinition } from "./draftAudio";
 import {
@@ -14,8 +18,6 @@ import { flushSync } from "react-dom";
 import type { NextDefinition, SharedSentenceAnnotation } from "@tsz/types";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { SharedSentenceAssociationPicker } from "@/features/sentences/SharedSentenceAssociationPicker";
-import { savedVoiceAudioAsset, speechAccentGroup } from "@tsz/shared";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
 import { App } from "@tsz/ui/admin/overlays";
 import { Pencil } from "lucide-react";
@@ -49,46 +51,27 @@ export function DefinitionText({
   associationContext,
   definition,
   initialVoiceLocale,
+  spelling,
   label,
   placeholder = "输入英文释义",
   disabled,
-  createHint,
-  onCancelCreate,
   onChange,
   registerLeaveGuard
 }: {
   definition: NextDefinition;
+  spelling?: DefinitionSpelling;
   associationContext?: DefinitionAssociationContext;
   initialVoiceLocale?: "en-GB" | "en-US";
   label: string;
   placeholder?: string;
   disabled: boolean;
-  createHint?: string;
-  onCancelCreate?: () => void;
   onChange: (value: NextDefinition) => void;
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
 }) {
-  const { t } = useLexiconEditorTranslation();
-  const [draft, setDraft] = useState<NextDefinition | undefined>(
-    onCancelCreate ? definition : undefined
-  );
-  const cancel = useCallback(() => {
-    setDraft(undefined);
-    onCancelCreate?.();
-  }, [onCancelCreate]);
+  const [draft, setDraft] = useState<NextDefinition>();
+  const cancel = useCallback(() => setDraft(undefined), []);
   const playbackLocale =
     definition.locale === "en" ? initialVoiceLocale : definition.locale;
-  const missingAudio =
-    definition.locale === "en" &&
-    initialVoiceLocale &&
-    !!definition.text.trim() &&
-    !savedVoiceAudioAsset(definition.voice_profile, initialVoiceLocale) &&
-    !definition.audio_assets?.some(
-      (asset) =>
-        asset.is_default &&
-        speechAccentGroup(asset.locale) ===
-          speechAccentGroup(initialVoiceLocale)
-    );
   const [applying, setApplying] = useState(false);
   const applyingRef = useRef(false);
   const [audioFailed, setAudioFailed] = useState(false);
@@ -169,72 +152,64 @@ export function DefinitionText({
   }, [draft, dirty, modal, registerLeaveGuard, cancel]);
   return (
     <>
-      {!onCancelCreate && (
-        <Space.Compact block>
-          <PronunciationPreviewControls
-            pronunciationId={definition.id}
-            recommendationArea="meaning"
-            playbackOnly
-            assetOnly={disabled}
-            dialect={
-              playbackLocale === "en-GB"
-                ? "uk"
-                : playbackLocale === "en-US"
-                  ? "us"
-                  : "common"
+      <Space.Compact block>
+        <PronunciationPreviewControls
+          pronunciationId={definition.id}
+          recommendationArea="meaning"
+          playbackOnly
+          assetOnly={disabled}
+          dialect={
+            playbackLocale === "en-GB"
+              ? "uk"
+              : playbackLocale === "en-US"
+                ? "us"
+                : "common"
+          }
+          ariaLabelPrefix={label}
+          content={toRichTextV2(
+            definition.content ?? {
+              version: 2,
+              text: definition.text,
+              annotations: []
             }
-            ariaLabelPrefix={label}
-            content={toRichTextV2(
-              definition.content ?? {
-                version: 2,
-                text: definition.text,
-                annotations: []
-              }
-            )}
-            voiceProfile={definition.voice_profile}
-            audioAssets={definition.audio_assets}
-          />
-          <Button
-            className="lexicon-next-grammar-text"
-            block
-            icon={<Pencil />}
-            iconPlacement="end"
-            aria-label={`编辑${label}`}
-            data-v3-field="audio_assets"
-            disabled={disabled}
-            onClick={() => {
-              setAudioFailed(false);
-              setDraft(structuredClone(definition));
-            }}
-          >
-            <RichTextReadOnly
-              textRole="definition"
-              className={
-                definition.text
-                  ? "lexicon-next-sentence-text lexicon-next-grammar-content"
-                  : "lexicon-next-grammar-empty"
-              }
-              value={
+          )}
+          voiceProfile={definition.voice_profile}
+          audioAssets={definition.audio_assets}
+        />
+        <Button
+          className="lexicon-next-grammar-text"
+          block
+          icon={<Pencil />}
+          iconPlacement="end"
+          aria-label={`编辑${label}`}
+          data-v3-field="audio_assets"
+          disabled={disabled}
+          onClick={() => {
+            setAudioFailed(false);
+            setDraft(structuredClone(definition));
+          }}
+        >
+          <RichTextReadOnly
+            textRole="definition"
+            className={
+              definition.text
+                ? "lexicon-next-sentence-text lexicon-next-grammar-content"
+                : "lexicon-next-grammar-empty"
+            }
+            value={displayDefinition(
+              toRichTextV2(
                 definition.content ?? {
                   version: 2,
                   text: definition.text,
                   annotations: []
                 }
-              }
-              emptyText={placeholder}
-            />
-          </Button>
-        </Space.Compact>
-      )}
-      {!onCancelCreate && missingAudio && (
-        <span className="lexicon-next-muted">
-          {t("definition_audio_missing", {
-            accent: t(
-              initialVoiceLocale === "en-US" ? "dialect_us" : "dialect_uk"
-            )
-          })}
-        </span>
-      )}
+              ),
+              spelling
+            )}
+            emptyText={placeholder}
+          />
+        </Button>
+      </Space.Compact>
       <VoiceEditorModal
         width={960}
         open={draft !== undefined}
@@ -245,7 +220,6 @@ export function DefinitionText({
           if (!applyingRef.current) cancel();
         }}
       >
-        {createHint && <Alert type="info" title={createHint} />}
         {draft && audioFailed && Boolean(audio.error) && (
           <Alert
             type="error"
@@ -352,7 +326,6 @@ export function DefinitionText({
                           audio_assets: result.audioAssets ?? []
                         }
                       : draft;
-                    if (onCancelCreate && !next.text.trim()) return;
                     flushSync(() => setDraft(next));
                     if (withAudio && !(await latest.current.generate())) {
                       setAudioFailed(true);
@@ -405,11 +378,7 @@ export function DefinitionText({
                 return (
                   <DraftSaveActions
                     saving={applying}
-                    disabled={
-                      disabled ||
-                      !canComplete ||
-                      (!!onCancelCreate && !draft.text.trim())
-                    }
+                    disabled={disabled || !canComplete}
                     canGenerate={generateAvailable}
                     onCancel={cancel}
                     onApply={apply}

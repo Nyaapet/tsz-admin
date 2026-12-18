@@ -120,45 +120,6 @@
   font-size: var(--ui-font-size-sm);
 }
 
-.lexicon-definition-scope,
-.lexicon-definition-shared {
-  font-size: var(--ui-font-size-compact);
-  color: var(--ui-color-text-secondary);
-  overflow-wrap: anywhere;
-}
-.lexicon-definition-scope {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ui-space-2);
-  margin-bottom: var(--ui-space-3);
-}
-.lexicon-definition-shared {
-  margin-top: var(--ui-space-3);
-}
-.lexicon-definition-shared summary {
-  cursor: pointer;
-}
-.lexicon-definition-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-space-2);
-}
-.lexicon-next-meanings
-  .lexicon-definition-actions
-  > .word-section-add-button.ui-btn {
-  min-height: var(--ui-control-height);
-  margin-block: 0;
-  flex: 1 1 auto;
-  width: auto;
-}
-.lexicon-definition-list {
-  margin: var(--ui-space-2) 0;
-  overflow-wrap: anywhere;
-  padding-inline-start: var(--ui-space-5);
-  color: var(--ui-color-text);
-}
-
 /* 窄屏保留拖动和序号，正文与语法各占一行。 */
 @media (max-width: 920px) {
   .lexicon-next-definition-table,

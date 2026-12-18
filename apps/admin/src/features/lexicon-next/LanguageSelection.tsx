@@ -248,6 +248,8 @@ export function LexiconLanguages({
           disabled={locked || !accountReady}
           options={language.medium_locales.map((value) => ({
             value,
+            // 暂停手动选择繁体，保留已有词条和链接的媒介语言。
+            disabled: value === "zh-Hant",
             label: lexiconLocaleLabel(value, t)
           }))}
           onChange={(value) => change("medium_locale", value)}

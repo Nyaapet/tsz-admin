@@ -53,69 +53,6 @@ export const lexiconEditorMessages = {
     "含已關聯的英文釋義，需要單詞與短語關聯權限才能刪除。",
     "This includes linked definitions. Deletion requires permission to link words and phrases."
   ],
-  definition_specific_add: [
-    "添加{{accent}}专属释义",
-    "新增{{accent}}專屬釋義",
-    "Add a {{accent}} definition"
-  ],
-  definition_shared_add: [
-    "添加共用释义",
-    "新增共用釋義",
-    "Add shared definition"
-  ],
-  definition_shared_scope: ["英美共用", "英美共用", "Shared across UK and US"],
-  definition_shared_impact: [
-    "修改或删除会同时影响英式和美式。",
-    "修改或刪除會同時影響英式和美式。",
-    "Editing or deleting these definitions affects both UK and US English."
-  ],
-  definition_other_specific: [
-    "{{accent}}使用专属释义。",
-    "{{accent}}使用專屬釋義。",
-    "{{accent}} English uses its own definitions."
-  ],
-  definition_specific_title: [
-    "{{accent}}专属释义",
-    "{{accent}}專屬釋義",
-    "{{accent}}-only definition"
-  ],
-  definition_other_available: [
-    "{{accent}}已有 {{total}} 条释义",
-    "{{accent}}已有 {{total}} 條釋義",
-    "{{accent}} definitions available ({{total}})"
-  ],
-  definition_share: ["设为英美共用", "設為英美共用", "Share across UK and US"],
-  definition_share_confirm: ["确认共用", "確認共用", "Confirm sharing"],
-  definition_scope_changed: [
-    "释义已发生变化，请取消后重新核对。",
-    "釋義已發生變化，請取消後重新核對。",
-    "The definitions have changed. Cancel and review them again."
-  ],
-  definition_audio_missing: [
-    "{{accent}}待配音",
-    "{{accent}}待配音",
-    "{{accent}} audio needed"
-  ],
-  definition_ai_share: [
-    "按英美共用回填",
-    "以英美共用回填",
-    "Apply to both UK and US"
-  ],
-  definition_ai_regional: [
-    "仅回填{{accent}}",
-    "僅回填{{accent}}",
-    "Apply to {{accent}} English only"
-  ],
-  definition_specific_hint: [
-    "应用后，{{accent}}仅显示专属释义，原有 {{total}} 条共用释义仍会保留。",
-    "套用後，{{accent}}僅顯示專屬釋義，原有 {{total}} 條共用釋義仍會保留。",
-    "Once applied, {{accent}} English will show only its own definitions. The shared definitions ({{total}}) will be kept."
-  ],
-  definition_shared_saved: [
-    "保留的通用释义（{{total}} 条）",
-    "保留的通用釋義（{{total}} 條）",
-    "Saved shared definitions ({{total}})"
-  ],
   no_matching_pos: [
     "暂无适用的词性，请检查词性配置。",
     "暫無適用的詞性，請檢查詞性設定。",
@@ -173,8 +110,6 @@ export const lexiconEditorMessages = {
   ],
   review_published: ["已发布版本", "已發布版本", "Published version"],
   review_headword: ["词头", "詞頭", "Headword"],
-  review_explanation: ["中文解释", "中文解釋", "Chinese explanation"],
-  review_equivalents: ["中文译词", "中文譯詞", "Chinese equivalents"],
   review_sense: ["词义 {{index}}", "詞義 {{index}}", "Sense {{index}}"],
   dialect_pair_gb: ["英式专用", "英式專用", "British-specific"],
   dialect_pair_us: ["美式专用", "美式專用", "American-specific"],

@@ -22,6 +22,7 @@ import type {
   WordConcreteFormV3
 } from "@tsz/types";
 import {
+  definitionSpelling,
   grammarBindingIssues,
   grammarSubPosCodes,
   grammarText,
@@ -194,7 +195,12 @@ export function entryOverviewRows(
     };
   });
   const senseDetails = senses.map((sense) => {
-    const summary = senseSummary(sense, target, medium);
+    const summary = senseSummary(
+      sense,
+      target,
+      medium,
+      draft && definitionSpelling(draft, sense.id, target)
+    );
     const usage = dialectUsageFor?.(sense.id) ?? "general";
     const locales = usage === "general" ? ["en-GB", "en-US"] : [usage];
     const englishFilled = locales.every((locale) =>
