@@ -28,13 +28,11 @@ const VISIBLE_EDGE = 48;
 /** 收起只隐藏内容，保持本地草稿、语音任务及嵌套弹窗的挂载。 */
 export function V3FormContentWindow({
   title,
-  spelling,
   children,
   footer,
   onClose
 }: {
   title: string;
-  spelling?: string;
   children: ReactNode;
   footer: ReactNode;
   onClose: () => void;
@@ -220,15 +218,7 @@ export function V3FormContentWindow({
             aria-label={t("drag_item", { label: title })}
             {...dragHandlers}
           >
-            <span
-              id={id}
-              className={spelling && !collapsed ? "sr-only" : undefined}
-            >
-              {title}
-            </span>
-            {spelling && !collapsed && (
-              <span aria-hidden>{t("form_settings_title")}</span>
-            )}
+            <span id={id}>{title}</span>
           </button>
           <Button
             type="text"

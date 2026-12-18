@@ -179,7 +179,7 @@ export function V3FormContentModal({
     editorRef.current = next;
     setEditor(next);
   };
-  const [spellingHost, setSpellingHost] = useState<HTMLDivElement | null>(null);
+
   const [labels, setLabels] = useState(() => structuredClone(forms));
   const [error, setError] = useState<FormContentIssue>(null);
   const [choosing, setChoosing] = useState(false);
@@ -791,7 +791,6 @@ export function V3FormContentModal({
         : null;
   const contentWindow = (
     <V3FormContentWindow
-      spelling={regionalChoice ? undefined : previewSpelling}
       title={
         regionalChoice
           ? choiceTitle
@@ -835,10 +834,7 @@ export function V3FormContentModal({
       {outerFailure && !leavePrompt && (
         <Alert type="error" showIcon title={outerFailure} />
       )}
-      <div
-        className="v3-content-modal"
-        data-regional={current.regional_variants.mode !== "common" || undefined}
-      >
+      <div className="v3-content-modal">
         {!onlineDraft && (
           <V3FormsAudioTasks
             forms={{ ...labels, contents: [current] }}
@@ -857,11 +853,82 @@ export function V3FormContentModal({
           className="v3-content-preferences"
           aria-label={t("form_settings_title")}
         >
-          {rows.length > 0 && current.regional_variants.mode === "common" && (
-            <div ref={setSpellingHost} className="v3-content-spelling" />
+          {rows.length > 0 && (
+            <div
+              className="v3-content-rules"
+              role="group"
+              aria-label={t("form_rules_title")}
+            >
+              <div className="v3-content-rule-row">
+                <div className="v3-content-rule-control">
+                  <Typography.Text strong>
+                    1. {t("distinguish_spelling")}
+                  </Typography.Text>
+                  <Switch
+                    aria-label={t("distinguish_spelling")}
+                    disabled={!edit || Boolean(regionalChoice)}
+                    checked={rules.spelling_mode === "distinguish"}
+                    onChange={(checked) =>
+                      changeRules({
+                        spelling_mode: checked ? "distinguish" : "unified",
+                        phonetic_mode: "distinguish"
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="v3-content-rule-row">
+                <div className="v3-content-rule-control">
+                  <Typography.Text strong>
+                    2. {t("distinguish_phonetic")}
+                  </Typography.Text>
+                  <Switch
+                    aria-label={t("distinguish_phonetic")}
+                    checked={rules.phonetic_mode === "distinguish"}
+                    disabled={
+                      !edit ||
+                      rules.spelling_mode === "distinguish" ||
+                      Boolean(regionalChoice)
+                    }
+                    onChange={(checked) =>
+                      changeRules({
+                        ...rules,
+                        phonetic_mode: checked ? "distinguish" : "unified"
+                      })
+                    }
+                  />
+                </div>
+                <V3ReferenceBadge
+                  nodeIds={referenceForms.flatMap(formNodeIds)}
+                  label={t("form_pronunciation")}
+                />
+              </div>
+              <div className="v3-content-rule-row">
+                <div className="v3-content-rule-control">
+                  <Typography.Text strong>3. {t("irregular")}</Typography.Text>
+                  <Switch
+                    aria-label={t("irregular")}
+                    disabled={!edit || Boolean(regionalChoice)}
+                    aria-describedby={
+                      regularity === undefined ? regularityHintId : undefined
+                    }
+                    checked={regularity === false}
+                    unCheckedChildren={
+                      regularity === undefined ? t("not_unified") : undefined
+                    }
+                    onChange={(checked) => changeRegularity(!checked)}
+                  />
+                </div>
+                {regularity === undefined && (
+                  <Typography.Text id={regularityHintId} type="secondary">
+                    {t("different_label_settings")}
+                  </Typography.Text>
+                )}
+              </div>
+            </div>
           )}
           <div className="v3-content-labels">
-            <h3>{t("form_labels")}</h3>
+            <Typography.Text strong>{t("form_labels")}</Typography.Text>
             <Space wrap className="v3-content-label-list">
               {rows.map(({ pos, binding, group }) => {
                 const sameType = group.members.flatMap((member) =>
@@ -910,8 +977,7 @@ export function V3FormContentModal({
               })}
               {edit && (
                 <Button
-                  className="v3-label-add"
-                  type="text"
+                  type="dashed"
                   aria-label={t("add_label")}
                   icon={<PlusIcon />}
                   disabled={rows.length === 0 || Boolean(regionalChoice)}
@@ -926,73 +992,6 @@ export function V3FormContentModal({
               )}
             </Space>
           </div>
-          {rows.length > 0 && (
-            <div className="v3-content-rules">
-              <h3>{t("form_rules_title")}</h3>
-              <div className="v3-content-rule-row">
-                <div className="v3-content-rule-control">
-                  <Typography.Text>{t("distinguish_spelling")}</Typography.Text>
-                  <Switch
-                    aria-label={t("distinguish_spelling")}
-                    disabled={!edit || Boolean(regionalChoice)}
-                    checked={rules.spelling_mode === "distinguish"}
-                    onChange={(checked) =>
-                      changeRules({
-                        spelling_mode: checked ? "distinguish" : "unified",
-                        phonetic_mode: "distinguish"
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="v3-content-rule-row">
-                <div className="v3-content-rule-control">
-                  <Typography.Text>{t("distinguish_phonetic")}</Typography.Text>
-                  <Switch
-                    aria-label={t("distinguish_phonetic")}
-                    checked={rules.phonetic_mode === "distinguish"}
-                    disabled={
-                      !edit ||
-                      rules.spelling_mode === "distinguish" ||
-                      Boolean(regionalChoice)
-                    }
-                    onChange={(checked) =>
-                      changeRules({
-                        ...rules,
-                        phonetic_mode: checked ? "distinguish" : "unified"
-                      })
-                    }
-                  />
-                </div>
-                <V3ReferenceBadge
-                  nodeIds={referenceForms.flatMap(formNodeIds)}
-                  label={t("form_pronunciation")}
-                />
-              </div>
-              <div className="v3-content-rule-row">
-                <div className="v3-content-rule-control">
-                  <Typography.Text>{t("irregular")}</Typography.Text>
-                  <Switch
-                    aria-label={t("irregular")}
-                    disabled={!edit || Boolean(regionalChoice)}
-                    aria-describedby={
-                      regularity === undefined ? regularityHintId : undefined
-                    }
-                    checked={regularity === false}
-                    unCheckedChildren={
-                      regularity === undefined ? t("not_unified") : undefined
-                    }
-                    onChange={(checked) => changeRegularity(!checked)}
-                  />
-                </div>
-                {regularity === undefined && (
-                  <Typography.Text id={regularityHintId} type="secondary">
-                    {t("different_label_settings")}
-                  </Typography.Text>
-                )}
-              </div>
-            </div>
-          )}
         </aside>
         <div className="v3-content-main">
           {rows.length === 0 ? (
@@ -1024,7 +1023,6 @@ export function V3FormContentModal({
                   formLabel={t("form")}
                   showRegularity={false}
                   presentation="content"
-                  spellingHost={spellingHost}
                   dialectActions={
                     regionalChoice
                       ? { uk: dialectAction("uk"), us: dialectAction("us") }
