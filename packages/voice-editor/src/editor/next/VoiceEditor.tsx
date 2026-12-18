@@ -2211,7 +2211,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                   (link) => link.id !== selectedLink.id
                 )
           }));
-          if (mode === "grammar" && !next) {
+          if (mode === "grammar" && textRole !== "example" && !next) {
             // 清除后继续浏览同一词段，不把已完成的解除操作当成待选择关联。
             setLinkWords(
               selectedLink.source_segments.map(({ start, end }) => ({
@@ -4263,7 +4263,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
                         ...(mode === "grammar" && !contentReadOnly
                           ? [tool]
                           : []),
-                        ...(mode === "grammar"
+                        ...(mode === "grammar" && textRole !== "example"
                           ? (["word"] as const)
                           : (["word", "phrase"] as const)
                         ).map((targetKind): DropdownTool => ({

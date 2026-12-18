@@ -249,7 +249,7 @@ it("选择部分词头匹配，按同名词条 ID 与关键词搜索并从第 1 
     )
   );
 
-  const picker = screen.getByRole("combobox", { name: "关联词条" });
+  const picker = screen.getByRole("combobox", { name: "引用此句的词条" });
   fireEvent.change(picker, { target: { value: "overw" } });
   fireEvent.click(await screen.findByRole("option", { name: /overwhelmed/ }));
   expect(mocks.searchByEntry).not.toHaveBeenCalled();
@@ -344,7 +344,7 @@ it("可加载超出首屏的词条并切换到归档候选", async () => {
     </QueryClientProvider>
   );
 
-  const picker = screen.getByRole("combobox", { name: "关联词条" });
+  const picker = screen.getByRole("combobox", { name: "引用此句的词条" });
   act(() => picker.focus());
   fireEvent.change(picker, { target: { value: "be" } });
   const loadMore = await screen.findByRole("button", { name: "加载更多词条" });
@@ -421,7 +421,7 @@ it("快速换词和清空时忽略迟到的关联词条候选", async () => {
     </QueryClientProvider>
   );
 
-  const picker = screen.getByRole("combobox", { name: "关联词条" });
+  const picker = screen.getByRole("combobox", { name: "引用此句的词条" });
   fireEvent.change(picker, { target: { value: "over" } });
   await waitFor(() => expect(delayed.has("over")).toBe(true));
   fireEvent.change(picker, { target: { value: "small" } });
@@ -478,7 +478,7 @@ it("撤销写权限保留已输入的例句，关闭时可继续编辑", async (
     mocks.permissions = ["sentences.access"];
     view.rerender(workspace());
     expect(
-      screen.queryByRole("combobox", { name: "关联词条" })
+      screen.queryByRole("combobox", { name: "引用此句的词条" })
     ).not.toBeInTheDocument();
     expect(
       await screen.findByText("当前没有保存权限，已保留修改。")

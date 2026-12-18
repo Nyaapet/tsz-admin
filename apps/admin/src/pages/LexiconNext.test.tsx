@@ -7221,7 +7221,8 @@ it("可展开词条列表中的完整常见词义，操作入口仍可用", asyn
 
 function unifiedSentenceRequests(
   dialectPairs = false,
-  locale: "zh-Hans" | "en-US" | "zh-Hant" = "zh-Hans"
+  locale: "zh-Hans" | "en-US" | "zh-Hant" = "zh-Hans",
+  sentenceAssociations = false
 ) {
   vi.spyOn(
     voiceEditorSource.adminVoicePreviewAdapter,
@@ -7360,6 +7361,7 @@ function unifiedSentenceRequests(
     ...caps,
     sentences: true,
     sentence_details: true,
+    sentence_associations: sentenceAssociations,
     sentence_drafts: true,
     relations: true,
     definition_details: true,
@@ -9004,3 +9006,79 @@ it.each([true, false])(
     expect(saved.senses[0]?.definitions[0]?.grammar_structure_id).toBe("g");
   }
 );
+
+it("词义页的例句按短语查询并在完整草稿中保留待关联短语", async () => {
+  const { api } = unifiedSentenceRequests(false, "zh-Hans", true);
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(await screen.findByLabelText("编辑英式英语例句原文"));
+  const dialog = within(await screen.findByRole("dialog"));
+  const editor = await dialog.findByLabelText("英式英语例句原文");
+  fireEvent.change(editor, { target: { value: "They dress up daily." } });
+  fireEvent.click(dialog.getByRole("button", { name: "关联短语" }));
+  for (const word of ["关联 dress（2）", "关联 up（3）"]) {
+    fireEvent.mouseDown(screen.getByLabelText(word), { button: 0 });
+  }
+  fireEvent.click(await screen.findByRole("button", { name: "选择关联短语" }));
+  fireEvent.click(
+    await screen.findByRole("radio", { name: "词条未创建，记为待关联" })
+  );
+  expect(api.matchEntries).toHaveBeenCalledWith(
+    expect.objectContaining({ surface: "dress up" }),
+    undefined,
+    { associationKind: "phrase" }
+  );
+  fireEvent.click(screen.getByRole("button", { name: "确认关联" }));
+  fireEvent.click(dialog.getByRole("button", { name: "应用修改" }));
+  await waitFor(() => expect(button("保存完整草稿")).toBeEnabled());
+  fireEvent.click(button("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  expect(api.save.mock.calls[0]![1].sentence_changes).toMatchObject([
+    {
+      variant: {
+        associations: [
+          { target: { state: "pending", kind: "phrase", headword: "dress up" } }
+        ]
+      }
+    }
+  ]);
+});
+
+it("短语的检查引用显示例句中的关联片段和目标词义", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow({ kind: "phrase", headword: "dress up" })],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  api.inboundReferences.mockResolvedValue({
+    entry_id: id,
+    sentence_references_visible: true,
+    total: 1,
+    items: [
+      {
+        kind: "sentence",
+        source_id: "sentence",
+        source_node_id: "variant",
+        link_id: "link",
+        source_archived: false,
+        source_text: "They dress up daily.",
+        source_segments: [{ start: 5, end: 13, surface: "dress up" }],
+        target_sense_id: "sense-id",
+        target_sense_label: "装扮",
+        in_draft: true,
+        in_publication: false
+      }
+    ]
+  });
+  mount(api, "/lexicon-next");
+  fireEvent.mouseEnter(
+    await screen.findByRole("button", { name: "更多操作：dress up" })
+  );
+  fireEvent.click(await screen.findByRole("menuitem", { name: "检查引用" }));
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(await drawer.findByText("词义 装扮")).toBeVisible();
+  expect(
+    drawer.getByText("dress up", { selector: "mark" }).parentElement
+  ).toHaveTextContent("They dress up daily.");
+});
