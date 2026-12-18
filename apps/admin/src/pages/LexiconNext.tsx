@@ -107,6 +107,7 @@ import { DraftSummary, Preview } from "@/features/lexicon-next/Preview";
 import {
   draftNodeCount,
   draftProblem,
+  ensureMeaningTemplates,
   generalSense,
   grammarDraftForSave,
   normalizeGrammarVariants,
@@ -799,7 +800,43 @@ function EntryEditor({
       t
     ]
   );
-  const [draft, setDraft] = useState<NextDraft>(initial.draft);
+  const profile = useAuthStore((state) => state.profile);
+  const canEdit = usePermission("words.edit");
+  const canAssociate = usePermission("words.associate");
+  const editOthers = usePermission("words.edit_others");
+  const writable =
+    !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
+  // 旧稿缺少词义或语法时，空模板属于编辑初始值。保留服务器原稿用于版本与保存校验。
+  const editorBaseline = useMemo(
+    () =>
+      writable
+        ? ensureMeaningTemplates(saved.draft, {
+            grammarAvailable,
+            senseGroupsAvailable,
+            senseMetadataAvailable
+          })
+        : saved.draft,
+    [
+      saved.draft,
+      writable,
+      grammarAvailable,
+      senseGroupsAvailable,
+      senseMetadataAvailable
+    ]
+  );
+  const [currentDraft, setCurrentDraft] = useState<NextDraft>(initial.draft);
+  const draft = currentDraft === saved.draft ? editorBaseline : currentDraft;
+  const setDraft = useCallback<typeof setCurrentDraft>(
+    (update) => {
+      setCurrentDraft((current) => {
+        if (typeof update !== "function") return update;
+        const base = current === saved.draft ? editorBaseline : current;
+        const next = update(base);
+        return next === base ? current : next;
+      });
+    },
+    [saved.draft, editorBaseline]
+  );
   const [basicsDetection, setBasicsDetection] = useState<NextDetectionResult>();
   const [basicsDetectionLoading, setBasicsDetectionLoading] = useState(
     () => step === "basics"
@@ -873,7 +910,6 @@ function EntryEditor({
     cancelLanguageChange
   } = useLexiconLanguages();
   const medium = entryMedium;
-  const profile = useAuthStore((state) => state.profile);
   const sentenceWorkspace = useSentenceDrafts(
     saved.sentence_resources ?? [],
     draft,
@@ -1042,6 +1078,7 @@ function EntryEditor({
     routeLocation.pathname,
     routeLocation.search,
     routeLocation.state,
+    setDraft,
     suggestedPartOfSpeech
   ]);
   const canPublish = usePermission("words.publish");
@@ -1091,11 +1128,6 @@ function EntryEditor({
       );
     }
   );
-  const canEdit = usePermission("words.edit");
-  const canAssociate = usePermission("words.associate");
-  const editOthers = usePermission("words.edit_others");
-  const writable =
-    !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
   const readOnlyReason = archived
     ? t("next_editor_archived")
     : !canEdit
@@ -1106,7 +1138,7 @@ function EntryEditor({
   const disabled = busy || !writable || !!currentLocalSnapshot;
   const dirty =
     pairChanges.length > 0 ||
-    JSON.stringify(draft) !== JSON.stringify(saved.draft) ||
+    JSON.stringify(draft) !== JSON.stringify(editorBaseline) ||
     (sentenceDraftsAvailable && sentenceWorkspace.dirty);
   const getEntryTask =
     assistantTasksAvailable && writable && canAccessSentence && profile?.id
@@ -1611,12 +1643,14 @@ function EntryEditor({
       return false;
     return run(
       async () => {
-        const repaired = repairReadingSpellingDraft(draftRef.current);
-        if (repaired !== draftRef.current) {
-          flushSync(() => setDraft(repaired));
+        // 只补例句配音时沿用服务器原稿，避免持久化编辑器补出的空模板。
+        const source = withSentenceAudio ? saved.draft : draftRef.current;
+        const original = repairReadingSpellingDraft(source);
+        if (original !== source) {
+          flushSync(() => setDraft(original));
         }
         const validation =
-          draftProblem(draftRef.current, equivalentMetadataAvailable, t) ||
+          draftProblem(original, equivalentMetadataAvailable, t) ||
           (sentenceDraftsAvailable && sentenceWorkspace.validate());
         if (validation) {
           requestAnimationFrame(() =>
@@ -1628,7 +1662,6 @@ function EntryEditor({
           );
           throw new Error(validation);
         }
-        const original = draftRef.current;
         const current = withoutRetiredContrasts(original);
         const sanitized = sanitizeNextDraft(current);
         const normalized = normalizeGrammarVariants(sanitized.draft);

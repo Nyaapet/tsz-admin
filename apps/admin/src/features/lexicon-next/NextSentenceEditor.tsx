@@ -290,11 +290,7 @@ export function NextSentenceEditor({
   const translations = (
     <Flex vertical gap={8}>
       <Flex align="center" justify="space-between" wrap>
-        <strong>
-          {t("next_sentence_translation_for_locale", {
-            locale: lexiconLocaleLabel(medium, t)
-          })}
-        </strong>
+        <strong>{t("next_sentence_chinese_translation")}</strong>
         <Button
           type="link"
           size="small"
@@ -466,9 +462,6 @@ export function NextSentenceEditor({
       onCancel={() => void requestClose(confirmDiscardOnClose)}
     >
       <Flex vertical gap={16}>
-        {base && (
-          <Alert type="info" showIcon title={t("next_sentence_shared_save")} />
-        )}
         {!saveAllowed && (
           <Alert type="warning" title={t("next_sentence_save_forbidden")} />
         )}

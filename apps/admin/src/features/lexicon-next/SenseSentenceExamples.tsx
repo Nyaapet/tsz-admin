@@ -272,9 +272,7 @@ function SentencePicker({
   return (
     <LexiconEditorModal
       open
-      title={t("next_sentence_pick_for_locale", {
-        locale: lexiconLocaleLabel(target, t)
-      })}
+      title={t("next_sentence_pick_english")}
       width={960}
       footer={null}
       onCancel={selecting ? undefined : onClose}
@@ -307,6 +305,7 @@ function SentencePicker({
         {!query.isError && (
           <AdminTable
             tableId="next-sentence-picker"
+            className="next-sentence-picker"
             showColumnSettings={false}
             rowKey="id"
             loading={query.isPending}
@@ -322,10 +321,11 @@ function SentencePicker({
                   />
                 )
               },
-              { title: t("next_editor_level"), dataIndex: "level" },
+              { title: t("next_editor_level"), dataIndex: "level", width: 80 },
               {
                 title: t("next_sentence_reference_count"),
-                dataIndex: "reference_count"
+                dataIndex: "reference_count",
+                width: 112
               },
               {
                 title: t("actions"),
