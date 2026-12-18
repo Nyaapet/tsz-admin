@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { RichTextV2 } from "@tsz/types";
+import { VoiceDialog } from "../dialog";
 import { VoiceEditor } from "./VoiceEditor";
 
 afterEach(() => vi.restoreAllMocks());
@@ -400,6 +401,33 @@ it("按住 L 的自动重复不切换连读或产生多余历史，仍可一次�
   expect(changed.mock.lastCall?.[0]).toEqual(value);
   expect(screen.getByRole("button", { name: "上一步" })).toBeDisabled();
 });
+
+it.each(["ctrlKey", "metaKey"])(
+  "焦点在标注浮层的斜体按钮时，%s+Z 撤销当前编辑器的标注",
+  (modifier) => {
+    const changed = vi.fn();
+    render(
+      <VoiceDialog.Provider value={{ history: null, actions: null }}>
+        <VoiceEditor
+          mode="spelling"
+          textFormattingEnabled
+          value={value}
+          onChange={changed}
+        />
+      </VoiceDialog.Provider>
+    );
+    select(3, 8);
+    const action = screen.getByRole("button", { name: "斜体" });
+    fireEvent.click(action);
+    expect(changed.mock.lastCall?.[0].annotations).toHaveLength(1);
+    action.focus();
+    expect(action).toHaveFocus();
+    expect(shortcut(action, "z", { [modifier]: true }).defaultPrevented).toBe(
+      true
+    );
+    expect(changed.mock.lastCall?.[0]).toEqual(value);
+  }
+);
 
 it("portal 控件、可编辑辅助区域和已被处理的事件不触发编辑器命令", () => {
   const changed = vi.fn();

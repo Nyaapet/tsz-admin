@@ -51,6 +51,7 @@ const extra = [
 
 type Props = Pick<
   MarkupPanelProps,
+  | "selectionToolsRef"
   | "actions"
   | "onUndo"
   | "onRedo"
@@ -78,6 +79,7 @@ type Props = Pick<
 };
 
 export function DialogTextPanel({
+  selectionToolsRef,
   settings,
   phonetic,
   clear,
@@ -254,7 +256,11 @@ export function DialogTextPanel({
             }}
           >
             <PopoverArrow width={14} height={7} />
-            <div id={selectionId} className="tsz-ve-ipa-selection">
+            <div
+              ref={selectionToolsRef}
+              id={selectionId}
+              className="tsz-ve-ipa-selection"
+            >
               {annotation}
               {selection}
             </div>

@@ -394,6 +394,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const [liaisonEnd, setLiaisonEnd] = useState<LiaisonEnd>("start");
   const [selectedLiaisonIndex, setSelectedLiaisonIndex] = useState<number>();
   const [bowlTarget, setBowlTarget] = useState<BowlTarget>("curve_pct");
+  const selectionToolsRef = useRef<HTMLDivElement>(null);
   // 切换动作可能拦截 mousedown 的默认焦点转移，卸载前主动让输入失焦。
   const liaisonAdjustmentInputRef = useRef<ComponentRef<typeof Input>>(null);
   const [bowlPreview, setBowlPreview] = useState<{
@@ -4130,6 +4131,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const markup = (
     <>
       <MarkupPanel
+        selectionToolsRef={selectionToolsRef}
         pauseInSettings={pauseInSettings}
         singleWord={mode === "spelling-settings" && tokens.length < 2}
         precision={precision}
@@ -4635,8 +4637,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
             pendingText !== undefined ||
             pendingConflict ||
             associationPickerOpen ||
-            !event.currentTarget.contains(target) ||
-            target.closest(".tsz-ve-editor") !== event.currentTarget ||
+            (target.closest(".tsz-ve-editor") !== event.currentTarget &&
+              !selectionToolsRef.current?.contains(target)) ||
             (target.closest("input, textarea, select, [contenteditable]") &&
               !target.matches("textarea.tsz-ve-canvas-input"))
           )
