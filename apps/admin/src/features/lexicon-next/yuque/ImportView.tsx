@@ -76,6 +76,9 @@ const review = (r: ImportRow) =>
 function sourceLink(url: string, anchor: string) {
   return url + (anchor ? "#" + encodeURIComponent(anchor) : "");
 }
+function canEdit(row: ImportRow, reader: YuqueController) {
+  return !!row.content && (row.status !== "same" || !!reader.edits[rowId(row)]);
+}
 function Row({
   row,
   reader,
@@ -228,7 +231,7 @@ function Row({
         )}
       </div>
       <div className="yuque-source">
-        {edit && candidate.content && candidate.status !== "same" && (
+        {edit && canEdit(candidate, reader) && (
           <Button
             type="text"
             size="small"
@@ -961,7 +964,7 @@ export function ImportView({
                 </div>
                 <h3>{t(link.file ? "y_officePreview" : "y_preview")}</h3>
                 <Candidate row={sourceItem} />
-                {sourceItem.content && sourceItem.status !== "same" && (
+                {canEdit(sourceItem, reader) && (
                   <Button onClick={() => edit(sourceItem)}>
                     {t("y_edit")}
                   </Button>

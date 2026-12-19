@@ -578,3 +578,38 @@ it("编辑冲突候选后必须重新确认覆盖，旧确认不能用于不同�
     again.rows.filter((r) => r.status === "conflict").map((r) => r.field)
   ).toEqual(["level", "equivalents"]);
 });
+
+it.each(["translation", "level"])(
+  "按单义采纳不能绕过整词例句冲突：%s",
+  (field) => {
+    const copy = structuredClone(doc);
+    const example = copy.senses[0]!.examples[0]!;
+    copy.senses[1]!.examples = [
+      {
+        ...example,
+        translation:
+          field === "translation" ? "大家会唱歌。" : example.translation
+      }
+    ];
+    const choices = {
+      "example:01:0": "B1",
+      "example:02:0": field === "level" ? "A2" : "B1"
+    };
+    const full = buildImport(copy, url, target, choices);
+    const key = "example:02:0";
+    expect(full.rows.find((r) => r.key === key)?.status).toBe("review");
+    const part = selectImport(
+      full,
+      ["senses", "examples"],
+      copy,
+      url,
+      target,
+      choices,
+      new Map(),
+      "02"
+    );
+    expect(part.rows.find((r) => r.key === key)?.status).toBe("review");
+    expect(part.sentences).toHaveLength(0);
+    expect(part.draft.senses[0]?.sentence_ids).toBeUndefined();
+  }
+);

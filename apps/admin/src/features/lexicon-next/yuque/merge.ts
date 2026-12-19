@@ -157,7 +157,9 @@ function conflictKey(key: string, before: string | undefined, after: string) {
 function planChildren(
   record: ImportedSense,
   s: NextSense,
-  target: ImportTarget,
+  target: ImportTarget & {
+    previewExamples?: ReadonlyMap<string, ImportRow["status"]>;
+  },
   plan: ImportPlan,
   choices: Decisions,
   url: string,
@@ -387,6 +389,15 @@ function planChildren(
       row.content = { kind: "examples", value: r };
       if (row.status === "skip") continue;
       row.key = "example:" + number + ":" + i;
+      // An earlier sense may have introduced a conflicting translation or
+      // level. Narrowing the preview cannot turn that review into approval.
+      if (target.previewExamples) {
+        const status = target.previewExamples.get(row.key);
+        if (status !== "add") {
+          row.status = status ?? "review";
+          continue;
+        }
+      }
       if (!clean(r.text, 500) || !clean(r.translation, 5000)) continue;
       const selected = level(r.level) || level(choices[row.key] ?? "");
       if (!level(r.level)) {
@@ -484,6 +495,7 @@ export function buildImport(
     numbers: Set<string>;
     newNumbers: Set<string>;
     sense?: string;
+    previewExamples: ReadonlyMap<string, ImportRow["status"]>;
   }
 ): ImportPlan {
   let draft = structuredClone(target.draft);
@@ -520,7 +532,11 @@ export function buildImport(
     if (section === "groups") return needsSenses || included("groups");
     return !scope || scope.panels.some((p) => p === section);
   });
-  const scopedTarget = { ...target, sections };
+  const scopedTarget = {
+    ...target,
+    sections,
+    previewExamples: scope?.previewExamples
+  };
   const neededGroups = new Set(
     doc.senses
       .filter((s) => included("senses") || scope?.newNumbers.has(s.number))
@@ -907,6 +923,11 @@ export function selectImport(
   return buildImport(doc, url, target, choices, previous, {
     panels: sense ? selected.filter((p) => p !== "forms") : selected,
     sense,
+    previewExamples: new Map(
+      full.rows
+        .filter((row) => row.field === "examples")
+        .map((row) => [row.key, row.status])
+    ),
     numbers,
     newNumbers: new Set(
       full.rows.flatMap((row) =>

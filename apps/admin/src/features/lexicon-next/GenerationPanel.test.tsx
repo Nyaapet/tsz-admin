@@ -1589,3 +1589,33 @@ it("保存请求未结束时不能关闭审核区，保存失败后可继续并�
   await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
   expect(screen.queryByText("保存未完成，请检查编辑器提示")).toBeNull();
 });
+
+it("候选分值改成与草稿相同后仍可编辑并还原原文", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const { paste, update, apply } = openYuque();
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "常见译词" }));
+  fireEvent.click(screen.getByRole("button", { name: "应用当前板块" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  const existing = structuredClone(apply.mock.calls[0]![0].draft);
+  existing.senses[0].equivalents[0].metadata.commonness[0].score = "90.0";
+  update({ draft: existing });
+  fireEvent.click(screen.getByRole("button", { name: "重新比对" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /编辑内容 · 我们 · 100/ })
+  );
+  fireEvent.change(screen.getByDisplayValue("100"), {
+    target: { value: "90" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "更新预览" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /编辑内容 · 我们 · 90/ })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "还原原文" }));
+  expect(
+    await screen.findByRole("button", { name: /编辑内容 · 我们 · 100/ })
+  ).toBeVisible();
+});
