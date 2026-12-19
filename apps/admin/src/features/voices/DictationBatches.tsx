@@ -72,14 +72,28 @@ function denied(error: unknown) {
   return error instanceof HttpError && [401, 403].includes(error.status);
 }
 
-function ReadError({ error, retry }: { error: Error; retry: () => void }) {
+function ReadError({
+  error,
+  retry,
+  detail = false
+}: {
+  error: Error;
+  retry: () => void;
+  detail?: boolean;
+}) {
   const { t } = useVoiceTranslation();
   const missing =
     error instanceof HttpError && [404, 405, 501].includes(error.status);
   return (
     <Alert
       type="error"
-      title={t(missing ? "dictation_missing" : "dictation_read_error")}
+      title={t(
+        detail && error instanceof HttpError && error.status === 404
+          ? "dictation_not_found"
+          : missing
+            ? "dictation_missing"
+            : "dictation_read_error"
+      )}
       action={<Button onClick={retry}>{t("try_again")}</Button>}
     />
   );
@@ -503,7 +517,11 @@ function BatchDetail({ account, id }: { account: string; id: string }) {
       </BatchHeader>
       {query.isPending && <Card loading />}
       {query.isError && (
-        <ReadError error={query.error} retry={() => void query.refetch()} />
+        <ReadError
+          detail
+          error={query.error}
+          retry={() => void query.refetch()}
+        />
       )}
       {mutation.isError && (
         <Alert

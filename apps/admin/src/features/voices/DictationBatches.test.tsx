@@ -104,6 +104,14 @@ it("旧后端无批次 API 时关闭导入，手动重试恢复", async () => {
   expect(await screen.findByText("暂无补音批次")).toBeInTheDocument();
   expect(button("导入候选 CSV")).toBeEnabled();
 });
+it("详情找不到批次时提示检查访问权限，保留列表的旧版提示", async () => {
+  vi.spyOn(api.dictationBatches, "get").mockRejectedValue(
+    new HttpError(404, "missing")
+  );
+  mount();
+  expect(await screen.findByText(/批次不存在或无权访问/)).toBeInTheDocument();
+  expect(screen.queryByText(/当前后端/)).toBeNull();
+});
 it("预检后展示报价和默认余量，只在手动确认后发送清单摘要和字符上限", async () => {
   vi.spyOn(api.dictationBatches, "get").mockResolvedValue(batch("ready"));
   const approve = vi
@@ -160,6 +168,7 @@ it("暂停后可恢复或确认撤销", async () => {
   await screen.findByRole("button", { name: "暂停" });
   fireEvent.click(button("撤销批次"));
   expect(revoke).not.toHaveBeenCalled();
+  expect(await screen.findByText(/未绑定的录音可能被回收/)).toBeInTheDocument();
   fireEvent.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
       name: "撤销批次"

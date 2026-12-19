@@ -21,6 +21,11 @@ export const dictationMessages = {
     "目前後端尚未提供聽寫補音。",
     "This server does not support dictation audio batches yet."
   ],
+  dictation_not_found: [
+    "批次不存在或无权访问。",
+    "批次不存在或無權存取。",
+    "This batch does not exist or you do not have access to it."
+  ],
   dictation_read_error: [
     "无法读取补音批次",
     "無法讀取補音批次",
@@ -108,9 +113,9 @@ export const dictationMessages = {
   dictation_resume: ["恢复", "恢復", "Resume"],
   dictation_revoke: ["撤销批次", "撤銷批次", "Revoke batch"],
   dictation_revoke_effect: [
-    "撤销后无法恢复。已经产生的费用、音频、例句绑定、词条发布和登记记录仍会保留。",
-    "撤銷後無法恢復。已經產生的費用、音訊、例句綁定、詞條發布和登記記錄仍會保留。",
-    "Revocation is permanent. Existing charges, audio files, bindings, publications and registrations remain."
+    "撤销后无法恢复。已产生的费用不退，已提交的绑定、发布和登记不会撤回。未绑定的录音可能被回收，正在处理的请求仍可能产生费用。",
+    "撤銷後無法恢復。已產生的費用不退，已提交的綁定、發布和登記不會撤回。未綁定的錄音可能被回收，處理中的請求仍可能產生費用。",
+    "Revocation is permanent. Existing charges, bindings, publications and registrations remain. Unbound recordings may be removed. Requests in progress may still incur charges."
   ],
   dictation_download: ["下载结果", "下載結果", "Download results"],
   dictation_details: ["材料明细", "材料明細", "Items"],
