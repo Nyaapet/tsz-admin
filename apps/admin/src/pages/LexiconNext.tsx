@@ -617,7 +617,7 @@ function EntryLoader({
       language={language}
       generationAvailable={generationAvailable}
       refreshReference={refreshReference}
-      archived={metadata.data.status === "archived"}
+      workspaceStatus={metadata.data.status}
       publishingAvailable={publishingAvailable}
       relationsAvailable={relationsAvailable}
       componentUsagesAvailable={componentUsagesAvailable}
@@ -653,7 +653,7 @@ function EntryEditor({
   assistantTasksAvailable,
   sentenceReviewAvailable,
   language,
-  archived,
+  workspaceStatus,
   formEditorAvailable,
   dedicatedFormsAvailable,
   formQuestionsAvailable,
@@ -699,7 +699,7 @@ function EntryEditor({
   publishingAvailable: boolean;
   generationAvailable: boolean;
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
-  archived: boolean;
+  workspaceStatus: NextWorkspaceEntry["status"];
   initial: NextEntry;
   initialSummary?: EntryState;
   suggestedPartOfSpeech?: readonly SuggestedPartOfSpeech[];
@@ -804,6 +804,7 @@ function EntryEditor({
   const canEdit = usePermission("words.edit");
   const canAssociate = usePermission("words.associate");
   const editOthers = usePermission("words.edit_others");
+  const archived = workspaceStatus === "archived";
   const writable =
     !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
   // 旧稿缺少词义或语法时，空模板属于编辑初始值。保留服务器原稿用于版本与保存校验。
@@ -2114,7 +2115,9 @@ function EntryEditor({
       sentenceResources={overviewExamples}
       examplesLoading={legacyOverviewExamples.some((query) => query.isPending)}
       onOverviewOpen={() => setOverviewOpened(true)}
-      publicationStatus={publication.data?.status}
+      publicationStatus={
+        archived ? "archived" : (publication.data?.status ?? workspaceStatus)
+      }
       draft={draft}
       languageSearch={languageSearch}
       step={step}

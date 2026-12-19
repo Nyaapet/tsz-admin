@@ -5405,12 +5405,15 @@ it("从列表创建后同步刷新缓存中的统计，不等待缓存过期", a
 
 it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草稿比较版本", async () => {
   const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+  api.publication.mockResolvedValue({ status: "published", current: null });
   api.save.mockRejectedValue(
     new HttpError(409, "归档词条不能编辑", [], "entry_archived")
   );
   const { client } = mount(api);
   await screen.findByDisplayValue("centre");
   fireEvent.click(stepButton(/词义与例句/));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已发布");
   fireEvent.click(stepButton(/^预览/));
   fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
     target: { value: "local unsaved" }
@@ -5426,6 +5429,8 @@ it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草�
   expect(
     client.getQueryData(["admin-lexicon-next", "workspace-entry", id])
   ).toMatchObject({ status: "archived" });
+  fireEvent.click(stepButton(/词义与例句/));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已归档");
 });
 
 it.each([false, true])(
@@ -7130,6 +7135,7 @@ it("已归档词条的新版释义表格保持只读", async () => {
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已归档");
   expect(button("编辑英文释义 1")).toBeDisabled();
   expect(button("添加英文释义")).toBeDisabled();
   expect(
