@@ -96,6 +96,7 @@ export function bindAdminAuthorizationCache(
         "admin-coins",
         "admin-admins",
         "admin-roles",
+        "admin-dictation-batches",
         "permission-system",
         "permission-preview"
       ])

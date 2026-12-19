@@ -24,5 +24,6 @@ overrides:
   "zod@>=4.0.0 <4.6.6": "4.6.7"
 
 # 共享包正式发行连读两端横移、通用模型、工作台增量接口、释义关联和更新保护后移除对应补丁。
+# 听写补音仅回移 0.3.12 的批次 API 和对应契约，升级共享包时移除此段差量补丁。
 patchedDependencies:
   "@nyaapet/tsz-frontend-core@0.3.11": patches/frontend-core-0.3.11.patch

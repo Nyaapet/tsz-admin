@@ -4407,3 +4407,547 @@ index d0eea706..921e0651 100644
              const linkLocale = publicLocale && (!accountId || preference === null)
                  ? publicLocale
                  : undefined;
+diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client/admin-word-v3.runtime-schema.json
+--- a/dist/api-client/admin-word-v3.runtime-schema.json
++++ b/dist/api-client/admin-word-v3.runtime-schema.json
+@@ -4,4 +4,8 @@
+     "_source_sha256": "346e223acc957912bd0b03f0c4bcc914aaf149029be615d70e09bc4dba1c4ff9",
+     "roots": [
++        "DictationBatch",
++        "CreateDictationBatch",
++        "ApproveDictationBatch",
++        "ReviewDictationBatch",
+         "LexiconTaxonomy",
+         "LexiconTaxonomyKind",
+@@ -900,4 +904,17 @@
+             "additionalProperties": false
+         },
++        "ApproveDictationBatch": {
++            "type": "object",
++            "required": ["manifest_hash", "max_characters"],
++            "properties": {
++                "manifest_hash": { "type": "string" },
++                "max_characters": {
++                    "type": "integer",
++                    "maximum": 100000000,
++                    "minimum": 1
++                }
++            },
++            "additionalProperties": false
++        },
+         "AssistantCandidateForm": {
+             "type": "object",
+@@ -1679,4 +1696,18 @@
+         },
+         "CommonDialectV3": { "type": "string", "enum": ["common"] },
++        "CreateDictationBatch": {
++            "type": "object",
++            "required": ["request_id", "items"],
++            "properties": {
++                "items": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/DictationCandidate" },
++                    "maxItems": 5000,
++                    "minItems": 1
++                },
++                "request_id": { "type": "string", "format": "uuid" }
++            },
++            "additionalProperties": false
++        },
+         "CreateNextEntry": {
+             "type": "object",
+@@ -1871,4 +1902,127 @@
+                 }
+             ]
++        },
++        "DictationAccent": { "type": "string", "enum": ["uk", "us"] },
++        "DictationBatch": {
++            "type": "object",
++            "required": [
++                "id",
++                "state",
++                "created_at",
++                "expires_at",
++                "manifest_hash",
++                "total",
++                "entry_count",
++                "sentence_count",
++                "quoted_characters",
++                "max_characters",
++                "spent_characters",
++                "generated",
++                "accepted",
++                "published",
++                "imported",
++                "error",
++                "items"
++            ],
++            "properties": {
++                "accepted": { "type": "integer" },
++                "created_at": { "type": "string", "format": "date-time" },
++                "entry_count": { "type": "integer" },
++                "error": { "type": ["string", "null"] },
++                "expires_at": { "type": ["string", "null"], "format": "date-time" },
++                "generated": { "type": "integer" },
++                "id": { "type": "string", "format": "uuid" },
++                "imported": { "type": "integer" },
++                "items": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/DictationBatchItem" }
++                },
++                "manifest_hash": { "type": ["string", "null"] },
++                "max_characters": { "type": "integer" },
++                "published": { "type": "integer" },
++                "quoted_characters": { "type": "integer" },
++                "sentence_count": { "type": "integer" },
++                "spent_characters": { "type": "integer" },
++                "state": { "$ref": "#/$defs/DictationBatchState" },
++                "total": { "type": "integer" }
++            }
++        },
++        "DictationBatchItem": {
++            "type": "object",
++            "required": [
++                "id",
++                "candidate",
++                "voice",
++                "characters",
++                "asset_id",
++                "sha256",
++                "accepted",
++                "publication_id",
++                "error"
++            ],
++            "properties": {
++                "accepted": { "type": ["boolean", "null"] },
++                "asset_id": { "type": ["string", "null"], "format": "uuid" },
++                "candidate": { "$ref": "#/$defs/DictationCandidate" },
++                "characters": { "type": "integer" },
++                "error": { "type": ["string", "null"] },
++                "id": { "type": "string", "format": "uuid" },
++                "publication_id": { "type": ["string", "null"], "format": "uuid" },
++                "sha256": { "type": ["string", "null"] },
++                "voice": { "type": ["string", "null"] }
++            }
++        },
++        "DictationBatchState": {
++            "type": "string",
++            "enum": [
++                "draft",
++                "checking",
++                "ready",
++                "generating",
++                "review",
++                "publishing",
++                "importing",
++                "completed",
++                "paused",
++                "revoked",
++                "expired",
++                "blocked"
++            ]
++        },
++        "DictationCandidate": {
++            "type": "object",
++            "required": [
++                "source_id",
++                "entry_id",
++                "publication_id",
++                "sense_id",
++                "sentence_id",
++                "accent",
++                "min_level",
++                "sentence",
++                "answer"
++            ],
++            "properties": {
++                "accent": { "$ref": "#/$defs/DictationAccent" },
++                "answer": { "type": "string" },
++                "entry_id": { "type": "string", "format": "uuid" },
++                "min_level": { "type": "string" },
++                "publication_id": { "type": "string", "format": "uuid" },
++                "sense_id": { "type": "string", "format": "uuid" },
++                "sentence": { "type": "string" },
++                "sentence_id": { "type": "string", "format": "uuid" },
++                "source_id": { "type": "string" }
++            },
++            "additionalProperties": false
++        },
++        "DictationReviewItem": {
++            "type": "object",
++            "required": ["item_id", "sha256", "accepted"],
++            "properties": {
++                "accepted": { "type": "boolean" },
++                "item_id": { "type": "string", "format": "uuid" },
++                "sha256": { "type": "string" }
++            },
++            "additionalProperties": false
+         },
+         "DictionaryAudio": {
+@@ -7268,4 +7422,17 @@
+             "additionalProperties": false
+         },
++        "ReviewDictationBatch": {
++            "type": "object",
++            "required": ["items"],
++            "properties": {
++                "items": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/DictationReviewItem" },
++                    "maxItems": 5000,
++                    "minItems": 1
++                }
++            },
++            "additionalProperties": false
++        },
+         "ReviewFeedback": {
+             "type": "object",
+diff --git a/dist/api-client/admin.d.ts b/dist/api-client/admin.d.ts
+--- a/dist/api-client/admin.d.ts
++++ b/dist/api-client/admin.d.ts
+@@ -183,4 +183,19 @@
+         credit: (body: import("../types/coins.js").ManualCreditRequest) => Promise<import("../types/coins.js").ManualCoinOperation>;
+         reverse: (id: string, body: import("../types/coins.js").ManualReversalRequest) => Promise<import("../types/coins.js").ManualCoinOperation>;
++    };
++    dictationBatches: {
++        list: (options?: {
++            signal?: AbortSignal;
++        }) => Promise<import("../types/dictation-batches.js").DictationBatch[]>;
++        get: (id: string, options?: {
++            signal?: AbortSignal;
++        }) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        create: (input: import("../types/dictation-batches.js").CreateDictationBatch) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        preflight: (id: string) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        approve: (id: string, input: import("../types/dictation-batches.js").ApproveDictationBatch) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        pause: (id: string) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        resume: (id: string) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        revoke: (id: string) => Promise<import("../types/dictation-batches.js").DictationBatch>;
++        review: (id: string, input: import("../types/dictation-batches.js").ReviewDictationBatch) => Promise<import("../types/dictation-batches.js").DictationBatch>;
+     };
+     permissionSystem: {
+diff --git a/dist/api-client/admin.js b/dist/api-client/admin.js
+--- a/dist/api-client/admin.js
++++ b/dist/api-client/admin.js
+@@ -12,4 +12,5 @@
+ import { SENTENCE_FORMATTING_HEADERS } from "./sentence-formatting.js";
+ import { createAdminWordlistEndpoints } from "./wordlists.js";
++import { createDictationBatchEndpoints } from "./dictation-batches.js";
+ import { createAdminCoinEndpoints } from "./admin-coins.js";
+ import { createCoinEndpoints, decodeCoinWallet, decodeUserCoinEntryPage } from "./coins.js";
+@@ -103,4 +104,5 @@
+         wordlists: createAdminWordlistEndpoints(http),
+         coinManagement: createAdminCoinEndpoints(http),
++        dictationBatches: createDictationBatchEndpoints(http),
+         permissionSystem: createPermissionEndpoints(http),
+         teacherCertification: createAdminTeacherCertificationEndpoints(http),
+diff --git a/dist/api-client/dictation-batches.d.ts b/dist/api-client/dictation-batches.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/api-client/dictation-batches.d.ts
+@@ -0,0 +1,17 @@
++import type { ApproveDictationBatch, CreateDictationBatch, DictationBatch, ReviewDictationBatch } from "../types/index.js";
++import type { HttpClient } from "./http.js";
++export declare function createDictationBatchEndpoints(http: HttpClient): {
++    list: (options?: {
++        signal?: AbortSignal;
++    }) => Promise<DictationBatch[]>;
++    get: (id: string, options?: {
++        signal?: AbortSignal;
++    }) => Promise<DictationBatch>;
++    create: (input: CreateDictationBatch) => Promise<DictationBatch>;
++    preflight: (id: string) => Promise<DictationBatch>;
++    approve: (id: string, input: ApproveDictationBatch) => Promise<DictationBatch>;
++    pause: (id: string) => Promise<DictationBatch>;
++    resume: (id: string) => Promise<DictationBatch>;
++    revoke: (id: string) => Promise<DictationBatch>;
++    review: (id: string, input: ReviewDictationBatch) => Promise<DictationBatch>;
++};
+diff --git a/dist/api-client/dictation-batches.js b/dist/api-client/dictation-batches.js
+new file mode 100644
+--- /dev/null
++++ b/dist/api-client/dictation-batches.js
+@@ -0,0 +1,85 @@
++import { ClientResponseError } from "./client-response-error.js";
++import { isUuid, validateRuntimeSchema } from "./runtime-schema.js";
++const path = "/dictation-batches";
++const digest = /^[0-9a-f]{64}$/u;
++function batchPath(id) {
++    if (!isUuid(id))
++        throw new Error("听写批次编号无效");
++    return path + "/" + id;
++}
++function count(value) {
++    return Number.isSafeInteger(value) && value >= 0;
++}
++function decodeBatch(value, summary = false) {
++    if (!validateRuntimeSchema("DictationBatch", value).valid) {
++        throw new ClientResponseError("听写批次数据格式异常");
++    }
++    const batch = value;
++    if (![
++        batch.total,
++        batch.entry_count,
++        batch.sentence_count,
++        batch.quoted_characters,
++        batch.max_characters,
++        batch.spent_characters,
++        batch.generated,
++        batch.accepted,
++        batch.published,
++        batch.imported
++    ].every(count) ||
++        batch.items.length !== (summary ? 0 : batch.total) ||
++        !batch.items.every((item) => count(item.characters)) ||
++        new Set(batch.items.map((item) => item.id)).size !== batch.items.length) {
++        throw new ClientResponseError("听写批次数量或明细异常");
++    }
++    return batch;
++}
++function decodeDetail(value, id) {
++    const batch = decodeBatch(value);
++    if (batch.id.toLowerCase() !== id.toLowerCase()) {
++        throw new ClientResponseError("听写批次与请求不符");
++    }
++    return batch;
++}
++export function createDictationBatchEndpoints(http) {
++    const action = async (id, command, body) => decodeDetail(await http.post(batchPath(id) + "/" + command, body), id);
++    return {
++        list: async (options) => {
++            const value = await http.get(path, {
++                cache: "no-store",
++                signal: options?.signal
++            });
++            if (!Array.isArray(value))
++                throw new ClientResponseError("听写批次列表格式异常");
++            return value.map((item) => decodeBatch(item, true));
++        },
++        get: async (id, options) => decodeDetail(await http.get(batchPath(id), {
++            cache: "no-store",
++            signal: options?.signal
++        }), id),
++        create: async (input) => {
++            if (!validateRuntimeSchema("CreateDictationBatch", input).valid) {
++                throw new Error("听写候选清单无效");
++            }
++            return decodeBatch(await http.post(path, input));
++        },
++        preflight: (id) => action(id, "preflight"),
++        approve: async (id, input) => {
++            if (!validateRuntimeSchema("ApproveDictationBatch", input).valid ||
++                !digest.test(input.manifest_hash)) {
++                throw new Error("听写批次的批准清单或字符上限无效");
++            }
++            return action(id, "approve", input);
++        },
++        pause: (id) => action(id, "pause"),
++        resume: (id) => action(id, "resume"),
++        revoke: (id) => action(id, "revoke"),
++        review: async (id, input) => {
++            if (!validateRuntimeSchema("ReviewDictationBatch", input).valid ||
++                !input.items.every((item) => digest.test(item.sha256))) {
++                throw new Error("听写批次审核记录无效");
++            }
++            return action(id, "review", input);
++        }
++    };
++}
+diff --git a/dist/api-client/runtime-schema.d.ts b/dist/api-client/runtime-schema.d.ts
+--- a/dist/api-client/runtime-schema.d.ts
++++ b/dist/api-client/runtime-schema.d.ts
+@@ -1,3 +1,3 @@
+-export declare const RUNTIME_SCHEMA_ROOTS: readonly ["LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioYuqueInput", "NextStudioYuqueDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
++export declare const RUNTIME_SCHEMA_ROOTS: readonly ["DictationBatch", "CreateDictationBatch", "ApproveDictationBatch", "ReviewDictationBatch", "LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioYuqueInput", "NextStudioYuqueDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "LearningRun", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionAudio", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "TaskPreview", "ClassTask", "ClassTurn", "ClassAnswer", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
+ export type RuntimeSchemaRoot = (typeof RUNTIME_SCHEMA_ROOTS)[number];
+ export type RuntimeSchemaFailureReason = "invalid_multiple" | "above_maximum" | "ambiguous_union_match" | "below_minimum" | "enum_mismatch" | "invalid_format" | "invalid_schema" | "missing_required_property" | "no_union_match" | "too_few_items" | "too_long" | "too_many_items" | "too_short" | "unexpected_property" | "wrong_type";
+@@ -11,3 +11,4 @@
+     received_type: RuntimeSchemaReceivedType;
+ };
++export declare function isUuid(value: string): boolean;
+ export declare function validateRuntimeSchema(rootName: RuntimeSchemaRoot, value: unknown): RuntimeSchemaValidationResult;
+diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.js
+--- a/dist/api-client/runtime-schema.js
++++ b/dist/api-client/runtime-schema.js
+@@ -1,4 +1,8 @@
+ import runtimeSchemaBundleJson from "./admin-word-v3.runtime-schema.json" with { type: "json" };
+ export const RUNTIME_SCHEMA_ROOTS = [
++    "DictationBatch",
++    "CreateDictationBatch",
++    "ApproveDictationBatch",
++    "ReviewDictationBatch",
+     "LexiconTaxonomy",
+     "LexiconTaxonomyKind",
+@@ -250,5 +254,5 @@
+     }
+ }
+-function isUuid(value) {
++export function isUuid(value) {
+     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(value);
+ }
+diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
+--- a/dist/contracts/admin.contract.json
++++ b/dist/contracts/admin.contract.json
+@@ -104,4 +104,6 @@
+     "get /api/v1/admin/coins/operations": "49a279c90cfab43a0dbbe4b0158fa230dbe04b33923e10d407c3635a2db34965",
+     "get /api/v1/admin/dashboard/overview": "153bf3bdd48d86b966811eef6094039a8a70f72f43b99e83cd08fd818a4e64e7",
++    "get /api/v1/admin/dictation-batches": "7361001b6ffdb5e5c3a0746458cad514cf5d9722bcb553b5d8c8755f155fab7d",
++    "get /api/v1/admin/dictation-batches/{id}": "91e0d80a47ad70fb253f63cfecd2d3d61758ee8cdd946a4713b84aa07416a3f6",
+     "get /api/v1/admin/lexicon-next/capabilities": "9dd5a96f9f968e14687187ca2cff832a88afbb677df37798a3a70ea28acd1d07",
+     "get /api/v1/admin/lexicon-next/draft-schema": "37fb470f05208ed201adb30d659d2dc7eceaf7059bdbb725d25d0e94eaecb573",
+@@ -215,4 +217,11 @@
+     "post /api/v1/admin/coins/manual-credits": "51e184cf92cb38320455a3fdc90978ee0ffa21a45351955e99a072221a8f00fd",
+     "post /api/v1/admin/coins/manual-credits/{operation_id}/reversal": "6588f39fad44f5e6c3302ad5f9df99e49ef41f8bdecf387eccd775b1570b7b95",
++    "post /api/v1/admin/dictation-batches": "addcf609611b5719e897d4756bb2b4eb5abeea815ec29329756fe95862421114",
++    "post /api/v1/admin/dictation-batches/{id}/approve": "e1b6378fcd49c975823a01f3029bd5bb25cbcae7a99ecd3b00f7e1fbe190704f",
++    "post /api/v1/admin/dictation-batches/{id}/pause": "91e0d80a47ad70fb253f63cfecd2d3d61758ee8cdd946a4713b84aa07416a3f6",
++    "post /api/v1/admin/dictation-batches/{id}/preflight": "91e0d80a47ad70fb253f63cfecd2d3d61758ee8cdd946a4713b84aa07416a3f6",
++    "post /api/v1/admin/dictation-batches/{id}/resume": "91e0d80a47ad70fb253f63cfecd2d3d61758ee8cdd946a4713b84aa07416a3f6",
++    "post /api/v1/admin/dictation-batches/{id}/review": "bb35283a85be3a1c2eadb89fd33a05b11b8c940ed92eb0132d344a7f1df555ff",
++    "post /api/v1/admin/dictation-batches/{id}/revoke": "91e0d80a47ad70fb253f63cfecd2d3d61758ee8cdd946a4713b84aa07416a3f6",
+     "post /api/v1/admin/lexicon-next/detections": "141cf57e3801be5c586e3971909a66675cdf9cbeeacbddf23edde841d409c58f",
+     "post /api/v1/admin/lexicon-next/entries": "7561db0adb39d2c9a83fda7ec798233c3d48e3c7e8cd88c5d749c1fa82e90094",
+@@ -367,4 +376,5 @@
+     "#/components/schemas/AiProbeStatus": "1e976bad9762263987bff0b272fcd21014826ddaac23df06894116a2e0a07a73",
+     "#/components/schemas/AiPurposeCosts": "4df2a6866ec574d5dcaf9a6a8aee1f1c62de349ffab4c6882939c15208a1e182",
++    "#/components/schemas/ApproveDictationBatch": "2a1787e795a33645adab2e85d90905a369532f737b35d46740480eb6d053967a",
+     "#/components/schemas/AssistantCandidateForm": "820a3c7b7ac326acd3c39b76349fe690cbf142e3cdacfe43c9c8a3dca229a033",
+     "#/components/schemas/AssistantCandidatePos": "8d27eba7bd60d338ac3b041edb2386a4f3ed38a6684106e25c6b7fbae333e5d4",
+@@ -422,4 +432,5 @@
+     "#/components/schemas/CreateAudioUploadRequest": "0fd5ec62b9854d699169de00d213e16f04e34ea12c900a0f90cbc27241063e3e",
+     "#/components/schemas/CreateAudioUploadResponse": "06ec1ec69002c08ed2d1489df0b50837a0f8e9524e30442000d9e1ad3b9ad6ef",
++    "#/components/schemas/CreateDictationBatch": "30c2ebf171387c3827378375fe4ea11199f2b0a1065e52e5f4f43e3fcfed9992",
+     "#/components/schemas/CreateFormTypeRequest": "54cd3e0d905cb04243e7e4e4b3977631cedb909d0f0e91a521be1872ea282b7b",
+     "#/components/schemas/CreateNextEntry": "3e962feede8eab444c40c4bc964db82e7af306175e50184671ebc1a587293ae5",
+@@ -449,4 +460,10 @@
+     "#/components/schemas/DialectRulesV3": "1676346835119167844b913328ba8bf2d919d053c1ea942b24db5ae48ca1d80e",
+     "#/components/schemas/DialectVariantRichTextSlotV3": "92242d24df2bde2d7b434ca2d81ad6c56a2ab25ebe280b6f901c643409499452",
++    "#/components/schemas/DictationAccent": "538ca8dd6ec37c93a515c7fb7b278ac294dc40dfe841159f6098172193cd1b6d",
++    "#/components/schemas/DictationBatch": "c38eaf7a13c0d103c31356c180bf9af4c2a489dae29adbe4e399ade422e5ab42",
++    "#/components/schemas/DictationBatchItem": "e2c06243935fae081b47b638b330acdd39d5b9e7362e7382f50438b6277ba2f7",
++    "#/components/schemas/DictationBatchState": "15ee8b7ee4eb13962cd0d5dc5bbb6c59e9d1e449988c8e27ace16de478c84ba8",
++    "#/components/schemas/DictationCandidate": "0f4a5cd846ec61abe97360017a8f50a08064919546f4441ab740b1956f89926b",
++    "#/components/schemas/DictationReviewItem": "b3c2557a1e53a5eedf7c8d23a92ca41d5d27e94c1980d0f650ee4acc7637ae0e",
+     "#/components/schemas/DictionaryCoverageStateV2": "0633b7654664525bf4a9723b36fb64060256f39fad5fb179cc14a41ed7b16c64",
+     "#/components/schemas/DictionaryCoverageV3": "a1688003ad3e1014ebf3ab639ea7861166a830868ea88d5d1c8de5f975a422eb",
+@@ -763,4 +780,5 @@
+     "#/components/schemas/ReviewApplication": "b752da52a8d1ce0f52de4fe0c28d63e03e975aa2a27310d19afcbba53da96cab",
+     "#/components/schemas/ReviewDecision": "7d0236147672d887d19a62d812f573cbcc5adca6357cb5cd15bc6ac663c98690",
++    "#/components/schemas/ReviewDictationBatch": "38e1c9b065a64e89d972c69e3745aabc2a28bdbfe1931822ec6a9cbeead78f7b",
+     "#/components/schemas/ReviewNextPublication": "074305f54495126180d87a846a77b650235310eb1335dafa36703a60368b7467",
+     "#/components/schemas/RevokeCertification": "97463005be667e62318fff4fad7779eb08ee3bf3cffbf1460c21eeb0c96b6de0",
+diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snapshot.json
+--- a/dist/contracts/openapi.snapshot.json
++++ b/dist/contracts/openapi.snapshot.json
+@@ -36,4 +36,12 @@
+     "/admin/coins/operations": ["get"],
+     "/admin/dashboard/overview": ["get"],
++    "/admin/dictation-batches": ["get", "post"],
++    "/admin/dictation-batches/{id}": ["get"],
++    "/admin/dictation-batches/{id}/approve": ["post"],
++    "/admin/dictation-batches/{id}/pause": ["post"],
++    "/admin/dictation-batches/{id}/preflight": ["post"],
++    "/admin/dictation-batches/{id}/resume": ["post"],
++    "/admin/dictation-batches/{id}/review": ["post"],
++    "/admin/dictation-batches/{id}/revoke": ["post"],
+     "/admin/lexicon-next/capabilities": ["get"],
+     "/admin/lexicon-next/detections": ["post"],
+diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
+--- a/dist/contracts/sync-openapi.mjs
++++ b/dist/contracts/sync-openapi.mjs
+@@ -67,3 +67,7 @@
+ const RUNTIME_SCHEMA_ROOTS = [
++  "DictationBatch",
++  "CreateDictationBatch",
++  "ApproveDictationBatch",
++  "ReviewDictationBatch",
+   "LexiconTaxonomy",
+   "LexiconTaxonomyKind",
+diff --git a/dist/types/dictation-batches.d.ts b/dist/types/dictation-batches.d.ts
+new file mode 100644
+--- /dev/null
++++ b/dist/types/dictation-batches.d.ts
+@@ -0,0 +1,60 @@
++export type DictationAccent = "uk" | "us";
++export type DictationBatchState = "draft" | "checking" | "ready" | "generating" | "review" | "publishing" | "importing" | "completed" | "paused" | "revoked" | "expired" | "blocked";
++export interface DictationCandidate {
++    source_id: string;
++    entry_id: string;
++    publication_id: string;
++    sense_id: string;
++    sentence_id: string;
++    accent: DictationAccent;
++    min_level: string;
++    sentence: string;
++    answer: string;
++}
++export interface CreateDictationBatch {
++    request_id: string;
++    items: DictationCandidate[];
++}
++export interface ApproveDictationBatch {
++    manifest_hash: string;
++    max_characters: number;
++}
++export interface DictationReviewItem {
++    item_id: string;
++    sha256: string;
++    accepted: boolean;
++}
++export interface ReviewDictationBatch {
++    items: DictationReviewItem[];
++}
++export interface DictationBatchItem {
++    id: string;
++    candidate: DictationCandidate;
++    voice: string | null;
++    characters: number;
++    asset_id: string | null;
++    sha256: string | null;
++    accepted: boolean | null;
++    publication_id: string | null;
++    error: string | null;
++}
++export interface DictationBatch {
++    id: string;
++    state: DictationBatchState;
++    created_at: string;
++    expires_at: string | null;
++    manifest_hash: string | null;
++    total: number;
++    entry_count: number;
++    sentence_count: number;
++    quoted_characters: number;
++    max_characters: number;
++    spent_characters: number;
++    generated: number;
++    accepted: number;
++    published: number;
++    imported: number;
++    error: string | null;
++    /** 列表只返回摘要，items 为空。 */
++    items: DictationBatchItem[];
++}
+diff --git a/dist/types/dictation-batches.js b/dist/types/dictation-batches.js
+new file mode 100644
+--- /dev/null
++++ b/dist/types/dictation-batches.js
+@@ -0,0 +1 @@
++export {};
+diff --git a/dist/types/index.d.ts b/dist/types/index.d.ts
+--- a/dist/types/index.d.ts
++++ b/dist/types/index.d.ts
+@@ -11,4 +11,5 @@
+ export * from "./admin-role.js";
+ export * from "./admin-dashboard.js";
++export * from "./dictation-batches.js";
+ export * from "./ai-ledger.js";
+ export * from "./ai-models.js";
+diff --git a/dist/types/index.js b/dist/types/index.js
+--- a/dist/types/index.js
++++ b/dist/types/index.js
+@@ -14,4 +14,5 @@
+ export * from "./admin-role.js";
+ export * from "./admin-dashboard.js";
++export * from "./dictation-batches.js";
+ export * from "./ai-ledger.js";
+ export * from "./ai-models.js";

@@ -153,6 +153,13 @@ export const router = createBrowserRouter([
             })
           },
           {
+            ...ADMIN_PAGE_ROUTES.dictationBatches,
+            lazy: async () => ({
+              Component: (await import("@/features/voices/DictationBatches"))
+                .DictationBatches
+            })
+          },
+          {
             ...ADMIN_PAGE_ROUTES.voiceLibrary,
             lazy: async () => ({
               Component: (await import("@/pages/Voices")).VoicesPage
