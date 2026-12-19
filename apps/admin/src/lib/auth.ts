@@ -23,6 +23,7 @@ import {
 } from "@tsz/api-client";
 import type { NextSentenceQuery } from "@tsz/types";
 import { interfacePreferences } from "./interface-preferences";
+import { createDictationBulkApproval } from "./dictation-bulk";
 
 const authOptions = {
   // 拼出后台前缀：login/refresh/profile 均落到 /api/v1/admin/*，refresh cookie path 天然匹配。
@@ -92,6 +93,9 @@ const adminReadClient = createHttpClient({
       void authRuntime.refreshProfile().catch(() => undefined);
   }
 });
+
+export const dictationBulkApproval =
+  createDictationBulkApproval(adminReadClient);
 
 export const lexiconStudio = {
   ...createLexiconStudioEndpoints(adminReadClient),

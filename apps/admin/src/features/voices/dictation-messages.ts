@@ -1,4 +1,50 @@
 export const dictationMessages = {
+  dictation_bulk_title: ["批量审批", "批次審批", "Approve multiple batches"],
+  dictation_bulk_retry: [
+    "重试批量审批清单",
+    "重試批次審批清單",
+    "Retry the batch approval list"
+  ],
+  dictation_bulk_approved: [
+    "批量审批已提交",
+    "批次審批已提交",
+    "Batch approval submitted"
+  ],
+  dictation_bulk_scope: [
+    "{{batches}} 个原批次 · {{items}} 条材料",
+    "{{batches}} 個原批次 · {{items}} 筆材料",
+    "{{batches}} existing batches · {{items}} items"
+  ],
+  dictation_bulk_quote: [
+    "预估 {{characters}} 字符 · US${{usd}}",
+    "預估 {{characters}} 字元 · US${{usd}}",
+    "Estimate {{characters}} characters · US${{usd}}"
+  ],
+  dictation_bulk_limit: [
+    "合成总上限 {{characters}} 字符 · 约 US${{usd}}",
+    "合成總上限 {{characters}} 字元 · 約 US${{usd}}",
+    "Synthesis limit {{characters}} characters · about US${{usd}}"
+  ],
+  dictation_bulk_effect: [
+    "授权有效期为 24 小时。系统合成缺少的录音，自动核验通过后按词条登记，异常留待人工复核。",
+    "授權有效期為 24 小時。系統合成缺少的錄音，自動核驗通過後依詞條登記，異常留待人工複核。",
+    "Approval lasts 24 hours. Missing recordings are generated. Passing recordings are registered by entry, and exceptions remain for manual review."
+  ],
+  dictation_bulk_details: [
+    "查看各批次上限",
+    "查看各批次上限",
+    "View limits by batch"
+  ],
+  dictation_bulk_row: [
+    "{{id}} · {{items}} 条 · 上限 {{cap}} 字符",
+    "{{id}} · {{items}} 筆 · 上限 {{cap}} 字元",
+    "{{id}} · {{items}} items · {{cap}} character limit"
+  ],
+  dictation_bulk_recheck: [
+    "提交未确认或清单已变更。刷新后核对当前审批状态。",
+    "提交未確認或清單已變更。重新整理後核對目前審批狀態。",
+    "Submission is unconfirmed or the list changed. Refresh to verify the approval status."
+  ],
   dictation_title: ["听写补音", "聽寫補音", "Dictation audio"],
   dictation_denied: [
     "仅超级管理员可访问",
@@ -105,9 +151,9 @@ export const dictationMessages = {
     "Approval covers paid generation and storage for 24 hours. Once every clip is accepted, the system automatically binds the audio to sentences, republishes entries, updates references and registers dictation items."
   ],
   dictation_review_note: [
-    "听完每条录音后单独审核。驳回的录音可以重新审核，全部通过后自动发布并登记。",
-    "聽完每條錄音後單獨審核。駁回的錄音可以重新審核，全部通過後自動發布並登記。",
-    "Review each clip after listening. Rejected clips can be reviewed again. Accepting all clips automatically publishes and registers the batch."
+    "试听需要人工复核的录音后，逐条提交结果。发布和登记以批次进度为准。",
+    "試聽需要人工複核的錄音後，逐筆提交結果。發布與登記以批次進度為準。",
+    "Listen to recordings awaiting manual review, then submit each result. See the batch for publishing and registration progress."
   ],
   dictation_pause: ["暂停", "暫停", "Pause"],
   dictation_resume: ["恢复", "恢復", "Resume"],

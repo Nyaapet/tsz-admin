@@ -136,6 +136,16 @@ export async function verifyApiContract({ sha, spec }) {
     verifyConsumerContract(document, studio, "admin");
     checkedFiles.push(studioFile);
   }
+  // Older test deployments hide bulk approval. When present, both methods
+  // and the full approval manifest must match the candidate Admin contract.
+  if (Object.hasOwn(document.paths, "/api/v1/admin/dictation-bulk-approval")) {
+    const file = "dictation-bulk.contract.json";
+    const bulk = JSON.parse(
+      await readFile(new URL(file, import.meta.url), "utf8")
+    );
+    verifyConsumerContract(document, bulk, "admin");
+    checkedFiles.push(file);
+  }
   return {
     api_sha: sha,
     spec_sha256: createHash("sha256").update(spec).digest("hex"),
