@@ -4,6 +4,7 @@ import type { Reference } from "../../lexicon-studio/model";
 
 export interface YuqueLink {
   file?: File;
+  youdao?: unknown;
   url: string;
   anchor: string;
   question: string;

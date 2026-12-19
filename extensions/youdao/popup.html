@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>天生助手</title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header><b>天生助手</b><span>有道词典</span></header>
+    <main>
+      <section class="controls">
+        <div class="line">
+          <select id="backend" aria-label="智能词库连接"></select
+          ><button id="refresh">刷新连接</button>
+        </div>
+        <small id="hint">请在同一窗口打开已登录的智能词库。</small>
+        <form id="search" class="line">
+          <input
+            id="word"
+            placeholder="输入英文单词或短语"
+            aria-label="英文词头"
+            maxlength="120"
+            required
+          /><button class="primary">自主整理</button>
+        </form>
+        <button id="read">手动采集当前有道页</button>
+        <small>自主整理会打开有道，并将词典正文发送给所选后台 AI。</small>
+      </section>
+      <div class="line notice">
+        <output id="status" role="status"></output
+        ><button id="stop" hidden>停止</button>
+      </div>
+      <section id="workspace" hidden>
+        <div class="line">
+          <select id="source" aria-label="本机资料"></select
+          ><button id="remove">删除资料</button>
+        </div>
+        <nav aria-label="工作区">
+          <button data-view="original">原文</button
+          ><button data-view="chat">对话</button
+          ><button data-view="draft">教学稿</button>
+        </nav>
+        <article id="original">
+          <a id="link" target="_blank" rel="noreferrer">查看有道页面 ↗</a>
+          <div id="blocks"></div>
+        </article>
+        <article id="chat"></article>
+        <article id="draft"></article>
+      </section>
+    </main>
+    <footer hidden>
+      <textarea
+        id="instruction"
+        maxlength="1000"
+        rows="2"
+        placeholder="提问，或输入改稿要求，例如只保留常见词义"
+        aria-label="给 AI 的要求"
+      ></textarea>
+      <div class="line">
+        <button id="ask">提问</button
+        ><button class="primary" id="generate">生成教学稿</button>
+      </div>
+      <button id="send">送到后台预览</button>
+      <small>使用后台 AI 额度。审核后在后台确认并保存草稿。</small>
+    </footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

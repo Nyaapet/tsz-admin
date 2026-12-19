@@ -1619,3 +1619,50 @@ it("候选分值改成与草稿相同后仍可编辑并还原原文", async () =
     await screen.findByRole("button", { name: /编辑内容 · 我们 · 100/ })
   ).toBeVisible();
 });
+
+it("有道原文按词头校验，AI 教学稿仅在确认后回填并保留来源", async () => {
+  const { apply, chat } = openYuque();
+  const input = document.querySelector<HTMLInputElement>(
+    '[data-youdao-entry="we"]'
+  )!;
+  const url = "https://dict.youdao.com/result?word=we&lang=en";
+  const send = (headword: string) =>
+    fireEvent.input(input, {
+      target: {
+        value: JSON.stringify({
+          url,
+          headword,
+          blocks: ["代词 我们", "We sing. 我们唱歌。"]
+        })
+      }
+    });
+  send("us");
+  expect(chat).not.toHaveBeenCalled();
+  chat.mockResolvedValue(
+    JSON.stringify({
+      headword: "we",
+      senses: [
+        {
+          pos: "代词",
+          label: "我们",
+          level: "A1",
+          zh: "说话者和其他人",
+          en: "the speaker and others",
+          examples: [
+            { text: "We sing.", translation: "我们唱歌。", level: "A1" }
+          ]
+        }
+      ]
+    })
+  );
+  send("we");
+  await screen.findByRole("region", { name: "有道教学稿预览" });
+  expect(chat).toHaveBeenCalledTimes(1);
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "采纳并写入草稿" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  expect(
+    apply.mock.calls[0]![0].sentences[0].draft.variants[0].metadata.sources[0]
+      .url
+  ).toBe(url);
+});

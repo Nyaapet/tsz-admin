@@ -1,4 +1,30 @@
 export const yuqueMessages = {
+  y_youdaoMismatch: [
+    "请检查有道英文词头是否与当前词条一致。",
+    "請檢查有道英文詞頭是否與當前詞條一致。",
+    "Check the Youdao headword against this entry."
+  ],
+  y_youdaoLimit: [
+    "有道正文超过 24000 字，未发送。",
+    "有道正文超過 24000 字，未傳送。",
+    "Youdao text exceeds 24,000 characters. Nothing sent."
+  ],
+  y_youdaoFailed: [
+    "AI 整理失败，请核对模型权限和原文后重试。",
+    "AI 整理失敗，請核對模型權限和原文後重試。",
+    "Check model access and the source, then retry."
+  ],
+  y_youdaoReading: [
+    "AI 正在整理有道资料…",
+    "AI 正在整理有道資料…",
+    "Processing Youdao with AI…"
+  ],
+  y_youdaoPreview: [
+    "有道教学稿预览",
+    "有道教學稿預覽",
+    "Youdao teaching draft"
+  ],
+  y_youdaoAgain: ["重新生成", "重新產生", "Regenerate"],
   y_office: ["导入 Word / Pages", "匯入 Word / Pages", "Import Word / Pages"],
   y_officeHint: [
     "选择或拖入 .docx、.pages",

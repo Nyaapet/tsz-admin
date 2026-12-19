@@ -1,3 +1,4 @@
+import { YoudaoBridge } from "@/features/lexicon-next/yuque/YoudaoBridge";
 import { loadCatalog } from "@/features/lexicon-studio/scale";
 import { ReadingSpellingSpeechContext } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import { FormQuestionContext } from "@/features/dictionary/word-creation-v3/components/formQuestionContext";
@@ -311,6 +312,7 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
     );
   const workspace = (
     <div className="lexicon-next-workspace">
+      {account && supported && <YoudaoBridge key={account} />}
       {capability.isPending ? (
         <Spin aria-label={t("next_editor_loading_capabilities")} />
       ) : !supported ? (
