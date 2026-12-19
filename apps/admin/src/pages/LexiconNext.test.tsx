@@ -5405,12 +5405,15 @@ it("从列表创建后同步刷新缓存中的统计，不等待缓存过期", a
 
 it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草稿比较版本", async () => {
   const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+  api.publication.mockResolvedValue({ status: "published", current: null });
   api.save.mockRejectedValue(
     new HttpError(409, "归档词条不能编辑", [], "entry_archived")
   );
   const { client } = mount(api);
   await screen.findByDisplayValue("centre");
   fireEvent.click(stepButton(/词义与例句/));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已发布");
   fireEvent.click(stepButton(/^预览/));
   fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
     target: { value: "local unsaved" }
@@ -5426,6 +5429,8 @@ it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草�
   expect(
     client.getQueryData(["admin-lexicon-next", "workspace-entry", id])
   ).toMatchObject({ status: "archived" });
+  fireEvent.click(stepButton(/词义与例句/));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已归档");
 });
 
 it.each([false, true])(
@@ -5585,6 +5590,40 @@ it("保存后重开词条保留专用词形的词义选择", async () => {
   const restored: NextDraft = api.save.mock.calls[1]![1].draft;
   expect(restored.form_editor?.pos[0]?.form_groups[0]?.scope).toBe("general");
   expect(restored.senses[0]).toMatchObject({ form_group_ids: [] });
+});
+
+it("两个编辑步骤共享首个词性入口，跳过后仍可添加并回到词形编辑", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+  mount(api);
+  await waitForEntryReady();
+  const firstPos = () =>
+    screen.getByRole("heading", { name: "添加第一个词性" });
+  expect(firstPos()).toBeVisible();
+  expect(
+    screen.getByRole("heading", { level: 1, name: /centre/ })
+  ).toBeVisible();
+  expect(button("添加词性")).toHaveClass("ui-btn-primary");
+  expect(button("下一步：词义与例句")).not.toHaveClass("ui-btn-primary");
+  fireEvent.click(button("下一步：词义与例句"));
+  expect(firstPos()).toBeVisible();
+  expect(button("下一步：预览")).not.toHaveClass("ui-btn-primary");
+  fireEvent.click(button("添加词性"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "名词" }));
+  const noun = await screen.findByRole("tab", { name: /名词/ });
+  expect(noun).toHaveAttribute("aria-selected", "true");
+  await waitFor(() => expect(noun).toHaveFocus());
+  expect(button("下一步：预览")).toHaveClass("ui-btn-primary");
+  fireEvent.click(button("上一步"));
+  expect(button("编辑原形内容")).toBeEnabled();
+  expect(button("下一步：词义与例句")).toHaveClass("ui-btn-primary");
+  fireEvent.click(button("上一步"));
+  expect(await screen.findByRole("textbox", { name: "词条文本" })).toHaveValue(
+    "centre"
+  );
+  fireEvent.click(button("下一步：词形与发音"));
+  expect(button("编辑原形内容")).toBeEnabled();
+  expect(api.save).not.toHaveBeenCalled();
 });
 
 it("Step 2 复用 V1 词性、词形与发音编辑，沿用 Step 1 的语言，保存并重新打开不丢内容", async () => {
@@ -5876,7 +5915,7 @@ it("冲突后内容窗口未关闭时禁止重载远端，关闭后才能采纳�
   fireEvent.click(textAction("放弃本地修改并重载"));
   fireEvent.click(await screen.findByRole("button", { name: "放弃并重载" }));
   await waitForEntryReady();
-  expect(screen.getByText("暂无词性")).toBeVisible();
+  expect(screen.getByRole("button", { name: "添加词性" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "编辑原形内容" })).toBeNull();
 });
 
@@ -7096,6 +7135,7 @@ it("已归档词条的新版释义表格保持只读", async () => {
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已归档");
   expect(button("编辑英文释义 1")).toBeDisabled();
   expect(button("添加英文释义")).toBeDisabled();
   expect(

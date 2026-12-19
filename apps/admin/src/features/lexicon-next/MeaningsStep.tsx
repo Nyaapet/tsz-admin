@@ -211,10 +211,10 @@ export function MeaningsStep({
   ];
   const missingPosMessage = t("next_editor_pos_first");
   const showEmptyAddButton = formEditorAvailable && codes.length === 0;
-  if (!codes.length) codes.push("");
+  if (!codes.length && !formEditorAvailable) codes.push("");
   const activePos = codes.includes(selectedPos ?? "")
     ? (selectedPos ?? "")
-    : codes[0]!;
+    : (codes[0] ?? "");
   const label = (code: string) => {
     const item = catalog.data?.items.find((item) => item.code === code);
     return item
@@ -383,6 +383,21 @@ export function MeaningsStep({
     setSelectedPos(next ?? "");
     setExpanded((current) => ({ ...current, [next ?? ""]: id }));
   }
+  const addControl = formEditorAvailable && (
+    <AdminControls componentDisabled={disabled}>
+      <V3AddBasicPosSelect
+        firstPosStep={showEmptyAddButton ? "meanings" : undefined}
+        onRetry={() => void catalog.refetch()}
+        compact={!showEmptyAddButton}
+        catalog={catalog.data}
+        forms={forms}
+        entryKind={kind}
+        isError={catalog.isError}
+        isPending={catalog.isPending}
+        onAdd={addPos}
+      />
+    </AdminControls>
+  );
   return (
     <Flex
       vertical
@@ -401,6 +416,7 @@ export function MeaningsStep({
           }
         />
       )}
+      {showEmptyAddButton && addControl}
       {senseGroupsAvailable && (
         <AdminControls componentDisabled={disabled}>
           <V3SenseGroupsCard
@@ -434,24 +450,7 @@ export function MeaningsStep({
         onChange={setSelectedPos}
         sorting={posSorting}
         deleteDescription={t("next_editor_remove_pos")}
-        emptyMessage={showEmptyAddButton ? missingPosMessage : undefined}
-        addControl={
-          formEditorAvailable && (
-            <AdminControls componentDisabled={disabled}>
-              <V3AddBasicPosSelect
-                buttonTrigger={showEmptyAddButton}
-                onRetry={() => void catalog.refetch()}
-                compact={!showEmptyAddButton}
-                catalog={catalog.data}
-                forms={forms}
-                entryKind={kind}
-                isError={catalog.isError}
-                isPending={catalog.isPending}
-                onAdd={addPos}
-              />
-            </AdminControls>
-          )
-        }
+        addControl={showEmptyAddButton ? undefined : addControl}
         items={codes.map((code) => {
           const contentDisabled = disabled || !code;
           const formPos = forms.pos.find((pos) => pos.pos === code);
@@ -490,7 +489,7 @@ export function MeaningsStep({
                     onConfirm: () => removePos(formPos.pos_id)
                   }
                 : undefined,
-            children: showEmptyAddButton ? null : (
+            children: (
               <Flex vertical gap={16}>
                 {!code && <Alert type="info" title={missingPosMessage} />}
                 {grammarAvailable && (

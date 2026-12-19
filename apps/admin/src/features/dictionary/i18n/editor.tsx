@@ -1355,6 +1355,21 @@ export const lexiconEditorMessages = {
     "Pronunciation {{index}} actual pronunciation"
   ],
   add_pos: ["添加基本词性", "新增基本詞性", "Add part of speech"],
+  first_pos_title: [
+    "添加第一个词性",
+    "新增第一個詞性",
+    "Add the first part of speech"
+  ],
+  first_pos_forms: [
+    "选择词性后，即可编辑对应的词形和发音。",
+    "選擇詞性後，即可編輯對應的詞形和發音。",
+    "Choose a part of speech to edit its forms and pronunciation."
+  ],
+  first_pos_meanings: [
+    "选择词性后，即可编辑对应的词义和例句。",
+    "選擇詞性後，即可編輯對應的詞義和例句。",
+    "Choose a part of speech to edit its meanings and examples."
+  ],
   add_pos_button: ["添加词性", "新增詞性", "Add part of speech"],
   replace_unavailable: [
     "当前服务暂不支持替换词形内容，请更新后重试",

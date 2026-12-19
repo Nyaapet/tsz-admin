@@ -61,7 +61,7 @@ import {
   type VoiceSaveOptions
 } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 import { V3StepActions } from "@/features/dictionary/word-creation-v3/components/V3StepActions";
-import { Save } from "lucide-react";
+import { ArrowRight, Save } from "lucide-react";
 import { EntryAssistantButton } from "@/features/lexicon-next/GenerationActions";
 import {
   canRetryEntryAssistantTask,
@@ -617,7 +617,7 @@ function EntryLoader({
       language={language}
       generationAvailable={generationAvailable}
       refreshReference={refreshReference}
-      archived={metadata.data.status === "archived"}
+      workspaceStatus={metadata.data.status}
       publishingAvailable={publishingAvailable}
       relationsAvailable={relationsAvailable}
       componentUsagesAvailable={componentUsagesAvailable}
@@ -653,7 +653,7 @@ function EntryEditor({
   assistantTasksAvailable,
   sentenceReviewAvailable,
   language,
-  archived,
+  workspaceStatus,
   formEditorAvailable,
   dedicatedFormsAvailable,
   formQuestionsAvailable,
@@ -699,7 +699,7 @@ function EntryEditor({
   publishingAvailable: boolean;
   generationAvailable: boolean;
   refreshReference?: LexiconNextRequests["refreshDictionaryReference"];
-  archived: boolean;
+  workspaceStatus: NextWorkspaceEntry["status"];
   initial: NextEntry;
   initialSummary?: EntryState;
   suggestedPartOfSpeech?: readonly SuggestedPartOfSpeech[];
@@ -804,6 +804,7 @@ function EntryEditor({
   const canEdit = usePermission("words.edit");
   const canAssociate = usePermission("words.associate");
   const editOthers = usePermission("words.edit_others");
+  const archived = workspaceStatus === "archived";
   const writable =
     !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
   // 旧稿缺少词义或语法时，空模板属于编辑初始值。保留服务器原稿用于版本与保存校验。
@@ -1136,6 +1137,15 @@ function EntryEditor({
         ? t("next_editor_read_only_owner")
         : undefined;
   const disabled = busy || !writable || !!currentLocalSnapshot;
+  // 旧词义、语法结构本身也会生成词性标签，不能覆盖其编辑入口。
+  const addingFirstPos =
+    formEditorAvailable &&
+    !disabled &&
+    !draft.form_editor?.pos.length &&
+    (step === "forms" ||
+      (!draft.senses.length && !draft.grammar_structures?.length)) &&
+    grammarCatalog.isSuccess &&
+    grammarCatalog.data.items.some((item) => item.kind === saved.kind);
   const dirty =
     pairChanges.length > 0 ||
     JSON.stringify(draft) !== JSON.stringify(editorBaseline) ||
@@ -2105,7 +2115,9 @@ function EntryEditor({
       sentenceResources={overviewExamples}
       examplesLoading={legacyOverviewExamples.some((query) => query.isPending)}
       onOverviewOpen={() => setOverviewOpened(true)}
-      publicationStatus={publication.data?.status}
+      publicationStatus={
+        archived ? "archived" : (publication.data?.status ?? workspaceStatus)
+      }
       draft={draft}
       languageSearch={languageSearch}
       step={step}
@@ -2458,6 +2470,13 @@ function EntryEditor({
               {step === "forms" && (
                 <V3StepActions className="lexicon-next-step-actions">
                   <Button
+                    type="text"
+                    disabled={busy || formContentOpen}
+                    onClick={() => changeStep("basics")}
+                  >
+                    {t("previous")}
+                  </Button>
+                  <Button
                     loading={busy}
                     disabled={
                       !writable || !dirty || conflict || formContentOpen
@@ -2467,7 +2486,9 @@ function EntryEditor({
                     {t("save_draft")}
                   </Button>
                   <Button
-                    type="primary"
+                    type={addingFirstPos ? "default" : "primary"}
+                    icon={<ArrowRight aria-hidden="true" />}
+                    iconPlacement="end"
                     disabled={busy || formContentOpen}
                     onClick={() => changeStep("meanings")}
                   >
@@ -2595,7 +2616,9 @@ function EntryEditor({
                 {t("next_editor_save_full")}
               </Button>
               <Button
-                type="primary"
+                type={addingFirstPos ? "default" : "primary"}
+                icon={<ArrowRight aria-hidden="true" />}
+                iconPlacement="end"
                 loading={busy}
                 disabled={busy}
                 onClick={() => changeStep("preview")}

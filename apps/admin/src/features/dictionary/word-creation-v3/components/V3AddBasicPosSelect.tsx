@@ -1,7 +1,8 @@
+import { useRef } from "react";
 import { localizedCatalogName } from "../../part-of-speech/catalog";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { CirclePlusIcon, PlusIcon } from "lucide-react";
-import { Alert, Button } from "@tsz/ui/admin/display";
+import { ChevronDownIcon, CirclePlusIcon, PlusIcon } from "lucide-react";
+import { Alert, Button, EmptyState, Skeleton } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import { Dropdown } from "@tsz/ui/admin/overlays";
 import { useAdminDisabled } from "@tsz/ui/admin/context";
@@ -14,7 +15,7 @@ import type {
 
 export interface V3AddBasicPosSelectProps {
   compact?: boolean;
-  buttonTrigger?: boolean;
+  firstPosStep?: "forms" | "meanings";
   catalog?: PartOfSpeechCatalogResponse;
   /** 词条自身是单词还是短语；给定时候选只列同一侧的词性。 */
   entryKind?: WordEntryKindV3;
@@ -27,7 +28,7 @@ export interface V3AddBasicPosSelectProps {
 
 export function V3AddBasicPosSelect({
   compact = false,
-  buttonTrigger = false,
+  firstPosStep,
   catalog,
   entryKind,
   forms,
@@ -37,6 +38,7 @@ export function V3AddBasicPosSelect({
   onAdd
 }: V3AddBasicPosSelectProps) {
   const { t, i18n } = useLexiconEditorTranslation();
+  const trigger = useRef<HTMLButtonElement>(null);
   const adminDisabled = useAdminDisabled();
   const disabled = adminDisabled || isError || isPending;
   const usedPosCodes = new Set(forms.pos.map((pos) => pos.pos));
@@ -46,55 +48,82 @@ export function V3AddBasicPosSelect({
       !usedPosCodes.has(item.code) && (!entryKind || item.kind === entryKind)
   );
 
-  if (
-    buttonTrigger &&
-    !adminDisabled &&
-    !isPending &&
-    !isError &&
-    !availableItems.length
-  )
-    return (
-      <Alert
-        type="info"
-        title={t("no_matching_pos")}
-        action={
-          onRetry && (
-            <Button size="small" onClick={onRetry}>
-              {t("retry")}
-            </Button>
-          )
-        }
-      />
-    );
-  if (buttonTrigger) {
+  if (firstPosStep) {
+    // 目录失败由步骤内的可重试提示处理，避免同时显示空状态。
+    if (isError) return null;
+    if (isPending) return <Skeleton active paragraph={{ rows: 2 }} />;
+    if (adminDisabled) return <EmptyState description={t("no_pos")} />;
+    if (!availableItems.length)
+      return (
+        <Alert
+          type="info"
+          title={t("no_matching_pos")}
+          action={
+            onRetry && (
+              <Button size="small" onClick={onRetry}>
+                {t("retry")}
+              </Button>
+            )
+          }
+        />
+      );
     const label = t("add_pos_button");
-    const buttonDisabled = disabled || availableItems.length === 0;
     return (
-      <Dropdown
-        classNames={{ root: "word-add-basic-pos-dropdown" }}
-        disabled={buttonDisabled}
-        placement="bottomLeft"
-        trigger={["click"]}
-        menu={{
-          "aria-label": label,
-          items: availableItems.map((item) => ({
-            key: item.code,
-            label: localizedCatalogName(item, i18n.language),
-            onClick: () => onAdd(item)
-          }))
-        }}
+      <EmptyState
+        className="word-forms-empty-pos-toolbar"
+        description={
+          <>
+            <h3>{t("first_pos_title")}</h3>
+            {t(
+              firstPosStep === "forms"
+                ? "first_pos_forms"
+                : "first_pos_meanings"
+            )}
+          </>
+        }
       >
-        <Button
-          className="word-add-basic-pos-button"
-          type="dashed"
-          disabled={buttonDisabled}
-          ghost
-          icon={<PlusIcon />}
-          loading={isPending}
+        <Dropdown
+          classNames={{ root: "word-add-basic-pos-dropdown" }}
+          placement="bottom"
+          trigger={["click"]}
+          menu={{
+            "aria-label": label,
+            items: availableItems.map((item) => ({
+              key: item.code,
+              label: localizedCatalogName(item, i18n.language),
+              onClick: () => {
+                // 首次添加会卸载菜单和按钮，焦点跟随当前步骤的新标签。
+                const step = trigger.current?.closest(
+                  ".v3-forms-step, .lexicon-next-meanings"
+                );
+                onAdd(item);
+                requestAnimationFrame(() => {
+                  if (
+                    document.activeElement === document.body &&
+                    !step?.closest("[inert]")
+                  ) {
+                    step
+                      ?.querySelector<HTMLElement>(
+                        '.word-pos-tabs [role="tab"][aria-selected="true"]'
+                      )
+                      ?.focus();
+                  }
+                });
+              }
+            }))
+          }}
         >
-          {label}
-        </Button>
-      </Dropdown>
+          <Button
+            ref={trigger}
+            className="word-add-basic-pos-button"
+            type="primary"
+            icon={<PlusIcon />}
+          >
+            {label}
+            <ChevronDownIcon aria-hidden="true" />
+          </Button>
+        </Dropdown>
+      </EmptyState>
     );
   }
 
