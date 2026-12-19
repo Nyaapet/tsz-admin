@@ -60,6 +60,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@mdgate/iwork-common':
+        specifier: 0.6.26
+        version: 0.6.26
       '@nyaapet/tsz-frontend-core':
         specifier: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.11/nyaapet-tsz-frontend-core-0.3.11.tgz
         version: https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.11/nyaapet-tsz-frontend-core-0.3.11.tgz(patch_hash=6417ead5ac2f02e8794be3c49e5636b2e2f3d32fa4fee68ff7d8c357138e9413)(@types/react@19.3.3)(immer@11.1.17)(react@19.3.1)(typescript@6.0.3)(use-sync-external-store@1.6.0(react@19.3.1))
@@ -802,6 +805,26 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@mdgate/containers@0.6.26':
+    resolution: {integrity: sha512-bGk55l+bhJs/PxqLEg3t6y8qALEU1RkFxrY4f75gWoAlsoWOT7aA15psOn/gi8sTKcNRYriSavtTmEGU/9XUcA==}
+    engines: {node: '>=20'}
+
+  '@mdgate/core@0.6.26':
+    resolution: {integrity: sha512-tkdEWdSyyhfEbEqwkMh+RUBZ8FBbR2e1qYQ/OU2a6NGQzEjGNYI66uccm9vpw1l6Xm8R4bipwam/pjOj0Vk+Mw==}
+    engines: {node: '>=20'}
+
+  '@mdgate/document@0.6.26':
+    resolution: {integrity: sha512-aEdLRdtF0RTd9gDHKAoBfQ1Jq+4ETUTNgMDpytxmcso+rJsmIRAe+pb+mWyinvKZhSiRgMOFLM/OBztDHLhVhQ==}
+    engines: {node: '>=20'}
+
+  '@mdgate/iwork-common@0.6.26':
+    resolution: {integrity: sha512-Cek08LmRiJfLP26s+JGBQ1i6Q8smXdsVIbkXmfblA7k2241BP1OhaSrz5Ej/akyZcSxsDU4mArSan5VelCF9Sw==}
+    engines: {node: '>=20'}
+
+  '@mdgate/utils@0.6.26':
+    resolution: {integrity: sha512-iuOgyFeFP8//nOWDBz9LFOlUTPHx8qZQr7PKKthTmdIybNctbCwRLxbXBPAXy+Jx8P8vpQ8mWQJ+TCTt8nDjIw==}
+    engines: {node: '>=20'}
 
   '@napi-rs/canvas-android-arm64@0.1.100':
     resolution: {integrity: sha512-hjhCKhntPv9+t4ckHymdx0phYNcVW+GKQR6Lzw2zE+pOVjOplSmtx9nNNknTjbEDLcuLZqA1y8ufKg1XfgftzQ==}
@@ -4275,6 +4298,27 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  '@mdgate/containers@0.6.26':
+    dependencies:
+      '@mdgate/core': 0.6.26
+      '@mdgate/utils': 0.6.26
+
+  '@mdgate/core@0.6.26': {}
+
+  '@mdgate/document@0.6.26':
+    dependencies:
+      '@mdgate/core': 0.6.26
+      '@mdgate/utils': 0.6.26
+
+  '@mdgate/iwork-common@0.6.26':
+    dependencies:
+      '@mdgate/containers': 0.6.26
+      '@mdgate/core': 0.6.26
+      '@mdgate/document': 0.6.26
+      '@mdgate/utils': 0.6.26
+
+  '@mdgate/utils@0.6.26': {}
 
   '@napi-rs/canvas-android-arm64@0.1.100':
     optional: true

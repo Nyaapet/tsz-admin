@@ -4,7 +4,12 @@ import type { RelationType } from "@/features/dictionary/word-creation-v3/presen
 
 type Node = DefaultTreeAdapterMap["node"];
 type Element = DefaultTreeAdapterMap["element"];
-export type Source = { path: string; anchor: string; row: number };
+export type Source = {
+  path: string;
+  anchor: string;
+  row: number;
+  cells?: string[];
+};
 type Kind =
   "content" | "reference" | "excluded" | "unknown" | "image" | "heading";
 export type Block = {
@@ -164,6 +169,7 @@ const normalizeNumber = (n: string) => String(Number(n)).padStart(2, "0");
 const source = (b: Block, row = 0): Source => ({
   path: b.path,
   anchor: b.anchor,
+  cells: row ? b.rows?.[row - 1] : [b.text],
   row
 });
 function parseFormTable(doc: YuqueDocument, b: Block, rows: string[][]) {

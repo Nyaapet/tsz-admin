@@ -13,6 +13,7 @@ import { createStableVariantIdFactory } from "@/features/dictionary/word-creatio
 import { emptyFormEditor } from "../FormsStep";
 import { withFormQuestionSettings } from "../model";
 import type { ImportRow, ImportTarget } from "./merge";
+import { readingKey } from "./review";
 import type { Reading, YuqueDocument } from "./parseDocument";
 
 export function matchesName(
@@ -59,7 +60,7 @@ export function importForms(
   const catalog = target.catalog;
   const groups = new Map<string, Reading[]>();
   for (const item of doc.forms) {
-    const key = JSON.stringify([item.pos, item.type, item.spelling]);
+    const key = readingKey(item);
     const group = groups.get(key) ?? [];
     group.push(item);
     groups.set(key, group);
@@ -75,8 +76,9 @@ export function importForms(
         ? "base"
         : catalog.form_types?.find((t) => matchesName(reading.type, t))?.code;
     const row: ImportRow = {
-      key: "forms:" + rows.length,
+      key: "forms:" + readingKey(reading),
       field: "forms",
+      content: { kind: "forms", value: group },
       source: reading.source,
       after: [
         reading.pos,

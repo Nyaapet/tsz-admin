@@ -1,8 +1,8 @@
 export const fileTypes = ".png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx,.txt,.md,.csv";
-const maxBytes = 10 * 1024 * 1024;
+export const maxBytes = 10 * 1024 * 1024;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-function parseXml(input: Uint8Array) {
+export function parseXml(input: Uint8Array) {
   const text = decoder.decode(input);
   if (/<!DOCTYPE/i.test(text)) throw new Error("doctype");
   const doc = new DOMParser().parseFromString(text, "application/xml");

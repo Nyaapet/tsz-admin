@@ -6,7 +6,12 @@ import type {
   NextSentence,
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
-import { draftProblem, newSense, senseSummary } from "../model";
+import {
+  draftProblem,
+  ensureMeaningTemplates,
+  newSense,
+  senseSummary
+} from "../model";
 import {
   commonnessUnits,
   equivalentKey,
@@ -17,7 +22,12 @@ import { newSentenceVariant } from "../sentenceDrafts";
 import { exampleLevels } from "../sentenceModel";
 import { generatedRelationCandidates } from "../generatedRelations";
 import { importForms, matchesName, resolvePos } from "./importForms";
-import type { ImportedSense, Source, YuqueDocument } from "./parseDocument";
+import type {
+  ImportedSense,
+  Source,
+  YuqueDocument,
+  Reading
+} from "./parseDocument";
 
 export type ImportTarget = {
   draft: NextDraft;
@@ -51,6 +61,17 @@ export type ImportRow = {
   key: string;
   source: Source;
   after: string;
+  content?:
+    | { kind: "groups"; value: YuqueDocument["groups"][number] }
+    | { kind: "forms"; value: Reading[] }
+    | { kind: "senses"; value: ImportedSense }
+    | { kind: "definitions"; value: ImportedSense["definitions"][number] }
+    | { kind: "examples"; value: ImportedSense["examples"][number] }
+    | { kind: "equivalents"; value: ImportedSense["equivalents"][number] }
+    | { kind: "relations"; value: ImportedSense["relations"][number] };
+  createsSense?: boolean;
+
+  itemKey?: string;
   before?: string;
   append?: boolean;
   status: "add" | "same" | "conflict" | "review" | "skip";
@@ -58,7 +79,32 @@ export type ImportRow = {
   choice?: "use" | "level" | "sense" | "sub";
   options?: { value: string; label: string }[];
 };
+export const panels = [
+  "forms",
+  "groups",
+  "senses",
+  "definitions",
+  "equivalents",
+  "relations",
+  "examples"
+] as const;
+export type Panel = (typeof panels)[number];
+export function panelOf(row: ImportRow): Panel | "warning" {
+  switch (row.field) {
+    case "level":
+    case "context":
+    case "sub":
+      return "senses";
+    case "groups":
+      return row.number ? "senses" : "groups";
+    default:
+      return row.field;
+  }
+}
+
+type SenseBindings = Map<string, { id: string; created: boolean }>;
 export type ImportPlan = {
+  bindings: SenseBindings;
   draft: NextDraft;
   sentences: NextSentence[];
   rows: ImportRow[];
@@ -103,10 +149,17 @@ const level = (s: string) => exampleLevels.find((l) => l === s);
 function clean(s: string, max: number) {
   return s.length <= max && !!s.trim() && !/\p{Cc}/u.test(s);
 }
+// Consent covers this exact difference. Editing either side requires a new decision.
+function conflictKey(key: string, before: string | undefined, after: string) {
+  return key + ":" + JSON.stringify([before, after]);
+}
+
 function planChildren(
   record: ImportedSense,
   s: NextSense,
-  target: ImportTarget,
+  target: ImportTarget & {
+    previewExamples?: ReadonlyMap<string, ImportRow["status"]>;
+  },
   plan: ImportPlan,
   choices: Decisions,
   url: string,
@@ -131,6 +184,8 @@ function planChildren(
       number,
       status: "review"
     };
+    row.itemKey = row.key;
+    if (choices["omit:" + row.key]) row.status = "skip";
     rows.push(row);
     return row;
   }
@@ -138,6 +193,7 @@ function planChildren(
     row.choice = "use";
     row.key +=
       ":" + (target.draft.senses.some((v) => v.id === s.id) ? s.id : "new");
+    row.key = conflictKey(row.key, row.before, row.after);
     const apply = choices[row.key] === "use";
     row.status = apply ? "add" : "conflict";
     return apply;
@@ -150,7 +206,9 @@ function planChildren(
         d.source,
         [d.lang, d.level, d.style, d.text].join(" · ")
       );
+      row.content = { kind: "definitions", value: d };
       if (
+        row.status === "skip" ||
         !["en", "en-US", "en-GB", medium].includes(d.lang) ||
         !clean(d.text, 5000) ||
         (d.level && !level(d.level))
@@ -221,6 +279,8 @@ function planChildren(
         r.source,
         [r.word, r.score, r.usage].filter(Boolean).join(" · ")
       );
+      row.content = { kind: "equivalents", value: r };
+      if (row.status === "skip") continue;
       const units = commonnessUnits(r.score);
       if (
         !clean(r.word, 200) ||
@@ -265,158 +325,188 @@ function planChildren(
         s.equivalents[s.equivalents.indexOf(found)] = next;
       row.status = next === found ? "same" : "add";
     }
-  for (const [i, r] of record.relations.entries()) {
-    const row = add(
-      "relations",
-      i,
-      r.source,
-      [r.word, r.gloss, r.score].join(" · ")
-    );
-    if (
-      !sections.includes("relations") ||
-      !r.score ||
-      !/^\d+(?:\.\d{1,2})?$/u.test(r.score)
-    )
-      continue;
-    const [v] = generatedRelationCandidates(
-      draft,
-      [{ ...r, sense: 0, score: Number(r.score) }],
-      1
-    );
-    if (!v) continue;
-    const existing = s.relations?.find(
-      (a) =>
-        a.relation === v.kind &&
-        a.pending_target_headword &&
-        same(a.pending_target_headword, v.word)
-    );
-    if (existing) {
-      row.before = [
-        existing.pending_target_headword,
-        existing.pending_target_gloss,
-        existing.score
-      ].join(" · ");
+  if (sections.includes("relations"))
+    for (const [i, r] of record.relations.entries()) {
+      const row = add(
+        "relations",
+        i,
+        r.source,
+        [r.word, r.gloss, r.score].join(" · ")
+      );
+      row.content = { kind: "relations", value: r };
       if (
-        existing.pending_target_gloss === v.gloss &&
-        Number(existing.score) === v.score
+        row.status === "skip" ||
+        !r.score ||
+        !/^\d+(?:\.\d{1,2})?$/u.test(r.score)
       )
-        row.status = "same";
-      continue;
-    }
-    // A bound relation no longer has a pending word. Without its display
-    // snapshot a new text row could duplicate it, so ask the editor to check.
-    if (s.relations?.some((a) => a.relation === v.kind && a.target_word_id))
-      continue;
-    (s.relations ??= []).push({
-      id: uid(),
-      relation: v.kind,
-      pending_target_headword: v.word,
-      pending_target_gloss: v.gloss,
-      score: String(v.score)
-    });
-    row.status = "add";
-  }
-  for (const [i, r] of record.examples.entries()) {
-    const row = add(
-      "examples",
-      i,
-      r.source,
-      [r.text, r.translation, r.level].filter(Boolean).join(" · ")
-    );
-    row.key = "example:" + number + ":" + i;
-    if (
-      !sections.includes("examples") ||
-      !clean(r.text, 500) ||
-      !clean(r.translation, 5000)
-    )
-      continue;
-    const selected = level(r.level) || level(choices[row.key] ?? "");
-    if (!level(r.level)) {
-      row.choice = "level";
-      if (choices[row.key] === "skip") {
-        row.status = "skip";
+        continue;
+      const [v] = generatedRelationCandidates(
+        draft,
+        [{ ...r, sense: 0, score: Number(r.score) }],
+        1
+      );
+      if (!v) continue;
+      const existing = s.relations?.find(
+        (a) =>
+          a.relation === v.kind &&
+          a.pending_target_headword &&
+          same(a.pending_target_headword, v.word)
+      );
+      if (existing) {
+        row.before = [
+          existing.pending_target_headword,
+          existing.pending_target_gloss,
+          existing.score
+        ].join(" · ");
+        if (
+          existing.pending_target_gloss === v.gloss &&
+          Number(existing.score) === v.score
+        )
+          row.status = "same";
         continue;
       }
-    }
-    const candidates = [
-      ...Object.values(target.resources),
-      ...sentences
-    ].filter((item) =>
-      item.draft.variants.some(
-        (v) => v.locale === target.target && v.content.text.trim() === r.text
-      )
-    );
-    if (candidates.length) {
-      const hit =
-        candidates.find((a) => s.sentence_ids?.includes(a.id)) ??
-        candidates[0]!;
-      const variant = hit.draft.variants.find(
-        (v) => v.locale === target.target
-      )!;
-      if (
-        !variant.translations.some(
-          (t) => t.locale === medium && same(t.content.text, r.translation)
-        ) ||
-        (selected && variant.level !== selected)
-      )
+      // A bound relation no longer has a pending word. Without its display
+      // snapshot a new text row could duplicate it, so ask the editor to check.
+      if (s.relations?.some((a) => a.relation === v.kind && a.target_word_id))
         continue;
-      if (s.sentence_ids?.includes(hit.id)) {
-        delete row.choice;
-        row.status = "same";
-        continue;
-      }
-      if (!selected || candidates.length !== 1) continue;
-      (s.sentence_ids ??= []).push(hit.id);
-      row.status = "add";
-      continue;
-    }
-    if (!selected) continue;
-    const variant = newSentenceVariant(target.target);
-    variant.level = selected;
-    variant.content.text = r.text;
-    variant.translations = [
-      {
+      (s.relations ??= []).push({
         id: uid(),
-        locale: medium,
-        style: "balanced_fluency",
-        content: { version: 2, text: r.translation, annotations: [] },
-        metadata: { freedom: 50, sources: [] }
+        relation: v.kind,
+        pending_target_headword: v.word,
+        pending_target_gloss: v.gloss,
+        score: String(v.score)
+      });
+      row.status = "add";
+    }
+  if (sections.includes("examples"))
+    for (const [i, r] of record.examples.entries()) {
+      const row = add(
+        "examples",
+        i,
+        r.source,
+        [r.text, r.translation, r.level].filter(Boolean).join(" · ")
+      );
+      row.content = { kind: "examples", value: r };
+      if (row.status === "skip") continue;
+      row.key = "example:" + number + ":" + i;
+      // An earlier sense may have introduced a conflicting translation or
+      // level. Narrowing the preview cannot turn that review into approval.
+      if (target.previewExamples) {
+        const status = target.previewExamples.get(row.key);
+        if (status !== "add") {
+          row.status = status ?? "review";
+          continue;
+        }
       }
-    ];
-    if (variant.metadata)
-      variant.metadata.sources = [
+      if (!clean(r.text, 500) || !clean(r.translation, 5000)) continue;
+      const selected = level(r.level) || level(choices[row.key] ?? "");
+      if (!level(r.level)) {
+        row.choice = "level";
+        if (choices[row.key] === "skip") {
+          row.status = "skip";
+          continue;
+        }
+      }
+      const candidates = [
+        ...Object.values(target.resources),
+        ...sentences
+      ].filter((item) =>
+        item.draft.variants.some(
+          (v) => v.locale === target.target && v.content.text.trim() === r.text
+        )
+      );
+      if (candidates.length) {
+        const hit =
+          candidates.find((a) => s.sentence_ids?.includes(a.id)) ??
+          candidates[0]!;
+        const variant = hit.draft.variants.find(
+          (v) => v.locale === target.target
+        )!;
+        if (
+          !variant.translations.some(
+            (t) => t.locale === medium && same(t.content.text, r.translation)
+          ) ||
+          (selected && variant.level !== selected)
+        )
+          continue;
+        if (s.sentence_ids?.includes(hit.id)) {
+          row.content = {
+            kind: "examples",
+            value: { ...r, level: variant.level ?? r.level }
+          };
+          delete row.choice;
+          row.status = "same";
+          continue;
+        }
+        if (!selected || candidates.length !== 1) continue;
+        (s.sentence_ids ??= []).push(hit.id);
+        row.status = "add";
+        continue;
+      }
+      if (!selected) continue;
+      const variant = newSentenceVariant(target.target);
+      variant.level = selected;
+      variant.content.text = r.text;
+      variant.translations = [
         {
           id: uid(),
-          source_type: "web",
-          title: title.slice(0, 180),
-          url: url.split("#")[0]!,
-          locator: r.source.path.slice(0, 180)
+          locale: medium,
+          style: "balanced_fluency",
+          content: { version: 2, text: r.translation, annotations: [] },
+          metadata: { freedom: 50, sources: [] }
         }
       ];
-    const id = uid();
-    sentences.push({
-      id,
-      target_language: "en",
-      owner_id: target.actor,
-      revision: 0,
-      updated_at: "",
-      reference_count: 0,
-      draft: { schema_version: 1, variants: [variant] }
-    });
-    (s.sentence_ids ??= []).push(id);
-    row.status = "add";
-  }
+      if (variant.metadata)
+        variant.metadata.sources = [
+          {
+            id: uid(),
+            source_type: url ? "web" : "adapted",
+            title: title.slice(0, 180),
+            url: url.split("#")[0]!,
+            locator: (url
+              ? r.source.path
+              : [r.source.path, r.source.row].filter(Boolean).join(" · ")
+            ).slice(0, 180)
+          }
+        ];
+      const id = uid();
+      sentences.push({
+        id,
+        target_language: "en",
+        owner_id: target.actor,
+        revision: 0,
+        updated_at: "",
+        reference_count: 0,
+        draft: { schema_version: 1, variants: [variant] }
+      });
+      (s.sentence_ids ??= []).push(id);
+      row.status = "add";
+    }
 }
 
 export function buildImport(
   doc: YuqueDocument,
   url: string,
   target: ImportTarget,
-  choices: Decisions
+  choices: Decisions,
+  previous: SenseBindings = new Map(),
+  scope?: {
+    panels: Panel[];
+    numbers: Set<string>;
+    newNumbers: Set<string>;
+    sense?: string;
+    previewExamples: ReadonlyMap<string, ImportRow["status"]>;
+  }
 ): ImportPlan {
   let draft = structuredClone(target.draft);
   const rows: ImportRow[] = [];
-  const plan: ImportPlan = { draft, rows, sentences: [], changed: false };
+  const plan: ImportPlan = {
+    bindings: new Map(previous),
+    draft,
+    rows,
+    sentences: [],
+    changed: false
+  };
   if (
     !doc.headword ||
     !same(doc.headword, draft.headword) ||
@@ -434,7 +524,24 @@ export function buildImport(
     return { ...plan, blocked: "language" };
   if (!doc.senses.length && !doc.forms.length)
     return { ...plan, blocked: "structure" };
-  const { sections, catalog } = target;
+  const { catalog } = target;
+  const included = (panel: Panel) => !scope || scope.panels.includes(panel);
+  const needsSenses = included("senses") || !!scope?.numbers.size;
+  const sections = target.sections.filter((section) => {
+    if (section === "grammar" || section === "senses") return needsSenses;
+    if (section === "groups") return needsSenses || included("groups");
+    return !scope || scope.panels.some((p) => p === section);
+  });
+  const scopedTarget = {
+    ...target,
+    sections,
+    previewExamples: scope?.previewExamples
+  };
+  const neededGroups = new Set(
+    doc.senses
+      .filter((s) => included("senses") || scope?.newNumbers.has(s.number))
+      .map((s) => s.group)
+  );
   const parts = catalog.items.filter((p) => p.kind === target.kind);
   const used = new Set<string>();
   const placeholders = (target.draft.sense_groups ?? []).filter(
@@ -449,6 +556,12 @@ export function buildImport(
   const groups = new Map<string, string>();
   if (sections.includes("groups"))
     for (const [i, g] of doc.groups.entries()) {
+      if (
+        scope?.sense &&
+        !doc.senses.some((s) => s.number === scope.sense && s.group === g.zh)
+      )
+        continue;
+      if (!included("groups") && !neededGroups.has(g.zh)) continue;
       const matches =
         draft.sense_groups?.filter(
           (v) => same(v.name_zh, g.zh) || same(v.name_en, g.en)
@@ -456,6 +569,7 @@ export function buildImport(
       const found = matches[0];
       const row: ImportRow = {
         field: "groups",
+        content: { kind: "groups", value: g },
         source: g.source,
         after: [g.zh, g.en, g.subZh, g.subEn].filter(Boolean).join(" · "),
         key: "group:" + i,
@@ -482,13 +596,17 @@ export function buildImport(
         if (!same(found.name_zh, g.zh) || !same(found.name_en, g.en)) continue;
         groups.set(g.zh, found.id);
         row.status = "same";
-        if (target.subtitles) {
+        if (included("groups") && target.subtitles) {
           if (
             (g.subEn && found.subtitle_en && found.subtitle_en !== g.subEn) ||
             (g.subZh && found.subtitle_zh && found.subtitle_zh !== g.subZh)
           ) {
             row.choice = "use";
-            row.key += ":" + found.id;
+            row.key = conflictKey(
+              row.key + ":" + found.id,
+              row.before,
+              row.after
+            );
             if (choices[row.key] !== "use") {
               row.status = "conflict";
               continue;
@@ -525,12 +643,22 @@ export function buildImport(
     }
   // Resolve all matches against the original draft. Consuming a target in one
   // row must never cause another row to become an implicit new sense.
+  const assignedIds = new Set<string>();
+  const createdIds = new Set<string>();
+  for (const binding of previous.values()) {
+    assignedIds.add(binding.id);
+    if (binding.created) createdIds.add(binding.id);
+  }
   const identity = doc.senses.map((record) => {
     const pos = resolvePos(parts, record.pos, record.sub);
     const pool = target.draft.senses.filter(
       (s) => s.part_of_speech === pos?.code
     );
-    const hits = pool.filter((s) => matches(s, record));
+    // A newly created sense may still lack definitions and equivalents.
+    const mapped = previous.get(record.number);
+    const hits = pool.filter((s) =>
+      mapped ? s.id === mapped.id : !assignedIds.has(s.id) && matches(s, record)
+    );
     return { record, pos, pool, hits };
   });
   const claims = new Map<string, number>();
@@ -544,8 +672,11 @@ export function buildImport(
   if (sections.includes("senses"))
     for (const { record: r, pos, pool, hits } of identity) {
       const { number, source } = r;
+      if (scope?.sense && number !== scope.sense) continue;
+      if (!included("senses") && !scope?.numbers.has(number)) continue;
       const row: ImportRow = {
         field: "senses",
+        content: { kind: "senses", value: r },
         source,
         after: [r.label, r.pos, r.sub, r.level, r.group]
           .filter(Boolean)
@@ -562,7 +693,7 @@ export function buildImport(
           ? hits[0]
           : undefined;
       let picked = automatic;
-      if (!automatic && pool.some((s) => !empty(s))) {
+      if (!automatic && pool.some((s) => !empty(s) && !createdIds.has(s.id))) {
         row.choice = "sense";
         row.options = pool.flatMap((s, i) =>
           used.has(s.id) || reserved.has(s.id)
@@ -591,14 +722,25 @@ export function buildImport(
         if (!picked && choice !== "new") continue;
       }
       if (!picked && choice !== "new")
-        picked = pool.find((s) => empty(s) && !used.has(s.id));
+        picked = pool.find(
+          (s) => empty(s) && !used.has(s.id) && !reserved.has(s.id)
+        );
       const sense =
         draft.senses.find((s) => s.id === picked?.id) ??
         newSense(pos.code, undefined, false);
       if (!picked) draft.senses.push(sense);
       used.add(sense.id);
-      const blank = !picked || empty(picked);
+      const blank = !picked || (empty(picked) && !assignedIds.has(picked.id));
+      plan.bindings.set(number, {
+        id: sense.id,
+        created: blank || createdIds.has(sense.id)
+      });
+      row.createsSense = blank;
       row.status = blank ? "add" : "same";
+      if (!included("senses") && !blank) {
+        planChildren(r, sense, scopedTarget, plan, choices, url, doc.title);
+        continue;
+      }
       if (picked)
         row.before = senseSummary(picked, target.target, target.medium);
       function assign(
@@ -607,12 +749,18 @@ export function buildImport(
       ) {
         if (value === undefined || sense[key] === value) return;
         if (!blank && sense[key] !== undefined) {
-          const id = key + ":" + number + ":" + sense.id;
-          const accept = choices[id] === "use";
           const describe = (v: string | boolean) =>
             key === "sense_group_id"
               ? (draft.sense_groups?.find((g) => g.id === v)?.name_zh ?? "—")
               : String(v);
+          const before = describe(sense[key]!);
+          const after = describe(value);
+          const id = conflictKey(
+            key + ":" + number + ":" + sense.id,
+            before,
+            after
+          );
+          const accept = choices[id] === "use";
           rows.push({
             key: id,
             source,
@@ -625,8 +773,8 @@ export function buildImport(
                     ? "sub"
                     : "level",
             number,
-            after: describe(value),
-            before: describe(sense[key]!),
+            after,
+            before,
             status: accept ? "add" : "conflict",
             choice: "use"
           });
@@ -666,7 +814,8 @@ export function buildImport(
           assign("sub_pos", sub.code);
         } else {
           const key = "sub:" + number + ":" + (picked?.id ?? "new");
-          const selected = pos.sub_parts.find((v) => v.code === choices[key]);
+          const choice = choices[key] ?? choices["sub:" + number + ":new"];
+          const selected = pos.sub_parts.find((v) => v.code === choice);
           rows.push({
             key,
             source,
@@ -674,8 +823,10 @@ export function buildImport(
             number,
             after: r.sub,
             status: selected
-              ? "add"
-              : choices[key] === "skip"
+              ? sense.sub_pos === selected.code
+                ? "same"
+                : "add"
+              : choice === "skip"
                 ? "skip"
                 : "review",
             choice: "sub",
@@ -690,7 +841,7 @@ export function buildImport(
           }
         }
       }
-      planChildren(r, sense, target, plan, choices, url, doc.title);
+      planChildren(r, sense, scopedTarget, plan, choices, url, doc.title);
     }
   // The editor seeds a blank group shared by all unfilled parts of speech.
   // Only reuse its identity when every old reference has moved to an import.
@@ -716,7 +867,16 @@ export function buildImport(
       if (s.sense_group_id === assigned) s.sense_group_id = g.id;
   }
   try {
-    draft = importForms(doc, target, draft, rows) ?? draft;
+    draft = importForms(doc, scopedTarget, draft, rows) ?? draft;
+    // Mirror MeaningsStep before recording the undo boundary. Its subsequent
+    // template initialization must not invalidate this exact import.
+    if (rows.some((row) => row.field === "forms" && row.status === "add")) {
+      draft = ensureMeaningTemplates(draft, {
+        grammarAvailable: target.sections.includes("grammar"),
+        senseGroupsAvailable: target.sections.includes("groups"),
+        senseMetadataAvailable: target.metadata
+      });
+    }
   } catch {
     return { ...plan, blocked: "structure" };
   }
@@ -737,4 +897,44 @@ export function buildImport(
       !!plan.sentences.length,
     ...(reason ? { blocked: "limit" as const, reason } : {})
   };
+}
+
+export function selectImport(
+  full: ImportPlan,
+  selected: Panel[],
+  doc: YuqueDocument,
+  url: string,
+  target: ImportTarget,
+  choices: Decisions,
+  previous: SenseBindings,
+  sense?: string
+) {
+  const numbers = new Set<string>();
+  for (const row of full.rows) {
+    const panel = panelOf(row);
+    if (
+      row.number &&
+      row.status === "add" &&
+      panel !== "warning" &&
+      selected.includes(panel)
+    )
+      numbers.add(row.number);
+  }
+  return buildImport(doc, url, target, choices, previous, {
+    panels: sense ? selected.filter((p) => p !== "forms") : selected,
+    sense,
+    previewExamples: new Map(
+      full.rows
+        .filter((row) => row.field === "examples")
+        .map((row) => [row.key, row.status])
+    ),
+    numbers,
+    newNumbers: new Set(
+      full.rows.flatMap((row) =>
+        row.createsSense && row.number && numbers.has(row.number)
+          ? [row.number]
+          : []
+      )
+    )
+  });
 }

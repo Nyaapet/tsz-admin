@@ -884,6 +884,9 @@ function EntryEditor({
     () => linkedIssue?.pos ?? initial.draft.form_editor?.pos[0]?.pos
   );
   const activePos = selectedPos ?? draft.form_editor?.pos[0]?.pos;
+  const savedImport = useRef<
+    { source: NextDraft; revision: number } | undefined
+  >(undefined);
   const draftRef = useRef(draft);
   useLayoutEffect(() => {
     draftRef.current = draft;
@@ -1752,6 +1755,7 @@ function EntryEditor({
             throw error;
           });
         setEditedPairs({});
+        savedImport.current = { source, revision: result.revision };
         setSaved(result);
         setDraft(result.draft);
         sentenceWorkspace.reset();
@@ -3173,6 +3177,14 @@ function EntryEditor({
                 scores: equivalentMetadataAvailable,
                 formQuestions: formQuestionsAvailable,
                 resources: canAccessSentence ? sentenceWorkspace.resources : {},
+                dirty,
+                persisted: saved.draft,
+                save: () => save(),
+                savedImport: savedImport.current,
+                undo: (before, ids) => {
+                  sentenceWorkspace.discardUnsaved(ids);
+                  replaceDraft(before);
+                },
                 apply: (plan) => {
                   for (const resource of plan.sentences)
                     sentenceWorkspace.update(

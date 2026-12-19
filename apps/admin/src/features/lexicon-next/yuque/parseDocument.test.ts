@@ -80,3 +80,12 @@ it("对比两个义项时优先提供比较表与各自证据，即使在文档�
   expect(excerpt.text).toContain("[02]");
   expect(excerpt.text.length).toBeLessThanOrEqual(500);
 });
+
+it("只识别行首语雀指令，缺少链接时留在本地，保留额外问题", () => {
+  expect(detectYuque("@yuque")).toEqual({ error: "invalid" });
+  expect(detectYuque("@YUQUE " + url + " 为什么？")).toEqual({
+    ...detectYuque(url),
+    question: "为什么？"
+  });
+  expect(detectYuque("联系 @yuque 作者")).toBeUndefined();
+});

@@ -60,6 +60,9 @@ const draft: NextDraft = {
   senses: []
 };
 afterEach(() => {
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith("tsz:yuque:1:")) sessionStorage.removeItem(key);
+  }
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -1107,7 +1110,11 @@ it("整词预览同名义项分别编号，与回填数量一致", async () => {
   expect(screen.getByText(/词义 2 ·/)).toBeVisible();
 });
 
-function openYuque(available = true) {
+function openYuque(
+  available = true,
+  resumable = false,
+  save?: () => Promise<boolean>
+) {
   const apply = vi.fn();
   const panel = setupStudio({
     draft: { ...draft, headword: "we" },
@@ -1125,6 +1132,9 @@ function openYuque(available = true) {
     ],
     importer: {
       actor: "editor",
+      undo: resumable ? vi.fn() : undefined,
+      save,
+      dirty: !!save,
       kind: "word",
       metadata: true,
       subtitles: true,
@@ -1163,6 +1173,7 @@ it("粘贴语雀链接直接显示锚点原文和整词预览，生成不可用�
   expect(apply).not.toHaveBeenCalled();
   const accept = screen.getByRole("button", { name: "采纳并写入草稿" });
   fireEvent.click(accept);
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
   fireEvent.click(accept);
   expect(apply).toHaveBeenCalledOnce();
   expect(
@@ -1283,4 +1294,328 @@ it("附带具体问题时文档先读取再发送，读取期间锁住模型与�
   );
   const log = screen.getByRole("log");
   expect(within(log).getByText(/语雀 · 智能词条 we 信息汇总/)).toBeVisible();
+});
+
+it("语雀逐块应用后保留词义映射，按所选板块继续写入，不重复建义", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const { apply, paste, update } = openYuque();
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "词义目录" }));
+  const single = screen.getByRole("button", { name: "应用当前板块" });
+  fireEvent.click(single);
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  const first = apply.mock.calls[0]![0].draft;
+  expect(first.senses).toHaveLength(2);
+  expect(first.senses[0].definitions).toHaveLength(0);
+  expect(first.senses[0].equivalents).toHaveLength(0);
+  expect(first.form_editor).toBeUndefined();
+  update({ draft: first });
+  fireEvent.click(screen.getByRole("button", { name: "释义与解释" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择常见译词" }));
+  fireEvent.click(screen.getByRole("button", { name: "应用已选板块" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  const second = apply.mock.calls[1]![0].draft;
+  expect(second.senses.map((s: { id: string }) => s.id)).toEqual(
+    first.senses.map((s: { id: string }) => s.id)
+  );
+  expect(second.senses[0].definitions).toHaveLength(2);
+  expect(second.senses[0].equivalents).toHaveLength(0);
+  expect(second.form_editor).toBeDefined();
+});
+
+it("@yuque 粘贴后等发送再解析，模型关闭时也能打开板块并核对双语标题", async () => {
+  const read = vi
+    .spyOn(lexiconStudio, "yuque")
+    .mockResolvedValue({ title: yuqueTitle, body_html: yuqueBody });
+  const { input, chat, paste, apply } = openYuque(false);
+  const composer = input();
+  fireEvent.change(composer, { target: { value: "@yuque " } });
+  paste(yuqueUrl);
+  expect(read).not.toHaveBeenCalled();
+  expect(composer).toHaveValue("@yuque " + yuqueUrl);
+  fireEvent.keyDown(composer, { key: "Enter" });
+  const view = within(
+    await screen.findByRole("region", { name: "语雀整词预览" })
+  );
+  expect(read).toHaveBeenCalledOnce();
+  expect(chat).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "语义区间" }));
+  expect(view.getByText("我们")).toBeVisible();
+  expect(view.getByText("We")).toBeVisible();
+  expect(apply).not.toHaveBeenCalled();
+});
+
+it("编辑译文后关闭再续审，原文版本相同时恢复编辑，版本变化时不套用旧译文", async () => {
+  const read = vi
+    .spyOn(lexiconStudio, "yuque")
+    .mockResolvedValue({ title: yuqueTitle, body_html: yuqueBody });
+  const { paste, apply } = openYuque(false, true);
+  paste(yuqueUrl);
+  fireEvent.click(
+    await screen.findByRole("button", { name: /编辑内容 · We can sing/ })
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: "中文译文" }), {
+    target: { value: "我们能唱歌。" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "更新预览" }));
+  await screen.findByText("我们能唱歌。");
+  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+  fireEvent.click(screen.getByRole("button", { name: "AI 工作台" }));
+  fireEvent.click(await screen.findByRole("button", { name: "继续审核 · we" }));
+  await screen.findByText("我们能唱歌。");
+  read.mockResolvedValueOnce({
+    title: yuqueTitle,
+    body_html: yuqueBody.replace("我们会唱歌。", "我们都会唱歌。")
+  });
+  fireEvent.click(screen.getByRole("button", { name: "重新读取" }));
+  await screen.findByText("我们都会唱歌。");
+  expect(screen.queryByText("我们能唱歌。")).toBeNull();
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+  fireEvent.click(screen.getByRole("button", { name: "移除文档" }));
+});
+
+it("AI 审核可单条与批量采纳，撤销批量不影响单条采纳，只有确认后才写入", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const { paste, chat, apply } = openYuque();
+  chat.mockResolvedValueOnce(
+    JSON.stringify({
+      suggestions: [
+        { id: "e01_0", value: "A1", reason: "日常基础表达" },
+        { id: "e01_1", value: "A2", reason: "建议句式" }
+      ]
+    })
+  );
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "AI 辅助审核" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /采纳 · We can sing/ })
+  );
+  expect(chat).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "一键采纳 1 项" }));
+  expect(apply).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "撤销批量采纳" }));
+  fireEvent.click(screen.getByRole("button", { name: "应用当前板块" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  expect(
+    apply.mock.calls[0]![0].sentences.map(
+      (s: { draft: { variants: { level: string }[] } }) =>
+        s.draft.variants[0]!.level
+    )
+  ).toEqual(["A1"]);
+});
+it("取消辅助审核后忽略迟到建议，允许继续手动审核", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const { paste, chat, apply } = openYuque();
+  const pending = deferred<string>();
+  chat.mockReturnValueOnce(pending.promise);
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "AI 辅助审核" }));
+  fireEvent.click(await screen.findByRole("button", { name: "取消" }));
+  await act(async () =>
+    pending.resolve(
+      JSON.stringify({
+        suggestions: [{ id: "e01_0", value: "A1", reason: "简单" }]
+      })
+    )
+  );
+  expect(screen.queryByText("AI 建议 · A1")).toBeNull();
+  expect(screen.getByRole("button", { name: "AI 辅助审核" })).toBeEnabled();
+  expect(apply).not.toHaveBeenCalled();
+});
+
+it("Word 文件经词条预览采纳，保存文件定位且不调用语雀读取或模型", async () => {
+  const { zipSync, strToU8 } = await import("fflate");
+  const read = vi.spyOn(lexiconStudio, "yuque");
+  const { apply, chat } = openYuque(false);
+  const line = (text: string) =>
+    "<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+  const table = (rows: string[][]) =>
+    "<w:tbl>" +
+    rows
+      .map(
+        (cells) =>
+          "<w:tr>" +
+          cells.map((text) => "<w:tc>" + line(text) + "</w:tc>").join("") +
+          "</w:tr>"
+      )
+      .join("") +
+    "</w:tbl>";
+  const bytes = zipSync({
+    "word/document.xml": strToU8(
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+        line("智能词条 we 信息汇总") +
+        table([
+          ["编号", "具体词义", "词义等级", "语义区间", "细分词性", "依赖语境"],
+          ["01", "我们", "A1", "", "代词", "否"]
+        ]) +
+        line("[01] pron. 我们") +
+        table([
+          ["英文例句", "中文译文", "例句等级"],
+          ["We can sing.", "我们会唱歌。", "A1"]
+        ]) +
+        "</w:body></w:document>"
+    )
+  });
+  const file = new File([Uint8Array.from(bytes)], "we.docx");
+  fireEvent.change(screen.getByLabelText("选择词条文档"), {
+    target: { files: [file] }
+  });
+  const preview = await screen.findByRole("region", { name: "文档导入预览" });
+  expect(within(preview).getByText("we.docx")).toBeVisible();
+  expect(within(preview).queryByRole("link", { name: "查看原文" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "采纳并写入草稿" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  expect(
+    apply.mock.calls[0]![0].sentences[0]?.draft.variants[0].metadata.sources[0]
+  ).toMatchObject({
+    source_type: "adapted",
+    title: "we.docx",
+    url: "",
+    locator: expect.stringContaining("我们")
+  });
+  expect(read).not.toHaveBeenCalled();
+  expect(chat).not.toHaveBeenCalled();
+});
+
+it.each(["invalid", "wrong", "failed"])(
+  "换资料异常 %s 后可重开原来的审核进度",
+  async (scenario) => {
+    const read = vi
+      .spyOn(lexiconStudio, "yuque")
+      .mockResolvedValue({ title: yuqueTitle, body_html: yuqueBody });
+    const { paste } = openYuque(false, true);
+    paste(yuqueUrl);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /编辑内容 · We can sing/ })
+    );
+    fireEvent.change(screen.getByRole("textbox", { name: "中文译文" }), {
+      target: { value: "保留这次译文修改。" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "更新预览" }));
+    await screen.findByText("保留这次译文修改。");
+    fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+    if (scenario === "invalid") {
+      paste("http://www.yuque.com/editor/words/another");
+      await screen.findByText(/请粘贴公开语雀/);
+    } else {
+      if (scenario === "wrong")
+        read.mockResolvedValueOnce({
+          title: "智能词条 they 信息汇总",
+          body_html: yuqueBody
+        });
+      else read.mockRejectedValueOnce(new Error("offline"));
+      paste("https://www.yuque.com/editor/words/another");
+      await screen.findByText(
+        scenario === "wrong" ? /未能确认文档词头/ : /未能读取语雀文档/
+      );
+      if (scenario === "failed")
+        fireEvent.click(screen.getByRole("button", { name: "移除文档" }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 工作台" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "继续审核 · we" })
+    );
+    expect(await screen.findByText("保留这次译文修改。")).toBeVisible();
+  }
+);
+it("词义目录的可应用筛选保留待匹配细分词性的基础词义", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody.replaceAll(">代词</td>", ">复数人称代词</td>")
+  });
+  const { paste } = openYuque();
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "词义目录" }));
+  expect(
+    screen.getAllByRole("combobox", { name: /细分词性 · 复数人称代词/ })
+  ).toHaveLength(2);
+  fireEvent.click(screen.getByRole("radio", { name: "可应用" }));
+  expect(screen.getByText("我们 (集体自指)")).toBeVisible();
+});
+it("常见度和合并逻辑使用相同的校验规则", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const { paste } = openYuque();
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "常见译词" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: /编辑内容 · 我们 · 100/ })
+  );
+  const field = screen.getByDisplayValue("100");
+  for (const value of ["0", "89.99"]) {
+    fireEvent.change(field, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "更新预览" }));
+    expect(field).toBeVisible();
+  }
+  fireEvent.change(field, { target: { value: "89.9" } });
+  fireEvent.click(screen.getByRole("button", { name: "更新预览" }));
+  expect(await screen.findByText("89.9")).toBeVisible();
+});
+
+it("保存请求未结束时不能关闭审核区，保存失败后可继续并重试", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const saving = deferred<boolean>();
+  const save = vi
+    .fn()
+    .mockReturnValueOnce(saving.promise)
+    .mockResolvedValueOnce(true);
+  const { paste } = openYuque(false, true, save);
+  paste(yuqueUrl);
+  const preview = await screen.findByRole("region", { name: "语雀整词预览" });
+  const submit = screen.getByRole("button", { name: "保存草稿" });
+  fireEvent.click(submit);
+  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+  expect(preview).toBeVisible();
+  await act(async () => saving.resolve(false));
+  expect(await screen.findByText("保存未完成，请检查编辑器提示")).toBeVisible();
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText("保存未完成，请检查编辑器提示")).toBeNull();
+});
+
+it("候选分值改成与草稿相同后仍可编辑并还原原文", async () => {
+  vi.spyOn(lexiconStudio, "yuque").mockResolvedValue({
+    title: yuqueTitle,
+    body_html: yuqueBody
+  });
+  const { paste, update, apply } = openYuque();
+  paste(yuqueUrl);
+  fireEvent.click(await screen.findByRole("button", { name: "常见译词" }));
+  fireEvent.click(screen.getByRole("button", { name: "应用当前板块" }));
+  fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
+  const existing = structuredClone(apply.mock.calls[0]![0].draft);
+  existing.senses[0].equivalents[0].metadata.commonness[0].score = "90.0";
+  update({ draft: existing });
+  fireEvent.click(screen.getByRole("button", { name: "重新比对" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /编辑内容 · 我们 · 100/ })
+  );
+  fireEvent.change(screen.getByDisplayValue("100"), {
+    target: { value: "90" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "更新预览" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /编辑内容 · 我们 · 90/ })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "还原原文" }));
+  expect(
+    await screen.findByRole("button", { name: /编辑内容 · 我们 · 100/ })
+  ).toBeVisible();
 });

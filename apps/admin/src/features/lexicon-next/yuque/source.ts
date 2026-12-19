@@ -3,16 +3,20 @@ import { clipStudioText } from "../../lexicon-studio/text";
 import type { Reference } from "../../lexicon-studio/model";
 
 export interface YuqueLink {
+  file?: File;
   url: string;
   anchor: string;
   question: string;
 }
+export const yuqueCommand = /^\s*@yuque(?:\s+|$)/iu;
+
 export function detectYuque(
   input: string
 ): YuqueLink | { error: "invalid" | "multiple" } | undefined {
   const links = new Map<string, string>();
   let invalid = false;
   const question = input
+    .replace(yuqueCommand, "")
     .replace(
       /\[([^\]\n]*)\]\((https?:\/\/(?:www\.)?yuque\.com\/[^\s)]+)\)/giu,
       "$2"
@@ -32,7 +36,8 @@ export function detectYuque(
       }
     )
     .trim();
-  if (invalid) return { error: "invalid" };
+  if (invalid || (!links.size && yuqueCommand.test(input)))
+    return { error: "invalid" };
   if (links.size > 1) return { error: "multiple" };
   const first = links.entries().next().value;
   if (first) return { url: first[0], anchor: first[1], question };
@@ -41,7 +46,8 @@ export function documentReferences(
   doc: YuqueDocument,
   anchor: string,
   question: string,
-  limit: number
+  limit: number,
+  origin = "语雀"
 ): Reference[] {
   const target = anchor
     ? doc.blocks.find((b) => b.anchor === anchor)
@@ -129,7 +135,10 @@ export function documentReferences(
   if (!parts.length) return [];
   return [
     {
-      name: clipStudioText("语雀 · " + doc.title + " · " + first.section, 160),
+      name: clipStudioText(
+        origin + " · " + doc.title + " · " + first.section,
+        160
+      ),
       text: parts.join("\n\n")
     }
   ];
