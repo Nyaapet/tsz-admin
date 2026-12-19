@@ -369,7 +369,7 @@ export function V3FormsAndPronunciationStep({
   const showEmptyAddButton = emptyAddPosButton && value.pos.length === 0;
   const addPosSelect = (
     <V3AddBasicPosSelect
-      buttonTrigger={showEmptyAddButton}
+      firstPosStep={showEmptyAddButton ? "forms" : undefined}
       onRetry={retryCatalog}
       compact={value.pos.length > 0}
       catalog={catalog.data}
@@ -425,7 +425,7 @@ export function V3FormsAndPronunciationStep({
             key: "empty",
             label: t("pos"),
             disabled: true,
-            children: showEmptyAddButton ? null : emptyPosPanel
+            children: emptyPosPanel
           }
         ]
       : value.pos.map((pos) => {
@@ -605,8 +605,7 @@ export function V3FormsAndPronunciationStep({
             addControl={addPosSelect}
             className="word-forms-tabs"
             deleteDescription={deletePosDescription}
-            emptyMessage={showEmptyAddButton ? t("no_pos") : undefined}
-            items={tabItems}
+            items={showEmptyAddButton ? [] : tabItems}
             key={value.pos.map((pos) => pos.pos_id).join(":")}
             onChange={onActivePosChange}
             sorting={posSorting}

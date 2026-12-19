@@ -2,12 +2,13 @@ import {
   useWorkspaceTranslation,
   type WorkspaceMessage
 } from "@/features/dictionary/i18n/workspace";
-import { CheckIcon, ChevronLeftIcon } from "lucide-react";
+import { CheckIcon, ChevronLeftIcon, FileTextIcon, XIcon } from "lucide-react";
 import { Breadcrumb, Button, Typography } from "@tsz/ui/admin/display";
 import { useAdminDisabled } from "@tsz/ui/admin/context";
 import { FloatingEntryOverview } from "./FloatingEntryOverview";
 import type { WordCreationStep } from "@tsz/types";
-import { useRef, type ReactNode } from "react";
+import { Popover } from "@tsz/ui/admin/overlays";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./word-creation.css";
 
@@ -23,6 +24,7 @@ const WORD_STEP_TITLE: Record<WordCreationStep, WorkspaceMessage> = {
 interface Props {
   currentStep: WordCreationStep;
   headerAction?: ReactNode;
+  overviewInHeader?: boolean;
   dictionary?: { path: string; label: string; back: string };
   stepLabels?: Partial<
     Record<WordCreationStep, { title: string; subtitle?: string }>
@@ -49,6 +51,7 @@ interface Props {
 export function WordCreationLayout({
   currentStep,
   headerAction,
+  overviewInHeader = false,
   dictionary,
   stepLabels,
   reachableSteps,
@@ -65,6 +68,47 @@ export function WordCreationLayout({
   const componentDisabled = useAdminDisabled();
   const isBasicsStep = currentStep === "basics";
   const completed = new Set(presentation.completedSteps);
+
+  const summary = (
+    <section className="word-creation-summary" aria-label={t("summary")}>
+      <Button
+        type="text"
+        icon={<ChevronLeftIcon />}
+        onClick={() => navigate(dictionary?.path ?? "/words")}
+        className="word-creation-back"
+      >
+        {dictionary?.back ?? t("back")}
+      </Button>
+
+      {presentation.showEntrySummary !== false && (
+        <div className="word-summary-entry-card">
+          <Typography.Text type="secondary" className="word-summary-kicker">
+            {t("current_entry")}
+          </Typography.Text>
+          {presentation.summaryHeadword}
+
+          <div className="word-summary-language">
+            <Typography.Text type="secondary">{t("language")}</Typography.Text>
+            <strong>English</strong>
+          </div>
+
+          {presentation.status}
+        </div>
+      )}
+
+      <div className="word-summary-progress-title">
+        <Typography.Text type="secondary" className="word-summary-kicker">
+          {t("progress")}
+        </Typography.Text>
+        {presentation.progressBadge && (
+          <Typography.Text type="secondary">
+            {presentation.progressBadge}
+          </Typography.Text>
+        )}
+      </div>
+      {presentation.progress}
+    </section>
+  );
 
   const breadcrumb = (
     <Breadcrumb
@@ -86,10 +130,15 @@ export function WordCreationLayout({
 
   return (
     <div className="word-creation-page" ref={pageRef}>
-      {headerAction ? (
+      {headerAction || overviewInHeader ? (
         <div className="word-creation-heading-actions">
           {breadcrumb}
-          {headerAction}
+          <div className="word-creation-tools">
+            {overviewInHeader && (
+              <HeaderOverview onOpen={onOverviewOpen}>{summary}</HeaderOverview>
+            )}
+            {headerAction}
+          </div>
         </div>
       ) : (
         breadcrumb
@@ -135,55 +184,15 @@ export function WordCreationLayout({
       </nav>
 
       <div className="word-creation-shell">
-        <FloatingEntryOverview
-          pageRef={pageRef}
-          step={currentStep}
-          onOpen={onOverviewOpen}
-        >
-          <section className="word-creation-summary" aria-label={t("summary")}>
-            <Button
-              type="text"
-              icon={<ChevronLeftIcon />}
-              onClick={() => navigate(dictionary?.path ?? "/words")}
-              className="word-creation-back"
-            >
-              {dictionary?.back ?? t("back")}
-            </Button>
-
-            {presentation.showEntrySummary !== false && (
-              <div className="word-summary-entry-card">
-                <Typography.Text
-                  type="secondary"
-                  className="word-summary-kicker"
-                >
-                  {t("current_entry")}
-                </Typography.Text>
-                {presentation.summaryHeadword}
-
-                <div className="word-summary-language">
-                  <Typography.Text type="secondary">
-                    {t("language")}
-                  </Typography.Text>
-                  <strong>English</strong>
-                </div>
-
-                {presentation.status}
-              </div>
-            )}
-
-            <div className="word-summary-progress-title">
-              <Typography.Text type="secondary" className="word-summary-kicker">
-                {t("progress")}
-              </Typography.Text>
-              {presentation.progressBadge && (
-                <Typography.Text type="secondary">
-                  {presentation.progressBadge}
-                </Typography.Text>
-              )}
-            </div>
-            {presentation.progress}
-          </section>
-        </FloatingEntryOverview>
+        {!overviewInHeader && (
+          <FloatingEntryOverview
+            pageRef={pageRef}
+            step={currentStep}
+            onOpen={onOverviewOpen}
+          >
+            {summary}
+          </FloatingEntryOverview>
+        )}
 
         <main
           className={`word-creation-content${isBasicsStep ? " word-creation-content--basics" : ""}`}
@@ -192,5 +201,65 @@ export function WordCreationLayout({
         </main>
       </div>
     </div>
+  );
+}
+
+function HeaderOverview({
+  children,
+  onOpen
+}: {
+  children: ReactNode;
+  onOpen?: () => void;
+}) {
+  const { t } = useWorkspaceTranslation();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  function toggle(next: boolean) {
+    if (next) onOpen?.();
+    else if (panel.current?.contains(document.activeElement))
+      trigger.current?.focus();
+    setOpen(next);
+  }
+  return (
+    <Popover
+      trigger="click"
+      placement="bottomRight"
+      open={open}
+      onOpenChange={toggle}
+      destroyOnHidden
+      classNames={{ container: "word-header-overview" }}
+      content={
+        <div
+          ref={panel}
+          role="dialog"
+          aria-label={t("overview")}
+          className="word-creation-progress-drawer"
+        >
+          <header className="word-summary-popover-header">
+            <strong>{t("overview")}</strong>
+            <Button
+              autoFocus
+              disabled={false}
+              type="text"
+              icon={<XIcon aria-hidden="true" />}
+              aria-label={t("overview_close")}
+              onClick={() => toggle(false)}
+            />
+          </header>
+          {children}
+        </div>
+      }
+    >
+      <Button
+        ref={trigger}
+        disabled={false}
+        icon={<FileTextIcon aria-hidden="true" />}
+        aria-label={t("overview_open")}
+        aria-haspopup="dialog"
+      >
+        {t("overview")}
+      </Button>
+    </Popover>
   );
 }

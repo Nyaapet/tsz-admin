@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { NextDraft, WordCreationStep } from "@tsz/types";
 import { WordCreationLayout } from "@/features/dictionary/word-creation/WordCreationLayout";
 import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/components/V3ProductProgressList";
-import { Tag } from "@tsz/ui/admin/display";
+import { PageHeader, Tag } from "@tsz/ui/admin/display";
 import { entryOverviewRows, type EntryOverviewOptions } from "./entryOverview";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";
 import "./sentences.css";
@@ -43,8 +43,18 @@ export function EntryLayout({
     index: index + 1,
     label: workspaceT(`progress_${row.key}`)
   }));
+  const status = (
+    <Tag color={publicationStatus === "published" ? "success" : "default"}>
+      {publicationStatus === "published"
+        ? t("panel_published")
+        : publicationStatus === "archived"
+          ? t("next_editor_archived_status")
+          : t("panel_draft")}
+    </Tag>
+  );
   return (
     <WordCreationLayout
+      overviewInHeader
       headerAction={headerAction}
       onOverviewOpen={onOverviewOpen}
       currentStep={step}
@@ -72,17 +82,7 @@ export function EntryLayout({
             {draft?.headword || t("next_editor_new_entry")}
           </strong>
         ),
-        status: (
-          <Tag
-            color={publicationStatus === "published" ? "success" : "default"}
-          >
-            {publicationStatus === "published"
-              ? t("panel_published")
-              : publicationStatus === "archived"
-                ? t("next_editor_archived_status")
-                : t("panel_draft")}
-          </Tag>
-        ),
+        status,
         progressBadge: overviewOptions.examplesLoading
           ? t("entry_overview_examples_loading")
           : `${progress.filter((row) => row.completed).length}/${progress.length}`,
@@ -91,6 +91,20 @@ export function EntryLayout({
         )
       }}
     >
+      {(step === "forms" || step === "meanings") && draft && (
+        <PageHeader
+          role="presentation"
+          className="lexicon-entry-heading"
+          title={
+            <>
+              <span className="tsz-words">
+                {draft.headword || t("next_editor_new_entry")}
+              </span>
+              {status}
+            </>
+          }
+        />
+      )}
       {children}
     </WordCreationLayout>
   );
