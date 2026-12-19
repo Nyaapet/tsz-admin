@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 it.each([
-  ["definition", "反馈义项", "/lexicon-next/entry-1?published_sense=target-1"],
+  ["definition", "反馈词义", "/lexicon-next/entry-1?published_sense=target-1"],
   ["example", "反馈例句", "/lexicon-next/entry-1"],
   ["audio", "反馈音频目标", "/lexicon-next/entry-1"]
 ] as const)("%s 反馈使用对应目标类型和跳转", async (category, label, href) => {

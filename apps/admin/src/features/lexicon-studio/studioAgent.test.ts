@@ -17,7 +17,7 @@ it.each([
   ["/status take off", "status"],
   ["/chat center 发布了吗", "chat"],
   ["/rules 请按截图编写规范", "template"],
-  ["/提炼规则 按义项分组", "template"],
+  ["/提炼规则 按词义分组", "template"],
   ["帮我从这些词典截图中总结一下它们编写释义的规律", "template"],
   ["把刚才的讨论整理成一份可以复用的模板", "template"],
   ["解释这条规则的意思", "chat"],
@@ -201,9 +201,9 @@ it("交付回归：显式命令保留数字、撇号、大小写和特殊词头"
   });
 });
 it("交付回归：词单前后的本轮具体要求都传给预览", () => {
-  expect(decide("只写动词义项，试生成 run")).toMatchObject({
+  expect(decide("只写动词的词义，试生成 run")).toMatchObject({
     targets: ["run"],
-    note: expect.stringContaining("只写动词义项")
+    note: expect.stringContaining("只写动词的词义")
   });
   expect(decide("每词两个用法，试一下 run、fly")).toMatchObject({
     targets: ["run", "fly"],
@@ -233,7 +233,7 @@ it.each([
   "试生成 apple，以及 bank",
   "试生成 apple，和 bank",
   "试生成 apple，与 bank",
-  "试生成 apple，以及 bank，每词两个义项"
+  "试生成 apple，以及 bank，每词两个词义"
 ])("复查回归：并列词不能跳过批量确认 %s", (text) => {
   expect(decide(text)).toMatchObject({
     skill: "preview",

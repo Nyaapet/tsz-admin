@@ -5,7 +5,7 @@ const messages = {
   scan: ["题源扫描", "題源掃描", "Source scan"],
   word_count: ["词条", "詞條", "Entries"],
   unit_count: ["学习单元", "學習單元", "Learning units"],
-  available: ["可练义项", "可練義項", "Eligible senses"],
+  available: ["可练词义", "可練詞義", "Eligible senses"],
   automatic: ["自动组题", "自動組題", "Automatic questions"],
   reused: ["已审复用", "已審重用", "Reused questions"],
   in_progress: ["已有版本", "已有版本", "Existing versions"],
@@ -17,8 +17,8 @@ const messages = {
   gaps: ["材料缺口", "材料缺口", "Missing material"],
   missing_structure: ["缺少适用结构", "缺少適用結構", "No suitable structure"],
   insufficient_correct_options: [
-    "独立义项不足",
-    "獨立義項不足",
+    "独立词义不足",
+    "獨立詞義不足",
     "Too few distinct senses"
   ],
   overlapping_correct_options: [
@@ -68,8 +68,8 @@ const messages = {
   unrelated: ["主题不符", "主題不符", "Unrelated"],
   dispute: ["可能也是正确答案", "也可能是正確答案", "Possibly correct"],
   concern: [
-    "标记后，将暂停本批次中该结构与这条干扰义项组合的新发题。",
-    "標記後，將暫停此批次中該結構與此干擾義項組合的新題。",
+    "标记后，将暂停本批次中该结构与这条干扰词义组合的新发题。",
+    "標記後，將暫停此批次中該結構與此干擾詞義組合的新題。",
     "Flagging pauses new questions combining this structure and distractor in this batch."
   ],
   dispute_notice: [
@@ -165,8 +165,8 @@ const messages = {
   target: ["目标词与结构", "目標詞與結構", "Target and structure"],
   pick: ["请选择", "請選擇", "Select"],
   no_target: [
-    "本批次暂无同一结构下具备两个合格义项的名词。",
-    "本批次暫無同一結構下具備兩個合格義項的名詞。",
+    "本批次暂无同一结构下具备两个合格词义的名词。",
+    "本批次暫無同一結構下具備兩個合格詞義的名詞。",
     "No noun has two eligible senses for the same structure."
   ],
   no_match: [
@@ -203,8 +203,8 @@ const messages = {
   version: ["发布版本", "發布版本", "Publication"],
   reasons: ["制题依据", "製題依據", "Question rationale"],
   coverage: [
-    "正项独立性与义项覆盖",
-    "正項獨立性與義項涵蓋",
+    "正项独立性与词义覆盖",
+    "正項獨立性與詞義涵蓋",
     "Independence and coverage of correct meanings"
   ],
   topic: [
@@ -219,8 +219,8 @@ const messages = {
     "Exclusion rationale {{n}}"
   ],
   explain: [
-    "说明该干扰项为什么不能解释此义项",
-    "說明該干擾項為何不能解釋此義項",
+    "说明该干扰项为什么不能解释此词义",
+    "說明該干擾項為何不能解釋此詞義",
     "Explain why this distractor cannot express the target meaning"
   ],
   checked: [
@@ -285,8 +285,8 @@ const messages = {
     "Source or version changed. Refresh and check again."
   ],
   need_notes: [
-    "请填写义项覆盖、主题联系和四条不同的排斥理由。",
-    "請填寫義項涵蓋、主題關聯和四條不同的排斥理由。",
+    "请填写词义覆盖、主题联系和四条不同的排斥理由。",
+    "請填寫詞義涵蓋、主題關聯和四條不同的排斥理由。",
     "Enter coverage, a shared topic and four distinct exclusion reasons."
   ],
   select_two: [

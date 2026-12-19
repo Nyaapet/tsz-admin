@@ -1092,7 +1092,7 @@ it("目录失败后返回对话，原预览可继续重试回填，无需重复�
   await waitFor(() => expect(onFill).toHaveBeenCalledOnce());
   expect(generate).toHaveBeenCalledOnce();
 });
-it("整词预览同名义项分别编号，与回填数量一致", async () => {
+it("整词预览同名词义分别编号，与回填数量一致", async () => {
   const { generate } = setupStudio({ sections: ["senses"] });
   generate.mockImplementationOnce(async (_id, input) => {
     const data = result(input);

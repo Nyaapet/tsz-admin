@@ -27,7 +27,7 @@ const draft: NextDraft = {
   ]
 };
 
-it("整词上下文包含完整义项、译词和可见例句，排除内部 ID 和无关例句", () => {
+it("整词上下文包含完整词义、译词和可见例句，排除内部 ID 和无关例句", () => {
   const text = entryReference(
     {
       ...draft,
