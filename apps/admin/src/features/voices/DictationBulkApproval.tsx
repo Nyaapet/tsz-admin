@@ -71,6 +71,7 @@ export function DictationBulkApproval({
       {data && (
         <Modal
           open
+          width="min(640px, calc(100vw - 32px))"
           title={t("dictation_bulk_title")}
           confirmLoading={approval.isPending}
           okButtonProps={{
