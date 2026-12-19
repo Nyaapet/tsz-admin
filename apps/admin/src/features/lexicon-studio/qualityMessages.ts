@@ -101,8 +101,8 @@ export const qualityMessages = {
     "Generating graded definitions ({{count}} characters)"
   ],
   counts: [
-    "{{groups}} 个区间 · {{senses}} 个义项 · {{definitions}} 条释义 · {{examples}} 组例句",
-    "{{groups}} 個區間 · {{senses}} 個義項 · {{definitions}} 條釋義 · {{examples}} 組例句",
+    "{{groups}} 个区间 · {{senses}} 个词义 · {{definitions}} 条释义 · {{examples}} 组例句",
+    "{{groups}} 個區間 · {{senses}} 個詞義 · {{definitions}} 條釋義 · {{examples}} 組例句",
     "{{groups}} groups · {{senses}} senses · {{definitions}} definitions · {{examples}} examples"
   ],
   checked: [
@@ -111,8 +111,8 @@ export const qualityMessages = {
     "Structure and word checks passed"
   ],
   manual: [
-    "义项归属、六档语义一致性和实际难度仍需人工审核。",
-    "義項歸屬、六檔語義一致性與實際難度仍需人工審核。",
+    "词义归属、六档语义一致性和实际难度仍需人工审核。",
+    "詞義歸屬、六檔語義一致性與實際難度仍需人工審核。",
     "Review sense alignment, meaning and difficulty manually."
   ],
   issues: ["程序检查发现问题", "程式檢查發現問題", "Validation issues"],
@@ -129,8 +129,8 @@ export const qualityMessages = {
   ],
   missingCore: ["缺少核心义", "缺少核心義", "Missing core sense"],
   missingRating: [
-    "缺少独立的义项或例句等级",
-    "缺少獨立的義項或例句等級",
+    "缺少独立的词义或例句等级",
+    "缺少獨立的詞義或例句等級",
     "Missing sense or example level"
   ],
   missingLevel: ["缺少分级释义", "缺少分級釋義", "Missing definition"],
@@ -143,8 +143,8 @@ export const qualityMessages = {
   duplicateId: ["编号重复", "編號重複", "Duplicate ID"],
   missingExample: ["缺少例句", "缺少例句", "Missing example"],
   badRef: [
-    "引用与所在义项不一致",
-    "參照與所在義項不一致",
+    "引用与所在词义不一致",
+    "參照與所在詞義不一致",
     "Incorrect sense reference"
   ],
   duplicateExample: ["英文例句重复", "英文例句重複", "Duplicate example"],

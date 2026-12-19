@@ -46,7 +46,7 @@ it("按内容复算数量而不接受模型自评，展示六档和人工审核�
     auditPreview(JSON.stringify({ ...entry, passed: true }), "").valid
   ).toBe(false);
 });
-it("在实际义项定位禁用词、例句断链、缺失词性和重复编号，整词判断不误伤后缀", () => {
+it("在实际词义定位禁用词、例句断链、缺失词性和重复编号，整词判断不误伤后缀", () => {
   const wrong = {
     ...sense,
     definitions: {
@@ -122,7 +122,7 @@ it("识别不规则动词、大小写和缺少目标词的例句", () => {
   expect(result.issues).toContainEqual({ code: "wordLeak", at: "S1 · B1" });
   expect(result.issues).toContainEqual({ code: "noTarget", at: "E1" });
 });
-it("区间与全局待审核项都可见，同时报告缺少独立的例句与义项难度及禁词", () => {
+it("区间与全局待审核项都可见，同时报告缺少独立的例句与词义难度及禁词", () => {
   const partial = {
     ...sense,
     level: undefined,

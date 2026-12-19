@@ -225,7 +225,7 @@ export function inspectionIntent(
       "$1"
     )
     .replace(
-      /(^|[^\p{Script=Latin}\p{N}])(?:第\s*)?\d+\s*(?:个|条|项)?\s*(?=词义|义项|释义|例句|译词)/gu,
+      /(^|[^\p{Script=Latin}\p{N}])(?:第\s*)?\d+\s*(?:个|条|项)?\s*(?=词义|释义|例句|译词)/gu,
       "$1 "
     );
   const names = bare.match(

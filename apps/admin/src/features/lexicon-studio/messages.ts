@@ -139,8 +139,8 @@ const messages = {
     "Use the attached references to draft graded definition rules and cite the evidence."
   ],
   guide2: [
-    "为 receive 的「收到」义项写 3 条 A2 校园例句，附中文翻译。",
-    "為 receive 的「收到」義項寫 3 條 A2 校園例句，附中文翻譯。",
+    "为 receive 的「收到」词义写 3 条 A2 校园例句，附中文翻译。",
+    "為 receive 的「收到」詞義寫 3 條 A2 校園例句，附中文翻譯。",
     "Write three A2 school examples for receive (get something) with Chinese translations."
   ],
   draft: [

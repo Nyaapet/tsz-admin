@@ -887,7 +887,7 @@ it("模型给出的技能建议只填入编辑框，必须由用户主动发送"
 });
 it("多步请求先提炼，规则确认前不会继续派发试生成", async () => {
   studio();
-  api.chat.mockResolvedValueOnce("每个义项只写一条例句");
+  api.chat.mockResolvedValueOnce("每个词义只写一条例句");
   await askStatus("先把材料整理成规则，再试一下 apple、bank");
   const next = await screen.findByRole("button", {
     name: /用这版规则试生成 2 个词/

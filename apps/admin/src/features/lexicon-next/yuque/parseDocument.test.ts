@@ -62,7 +62,7 @@ it("跨章按编号匹配，跨行单元格展开，排除项、搭配、图片�
     documentReferences(d, "groups", "词义 02 的释义", 600)[0]?.text
   ).toContain("带领听者继续");
 });
-it("对比两个义项时优先提供比较表与各自证据，即使在文档末尾", () => {
+it("对比两个词义时优先提供比较表与各自证据，即使在文档末尾", () => {
   const d = parseDocument({
     title,
     body_html:

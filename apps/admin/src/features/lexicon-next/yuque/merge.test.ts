@@ -100,7 +100,7 @@ it("整词预览不碰草稿，确认后强弱读、分级释义、译词满分�
   expect(again.sentences).toHaveLength(0);
   expect(again.changed).toBe(false);
 });
-it("同义项的已有值默认保留，明确选择后才变更，旧元数据不丢失", () => {
+it("同一词义的已有值默认保留，明确选择后才变更，旧元数据不丢失", () => {
   const original = buildImport(doc, url, target, {}).draft;
   original.senses[0]!.equivalents[0]!.metadata!.commonness = [
     { score: "90.0" },
@@ -145,7 +145,7 @@ it("词头不符阻止采纳，例句无写权限时即使指定等级也不创�
     result.draft.senses.every((s) => !s.sentence_ids?.length && !s.sub_pos)
   ).toBe(true);
 });
-it("修改匹配目标不能让跳过的义项自动新增，两项命中同一原义时必须核对", () => {
+it("修改匹配目标不能让跳过的词义自动新增，两项命中同一原义时必须核对", () => {
   const old = buildImport(doc, url, target, {}).draft;
   const only = old.senses[0]!;
   const curr = { ...target, draft: { ...old, senses: [only] } };
@@ -168,7 +168,7 @@ it("修改匹配目标不能让跳过的义项自动新增，两项命中同一�
     disputed.rows.filter((r) => r.field === "senses" && r.status === "review")
   ).toHaveLength(2);
 });
-it("修改某一项的匹配目标后，原先允许覆盖的评分不转给另一义项", () => {
+it("修改某一项的匹配目标后，原先允许覆盖的评分不转给另一词义", () => {
   const old = buildImport(doc, url, target, {}).draft;
   for (const sense of old.senses) {
     sense.definitions = [
@@ -353,7 +353,7 @@ it("空分组还有其他未导入的词性引用时，保留它和其他词性�
   expect(imported.draft.senses[1]?.definitions.length).toBe(2);
   expect(imported.draft.senses[1]?.sense_group_id).not.toBe("empty");
 });
-it("跨义项复用例句尊重逐项跳过和等级选择", () => {
+it("跨词义复用例句尊重逐项跳过和等级选择", () => {
   const copy = structuredClone(doc);
   copy.senses[1]!.examples = [copy.senses[0]!.examples[0]!];
   const preview = (value: string) =>
@@ -446,7 +446,7 @@ it("只选译词不会修改已有词义的等级、区间和细分词性", () =
   expect(result.draft.senses[1]).toEqual(existing.senses[1]);
 });
 
-it("已有义项被部分采纳后，其他未定位义项仍需编辑确认", () => {
+it("已有词义被部分采纳后，其他未定位词义仍需编辑确认", () => {
   const [existing] = buildImport(doc, url, target, {}).draft.senses;
   const destination = {
     ...target,

@@ -34,7 +34,7 @@ const messages = {
   all: ["全部", "全部", "All"],
   filter: ["筛选", "篩選", "Filter"],
   term: ["词面或词条", "詞面或詞條", "Term or entry"],
-  target: ["反馈义项", "回報義項", "Reported sense"],
+  target: ["反馈词义", "回報詞義", "Reported sense"],
   targetExample: ["反馈例句", "回報例句", "Reported example"],
   targetAudio: ["反馈音频目标", "回報音訊目標", "Reported audio target"],
   targetOther: ["反馈目标", "回報目標", "Reported target"],

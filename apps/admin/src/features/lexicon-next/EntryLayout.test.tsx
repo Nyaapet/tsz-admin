@@ -140,7 +140,7 @@ function expand(label: string) {
   return within(screen.getByRole("region", { name: `${label}摘要` }));
 }
 
-it("按旧版顺序展示七项，释义和译词按所属义项计数", () => {
+it("按旧版顺序展示七项，释义和译词按所属词义计数", () => {
   render(editor(draft));
   fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
 
@@ -302,7 +302,7 @@ it.each([
     selectedId: "verb-grammar",
     repair: { grammar_unbound: true as const }
   }
-])("释义的$reason时，所属义项不计为完成", ({ selectedId, repair }) => {
+])("释义的$reason时，所属词义不计为完成", ({ selectedId, repair }) => {
   const sense = draft.senses[0]!;
   const withBinding = (
     binding: Pick<NextDefinition, "grammar_structure_id" | "grammar_unbound">
