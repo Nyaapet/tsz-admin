@@ -12,7 +12,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import type { DictationBatch, DictationBatchState } from "@tsz/types";
-import { api, useAuthStore } from "@/lib/auth";
+import { api, dictationBulkApproval, useAuthStore } from "@/lib/auth";
 import { DictationBatches } from "./DictationBatches";
 
 const sha256 =
@@ -63,6 +63,7 @@ function batch(state: DictationBatchState): DictationBatch {
 }
 let client: QueryClient;
 beforeEach(() => {
+  vi.spyOn(dictationBulkApproval, "read").mockResolvedValue(null);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   useAuthStore.getState().setProfile({
     id: "admin",
@@ -384,4 +385,54 @@ it("刷新发现失权时隐藏已有材料和下载入口", async () => {
   await screen.findByText("仅超级管理员可访问");
   expect(screen.queryByText(/The sky is blue/)).toBeNull();
   expect(screen.queryByRole("button", { name: "下载结果" })).toBeNull();
+});
+
+it("一次审批只发送服务端锁定的摘要和总字符上限", async () => {
+  vi.spyOn(api.dictationBatches, "list").mockResolvedValue([batch("ready")]);
+  const plan = {
+    manifest_hash: "bundle-163",
+    approved: false,
+    total: 3001,
+    quoted_characters: 328000,
+    max_characters: 360807,
+    batches: [
+      {
+        id: batchId,
+        total: 1500,
+        quoted_characters: 164000,
+        max_characters: 180400
+      },
+      {
+        id: "other",
+        total: 1501,
+        quoted_characters: 164000,
+        max_characters: 180407
+      }
+    ]
+  };
+  vi.spyOn(dictationBulkApproval, "read").mockResolvedValue(plan);
+  let respond!: (value: typeof plan) => void;
+  const approve = vi.spyOn(dictationBulkApproval, "approve").mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        respond = resolve;
+      })
+  );
+  mount(false);
+  fireEvent.click(await screen.findByRole("button", { name: "批量审批" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText(/360,807/)).toBeInTheDocument();
+  expect(approve).not.toHaveBeenCalled();
+  const confirm = dialog.getByRole("button", { name: "批准并开始合成" });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(approve).toHaveBeenCalledTimes(1));
+  expect(approve).toHaveBeenCalledWith({
+    manifest_hash: "bundle-163",
+    max_characters: 360807
+  });
+  await act(async () => {
+    respond({ ...plan, approved: true });
+  });
+  expect(await screen.findByText("批量审批已提交")).toBeInTheDocument();
 });

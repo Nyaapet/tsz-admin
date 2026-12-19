@@ -22,6 +22,7 @@ import { TableEmptyState } from "@/components/TableEmptyState";
 import { api, useAuthStore, useIsSuperAdmin } from "@/lib/auth";
 import { CandidateFileError, parseCandidates } from "./dictation-candidates";
 import { DictationItems } from "./DictationItems";
+import { DictationBulkApproval } from "./DictationBulkApproval";
 import { useVoiceTranslation } from "./i18n";
 import "./voice-library.css";
 import "./dictation-batches.css";
@@ -164,6 +165,13 @@ function BatchList({ account }: { account: string }) {
         <Button loading={list.isFetching} onClick={() => void list.refetch()}>
           {t("dictation_refresh")}
         </Button>
+        {list.isSuccess && (
+          <DictationBulkApproval
+            account={account}
+            key={account}
+            onApproved={() => void list.refetch()}
+          />
+        )}
         <input
           hidden
           type="file"
