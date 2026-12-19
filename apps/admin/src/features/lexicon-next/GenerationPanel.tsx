@@ -1,3 +1,4 @@
+import { ImportActions } from "./yuque/ImportActions";
 import { useYuque } from "./yuque/useYuque";
 import { ImportView } from "./yuque/ImportView";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -6,7 +7,7 @@ import { useFormGenerationTranslation } from "./formGenerationMessages";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
 import { Checkbox } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Drawer, Modal } from "@tsz/ui/admin/overlays";
 import { TemplatePicker } from "../lexicon-studio/TemplatePicker";
 import { GenerationContext } from "./generationContext";
 import { EntryStudio } from "./EntryStudio";
@@ -34,13 +35,12 @@ export function GenerationPanel({
     <GenerationContext.Provider value={visible ? show : null}>
       {children}
       {visible && open && (
-        <StudioDrawer
+        <StudioSession
           key={JSON.stringify([
             props.entryId,
             props.draft.headword,
             props.medium,
             props.target,
-            props.revision,
             props.importer
               ? props.sections.includes("examples")
               : props.available,
@@ -55,7 +55,14 @@ export function GenerationPanel({
   );
 }
 
-function StudioDrawer(props: GenerationProps & { close: () => void }) {
+type StudioProps = GenerationProps & { close: () => void };
+function StudioSession(props: StudioProps) {
+  const reader = useYuque(props);
+  return <StudioDrawer key={props.revision} {...props} reader={reader} />;
+}
+function StudioDrawer(
+  props: StudioProps & { reader: ReturnType<typeof useYuque> }
+) {
   const { t } = useLexiconEditorTranslation();
   const { t: tr } = useFormGenerationTranslation();
   const {
@@ -69,10 +76,12 @@ function StudioDrawer(props: GenerationProps & { close: () => void }) {
     refreshReference,
     close
   } = props;
+  const [removing, setRemoving] = useState(false);
   const [template, setTemplate] = useState("");
   const [context, setContext] = useState({
     busy: false,
     unsent: false,
+    invokingYuque: false,
     requirements: "",
     reply: ""
   });
@@ -84,7 +93,7 @@ function StudioDrawer(props: GenerationProps & { close: () => void }) {
   ]
     .filter(Boolean)
     .join("\n\n");
-  const reader = useYuque(props);
+  const reader = props.reader;
   const run = useEntryGeneration(props, instructions);
   const locked = disabled || !available || run.pending || run.applying;
   const preview = !reader.state && run.preview && run.result;
@@ -93,7 +102,11 @@ function StudioDrawer(props: GenerationProps & { close: () => void }) {
   const overLimit = instructions.length > 4000;
   useReloadProtection(
     "lexicon-entry-generation",
-    run.pending || run.applying ? "saving" : template.trim() ? "dirty" : "clean"
+    run.pending || run.applying || reader.saving
+      ? "saving"
+      : template.trim()
+        ? "dirty"
+        : "clean"
   );
   const dictionary = refreshReference
     ? (
@@ -110,43 +123,53 @@ function StudioDrawer(props: GenerationProps & { close: () => void }) {
     <Drawer
       title={t("entry_ai_assistant")}
       open
-      size="min(800px, calc(100vw - 32px))"
+      size={
+        documentOpen ? "min(1500px, 100vw)" : "min(800px, calc(100vw - 32px))"
+      }
       classNames={{ body: "entry-studio-body" }}
       onClose={() => {
-        if (!run.applying) close();
+        if (!run.applying && !reader.saving) close();
       }}
       footer={
         <div className="entry-studio-footer">
           {documentOpen ? (
-            <Space wrap>
-              <Button onClick={() => reader.show(false)}>
-                {tr("entry_back")}
-              </Button>
-              <Button
-                disabled={importBusy}
-                onClick={() => void reader.read(reader.loaded!.link)}
-              >
-                {tr("y_refresh")}
-              </Button>
-              <Button
-                type="primary"
-                disabled={
-                  importBusy ||
-                  !reader.plan?.changed ||
-                  !!reader.plan.blocked ||
-                  reader.stale
-                }
-                onClick={reader.apply}
-              >
-                {tr("section_apply")}
-              </Button>
-            </Space>
+            <ImportActions
+              reader={reader}
+              busy={importBusy}
+              importer={props.importer}
+            />
           ) : reader.state ? (
             <Space wrap>
-              <Button onClick={reader.reset} disabled={context.busy}>
+              <Button
+                onClick={() =>
+                  reader.loaded &&
+                  (reader.history.length ||
+                    Object.keys(reader.edits).length ||
+                    Object.keys(reader.choices).length ||
+                    reader.excluded.length)
+                    ? setRemoving(true)
+                    : reader.reset(reader.canResume)
+                }
+                disabled={context.busy}
+              >
                 {tr("y_remove")}
               </Button>
-              {reader.loaded && !reader.applied && (
+              {removing && (
+                <Modal
+                  open
+                  title={tr("y_remove")}
+                  cancelText={t("cancel")}
+                  okText={tr("y_remove")}
+                  onCancel={() => setRemoving(false)}
+                  onOk={() => {
+                    setRemoving(false);
+                    reader.reset();
+                  }}
+                >
+                  {tr("y_discard")}
+                </Modal>
+              )}
+              {reader.loaded && (
                 <Button disabled={importBusy} onClick={() => reader.show(true)}>
                   {tr("y_reopen")}
                 </Button>
@@ -218,12 +241,17 @@ function StudioDrawer(props: GenerationProps & { close: () => void }) {
         {disabled && props.disabledReason && (
           <Alert type="warning" title={props.disabledReason} />
         )}
-        {!available && !documentOpen && (
-          <Alert
-            type="info"
-            title={reader.enabled ? tr("y_noModel") : t("entry_ai_unavailable")}
-          />
-        )}
+        {!available &&
+          !documentOpen &&
+          !context.invokingYuque &&
+          !reader.state?.reading && (
+            <Alert
+              type="info"
+              title={
+                reader.enabled ? tr("y_noModel") : t("entry_ai_unavailable")
+              }
+            />
+          )}
         {!reader.state && run.error && <Alert type="error" title={run.error} />}
         {!reader.state && run.feedback && (
           <Alert type="info" title={run.feedback} />
@@ -231,9 +259,12 @@ function StudioDrawer(props: GenerationProps & { close: () => void }) {
         {!reader.state && !preview && overLimit && (
           <Alert type="warning" title={tr("section_preview_limit")} />
         )}
-        {!reader.state && !preview && context.unsent && (
-          <span className="entry-studio-note">{tr("entry_unsent")}</span>
-        )}
+        {!reader.state &&
+          !preview &&
+          context.unsent &&
+          !context.invokingYuque && (
+            <span className="entry-studio-note">{tr("entry_unsent")}</span>
+          )}
         {preview && (
           <EntryPreview
             generation={preview}

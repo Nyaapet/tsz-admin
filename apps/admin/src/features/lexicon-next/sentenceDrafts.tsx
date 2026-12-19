@@ -293,6 +293,13 @@ export function useSentenceDrafts(
       setDrafts((current) => ({ ...current, [value.id]: value }));
       return value.id;
     },
+    discardUnsaved(ids: string[]) {
+      setDrafts((current) => {
+        const next = { ...current };
+        for (const id of ids) if (next[id]?.revision === 0) delete next[id];
+        return next;
+      });
+    },
     importResource(source: NextSentence) {
       setImported((current) => ({ ...current, [source.id]: source }));
     },

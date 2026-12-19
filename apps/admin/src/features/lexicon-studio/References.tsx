@@ -21,6 +21,7 @@ import { extract, fileTypes } from "./extract";
 import { useStudioT } from "./messages";
 
 type Props = {
+  importDocument?: (file: File) => void;
   fileInput: RefObject<HTMLInputElement | null>;
   images: LocalImage[];
   setImages: (next: LocalImage[]) => void;
@@ -36,6 +37,7 @@ type Props = {
   children: (attach: ReactNode, reading: boolean) => ReactNode;
 };
 export function References({
+  importDocument,
   fileInput: input,
   images,
   setImages,
@@ -75,7 +77,7 @@ export function References({
     setEntry(undefined);
     setIndex(undefined);
   };
-  async function add(files: File[]) {
+  async function add(files: File[], dropped = false) {
     if (
       disabled ||
       reading ||
@@ -84,6 +86,15 @@ export function References({
       !files.length
     )
       return;
+    const only = files.length === 1 ? files[0] : undefined;
+    if (
+      only &&
+      importDocument &&
+      (/\.pages$/i.test(only.name) || (dropped && /\.docx$/i.test(only.name)))
+    ) {
+      importDocument(only);
+      return;
+    }
     const token = Symbol();
     currentRead.current = token;
     setIssue(undefined);
@@ -144,7 +155,7 @@ export function References({
         setDragging(false);
         if (e.dataTransfer.files.length) {
           e.preventDefault();
-          void add([...e.dataTransfer.files]);
+          void add([...e.dataTransfer.files], true);
         }
       }}
       onPaste={(e) => {
@@ -158,7 +169,7 @@ export function References({
       <input
         ref={input}
         type="file"
-        accept={fileTypes}
+        accept={importDocument ? fileTypes + ",.pages" : fileTypes}
         multiple
         hidden
         onChange={(e) => {

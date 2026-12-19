@@ -124,7 +124,9 @@ export function ModelControls({
       >
         <span>
           <span className="studio-model-provider">DeepSeek </span>
-          {models[value.model]} · {labels[value.reasoningEffort]}
+          {models[value.model]}
+          {value.reasoningEffort !== "none" &&
+            " · " + labels[value.reasoningEffort]}
         </span>
         <ChevronDown aria-hidden="true" size={14} />
       </Button>

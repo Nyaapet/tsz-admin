@@ -1,13 +1,22 @@
 import { DocumentBar } from "./yuque/ImportView";
 import {
   detectYuque,
+  yuqueCommand,
   documentReferences,
   type YuqueLink
 } from "./yuque/source";
 import type { YuqueController, Loaded } from "./yuque/useYuque";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { BookOpenText, X } from "lucide-react";
+import {
+  BookOpenText,
+  X,
+  FileText,
+  FileUp,
+  ListChecks,
+  PanelRightOpen,
+  Sparkles
+} from "lucide-react";
 import type {
   NextDraft,
   NextStudioEstimate,
@@ -48,7 +57,7 @@ import {
   type EstimateTarget,
   type ReceiptTarget
 } from "../lexicon-studio/UsageDialogs";
-import { defaultSelection, requestInput } from "../lexicon-studio/usage";
+import { requestInput } from "../lexicon-studio/usage";
 import type { LocalImage } from "../lexicon-studio/images";
 import {
   entryInput,
@@ -73,6 +82,7 @@ type Props = {
   update: (value: {
     busy: boolean;
     unsent: boolean;
+    invokingYuque: boolean;
     requirements: string;
     reply: string;
   }) => void;
@@ -96,7 +106,7 @@ export function EntryStudio({
   const studio = useStudioT();
   const [thread, setThread] = useState(freshThread);
   const [question, setQuestion] = useState("");
-  const [selection, setSelection] = useState(defaultSelection);
+  const { selection, setSelection } = reader.ai;
   const [mode, setMode] = useState<Turn["mode"]>("chat");
   const [images, setImages] = useState<LocalImage[]>([]);
   const attachment = useRef<HTMLInputElement>(null);
@@ -132,6 +142,7 @@ export function EntryStudio({
     text: entryReference(draft, target, medium, configuredExamples)
   };
   const label = draft.headword;
+  const invokingYuque = reader.enabled && yuqueCommand.test(question);
   const link = reader.enabled ? detectYuque(question) : undefined;
   const [linkIssue, setLinkIssue] = useState<
     "invalid" | "multiple" | "noSpace"
@@ -146,7 +157,12 @@ export function EntryStudio({
       source.doc,
       source.link.anchor,
       text,
-      budget
+      budget,
+      source.link.file
+        ? /\.pages$/i.test(source.link.file.name)
+          ? "Pages"
+          : "Word"
+        : "语雀"
     );
     if (!refs.length || thread.references.length >= 7) return;
     return {
@@ -154,7 +170,7 @@ export function EntryStudio({
       references: [...refs, ...thread.references],
       rules:
         session.rules +
-        "语雀摘录是本轮出处，优先回答用户针对文档的问题。引用实际章节和词义编号，注明摘录未覆盖的部分。"
+        "文档摘录是本轮出处，优先回答用户针对文档的问题。引用实际章节和词义编号，注明摘录未覆盖的部分。"
     };
   }
   const invalidRefs = !accepts([entry, ...thread.references]);
@@ -187,7 +203,9 @@ export function EntryStudio({
       async (request, delta, signal, context) => {
         let evidence = refs;
         if (
-          !request.references.some((r) => r.name.startsWith("语雀 · ")) &&
+          !request.references.some((r) =>
+            /^(语雀|Word|Pages) · /u.test(r.name)
+          ) &&
           request.mode === "chat" &&
           !evidence.length &&
           dictionary &&
@@ -201,7 +219,9 @@ export function EntryStudio({
             request,
             selectedRules,
             entry,
-            request.references.some((r) => r.name.startsWith("语雀 · "))
+            request.references.some((r) =>
+              /^(语雀|Word|Pages) · /u.test(r.name)
+            )
               ? []
               : evidence
           ),
@@ -310,8 +330,14 @@ export function EntryStudio({
     .join("\n\n");
   const unsent = !!question.trim();
   useLayoutEffect(() => {
-    update({ busy: inFlight, unsent, requirements: generationRules, reply });
-  }, [inFlight, unsent, generationRules, reply, update]);
+    update({
+      busy: inFlight,
+      invokingYuque,
+      unsent,
+      requirements: generationRules,
+      reply
+    });
+  }, [inFlight, invokingYuque, unsent, generationRules, reply, update]);
   async function search(signal: AbortSignal) {
     if (!dictionary) return [];
     setChecking(true);
@@ -333,7 +359,7 @@ export function EntryStudio({
   function canAsk(text: string) {
     if (!text || busy) return false;
     if (reader.enabled && detectYuque(text)) return !reader.state?.reading;
-    if (reader.loaded && overview(text) && !reader.applied) return true;
+    if (reader.loaded && overview(text)) return true;
     return modelAvailable && !sendBlocked && !reader.state?.error;
   }
   function overview(text: string) {
@@ -404,7 +430,7 @@ export function EntryStudio({
       void attachYuque(found, true);
       return;
     }
-    if (reader.loaded && !reader.applied && overview(text)) {
+    if (reader.loaded && overview(text)) {
       reader.show(true);
       setQuestion("");
       return;
@@ -429,7 +455,7 @@ export function EntryStudio({
     index: number
   ) {
     const origin = thread.turns[index]?.sources.find((name) =>
-      name.startsWith("语雀 · ")
+      /^(语雀|Word|Pages) · /u.test(name)
     );
     const latestReply =
       index === thread.turns.length - 1 &&
@@ -521,6 +547,22 @@ export function EntryStudio({
           }}
         />
       </div>
+      {reader.enabled && (
+        <input
+          ref={reader.filePicker}
+          type="file"
+          hidden
+          aria-label={t("y_officeInput")}
+          accept=".docx,.pages"
+          onChange={(event) => {
+            const input = event.currentTarget;
+            const file = input.files?.[0];
+            input.value = "";
+            if (file) reader.openFile(file, reader.resumingFile.current);
+          }}
+        />
+      )}
+      {reader.fileError && <Alert type="error" title={t(reader.fileError)} />}
       <DocumentBar reader={reader} busy={busy} />
       <Card className="studio-main" role="region" aria-label={studio("chat")}>
         {!initial && (
@@ -546,6 +588,23 @@ export function EntryStudio({
           </div>
         )}
         <div className="studio-prompt" data-initial={initial}>
+          {initial && !images.length && reader.enabled && !reader.state && (
+            <div className="yuque-logo">
+              <Sparkles aria-hidden="true" />
+            </div>
+          )}
+          {reader.resume && !reader.state && (
+            <div className="yuque-resume">
+              <Button disabled={busy} onClick={reader.reopen}>
+                {t("y_resume")} · {draft.headword}
+              </Button>
+              <span>
+                {reader.resume.fileName
+                  ? t("y_officeResume", { name: reader.resume.fileName })
+                  : t("y_resumeHelp")}
+              </span>
+            </div>
+          )}
           {initial && !images.length && (
             <h2>{t("section_intro", { word: draft.headword })}</h2>
           )}
@@ -569,6 +628,11 @@ export function EntryStudio({
           )}
           <References
             fileInput={attachment}
+            importDocument={
+              reader.enabled && !reader.state && mode === "chat"
+                ? (file) => reader.openFile(file)
+                : undefined
+            }
             images={images}
             setImages={setImages}
             references={thread.references}
@@ -625,7 +689,9 @@ export function EntryStudio({
                             word: draft.headword,
                             label
                           })
-                        : t("entry_placeholder", { word: draft.headword })
+                        : reader.enabled
+                          ? t("y_placeholder")
+                          : t("entry_placeholder", { word: draft.headword })
                   }
                   autoSize={{ minRows: 1, maxRows: 6 }}
                   maxLength={4000}
@@ -649,8 +715,15 @@ export function EntryStudio({
                     const found = detectYuque(text);
                     if (!found) return;
                     e.preventDefault();
+                    if (yuqueCommand.test(text)) {
+                      if (reader.state?.reading) reader.reset(false);
+                      setLinkIssue(undefined);
+                      picker.close();
+                      setQuestion(text.slice(0, 4000));
+                      return;
+                    }
                     if ("error" in found) {
-                      reader.reset();
+                      reader.reset(false);
                       setQuestion(text);
                       setLinkIssue(found.error);
                       return;
@@ -663,7 +736,7 @@ export function EntryStudio({
                         pendingLink.current === "send" ||
                         detectYuque(e.target.value)
                       )
-                        reader.reset();
+                        reader.reset(false);
                       pendingLink.current = "attach";
                     }
                     setLinkIssue(undefined);
@@ -712,17 +785,92 @@ export function EntryStudio({
                   submit={submit}
                   disabled={reading || !canAsk(next.text)}
                   label={
-                    next.mode === "chat"
-                      ? undefined
-                      : studio(skills[next.mode].label)
+                    invokingYuque
+                      ? t("y_parse")
+                      : next.mode === "chat"
+                        ? undefined
+                        : studio(skills[next.mode].label)
                   }
                 >
                   {attach}
                   {picker.button}
+                  {reader.enabled &&
+                    !reader.state &&
+                    !initial &&
+                    mode === "chat" && (
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<FileUp />}
+                        disabled={busy || reading}
+                        aria-label={t("y_office")}
+                        title={t("y_office")}
+                        onClick={() => reader.pickFile()}
+                      />
+                    )}
+                  {reader.enabled &&
+                    !question &&
+                    !reader.state &&
+                    mode === "chat" && (
+                      <Button
+                        type="text"
+                        size="small"
+                        disabled={busy || reading}
+                        onClick={() => {
+                          picker.close();
+                          setQuestion("@yuque ");
+                          input.current?.focus();
+                        }}
+                      >
+                        @yuque
+                      </Button>
+                    )}
                 </StudioComposerBar>
               </>
             )}
           </References>
+          {initial &&
+            reader.enabled &&
+            !reader.state &&
+            !images.length &&
+            mode === "chat" && (
+              <div className="yuque-shortcuts">
+                <Button disabled={busy} onClick={() => reader.pickFile()}>
+                  <FileUp aria-hidden="true" />
+                  <span>
+                    {t("y_office")}
+                    <small>{t("y_officeHint")}</small>
+                  </span>
+                </Button>
+                {(["all", "pending", "side"] as const).map((intent) => {
+                  const [name, hint, Icon] =
+                    intent === "all"
+                      ? [t("y_quick"), t("y_quickHint"), FileText]
+                      : intent === "pending"
+                        ? [t("y_review"), t("y_pendingHint"), ListChecks]
+                        : [t("y_side"), t("y_evidenceHint"), PanelRightOpen];
+                  return (
+                    <Button
+                      key={intent}
+                      disabled={busy}
+                      aria-pressed={invokingYuque && reader.intent === intent}
+                      onClick={() => {
+                        reader.setIntent(intent);
+                        if (!invokingYuque) setQuestion("@yuque " + question);
+                        picker.close();
+                        input.current?.focus();
+                      }}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>
+                        {name}
+                        <small>{hint}</small>
+                      </span>
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
         </div>
       </Card>
       {estimate && (

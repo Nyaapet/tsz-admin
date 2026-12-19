@@ -1,11 +1,12 @@
+import { reviewDocument, undoDraft } from "./review";
 import { it, expect } from "vitest";
 import { expandFormContents, regionalVariants } from "@tsz/shared";
 import type { NextDraft } from "@tsz/types";
 import { partOfSpeechCatalogFixture as catalog } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 import { body, title, url } from "./yuque.test.helper";
 import { parseDocument } from "./parseDocument";
-import { buildImport, type ImportTarget } from "./merge";
-import { draftProblem } from "../model";
+import { buildImport, selectImport, type ImportTarget } from "./merge";
+import { draftProblem, ensureMeaningTemplates } from "../model";
 import { sentenceError } from "../sentenceModel";
 
 const doc = parseDocument({ title, body_html: body });
@@ -384,4 +385,196 @@ it("新建词义内部的同译词分数冲突可明确选择", () => {
     buildImport(copy, url, target, { [key]: "use" }).draft.senses[0]!
       .equivalents[0]!.metadata?.commonness[0]?.score
   ).toBe("72.0");
+});
+
+it("单独采纳例句只补关联词义，跳过的双语例句不产生资源，后续采纳保留映射", () => {
+  const choices = {
+    "example:01:0": "A1",
+    "example:01:1": "B1",
+    "omit:examples:01:1": "skip"
+  };
+  const full = buildImport(doc, url, target, choices);
+  const first = selectImport(
+    full,
+    ["examples"],
+    doc,
+    url,
+    target,
+    choices,
+    new Map()
+  );
+  expect(first.sentences).toHaveLength(1);
+  expect(first.draft.senses).toHaveLength(1);
+  expect(first.draft.senses[0]!.sentence_ids).toEqual([first.sentences[0]!.id]);
+  expect(first.draft.senses[0]!.definitions).toHaveLength(0);
+  const next = buildImport(
+    doc,
+    url,
+    {
+      ...target,
+      draft: first.draft,
+      resources: { [first.sentences[0]!.id]: first.sentences[0]! }
+    },
+    choices,
+    first.bindings
+  );
+  expect(next.draft.senses).toHaveLength(2);
+  expect(next.draft.senses[0]!.id).toBe(first.draft.senses[0]!.id);
+  expect(next.sentences).toHaveLength(0);
+});
+
+it("只选译词不会修改已有词义的等级、区间和细分词性", () => {
+  const existing = buildImport(doc, url, target, {}).draft;
+  const sense = existing.senses[0]!;
+  sense.equivalents = [];
+  delete sense.level;
+  delete sense.sub_pos;
+  delete sense.sense_group_id;
+  const destination = { ...target, draft: existing };
+  const full = buildImport(doc, url, destination, {});
+  const result = selectImport(
+    full,
+    ["equivalents"],
+    doc,
+    url,
+    destination,
+    {},
+    new Map()
+  );
+  expect(result.draft.senses[0]!.equivalents).toHaveLength(2);
+  expect({ ...result.draft.senses[0], equivalents: [] }).toEqual(sense);
+  expect(result.draft.senses[1]).toEqual(existing.senses[1]);
+});
+
+it("已有义项被部分采纳后，其他未定位义项仍需编辑确认", () => {
+  const [existing] = buildImport(doc, url, target, {}).draft.senses;
+  const destination = {
+    ...target,
+    draft: { ...draft, senses: [{ ...existing!, equivalents: [] }] }
+  };
+  const full = buildImport(doc, url, destination, {});
+  const first = selectImport(
+    full,
+    ["equivalents"],
+    doc,
+    url,
+    destination,
+    {},
+    new Map()
+  );
+  const rest = buildImport(
+    doc,
+    url,
+    { ...destination, draft: first.draft },
+    {},
+    first.bindings
+  );
+  expect(rest.rows.find((r) => r.key === "sense:02")?.choice).toBe("sense");
+  expect(rest.draft.senses).toHaveLength(1);
+});
+
+it("只采纳一个词义连同编辑过的双语例句，保留原文", () => {
+  const edits = {
+    "examples:01:0": { text: "We can dance.", translation: "我们会跳舞。" }
+  };
+  const changed = reviewDocument(doc, edits);
+  const choices = { "example:01:0": "A1" };
+  const full = buildImport(changed, url, target, choices);
+  const result = selectImport(
+    full,
+    ["senses", "definitions", "examples"],
+    changed,
+    url,
+    target,
+    choices,
+    new Map(),
+    "01"
+  );
+  expect(result.draft.senses).toHaveLength(1);
+  expect(result.draft.senses[0]?.definitions).toHaveLength(2);
+  expect(result.sentences[0]?.draft.variants[0]).toMatchObject({
+    content: { text: "We can dance." },
+    translations: [{ content: { text: "我们会跳舞。" } }]
+  });
+  expect(doc.senses[0]!.examples[0]!.text).toBe("We can sing.");
+  expect(result.draft.form_editor).toBeUndefined();
+});
+
+it("词形写入前补齐编辑器必需的语法模板，局部应用不混入其他板块的待核对行", () => {
+  const full = buildImport(doc, url, target, { "example:01:0": "B1" });
+  expect(
+    ensureMeaningTemplates(full.draft, {
+      grammarAvailable: true,
+      senseGroupsAvailable: true,
+      senseMetadataAvailable: true
+    })
+  ).toBe(full.draft);
+  const part = selectImport(
+    full,
+    ["examples"],
+    doc,
+    url,
+    target,
+    { "example:01:0": "B1" },
+    new Map()
+  );
+  expect(part.rows.some((r) => r.field === "relations")).toBe(false);
+});
+
+it("跨保存撤销空白草稿时显式清空已启用的编辑器结构", () => {
+  const saved = buildImport(doc, url, target, {}).draft;
+  expect(undoDraft(draft, saved)).toMatchObject({
+    form_editor: { contents: [], pos: [] },
+    grammar_structures: [],
+    sense_groups: []
+  });
+  expect(undoDraft(draft, draft)).toEqual(draft);
+});
+
+it("采纳模型建议的子词性按词义计数，刷新后准确标识已有值", () => {
+  const copy = structuredClone(doc);
+  copy.senses[0]!.sub = "复数人称代词";
+  const decisions = { "sub:01:new": "PRON", "example:01:0": "A2" };
+  const applied = buildImport(copy, url, target, decisions);
+  expect(applied.draft.senses[0]?.sub_pos).toBe("PRON");
+  expect(
+    applied.rows.filter((r) => r.field === "sub" && r.number === "01")
+  ).toHaveLength(1);
+  const after = buildImport(
+    copy,
+    url,
+    { ...target, draft: applied.draft },
+    decisions,
+    applied.bindings
+  );
+  expect(
+    after.rows.find((r) => r.field === "sub" && r.number === "01")?.status
+  ).toBe("same");
+});
+
+it("编辑冲突候选后必须重新确认覆盖，旧确认不能用于不同的评分或等级", () => {
+  const original = buildImport(doc, url, target, {}).draft;
+  const sense = original.senses[0]!;
+  sense.level = "B2";
+  sense.equivalents[0]!.metadata!.commonness = [{ score: "90.0" }];
+  const destination = { ...target, draft: original };
+  const review = buildImport(doc, url, destination, {});
+  const approvals = Object.fromEntries(
+    review.rows
+      .filter((r) => r.status === "conflict")
+      .map((r) => [r.key, "use"])
+  );
+  const accepted = buildImport(doc, url, destination, approvals).draft
+    .senses[0]!;
+  expect(accepted.level).toBe("A1");
+  expect(accepted.equivalents[0]?.metadata?.commonness[0]?.score).toBe("100.0");
+  const edited = reviewDocument(doc, {
+    "sense:01": { level: "C1" },
+    "equivalents:01:0": { score: "57" }
+  });
+  const again = buildImport(edited, url, destination, approvals);
+  expect(again.draft.senses[0]).toEqual(sense);
+  expect(
+    again.rows.filter((r) => r.status === "conflict").map((r) => r.field)
+  ).toEqual(["level", "equivalents"]);
 });
