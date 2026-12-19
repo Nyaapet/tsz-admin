@@ -1657,6 +1657,12 @@ it("有道原文按词头校验，AI 教学稿仅在确认后回填并保留来�
   );
   send("we");
   await screen.findByRole("region", { name: "有道教学稿预览" });
+  expect(screen.queryByRole("button", { name: "重新读取" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "返回对话" }));
+  expect(
+    screen.queryByRole("button", { name: /重新生成|重新读取/ })
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "查看导入预览" }));
   expect(chat).toHaveBeenCalledTimes(1);
   expect(apply).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "采纳并写入草稿" }));

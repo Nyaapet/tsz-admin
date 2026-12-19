@@ -48,12 +48,14 @@ export function ImportActions({
       <Button disabled={busy || saving} onClick={() => reader.show(false)}>
         {t("entry_back")}
       </Button>
-      <Button
-        disabled={busy || saving}
-        onClick={() => void reader.read(reader.loaded!.link)}
-      >
-        {t("y_refresh")}
-      </Button>
+      {reader.loaded && !reader.loaded.link.youdao && (
+        <Button
+          disabled={busy || saving}
+          onClick={() => void reader.read(reader.loaded!.link)}
+        >
+          {t("y_refresh")}
+        </Button>
+      )}
       {plans && (
         <div className="yuque-impact">
           <strong>{t("y_impact", { count: plans.additions })}</strong>

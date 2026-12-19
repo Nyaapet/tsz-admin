@@ -58,7 +58,7 @@ export function DocumentBar({
           </strong>
         )}
 
-        {!state.reading && (
+        {!state.reading && (!state.link.youdao || state.error) && (
           <Button
             size="small"
             disabled={busy}
@@ -71,9 +71,7 @@ export function DocumentBar({
                 ? "y_officePick"
                 : state.error
                   ? "y_retry"
-                  : state.link.youdao
-                    ? "y_youdaoAgain"
-                    : "y_refresh"
+                  : "y_refresh"
             )}
           </Button>
         )}

@@ -24,7 +24,6 @@ export const yuqueMessages = {
     "有道教學稿預覽",
     "Youdao teaching draft"
   ],
-  y_youdaoAgain: ["重新生成", "重新產生", "Regenerate"],
   y_office: ["导入 Word / Pages", "匯入 Word / Pages", "Import Word / Pages"],
   y_officeHint: [
     "选择或拖入 .docx、.pages",
