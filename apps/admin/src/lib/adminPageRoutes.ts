@@ -54,6 +54,10 @@ export const ADMIN_PAGE_ROUTES = {
     handle: { permission: "sentences.access" }
   },
   voices: { path: "voices", handle: voiceRouteHandle },
+  dictationBatches: {
+    path: "voices/dictation-batches",
+    handle: { superOnly: true }
+  },
   voiceLibrary: { path: "voices/library", handle: voiceRouteHandle },
   users: { path: "users", handle: { permission: "users.access" } },
   teacherApplications: {

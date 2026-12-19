@@ -1,0 +1,12 @@
+.dictation-batches {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dictation-batches .ui-card-head h2 {
+  margin: 0;
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.dictation-batches .ui-table-cell {
+  white-space: normal;
+}

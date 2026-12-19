@@ -117,7 +117,8 @@ const GROUPS: Group[] = [
     label: "nav_voice",
     leaves: [
       pageLeaf(ADMIN_PAGE_ROUTES.voices, "nav_dubbing"),
-      pageLeaf(ADMIN_PAGE_ROUTES.voiceLibrary, "nav_voices")
+      pageLeaf(ADMIN_PAGE_ROUTES.voiceLibrary, "nav_voices"),
+      pageLeaf(ADMIN_PAGE_ROUTES.dictationBatches, "nav_dictation_batches")
     ]
   },
   {

@@ -199,10 +199,17 @@ describe("身份和授权缓存边界", () => {
     expect(client.getQueryData(["admin-users", "detail"])).toBeUndefined();
     store.getState().setProfile({ ...profile, role: "super_admin" });
     client.setQueryData(["permission-system", "catalog"], "超管目录");
+    client.setQueryData(
+      ["admin-dictation-batches", profile.id, "batch"],
+      "补音明细"
+    );
     client.setQueryData(["admin-words"], "仍有权词条");
     store.getState().setProfile({ ...profile, permissions: ["words.access"] });
     expect(
       client.getQueryData(["permission-system", "catalog"])
+    ).toBeUndefined();
+    expect(
+      client.getQueryData(["admin-dictation-batches", profile.id, "batch"])
     ).toBeUndefined();
     // 降级同时失去词条写权限，词条查询也属于受影响模块，必须清除。
     expect(client.getQueryData(["admin-words"])).toBeUndefined();

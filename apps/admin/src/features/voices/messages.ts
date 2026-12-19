@@ -1,3 +1,4 @@
+import { dictationMessages } from "./dictation-messages";
 const fixedVoiceMessages = {
   select_a_recommendation_group: [
     "请选择推荐分组。",
@@ -764,6 +765,7 @@ const fixedVoiceMessages = {
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export const voiceMessages = {
+  ...dictationMessages,
   new_side_recommendation: [
     "新增{{side}}推荐",
     "新增{{side}}推薦",

@@ -174,6 +174,25 @@ describe("ConsoleSidebar", () => {
     }
   );
 
+  it.each(["admin", "super_admin"] as const)(
+    "听写补音菜单与直链只对超级管理员开放 (%s)",
+    async (role) => {
+      setLevel(role, ["speech.global_dubbing"]);
+      const path = "/voices/dictation-batches";
+      renderAt(path);
+      const item = screen.queryByRole("menuitem", { name: "听写补音" });
+      const { canVisitAdminRoute } = await import("@/lib/adminPageRoutes");
+      expect(canVisitAdminRoute(useAuthStore.getState().profile, path)).toBe(
+        role === "super_admin"
+      );
+      if (role === "admin") expect(item).toBeNull();
+      else {
+        fireEvent.click(item!);
+        expect(mockNavigate).toHaveBeenCalledWith(path);
+      }
+    }
+  );
+
   it("没有目录权限时不展示配音中心，直链也不放行", async () => {
     setLevel("admin", ["speech.generate"]);
     renderAt("/");

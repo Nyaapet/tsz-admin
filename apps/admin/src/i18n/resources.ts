@@ -17,6 +17,7 @@ export const adminShellMessages = {
   nav_parts: ["词性配置", "詞性設定", "Parts of speech"],
   nav_custom_dictionary: ["自定义词库", "自訂詞庫", "Custom dictionaries"],
   nav_voice: ["配音中心", "配音中心", "Speech"],
+  nav_dictation_batches: ["听写补音", "聽寫補音", "Dictation audio"],
   nav_dubbing: ["分组配音", "分組配音", "Voice groups"],
   nav_voices: ["音色库", "音色庫", "Voice library"],
   nav_examples: ["例句管理", "例句管理", "Examples"],
