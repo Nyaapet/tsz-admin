@@ -547,21 +547,6 @@ export function EntryStudio({
           }}
         />
       </div>
-      {reader.enabled &&
-        !lockedControls &&
-        !reader.state &&
-        modelAvailable !== false && (
-          <input
-            hidden
-            type="text"
-            data-youdao-entry={draft.headword}
-            onInput={(event) => {
-              const raw = event.currentTarget.value;
-              event.currentTarget.value = "";
-              reader.openYoudao(raw);
-            }}
-          />
-        )}
       {reader.enabled && (
         <input
           ref={reader.filePicker}

@@ -5,7 +5,6 @@ import { HttpError, validateRuntimeSchema } from "@tsz/api-client";
 import type { NextDraft, NextEquivalentCatalog } from "@tsz/types";
 import { lexiconStudio } from "@/lib/auth";
 import type { GenerationProps } from "../useEntryGeneration";
-import { prepare, convert } from "./youdao";
 import type { YuqueDocument } from "./parseDocument";
 import {
   buildImport,
@@ -222,43 +221,6 @@ export function useYuque(props: GenerationProps) {
     decide({});
     taken.current = false;
   }
-  function openYoudao(raw: string) {
-    if (
-      state ||
-      disabled ||
-      !importer ||
-      !props.chat ||
-      props.available === false
-    )
-      return;
-    try {
-      const youdao = prepare(JSON.parse(raw), draft.headword);
-      void read({ youdao, url: youdao.url, question: "", anchor: "" });
-    } catch (e) {
-      setFileError(
-        e instanceof RangeError ? "y_youdaoLimit" : "y_youdaoMismatch"
-      );
-    }
-  }
-  async function loadDocument(link: YuqueLink, signal: AbortSignal) {
-    if (link.youdao) {
-      if (!props.chat || props.available === false)
-        throw new Error("unavailable");
-      const doc = await convert(
-        link.youdao,
-        draft.headword,
-        props.chat,
-        signal
-      );
-      return { doc, hashInput: new TextEncoder().encode(JSON.stringify(doc)) };
-    }
-    const [{ data, hashInput }, parser] = await Promise.all([
-      readSource(link, signal),
-      import("./parseDocument")
-    ]);
-    signal.throwIfAborted();
-    return { doc: parser.parseDocument(data), hashInput };
-  }
   async function read(link: YuqueLink, preview = true, resuming = false) {
     if (disabled || !importer) return;
     const prior =
@@ -268,14 +230,15 @@ export function useYuque(props: GenerationProps) {
     active.current = controller;
     setState({ link, reading: true });
     try {
-      const [{ doc, hashInput }, tags] = await Promise.all([
-        loadDocument(link, controller.signal),
+      const [{ data, hashInput }, parser, tags] = await Promise.all([
+        readSource(link, controller.signal),
+        import("./parseDocument"),
         importer.scores && loadEquivalentCatalog
           ? loadEquivalentCatalog().catch(() => undefined)
           : undefined
       ]);
       if (controller.signal.aborted) return;
-
+      const doc = parser.parseDocument(data);
       if (link.file) {
         if (!doc.senses.length && !doc.forms.length)
           throw new Error("emptyEntry");
@@ -347,7 +310,7 @@ export function useYuque(props: GenerationProps) {
       return next;
     } catch (e) {
       if (controller.signal.aborted) return;
-      const error = link.youdao ? "y_youdaoFailed" : issue(e, link.file);
+      const error = issue(e, link.file);
       if (resuming) {
         setState(undefined);
         setFileError(error);
@@ -482,9 +445,7 @@ export function useYuque(props: GenerationProps) {
   ]);
   // A blocked preview must not displace the last usable review checkpoint.
   const canResume =
-    !loaded?.link.youdao &&
-    !!plans &&
-    (!plans.full.blocked || plans.full.blocked === "limit");
+    !!plans && (!plans.full.blocked || plans.full.blocked === "limit");
   const ai = useAiReview(
     plans,
     props.chat,
@@ -629,7 +590,6 @@ export function useYuque(props: GenerationProps) {
     canResume,
     saving,
     setSaving,
-    openYoudao,
     filePicker,
     pickFile,
     openFile,
