@@ -68,6 +68,19 @@ export function UserManagement() {
   const rows = listQuery.data?.items ?? [];
   const total = listQuery.data?.page.total ?? 0;
 
+  const selectedUser = rows.find((row) => row.id === detailUser?.id) ?? null;
+
+  // 仅用已完成的当前查询校正页码和选择，翻页占位数据仍属于上一次查询。
+  if (
+    listQuery.isSuccess &&
+    !listQuery.isPlaceholderData &&
+    !listQuery.isFetching
+  ) {
+    const lastPage = Math.max(1, Math.ceil(total / pageSize));
+    if (page > lastPage) setPage(lastPage);
+    if (detailUser && !selectedUser) setDetailUser(null);
+  }
+
   const applyFilters = (values: UserFilterValues) => {
     setFilters(values);
     setPage(1);
@@ -419,7 +432,7 @@ export function UserManagement() {
       </Card>
 
       <UserDetailDrawer
-        user={rows.find((row) => row.id === detailUser?.id) ?? null}
+        user={selectedUser}
         onClose={() => setDetailUser(null)}
       />
       <EditUserModal user={editingUser} onClose={() => setEditingUser(null)} />

@@ -178,7 +178,11 @@ function renderPage(staleTime = 0) {
     </MemoryRouter>
   );
   const result = render(view());
-  return { ...result, rerenderPage: () => result.rerender(view()) };
+  return {
+    ...result,
+    refresh: () => client.invalidateQueries({ queryKey: ["admin-users"] }),
+    rerenderPage: () => result.rerender(view())
+  };
 }
 
 /** 整表内按可见文案点第 idx 个匹配按钮（避免 getByRole 扫全表，CLAUDE.md 超时陷阱）。 */
@@ -664,4 +668,32 @@ it("可见时自动刷新，隐藏时暂停，恢复前台后立即重取", asyn
     hidden.mockRestore();
     vi.useRealTimers();
   }
+});
+
+it("刷新后末页消失时请求最后一个有效页", async () => {
+  const { refresh } = renderPage();
+  await screen.findByText("record");
+  fireEvent.click(screen.getByRole("button", { name: "第 2 页" }));
+  await screen.findByText("melody");
+  users = users.slice(0, 10);
+  await act(refresh);
+  await screen.findByText("record");
+  expect(mockList).toHaveBeenLastCalledWith(
+    expect.objectContaining({ page: 1 })
+  );
+});
+
+it("刷新移除选中用户后，该用户再次出现不会自动重开详情", async () => {
+  const { refresh } = renderPage();
+  fireEvent.click(await screen.findByText("record"));
+  await screen.findByText("用户 ID");
+  users = users.filter((row) => row.display_name !== "record");
+  await act(refresh);
+  await waitFor(() => expect(screen.queryByText("用户 ID")).toBeNull());
+  users = seed();
+  await act(refresh);
+  await waitFor(() =>
+    expect(screen.queryAllByText("record").length).toBeGreaterThan(0)
+  );
+  expect(screen.queryByText("用户 ID")).toBeNull();
 });
