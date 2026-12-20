@@ -151,9 +151,9 @@ export const dictationMessages = {
     "Approval covers paid generation and storage for 24 hours. Once every clip is accepted, the system automatically binds the audio to sentences, republishes entries, updates references and registers dictation items."
   ],
   dictation_review_note: [
-    "试听需要人工复核的录音后，逐条提交结果。发布和登记以批次进度为准。",
-    "試聽需要人工複核的錄音後，逐筆提交結果。發布與登記以批次進度為準。",
-    "Listen to recordings awaiting manual review, then submit each result. See the batch for publishing and registration progress."
+    "听完原录音后可逐条提交，也可按材料编号批量通过。有疑点的材料可继续留待复核。",
+    "聽完原錄音後可逐筆提交，也可按材料編號批量通過。有疑點的材料可繼續留待複核。",
+    "After listening, submit each result or approve selected materials together. Leave uncertain recordings for further review."
   ],
   dictation_pause: ["暂停", "暫停", "Pause"],
   dictation_resume: ["恢复", "恢復", "Resume"],
@@ -170,6 +170,29 @@ export const dictationMessages = {
   dictation_answer: ["答案", "答案", "Answer"],
   dictation_chars: ["计费字符", "計費字元", "Billable characters"],
   dictation_errors: ["仅看异常", "僅看異常", "Errors only"],
+  dictation_review_numbers: ["材料编号", "材料編號", "Material numbers"],
+  dictation_review_paste: [
+    "粘贴待通过的编号，建议每行一个",
+    "貼上待通過的編號，建議每行一個",
+    "Paste material numbers, preferably one per line"
+  ],
+  dictation_review_unavailable: [
+    "有编号不存在或已不能审核，请检查后重试",
+    "有編號不存在或已不能審核，請檢查後重試",
+    "Some materials are missing or cannot be reviewed. Check the numbers."
+  ],
+  dictation_review_play_queue: ["连续试听", "連續試聽", "Play in sequence"],
+  dictation_review_stop_queue: ["停止试听", "停止試聽", "Stop playback"],
+  dictation_review_accept_queue: [
+    "批量通过 {{count}} 条",
+    "批量通過 {{count}} 條",
+    "Approve {{count}} recordings"
+  ],
+  dictation_review_heard: [
+    "已听完 {{done}} / {{total}} 条",
+    "已聽完 {{done}} / {{total}} 條",
+    "Listened to {{done}} / {{total}} recordings"
+  ],
   dictation_unreviewed: ["仅看未通过", "僅看未通過", "Unaccepted only"],
   dictation_accept: ["通过", "通過", "Accept"],
   dictation_reject: ["驳回", "駁回", "Reject"],

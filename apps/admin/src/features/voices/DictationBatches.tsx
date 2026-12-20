@@ -406,7 +406,7 @@ function BatchDetail({ account, id }: { account: string; id: string }) {
     }
   });
   const mutation = useMutation({
-    // 单条审核返回完整批次，连续试听不保留每次响应。
+    // 审核返回完整批次，详情缓存只保留最新状态。
     gcTime: 0,
     mutationFn: (request: () => Promise<DictationBatch>) => request()
   });
@@ -433,7 +433,10 @@ function BatchDetail({ account, id }: { account: string; id: string }) {
     mutation.isPending ||
     query.isError ||
     (mutation.isError && query.isFetching);
-  function submit(request: () => Promise<DictationBatch>) {
+  function submit(
+    request: () => Promise<DictationBatch>,
+    onSuccess?: () => void
+  ) {
     if (busy) return;
     mutation.mutate(request, {
       onSuccess: (updated) => {
@@ -441,6 +444,7 @@ function BatchDetail({ account, id }: { account: string; id: string }) {
         client.setQueryData(key, updated);
         void client.invalidateQueries({ queryKey: queryKey(account) });
         setDialog(undefined);
+        onSuccess?.();
       },
       onError: () => {
         if (dialog === "revoke") setDialog(undefined);
@@ -617,11 +621,14 @@ function BatchDetail({ account, id }: { account: string; id: string }) {
             </Flex>
           </Card>
           <DictationItems
-            key={batch.state}
+            key={`${batch.id}/${batch.state}`}
             batch={batch}
             busy={busy}
-            review={(item) =>
-              submit(() => api.dictationBatches.review(id, { items: [item] }))
+            review={(items, onSuccess) =>
+              submit(
+                () => api.dictationBatches.review(id, { items }),
+                onSuccess
+              )
             }
           />
           {dialog === "revoke" && (

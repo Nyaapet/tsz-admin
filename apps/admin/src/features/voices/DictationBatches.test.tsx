@@ -179,7 +179,7 @@ it("暂停后可恢复或确认撤销", async () => {
   expect(screen.queryByRole("button", { name: "恢复" })).toBeNull();
 });
 
-it("先校验音频摘要，听完后仍须逐条手动审批，最后一条通过即进入发布", async () => {
+it("先校验音频摘要，单条听完后手动通过并进入发布", async () => {
   vi.spyOn(api.dictationBatches, "get").mockResolvedValue(batch("review"));
   const review = vi
     .spyOn(api.dictationBatches, "review")
@@ -209,6 +209,7 @@ it("先校验音频摘要，听完后仍须逐条手动审批，最后一条通�
   await waitFor(() => expect(play).toHaveBeenCalledOnce());
   expect(button("通过")).toBeDisabled();
   fireEvent.ended(player);
+  await waitFor(() => expect(button("通过")).toBeEnabled());
   expect(review).not.toHaveBeenCalled();
   fireEvent.click(button("通过"));
   await waitFor(() =>
@@ -217,6 +218,87 @@ it("先校验音频摘要，听完后仍须逐条手动审批，最后一条通�
     })
   );
   expect(await screen.findByText("发布中")).toBeInTheDocument();
+});
+
+it("连续试听指定原材料，听完才可一次提交，疑点留待复核", async () => {
+  const detail = batch("review");
+  const original = detail.items[0];
+  if (!original) throw new Error("Missing review item in fixture");
+  detail.items = [
+    original,
+    {
+      ...original,
+      id: "other-accent",
+      asset_id: "second-asset",
+      candidate: { ...original.candidate, source_id: "Unit 2", accent: "us" }
+    },
+    {
+      ...original,
+      id: "needs-review",
+      asset_id: "third-asset",
+      candidate: { ...original.candidate, source_id: "0003" }
+    }
+  ];
+  detail.total = 3;
+  vi.spyOn(api.dictationBatches, "get").mockResolvedValue(detail);
+  const review = vi.spyOn(api.dictationBatches, "review").mockResolvedValue({
+    ...detail,
+    accepted: 2,
+    items: detail.items.map((item) =>
+      item.id === "needs-review" ? item : { ...item, accepted: true }
+    )
+  });
+  const content = vi
+    .spyOn(api.audioAssets, "content")
+    .mockResolvedValue(new Blob(["audio"]));
+  const player = document.createElement("audio");
+  const play = vi.spyOn(player, "play").mockResolvedValue(undefined);
+  vi.spyOn(player, "pause").mockImplementation(() => {});
+  vi.stubGlobal("Audio", function () {
+    return player;
+  });
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:local";
+      static revokeObjectURL = vi.fn();
+    }
+  );
+  mount();
+  const numbers = await screen.findByRole("textbox", { name: "材料编号" });
+  fireEvent.change(numbers, { target: { value: "0001，9999" } });
+  expect(button("连续试听")).toBeDisabled();
+  expect(button("批量通过 1 条")).toBeDisabled();
+  fireEvent.change(numbers, { target: { value: "0001，0001\nUnit 2" } });
+  fireEvent.click(button("连续试听"));
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+  expect(button("批量通过 2 条")).toBeDisabled();
+  fireEvent.ended(player);
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+  fireEvent.click(button("停止试听"));
+  fireEvent.ended(player);
+  expect(button("批量通过 2 条")).toBeDisabled();
+  fireEvent.click(button("连续试听"));
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(3));
+  expect(button("批量通过 2 条")).toBeDisabled();
+  fireEvent.ended(player);
+  await waitFor(() => expect(button("批量通过 2 条")).toBeEnabled());
+  expect(review).not.toHaveBeenCalled();
+  expect(content.mock.calls.map(([asset]) => asset)).toEqual([
+    "asset",
+    "second-asset",
+    "second-asset"
+  ]);
+  fireEvent.click(button("批量通过 2 条"));
+  await waitFor(() =>
+    expect(review).toHaveBeenCalledExactlyOnceWith(batchId, {
+      items: [
+        { item_id: "item", sha256, accepted: true },
+        { item_id: "other-accent", sha256, accepted: true }
+      ]
+    })
+  );
+  await waitFor(() => expect(numbers).toHaveValue(""));
 });
 
 function upload(text: string) {
