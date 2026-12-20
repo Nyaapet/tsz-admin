@@ -64,8 +64,22 @@ export function UserManagement() {
   });
   const setStatus = useSetUserStatus();
 
+  const onlineCount = listQuery.data?.online_count;
   const rows = listQuery.data?.items ?? [];
   const total = listQuery.data?.page.total ?? 0;
+
+  const selectedUser = rows.find((row) => row.id === detailUser?.id) ?? null;
+
+  // 仅用已完成的当前查询校正页码和选择，翻页占位数据仍属于上一次查询。
+  if (
+    listQuery.isSuccess &&
+    !listQuery.isPlaceholderData &&
+    !listQuery.isFetching
+  ) {
+    const lastPage = Math.max(1, Math.ceil(total / pageSize));
+    if (page > lastPage) setPage(lastPage);
+    if (detailUser && !selectedUser) setDetailUser(null);
+  }
 
   const applyFilters = (values: UserFilterValues) => {
     setFilters(values);
@@ -132,6 +146,20 @@ export function UserManagement() {
           {name}
         </Button>
       )
+    },
+    {
+      title: t("online_status"),
+      dataIndex: "is_online",
+      width: 110,
+      render: (online?: boolean) =>
+        online === undefined ? (
+          "—"
+        ) : (
+          <Badge
+            status={online ? "success" : "default"}
+            text={t(online ? "online" : "offline")}
+          />
+        )
     },
     {
       title: t("roles"),
@@ -273,11 +301,14 @@ export function UserManagement() {
     "status",
     "updated_at"
   ]);
-  const visibleColumns = columns.filter(
-    (column) =>
+  const visibleColumns = columns.filter((column) => {
+    if ("dataIndex" in column && column.dataIndex === "is_online")
+      return onlineCount !== undefined;
+    return (
       canReadBasic ||
       !("dataIndex" in column && basicColumns.has(String(column.dataIndex)))
-  );
+    );
+  });
 
   return (
     <Flex vertical gap={16}>
@@ -320,9 +351,12 @@ export function UserManagement() {
         </Modal>
       )}
 
-      <PageHeader title={t("title")} />
+      <PageHeader title={t("title")}>
+        {onlineCount !== undefined && t("online_count", { count: onlineCount })}
+      </PageHeader>
 
       <UserFilters
+        showPresence={onlineCount !== undefined}
         key={filterResetKey}
         onSearch={applyFilters}
         onReset={() => applyFilters({})}
@@ -364,6 +398,7 @@ export function UserManagement() {
                   !!(
                     filters.q?.trim() ||
                     filters.registeredDate ||
+                    filters.isOnline !== undefined ||
                     (canReadBasic && role !== "all")
                   )
                 }
@@ -380,7 +415,7 @@ export function UserManagement() {
           columns={visibleColumns}
           dataSource={rows}
           loading={listQuery.isPending}
-          scroll={{ x: 1700 }}
+          scroll={{ x: 1810 }}
           pagination={{
             current: page,
             pageSize,
@@ -397,7 +432,7 @@ export function UserManagement() {
       </Card>
 
       <UserDetailDrawer
-        user={rows.find((row) => row.id === detailUser?.id) ?? null}
+        user={selectedUser}
         onClose={() => setDetailUser(null)}
       />
       <EditUserModal user={editingUser} onClose={() => setEditingUser(null)} />

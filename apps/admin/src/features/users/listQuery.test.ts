@@ -73,3 +73,14 @@ describe("toUserListQuery", () => {
     expect(q.registered_to).toBeUndefined();
   });
 });
+
+it.each([true, false])("在线筛选保留布尔值 %s", (isOnline) => {
+  expect(
+    toUserListQuery({
+      filters: { isOnline },
+      role: "student",
+      page: 1,
+      pageSize: 10
+    })
+  ).toMatchObject({ role: "student", is_online: isOnline });
+});

@@ -178,7 +178,11 @@ function renderPage(staleTime = 0) {
     </MemoryRouter>
   );
   const result = render(view());
-  return { ...result, rerenderPage: () => result.rerender(view()) };
+  return {
+    ...result,
+    refresh: () => client.invalidateQueries({ queryKey: ["admin-users"] }),
+    rerenderPage: () => result.rerender(view())
+  };
 }
 
 /** 整表内按可见文案点第 idx 个匹配按钮（避免 getByRole 扫全表，CLAUDE.md 超时陷阱）。 */
@@ -622,4 +626,74 @@ it("启禁用确认和失败跨语言保留用户 ID/原状态，在途不写第
   fireEvent.click(within(dialog).getByRole("button", { name: "Disable" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(mockSetStatus.mock.calls[1]).toEqual(mockSetStatus.mock.calls[0]);
+});
+
+it("区分全站在线人数、行状态和未知状态", async () => {
+  const result = fakeList();
+  const response = {
+    ...result,
+    online_count: 21,
+    items: result.items
+      .slice(0, 3)
+      .map((row, index) =>
+        index === 2 ? row : { ...row, is_online: index === 0 }
+      )
+  };
+  mockList.mockResolvedValueOnce(response);
+  renderPage();
+  expect(await screen.findByText("当前在线 21 人")).toBeInTheDocument();
+  expect(screen.getAllByText("在线")).toHaveLength(1);
+  expect(screen.getAllByText("离线")).toHaveLength(1);
+});
+
+it("可见时自动刷新，隐藏时暂停，恢复前台后立即重取", async () => {
+  mockList.mockClear();
+  vi.useFakeTimers();
+  const hidden = vi.spyOn(document, "visibilityState", "get");
+  const view = renderPage(60_000);
+  try {
+    await act(() => vi.advanceTimersByTimeAsync(15_100));
+    expect(mockList).toHaveBeenCalledTimes(2);
+    hidden.mockReturnValue("hidden");
+    window.dispatchEvent(new Event("visibilitychange"));
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(mockList).toHaveBeenCalledTimes(2);
+    hidden.mockReturnValue("visible");
+    await act(async () => {
+      window.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(mockList).toHaveBeenCalledTimes(3);
+  } finally {
+    view.unmount();
+    hidden.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
+it("刷新后末页消失时请求最后一个有效页", async () => {
+  const { refresh } = renderPage();
+  await screen.findByText("record");
+  fireEvent.click(screen.getByRole("button", { name: "第 2 页" }));
+  await screen.findByText("melody");
+  users = users.slice(0, 10);
+  await act(refresh);
+  await screen.findByText("record");
+  expect(mockList).toHaveBeenLastCalledWith(
+    expect.objectContaining({ page: 1 })
+  );
+});
+
+it("刷新移除选中用户后，该用户再次出现不会自动重开详情", async () => {
+  const { refresh } = renderPage();
+  fireEvent.click(await screen.findByText("record"));
+  await screen.findByText("用户 ID");
+  users = users.filter((row) => row.display_name !== "record");
+  await act(refresh);
+  await waitFor(() => expect(screen.queryByText("用户 ID")).toBeNull());
+  users = seed();
+  await act(refresh);
+  await waitFor(() =>
+    expect(screen.queryAllByText("record").length).toBeGreaterThan(0)
+  );
+  expect(screen.queryByText("用户 ID")).toBeNull();
 });

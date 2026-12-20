@@ -10,6 +10,7 @@ export type UserRoleTab = "all" | "student" | "teacher";
 export interface UserFilterValues {
   /** 手机号、邮箱或昵称的单一字面子串关键词。 */
   q?: string;
+  isOnline?: boolean;
   /**
    * 注册日期（单日）。映射为后端 registered_from / registered_to 半开区间
    * [当日 00:00, 次日 00:00)，即「注册于这一天」。
@@ -38,6 +39,7 @@ export function toUserListQuery(params: UserListParams): AdminUserListQuery {
 
   const query: AdminUserListQuery = { page, page_size: pageSize };
   if (role !== "all") query.role = role;
+  if (filters.isOnline !== undefined) query.is_online = filters.isOnline;
   if (q) query.q = q;
   if (filters.registeredDate) {
     const from = filters.registeredDate.startOf("day");
