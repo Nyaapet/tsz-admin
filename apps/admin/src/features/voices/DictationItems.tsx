@@ -8,78 +8,94 @@ import {
   Alert,
   Button,
   Card,
+  Flex,
   Space,
   Tag,
   VoiceDisplayName
 } from "@tsz/ui/admin/display";
-import { Checkbox } from "@tsz/ui/admin/forms";
+import { Checkbox, Input } from "@tsz/ui/admin/forms";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { api } from "@/lib/auth";
 import { useVoiceTranslation } from "./i18n";
 
+function previewKey(item: DictationBatchItem) {
+  return JSON.stringify([item.id, item.asset_id, item.sha256]);
+}
+
+async function playBlob(
+  audio: HTMLAudioElement,
+  blob: Blob,
+  signal: AbortSignal
+) {
+  const url = URL.createObjectURL(blob);
+  let cancel: (() => void) | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      audio.onended = () => resolve();
+      audio.onerror = () => reject(new Error("Audio playback failed"));
+      cancel = () => {
+        audio.pause();
+        resolve();
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      audio.src = url;
+      void audio.play().catch(reject);
+    });
+  } finally {
+    if (cancel) signal.removeEventListener("abort", cancel);
+    audio.onended = null;
+    audio.onerror = null;
+    URL.revokeObjectURL(url);
+  }
+}
+
 function usePreview() {
   const [playing, setPlaying] = useState<string>();
-  const [heard, setHeard] = useState<string>();
+  const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
   const [failure, setFailure] = useState<
     "dictation_bad_digest" | "dictation_play_error"
   >();
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  async function preview(item: DictationBatchItem, key: string) {
+  async function preview(items: DictationBatchItem[]) {
     request.current?.abort();
+    request.current = null;
     setPlaying(undefined);
-    setHeard(undefined);
     setFailure(undefined);
-    if (!item.asset_id || !item.sha256 || key === playing) return;
+    if (!items.length) return;
     const controller = new AbortController();
     const { signal } = controller;
     request.current = controller;
-    setPlaying(key);
     try {
-      const blob = await api.audioAssets.content(item.asset_id, signal);
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        await blob.arrayBuffer()
-      );
-      if (signal.aborted) return;
-      const hex = Array.from(new Uint8Array(digest), (n) =>
-        n.toString(16).padStart(2, "0")
-      ).join("");
-      if (hex !== item.sha256) {
-        setFailure("dictation_bad_digest");
-        setPlaying(undefined);
-        return;
-      }
       const audio = new Audio();
-      const url = URL.createObjectURL(blob);
-      signal.addEventListener(
-        "abort",
-        () => {
-          audio.onended = null;
-          audio.onerror = null;
-          audio.pause();
-          URL.revokeObjectURL(url);
-        },
-        { once: true }
-      );
-      audio.onended = () => {
-        controller.abort();
-        setPlaying(undefined);
-        setHeard(key);
-      };
-      audio.onerror = () => {
-        controller.abort();
-        setPlaying(undefined);
-        setFailure("dictation_play_error");
-      };
-      audio.src = url;
-      await audio.play();
+      for (const item of items) {
+        if (!item.asset_id || !item.sha256) return;
+        const key = previewKey(item);
+        setPlaying(key);
+        const blob = await api.audioAssets.content(item.asset_id, signal);
+        const digest = await crypto.subtle.digest(
+          "SHA-256",
+          await blob.arrayBuffer()
+        );
+        if (signal.aborted) return;
+        const hex = Array.from(new Uint8Array(digest), (n) =>
+          n.toString(16).padStart(2, "0")
+        ).join("");
+        if (hex !== item.sha256) {
+          setFailure("dictation_bad_digest");
+          return;
+        }
+        await playBlob(audio, blob, signal);
+        if (signal.aborted) return;
+        setHeard((keys) => new Set([...keys, key]));
+      }
     } catch {
-      if (!signal.aborted) {
-        controller.abort();
-        setFailure("dictation_play_error");
+      if (!signal.aborted) setFailure("dictation_play_error");
+    } finally {
+      if (request.current === controller) {
+        request.current = null;
         setPlaying(undefined);
       }
     }
@@ -94,20 +110,60 @@ export function DictationItems({
 }: {
   batch: DictationBatch;
   busy: boolean;
-  review: (item: DictationReviewItem) => void;
+  review: (items: DictationReviewItem[], onSuccess?: () => void) => void;
 }) {
   const { t } = useVoiceTranslation();
   const { playing, heard, failure, preview } = usePreview();
   const reviewing = batch.state === "review";
   const [filtered, setFiltered] = useState(reviewing);
+  const [numbers, setNumbers] = useState("");
+  const knownNumbers = new Set(
+    batch.items.map((item) => item.candidate.source_id)
+  );
+  const selected = new Set(
+    numbers.split(/[\r\n]+/).flatMap((line) => {
+      const number = line.trim();
+      return knownNumbers.has(number)
+        ? [number]
+        : number.split(/[\s,，、;；]+/).filter(Boolean);
+    })
+  );
+  const queue = batch.items.filter(
+    (item) =>
+      selected.has(item.candidate.source_id) &&
+      !item.accepted &&
+      !item.publication_id &&
+      item.asset_id &&
+      item.sha256
+  );
+  const unavailable = selected.size !== queue.length;
+  const unheard = queue.filter((item) => !heard.has(previewKey(item)));
+  const nowPlaying = batch.items.find((item) => previewKey(item) === playing);
+  const canApprove =
+    reviewing &&
+    !busy &&
+    !playing &&
+    !unavailable &&
+    queue.length > 0 &&
+    unheard.length === 0;
+
+  function approveQueue() {
+    if (!canApprove) return;
+    review(
+      queue.flatMap(({ id, sha256 }) =>
+        sha256 ? [{ item_id: id, sha256, accepted: true }] : []
+      ),
+      () => setNumbers("")
+    );
+  }
   const items = filtered
     ? batch.items.filter((i) => (reviewing ? !i.accepted : !!i.error))
     : batch.items;
   function actions(item: DictationBatchItem) {
-    const key = [item.id, item.asset_id, item.sha256].join("/");
+    const key = previewKey(item);
     const decide = (accepted: boolean) => {
-      if (!busy && item.sha256 && heard === key)
-        review({ item_id: item.id, sha256: item.sha256, accepted });
+      if (!busy && !playing && item.sha256 && heard.has(key))
+        review([{ item_id: item.id, sha256: item.sha256, accepted }]);
     };
     return (
       <Space>
@@ -116,7 +172,7 @@ export function DictationItems({
             type="link"
             size="small"
             disabled={busy}
-            onClick={() => void preview(item, key)}
+            onClick={() => void preview(playing === key ? [] : [item])}
           >
             {t(playing === key ? "dictation_stop" : "preview")}
           </Button>
@@ -126,7 +182,7 @@ export function DictationItems({
             <Button
               type="link"
               size="small"
-              disabled={busy || heard !== key}
+              disabled={busy || !!playing || !heard.has(key)}
               onClick={() => decide(true)}
             >
               {t("dictation_accept")}
@@ -135,7 +191,9 @@ export function DictationItems({
               type="link"
               size="small"
               danger
-              disabled={busy || heard !== key || item.accepted === false}
+              disabled={
+                busy || !!playing || !heard.has(key) || item.accepted === false
+              }
               onClick={() => decide(false)}
             >
               {t("dictation_reject")}
@@ -152,6 +210,58 @@ export function DictationItems({
     >
       {batch.state === "review" && (
         <Alert type="info" title={t("dictation_review_note")} />
+      )}
+      {reviewing && (
+        <Flex vertical gap={8}>
+          <label htmlFor="dictation-review-numbers">
+            {t("dictation_review_numbers")}
+          </label>
+          <Input.TextArea
+            id="dictation-review-numbers"
+            rows={2}
+            value={numbers}
+            placeholder={t("dictation_review_paste")}
+            disabled={busy || !!playing}
+            onChange={(event) => setNumbers(event.target.value)}
+          />
+          {unavailable && (
+            <Alert type="warning" title={t("dictation_review_unavailable")} />
+          )}
+          <Space wrap>
+            <Button
+              disabled={!playing && (busy || unavailable || !unheard.length)}
+              onClick={() => void preview(playing ? [] : unheard)}
+            >
+              {t(
+                playing
+                  ? "dictation_review_stop_queue"
+                  : "dictation_review_play_queue"
+              )}
+            </Button>
+            <Button
+              type="primary"
+              disabled={!canApprove}
+              onClick={approveQueue}
+            >
+              {t("dictation_review_accept_queue", { count: queue.length })}
+            </Button>
+            {queue.length > 0 && (
+              <span role="status">
+                {t("dictation_review_heard", {
+                  done: queue.length - unheard.length,
+                  total: queue.length
+                })}
+              </span>
+            )}
+          </Space>
+          {nowPlaying && (
+            <span>
+              {nowPlaying.candidate.source_id} ·{" "}
+              {t(nowPlaying.candidate.accent === "uk" ? "british" : "american")}{" "}
+              · {nowPlaying.candidate.sentence}
+            </span>
+          )}
+        </Flex>
       )}
       {failure && <Alert type="error" title={t(failure)} />}
       <AdminTable<DictationBatchItem>
