@@ -17,6 +17,9 @@ export function useUserList(params: UserListParams) {
   const viewScope = `${canReadBasic}:${canReadSensitive}`;
   return useQuery<AdminUserListResponse>({
     queryKey: userKeys.list(params, viewScope),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
     queryFn: () => api.users.list(toUserListQuery(params)),
     // 仅同一读取权限范围内的翻页/筛选复用旧数据；增权必须等待完整响应。
     placeholderData: (previous, query) =>

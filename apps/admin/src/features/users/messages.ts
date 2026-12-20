@@ -1,5 +1,13 @@
 export const userMessages = {
   title: ["用户管理", "使用者管理", "User management"],
+  online_status: ["在线状态", "在線狀態", "Online status"],
+  online: ["在线", "在線", "Online"],
+  offline: ["离线", "離線", "Offline"],
+  online_count: [
+    "当前在线 {{count}} 人",
+    "目前在線 {{count}} 人",
+    "{{count}} online"
+  ],
   all: ["全部", "全部", "All"],
   role_teacher: ["老师", "老師", "Teacher"],
   role_student: ["学生", "學生", "Student"],
