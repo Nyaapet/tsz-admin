@@ -38,18 +38,10 @@ export function DocumentBar({
         {state.reading ? (
           <div className="yuque-reading-task" role="status">
             <Button loading type="text">
-              {t(
-                state.link.youdao
-                  ? "y_youdaoReading"
-                  : state.link.file
-                    ? "y_officeReading"
-                    : "y_reading"
-              )}
+              {t(state.link.file ? "y_officeReading" : "y_reading")}
             </Button>
             <span>
-              {state.link.youdao
-                ? state.link.url
-                : t(state.link.file ? "y_officeLocal" : "y_readingHint")}
+              {t(state.link.file ? "y_officeLocal" : "y_readingHint")}
             </span>
           </div>
         ) : (
@@ -58,7 +50,7 @@ export function DocumentBar({
           </strong>
         )}
 
-        {!state.reading && (!state.link.youdao || state.error) && (
+        {!state.reading && (
           <Button
             size="small"
             disabled={busy}
@@ -490,13 +482,7 @@ export function ImportView({
       ref={container}
       className="yuque-preview"
       role="region"
-      aria-label={t(
-        link.youdao
-          ? "y_youdaoPreview"
-          : link.file
-            ? "y_officePreview"
-            : "y_preview"
-      )}
+      aria-label={t(link.file ? "y_officePreview" : "y_preview")}
       tabIndex={0}
     >
       <div className="yuque-document">
@@ -976,15 +962,7 @@ export function ImportView({
                         .join("\n")
                     : sourceItem.source.cells?.join("\n")}
                 </div>
-                <h3>
-                  {t(
-                    link.youdao
-                      ? "y_youdaoPreview"
-                      : link.file
-                        ? "y_officePreview"
-                        : "y_preview"
-                  )}
-                </h3>
+                <h3>{t(link.file ? "y_officePreview" : "y_preview")}</h3>
                 <Candidate row={sourceItem} />
                 {canEdit(sourceItem, reader) && (
                   <Button onClick={() => edit(sourceItem)}>
