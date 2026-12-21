@@ -761,6 +761,7 @@ export const DEFAULT_DEFINITION_PLAN: Record<
   CefrLevel,
   readonly DefinitionPlanV3[]
 > = {
+  "Pre-A1": [{ language: "zh", level: "Pre-A1" }],
   A1: [
     { language: "zh", level: "A1" },
     { language: "en", level: "A2" },

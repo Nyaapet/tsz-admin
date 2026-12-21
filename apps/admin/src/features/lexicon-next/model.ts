@@ -1,3 +1,4 @@
+import { cefrRank } from "@tsz/shared";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import {
   displayDefinition,
@@ -600,10 +601,7 @@ export function draftProblem(
   }
 
   for (const [index, sense] of draft.senses.entries()) {
-    if (
-      sense.level !== undefined &&
-      !/^(A1|A2|B1|B2|C1|C2)$/u.test(sense.level)
-    )
+    if (sense.level !== undefined && cefrRank(sense.level) === undefined)
       return t("next_editor_invalid_meaning_level", { index: index + 1 });
     if (
       sense.frequency !== undefined &&

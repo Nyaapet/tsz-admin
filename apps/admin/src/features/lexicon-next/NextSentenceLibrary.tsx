@@ -334,7 +334,11 @@ function SentenceLibraryWorkspace({
   const total = list.data?.pagination.total;
   const current = detail.data;
   const canUseEditor =
-    editing && (editing.id ? current && canEdit(current.owner_id) : canCreate);
+    editing &&
+    (!editing.id ||
+      capability.data?.pre_a1_editing === true ||
+      !current?.draft.variants.some((v) => v.level === "Pre-A1")) &&
+    (editing.id ? current && canEdit(current.owner_id) : canCreate);
   useEffect(() => {
     if (
       editorSession ||
@@ -696,6 +700,7 @@ function SentenceLibraryWorkspace({
       {editorSession && editing && (
         <NextSentenceEditor
           key={`${editing.id ?? "new"}:${editing.target}:${editing.medium}`}
+          preA1Editing={capability.data?.pre_a1_editing === true}
           source={editorSession.source}
           target={editing.target}
           medium={editing.medium}

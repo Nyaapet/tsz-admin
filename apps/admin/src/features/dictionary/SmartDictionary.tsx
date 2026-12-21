@@ -75,7 +75,7 @@ import {
   partitionDeletableRows
 } from "./deletePermission";
 import { LifecycleSurfaceConfirmation } from "./LifecycleSurfaceConfirmation";
-import { cefrColor, KIND_OPTIONS } from "./labels";
+import { cefrColor, KIND_OPTIONS, CEFR_LEVELS as levels } from "./labels";
 import {
   availablePartOfSpeechOptions,
   localizedCatalogName,
@@ -142,7 +142,7 @@ function BlockedDeleteNotice({
   );
 }
 
-const CEFR_LEVELS = new Set<CefrLevel>(["A1", "A2", "B1", "B2", "C1", "C2"]);
+const CEFR_LEVELS = new Set<CefrLevel>(levels);
 
 function cefrLevelColor(level: string) {
   return CEFR_LEVELS.has(level as CefrLevel)

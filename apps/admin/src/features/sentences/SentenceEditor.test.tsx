@@ -15,6 +15,7 @@ import { createMemoryRouter, Link, RouterProvider } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SharedSentence, SharedSentenceAnnotation } from "@tsz/types";
 import { SentenceEditor } from "./SentenceEditor";
+import { LegacySentencesPage } from "@/pages/LegacySentences";
 import { SharedSentenceAssociationPicker } from "./SharedSentenceAssociationPicker";
 import { newSentence } from "./model";
 import { HttpError } from "@tsz/api-client";
@@ -93,7 +94,9 @@ vi.mock("@/lib/auth", () => ({
       setProfile: vi.fn()
     }),
   api: {
+    lexiconNext: { capabilities: vi.fn() },
     sentences: {
+      list: vi.fn(),
       get: vi.fn(),
       targets: vi.fn(),
       update: vi.fn(),
@@ -599,6 +602,30 @@ beforeEach(() => {
     total: 1
   });
 });
+it.each([true, false])(
+  "旧例句库按服务能力控制已有 Pre-A1 例句编辑（开放=%s）",
+  async (enabled) => {
+    const item = example();
+    item.content.sentence.level = "Pre-A1";
+    vi.mocked(api.lexiconNext.capabilities, {
+      partial: true
+    }).mockResolvedValue({ pre_a1_editing: enabled });
+    vi.mocked(api.sentences.list).mockResolvedValue({
+      items: [item],
+      total: 1
+    });
+    vi.mocked(api.sentences.get).mockResolvedValue(item);
+    const router = createMemoryRouter(
+      [{ path: "/sentences/legacy", element: <LegacySentencesPage /> }],
+      { initialEntries: ["/sentences/legacy"] }
+    );
+    show(<RouterProvider router={router} />);
+    fireEvent.click((await screen.findByText(/^编\s*辑$/)).closest("button")!);
+    const level = await screen.findByRole("combobox", { name: "例句等级" });
+    if (enabled) await waitFor(() => expect(level).toBeEnabled());
+    else expect(level).toBeDisabled();
+  }
+);
 describe("当前词条关联与离开保护", () => {
   it("新例句输入与自动配音同批更新时正文和推荐均保存", async () => {
     speech.preview = true;

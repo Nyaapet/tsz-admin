@@ -181,3 +181,15 @@ it("复查回归：带弯撇号的词头在提示和生成校验中使用完整�
     )
   ).toContain("wordMismatch");
 });
+
+it("accepts optional Pre-A1 without dropping the six required definitions", () => {
+  const data = structuredClone(entry);
+  const item = data.groups[0]!.senses[0]!;
+  item.level = "Pre-A1";
+  item.examples[0]!.level = "Pre-A1";
+  expect(auditPreview(JSON.stringify(data), "").valid).toBe(true);
+  Object.assign(item.definitions, { "Pre-A1": "what makes a room bright" });
+  expect(auditPreview(JSON.stringify(data), "").counts.definitions).toBe(7);
+  item.definitions.A1 = "";
+  expect(auditPreview(JSON.stringify(data), "").valid).toBe(false);
+});

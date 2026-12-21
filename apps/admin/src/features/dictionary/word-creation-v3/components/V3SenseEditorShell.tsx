@@ -1,3 +1,4 @@
+import { cefrRank } from "@tsz/shared";
 import { useState, type ReactNode } from "react";
 import { ChevronDownIcon, ChevronUpIcon, Trash2Icon } from "lucide-react";
 import {
@@ -69,7 +70,7 @@ export function SenseEditorShell({
 }) {
   const { t } = useLexiconEditorTranslation();
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const safeLevel = /^(?:A1|A2|B1|B2|C1|C2)$/u.test(level) ? level : "A1";
+  const safeLevel = cefrRank(level) !== undefined ? level : "A1";
   return (
     <div
       data-v3-field="sense"

@@ -1,3 +1,4 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useState } from "react";
 import type { NextDefinition } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
@@ -136,6 +137,7 @@ function DefinitionTable({
   registerLeaveGuard,
   onChange
 }: DefinitionRowsProps) {
+  const editableLevels = useEditableLevels();
   const { t, i18n } = useLexiconEditorTranslation();
   const english = locale === "en" || locale.startsWith("en-");
   const update = (next: NextDefinition) =>
@@ -232,7 +234,7 @@ function DefinitionTable({
                         value: "",
                         label: t("next_editor_preview_no_level")
                       },
-                      ...["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => ({
+                      ...editableLevels.map((value) => ({
                         value,
                         label: value
                       }))

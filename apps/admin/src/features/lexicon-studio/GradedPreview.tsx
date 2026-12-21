@@ -71,19 +71,23 @@ export const GradedPreview = memo(function GradedPreview({
               </h4>
               <table>
                 <tbody>
-                  {levels.map((level) => (
-                    <tr key={level}>
-                      <th scope="row">{level}</th>
-                      <td
-                        lang="en"
-                        data-invalid={issues.some(
-                          (issue) => issue.at === sense.id + " · " + level
-                        )}
-                      >
-                        {sense.definitions[level] || "—"}
-                      </td>
-                    </tr>
-                  ))}
+                  {levels
+                    .filter(
+                      (level) => level !== "Pre-A1" || sense.definitions[level]
+                    )
+                    .map((level) => (
+                      <tr key={level}>
+                        <th scope="row">{level}</th>
+                        <td
+                          lang="en"
+                          data-invalid={issues.some(
+                            (issue) => issue.at === sense.id + " · " + level
+                          )}
+                        >
+                          {sense.definitions[level] || "—"}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
               {sense.examples.map((ex, k) => (

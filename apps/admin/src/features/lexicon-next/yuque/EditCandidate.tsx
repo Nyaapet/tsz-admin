@@ -1,3 +1,4 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useState } from "react";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { Input, Select } from "@tsz/ui/admin/forms";
@@ -5,7 +6,6 @@ import { Button, Alert } from "@tsz/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useFormGenerationTranslation } from "../formGenerationMessages";
 import { commonnessUnits } from "../equivalents";
-import { exampleLevels } from "../sentenceModel";
 import { rowId } from "./review";
 import type { ImportRow } from "./merge";
 import type { YuqueController } from "./useYuque";
@@ -29,6 +29,7 @@ export function EditCandidate({
   close: () => void;
 }) {
   const { t } = useFormGenerationTranslation();
+  const editableLevels = useEditableLevels();
   const { t: editor } = useLexiconEditorTranslation();
   const [changes, change] = useState<Record<string, string>>({});
   const [error, fail] = useState(false);
@@ -42,7 +43,7 @@ export function EditCandidate({
     label: t(c.kind === "examples" ? "y_exampleLevel" : "y_level"),
     options: [
       { value: "", label: t("y_unrated") },
-      ...exampleLevels.map((value) => ({ label: value, value }))
+      ...editableLevels.map((value) => ({ label: value, value }))
     ],
     optional: true
   });

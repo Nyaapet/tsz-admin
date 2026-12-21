@@ -1,3 +1,4 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useAdminDisabled } from "@tsz/ui/admin/context";
 import type { ReactNode } from "react";
 import type {
@@ -45,6 +46,7 @@ export function V3SenseMetadataFields({
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
+  const editableLevels = useEditableLevels();
   const parts = catalogPos?.sub_parts ?? [];
   const selected = parts.find((part) => part.code === sense.sub_pos);
   const extensible = catalogPos?.sub_parts_extensible ?? true;
@@ -67,7 +69,7 @@ export function V3SenseMetadataFields({
           data-v3-field="level"
           data-v3-node-id={sense.id}
           onChange={(level: string) => onChange({ level })}
-          options={CEFR_OPTIONS}
+          options={CEFR_OPTIONS.filter((o) => editableLevels.includes(o.value))}
           value={sense.level}
         />
       </label>

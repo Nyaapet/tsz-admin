@@ -144,7 +144,7 @@ function naturalPreview(text: string): Plan {
       .replace(/^\s*(?:(?:以及|和|与)\s*)?/u, "");
     const next = clause.replace(leadingCategory, "");
     const quantityOrLevel =
-      /^[\p{P}\s]*(?:[A-C][12]|\d+)\s*\p{Script=Han}/iu.test(next);
+      /^[\p{P}\s]*(?:(?:Pre-A1|[A-C][12])|\d+)\s*\p{Script=Han}/iu.test(next);
     // A category may introduce either a term or a requirement. Only a
     // standalone spelling counts as another target, never counts or examples.
     const part = next.split(/[,，；;、\n]|以及|和|与/u, 1)[0]!;
@@ -168,7 +168,7 @@ function naturalPreview(text: string): Plan {
         break;
       }
       const nextIsConstraint =
-        /^(?:[,，；;、\n]|以及|和|与)\s*(?:(?:CEFR\s*)?[A-C][12]|\d+)(?:\s*[-–—~至到]\s*(?:[A-C][12]|\d+))?\s*(?:\p{Script=Han}|$)/iu.test(
+        /^(?:[,，；;、\n]|以及|和|与)\s*(?:(?:CEFR\s*)?(?:Pre-A1|[A-C][12])|\d+)(?:\s*[-–—~至到]\s*(?:(?:Pre-A1|[A-C][12])|\d+))?\s*(?:\p{Script=Han}|$)/iu.test(
           next.slice(part.length)
         );
       if (
@@ -191,7 +191,7 @@ function naturalPreview(text: string): Plan {
       (!/^[「“‘《"'a-z0-9]/iu.test(candidate) ||
         !/\p{Script=Latin}/u.test(candidate) ||
         /\p{Script=Han}/u.test(candidate) ||
-        /^[a-c][12]$/i.test(candidate));
+        /^(?:Pre-A1|[a-c][12])$/i.test(candidate));
     if (
       !next ||
       quantityOrLevel ||
@@ -243,7 +243,7 @@ function naturalPreview(text: string): Plan {
     );
   }
   const matches = text
-    .replace(/\b[A-C][12]\b/gi, "")
+    .replace(/\b(?:Pre-A1|[A-C][12])\b/gi, "")
     .match(
       /[\p{Script=Latin}][\p{Script=Latin}\p{M}'’-]*(?: +[\p{Script=Latin}][\p{Script=Latin}\p{M}'’-]*)*/gu
     );

@@ -1,3 +1,4 @@
+import { cefrRank } from "@tsz/shared";
 import type { DictationCandidate } from "@tsz/types";
 
 export class CandidateFileError extends Error {
@@ -67,7 +68,7 @@ export function parseCandidates(text: string): DictationCandidate[] {
       !validText(sentence, 1000) ||
       !validText(answer, 200) ||
       !sentence.toLowerCase().includes(answer.toLowerCase()) ||
-      !/^[ABC][12]$/.test(get("等级")) ||
+      cefrRank(get("等级")) === undefined ||
       columns.some(
         (name) =>
           !get(name).trim() || (name.endsWith("ID") && !uuid.test(get(name)))

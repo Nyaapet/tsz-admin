@@ -1,3 +1,4 @@
+import { PreA1Context } from "@/features/lexicon-next/preA1";
 import {
   useLexiconEditorTranslation,
   LexiconEditorText
@@ -885,6 +886,12 @@ export function WordWizardV3Page({
   });
   // 归属判定所需；门禁保证受保护页内 profile 必有值，缺失时判定一律不放行。
   const profile = useAuthStore((s) => s.profile);
+  const capability = useQuery({
+    queryKey: ["admin-lexicon-next", "capabilities", profile?.id],
+    queryFn: () => api.lexiconNext.capabilities(),
+    enabled: !!profile && !!api.lexiconNext?.capabilities,
+    retry: false
+  });
   const writeActor = profile;
   const partOfSpeechCatalog = usePartOfSpeechCatalog();
   const location = useLocation();
@@ -1031,7 +1038,18 @@ export function WordWizardV3Page({
   const sharedFormsReady =
     word.capabilities.shared_form_contents === true &&
     isSharedForms(word.forms);
-  const forcePreview = stepAccess.readOnly || !sharedFormsReady;
+  const protectedDraft = word.meanings.pos.some((pos) =>
+    pos.senses.some(
+      (s) =>
+        s.level === "Pre-A1" ||
+        s.definitions.some((d) => d.level === "Pre-A1") ||
+        s.sentences.some((v) => v.level === "Pre-A1")
+    )
+  );
+  const forcePreview =
+    stepAccess.readOnly ||
+    !sharedFormsReady ||
+    (protectedDraft && capability.data?.pre_a1_editing !== true);
   const legalStep = stepAccess.effective;
   const creationSource = creationSourceFromState(location.state);
   return (
@@ -1072,52 +1090,54 @@ export function WordWizardV3Page({
           associate: sharedFormsReady && canAssociateEntry(writeActor, word)
         }}
       >
-        <V3ReferenceGuardProvider value={referenceGuard}>
-          <V3WordCreationWizard
-            key={`${word.id}:activation-${activationGeneration}:${editingPublished ? "edit" : "read"}`}
-            allowPublishedEditing={editingPublished}
-            initialStep={legalStep}
-            initialWord={word}
-            sharedSentenceCount={sharedSentences.data?.total ?? 0}
-            partOfSpeechCatalog={partOfSpeechCatalog.data}
-            prefillNewDraft={creationSource !== undefined}
-            partOfSpeechCatalogError={partOfSpeechCatalog.isError}
-            partOfSpeechCatalogPending={partOfSpeechCatalog.isPending}
-            retiredStableNodes={detail.data.retired_stable_nodes}
-            retiredContentSlots={detail.data.retired_content_slots}
-            readOnly={forcePreview}
-            contentEditing={canWriteEntry(writeActor, word)}
-            requests={requests}
-            onWordChange={replaceCanonical}
-            renderStep={(context) => (
-              <Flex vertical gap="middle">
-                <V3WizardSlots
-                  context={context}
-                  onActivated={replaceActivatedCanonical}
-                  renderMeaningsStep={renderMeaningsStep}
-                  requests={requests}
-                  wordId={word.id}
-                />
-                {(context.activeStep === "preview" || context.readOnly) && (
-                  <V3PublicationHistory
-                    restoreBlockedByUnsavedChanges={
-                      context.hasUnsavedChanges || !sharedFormsReady
-                    }
-                    restoreBlockedReason={
-                      !sharedFormsReady
-                        ? t("restore_shared_forms_required")
-                        : undefined
-                    }
-                    currentWord={context.word}
-                    onRestored={replaceRestoredCanonical}
-                    onCanonicalRefreshed={replaceRestoredCanonical}
+        <PreA1Context.Provider value={capability.data}>
+          <V3ReferenceGuardProvider value={referenceGuard}>
+            <V3WordCreationWizard
+              key={`${word.id}:activation-${activationGeneration}:${editingPublished ? "edit" : "read"}`}
+              allowPublishedEditing={editingPublished}
+              initialStep={legalStep}
+              initialWord={word}
+              sharedSentenceCount={sharedSentences.data?.total ?? 0}
+              partOfSpeechCatalog={partOfSpeechCatalog.data}
+              prefillNewDraft={creationSource !== undefined}
+              partOfSpeechCatalogError={partOfSpeechCatalog.isError}
+              partOfSpeechCatalogPending={partOfSpeechCatalog.isPending}
+              retiredStableNodes={detail.data.retired_stable_nodes}
+              retiredContentSlots={detail.data.retired_content_slots}
+              readOnly={forcePreview}
+              contentEditing={canWriteEntry(writeActor, word)}
+              requests={requests}
+              onWordChange={replaceCanonical}
+              renderStep={(context) => (
+                <Flex vertical gap="middle">
+                  <V3WizardSlots
+                    context={context}
+                    onActivated={replaceActivatedCanonical}
+                    renderMeaningsStep={renderMeaningsStep}
                     requests={requests}
+                    wordId={word.id}
                   />
-                )}
-              </Flex>
-            )}
-          />
-        </V3ReferenceGuardProvider>
+                  {(context.activeStep === "preview" || context.readOnly) && (
+                    <V3PublicationHistory
+                      restoreBlockedByUnsavedChanges={
+                        context.hasUnsavedChanges || !sharedFormsReady
+                      }
+                      restoreBlockedReason={
+                        !sharedFormsReady
+                          ? t("restore_shared_forms_required")
+                          : undefined
+                      }
+                      currentWord={context.word}
+                      onRestored={replaceRestoredCanonical}
+                      onCanonicalRefreshed={replaceRestoredCanonical}
+                      requests={requests}
+                    />
+                  )}
+                </Flex>
+              )}
+            />
+          </V3ReferenceGuardProvider>
+        </PreA1Context.Provider>
       </ContentEditPermissions>
     </Flex>
   );

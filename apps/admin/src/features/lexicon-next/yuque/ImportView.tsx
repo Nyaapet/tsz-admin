@@ -1,3 +1,4 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import {
   Sparkles,
   Pencil,
@@ -15,7 +16,6 @@ import { Button, Card, Space, Tag, Alert } from "@tsz/ui/admin/display";
 import { Checkbox, Select, Segmented } from "@tsz/ui/admin/forms";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useFormGenerationTranslation } from "../formGenerationMessages";
-import { exampleLevels } from "../sentenceModel";
 import { panelOf, type ImportRow } from "./merge";
 import type { YuqueController } from "./useYuque";
 import { Candidate } from "./Candidate";
@@ -92,6 +92,7 @@ function Row({
   edit?: (row: ImportRow) => void;
   advance?: (row: ImportRow) => void;
 }) {
+  const editableLevels = useEditableLevels();
   const { t } = useFormGenerationTranslation();
   const { t: editor } = useLexiconEditorTranslation();
   const { choices, decide } = reader;
@@ -124,7 +125,7 @@ function Row({
       : editor(`entry_ai_${row.field}`);
   const options =
     row.choice === "level"
-      ? exampleLevels.map((v) => ({ value: v, label: v }))
+      ? editableLevels.map((v) => ({ value: v, label: v }))
       : (row.options ?? []);
   const omit = "omit:" + row.itemKey;
   return (
@@ -325,6 +326,7 @@ export function ImportView({
   reader: YuqueController;
   examples: boolean;
 }) {
+  const editableLevels = useEditableLevels();
   const { t } = useFormGenerationTranslation();
   const { t: editor } = useLexiconEditorTranslation();
   const [outline, setOutline] = useState(false);
@@ -1030,7 +1032,7 @@ export function ImportView({
               value={grade}
               options={[
                 { value: "", label: t("y_exampleLevel") },
-                ...exampleLevels.map((v) => ({ value: v, label: v })),
+                ...editableLevels.map((v) => ({ value: v, label: v })),
                 { value: "skip", label: t("y_noGrade") }
               ]}
               onChange={setGrade}

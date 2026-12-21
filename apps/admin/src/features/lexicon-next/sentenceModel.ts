@@ -1,3 +1,4 @@
+import { CEFR_LEVELS } from "@tsz/shared";
 import {
   defaultLexiconEditorTranslation,
   type LexiconEditorTranslation
@@ -8,7 +9,7 @@ import type {
   NextSentenceVariant
 } from "@tsz/types";
 
-export const exampleLevels: CEFRLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+export const exampleLevels: CEFRLevel[] = [...CEFR_LEVELS];
 export const sentenceLevels: string[] = exampleLevels;
 export const sentenceStyles = {
   word_for_word: "next_sentence_style_literal",
@@ -150,7 +151,7 @@ export function nextTranslation(
     };
   const preferred: keyof typeof sentenceStyles | undefined =
     clicks === 0
-      ? sentenceLevels.indexOf(reading) >= 2
+      ? sentenceLevels.indexOf(reading) >= sentenceLevels.indexOf("B1")
         ? "adapted_creation"
         : "word_for_word"
       : undefined;

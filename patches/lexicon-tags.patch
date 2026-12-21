@@ -1,49 +1,64 @@
 diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client/admin-word-v3.runtime-schema.json
-index 0beb597..2b6b7b4 100644
+index 0beb597..7801b36 100644
 --- a/dist/api-client/admin-word-v3.runtime-schema.json
 +++ b/dist/api-client/admin-word-v3.runtime-schema.json
-@@ -1,7 +1,7 @@
- {
+@@ -2,4 +2,4 @@
      "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
 -    "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
 -    "_source_sha256": "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50",
-+    "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
-+    "_source_sha256": "56a27f62e92b451df2995f265c90f4cace793bd7b60f3edc559d6c4be096a574",
++    "_source": "../../../../backend/pre-a1/docs/openapi.json",
++    "_source_sha256": "d64227fc14e1c4050ec7c7c87c9c0edae333f6fcb03121a391d1bf2744745df2",
      "roots": [
-         "DictationBatch",
-         "CreateDictationBatch",
-@@ -4881,7 +4881,7 @@
+@@ -109,2 +109,4 @@
+         "FeaturedLearningPlan",
++        "StarterCourse",
++        "StarterPlan",
+         "StudyOverview",
+@@ -1343,3 +1345,3 @@
+             "type": "string",
+-            "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
++            "enum": ["Pre-A1", "A1", "A2", "B1", "B2", "C1", "C2"]
          },
-         "LexiconTaxonomyKind": {
+@@ -2959,2 +2961,3 @@
+                 "revision_conflict",
++                "pre_a1_unavailable",
+                 "cefr_level_locked",
+@@ -4883,3 +4886,3 @@
              "type": "string",
 -            "enum": ["registers", "domains"]
 +            "enum": ["registers", "domains", "tags"]
          },
-         "LiaisonBowl": {
-             "type": "object",
-@@ -6224,7 +6224,7 @@
-         },
-         "NextEquivalentCatalog": {
+@@ -5807,2 +5810,4 @@
+                 "medium_ownership": { "type": "boolean" },
++                "pre_a1_editing": { "type": "boolean" },
++                "pre_a1_publishing": { "type": "boolean" },
+                 "publishing": { "type": "boolean" },
+@@ -5842,3 +5847,6 @@
+                 "id": { "type": "string", "format": "uuid" },
+-                "level": { "type": "string", "pattern": "^(A1|A2|B1|B2|C1|C2)$" },
++                "level": {
++                    "type": "string",
++                    "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
++                },
+                 "locale": { "type": "string" },
+@@ -6226,3 +6234,3 @@
              "type": "object",
 -            "required": ["registers", "domains"],
 +            "required": ["registers", "domains", "tags"],
              "properties": {
-                 "domains": {
-                     "type": "array",
-@@ -6233,6 +6233,10 @@
-                 "registers": {
-                     "type": "array",
+@@ -6235,2 +6243,6 @@
                      "items": { "$ref": "#/$defs/LexiconTaxonomy" }
 +                },
 +                "tags": {
 +                    "type": "array",
 +                    "items": { "$ref": "#/$defs/LexiconTaxonomy" }
                  }
-             },
-             "additionalProperties": false
-@@ -6734,6 +6738,19 @@
-             },
-             "additionalProperties": false
+@@ -6279,3 +6291,3 @@
+                     "items": { "$ref": "#/$defs/CefrLevel" },
+-                    "maxItems": 6
++                    "maxItems": 7
+                 },
+@@ -6736,2 +6748,15 @@
          },
 +        "NextRelationTags": {
 +            "type": "object",
@@ -59,22 +74,14 @@ index 0beb597..2b6b7b4 100644
 +            "additionalProperties": false
 +        },
          "NextSense": {
-             "type": "object",
-             "required": ["id", "part_of_speech", "definitions", "equivalents"],
-@@ -6762,6 +6779,10 @@
-                 "level": { "type": "string" },
-                 "no_equivalents": { "type": "array", "items": { "type": "string" } },
+@@ -6764,2 +6789,6 @@
                  "part_of_speech": { "type": ["string", "null"] },
 +                "relation_tags": {
 +                    "type": "array",
 +                    "items": { "$ref": "#/$defs/NextRelationTags" }
 +                },
                  "relations": {
-                     "type": "array",
-                     "items": { "$ref": "#/$defs/WordRelationWritableV3" }
-@@ -6771,7 +6792,12 @@
-                     "type": "array",
-                     "items": { "type": "string", "format": "uuid" }
+@@ -6773,3 +6802,8 @@
                  },
 -                "sub_pos": { "type": "string" }
 +                "sub_pos": { "type": "string" },
@@ -84,22 +91,14 @@ index 0beb597..2b6b7b4 100644
 +                    "maxItems": 1000
 +                }
              },
-             "additionalProperties": false
-         },
-@@ -6820,6 +6846,10 @@
-                 "missing_medium_definitions": { "type": "boolean" },
-                 "missing_target_definitions": { "type": "boolean" },
+@@ -6822,2 +6856,6 @@
                  "no_equivalents": { "type": "boolean" },
 +                "relation_tags": {
 +                    "type": "array",
 +                    "items": { "$ref": "#/$defs/NextRelationTags" }
 +                },
                  "relations": {
-                     "type": "array",
-                     "items": { "$ref": "#/$defs/WordRelationWritableV3" }
-@@ -6829,6 +6859,11 @@
-                     "type": "array",
-                     "items": { "type": "string", "format": "uuid" }
+@@ -6831,2 +6869,7 @@
                  },
 +                "tag_ids": {
 +                    "type": "array",
@@ -107,11 +106,7 @@ index 0beb597..2b6b7b4 100644
 +                    "maxItems": 1000
 +                },
                  "target_definitions": {
-                     "type": "array",
-                     "items": { "$ref": "#/$defs/NextDefinition" }
-@@ -6954,6 +6989,11 @@
-                     "type": "array",
-                     "items": { "$ref": "#/$defs/NextSentenceSource" },
+@@ -6956,2 +6999,7 @@
                      "maxItems": 20
 +                },
 +                "tag_ids": {
@@ -119,52 +114,384 @@ index 0beb597..2b6b7b4 100644
 +                    "items": { "type": "string", "format": "uuid" },
 +                    "maxItems": 1000
                  }
-             },
-             "additionalProperties": false
+@@ -7088,3 +7136,6 @@
+                 "id": { "type": "string", "format": "uuid" },
+-                "level": { "type": "string", "pattern": "^(A1|A2|B1|B2|C1|C2)$" },
++                "level": {
++                    "type": "string",
++                    "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
++                },
+                 "locale": { "type": "string" },
+@@ -9164,2 +9215,3 @@
+                 "min_questions": { "type": "integer" },
++                "missing_starter_students": { "type": "integer" },
+                 "private_count": { "type": "integer" },
+@@ -9215,2 +9267,51 @@
+         },
++        "StarterCourse": {
++            "type": "object",
++            "required": ["can_select_pre_a1", "completed_count", "total_count"],
++            "properties": {
++                "active_plan_id": { "type": ["string", "null"], "format": "uuid" },
++                "can_select_pre_a1": { "type": "boolean" },
++                "completed_count": { "type": "integer" },
++                "next_group": {
++                    "oneOf": [{ "$ref": "#/$defs/StarterGroup" }, { "type": "null" }]
++                },
++                "review_group": {
++                    "oneOf": [{ "$ref": "#/$defs/StarterGroup" }, { "type": "null" }]
++                },
++                "total_count": { "type": "integer" },
++                "unavailable_reason": { "type": ["string", "null"] }
++            }
++        },
++        "StarterGroup": {
++            "type": "object",
++            "required": ["id", "position", "title", "level", "words", "fingerprint"],
++            "properties": {
++                "active_run_id": { "type": ["string", "null"], "format": "uuid" },
++                "fingerprint": { "type": "string" },
++                "id": { "type": "string", "format": "uuid" },
++                "level": { "type": "string" },
++                "position": { "type": "integer" },
++                "title": { "type": "string" },
++                "words": { "type": "array", "items": { "$ref": "#/$defs/StarterWord" } }
++            }
++        },
++        "StarterPlan": {
++            "type": "object",
++            "required": ["task_id", "revision", "start_key"],
++            "properties": {
++                "active_run_id": { "type": ["string", "null"], "format": "uuid" },
++                "after_run_id": { "type": ["string", "null"], "format": "uuid" },
++                "revision": { "type": "integer" },
++                "start_key": { "type": "string", "format": "uuid" },
++                "task_id": { "type": "string", "format": "uuid" }
++            }
++        },
++        "StarterWord": {
++            "type": "object",
++            "required": ["spelling", "meaning"],
++            "properties": {
++                "meaning": { "type": "string" },
++                "spelling": { "type": "string" }
++            }
++        },
+         "StartLearningRunResponse": {
+diff --git a/dist/api-client/admin.js b/dist/api-client/admin.js
+index 69601c7..0d7767a 100644
+--- a/dist/api-client/admin.js
++++ b/dist/api-client/admin.js
+@@ -293,3 +293,3 @@ export function createAdminEndpoints(http, getSessionGeneration, loginHeaders) {
+                 .put(`/lexicon/entries/${wordId}/steps/forms`, input, {
+-                headers: SPELLING_MARKUP_HEADERS
++                headers: { ...SPELLING_MARKUP_HEADERS, "x-tsz-next-pre-a1": "v1" }
+             })
+@@ -303,3 +303,3 @@ export function createAdminEndpoints(http, getSessionGeneration, loginHeaders) {
+                 .put(`/lexicon/entries/${wordId}/steps/meanings`, input, {
+-                headers: SPELLING_MARKUP_HEADERS
++                headers: { ...SPELLING_MARKUP_HEADERS, "x-tsz-next-pre-a1": "v1" }
+             })
+@@ -350,2 +350,3 @@ export function createAdminEndpoints(http, getSessionGeneration, loginHeaders) {
+                 headers: {
++                    "x-tsz-next-pre-a1": "v1",
+                     ...SPELLING_MARKUP_HEADERS,
+diff --git a/dist/api-client/endpoints.d.ts b/dist/api-client/endpoints.d.ts
+index 27c57a4..fe8f12a 100644
+--- a/dist/api-client/endpoints.d.ts
++++ b/dist/api-client/endpoints.d.ts
+@@ -349,2 +349,6 @@ export declare function createEndpoints(http: HttpClient, getSessionGeneration?:
+         deleteAccount: (input: ConfirmAccountDeletionRequest) => Promise<void>;
++        promote: (input: {
++            target_level: "A1";
++            idempotency_key: string;
++        }) => Promise<LearningSettingsResponse>;
+         initializeLearningSettings: (settings: LearningSettings) => Promise<LearningSettingsResponse>;
+@@ -590,2 +594,11 @@ export declare function createEndpoints(http: HttpClient, getSessionGeneration?:
+     learningPlans: {
++        starterCourse: (o?: {
++            signal?: AbortSignal;
++        }) => Promise<import("../types/learning-tasks.js").StarterCourse>;
++        starterPractice: (input: {
++            group_id: string;
++            fingerprint: string;
++        }, o?: {
++            signal?: AbortSignal;
++        }) => Promise<import("../types/learning-tasks.js").StarterPlan>;
+         overview: (o?: {
+diff --git a/dist/api-client/endpoints.js b/dist/api-client/endpoints.js
+index a1fe4ee..3fd2fbd 100644
+--- a/dist/api-client/endpoints.js
++++ b/dist/api-client/endpoints.js
+@@ -108,2 +108,3 @@ export function createEndpoints(http, getSessionGeneration) {
+             }),
++            promote: (input) => http.post("/me/learning-settings/promote", input),
+             initializeLearningSettings: (settings) => http.post("/me/learning-settings", settings),
+diff --git a/dist/api-client/learning-plans.d.ts b/dist/api-client/learning-plans.d.ts
+index 810996b..3b661f0 100644
+--- a/dist/api-client/learning-plans.d.ts
++++ b/dist/api-client/learning-plans.d.ts
+@@ -1,2 +1,2 @@
+-import type { CreateLearningPlan, PreviewLearningPlan, LearningPlanPreview, LearningPlan, LearningPlanPage, FeaturedLearningPlan, StudyOverview, StudyTaskPage, StudyTaskQuery, StartLearningRun, StartLearningRunResponse, LearningPageQuery, PreviewLearningCycle, CreateLearningCycle, LearningCyclePreview, LearningCycle, LearningCyclePage, LearningPlanRunPage } from "../types/index.js";
++import type { StarterCourse, StarterPlan, CreateLearningPlan, PreviewLearningPlan, LearningPlanPreview, LearningPlan, LearningPlanPage, FeaturedLearningPlan, StudyOverview, StudyTaskPage, StudyTaskQuery, StartLearningRun, StartLearningRunResponse, LearningPageQuery, PreviewLearningCycle, CreateLearningCycle, LearningCyclePreview, LearningCycle, LearningCyclePage, LearningPlanRunPage } from "../types/index.js";
+ import type { HttpClient } from "./http.js";
+@@ -7,2 +7,7 @@ type Options = {
+ export declare function createLearningPlanEndpoints(http: HttpClient, version?: ClassVersion): {
++    starterCourse: (o?: Options) => Promise<StarterCourse>;
++    starterPractice: (input: {
++        group_id: string;
++        fingerprint: string;
++    }, o?: Options) => Promise<StarterPlan>;
+     overview: (o?: Options) => Promise<StudyOverview>;
+diff --git a/dist/api-client/learning-plans.js b/dist/api-client/learning-plans.js
+index 60fef17..c0053ae 100644
+--- a/dist/api-client/learning-plans.js
++++ b/dist/api-client/learning-plans.js
+@@ -33,2 +33,8 @@ export function createLearningPlanEndpoints(http, version) {
+     return {
++        starterCourse: (o) => http
++            .get("/me/starter-course", learningOptions(o))
++            .then((v) => decode("StarterCourse", v)),
++        starterPractice: (input, o) => http
++            .post("/me/starter-course/practice", input, learningOptions(o))
++            .then((v) => decode("StarterPlan", v)),
+         overview: async (o) => http
 diff --git a/dist/api-client/lexicon-next.js b/dist/api-client/lexicon-next.js
-index e955be8..bf811b7 100644
+index e955be8..7541095 100644
 --- a/dist/api-client/lexicon-next.js
 +++ b/dist/api-client/lexicon-next.js
-@@ -242,9 +242,11 @@ export function createLexiconNextEndpoints(http) {
-             : http
-                 .put(`${root}/sentences/${encodeURIComponent(id)}`, input, editorOptions)
-                 .then((value) => decode("NextSentence", value)),
+@@ -51,2 +51,4 @@ export function createLexiconNextEndpoints(http) {
+     const root = "/lexicon-next";
++    let starterEditing = false;
++    const starterUnavailable = () => Promise.reject(new ClientResponseError("当前服务未开放 Pre-A1 编辑，请保留草稿并稍后重试"));
+     let definitionDetails = false;
+@@ -54,2 +56,3 @@ export function createLexiconNextEndpoints(http) {
+     const definitionHeaders = {
++        "x-tsz-next-pre-a1": "v1",
+         "x-tsz-next-definitions": "v1",
+@@ -116,3 +119,7 @@ export function createLexiconNextEndpoints(http) {
+     const publicationOptions = {
+-        headers: { "x-tsz-next-publications": "v1", "x-tsz-next-levels": "v1" }
++        headers: {
++            "x-tsz-next-pre-a1": "v1",
++            "x-tsz-next-publications": "v1",
++            "x-tsz-next-levels": "v1"
++        }
+     };
+@@ -211,3 +218,7 @@ export function createLexiconNextEndpoints(http) {
+             .post(`${entry(id)}/publication-preview`, input, {
+-            headers: { ...grammarHeaders, ...sentenceReviewItemsHeader }
++            headers: {
++                "x-tsz-next-pre-a1": "v1",
++                ...grammarHeaders,
++                ...sentenceReviewItemsHeader
++            }
+         })
+@@ -234,15 +245,21 @@ export function createLexiconNextEndpoints(http) {
+             .then((value) => decode("NextSentence", value)),
+-        createSentence: (input) => !sentenceAssociations && input.variant?.associations !== undefined
+-            ? Promise.reject(new ClientResponseError("例句关联能力尚未确认，请重新打开词条"))
+-            : http
+-                .post(`${root}/sentences`, input, editorOptions)
+-                .then((value) => decode("NextSentence", value)),
+-        saveSentence: (id, input) => !sentenceAssociations && input.variant?.associations !== undefined
+-            ? Promise.reject(new ClientResponseError("例句关联能力尚未确认，请重新打开词条"))
+-            : http
+-                .put(`${root}/sentences/${encodeURIComponent(id)}`, input, editorOptions)
+-                .then((value) => decode("NextSentence", value)),
 -        equivalentCatalog: () => http
 -            .get(`${root}/equivalent-catalog`)
 -            .then((value) => decode("NextEquivalentCatalog", value)),
++        createSentence: (input) => !starterEditing && input.variant?.level === "Pre-A1"
++            ? starterUnavailable()
++            : !sentenceAssociations && input.variant?.associations !== undefined
++                ? Promise.reject(new ClientResponseError("例句关联能力尚未确认，请重新打开词条"))
++                : http
++                    .post(`${root}/sentences`, input, editorOptions)
++                    .then((value) => decode("NextSentence", value)),
++        saveSentence: (id, input) => !starterEditing && input.variant?.level === "Pre-A1"
++            ? starterUnavailable()
++            : !sentenceAssociations && input.variant?.associations !== undefined
++                ? Promise.reject(new ClientResponseError("例句关联能力尚未确认，请重新打开词条"))
++                : http
++                    .put(`${root}/sentences/${encodeURIComponent(id)}`, input, editorOptions)
++                    .then((value) => decode("NextSentence", value)),
 +        equivalentCatalog: () => http.get(`${root}/equivalent-catalog`).then((value) => decode("NextEquivalentCatalog",
 +        // Servers predating tags only return the other two directories.
 +        value && typeof value === "object" && !Array.isArray(value)
 +            ? { tags: [], ...value }
 +            : value)),
          workspaceList: (query = {}) => http
-             .get(`${root}/workspace/entries${search(query)}`, {
-             headers: {
+@@ -304,2 +321,3 @@ export function createLexiconNextEndpoints(http) {
+             const capabilities = decodeNextCapabilities(value);
++            starterEditing = capabilities.pre_a1_editing === true;
+             formQuestions = capabilities.form_question_eligibility === true;
+@@ -363,2 +381,7 @@ export function createLexiconNextEndpoints(http) {
+         save: (id, input) => {
++            if (!starterEditing &&
++                (input.sentence_changes?.some((change) => change.variant.level === "Pre-A1") ||
++                    input.draft.senses.some((s) => s.level === "Pre-A1" ||
++                        s.definitions.some((d) => d.level === "Pre-A1"))))
++                return starterUnavailable();
+             if (!dedicatedForms &&
+diff --git a/dist/api-client/runtime-schema.d.ts b/dist/api-client/runtime-schema.d.ts
+index 8619cce..5a7c0e3 100644
+--- a/dist/api-client/runtime-schema.d.ts
++++ b/dist/api-client/runtime-schema.d.ts
+@@ -1,2 +1,2 @@
+-export declare const RUNTIME_SCHEMA_ROOTS: readonly ["DictationBatch", "CreateDictationBatch", "ApproveDictationBatch", "ReviewDictationBatch", "LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioYuqueInput", "NextStudioYuqueDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionarySuggestions", "LookupResponse", "LookupFeedbackReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "CheckInMonth", "CheckInDetail", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "FeaturedLearningPlan", "StudyOverview", "StudyTaskPage", "ClassWork", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "SkillRemedy", "LearningRun", "StartLearningRunResponse", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionPageResponse", "LearningQuestionAudio", "LearningChoiceExplanation", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "ClassTaskQuestionTypes", "TaskPreview", "ClassTaskQuestionTypesV2", "TaskPreviewV2", "TaskPreviewMembers", "ClassRemedy", "ClassTask", "ClassTurn", "ClassAnswer", "ClassTranslationReceipt", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
++export declare const RUNTIME_SCHEMA_ROOTS: readonly ["DictationBatch", "CreateDictationBatch", "ApproveDictationBatch", "ReviewDictationBatch", "LexiconTaxonomy", "LexiconTaxonomyKind", "PaginatedResponse_LexiconTaxonomy", "NextWorkspaceEntry", "NextWorkspaceList", "NextInboundReferences", "NextWorkspaceStats", "NextWorkspaceCreator", "NextListCommand", "NextListCommandResult", "NextAnnotationInput", "NextAnnotationResult", "NextAssessmentState", "ReviewNextPublication", "NextPublicationBase", "NextPublishInput", "NextPublicationState", "NextStudioDocument", "NextStudioYuqueInput", "NextStudioYuqueDocument", "NextStudioChatInput", "NextStudioEvent", "NextStudioThreadPage", "NextStudioChanges", "NextStudioChangeResult", "NextStudioEstimate", "NextStudioReceiptInput", "NextStudioReceipt", "NextAgentInput", "NextAgentResult", "NextAgentSource", "NextDictionaryRefreshInput", "NextGenerationCandidates", "NextPublicationPreview", "EntryAssistantStart", "EntryAssistantRetry", "EntryAssistantConfirm", "EntryAssistantTask", "EntryAssistantLatest", "EntryAssistantConfirmed", "NextPublication", "NextEntry", "NextEntryList", "NextCapabilities", "NextDraftSchemaCompatibility", "NextEquivalentCatalog", "NextEntryView", "NextSentence", "NextSentenceList", "CreateNextSentence", "SaveNextSentence", "CreateNextEntry", "NextDetection", "NextDetectionInput", "NextDetectionResult", "NextEntryMatchInput", "NextEntryMatches", "SaveNextDraft", "InterfaceCapabilities", "InterfaceLocaleV1", "LocalizedNotification", "UserInterfacePreferencesResponse", "LexiconAssistantCapability", "LexiconAssistantResponse", "LexiconAssistantEvent", "LexiconFormCandidatesResponse", "DubbingGroupsResponse", "ResolveDubbingResponse", "LearningCapabilities", "AiLedgerPage", "AiCostLedgerPage", "AiCostOverview", "AiModelProbeReport", "AiModelSelection", "ChatGPTSetup", "ChatGPTAccounts", "ChatGPTLogin", "ChatGPTLoginStatus", "ChatGPTLogout", "MemoryOverview", "MemoryPage", "MemoryItem", "ReviewSession", "ReviewReceipt", "DictionarySuggestions", "LookupResponse", "LookupFeedbackReceipt", "DictionaryPage", "DictionaryEntry", "AudioAssetUrlResponse", "AudioStatuses", "CheckInMonth", "CheckInDetail", "LearningRewardDay", "LoginRewardDay", "LearningPreview", "LearningPlanPreview", "LearningPlan", "LearningPlanPage", "FeaturedLearningPlan", "StarterCourse", "StarterPlan", "StudyOverview", "StudyTaskPage", "ClassWork", "LearningCyclePreview", "LearningCycle", "LearningCyclePage", "LearningPlanRunPage", "LibrarySelection", "LearningTask", "LearningTaskDetail", "LearningTaskPage", "SkillRemedy", "LearningRun", "StartLearningRunResponse", "FollowAlongAvailability", "FollowAlongEntry", "FollowAlongRun", "FollowAlongAudio", "FollowAlongAssessment", "LearningRunPage", "LearningQuestionPage", "LearningQuestionPageResponse", "LearningQuestionAudio", "LearningChoiceExplanation", "HandwritingRecognition", "LearningAnswerReceipt", "LearningTranslationReceipt", "AccountDeletionRequest", "AccountDeletionState", "CoinAccountPage", "ManualCoinOperation", "ManualCoinOperationPage", "CoinWallet", "CoinEntryPage", "UserCoinEntryPage", "AdminDashboardOverview", "WordlistInteractionStatsBatch", "WordlistInteractionState", "WordlistInteractionStates", "WordlistFavoritePage", "LibraryPage", "LibraryImpact", "WordlistTip", "WordlistTipPage", "WordlistTipStates", "AdminWordlist", "AdminWordlistPage", "WordlistDeleteImpact", "Wordlist", "MyWordlistDetail", "WordlistPage", "WordlistItems", "WordlistAvailability", "WordlistLearningProgress", "EntryArchiveImpact", "MyWordlistItems", "WordlistCatalog", "WordlistSuggestions", "WordlistImportMatches", "WordlistEditSnapshot", "WordlistReview", "WordlistReviews", "AdminWordlistReviews", "TeacherClass", "TeacherClassList", "ClassNameSuggestions", "JoinInfo", "ClassStudy", "ClassStudyList", "ClassSources", "SourcePreview", "ClassTaskDetail", "ClassTaskQuestionTypes", "TaskPreview", "ClassTaskQuestionTypesV2", "TaskPreviewV2", "TaskPreviewMembers", "ClassRemedy", "ClassTask", "ClassTurn", "ClassAnswer", "ClassTranslationReceipt", "JoinList", "ClassRequests", "ClassMembers", "ClassTasks", "ClassWorks", "StudentClasses", "StudentClass", "StudentClassTasks", "StudentClassTask", "StudentClassSources", "StudentClassReading", "StudentClassMembers", "InvitationCode", "InvitationOverview", "InvitationRecordPage", "SharedSentence", "SentencePublication", "SentenceWithdrawalImpact", "SentenceVisibilityResponse", "SharedSentenceList", "SentenceEntryTargets", "EntryAnnotationResponse", "AdminWordV3", "AdminWordV3Envelope", "BatchPublicationResponseV3", "AdminWordDraftV3Envelope", "AdminWordListResponse", "EntryLifecycleBatchResponse", "DraftValidationResponseV3", "PublicationAudioReview", "FormsImpactResponseV3", "InboundReferencesV3", "SurfaceMatchPageV3", "RelatedSearchResponse", "RelatedEntrySuggestions", "RelatedEntrySenses", "DetectLexiconSurfaceResponseV3", "SearchComponentTargetsV3Response", "AdminWordPublicationListResponse", "AdminWordPublicationEnvelope", "V3DraftValidationIssue", "ProblemMeta", "ProblemDetails"];
+ export type RuntimeSchemaRoot = (typeof RUNTIME_SCHEMA_ROOTS)[number];
+diff --git a/dist/api-client/runtime-schema.js b/dist/api-client/runtime-schema.js
+index 2370475..d9600c5 100644
+--- a/dist/api-client/runtime-schema.js
++++ b/dist/api-client/runtime-schema.js
+@@ -106,2 +106,4 @@ export const RUNTIME_SCHEMA_ROOTS = [
+     "FeaturedLearningPlan",
++    "StarterCourse",
++    "StarterPlan",
+     "StudyOverview",
+diff --git a/dist/api-client/shared-sentences.js b/dist/api-client/shared-sentences.js
+index 3e7168f..3f88423 100644
+--- a/dist/api-client/shared-sentences.js
++++ b/dist/api-client/shared-sentences.js
+@@ -49,3 +49,5 @@ export function createSharedSentenceEndpoints(http) {
+         create: (input) => http
+-            .post(root, input, { headers: TEXT_VOICE_HEADERS })
++            .post(root, input, {
++            headers: { ...TEXT_VOICE_HEADERS, "x-tsz-next-pre-a1": "v1" }
++        })
+             .then(decodeSentence),
+@@ -53,3 +55,3 @@ export function createSharedSentenceEndpoints(http) {
+             .put(`${root}/${id}`, input, {
+-            headers: TEXT_VOICE_HEADERS
++            headers: { ...TEXT_VOICE_HEADERS, "x-tsz-next-pre-a1": "v1" }
+         })
+@@ -81,3 +83,7 @@ export function createSharedSentenceEndpoints(http) {
+             .post(`${root}/${id}/publications/${publicationId}/rollback`, input, {
+-            headers: { ...TEXT_VOICE_HEADERS, "Idempotency-Key": key }
++            headers: {
++                ...TEXT_VOICE_HEADERS,
++                "x-tsz-next-pre-a1": "v1",
++                "Idempotency-Key": key
++            }
+         })
+diff --git a/dist/api-client/teacher-classes.js b/dist/api-client/teacher-classes.js
+index 0779b0e..4f46540 100644
+--- a/dist/api-client/teacher-classes.js
++++ b/dist/api-client/teacher-classes.js
+@@ -114,3 +114,6 @@ export function createTeacherClassEndpoints(http, version = async () => "v1") {
+         previewSources: (id, input, opts) => http
+-            .post(classPath(id) + "/wordlists/preview", input, opts)
++            .post(classPath(id) + "/wordlists/preview", input, {
++            ...opts,
++            headers: { "x-tsz-next-pre-a1": "v1" }
++        })
+             .then((value) => decode("SourcePreview", value)),
 diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
-index 6170f71..716de9a 100644
+index 6170f71..20565e1 100644
 --- a/dist/contracts/admin.contract.json
 +++ b/dist/contracts/admin.contract.json
-@@ -582,7 +582,7 @@
-     "#/components/schemas/LexiconFormCandidatesInput": "bbe38502f204ffe383837c7c9d6c93c0710abbd4f68ca405b574448481591990",
-     "#/components/schemas/LexiconFormCandidatesResponse": "05ab21f9df8ae26e0b6f3c2c7b6fba3f6a0a21dca625e3726408a1a1d9dba820",
+@@ -108,6 +108,6 @@
+     "get /api/v1/admin/dictation-batches/{id}": "91e0d80a47ad70fb253f63cfecd2d3d61758ee8cdd946a4713b84aa07416a3f6",
+-    "get /api/v1/admin/lexicon-next/capabilities": "9dd5a96f9f968e14687187ca2cff832a88afbb677df37798a3a70ea28acd1d07",
++    "get /api/v1/admin/lexicon-next/capabilities": "16e824ab403e2e05417c37dd0f7238f374a6bc56a3dbd5b412f16449ef819c4d",
+     "get /api/v1/admin/lexicon-next/draft-schema": "37fb470f05208ed201adb30d659d2dc7eceaf7059bdbb725d25d0e94eaecb573",
+     "get /api/v1/admin/lexicon-next/entries": "2974bfffd7514012e75a6288a11e410c810e5fa3bc488930aa7ac63294742b45",
+-    "get /api/v1/admin/lexicon-next/entries/{id}": "62e823f6b22de64b48eda7bac04bad335835f0d8085191082f6ae4e135e4d25f",
++    "get /api/v1/admin/lexicon-next/entries/{id}": "52767348816081b460a6231d5e7a017e9fe9c2c99d1d880ec99740ee5e2c0e54",
+     "get /api/v1/admin/lexicon-next/entries/{id}/assessment": "6de743819bbb5d561f85a1482a6c84fd001c46bffd001698ef88f35a41838db4",
+@@ -115,4 +115,4 @@
+     "get /api/v1/admin/lexicon-next/entries/{id}/inbound-references": "c785ec491a6a25899b95a32822e9992fabbef1f645f709dfa8d54656bf98308a",
+-    "get /api/v1/admin/lexicon-next/entries/{id}/publication": "4e7e5faefba6819963d92db69081f67ea9d5f3397ccbeae351122099a7acc8da",
+-    "get /api/v1/admin/lexicon-next/entries/{id}/view": "bad97d6f2ae5e3bab6a94192deb347a7ceb78cef14a066870c3cf08a39594d8a",
++    "get /api/v1/admin/lexicon-next/entries/{id}/publication": "3e84255ecbb7d78f070f8e056815c72610ab38546629961eeeecf9cd4abef079",
++    "get /api/v1/admin/lexicon-next/entries/{id}/view": "8af1abdc6e30bdf10b8fc8caa311750528c3a65dc3a384facd565e588d6988b8",
+     "get /api/v1/admin/lexicon-next/equivalent-catalog": "df81c6c8f1f8c62f06b3955531f735f41704fb99e0cdc2641b9f32293f7bbcb4",
+@@ -123,3 +123,3 @@
+     "get /api/v1/admin/lexicon-next/sentences/by-referencing-entry/{entry_id}": "940eb4c579a1e6d77bb5432987767789de06826bd24c46ecd2a7d6c52270414f",
+-    "get /api/v1/admin/lexicon-next/sentences/{id}": "27a502bd147b8e4d34fac8f3a872b3d5d065ef3de7c44f4f2e5b0d4de46d2ec4",
++    "get /api/v1/admin/lexicon-next/sentences/{id}": "9c2f67c724d6d876080d34c063d24096a55dd7533882146b32752e7282cf4a6e",
+     "get /api/v1/admin/lexicon-next/studio": "2d908a0b88ab3666455c814d252d1530cd7fa57b4ec02e7db060049fca70f29c",
+@@ -129,4 +129,4 @@
+     "get /api/v1/admin/lexicon-next/workspace/creators": "b430d25e76edf9a3cd1308971de2c2d0abb3bddae4b009b334332bfc92098058",
+-    "get /api/v1/admin/lexicon-next/workspace/entries": "62692937afcc73058631cad02541b463a36eb4e5ef8537e3bbdd4dba9dfb5388",
+-    "get /api/v1/admin/lexicon-next/workspace/entries/{id}": "5cab089067a41cdab4d9fdef88e0c045fffa35a3912f6fe8da88575f2e7a3b34",
++    "get /api/v1/admin/lexicon-next/workspace/entries": "cc6a5c4c32f7e47903a65f454a902726045f2a9946bcb1f1015f45b8d948aeed",
++    "get /api/v1/admin/lexicon-next/workspace/entries/{id}": "9b95869b2bb177524bc083bf5b9869c2e2a72d8f3cc068a3d2a3653761c59b89",
+     "get /api/v1/admin/lexicon-next/workspace/stats": "1c25569b0eff4d7dd26f73f0ae6bc816d18c9a139b0bdf0788202b9d4aed860f",
+@@ -240,7 +240,7 @@
+     "post /api/v1/admin/lexicon-next/entries/{id}/generation/example-assistant": "3d9a41f35cdc78f0d8faa2ee215f97a2c07d6003b07d6d83019648f387c23c33",
+-    "post /api/v1/admin/lexicon-next/entries/{id}/publication-preview": "e9a4a519453e5146beb89de670dbf0abbd750e001776aad350a7101cc5ec6fe4",
+-    "post /api/v1/admin/lexicon-next/entries/{id}/publications": "91a647fefdef698f42b6bce1310455a676033c3af25230923e5e8fca59f63834",
++    "post /api/v1/admin/lexicon-next/entries/{id}/publication-preview": "878e2baafd841982acac14b92c9f0b81d73c767aef89af8625d824c8c94a427c",
++    "post /api/v1/admin/lexicon-next/entries/{id}/publications": "b8298cd5f29c14ff94e5ea04d11bd193cbe2c94c719441ccc6a5f35adcba3c22",
+     "post /api/v1/admin/lexicon-next/entries/{id}/review-items/{review_item_id}/confirm": "a52ca237762fe72d1acacd1dccaf900a66aa817397564bdebb834d6f4c976816",
+-    "post /api/v1/admin/lexicon-next/entry-matches": "23003a23bb5d91a0c9b91cdfab6e24b6b98a751ded8099e7ff3424a1098af54a",
+-    "post /api/v1/admin/lexicon-next/sentences": "5b6045bbe97292d6cb15d5f5324d876819116df5419355bfbf4dc784df59be8c",
++    "post /api/v1/admin/lexicon-next/entry-matches": "f6ef48ce58ceafb1ddbc8b4fda886ab7fcb37972e58d61adcf925edc5a754d22",
++    "post /api/v1/admin/lexicon-next/sentences": "42db462b9cd91007d1e7c46007260fd4b79d332670ac2b98a3b83629ea4f13b1",
+     "post /api/v1/admin/lexicon-next/studio/changes": "0f226d60b2856a40e6022298aed63b4a93158ddbf40a4040749cb125f363799c",
+@@ -268,3 +268,3 @@
+     "post /api/v1/admin/lexicon/entries/{id}/publications": "792b64719ce9a5d8fb8600e6eaaf3129b8560273975f8bf8f9050c75d0176f7e",
+-    "post /api/v1/admin/lexicon/entries/{id}/publications/{publication_id}/restore-draft": "e57e0b4eb30847a409d74f5ab01c9ccba7cb819a9994e2a87f5ddef771d86685",
++    "post /api/v1/admin/lexicon/entries/{id}/publications/{publication_id}/restore-draft": "20511c052940ce21b85ada55b86d47401076f35df97d7cbad9a127526f9175b4",
+     "post /api/v1/admin/lexicon/entries/{id}/publications/{publication_id}/rollback": "0519333918a03c8c2036cd4088f3023db6f12c5fe2d28bf3fa34bc76d3d7a76d",
+@@ -273,3 +273,3 @@
+     "post /api/v1/admin/lexicon/entries/{id}/validate": "37a738d64723b3c26c06f37666588528b2fb3a1df5e2033899d6b6e5c853b46a",
+-    "post /api/v1/admin/lexicon/sentences": "5ef398ccc529cf718a7c28480c9c7284ce7f34e9baa60861ac561ecc20e0a6d8",
++    "post /api/v1/admin/lexicon/sentences": "355f5d9c40d5c731fc6ca215f75c84bd154ad5269b319ce7d349d516952ef1a2",
+     "post /api/v1/admin/lexicon/sentences/{id}/publication-audio/check": "f9a3133923c138180585e0b711f885ca46ebe9a97fa07683fb932b5acc96e813",
+@@ -277,3 +277,3 @@
+     "post /api/v1/admin/lexicon/sentences/{id}/publications": "53847729d0adf452f9ddcdf233195b1964ae1b00c86e0ee1cd6790df9881f690",
+-    "post /api/v1/admin/lexicon/sentences/{id}/publications/{publication_id}/rollback": "1e8d1508a4748c9657977e909fdba56f4d2ae6c3596c1b09996e59cea01f01ba",
++    "post /api/v1/admin/lexicon/sentences/{id}/publications/{publication_id}/rollback": "e150c23d996681373ecd203393eed80f6c5a6cfec28bef020e4b1d3db60a50c9",
+     "post /api/v1/admin/lexicon/sentences/{id}/restore": "53847729d0adf452f9ddcdf233195b1964ae1b00c86e0ee1cd6790df9881f690",
+@@ -306,5 +306,5 @@
+     "put /api/v1/admin/chatgpt/account": "7577a00b18b8b52d223adb04f302281733275a3f45dd3910341e5057a1049788",
+-    "put /api/v1/admin/lexicon-next/entries/{id}": "9a60c92615fbd999be06ed41698a07a70f99da52139b0e9c34b410ef0c073246",
++    "put /api/v1/admin/lexicon-next/entries/{id}": "be49617e44bbd20dd1b7045d6554d03cb36c52ff117baf164e59a411539632b5",
+     "put /api/v1/admin/lexicon-next/entries/{id}/assessment": "4a56c280e3969bb63b871c476de2727defd3ab42a6eb9395333f5a440e877150",
+-    "put /api/v1/admin/lexicon-next/sentences/{id}": "7f5b59605d160ce67e0c8d59f15ef6c4689e2ec5feb5d35a15c44360b61c9641",
++    "put /api/v1/admin/lexicon-next/sentences/{id}": "fee4c190ba7df6ae00b8af038f4bf7882c7a52f0b7abc68e0d740f386ed00faf",
+     "put /api/v1/admin/lexicon-next/studio": "4a67c287c7231e0dc21bc2c2036974933ce4ccf4bf548f1a812de6bac046ba7f",
+@@ -312,5 +312,5 @@
+     "put /api/v1/admin/lexicon/entries/{id}/audio": "16bb30504bb84111498523a62ce43753c5da27981054eb16335448ecb5bda676",
+-    "put /api/v1/admin/lexicon/entries/{id}/steps/forms": "ec02a7e0ec8aedb7523404ff519076929c8f133166603f69ec72967c2b0d0931",
+-    "put /api/v1/admin/lexicon/entries/{id}/steps/meanings": "9ddefa83c4c8485c8bce4fd2b7d9fbe582afc856dd6d55d996396a918f17e1ba",
+-    "put /api/v1/admin/lexicon/sentences/{id}": "d2c4fad101583fc702c3eff402e932e7549143fe602e4c041d8c1db99312f5fb",
++    "put /api/v1/admin/lexicon/entries/{id}/steps/forms": "012cb43fcb448243b040a8401f7de58c3072709ea0305a1fbee352fe578b7d80",
++    "put /api/v1/admin/lexicon/entries/{id}/steps/meanings": "256f59817a7cfe88378e4344264e1946414b8664d8aa9ea2f59af71e2b07b7d6",
++    "put /api/v1/admin/lexicon/sentences/{id}": "2f20e9b594132f21f433fc4dfaea915d8e0967cf7e746fda1d1a30eecd2ffbab",
+     "put /api/v1/admin/settings/parts-of-speech/form-sharing": "bf84125827fabb3f8ae7717332f804a2472aeae1ee61ae7b2f04d60368a0dd52",
+@@ -410,3 +410,3 @@
+     "#/components/schemas/CatalogSubPart": "ee38de34e870f1fd3b66d2d788b23653c1bcf23e51469144fe8a0067d2dcf34e",
+-    "#/components/schemas/CefrLevel": "f8aa0dae6fbe94adc3cf6fd12e5e7c84fc8c236dd35fe06da9d678b6cfd217e0",
++    "#/components/schemas/CefrLevel": "9840510c662d64bf1a8c37993b05b0300e4acdb4fb4bb1d3a3d31cdaf504a65b",
+     "#/components/schemas/CertificationFile": "385bba798ccd414bead77d155991bc4868f2346bd1da58c2b501381dc8006635",
+@@ -584,3 +584,3 @@
      "#/components/schemas/LexiconTaxonomy": "a0b29af44de75dfbfe04cf11c97355ae863cecd5d2425e169b8f179ae68c0518",
 -    "#/components/schemas/LexiconTaxonomyKind": "86305bcb01a413747f84655d59609f34031f492b22f463c3fad0f9952022ce4d",
 +    "#/components/schemas/LexiconTaxonomyKind": "43de4ac1ea4c747952d65ed80c2af58d3cf7f32cefe070dd6434a31d56f75d87",
      "#/components/schemas/LiaisonBowl": "333c8e8116a4fc5e0aee4e5bdaf54e8c0db30ce51b28b4b63eac1847364058da",
-     "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
-     "#/components/schemas/LookupFeedbackCategory": "92459c4700808e25e0303708f8b4e40c720ee1d3505da06da132c3f9b81c6cdf",
-@@ -646,7 +646,7 @@
-     "#/components/schemas/NextEntrySummary": "f0c0b7978b39890a3fd95aa6deafee44ca932b3cd08be52686a05e1e65a113e7",
-     "#/components/schemas/NextEntryView": "a31b49bff7698f979e8ef51032627bcfed7d5a142087e756ddebe8bee5631a05",
+@@ -621,4 +621,4 @@
+     "#/components/schemas/NextAssessmentState": "0cc42bed74d91790c3865966ca2eccc604f1d1504b76bc0a6a1495eec73f7bbc",
+-    "#/components/schemas/NextCapabilities": "cf4d1621b16491bcc73e0dd73b66ed17fc83367ae6ce4bb7106ff0031033a4b5",
+-    "#/components/schemas/NextDefinition": "c65f2f31e770317fb66f4f9d7f5534682a7313e11f559eeebcf8948d0bda9ab0",
++    "#/components/schemas/NextCapabilities": "58a6fd6de3b5721b6241122bdf89dfafd7d32ade06892319b044a93c4a0e92d7",
++    "#/components/schemas/NextDefinition": "6e9d4494eb4eef11b3fdf50565a04ab7064cc850be0b44b9955732f2a53e3037",
+     "#/components/schemas/NextDefinitionStyle": "5303e0b3829913dd51755a3fe61a9f1dccdfde8f2ecb3d921f5d4fd0d41371f8",
+@@ -648,3 +648,3 @@
      "#/components/schemas/NextEquivalent": "8cbb867bbfa2581f099b77c57a9027ffec04ff8ebf9b0cfa9b1f0c1789d2a0fd",
 -    "#/components/schemas/NextEquivalentCatalog": "d4325024ee28dc3fd1ed5911b9d03dd927ea305124d84a8372d57287fd859adb",
 +    "#/components/schemas/NextEquivalentCatalog": "9c0f89d9c5d150e8e744ecd99e82cf111e21ac6804736d927978337fc1013bb5",
      "#/components/schemas/NextEquivalentMetadata": "0cba29cdd457dbf7945edebb33437f2467663bb11443cce9ae82d1a7cb622037",
-     "#/components/schemas/NextEquivalentScore": "0f98c525b45d6c3036989a41b00e9139d0406bf5d16b4a09410ccc75edf98fa7",
-     "#/components/schemas/NextExampleAssistantChange": "8f956ee1a18fbef0ba7ef11aaac5a06b11dc2370aae402e4608ed64c0556730b",
-@@ -694,16 +694,17 @@
-     "#/components/schemas/NextPublishedSentenceTexts": "8bbecfd245b86dc265e30c8c041f583cfe031336bb69c583654980e7baf65c68",
-     "#/components/schemas/NextPublishedSentenceVariant": "ef6ad292091736689d12d82a2e9a335692ce8418caa8362886547c322a0d9040",
+@@ -657,3 +657,3 @@
+     "#/components/schemas/NextExampleAssistantTarget": "78ad86c7d0729fe088880fbb4010b2a3649c092a61143b2f5bf509f4c823b2b3",
+-    "#/components/schemas/NextExampleOptions": "0ae37b988ffe793115564a1609c30eb4c86414ce0d96a7151676f3799a6ce040",
++    "#/components/schemas/NextExampleOptions": "6a42179c318f97e29442ae013a853017cfe1fecbe80b1675f017e986966d4f2e",
+     "#/components/schemas/NextFollowAlongReadiness": "04ffcf31b430608ce9bf06e0013362083bbe6ff1e7ae1803fa5951d825bbc3ef",
+@@ -696,5 +696,6 @@
      "#/components/schemas/NextPublishedTranslationText": "cb66a6acb02099dc315ae5fbe294939c4a0e0e43ec2b80513962c2011f6e4db0",
 -    "#/components/schemas/NextSense": "d0bbbb400ee3aeb0d6ef306d7c4d40404c139fac17db8bca79609931cb516122",
 +    "#/components/schemas/NextRelationTags": "328d6b0cdc1832c1c615f8f172c297ef3001257e38edde508758433ea37783b8",
@@ -173,33 +500,254 @@ index 6170f71..716de9a 100644
 -    "#/components/schemas/NextSenseView": "de553870c4deb9cfc50226f805f490efb91cd7d022e084533325f3a47f20bbe5",
 +    "#/components/schemas/NextSenseView": "990334d1ceaaee019e71fe81c1621fdb75a4ad156f9e4292a976109d1187134c",
      "#/components/schemas/NextSentence": "4ad64c4d9658e2d7b50e08ed0aedbafbb4dbb8511d13910ca607caecbe34d8c3",
-     "#/components/schemas/NextSentenceAnnotation": "bd9623e29b5b880b7463ec5a789803c9f941f57ccb6608744cef55d5e6dec2ae",
-     "#/components/schemas/NextSentenceDraft": "4af2123c3494022ad54f0764c1bd120b5506c9368e408abe0804423e290e3e0f",
-     "#/components/schemas/NextSentenceDraftChange": "dd9583cc7262070edf39066f1d44917a01e226985635f84e626d456f2204b8f8",
-     "#/components/schemas/NextSentenceList": "a5931e599b96ba51ecb87181d9d6f43ecf1dd3de23ee52fc6baa346cbf78ea36",
+@@ -705,3 +706,3 @@
      "#/components/schemas/NextSentenceListItem": "6c4441ca3f01244f202a1dbf6cb0a90d4a8fe81391a96f65d9517b94b88f9057",
 -    "#/components/schemas/NextSentenceMetadata": "85e90ee54bc7c846d2ebacbc16ad9c5dd2ce2990628af33438c857d1f200409a",
 +    "#/components/schemas/NextSentenceMetadata": "6ca59976603eeb352329fe26ab6199421cb65ed73e4a937ceb4c71ce0539f25e",
      "#/components/schemas/NextSentenceReferencingEntries": "dcd3b604262bbe2a2a37c5894a5068c8cb558b1143378ccef7c9f974bba9904e",
-     "#/components/schemas/NextSentenceReferencingEntry": "e747e6e8010032777d6ae571426b4ddf7acb4268d5d08d9c5b02e076428e03b5",
-     "#/components/schemas/NextSentenceSource": "06ea19d77985c30e63a79a3f8282a807d41372afad167e5d93fdc16066425ae5",
+@@ -714,3 +715,3 @@
+     "#/components/schemas/NextSentenceTranslationStyle": "51391a9c1343fdcee4eec4df267d293cc77f5e40db0ba7c63d8db87942ba81e3",
+-    "#/components/schemas/NextSentenceVariant": "0d99e3e7224538b8fe3143d2f3ad05ba88caacaf4e9aa2e3e9307899e648b67c",
++    "#/components/schemas/NextSentenceVariant": "7b32ca1d4890b527b71fdb13d3de5411f33a0306ad63d5a415e10ef0c1acefa8",
+     "#/components/schemas/NextStudioChangeResult": "ea9b893f3df3f0aa757017011e5d554cf8ed8475963a709d2dc9eac6b72ea0ab",
 diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snapshot.json
-index 69e43ae..5694f4c 100644
+index 69e43ae..f52e6a1 100644
 --- a/dist/contracts/openapi.snapshot.json
 +++ b/dist/contracts/openapi.snapshot.json
-@@ -1,7 +1,7 @@
- {
+@@ -2,4 +2,4 @@
    "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
 -  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
 -  "_generatedAt": "2026-12-21T01:13:46.038Z",
-+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
-+  "_generatedAt": "2026-12-21T07:39:16.464Z",
++  "_source": "../../../../backend/pre-a1/docs/openapi.json",
++  "_generatedAt": "2026-12-21T08:21:29.268Z",
    "paths": {
-     "/admin/admins": ["get", "post"],
-     "/admin/admins/create-code": ["post"],
-@@ -11618,6 +11618,19 @@
+@@ -366,2 +366,3 @@
+     "/me/learning-settings": ["patch", "post", "put"],
++    "/me/learning-settings/promote": ["post"],
+     "/me/learning-tasks": ["get", "post"],
+@@ -384,2 +385,4 @@
+     "/me/review-sessions/{id}/items/{item_id}/reveal": ["post"],
++    "/me/starter-course": ["get"],
++    "/me/starter-course/practice": ["post"],
+     "/me/study-overview": ["get"],
+@@ -561,2 +564,8 @@
        },
-       "additionalProperties": false
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -741,2 +750,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -821,2 +836,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -997,2 +1018,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1035,2 +1062,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1091,2 +1124,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1185,2 +1224,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1265,2 +1310,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1273,2 +1324,8 @@
+     "post /admin/lexicon-next/sentences": [
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1287,2 +1344,8 @@
+     "get /admin/lexicon-next/sentences/{id}": [
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1295,2 +1358,8 @@
+     "put /admin/lexicon-next/sentences/{id}": [
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1361,2 +1430,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -1375,2 +1450,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -2095,2 +2176,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -2311,2 +2398,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -2399,2 +2492,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -2469,2 +2568,8 @@
+     "post /admin/lexicon/sentences": [
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -2509,2 +2614,8 @@
+     "put /admin/lexicon/sentences/{id}": [
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -2601,2 +2712,8 @@
+       },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
+       {
+@@ -3048,2 +3165,10 @@
+     ],
++    "post /teacher/classes/{id}/wordlists/preview": [
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      }
++    ],
+     "post /wordlists/import-matches": [
+@@ -4881,3 +5006,4 @@
+         "403": { "$ref": "#/components/schemas/ProblemDetails" },
+-        "404": { "$ref": "#/components/schemas/ProblemDetails" }
++        "404": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+@@ -5097,3 +5223,4 @@
+         "403": { "$ref": "#/components/schemas/ProblemDetails" },
+-        "404": { "$ref": "#/components/schemas/ProblemDetails" }
++        "404": { "$ref": "#/components/schemas/ProblemDetails" },
++        "422": { "$ref": "#/components/schemas/ProblemDetails" }
+       }
+@@ -7314,2 +7441,3 @@
+         "active_role": { "$ref": "#/components/schemas/UserRole" },
++        "can_select_pre_a1": { "type": "boolean" },
+         "learning_settings": {
+@@ -7345,3 +7473,3 @@
+       "type": "string",
+-      "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
++      "enum": ["Pre-A1", "A1", "A2", "B1", "B2", "C1", "C2"]
+     },
+@@ -7598,2 +7726,3 @@
+         "revision_conflict",
++        "pre_a1_unavailable",
+         "cefr_level_locked",
+@@ -11078,3 +11207,3 @@
+           "description": "Independent assessment; omission means not assessed (never inherited from the sense).",
+-          "pattern": "^(A1|A2|B1|B2|C1|C2)$"
++          "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
+         },
+@@ -11409,3 +11538,3 @@
+           "description": "Distinct CEFR levels. Leave empty for automatic selection.",
+-          "maxItems": 6
++          "maxItems": 7
+         },
+@@ -11620,2 +11749,15 @@
      },
 +    "NextRelationTags": {
 +      "type": "object",
@@ -215,22 +763,14 @@ index 69e43ae..5694f4c 100644
 +      "additionalProperties": false
 +    },
      "NextSense": {
-       "type": "object",
-       "required": ["id", "part_of_speech", "definitions", "equivalents"],
-@@ -11655,6 +11668,10 @@
-           "type": ["string", "null"],
-           "description": "Language-specific code; null is an incomplete draft, not an inferred POS."
+@@ -11657,2 +11799,6 @@
          },
 +        "relation_tags": {
 +          "type": "array",
 +          "items": { "$ref": "#/components/schemas/NextRelationTags" }
 +        },
          "relations": {
-           "type": "array",
-           "items": { "$ref": "#/components/schemas/WordRelationWritableV3" }
-@@ -11664,7 +11681,12 @@
-           "type": "array",
-           "items": { "type": "string", "format": "uuid" }
+@@ -11666,3 +11812,8 @@
          },
 -        "sub_pos": { "type": "string" }
 +        "sub_pos": { "type": "string" },
@@ -240,11 +780,7 @@ index 69e43ae..5694f4c 100644
 +          "maxItems": 1000
 +        }
        },
-       "additionalProperties": false
-     },
-@@ -11730,6 +11752,11 @@
-           "type": "array",
-           "items": { "$ref": "#/components/schemas/NextSentenceSource" },
+@@ -11732,2 +11883,7 @@
            "maxItems": 20
 +        },
 +        "tag_ids": {
@@ -252,23 +788,196 @@ index 69e43ae..5694f4c 100644
 +          "items": { "type": "string", "format": "uuid" },
 +          "maxItems": 1000
          }
-       },
-       "additionalProperties": false
+@@ -11874,3 +12030,6 @@
+         "id": { "type": "string", "format": "uuid" },
+-        "level": { "type": "string", "pattern": "^(A1|A2|B1|B2|C1|C2)$" },
++        "level": {
++          "type": "string",
++          "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
++        },
+         "locale": { "type": "string" },
+diff --git a/dist/contracts/sync-openapi.mjs b/dist/contracts/sync-openapi.mjs
+index 6807d2b..aad5bf1 100644
+--- a/dist/contracts/sync-openapi.mjs
++++ b/dist/contracts/sync-openapi.mjs
+@@ -174,2 +174,4 @@ const RUNTIME_SCHEMA_ROOTS = [
+   "FeaturedLearningPlan",
++  "StarterCourse",
++  "StarterPlan",
+   "StudyOverview",
+diff --git a/dist/contracts/web.contract.json b/dist/contracts/web.contract.json
+index cdbe052..af4ad7d 100644
+--- a/dist/contracts/web.contract.json
++++ b/dist/contracts/web.contract.json
+@@ -64,2 +64,3 @@
+     "phone_unbind_forbidden",
++    "pre_a1_unavailable",
+     "revision_conflict",
+@@ -140,2 +141,3 @@
+     "get /api/v1/me/review-sessions/{id}": "845e77439295567b40180cff7912c39add45494c271c43b86399445ec2abe049",
++    "get /api/v1/me/starter-course": "193b665354f69e6e8c8eb26faab41a4b287d4459c31d74d54dfa9057f6db6e6e",
+     "get /api/v1/me/study-overview": "d9c66cf8fb4bc839e7c7fdd3623be11f10c08c37d946bbf1a378e52330fbdf77",
+@@ -237,2 +239,3 @@
+     "post /api/v1/me/learning-settings": "b8ceffdf29c8e5b39d7527ea7c70ad7dd73bbc94b5e3894461bf6c18792283db",
++    "post /api/v1/me/learning-settings/promote": "649713f4e0f5a445d88ef105fa5e52b4e807a6073a77a51476be7b62a199a046",
+     "post /api/v1/me/learning-tasks": "00295a76c15af2c5a1412c1a5e300ee5cfd66bd51289359a30d19416b1638f0b",
+@@ -245,2 +248,3 @@
+     "post /api/v1/me/review-sessions/{id}/items/{item_id}/reveal": "43b680ecbb4667a8b4ee97d13393d12c8d7e86a98ca8a7980d538616200b3d9e",
++    "post /api/v1/me/starter-course/practice": "e50cf2578ff1f563b62f0f15200248d993692363cce9bf699d1d8824f419f6ec",
+     "post /api/v1/me/teacher-certification/applications": "8f060230ba9145cbe86903b65c514d2c2b3f016cc0b66236eba2167d9e0fd578",
+@@ -261,3 +265,3 @@
+     "post /api/v1/teacher/classes/{id}/applications/{request_id}": "8c200be0868012308688ce88340bdd885483cd5b045e9705556ceb96e81b5d6a",
+-    "post /api/v1/teacher/classes/{id}/wordlists/preview": "85dd97e830aa1ccdea9b6275651b40db190ea3b91c7f0a3eee9309698d223a55",
++    "post /api/v1/teacher/classes/{id}/wordlists/preview": "6abfec92a9be260a6ccce74b3a754f14d88e0cf7958c3e6867239b8541fae2eb",
+     "post /api/v1/teacher/tasks": "74225239ab17cea712488b02e6038cfac103e9946dd6386ce67309bd2f77901e",
+@@ -307,3 +311,3 @@
+     "#/components/schemas/AvatarUploadResponse": "3eabd7e835d8af6334d2a3b320ddf6ea353573abfb8a21687df9b963136ab63e",
+-    "#/components/schemas/CefrLevel": "f8aa0dae6fbe94adc3cf6fd12e5e7c84fc8c236dd35fe06da9d678b6cfd217e0",
++    "#/components/schemas/CefrLevel": "9840510c662d64bf1a8c37993b05b0300e4acdb4fb4bb1d3a3d31cdaf504a65b",
+     "#/components/schemas/CertificationFile": "385bba798ccd414bead77d155991bc4868f2346bd1da58c2b501381dc8006635",
+@@ -380,3 +384,3 @@
+     "#/components/schemas/EnglishVariant": "54639fd4caa8e16ff5a9a36d801b7891b065f4bfbcc230d74766b6db9f3d5df4",
+-    "#/components/schemas/ErrorCode": "8db11858a58216f3a19835016dffd6501f9f531db65981c7011935634d350241",
++    "#/components/schemas/ErrorCode": "225dcb0d79c61d322daafc272fa5711442b7f95d036044748c56c0157e8d377b",
+     "#/components/schemas/FeaturedCycle": "e1d0c978d03a079ed15b2943d9ec234ce8e2be9a7d7ccee99b9ac2cd8fc76351",
+@@ -498,3 +502,3 @@
+     "#/components/schemas/MasterySummary": "efa9cead477f6c3ae16acbffb20a1158b6dc94c804003dbf058fed66f67859db",
+-    "#/components/schemas/MeResponse": "672f726e73e8d2a8eeacdcdd264a135e215605b6dffed103f4368424472850b0",
++    "#/components/schemas/MeResponse": "7e24245431b181c6ebd777bf01659a7543785db7bad2e0826493fdbd4a87a646",
+     "#/components/schemas/MemberAssignmentReport": "c01f63e1759e5e33c57e94c2ec4d2cbf8b854c10dc99acc73a613555299c554d",
+@@ -526,2 +530,4 @@
+     "#/components/schemas/ProblemDetails": "3fad08087346aab19affc6f2f47a658369e3d797798c6a9fc393267cd312e9e3",
++    "#/components/schemas/PromoteLevel": "93a73d78fdf09a7db3392ca1b81db28789f502cf183f3ef7876332261cc9e35f",
++    "#/components/schemas/PromotionTarget": "861dc6a272a5360a08d7bd0369b4fa5485888dc444c8b0f67fe72149f1aedf35",
+     "#/components/schemas/PronunciationStyle": "0321120f14573d59572904758e90a8d773aa9887eb18346a8eed782c972125f1",
+@@ -564,3 +570,3 @@
+     "#/components/schemas/SourceEdit": "7cdb0c121c6bcf39df248ec609d2d7e70e115b387fa83c5b17fff9e6e857f399",
+-    "#/components/schemas/SourcePreview": "865ebf001ccfddcf3019c18005147e654939336243fa0a1cef3337267c490f1f",
++    "#/components/schemas/SourcePreview": "07d8608bdaee13c2eda6bb547eee7579113ad07c599aab22825d18e95feac2af",
+     "#/components/schemas/SourceRefreshPreview": "c757086b6b3c621742fd855db6aaad35956d653871aa8b47593ede1d7918c9ce",
+@@ -569,2 +575,7 @@
+     "#/components/schemas/StartReview": "59d086640781efb40b513c3e065faac90ee1c2ddb65a8f6c3ba0ebe2870d8a2c",
++    "#/components/schemas/StartStarter": "46f9520c23b01a5bdeb907c16fdc3eda8a8350e69371dce7e6f71f6e8aee01e8",
++    "#/components/schemas/StarterCourse": "56cf53f3e3d4a0900422ec85b9da4d95793f3ac8b15a677f551418fe5c865030",
++    "#/components/schemas/StarterGroup": "f46e869efc3109816d075cfbd324f1a50142658ef8fc24b1cf41404ca638d11c",
++    "#/components/schemas/StarterPlan": "35c2b2141ce2163758cacd65a91adf923cd3daeecca9dd98ed531847a518147d",
++    "#/components/schemas/StarterWord": "af3bb46408569ac2f2a7be886eeaceca8ffe18465205c096939a5cca3b2e4b77",
+     "#/components/schemas/StudentClass": "27c414ecee5934997214c5226801c268b28b05c646e3b74841a5d0a402a45b0a",
+diff --git a/dist/shared/cefr.d.ts b/dist/shared/cefr.d.ts
+new file mode 100644
+index 0000000..5520c7c
+--- /dev/null
++++ b/dist/shared/cefr.d.ts
+@@ -0,0 +1,3 @@
++/** Wire codes must never be sorted lexicographically. */
++export declare const CEFR_LEVELS: readonly ["Pre-A1", "A1", "A2", "B1", "B2", "C1", "C2"];
++export declare function cefrRank(value: string): number | undefined;
+diff --git a/dist/shared/cefr.js b/dist/shared/cefr.js
+new file mode 100644
+index 0000000..3783ec0
+--- /dev/null
++++ b/dist/shared/cefr.js
+@@ -0,0 +1,14 @@
++/** Wire codes must never be sorted lexicographically. */
++export const CEFR_LEVELS = [
++    "Pre-A1",
++    "A1",
++    "A2",
++    "B1",
++    "B2",
++    "C1",
++    "C2"
++];
++export function cefrRank(value) {
++    const rank = CEFR_LEVELS.indexOf(value);
++    return rank < 0 ? undefined : rank;
++}
+diff --git a/dist/shared/index.d.ts b/dist/shared/index.d.ts
+index 9adee46..c24fefb 100644
+--- a/dist/shared/index.d.ts
++++ b/dist/shared/index.d.ts
+@@ -1 +1,2 @@
++export * from "./cefr.js";
+ export * from "./dialect-preference.js";
+diff --git a/dist/shared/index.js b/dist/shared/index.js
+index 9adee46..c24fefb 100644
+--- a/dist/shared/index.js
++++ b/dist/shared/index.js
+@@ -1 +1,2 @@
++export * from "./cefr.js";
+ export * from "./dialect-preference.js";
+diff --git a/dist/types/admin-word.d.ts b/dist/types/admin-word.d.ts
+index 21fe81c..6b6cadb 100644
+--- a/dist/types/admin-word.d.ts
++++ b/dist/types/admin-word.d.ts
+@@ -1 +1,2 @@
++import type { CEFRLevel } from "./user.js";
+ import type { EntryReferenceSummary, WordCreationStep } from "./admin-word-v2.js";
+@@ -5,3 +6,3 @@ export type Dialect = "uk" | "us" | "common";
+ export type SourceDialect = "uk" | "us";
+-export type CefrLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
++export type CefrLevel = CEFRLevel;
+ export type AdminWordKind = "word" | "phrase";
+diff --git a/dist/types/classroom.d.ts b/dist/types/classroom.d.ts
+index 25f4649..20736da 100644
+--- a/dist/types/classroom.d.ts
++++ b/dist/types/classroom.d.ts
+@@ -148,2 +148,3 @@ export interface SourceEdit extends SourceDraft {
+ export interface SourcePreview {
++    missing_starter_students?: number;
+     fingerprint: string;
+diff --git a/dist/types/learning-tasks.d.ts b/dist/types/learning-tasks.d.ts
+index 595383e..82b5946 100644
+--- a/dist/types/learning-tasks.d.ts
++++ b/dist/types/learning-tasks.d.ts
+@@ -290,2 +290,30 @@ export interface LearningQuestionAudio {
+ }
++export interface StarterGroup {
++    id: string;
++    position: number;
++    title: string;
++    level: string;
++    words: {
++        spelling: string;
++        meaning: string;
++    }[];
++    fingerprint: string;
++    active_run_id: string | null;
++}
++export interface StarterCourse {
++    can_select_pre_a1: boolean;
++    completed_count: number;
++    total_count: number;
++    next_group: StarterGroup | null;
++    review_group: StarterGroup | null;
++    active_plan_id: string | null;
++    unavailable_reason: string | null;
++}
++export interface StarterPlan {
++    task_id: string;
++    revision: number;
++    active_run_id: string | null;
++    after_run_id: string | null;
++    start_key: string;
++}
+ export {};
 diff --git a/dist/types/lexicon-next.d.ts b/dist/types/lexicon-next.d.ts
-index ab6af96..8f0c192 100644
+index ab6af96..db14037 100644
 --- a/dist/types/lexicon-next.d.ts
 +++ b/dist/types/lexicon-next.d.ts
-@@ -39,6 +39,7 @@ export interface NextEquivalentScore {
-     assessed_at?: string;
- }
+@@ -1 +1,2 @@
++import type { CEFRLevel } from "./user.js";
+ import type { LexiconTaxonomy } from "./lexicon-taxonomies.js";
+@@ -12,3 +13,3 @@ export interface NextDefinition {
+     associations?: SharedSentenceAnnotation[];
+-    level?: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
++    level?: CEFRLevel;
+     /** true = explicitly unbound; omitted = not selected. */
+@@ -41,2 +42,3 @@ export interface NextEquivalentScore {
  export interface NextEquivalentCatalog {
 +    tags: LexiconTaxonomy[];
      registers: LexiconTaxonomy[];
-     domains: LexiconTaxonomy[];
- }
-@@ -59,6 +60,11 @@ export interface NextSense {
-     form_group_ids?: string[];
-     /** 缺省保留原关联，空数组清除。 */
+@@ -61,2 +63,7 @@ export interface NextSense {
      component_usages?: NextPhraseComponentUsage[];
 +    tag_ids?: string[];
 +    relation_tags?: {
@@ -276,11 +985,12 @@ index ab6af96..8f0c192 100644
 +        tag_ids: string[];
 +    }[];
      relations?: WordRelationWritableV3[];
-     sentence_ids?: string[];
-     no_equivalents?: string[];
-@@ -292,6 +298,11 @@ export interface NextViewQuery {
- }
- export interface NextSenseView {
+@@ -275,2 +282,4 @@ export interface NextCapabilities {
+     example_review?: boolean;
++    pre_a1_editing?: boolean;
++    pre_a1_publishing?: boolean;
+     dictionary_refresh?: boolean;
+@@ -294,2 +303,7 @@ export interface NextSenseView {
      component_usages?: NextPhraseComponentUsage[];
 +    tag_ids?: string[];
 +    relation_tags?: {
@@ -288,25 +998,30 @@ index ab6af96..8f0c192 100644
 +        tag_ids: string[];
 +    }[];
      relations?: WordRelationWritableV3[];
-     sentence_ids?: string[];
-     no_equivalents?: boolean;
-@@ -421,6 +432,7 @@ export interface NextSentenceSource {
-     locator: string;
- }
+@@ -423,2 +437,3 @@ export interface NextSentenceSource {
  export interface NextSentenceMetadata {
 +    tag_ids?: string[];
      register_ids: string[];
-     domain_ids: string[];
-     sources: NextSentenceSource[];
 diff --git a/dist/types/lexicon-taxonomies.d.ts b/dist/types/lexicon-taxonomies.d.ts
 index df68d54..b4d671f 100644
 --- a/dist/types/lexicon-taxonomies.d.ts
 +++ b/dist/types/lexicon-taxonomies.d.ts
-@@ -1,5 +1,6 @@
+@@ -1,3 +1,4 @@
  import type { AdminPaginationMeta } from "./admin.js";
 -export type LexiconTaxonomyKind = "registers" | "domains";
 +/** 可配置的词库标签分类。tags 可分配到词义、例句和拓展词。 */
 +export type LexiconTaxonomyKind = "registers" | "domains" | "tags";
  export interface LexiconTaxonomy {
-     id: string;
-     code: string;
+diff --git a/dist/types/user.d.ts b/dist/types/user.d.ts
+index 8894be3..46a4e07 100644
+--- a/dist/types/user.d.ts
++++ b/dist/types/user.d.ts
+@@ -20,3 +20,3 @@ export interface User {
+ }
+-export type CEFRLevel = "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
++export type CEFRLevel = "Pre-A1" | "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+ export type EnglishVariant = "BrE" | "AmE";
+@@ -30,2 +30,3 @@ export interface UpdateLearningVariant {
+ export interface MeResponse {
++    can_select_pre_a1?: boolean;
+     user: User;

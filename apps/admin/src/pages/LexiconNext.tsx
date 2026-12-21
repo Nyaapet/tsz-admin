@@ -1,3 +1,5 @@
+import { PreA1Context, hasPreA1 } from "@/features/lexicon-next/preA1";
+import { useContext } from "react";
 import { loadCatalog } from "@/features/lexicon-studio/scale";
 import { ReadingSpellingSpeechContext } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import { FormQuestionContext } from "@/features/dictionary/word-creation-v3/components/formQuestionContext";
@@ -424,7 +426,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
     <ReadingSpellingSpeechContext.Provider
       value={capability.data?.reading_spelling_speech === true}
     >
-      {workspace}
+      <PreA1Context.Provider value={capability.data}>
+        {workspace}
+      </PreA1Context.Provider>
     </ReadingSpellingSpeechContext.Provider>
   );
 }
@@ -805,8 +809,13 @@ function EntryEditor({
   const canAssociate = usePermission("words.associate");
   const editOthers = usePermission("words.edit_others");
   const archived = workspaceStatus === "archived";
+  const preA1 = useContext(PreA1Context);
+  const starter = hasPreA1(saved);
   const writable =
-    !archived && canEdit && (saved.owner_id === profile?.id || editOthers);
+    (!starter || preA1?.pre_a1_editing === true) &&
+    !archived &&
+    canEdit &&
+    (saved.owner_id === profile?.id || editOthers);
   // 旧稿缺少词义或语法时，空模板属于编辑初始值。保留服务器原稿用于版本与保存校验。
   const editorBaseline = useMemo(
     () =>
@@ -1794,6 +1803,7 @@ function EntryEditor({
   }
   const saveDraft = () => void save();
   const retryEntryTask =
+    !starter &&
     assistantTasksAvailable &&
     assistantTask &&
     canRetryEntryAssistantTask(assistantTask, saved.revision) &&
@@ -2652,6 +2662,7 @@ function EntryEditor({
               disabled={busy || conflict || archived || formContentOpen}
               canPublish={
                 canPublish &&
+                (!starter || preA1?.pre_a1_publishing === true) &&
                 canPublishSentences &&
                 (profile?.role === "super_admin" ||
                   saved.owner_id === profile?.id)
