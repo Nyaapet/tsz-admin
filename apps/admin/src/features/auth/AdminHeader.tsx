@@ -4,14 +4,9 @@ import {
   LogOutIcon,
   SettingsIcon
 } from "lucide-react";
-import { App, Popover } from "@tsz/ui/admin/overlays";
-import {
-  Button,
-  Divider,
-  Flex,
-  Space,
-  Typography
-} from "@tsz/ui/admin/display";
+import * as Dialog from "@radix-ui/react-dialog";
+import { App } from "@tsz/ui/admin/overlays";
+import { Button, Typography } from "@tsz/ui/admin/display";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminText, useAdminTranslation } from "@/i18n";
@@ -22,12 +17,7 @@ import { useAdminLogout, useAdminLogoutAll } from "./useAdminLogout";
 
 import "./admin-header.css";
 
-/**
- * 后台顶栏内容：把身份与账户操作收进头像 Popover——顶栏只留一个头像，
- * 点开展开「已登录为 X」+ 个人设置 + 退出登录，供 ConsoleLayout 的 Layout.Header 承载。
- * 身份来自 store.profile —— 登录与会话恢复（useAdminSessionRestore）已写入，
- * 守卫保证进到这里时 profile 必有值，无需再单独探一次 /admin/profile。
- */
+/** 顶栏账户菜单直接使用登录或会话恢复写入的 profile，不额外请求。 */
 export function AdminHeader() {
   const { t } = useAdminTranslation();
   const { modal } = App.useApp();
@@ -47,7 +37,7 @@ export function AdminHeader() {
         : "account_admin"
   );
 
-  // 选一项后先收起 Popover，再执行动作（个人设置走 SPA 导航，登出走整页跳转）。
+  // 选一项后先收起菜单，再执行动作（个人设置走 SPA 导航，登出走整页跳转）。
   const goProfileSettings = () => {
     setOpen(false);
     navigate("/settings/profile");
@@ -81,110 +71,79 @@ export function AdminHeader() {
     });
   };
 
-  const menu = (
-    <div style={{ width: 220 }}>
-      <Flex align="center" gap={8} style={{ padding: "4px 4px 12px" }}>
-        <AdminAvatar level={profile?.role} />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <Typography.Text
-            strong
-            ellipsis
-            title={name}
-            style={{ display: "block" }}
-          >
-            {name}
-          </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {roleLabel}
-          </Typography.Text>
-          <Typography.Text
-            type="secondary"
-            className="admin-header-version"
-            copyable={{ text: adminVersion }}
-          >
-            {t("account_version")}：{adminVersion}
-          </Typography.Text>
-          <Typography.Text
-            type="secondary"
-            ellipsis={{ tooltip: adminReleaseId }}
-            copyable={{ text: adminReleaseId }}
-            className="admin-header-build"
-          >
-            {t("account_build")}：{adminReleaseId}
-          </Typography.Text>
-        </div>
-      </Flex>
-      <Divider style={{ margin: 0 }} />
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-          paddingTop: 8
-        }}
-      >
-        <Button
-          type="text"
-          block
-          icon={<SettingsIcon />}
-          style={{ justifyContent: "flex-start" }}
-          onClick={goProfileSettings}
-        >
-          {t("account_settings")}
-        </Button>
-        <Button
-          type="text"
-          block
-          danger
-          icon={<LogOutIcon />}
-          style={{ justifyContent: "flex-start" }}
-          onClick={doLogout}
-        >
-          {t("account_sign_out")}
-        </Button>
-        <Button
-          type="text"
-          block
-          danger
-          icon={<UnplugIcon />}
-          style={{ justifyContent: "flex-start" }}
-          onClick={doLogoutAll}
-        >
-          {t("account_sign_out_all")}
-        </Button>
-      </div>
-    </div>
-  );
-
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "flex-end",
-        height: "100%"
-      }}
-    >
-      <Popover
-        trigger="click"
-        placement="bottomRight"
-        open={open}
-        onOpenChange={setOpen}
-        content={menu}
-      >
+    <Dialog.Root modal={false} open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
         <Button
           type="text"
+          className="admin-header-trigger"
           aria-label={t("account_menu")}
-          style={{ height: "auto", padding: "4px 8px" }}
         >
-          <Space size={8}>
-            <AdminAvatar level={profile?.role} size="small" />
-            <ChevronDownIcon
-              style={{ fontSize: 12, color: "var(--ui-color-text-secondary)" }}
-            />
-          </Space>
+          <AdminAvatar level={profile?.role} size={26} />
+          <ChevronDownIcon aria-hidden="true" />
         </Button>
-      </Popover>
-    </div>
+      </Dialog.Trigger>
+      <Dialog.Content
+        className="console-menu-panel admin-header-menu"
+        aria-describedby={undefined}
+      >
+        <Dialog.Title className="sr-only">{t("account_menu")}</Dialog.Title>
+        <div className="admin-header-identity">
+          <AdminAvatar level={profile?.role} size={36} />
+          <div className="admin-header-name">
+            <Typography.Text strong ellipsis title={name}>
+              {name}
+            </Typography.Text>
+            <span className="admin-header-role">{roleLabel}</span>
+          </div>
+        </div>
+        <div className="admin-header-actions">
+          <Button
+            type="text"
+            icon={<SettingsIcon />}
+            onClick={goProfileSettings}
+          >
+            {t("account_settings")}
+          </Button>
+          <Button type="text" icon={<LogOutIcon />} onClick={doLogout}>
+            {t("account_sign_out")}
+          </Button>
+          <Button
+            type="text"
+            danger
+            icon={<UnplugIcon />}
+            onClick={doLogoutAll}
+          >
+            {t("account_sign_out_all")}
+          </Button>
+        </div>
+        <dl className="admin-header-release">
+          <dt>{t("account_version")}</dt>
+          <dd>
+            <Typography.Text
+              ellipsis={{ tooltip: adminVersion }}
+              copyable={{
+                text: adminVersion,
+                tooltips: [t("account_copy_version")]
+              }}
+            >
+              {adminVersion}
+            </Typography.Text>
+          </dd>
+          <dt>{t("account_build")}</dt>
+          <dd className="admin-header-build">
+            <Typography.Text
+              ellipsis={{ tooltip: adminReleaseId }}
+              copyable={{
+                text: adminReleaseId,
+                tooltips: [t("account_copy_build")]
+              }}
+            >
+              {adminReleaseId}
+            </Typography.Text>
+          </dd>
+        </dl>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

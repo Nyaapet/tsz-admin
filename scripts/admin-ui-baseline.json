@@ -12,9 +12,6 @@
   "apps/admin/src/features/admins/ResetPasswordResult.tsx": {
     "inline-visual-style": 5
   },
-  "apps/admin/src/features/auth/AdminHeader.tsx": {
-    "inline-visual-style": 7
-  },
   "apps/admin/src/features/auth/ChangePassword.tsx": {
     "inline-visual-style": 3
   },
@@ -230,13 +227,6 @@
   },
   "apps/admin/src/layouts/FullscreenCenter.tsx": {
     "inline-visual-style": 1
-  },
-  "apps/admin/src/layouts/console-shell.css": {
-    "raw-font-size": 4,
-    "raw-font-weight": 4,
-    "raw-radius": 6,
-    "raw-color": 5,
-    "raw-shadow": 2
   },
   "apps/admin/src/pages/AiLedger.tsx": {
     "inline-visual-style": 1

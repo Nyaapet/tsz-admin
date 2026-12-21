@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, useNavigate } from "react-router-dom";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useAuthStore } from "@/lib/auth";
 import { CONSOLE_HEADER_Z_INDEX, ConsoleLayout } from "./ConsoleLayout";
 
 vi.mock("@/features/dictionary/part-of-speech/FormTypeLabels", () => ({
@@ -17,63 +18,87 @@ vi.mock("@/features/auth/AdminRouteGuard", () => ({
 vi.mock("@/features/auth/AdminHeader", () => ({
   AdminHeader: () => <div>header</div>
 }));
-vi.mock("@/features/console/ConsoleSidebar", () => ({
-  ConsoleSidebar: ({ onNavigate }: { onNavigate?: () => void }) => {
-    const navigate = useNavigate();
-    return (
-      <button
-        onClick={() => {
-          navigate("/users");
-          onNavigate?.();
-        }}
-      >
-        用户管理
-      </button>
-    );
-  }
-}));
 
-function renderLayout(width: number) {
-  Object.defineProperty(window, "innerWidth", {
-    configurable: true,
-    value: width
+function renderLayout(width: number, path = "/words", users = true) {
+  vi.stubGlobal("innerWidth", width);
+  useAuthStore.getState().setProfile({
+    id: "admin-1",
+    phone: "",
+    display_name: "管理员",
+    role: "admin",
+    permission_version: 1,
+    catalog_version: "catalog-v1",
+    permissions: users ? ["words.access", "users.access"] : ["words.access"],
+    preferences: { dialect: "uk" }
   });
   return render(
-    <MemoryRouter initialEntries={["/words"]}>
+    <MemoryRouter initialEntries={[path]}>
       <ConsoleLayout />
     </MemoryRouter>
   );
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  useAuthStore.getState().setProfile(null);
+  vi.unstubAllGlobals();
+});
+
+const trigger = () => screen.getByRole("button", { name: /后台导航/ });
 
 describe("ConsoleLayout 顶部导航", () => {
   it.each([1440, 900, 375])(
-    "%ipx 下默认收起，通过顶栏展开并在跳转后关闭",
+    "%ipx 下浏览分类不改变顶栏，跳转后更新所属模块并关闭面板",
     async (width) => {
       const { container } = renderLayout(width);
       expect(container.querySelector("aside")).not.toBeInTheDocument();
-      const trigger = screen.getByRole("button", { name: "后台导航" });
-      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      const button = trigger();
+      expect(button).toHaveTextContent("词库管理");
+      expect(button).toHaveAttribute("aria-expanded", "false");
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      fireEvent.click(trigger);
-      expect(
+      fireEvent.click(button);
+      const panel = within(
         await screen.findByRole("dialog", { name: "后台导航" })
-      ).toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "用户管理" }));
+      );
+      expect(panel.getByRole("button", { name: "词库管理" })).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
+      fireEvent.click(panel.getByRole("button", { name: "用户与权限" }));
+      expect(button).toHaveTextContent("词库管理");
+      expect(panel.queryByRole("link", { name: "旧版智能词库" })).toBeNull();
+      expect(panel.queryByRole("link", { name: "权限管理" })).toBeNull();
+      fireEvent.click(panel.getByRole("link", { name: "用户管理" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      expect(button).toHaveAttribute("aria-expanded", "false");
+      expect(button).toHaveTextContent("用户与权限");
     }
   );
 
-  it("支持 Escape 关闭并归还焦点", async () => {
-    renderLayout(1440);
-    const trigger = screen.getByRole("button", { name: "后台导航" });
-    fireEvent.click(trigger);
+  it.each([
+    ["/words/trash", "垃圾桶"],
+    ["/", "首页"]
+  ])("%s 打开时焦点落在当前页，Escape 关闭并归还焦点", async (path, label) => {
+    renderLayout(1440, path);
+    const button = trigger();
+    fireEvent.click(button);
     const panel = await screen.findByRole("dialog", { name: "后台导航" });
-    fireEvent.keyDown(panel, { key: "Escape" });
-    await vi.waitFor(() => expect(trigger).toHaveFocus());
+    const current = within(panel).getByRole("link", { name: label });
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(current).toHaveFocus();
+    fireEvent.keyDown(current, { key: "Escape" });
+    await vi.waitFor(() => expect(button).toHaveFocus());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("面板没有当前入口时聚焦可见分类，不显示无权限的模块", async () => {
+    renderLayout(900, "/settings/profile", false);
+    const button = trigger();
+    expect(button).toHaveTextContent("个人设置");
+    fireEvent.click(button);
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.queryByRole("button", { name: "用户与权限" })).toBeNull();
+    expect(panel.getByRole("button", { name: "词库管理" })).toHaveFocus();
+    expect(panel.queryByRole("link", { current: "page" })).toBeNull();
   });
 
   it("顶栏层级高于表格固定列", () => {

@@ -1,10 +1,99 @@
-.admin-header-version {
-  display: block;
-  font-size: var(--ui-font-size-sm);
+.admin-header-trigger {
+  min-height: var(--ui-control-height-comfortable);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  gap: 6px;
+  border-radius: var(--ui-border-radius-topbar);
+  color: var(--ui-color-text-secondary);
+}
+.admin-header-trigger > svg {
+  width: 14px;
+  height: 14px;
+}
+.admin-header-trigger .ui-avatar svg,
+.admin-header-identity .ui-avatar svg {
+  width: 62%;
+  height: 62%;
 }
 
-.admin-header-build {
-  display: block;
-  max-width: 188px;
+.admin-header-menu {
+  right: var(--console-gutter);
+  width: 256px;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.admin-header-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-2) 0 var(--ui-space-4);
+}
+.admin-header-name {
+  display: grid;
+  min-width: 0;
+  gap: var(--ui-space-1);
+  line-height: var(--ui-line-height-tight);
+  font-size: var(--ui-font-size-topbar-name);
+}
+.admin-header-name strong {
+  font-weight: var(--ui-font-weight-semibold);
+}
+.admin-header-role,
+.admin-header-release {
+  color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-sm);
+}
+.admin-header-actions {
+  display: grid;
+  gap: 2px;
+  padding-block: var(--ui-space-2);
+  border-block: 1px solid var(--ui-color-border-secondary);
+}
+.admin-header-actions > button {
+  justify-content: flex-start;
+  min-height: var(--ui-control-height-comfortable);
+  gap: var(--ui-space-3);
+  padding-inline: var(--ui-space-1);
+  font-weight: var(--ui-font-weight-medium);
+}
+.admin-header-actions .ui-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+.admin-header-actions > button:not(.ui-btn-dangerous) svg {
+  color: var(--ui-color-text-secondary);
+}
+.admin-header-release {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-3);
+  margin: 0;
+  padding: var(--ui-space-2) 0 var(--ui-space-1);
+}
+.admin-header-release dd {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.admin-header-release .ui-typography {
+  gap: 6px;
+}
+.admin-header-build {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.admin-header-build .ui-typography-ellipsis {
+  max-width: 15ch;
+}
+.admin-header-release button {
+  padding: var(--ui-space-1);
+  font-size: var(--ui-font-size);
+  color: var(--ui-color-text-secondary);
+}
+.admin-header-release button:hover {
+  color: var(--ui-color-primary);
+  background: var(--ui-color-primary-bg);
 }

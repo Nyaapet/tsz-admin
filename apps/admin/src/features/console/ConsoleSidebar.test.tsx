@@ -84,31 +84,27 @@ describe("ConsoleSidebar", () => {
     renderAt("/");
     expect(screen.getByText("首页")).toBeInTheDocument();
     expect(screen.queryByText("词库管理")).toBeNull();
-    expect(screen.queryByText("用户管理")).toBeNull();
+    expect(screen.queryByText("用户与权限")).toBeNull();
   });
   it("渲染 logo 与各分组标题", () => {
     renderAt("/");
     expect(screen.getByText("天生会背")).toBeInTheDocument();
-    for (const group of ["用户管理", "词库管理", "审核管理"]) {
-      // 部分分组标题与同名子项重名，可能出现多次。
-      expect(screen.getAllByText(group).length).toBeGreaterThan(0);
+    for (const group of ["用户与权限", "词库管理", "审核管理"]) {
+      expect(screen.getByText(group)).toBeInTheDocument();
     }
   });
 
-  it("展开用户管理分组：点「用户管理」子项跳转 /users", () => {
+  it("展开用户与权限分组：点「用户管理」子项跳转 /users", () => {
     renderAt("/");
-    // 分组收起时只有分组标题一个「用户管理」。点它展开分组。
-    fireEvent.click(screen.getByText("用户管理"));
-    // 展开后分组标题 + 子项同名，取最后一个（子项 leaf）点击。
-    const items = screen.getAllByText("用户管理");
-    fireEvent.click(items[items.length - 1]!);
+    fireEvent.click(screen.getByText("用户与权限"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "用户管理" }));
     expect(mockNavigate).toHaveBeenCalledWith("/users");
   });
 
   it("普通 admin：用户管理分组下无「管理员管理」入口", () => {
     setLevel("admin");
     renderAt("/");
-    fireEvent.click(screen.getByText("用户管理"));
+    fireEvent.click(screen.getByText("用户与权限"));
     expect(screen.queryByText("管理员管理")).toBeNull();
   });
 
@@ -117,7 +113,7 @@ describe("ConsoleSidebar", () => {
     renderAt("/");
     expect(screen.getByText("词库管理")).toBeInTheDocument();
     // 无 users.access / reviews.access → 这些分组整组不渲染。
-    expect(screen.queryByText("用户管理")).toBeNull();
+    expect(screen.queryByText("用户与权限")).toBeNull();
     expect(screen.queryByText("审核管理")).toBeNull();
     expect(screen.queryByText("天生币管理")).toBeNull();
   });
@@ -212,7 +208,7 @@ describe("ConsoleSidebar", () => {
     // 超管隐式全权：委派菜单组照常出，管理员管理叶子按 level 显示。
     expect(screen.getByText("词库管理")).toBeInTheDocument();
     expect(screen.getByText("审核管理")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("用户管理"));
+    fireEvent.click(screen.getByText("用户与权限"));
     expect(screen.getByText("管理员管理")).toBeInTheDocument();
     fireEvent.click(screen.getByText("系统设置"));
     fireEvent.click(screen.getByText("AI 账本"));
@@ -230,7 +226,7 @@ describe("ConsoleSidebar", () => {
   it("super_admin：用户管理分组下显示「管理员管理」并跳转 /admins", () => {
     setLevel("super_admin");
     renderAt("/");
-    fireEvent.click(screen.getByText("用户管理"));
+    fireEvent.click(screen.getByText("用户与权限"));
     const entry = screen.getByText("管理员管理");
     expect(entry).toBeInTheDocument();
     fireEvent.click(entry);
@@ -240,7 +236,7 @@ describe("ConsoleSidebar", () => {
   it("super_admin：权限管理真实入口跳转，不沿用角色占位", () => {
     setLevel("super_admin");
     renderAt("/");
-    fireEvent.click(screen.getByText("用户管理"));
+    fireEvent.click(screen.getByText("用户与权限"));
     fireEvent.click(screen.getByText("权限管理"));
     expect(mockNavigate).toHaveBeenCalledWith("/permissions");
   });
@@ -249,7 +245,7 @@ describe("ConsoleSidebar", () => {
     // 给普通 admin users.access 以便展开用户管理分组，验证 superOnly 叶子仍不渲染。
     setLevel("admin", ["users.access"]);
     renderAt("/");
-    fireEvent.click(screen.getByText("用户管理"));
+    fireEvent.click(screen.getByText("用户与权限"));
     expect(screen.queryByText("权限管理")).toBeNull();
     expect(screen.queryByText("管理员管理")).toBeNull();
   });
@@ -396,6 +392,7 @@ describe("ConsoleSidebar 顶部面板", () => {
         <ConsoleSidebar presentation="panel" onNavigate={onNavigate} />
       </MemoryRouter>
     );
+    fireEvent.click(screen.getByRole("button", { name: /后台导航/ }));
     expect(screen.getByRole("button", { name: "词库管理" })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -404,7 +401,7 @@ describe("ConsoleSidebar 顶部面板", () => {
       "aria-current",
       "page"
     );
-    fireEvent.click(screen.getByRole("button", { name: "用户管理" }));
+    fireEvent.click(screen.getByRole("button", { name: "用户与权限" }));
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("link", { name: "旧版智能词库" })
@@ -420,8 +417,12 @@ describe("ConsoleSidebar 顶部面板", () => {
         <ConsoleSidebar presentation="panel" />
       </MemoryRouter>
     );
+    fireEvent.click(screen.getByRole("button", { name: /后台导航/ }));
     expect(
-      screen.queryByRole("button", { name: "用户管理" })
+      screen.getByRole("button", { name: "词库管理" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "用户与权限" })
     ).not.toBeInTheDocument();
   });
 });

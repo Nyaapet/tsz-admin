@@ -20,6 +20,10 @@
     --ui-color-border-secondary: #e4e7ec;
     --ui-color-split: var(--ui-color-border-secondary);
     --ui-color-bg-container: #fff;
+    --ui-color-bg-topbar: rgb(255 255 255 / 64%);
+    --ui-font-size-topbar-brand: 17px;
+    --ui-font-size-topbar-name: 15px;
+    --ui-border-radius-topbar: 8px;
     --ui-color-bg-layout: #f6f7f9;
     --ui-color-fill-secondary: #f2f4f7;
     --ui-color-fill-alter: #f8f9fb;
