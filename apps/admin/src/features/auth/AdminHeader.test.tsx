@@ -38,7 +38,7 @@ vi.mock("@/lib/auth", async () => {
 
 import { AdminHeader } from "./AdminHeader";
 import { api, tokens, useAuthStore } from "@/lib/auth";
-import { adminVersion } from "@/lib/release";
+import { adminReleaseId, adminVersion } from "@/lib/release";
 
 const mockLogout = vi.mocked(api.auth.logout);
 const mockLogoutAll = vi.mocked(api.auth.logoutAll);
@@ -98,7 +98,35 @@ describe("AdminHeader", () => {
     await openAccountMenu();
     expect(screen.getByText("审核员小王")).toBeInTheDocument();
     expect(screen.getByText("普通管理员")).toBeInTheDocument();
-    expect(screen.getByText(`版本：${adminVersion}`)).toBeInTheDocument();
+    expect(screen.getByText(adminVersion)).toBeInTheDocument();
+  });
+
+  it("账户操作在版本信息之前，复制时保留完整的版本与构建 ID", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      renderHeader();
+      await openAccountMenu();
+      const menu = within(screen.getByRole("dialog", { name: "账户菜单" }));
+      const settings = menu.getByRole("button", { name: "个人设置" });
+      expect(settings).toHaveFocus();
+      expect(menu.getByTitle(adminReleaseId)).toHaveTextContent(adminReleaseId);
+      const buttons = menu.getAllByRole("button");
+      const copy = menu.getAllByRole("button", { name: /复制/ });
+      expect(buttons.slice(-2)).toEqual(copy);
+      fireEvent.click(copy[0]!);
+      fireEvent.click(copy[1]!);
+      await waitFor(() =>
+        expect(writeText.mock.calls).toEqual([[adminVersion], [adminReleaseId]])
+      );
+      fireEvent.keyDown(settings, { key: "Escape" });
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "账户菜单" })).toHaveFocus()
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("超级管理员展示超管角色文案", async () => {

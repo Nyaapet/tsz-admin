@@ -2,6 +2,7 @@
 export const adminShellMessages = {
   loading: ["加载中...", "載入中...", "Loading…"],
   nav_home: ["首页", "首頁", "Home"],
+  nav_users_access: ["用户与权限", "使用者與權限", "Users & access"],
   nav_users: ["用户管理", "使用者管理", "Users"],
   nav_admins: ["管理员管理", "管理員管理", "Administrators"],
   nav_permissions: ["权限管理", "權限管理", "Permissions"],
@@ -48,6 +49,8 @@ export const adminShellMessages = {
   account_menu: ["账户菜单", "帳戶選單", "Account menu"],
   account_version: ["版本", "版本", "Version"],
   account_build: ["构建 ID", "建置 ID", "Build ID"],
+  account_copy_version: ["复制版本号", "複製版本號", "Copy version"],
+  account_copy_build: ["复制构建 ID", "複製建置 ID", "Copy build ID"],
   account_settings: ["个人设置", "個人設定", "Personal settings"],
   account_change_password: ["修改密码", "修改密碼", "Change password"],
   account_sign_out: ["退出登录", "登出", "Sign out"],

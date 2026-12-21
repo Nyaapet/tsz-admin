@@ -11,7 +11,7 @@ import {
   CalendarDaysIcon,
   SettingsIcon,
   Volume2Icon,
-  UserIcon
+  UsersRoundIcon
 } from "lucide-react";
 import { Menu, type MenuProps } from "@tsz/ui/admin/overlays";
 
@@ -75,8 +75,8 @@ function pageLeaf(
 const GROUPS: Group[] = [
   {
     key: "grp-user",
-    icon: <UserIcon />,
-    label: "nav_users",
+    icon: <UsersRoundIcon />,
+    label: "nav_users_access",
     leaves: [
       pageLeaf(ADMIN_PAGE_ROUTES.users, "nav_users"),
       pageLeaf(ADMIN_PAGE_ROUTES.admins, "nav_admins"),

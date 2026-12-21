@@ -231,6 +231,7 @@ export function LexiconLanguages({
           id="lexicon-target-locale"
           aria-label={t("next_editor_target_language")}
           value={target}
+          variant={header ? "borderless" : undefined}
           disabled={locked || !accountReady}
           options={language.target_locales.map((value) => ({
             value,
@@ -245,6 +246,7 @@ export function LexiconLanguages({
           id="lexicon-medium-locale"
           aria-label={t("next_editor_medium_language")}
           value={medium}
+          variant={header ? "borderless" : undefined}
           disabled={locked || !accountReady}
           options={language.medium_locales.map((value) => ({
             value,

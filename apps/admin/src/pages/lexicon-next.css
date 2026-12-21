@@ -581,16 +581,26 @@
 .lexicon-next-languages .ui-select {
   width: 128px;
 }
-@media (max-width: 1000px) {
-  .console-topbar:has(.lexicon-next-languages) {
-    height: auto;
-    min-height: 64px;
-    flex-wrap: wrap;
-    padding-block: var(--ui-space-3);
-  }
-  .console-header-account:has(.lexicon-next-languages) {
-    flex-wrap: wrap;
-  }
+#console-header-tools .lexicon-next-languages {
+  gap: var(--ui-space-5);
+}
+#console-header-tools .lexicon-next-languages > label {
+  gap: var(--ui-space-1);
+}
+#console-header-tools .lexicon-next-languages .ui-select {
+  width: max-content;
+  min-height: var(--ui-control-height-comfortable);
+  padding-inline: var(--ui-space-2);
+  gap: var(--ui-space-2);
+  font-weight: var(--ui-font-weight-medium);
+}
+#console-header-tools .lexicon-next-languages .ui-select-suffix {
+  color: var(--ui-color-text-secondary);
+}
+#console-header-tools
+  .lexicon-next-languages
+  .ui-select:not(.ui-select-disabled):hover {
+  background: var(--ui-color-fill-secondary);
 }
 
 /* 原生拖影截取整行，控件之间也需要实底。保留原尺寸，避免文字缩放发虚。 */
