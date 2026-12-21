@@ -1,0 +1,312 @@
+diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client/admin-word-v3.runtime-schema.json
+index 0beb597..2b6b7b4 100644
+--- a/dist/api-client/admin-word-v3.runtime-schema.json
++++ b/dist/api-client/admin-word-v3.runtime-schema.json
+@@ -1,7 +1,7 @@
+ {
+     "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
+-    "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
+-    "_source_sha256": "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50",
++    "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
++    "_source_sha256": "56a27f62e92b451df2995f265c90f4cace793bd7b60f3edc559d6c4be096a574",
+     "roots": [
+         "DictationBatch",
+         "CreateDictationBatch",
+@@ -4881,7 +4881,7 @@
+         },
+         "LexiconTaxonomyKind": {
+             "type": "string",
+-            "enum": ["registers", "domains"]
++            "enum": ["registers", "domains", "tags"]
+         },
+         "LiaisonBowl": {
+             "type": "object",
+@@ -6224,7 +6224,7 @@
+         },
+         "NextEquivalentCatalog": {
+             "type": "object",
+-            "required": ["registers", "domains"],
++            "required": ["registers", "domains", "tags"],
+             "properties": {
+                 "domains": {
+                     "type": "array",
+@@ -6233,6 +6233,10 @@
+                 "registers": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/LexiconTaxonomy" }
++                },
++                "tags": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/LexiconTaxonomy" }
+                 }
+             },
+             "additionalProperties": false
+@@ -6734,6 +6738,19 @@
+             },
+             "additionalProperties": false
+         },
++        "NextRelationTags": {
++            "type": "object",
++            "required": ["relation_id", "tag_ids"],
++            "properties": {
++                "relation_id": { "type": "string", "format": "uuid" },
++                "tag_ids": {
++                    "type": "array",
++                    "items": { "type": "string", "format": "uuid" },
++                    "maxItems": 1000
++                }
++            },
++            "additionalProperties": false
++        },
+         "NextSense": {
+             "type": "object",
+             "required": ["id", "part_of_speech", "definitions", "equivalents"],
+@@ -6762,6 +6779,10 @@
+                 "level": { "type": "string" },
+                 "no_equivalents": { "type": "array", "items": { "type": "string" } },
+                 "part_of_speech": { "type": ["string", "null"] },
++                "relation_tags": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextRelationTags" }
++                },
+                 "relations": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/WordRelationWritableV3" }
+@@ -6771,7 +6792,12 @@
+                     "type": "array",
+                     "items": { "type": "string", "format": "uuid" }
+                 },
+-                "sub_pos": { "type": "string" }
++                "sub_pos": { "type": "string" },
++                "tag_ids": {
++                    "type": "array",
++                    "items": { "type": "string", "format": "uuid" },
++                    "maxItems": 1000
++                }
+             },
+             "additionalProperties": false
+         },
+@@ -6820,6 +6846,10 @@
+                 "missing_medium_definitions": { "type": "boolean" },
+                 "missing_target_definitions": { "type": "boolean" },
+                 "no_equivalents": { "type": "boolean" },
++                "relation_tags": {
++                    "type": "array",
++                    "items": { "$ref": "#/$defs/NextRelationTags" }
++                },
+                 "relations": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/WordRelationWritableV3" }
+@@ -6829,6 +6859,11 @@
+                     "type": "array",
+                     "items": { "type": "string", "format": "uuid" }
+                 },
++                "tag_ids": {
++                    "type": "array",
++                    "items": { "type": "string", "format": "uuid" },
++                    "maxItems": 1000
++                },
+                 "target_definitions": {
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/NextDefinition" }
+@@ -6954,6 +6989,11 @@
+                     "type": "array",
+                     "items": { "$ref": "#/$defs/NextSentenceSource" },
+                     "maxItems": 20
++                },
++                "tag_ids": {
++                    "type": "array",
++                    "items": { "type": "string", "format": "uuid" },
++                    "maxItems": 1000
+                 }
+             },
+             "additionalProperties": false
+diff --git a/dist/api-client/lexicon-next.js b/dist/api-client/lexicon-next.js
+index e955be8..bf811b7 100644
+--- a/dist/api-client/lexicon-next.js
++++ b/dist/api-client/lexicon-next.js
+@@ -242,9 +242,11 @@ export function createLexiconNextEndpoints(http) {
+             : http
+                 .put(`${root}/sentences/${encodeURIComponent(id)}`, input, editorOptions)
+                 .then((value) => decode("NextSentence", value)),
+-        equivalentCatalog: () => http
+-            .get(`${root}/equivalent-catalog`)
+-            .then((value) => decode("NextEquivalentCatalog", value)),
++        equivalentCatalog: () => http.get(`${root}/equivalent-catalog`).then((value) => decode("NextEquivalentCatalog",
++        // Servers predating tags only return the other two directories.
++        value && typeof value === "object" && !Array.isArray(value)
++            ? { tags: [], ...value }
++            : value)),
+         workspaceList: (query = {}) => http
+             .get(`${root}/workspace/entries${search(query)}`, {
+             headers: {
+diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
+index 6170f71..716de9a 100644
+--- a/dist/contracts/admin.contract.json
++++ b/dist/contracts/admin.contract.json
+@@ -582,7 +582,7 @@
+     "#/components/schemas/LexiconFormCandidatesInput": "bbe38502f204ffe383837c7c9d6c93c0710abbd4f68ca405b574448481591990",
+     "#/components/schemas/LexiconFormCandidatesResponse": "05ab21f9df8ae26e0b6f3c2c7b6fba3f6a0a21dca625e3726408a1a1d9dba820",
+     "#/components/schemas/LexiconTaxonomy": "a0b29af44de75dfbfe04cf11c97355ae863cecd5d2425e169b8f179ae68c0518",
+-    "#/components/schemas/LexiconTaxonomyKind": "86305bcb01a413747f84655d59609f34031f492b22f463c3fad0f9952022ce4d",
++    "#/components/schemas/LexiconTaxonomyKind": "43de4ac1ea4c747952d65ed80c2af58d3cf7f32cefe070dd6434a31d56f75d87",
+     "#/components/schemas/LiaisonBowl": "333c8e8116a4fc5e0aee4e5bdaf54e8c0db30ce51b28b4b63eac1847364058da",
+     "#/components/schemas/LocalVoiceRecommendationV3": "a33ea7ad347cbb59517a4fdde571b59b270f3df24f0e7c2e1a5c638ada9369a5",
+     "#/components/schemas/LookupFeedbackCategory": "92459c4700808e25e0303708f8b4e40c720ee1d3505da06da132c3f9b81c6cdf",
+@@ -646,7 +646,7 @@
+     "#/components/schemas/NextEntrySummary": "f0c0b7978b39890a3fd95aa6deafee44ca932b3cd08be52686a05e1e65a113e7",
+     "#/components/schemas/NextEntryView": "a31b49bff7698f979e8ef51032627bcfed7d5a142087e756ddebe8bee5631a05",
+     "#/components/schemas/NextEquivalent": "8cbb867bbfa2581f099b77c57a9027ffec04ff8ebf9b0cfa9b1f0c1789d2a0fd",
+-    "#/components/schemas/NextEquivalentCatalog": "d4325024ee28dc3fd1ed5911b9d03dd927ea305124d84a8372d57287fd859adb",
++    "#/components/schemas/NextEquivalentCatalog": "9c0f89d9c5d150e8e744ecd99e82cf111e21ac6804736d927978337fc1013bb5",
+     "#/components/schemas/NextEquivalentMetadata": "0cba29cdd457dbf7945edebb33437f2467663bb11443cce9ae82d1a7cb622037",
+     "#/components/schemas/NextEquivalentScore": "0f98c525b45d6c3036989a41b00e9139d0406bf5d16b4a09410ccc75edf98fa7",
+     "#/components/schemas/NextExampleAssistantChange": "8f956ee1a18fbef0ba7ef11aaac5a06b11dc2370aae402e4608ed64c0556730b",
+@@ -694,16 +694,17 @@
+     "#/components/schemas/NextPublishedSentenceTexts": "8bbecfd245b86dc265e30c8c041f583cfe031336bb69c583654980e7baf65c68",
+     "#/components/schemas/NextPublishedSentenceVariant": "ef6ad292091736689d12d82a2e9a335692ce8418caa8362886547c322a0d9040",
+     "#/components/schemas/NextPublishedTranslationText": "cb66a6acb02099dc315ae5fbe294939c4a0e0e43ec2b80513962c2011f6e4db0",
+-    "#/components/schemas/NextSense": "d0bbbb400ee3aeb0d6ef306d7c4d40404c139fac17db8bca79609931cb516122",
++    "#/components/schemas/NextRelationTags": "328d6b0cdc1832c1c615f8f172c297ef3001257e38edde508758433ea37783b8",
++    "#/components/schemas/NextSense": "2f4e37c73e8f696e1ed1aa1b62020cea85f17101f7e420245e60c2b745ca3475",
+     "#/components/schemas/NextSenseGroup": "c7d6914a4e5b79556a3384a9e5dd9e5717013306dba2a8a0fb95ee1763a0ec2e",
+-    "#/components/schemas/NextSenseView": "de553870c4deb9cfc50226f805f490efb91cd7d022e084533325f3a47f20bbe5",
++    "#/components/schemas/NextSenseView": "990334d1ceaaee019e71fe81c1621fdb75a4ad156f9e4292a976109d1187134c",
+     "#/components/schemas/NextSentence": "4ad64c4d9658e2d7b50e08ed0aedbafbb4dbb8511d13910ca607caecbe34d8c3",
+     "#/components/schemas/NextSentenceAnnotation": "bd9623e29b5b880b7463ec5a789803c9f941f57ccb6608744cef55d5e6dec2ae",
+     "#/components/schemas/NextSentenceDraft": "4af2123c3494022ad54f0764c1bd120b5506c9368e408abe0804423e290e3e0f",
+     "#/components/schemas/NextSentenceDraftChange": "dd9583cc7262070edf39066f1d44917a01e226985635f84e626d456f2204b8f8",
+     "#/components/schemas/NextSentenceList": "a5931e599b96ba51ecb87181d9d6f43ecf1dd3de23ee52fc6baa346cbf78ea36",
+     "#/components/schemas/NextSentenceListItem": "6c4441ca3f01244f202a1dbf6cb0a90d4a8fe81391a96f65d9517b94b88f9057",
+-    "#/components/schemas/NextSentenceMetadata": "85e90ee54bc7c846d2ebacbc16ad9c5dd2ce2990628af33438c857d1f200409a",
++    "#/components/schemas/NextSentenceMetadata": "6ca59976603eeb352329fe26ab6199421cb65ed73e4a937ceb4c71ce0539f25e",
+     "#/components/schemas/NextSentenceReferencingEntries": "dcd3b604262bbe2a2a37c5894a5068c8cb558b1143378ccef7c9f974bba9904e",
+     "#/components/schemas/NextSentenceReferencingEntry": "e747e6e8010032777d6ae571426b4ddf7acb4268d5d08d9c5b02e076428e03b5",
+     "#/components/schemas/NextSentenceSource": "06ea19d77985c30e63a79a3f8282a807d41372afad167e5d93fdc16066425ae5",
+diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snapshot.json
+index 69e43ae..5694f4c 100644
+--- a/dist/contracts/openapi.snapshot.json
++++ b/dist/contracts/openapi.snapshot.json
+@@ -1,7 +1,7 @@
+ {
+   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
+-  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
+-  "_generatedAt": "2026-12-21T01:13:46.038Z",
++  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-tags-0292/docs/openapi.json",
++  "_generatedAt": "2026-12-21T07:39:16.464Z",
+   "paths": {
+     "/admin/admins": ["get", "post"],
+     "/admin/admins/create-code": ["post"],
+@@ -11618,6 +11618,19 @@
+       },
+       "additionalProperties": false
+     },
++    "NextRelationTags": {
++      "type": "object",
++      "required": ["relation_id", "tag_ids"],
++      "properties": {
++        "relation_id": { "type": "string", "format": "uuid" },
++        "tag_ids": {
++          "type": "array",
++          "items": { "type": "string", "format": "uuid" },
++          "maxItems": 1000
++        }
++      },
++      "additionalProperties": false
++    },
+     "NextSense": {
+       "type": "object",
+       "required": ["id", "part_of_speech", "definitions", "equivalents"],
+@@ -11655,6 +11668,10 @@
+           "type": ["string", "null"],
+           "description": "Language-specific code; null is an incomplete draft, not an inferred POS."
+         },
++        "relation_tags": {
++          "type": "array",
++          "items": { "$ref": "#/components/schemas/NextRelationTags" }
++        },
+         "relations": {
+           "type": "array",
+           "items": { "$ref": "#/components/schemas/WordRelationWritableV3" }
+@@ -11664,7 +11681,12 @@
+           "type": "array",
+           "items": { "type": "string", "format": "uuid" }
+         },
+-        "sub_pos": { "type": "string" }
++        "sub_pos": { "type": "string" },
++        "tag_ids": {
++          "type": "array",
++          "items": { "type": "string", "format": "uuid" },
++          "maxItems": 1000
++        }
+       },
+       "additionalProperties": false
+     },
+@@ -11730,6 +11752,11 @@
+           "type": "array",
+           "items": { "$ref": "#/components/schemas/NextSentenceSource" },
+           "maxItems": 20
++        },
++        "tag_ids": {
++          "type": "array",
++          "items": { "type": "string", "format": "uuid" },
++          "maxItems": 1000
+         }
+       },
+       "additionalProperties": false
+diff --git a/dist/types/lexicon-next.d.ts b/dist/types/lexicon-next.d.ts
+index ab6af96..8f0c192 100644
+--- a/dist/types/lexicon-next.d.ts
++++ b/dist/types/lexicon-next.d.ts
+@@ -39,6 +39,7 @@ export interface NextEquivalentScore {
+     assessed_at?: string;
+ }
+ export interface NextEquivalentCatalog {
++    tags: LexiconTaxonomy[];
+     registers: LexiconTaxonomy[];
+     domains: LexiconTaxonomy[];
+ }
+@@ -59,6 +60,11 @@ export interface NextSense {
+     form_group_ids?: string[];
+     /** 缺省保留原关联，空数组清除。 */
+     component_usages?: NextPhraseComponentUsage[];
++    tag_ids?: string[];
++    relation_tags?: {
++        relation_id: string;
++        tag_ids: string[];
++    }[];
+     relations?: WordRelationWritableV3[];
+     sentence_ids?: string[];
+     no_equivalents?: string[];
+@@ -292,6 +298,11 @@ export interface NextViewQuery {
+ }
+ export interface NextSenseView {
+     component_usages?: NextPhraseComponentUsage[];
++    tag_ids?: string[];
++    relation_tags?: {
++        relation_id: string;
++        tag_ids: string[];
++    }[];
+     relations?: WordRelationWritableV3[];
+     sentence_ids?: string[];
+     no_equivalents?: boolean;
+@@ -421,6 +432,7 @@ export interface NextSentenceSource {
+     locator: string;
+ }
+ export interface NextSentenceMetadata {
++    tag_ids?: string[];
+     register_ids: string[];
+     domain_ids: string[];
+     sources: NextSentenceSource[];
+diff --git a/dist/types/lexicon-taxonomies.d.ts b/dist/types/lexicon-taxonomies.d.ts
+index df68d54..b4d671f 100644
+--- a/dist/types/lexicon-taxonomies.d.ts
++++ b/dist/types/lexicon-taxonomies.d.ts
+@@ -1,5 +1,6 @@
+ import type { AdminPaginationMeta } from "./admin.js";
+-export type LexiconTaxonomyKind = "registers" | "domains";
++/** 可配置的词库标签分类。tags 可分配到词义、例句和拓展词。 */
++export type LexiconTaxonomyKind = "registers" | "domains" | "tags";
+ export interface LexiconTaxonomy {
+     id: string;
+     code: string;

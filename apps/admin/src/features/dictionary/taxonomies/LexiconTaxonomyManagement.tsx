@@ -34,7 +34,11 @@ export function LexiconTaxonomyManagement({
 }) {
   const { t } = useContentTranslation();
   const label = t(
-    kind === "registers" ? "taxonomy_registers" : "taxonomy_domains"
+    kind === "registers"
+      ? "taxonomy_registers"
+      : kind === "domains"
+        ? "taxonomy_domains"
+        : "taxonomy_tags"
   );
   const canEdit = usePermission("lexicon_settings.edit_taxonomies");
   const canDelete = usePermission("lexicon_settings.delete");
@@ -51,10 +55,17 @@ export function LexiconTaxonomyManagement({
     queryKey: [...taxonomyKey, query],
     queryFn: () => api.lexiconTaxonomies.list(kind, query)
   });
-  const refresh = () => client.invalidateQueries({ queryKey: taxonomyKey });
+  const refresh = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: taxonomyKey }),
+      client.invalidateQueries({
+        queryKey: ["admin-lexicon-next", "equivalent-catalog"]
+      })
+    ]);
   const errorMessage = (error: unknown, action: "save" | "delete") => {
     if (error instanceof HttpError) {
-      if (error.code === "taxonomy_conflict") return t("taxonomy_conflict");
+      if (error.code === "taxonomy_conflict")
+        return t(action === "delete" ? "taxonomy_in_use" : "taxonomy_conflict");
       if (error.code === "revision_conflict") return t("taxonomy_stale");
       if (error.status === 404) return t("taxonomy_missing");
     }

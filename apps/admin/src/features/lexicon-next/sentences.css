@@ -112,6 +112,12 @@
   min-width: 112px;
   justify-content: space-between;
 }
+.next-sentence-tag-names {
+  max-width: min(24em, 50vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .next-sentence-translation-stack {
   display: grid;
   gap: var(--ui-space-4);

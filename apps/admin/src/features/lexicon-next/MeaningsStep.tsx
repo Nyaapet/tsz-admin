@@ -149,7 +149,11 @@ export function MeaningsStep({
   const equivalentCatalog = useQuery({
     queryKey: ["admin-lexicon-next", "equivalent-catalog"],
     queryFn: () => requests!.equivalentCatalog(),
-    enabled: equivalentMetadataAvailable && !!requests,
+    enabled:
+      !!requests &&
+      (equivalentMetadataAvailable ||
+        relationsAvailable ||
+        senseMetadataAvailable),
     staleTime: 5 * 60 * 1000,
     retry: false
   });
@@ -634,6 +638,35 @@ export function MeaningsStep({
                                 inert={!isExpanded}
                               >
                                 {renderDialect?.(sense.id)}
+                                {equivalentCatalog.data?.tags && (
+                                  <Space>
+                                    <span>{t("lex_sense_tags")}</span>
+                                    <Select
+                                      mode="multiple"
+                                      aria-label={
+                                        senseLabel + " " + t("lex_tags")
+                                      }
+                                      placeholder={t("lex_choose_tags")}
+                                      style={{ minWidth: 180 }}
+                                      disabled={
+                                        contentDisabled ||
+                                        !equivalentCatalog.data.tags.length
+                                      }
+                                      value={sense.tag_ids ?? []}
+                                      options={equivalentCatalog.data.tags.map(
+                                        (tag) => ({
+                                          value: tag.id,
+                                          label: i18n.language.startsWith("en")
+                                            ? tag.name_en
+                                            : tag.name_zh
+                                        })
+                                      )}
+                                      onChange={(tag_ids: string[]) =>
+                                        updateSense(sense.id, { tag_ids })
+                                      }
+                                    />
+                                  </Space>
+                                )}
                                 {senseMetadataAvailable ? (
                                   <AdminControls componentDisabled={disabled}>
                                     {!sense.part_of_speech && (
@@ -1004,6 +1037,11 @@ export function MeaningsStep({
                                 {relationsAvailable && requests && entryId && (
                                   <Relations
                                     rows={sense.relations ?? []}
+                                    tags={equivalentCatalog.data?.tags}
+                                    assignments={sense.relation_tags}
+                                    onTagsChange={(relation_tags) =>
+                                      updateSense(sense.id, { relation_tags })
+                                    }
                                     entryId={entryId}
                                     senseId={sense.id}
                                     target={target}
@@ -1015,12 +1053,10 @@ export function MeaningsStep({
                                         ...current,
                                         senses: current.senses.map((row) =>
                                           row.id === sense.id
-                                            ? {
-                                                ...row,
-                                                relations: update(
-                                                  row.relations ?? []
-                                                )
-                                              }
+                                            ? withRelations(
+                                                row,
+                                                update(row.relations ?? [])
+                                              )
                                             : row
                                         )
                                       }))
@@ -1076,4 +1112,20 @@ export function MeaningsStep({
       />
     </Flex>
   );
+}
+
+function withRelations(
+  row: NextSense,
+  relations: NonNullable<NextSense["relations"]>
+): NextSense {
+  const ids = new Set(relations.map((r) => r.id));
+  return {
+    ...row,
+    relations,
+    ...(row.relation_tags
+      ? {
+          relation_tags: row.relation_tags.filter((r) => ids.has(r.relation_id))
+        }
+      : {})
+  };
 }

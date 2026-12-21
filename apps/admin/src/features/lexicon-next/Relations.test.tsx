@@ -249,7 +249,16 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
     pagination: { page: 1, page_size: 4, total: 2, total_pages: 1 }
   });
   const get = vi.fn().mockResolvedValue(targetEntry);
-  const requests = { ...api.lexiconNext, list, get };
+  const requests = {
+    ...api.lexiconNext,
+    list,
+    get,
+    equivalentCatalog: vi.fn().mockResolvedValue({
+      registers: [],
+      domains: [],
+      tags: [{ id: "special", name_zh: "考试重点", name_en: "Exam" }]
+    })
+  };
   let saved: NextDraft | undefined;
   function Host() {
     const [draft, setDraft] = useState(initial);
@@ -338,7 +347,15 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       score: "87.5"
     })
   );
+  for (const name of [/词义.*标签/, /近义词 work 标签/]) {
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name }));
+    fireEvent.click((await screen.findAllByText("考试重点")).at(-1)!);
+  }
   fireEvent.click(screen.getByRole("button", { name: "回读预览" }));
+  expect(saved!.senses[0]!.tag_ids).toEqual(["special"]);
+  expect(saved!.senses[0]!.relation_tags).toEqual([
+    { relation_id: saved!.senses[0]!.relations![0]!.id, tag_ids: ["special"] }
+  ]);
   expect(saved!.senses[1]).toEqual(initial.senses[1]);
   const section = within(screen.getByRole("region", { name: "拓展词" }));
   expect(await section.findByText("work")).toBeVisible();

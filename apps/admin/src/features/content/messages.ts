@@ -123,6 +123,7 @@ export const contentMessages = {
   taxonomy_refresh: ["刷新", "重新整理", "Refresh"],
   taxonomy_registers: ["语体色彩", "語體色彩", "Registers"],
   taxonomy_domains: ["行业领域", "行業領域", "Industry domains"],
+  taxonomy_tags: ["标签", "標籤", "Tags"],
   taxonomy_add: ["新增{{kind}}", "新增{{kind}}", "Add {{kind}}"],
   taxonomy_edit: ["编辑{{kind}}", "編輯{{kind}}", "Edit {{kind}}"],
   taxonomy_delete: [
@@ -168,6 +169,11 @@ export const contentMessages = {
     "请输入有效编码",
     "請輸入有效編碼",
     "Enter a valid code"
+  ],
+  taxonomy_in_use: [
+    "词条、例句或历史版本仍在使用此配置，无法删除。",
+    "詞條、例句或歷史版本仍在使用此設定，無法刪除。",
+    "An entry, sentence or saved revision still uses this item. It cannot be deleted."
   ],
   taxonomy_conflict: [
     "同类别的编码或名称已存在，请修改后重试。",

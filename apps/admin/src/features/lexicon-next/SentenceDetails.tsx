@@ -54,16 +54,23 @@ export function SentenceMetadataFields({
         />
       )}
       <div className="next-sentence-fields">
-        {(["register_ids", "domain_ids"] as const).map((field) => {
+        {(["register_ids", "domain_ids", "tag_ids"] as const).map((field) => {
           const rows =
             catalog.data?.[
-              field === "register_ids" ? "registers" : "domains"
+              field === "register_ids"
+                ? "registers"
+                : field === "tag_ids"
+                  ? "tags"
+                  : "domains"
             ] ?? [];
           const label =
             field === "register_ids"
               ? t("next_sentence_register")
-              : t("next_sentence_domain");
-          const missing = metadata[field].some(
+              : field === "tag_ids"
+                ? t("lex_tags")
+                : t("next_sentence_domain");
+          const selected = metadata[field] ?? [];
+          const missing = selected.some(
             (id) => !rows.some((row) => row.id === id)
           );
           return (
@@ -72,15 +79,15 @@ export function SentenceMetadataFields({
               <Select
                 mode="multiple"
                 aria-label={label}
-                value={metadata[field]}
+                value={selected}
                 loading={catalog.isPending}
-                disabled={disabled || !catalog.data}
+                disabled={disabled || !catalog.data || !rows.length}
                 options={[
                   ...rows.map((row) => ({
                     value: row.id,
                     label: localizedCatalogName(row, i18n.language)
                   })),
-                  ...metadata[field]
+                  ...selected
                     .filter((id) => !rows.some((row) => row.id === id))
                     .map((id) => ({
                       value: id,

@@ -32,6 +32,7 @@ function taxonomy(id: string, name: string): LexiconTaxonomy {
   };
 }
 const catalog = {
+  tags: [],
   registers: [taxonomy("spoken", "口语"), taxonomy("formal", "正式")],
   domains: [taxonomy("business", "商业"), taxonomy("medicine", "医学")]
 };

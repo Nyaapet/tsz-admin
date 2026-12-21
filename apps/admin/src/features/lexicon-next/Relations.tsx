@@ -1,3 +1,5 @@
+import { Select } from "@tsz/ui/admin/forms";
+import type { NextSense, LexiconTaxonomy } from "@tsz/types";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
@@ -46,6 +48,9 @@ function useTargets(
 }
 
 export function Relations({
+  tags,
+  assignments = [],
+  onTagsChange,
   rows,
   entryId,
   senseId,
@@ -55,6 +60,9 @@ export function Relations({
   disabled,
   onChange
 }: {
+  tags?: LexiconTaxonomy[];
+  assignments?: NextSense["relation_tags"];
+  onTagsChange?: (rows: NonNullable<NextSense["relation_tags"]>) => void;
   rows: WordRelationWritableV3[];
   entryId: string;
   senseId: string;
@@ -66,7 +74,7 @@ export function Relations({
     update: (rows: WordRelationWritableV3[]) => WordRelationWritableV3[]
   ) => void;
 }) {
-  const { t } = useLexiconEditorTranslation();
+  const { t, i18n } = useLexiconEditorTranslation();
   const [collapsed, setCollapsed] = useState(false);
   const actor = useAuthStore((state) => state.profile?.id);
   const targets = useTargets(rows, requests);
@@ -173,6 +181,50 @@ export function Relations({
             });
           }}
         />
+        {tags &&
+          onTagsChange &&
+          rows.map((row, index) => {
+            const label =
+              relationLabel(row.relation, t) +
+              " " +
+              (snapshots[row.id]?.headword ||
+                row.pending_target_headword ||
+                index + 1) +
+              " " +
+              t("lex_tags");
+            return (
+              <div key={row.id}>
+                {label}{" "}
+                <Select
+                  mode="multiple"
+                  aria-label={label}
+                  placeholder={t("lex_choose_tags")}
+                  style={{ minWidth: 180 }}
+                  disabled={disabled || !tags.length}
+                  value={
+                    assignments.find((a) => a.relation_id === row.id)
+                      ?.tag_ids ?? []
+                  }
+                  options={tags.map((tag) => ({
+                    value: tag.id,
+                    label: i18n.language.startsWith("en")
+                      ? tag.name_en
+                      : tag.name_zh
+                  }))}
+                  onChange={(tag_ids: string[]) => {
+                    const rest = assignments.filter(
+                      (a) => a.relation_id !== row.id
+                    );
+                    onTagsChange(
+                      tag_ids.length
+                        ? [...rest, { relation_id: row.id, tag_ids }]
+                        : rest
+                    );
+                  }}
+                />
+              </div>
+            );
+          })}
       </AdminControls>
     </SenseSection>
   );
