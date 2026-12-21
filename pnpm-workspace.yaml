@@ -23,5 +23,6 @@ overrides:
   "source-map-js@<1.2.2": "1.2.2"
   "zod@>=4.0.0 <4.6.6": "4.6.7"
 
+# 包含标签和 Pre-A1 的临时共享包差异，升级到同时具备两项能力的正式版本后移除。
 patchedDependencies:
   "@nyaapet/tsz-frontend-core@0.3.12": patches/lexicon-tags.patch

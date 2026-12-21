@@ -29,6 +29,7 @@ export const ROLE_TAG_COLOR: Record<Role, string> = {
 /** CEFR 等级 → Tag 颜色（与 web 落地体系一致的柔和色系）。 */
 export function levelColor(level: string): string {
   const map: Record<string, string> = {
+    "Pre-A1": "lime",
     A1: "green",
     A2: "cyan",
     B1: "blue",

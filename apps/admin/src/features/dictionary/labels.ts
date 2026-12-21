@@ -1,3 +1,4 @@
+import { CEFR_LEVELS } from "@tsz/shared";
 // 智能词库 wire 枚举 ↔ UI 标签映射。提交值一律用 @tsz/types 的英文码,
 // 中文/缩写仅用于展示(对接文档 §7 的对照表)。
 import type { AdminWordKind, AdminWordStatus, CefrLevel } from "@tsz/types";
@@ -24,18 +25,11 @@ export const STATUS_LABEL: Record<AdminWordStatus, string> = {
 
 export const STATUS_OPTIONS = recordToOptions(STATUS_LABEL);
 
-export const CEFR_LEVELS: readonly CefrLevel[] = [
-  "A1",
-  "A2",
-  "B1",
-  "B2",
-  "C1",
-  "C2"
-];
-
+export { CEFR_LEVELS };
 export const CEFR_OPTIONS = CEFR_LEVELS.map((v) => ({ value: v, label: v }));
 
 export const CEFR_COLOR: Record<CefrLevel, string> = {
+  "Pre-A1": "#00897B",
   A1: "#4CCB4B",
   A2: "#00A5CC",
   B1: "#2053FF",

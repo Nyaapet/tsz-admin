@@ -809,3 +809,23 @@ it("详细草稿预览按同一组展示英文释义和词形，原稿及发布�
   ).toEqual([before.senses[0]!.definitions[1]]);
   expect(draft).toEqual(before);
 });
+
+it("accepts Pre-A1 in an edited sense but rejects an unknown level", () => {
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "cat",
+    forms: [],
+    senses: [
+      {
+        id: "sense",
+        part_of_speech: "noun",
+        level: "Pre-A1",
+        definitions: [],
+        equivalents: []
+      }
+    ]
+  };
+  expect(draftProblem(draft)).toBeNull();
+  Object.assign(draft.senses[0]!, { level: "A0" });
+  expect(draftProblem(draft)).not.toBeNull();
+});

@@ -84,6 +84,9 @@ it("首次切换按阅读水平选类型，随后不重复，缺类时使用已�
     translation("natural", 50),
     translation("creative", 100)
   ];
+  expect(
+    nextTranslation(rows, "natural", ["natural"], 0, "Pre-A1").row?.id
+  ).toBe("literal");
   const low = nextTranslation(rows, "natural", ["natural"], 0, "A2", () => 0);
   expect(low.row?.id).toBe("literal");
   expect(

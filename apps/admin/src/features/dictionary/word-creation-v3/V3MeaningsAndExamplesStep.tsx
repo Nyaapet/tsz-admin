@@ -1,3 +1,4 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { localizedCatalogName } from "../part-of-speech/catalog";
 import {
   useLexiconEditorTranslation,
@@ -774,6 +775,7 @@ function V3MeaningsAndExamplesStepContent({
   componentUsagesEnabled = false,
   textLinksEnabled = false
 }: V3MeaningsAndExamplesStepProps) {
+  const editableLevels = useEditableLevels();
   const { t, i18n } = useLexiconEditorTranslation();
   const { modal } = App.useApp();
   // 仅本次新增词义的自动继承值可视为空白；已保存的归属保守地要求确认。
@@ -1417,7 +1419,12 @@ function V3MeaningsAndExamplesStepContent({
                                                             ]!.level = level;
                                                           })
                                                         }
-                                                        options={CEFR_OPTIONS}
+                                                        options={CEFR_OPTIONS.filter(
+                                                          (o) =>
+                                                            editableLevels.includes(
+                                                              o.value
+                                                            )
+                                                        )}
                                                         value={definition.level}
                                                       />
                                                       <Select

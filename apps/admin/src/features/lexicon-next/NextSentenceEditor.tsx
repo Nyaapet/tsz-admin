@@ -179,6 +179,7 @@ export function NextSentenceEditor({
   associationsAvailable = false,
   confirmDiscardOnClose = false,
   saveAllowed = true,
+  preA1Editing = false,
   target,
   medium,
   requests,
@@ -191,6 +192,7 @@ export function NextSentenceEditor({
   associationsAvailable?: boolean;
   confirmDiscardOnClose?: boolean;
   saveAllowed?: boolean;
+  preA1Editing?: boolean;
   target: "en-GB" | "en-US";
   medium: string;
   requests: LexiconNextRequests;
@@ -518,10 +520,12 @@ export function NextSentenceEditor({
             disabled={applying}
             value={draft.level || undefined}
             placeholder={t("next_sentence_select_level")}
-            options={sentenceLevels.map((value) => ({
-              value,
-              label: value
-            }))}
+            options={sentenceLevels
+              .filter((level) => preA1Editing || level !== "Pre-A1")
+              .map((value) => ({
+                value,
+                label: value
+              }))}
             onChange={(level) => setDraft((current) => ({ ...current, level }))}
           />
         </Space>

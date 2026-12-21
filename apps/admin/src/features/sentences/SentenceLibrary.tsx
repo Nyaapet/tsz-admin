@@ -1,3 +1,4 @@
+import { CEFR_LEVELS } from "@tsz/shared";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import {
   useSentenceTranslation,
@@ -459,7 +460,7 @@ export function SentenceLibrary({
                 value={level}
                 onChange={setLevel}
                 className="sentence-library-level-filter"
-                options={["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => ({
+                options={CEFR_LEVELS.map((value) => ({
                   value,
                   label: value
                 }))}

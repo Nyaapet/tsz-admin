@@ -1,9 +1,10 @@
+import { CEFR_LEVELS } from "@tsz/shared";
 import irregular from "english-verbs-irregular/dist/verbs.json";
 import doubled from "english-verbs-irregular/resources/consonantDoubled.json";
 import type { EnglishVerbsIrregular } from "english-verbs-irregular";
 import { z } from "zod";
 
-export const levels = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export const levels = CEFR_LEVELS;
 const text = z.string().trim().min(1);
 const example = z.strictObject({
   level: z.enum(levels).optional(),
@@ -229,6 +230,8 @@ export function auditPreview(raw: string, question: string) {
         senses.add(senseKey);
         const definitions = new Set<string>();
         for (const level of levels) {
+          if (level === "Pre-A1" && s.definitions[level] === undefined)
+            continue;
           const at = s.id + " · " + level;
           const def = s.definitions[level] ?? "";
           const normalized = norm(def);
@@ -267,7 +270,8 @@ export function previewText(raw: string, question: string) {
     for (const s of group.senses) {
       lines.push([s.id, s.kind, s.zh, s.level ?? "—"].join(" · "));
       for (const level of levels)
-        lines.push(level + " " + (s.definitions[level] || "—"));
+        if (level !== "Pre-A1" || s.definitions[level])
+          lines.push(level + " " + (s.definitions[level] || "—"));
       for (const e of s.examples)
         lines.push(
           e.id + " → " + e.ref + " · " + e.scene + " · " + (e.level ?? "—"),

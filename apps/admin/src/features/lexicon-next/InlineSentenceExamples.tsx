@@ -1,3 +1,4 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import {
@@ -69,7 +70,6 @@ import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
 import {
   freedomCategory,
-  sentenceLevels,
   sentenceStyles,
   translationStyle,
   sentenceError
@@ -203,6 +203,7 @@ function InlineSentenceCard({
   const workspace = useSentenceDraftWorkspace()!;
   const actor = useAuthStore((s) => s.profile);
   const canCreate = usePermission("sentences.create");
+  const editableLevels = useEditableLevels();
   const editable =
     !disabled &&
     (source.revision === 0
@@ -393,7 +394,7 @@ function InlineSentenceCard({
               aria-invalid={workspace.attempted && !value.level}
               status={workspace.attempted && !value.level ? "error" : undefined}
               disabled={!editable}
-              options={sentenceLevels.map((value) => ({
+              options={editableLevels.map((value) => ({
                 value,
                 label: value
               }))}

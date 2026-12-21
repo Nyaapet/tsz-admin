@@ -1,3 +1,4 @@
+import { PreA1Context } from "@/features/lexicon-next/preA1";
 import type { RelatedWordResultAny } from "@tsz/types";
 import type { RelatedWordChoice } from "../relatedSuggestions";
 import { changeVoiceText } from "./components/V3VoiceTextField.test-helper";
@@ -4362,6 +4363,19 @@ describe("V3MeaningsAndExamplesStep", () => {
       expect(value().pos[0]!.senses[0]!.id).toBe("sense-1");
     }
   );
+
+  it("enables Pre-A1 in the sense editor after capability negotiation", () => {
+    render(
+      <PreA1Context.Provider value={{ pre_a1_editing: true }}>
+        <Harness initial={structuredClone(meaningsFixture)} wordId="entry-1" />
+      </PreA1Context.Provider>
+    );
+    fireEvent.mouseDown(screen.getByLabelText("释义 1 等级"));
+    fireEvent.click(
+      screen.getByText("Pre-A1", { selector: ".ui-select-item-option-content" })
+    );
+    expect(value().pos[0]!.senses[0]!.level).toBe("Pre-A1");
+  });
 
   it("#179-#180 restores fixed CEFR Selects and reads back existing levels", () => {
     const initial = structuredClone(meaningsFixture);

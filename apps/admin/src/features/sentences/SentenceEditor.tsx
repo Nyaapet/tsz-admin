@@ -1,3 +1,5 @@
+import { useEditableLevels } from "@/features/lexicon-next/preA1";
+import { CEFR_LEVELS } from "@tsz/shared";
 import { lexiconRequestError } from "../dictionary/i18n/editor";
 import {
   useLexiconEditorTranslation,
@@ -52,7 +54,7 @@ import "./SentenceEditor.css";
 import { VoiceEditorModal } from "../dictionary/word-creation-v3/components/VoiceEditorModal";
 import { V3EditorTitle } from "../dictionary/word-creation-v3/components/V3EditorTitle";
 import { dialectLabel } from "../dictionary/word-creation-v3/presentation";
-const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"].map((value) => ({
+const LEVELS = CEFR_LEVELS.map((value) => ({
   value,
   label: value
 }));
@@ -77,6 +79,7 @@ export function SentenceEditor({
   onSaved: (sentence: SharedSentence) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const editableLevels = useEditableLevels();
   const { t: sentenceT } = useSentenceTranslation();
   const readingForms = useMemo(
     () => (sourceWord ? expandFormContents(sourceWord.forms) : undefined),
@@ -89,14 +92,18 @@ export function SentenceEditor({
   const profile = useAuthStore((state) => state.profile);
   const [recoveredCreation, setRecoveredCreation] = useState<SharedSentence>();
   const storedSentence = sentence ?? recoveredCreation;
-  const canEdit = storedSentence
-    ? canAdminResourceAction(
-        profile,
-        "sentences",
-        "edit",
-        storedSentence.created_by_admin_id
-      )
-    : hasAdminPermission(profile, "sentences.create");
+  const canEdit =
+    storedSentence?.content.sentence.level === "Pre-A1" &&
+    !editableLevels.includes("Pre-A1")
+      ? false
+      : storedSentence
+        ? canAdminResourceAction(
+            profile,
+            "sentences",
+            "edit",
+            storedSentence.created_by_admin_id
+          )
+        : hasAdminPermission(profile, "sentences.create");
   const canAssociate = storedSentence
     ? canAdminResourceAction(
         profile,
@@ -813,7 +820,9 @@ export function SentenceEditor({
                 <Select
                   aria-label={t("panel_example_level")}
                   value={content.sentence.level}
-                  options={LEVELS}
+                  options={LEVELS.filter((o) =>
+                    editableLevels.includes(o.value)
+                  )}
                   disabled={saving || !canEdit}
                   onChange={(level) =>
                     setContent((current) => ({
