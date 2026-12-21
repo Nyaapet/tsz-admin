@@ -27,7 +27,7 @@
     "@tsz/types": "workspace:*",
     "@tsz/ui": "workspace:*",
     "lucide-react": "^1.52.0",
-    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.11/nyaapet-tsz-frontend-core-0.3.11.tgz"
+    "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.12/nyaapet-tsz-frontend-core-0.3.12.tgz"
   },
   "peerDependencies": {
     "react": "^19.3.1",
