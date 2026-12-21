@@ -89,12 +89,14 @@ const SentenceVoiceEditor = VoiceEditor as unknown as ComponentType<
 >;
 
 function Taxonomy({
+  showNames = false,
   values,
   options,
   label,
   disabled,
   onChange
 }: {
+  showNames?: boolean;
   values: string[];
   options: { id: string; name_zh: string; name_en: string }[];
   label: string;
@@ -103,7 +105,12 @@ function Taxonomy({
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const [open, setOpen] = useState(false);
-  const singleOption = options.find((option) => option.id === values[0]);
+  const names = new Map(
+    options.map((item) => [item.id, localizedCatalogName(item, i18n.language)])
+  );
+  const selected = values
+    .map((id) => names.get(id) ?? t("next_sentence_missing_option"))
+    .join(i18n.language.startsWith("en") ? ", " : "、");
   const all = options.length > 0 && options.every((v) => values.includes(v.id));
   return (
     <label className="next-sentence-taxonomy">
@@ -123,7 +130,7 @@ function Taxonomy({
                 onChange(e.target.checked ? options.map((v) => v.id) : [])
               }
             >
-              {t("next_sentence_all_general")}
+              {showNames ? t("lex_all_tags") : t("next_sentence_all_general")}
             </Checkbox>
             {options.map((v) => (
               <Checkbox
@@ -152,15 +159,19 @@ function Taxonomy({
           disabled={disabled}
           aria-expanded={open}
         >
-          {all
-            ? t("next_sentence_general")
-            : !values.length
-              ? t("next_editor_unselected")
-              : values.length === 1
-                ? singleOption
-                  ? localizedCatalogName(singleOption, i18n.language)
-                  : t("next_sentence_missing_option")
-                : t("next_sentence_partly_selected")}
+          {!values.length ? (
+            t("next_editor_unselected")
+          ) : showNames ? (
+            <span className="next-sentence-tag-names" title={selected}>
+              {selected}
+            </span>
+          ) : all ? (
+            t("next_sentence_general")
+          ) : values.length === 1 ? (
+            selected
+          ) : (
+            t("next_sentence_partly_selected")
+          )}
           <ChevronDown size={14} />
         </Button>
       </Popover>
@@ -219,6 +230,7 @@ function InlineSentenceCard({
   const metadata = value.metadata ?? {
     register_ids: [],
     domain_ids: [],
+    tag_ids: [],
     sources: []
   };
   const update = (next: NextSentenceVariant) => workspace.update(source, next);
@@ -404,6 +416,16 @@ function InlineSentenceCard({
             disabled={!editable || !catalog.data}
             onChange={(domain_ids) =>
               update({ ...value, metadata: { ...metadata, domain_ids } })
+            }
+          />
+          <Taxonomy
+            showNames
+            label={t("lex_tags")}
+            values={metadata.tag_ids ?? []}
+            options={catalog.data?.tags ?? []}
+            disabled={!editable || !catalog.data?.tags?.length}
+            onChange={(tag_ids) =>
+              update({ ...value, metadata: { ...metadata, tag_ids } })
             }
           />
         </div>

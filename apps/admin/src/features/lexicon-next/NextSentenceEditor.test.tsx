@@ -133,7 +133,11 @@ function setup(
                 ...targets,
                 saveSentence,
                 sentence,
-                equivalentCatalog: async () => ({ registers: [], domains: [] })
+                equivalentCatalog: async () => ({
+                  registers: [],
+                  domains: [],
+                  tags: [{ id: "exam", name_zh: "考试重点", name_en: "Exam" }]
+                })
               } as unknown as LexiconNextRequests
             }
             onSaved={onSaved}
@@ -363,6 +367,10 @@ it("人工自由度保存保留历史元数据，非法精度阻止生成和写�
   const freedom = await screen.findByRole("spinbutton", {
     name: "译文 1 自由度"
   });
+  const tags = await screen.findByRole("combobox", { name: "标签" });
+  await waitFor(() => expect(tags).toBeEnabled());
+  fireEvent.mouseDown(tags);
+  fireEvent.click((await screen.findAllByText("考试重点")).at(-1)!);
   fireEvent.change(freedom, { target: { value: "33.33" } });
   const complete = screen.getByRole("button", { name: "保存例句" });
   await waitFor(() => expect(complete).toBeEnabled());
@@ -378,6 +386,7 @@ it("人工自由度保存保留历史元数据，非法精度阻止生成和写�
   fireEvent.click(complete);
   await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
   const variant = saveSentence.mock.calls[0]![1].variant;
+  expect(variant.metadata.tag_ids).toEqual(["exam"]);
   expect(variant.metadata.sources).toEqual(
     input.draft.variants[0]!.metadata!.sources
   );

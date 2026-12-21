@@ -13,7 +13,11 @@ import type { LexiconTaxonomy, LexiconTaxonomyKind } from "@tsz/types";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, useAuthStore } from "@/lib/auth";
-import { DomainsPage, RegistersPage } from "@/pages/LexiconTaxonomies";
+import {
+  DomainsPage,
+  RegistersPage,
+  TagsPage
+} from "@/pages/LexiconTaxonomies";
 
 const row: LexiconTaxonomy = {
   id: "tag-1",
@@ -48,7 +52,15 @@ function renderPage(kind: LexiconTaxonomyKind = "registers") {
   return render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <App>{kind === "registers" ? <RegistersPage /> : <DomainsPage />}</App>
+        <App>
+          {kind === "registers" ? (
+            <RegistersPage />
+          ) : kind === "tags" ? (
+            <TagsPage />
+          ) : (
+            <DomainsPage />
+          )}
+        </App>
       </QueryClientProvider>
     </MemoryRouter>
   );
@@ -73,7 +85,7 @@ beforeEach(() => {
 });
 
 describe("语体/行业配置", () => {
-  it.each(["registers", "domains"] as const)(
+  it.each(["registers", "domains", "tags"] as const)(
     "%s 编辑保留类别与版本，成功后重新读取",
     async (kind) => {
       renderPage(kind);
@@ -166,6 +178,19 @@ describe("语体/行业配置", () => {
     await waitFor(() =>
       expect(remove).toHaveBeenCalledWith("domains", row.id, 3)
     );
+  });
+  it("标签被引用时说明删除受限的原因", async () => {
+    remove.mockRejectedValueOnce(
+      new HttpError(409, "conflict", [], "taxonomy_conflict")
+    );
+    renderPage("tags");
+    const cell = await screen.findByText("正式", { selector: "td" });
+    fireEvent.click(
+      within(cell.closest("tr")!).getByRole("button", { name: "删除" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "删除" }));
+    expect(await screen.findByText(/历史版本仍在使用/)).toBeVisible();
   });
   it("无查看权限不发请求；只读用户不能新增编辑或删除", async () => {
     profile([]);

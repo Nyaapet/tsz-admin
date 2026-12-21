@@ -75,6 +75,10 @@ export const ADMIN_PAGE_ROUTES = {
     path: "words/domains",
     handle: { permission: "lexicon_settings.access" }
   },
+  tags: {
+    path: "words/tags",
+    handle: { permission: "lexicon_settings.access" }
+  },
   partsOfSpeech: {
     path: "settings/parts-of-speech",
     handle: { permission: "lexicon_settings.access" }

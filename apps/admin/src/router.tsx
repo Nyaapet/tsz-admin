@@ -242,6 +242,12 @@ export const router = createBrowserRouter([
             })
           },
           {
+            ...ADMIN_PAGE_ROUTES.tags,
+            lazy: async () => ({
+              Component: (await import("@/pages/LexiconTaxonomies")).TagsPage
+            })
+          },
+          {
             ...ADMIN_PAGE_ROUTES.partsOfSpeech,
             lazy: async () => ({
               Component: (await import("@/pages/PartOfSpeechSettings"))

@@ -7367,7 +7367,8 @@ it("可展开词条列表中的完整常见词义，操作入口仍可用", asyn
 function unifiedSentenceRequests(
   dialectPairs = false,
   locale: "zh-Hans" | "en-US" | "zh-Hant" = "zh-Hans",
-  sentenceAssociations = false
+  sentenceAssociations = false,
+  tags: string[] = []
 ) {
   vi.spyOn(
     voiceEditorSource.adminVoicePreviewAdapter,
@@ -7502,6 +7503,12 @@ function unifiedSentenceRequests(
     }
   };
   const api = requests();
+  if (tags.length)
+    api.equivalentCatalog.mockResolvedValue({
+      registers: [],
+      domains: [],
+      tags: tags.map((name_zh) => ({ id: name_zh, name_zh, name_en: name_zh }))
+    });
   api.capabilities.mockResolvedValue({
     ...caps,
     sentences: true,
@@ -7722,6 +7729,31 @@ it("行内例句等级可通过列表选项点击选择，方向键选择的等�
   ]);
 });
 
+it("例句多选和全选均显示实际标签名，清空时提交空数组", async () => {
+  const { api } = unifiedSentenceRequests(false, "zh-Hans", false, [
+    "核心义",
+    "日常会话",
+    "近义辨析"
+  ]);
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  const trigger = await screen.findByRole("button", { name: "选择标签" });
+  await waitFor(() => expect(trigger).toBeEnabled());
+  fireEvent.click(trigger);
+  for (const name of ["核心义", "日常会话", "近义辨析"]) {
+    fireEvent.click(await screen.findByRole("checkbox", { name }));
+    expect(trigger).toHaveTextContent(name);
+  }
+  expect(trigger).toHaveTextContent("核心义");
+  fireEvent.click(screen.getByRole("checkbox", { name: "全选" }));
+  fireEvent.click(screen.getByRole("button", { name: "确认" }));
+  expect(trigger).toHaveTextContent("未选择");
+  fireEvent.click(textAction("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalled());
+  expect(
+    api.save.mock.calls[0]![1].sentence_changes[0].variant.metadata.tag_ids
+  ).toEqual([]);
+});
 it("英文例句点击进入编辑器，未应用时锁住宿主操作，取消保留原文", async () => {
   const { api } = unifiedSentenceRequests();
   await waitForEntryReady();

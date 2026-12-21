@@ -185,7 +185,7 @@ it.each(["重试成功", "草稿改变", "权限收回", "生成能力关闭后�
         await new Promise<void>((resolve) => {
           releaseCatalog = resolve;
         });
-        return { registers: [], domains: [] };
+        return { tags: [], registers: [], domains: [] };
       })
       .mockRejectedValueOnce(new Error("译词目录暂不可用"));
     const apply = vi.fn((view: NextAgentResult) =>

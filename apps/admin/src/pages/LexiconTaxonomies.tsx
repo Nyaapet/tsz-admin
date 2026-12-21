@@ -23,3 +23,6 @@ export function RegistersPage() {
 export function DomainsPage() {
   return <TaxonomyPage kind="domains" />;
 }
+export function TagsPage() {
+  return <TaxonomyPage kind="tags" />;
+}
