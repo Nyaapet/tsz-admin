@@ -1,9 +1,17 @@
 import { it, expect } from "vitest";
-import { reviewItems, readSuggestions, availablePicks } from "./aiReview";
+import { defaultSelection } from "../../lexicon-studio/usage";
+import {
+  reviewRequest,
+  currentSuggestion,
+  reviewItems,
+  readSuggestions,
+  availablePicks
+} from "./aiReview";
 import { parseDocument } from "./parseDocument";
 import { title, body } from "./yuque.test.helper";
 import type { ImportRow } from "./merge";
 
+const legacy = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const doc = parseDocument({ title, body_html: body });
 const ex = doc.senses[0]!.examples[0]!;
 const rows: ImportRow[] = [
@@ -36,24 +44,30 @@ const suggestions = [
 it("按原始行号关联乱序建议，人工选择、跳过、取消板块和已改译文都受到保护", () => {
   const answers = readSuggestions(
     JSON.stringify({ suggestions: [...suggestions].reverse() }),
-    items
+    items,
+    legacy
   );
-  expect(availablePicks(items, answers, {})).toEqual({
+  expect(availablePicks(items, answers, {}, legacy)).toEqual({
     "example:01:0": "A1",
     "sub:01:new": "PRON"
   });
   expect(
-    availablePicks(items, answers, {
-      "example:01:0": "B2",
-      "sub:01:new": "skip"
-    })
+    availablePicks(
+      items,
+      answers,
+      {
+        "example:01:0": "B2",
+        "sub:01:new": "skip"
+      },
+      legacy
+    )
   ).toEqual({});
   expect(reviewItems(doc, rows, ["examples"])).toHaveLength(1);
   const changed = structuredClone(rows);
   const c = changed[0]!.content;
   if (c?.kind === "examples") c.value.translation = "改译";
   expect(
-    availablePicks(reviewItems(doc, changed, ["examples"]), answers, {})
+    availablePicks(reviewItems(doc, changed, ["examples"]), answers, {}, legacy)
   ).toEqual({});
 });
 it("模型越界、重复和臆造编号不采纳，允许单独重试遗漏项目", () => {
@@ -65,8 +79,9 @@ it("模型越界、重复和臆造编号不采纳，允许单独重试遗漏项�
   expect(
     availablePicks(
       items,
-      readSuggestions(JSON.stringify({ suggestions: invalid }), items),
-      {}
+      readSuggestions(JSON.stringify({ suggestions: invalid }), items, legacy),
+      {},
+      legacy
     )
   ).toEqual({ "sub:01:new": "PRON" });
   expect(
@@ -74,8 +89,35 @@ it("模型越界、重复和臆造编号不采纳，允许单独重试遗漏项�
       JSON.stringify({
         suggestions: suggestions.map((s) => ({ ...s, value: "D9" }))
       }),
-      items
+      items,
+      legacy
     )
   ).toEqual({});
-  expect(() => readSuggestions("invalid", items)).toThrow();
+  expect(() => readSuggestions("invalid", items, legacy)).toThrow();
+});
+
+it("审核只请求并接受当前可编辑的等级，恢复的启蒙建议也要重新核验", () => {
+  const enabled = ["Pre-A1", ...legacy];
+  expect(reviewRequest(items, defaultSelection, legacy).question).not.toContain(
+    "Pre-A1"
+  );
+  expect(reviewRequest(items, defaultSelection, enabled).question).toContain(
+    "Pre-A1"
+  );
+  const reply = JSON.stringify({
+    suggestions: [
+      { id: "e01_0", value: "Pre-A1", reason: "熟悉的极短表达" },
+      suggestions[1]
+    ]
+  });
+  const approved = readSuggestions(reply, items, enabled);
+  expect(availablePicks(items, approved, {}, enabled)).toEqual({
+    "example:01:0": "Pre-A1",
+    "sub:01:new": "PRON"
+  });
+  expect(readSuggestions(reply, items, legacy)).not.toHaveProperty("e01_0");
+  expect(currentSuggestion(items[0]!, approved, legacy)).toBeUndefined();
+  expect(availablePicks(items, approved, {}, legacy)).toEqual({
+    "sub:01:new": "PRON"
+  });
 });

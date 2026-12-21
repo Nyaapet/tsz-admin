@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type SetStateAction
 } from "react";
+import { useEditableLevels } from "../preA1";
 import { defaultSelection } from "../../lexicon-studio/usage";
 import type { StudioChat } from "../../lexicon-studio/useConversation";
 import type { Decisions, ImportRow, Panel } from "./merge";
@@ -33,6 +34,7 @@ export function useAiReview(
   enabled: boolean,
   source?: string
 ) {
+  const levels = useEditableLevels();
   const [selection, setSelection] = useState(defaultSelection);
   const [answers, setAnswers] = useState<Suggestions>({});
   const [batchPicks, setBatchPicks] = useState<Decisions>({});
@@ -45,7 +47,7 @@ export function useAiReview(
     ? reviewItems(context.doc, context.full.rows, context.selected)
     : [];
   const byKey = new Map(items.map((item) => [item.key, item]));
-  const picks = availablePicks(items, answers, choices);
+  const picks = availablePicks(items, answers, choices, levels);
   const pending = items.filter((i) => !chosenValue(i.key, choices));
   const remaining = pending.filter((i) => !picks[i.key]);
   const examples = pending.filter((i) => i.input.text).length;
@@ -88,12 +90,12 @@ export function useAiReview(
     try {
       for (const batch of reviewBatches(remaining)) {
         const answer = await chat(
-          reviewRequest(batch, selection),
+          reviewRequest(batch, selection, levels),
           () => {},
           controller.signal
         );
         if (controller.signal.aborted) return;
-        const received = readSuggestions(answer, batch);
+        const received = readSuggestions(answer, batch, levels);
         setAnswers((prev) => ({ ...prev, ...received }));
         if (Object.keys(received).length !== batch.length) incomplete = true;
       }
@@ -110,7 +112,10 @@ export function useAiReview(
   }
   function adopt() {
     setBatchPicks(picks);
-    decide((prev) => ({ ...prev, ...availablePicks(items, answers, prev) }));
+    decide((prev) => ({
+      ...prev,
+      ...availablePicks(items, answers, prev, levels)
+    }));
   }
   const reversible = Object.keys(batchPicks).filter(
     (key) => choices[key] === batchPicks[key]
@@ -127,7 +132,7 @@ export function useAiReview(
   function suggestion(key: string) {
     const item = byKey.get(key);
     if (!item) return;
-    return currentSuggestion(item, answers);
+    return currentSuggestion(item, answers, levels);
   }
   return {
     batchCount: reversible.length,
