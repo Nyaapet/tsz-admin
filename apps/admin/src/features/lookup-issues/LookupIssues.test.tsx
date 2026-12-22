@@ -6,7 +6,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import { beforeEach, expect, it, vi } from "vitest";
 import { LookupIssues } from "./LookupIssues";
@@ -37,13 +37,13 @@ const page = {
   pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
 };
 
-function show(canEdit = true) {
+function show(canEdit = true, url = "/lexicon-next/lookup-issues") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
   });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <LookupIssues
           requests={requests}
           canEdit={canEdit}
@@ -68,6 +68,117 @@ beforeEach(() => {
       headword: "give up"
     }
   ]);
+});
+
+it("工作台深链首个请求就限定本人和状态，取消只看我的保留状态", async () => {
+  show(true, "/lexicon-next/lookup-issues?status=verification&mine=1");
+  await screen.findByText("give up");
+  expect(requests.list).toHaveBeenNthCalledWith(1, {
+    page: 1,
+    page_size: 20,
+    status: "verification",
+    assignee_id: "admin-1"
+  });
+  const mine = screen.getByRole("button", { name: "只看我的" });
+  expect(mine).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(mine);
+  await waitFor(() =>
+    expect(requests.list).toHaveBeenLastCalledWith({
+      page: 1,
+      page_size: 20,
+      status: "verification"
+    })
+  );
+});
+
+it("返回本人待回查时不沿用其他列表的分类和页码，且刷新旧缓存", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 60000 } }
+  });
+  const mine = {
+    page: 1,
+    page_size: 20,
+    status: "verification",
+    assignee_id: "admin-1"
+  };
+  client.setQueryData(["admin-lookup-issues", mine], { ...page, items: [] });
+  requests.list.mockImplementation(async (query) => ({
+    items: [
+      { ...issue, term: query.status === "verification" ? "bank" : "other" }
+    ],
+    pagination: { page: query.page, page_size: 20, total: 30, total_pages: 2 }
+  }));
+  function Previous() {
+    const navigate = useNavigate();
+    return <button onClick={() => navigate(-1)}>返回</button>;
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter
+        initialEntries={[
+          "/lexicon-next/lookup-issues?status=verification&mine=1",
+          "/lexicon-next/lookup-issues"
+        ]}
+      >
+        <Previous />
+        <LookupIssues
+          requests={requests}
+          canEdit
+          currentAdminId="admin-1"
+          findPublications={findPublications}
+          loadExample={loadExample}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  await screen.findByText("other");
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "问题类型" }));
+  fireEvent.click(await screen.findByTitle("发音有误"));
+  fireEvent.click(await screen.findByRole("button", { name: "第 2 页" }));
+  await waitFor(() =>
+    expect(requests.list).toHaveBeenLastCalledWith({
+      page: 2,
+      page_size: 20,
+      category: "audio"
+    })
+  );
+  fireEvent.click(screen.getByText("返回"));
+  expect(await screen.findByText("bank")).toBeVisible();
+  expect(requests.list).toHaveBeenLastCalledWith(mine);
+});
+
+it.each([
+  [2, 1, 1],
+  [3, 2, 21]
+])(
+  "队列缩短后从失效的第 %i 页回到第 %i 页并保留筛选",
+  async (requested, last, total) => {
+    requests.list.mockImplementation(async ({ page }) => ({
+      items:
+        page === last
+          ? [{ ...issue, status: "verification", assignee_id: "admin-1" }]
+          : [],
+      pagination: { page, page_size: 20, total, total_pages: last }
+    }));
+    show(
+      true,
+      `/lexicon-next/lookup-issues?status=verification&category=missing_word&mine=1&page=${requested}`
+    );
+    expect(await screen.findByText("give up")).toBeVisible();
+    expect(requests.list).toHaveBeenLastCalledWith({
+      page: last,
+      page_size: 20,
+      status: "verification",
+      category: "missing_word",
+      assignee_id: "admin-1"
+    });
+  }
+);
+
+it("忽略无效状态和直链传入的他人负责人 ID", async () => {
+  show(true, "/lexicon-next/lookup-issues?status=unknown&assignee_id=other");
+  await screen.findByText("give up");
+  expect(requests.list).toHaveBeenCalledWith({ page: 1, page_size: 20 });
 });
 
 it.each([

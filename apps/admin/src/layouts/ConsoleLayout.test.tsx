@@ -101,6 +101,64 @@ describe("ConsoleLayout 顶部导航", () => {
     expect(panel.queryByRole("link", { current: "page" })).toBeNull();
   });
 
+  it("工作台首次跟随系统外观，记住手动切换，不影响其他业务页", async () => {
+    const original = window.matchMedia;
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(prefers-color-scheme: dark)"
+        ? {
+            matches: true,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn()
+          }
+        : original(query)
+    );
+    localStorage.clear();
+    const first = renderLayout(1440, "/");
+    const toggle = screen.getByRole("button", { name: "切换到浅色" });
+    expect(toggle.closest(".console-shell")).toHaveAttribute(
+      "data-dashboard-theme",
+      "dark"
+    );
+    fireEvent.click(toggle);
+    expect(toggle.closest(".console-shell")).toHaveAttribute(
+      "data-dashboard-theme",
+      "light"
+    );
+    first.unmount();
+    const next = renderLayout(1440, "/");
+    expect(screen.getByRole("button", { name: "切换到深色" })).toBeVisible();
+    fireEvent.click(trigger());
+    const panel = within(await screen.findByRole("dialog"));
+    fireEvent.click(panel.getByRole("button", { name: "词库管理" }));
+    fireEvent.click(panel.getByRole("link", { name: "智能词库" }));
+    expect(next.container.querySelector(".console-shell")).not.toHaveAttribute(
+      "data-dashboard-theme"
+    );
+    expect(screen.queryByRole("button", { name: "切换到深色" })).toBeNull();
+    localStorage.clear();
+  });
+
+  it("禁用本地存储时仍能切换工作台外观", () => {
+    const read = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new Error("storage denied");
+      });
+    const write = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("storage denied");
+      });
+    try {
+      renderLayout(1440, "/");
+      fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+      expect(screen.getByRole("button", { name: "切换到浅色" })).toBeVisible();
+    } finally {
+      read.mockRestore();
+      write.mockRestore();
+    }
+  });
+
   it("顶栏层级高于表格固定列", () => {
     const { container } = renderLayout(1440);
     expect(CONSOLE_HEADER_Z_INDEX).toBeGreaterThan(12);

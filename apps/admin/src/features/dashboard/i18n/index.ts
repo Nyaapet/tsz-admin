@@ -2,21 +2,21 @@ import { useAdminModuleTranslation } from "@/i18n";
 
 export const dashboardMessages = {
   title: ["工作台", "工作台", "Dashboard"],
-  overview: ["平台运营概览", "平台營運概覽", "Platform overview"],
+  overview: ["平台概览", "平台概覽", "Platform overview"],
   updated: ["更新于", "更新於", "Updated"],
   refresh_home: ["刷新首页", "重新整理首頁", "Refresh dashboard"],
   refresh: ["刷新", "重新整理", "Refresh"],
   load_failed: [
-    "首页数据加载失败",
-    "首頁資料載入失敗",
-    "Could not load dashboard data"
+    "平台概览加载失败",
+    "平台概覽載入失敗",
+    "Could not load the platform overview"
   ],
   retry_help: [
     "请检查网络或稍后重试。",
     "請檢查網路或稍後重試。",
     "Check your connection or try again later."
   ],
-  retry: ["重试", "重試", "Try again"],
+  retry: ["重试", "重試", "Retry"],
   completed: ["已完成一轮", "已完成一輪", "Completed a round"],
   in_progress: ["进行中", "進行中", "In progress"],
   not_started: ["未开始", "尚未開始", "Not started"],
@@ -38,6 +38,9 @@ export const dashboardMessages = {
   new_month: ["本月新增", "本月新增", "Added this month"],
   new_today: ["今日新增", "今日新增", "Added today"],
   learning_today: ["今日学习", "今日學習", "Learning today"],
+  learning_progress: ["学习进度", "學習進度", "Learning progress"],
+  progress_breakdown: ["按任务进度", "按任務進度", "By task progress"],
+  total_tasks: ["任务总数", "任務總數", "Total tasks"],
   task_count_one: [
     "{{count, number}} 个任务",
     "{{count, number}} 個任務",
@@ -56,30 +59,9 @@ export const dashboardMessages = {
   ],
   operations: ["运营与工作入口", "營運與工作入口", "Operations and workspaces"],
   workspaces: ["内容工作区", "內容工作區", "Content workspaces"],
-  entries: ["智能词库", "智慧詞庫", "Entries"],
-  entries_help: [
-    "词形、发音与多维词义",
-    "詞形、發音與多維詞義",
-    "Forms, pronunciation and meanings"
-  ],
-  sentences: ["多维例句", "多維例句", "Sentences"],
-  sentences_help: [
-    "例句编创与语言资料",
-    "例句編創與語言資料",
-    "Sentence editing and language material"
-  ],
-  voices: ["配音中心", "配音中心", "Speech"],
-  voices_help: [
-    "分组配音与音色管理",
-    "分組配音與音色管理",
-    "Voice groups and voice management"
-  ],
-  wordlists: ["智能词表", "智慧詞表", "Word lists"],
-  wordlists_help: [
-    "内容组织与词表管理",
-    "內容組織與詞表管理",
-    "Content organisation and word lists"
-  ],
+  shortcuts: ["常用入口", "常用入口", "Shortcuts"],
+  drafts: ["我创建的草稿", "我建立的草稿", "Drafts I created"],
+  recent_weeks: ["近六周新增", "近六週新增", "Added in the last six weeks"],
   circulation: ["天生币流通", "天生幣流通", "Coins in circulation"],
   net_week: ["本周净投放", "本週淨投放", "Net issued this week"],
   ledger: ["查看流水", "檢視流水", "View transactions"],
@@ -90,34 +72,41 @@ export const dashboardMessages = {
     "Estimated costs and pricing"
   ],
   time_scope: [
-    "统计口径：北京时间自然日、周一至今及自然月。词条数量包含不同发布状态。",
-    "統計範圍：北京時間日曆日、週一至今及日曆月。詞條數量包含不同發布狀態。",
-    "Periods use Beijing time: calendar day, Monday to date and calendar month. Entry totals include all publication states."
+    "北京时间 · 每周一开始统计，词条包含草稿和已发布内容",
+    "北京時間 · 每週一開始統計，詞條包含草稿和已發布內容",
+    "Beijing time · Weeks start on Monday. Entries include drafts and published content."
   ],
-  queue: ["待处理", "待處理", "Pending reviews"],
-  queue_empty: ["暂无待审事项", "尚無待審事項", "No pending reviews"],
-  review_wordlists: ["词表审核", "詞表審核", "Word list reviews"],
-  queue_failed: [
-    "读取失败，进入页面重试",
-    "讀取失敗，請進入頁面重試",
-    "Could not load. Open the page to retry."
+  queue: ["待处理", "待處理", "Pending work"],
+  queue_empty: ["暂无待处理事项", "尚無待處理事項", "No pending work"],
+  queue_scope: ["待办范围", "待辦範圍", "Work scope"],
+  item: ["事项", "事項", "Queue"],
+  status: ["状态", "狀態", "Status"],
+  first: ["队列首项", "佇列首項", "First item"],
+  scope: ["范围", "範圍", "Scope"],
+  quantity: ["数量", "數量", "Count"],
+  read_failed: ["读取失败", "讀取失敗", "Unavailable"],
+  submitted: ["{{date}} 提交", "{{date}} 提交", "Submitted {{date}}"],
+  today_time: ["今天 {{time}}", "今天 {{time}}", "today at {{time}}"],
+  reload: ["重新读取", "重新讀取", "Retry"],
+  coin_unit: ["枚", "枚", "coins"],
+  all: ["全部", "全部", "All"],
+  mine: ["分给我", "分給我", "Assigned to me"],
+  team: ["团队", "團隊", "Team"],
+  queue_count_one: [
+    "{{count, number}} 项",
+    "{{count, number}} 項",
+    "{{count, number}} item"
   ],
-  waiting_wordlists: [
-    "等待审核的词表",
-    "等待審核的詞表",
-    "Word lists awaiting review"
+  queue_count_other: [
+    "{{count, number}} 项",
+    "{{count, number}} 項",
+    "{{count, number}} items"
   ],
+  queue_failed: ["部分读取失败", "部分讀取失敗", "Some counts unavailable"],
+  retry_queue: ["重试：{{name}}", "重試：{{name}}", "Retry: {{name}}"],
+  pending_review: ["待审核", "待審核", "Pending review"],
   teachers: ["教师申请", "教師申請", "Teacher applications"],
-  waiting_teachers: [
-    "等待核验的申请",
-    "等待核驗的申請",
-    "Applications awaiting verification"
-  ],
-  queue_forbidden: [
-    "当前账号没有审核队列权限",
-    "目前帳號沒有審核佇列權限",
-    "Your account cannot access the review queues"
-  ],
+  pending_verification: ["待核验", "待核驗", "Pending verification"],
   create_entry: ["创建词条", "建立詞條", "Create entry"],
   no_week: ["暂无周数据", "尚無週資料", "No weekly data"],
   ongoing_week: ["本周 · 进行中", "本週 · 進行中", "This week · in progress"],
@@ -174,9 +163,9 @@ export const dashboardMessages = {
     "Model costs are unavailable"
   ],
   costs_retry: [
-    "请稍后刷新，当前金额未知。",
-    "請稍後重新整理，目前金額未知。",
-    "Try refreshing later. Current costs are unknown."
+    "当前金额未知，请稍后重试。",
+    "目前金額未知，請稍後重試。",
+    "Current costs are unknown. Try again later."
   ],
   period_total: ["累计", "累計", "Total"],
   period_today: ["今日", "今日", "Today"],

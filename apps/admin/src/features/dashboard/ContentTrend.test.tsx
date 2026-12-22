@@ -21,12 +21,13 @@ it("切换语言保留表格模式与选中周，链接继续使用北京时间�
   );
   const view = render(content("zh-Hans"));
   fireEvent.click(screen.getByRole("button", { name: "查看 2026-10-26 当周" }));
-  fireEvent.click(screen.getByRole("button", { name: "数据" }));
+  fireEvent.click(screen.getByRole("radio", { name: "数据" }));
   view.rerender(content("en-US"));
   expect(screen.getByRole("table")).toBeInTheDocument();
-  expect(
-    screen.getByRole("button", { name: "View week starting 2026-10-26" })
-  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "2026-10-26" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
   expect(
     screen.getByRole("link", { name: "View entries for this week →" })
   ).toHaveAttribute(
@@ -52,9 +53,15 @@ it("按北京时间标记本周，选择历史周同步数量与词库筛选入�
     "href",
     "/lexicon-next?created_from=2026-10-26&created_to=2026-11-01&created_timezone=Asia%2FShanghai"
   );
-  fireEvent.click(screen.getByRole("button", { name: "数据" }));
+  fireEvent.click(screen.getByRole("radio", { name: "数据" }));
   expect(screen.getByRole("table")).toHaveTextContent("2026-10-26");
+  expect(
+    screen.queryByRole("group", { name: "查看指定周的新增词条" })
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "2026-11-02" }));
+  const chart = screen.getByRole("radio", { name: "图表" });
+  fireEvent.click(chart);
+  expect(chart).toBeChecked();
   expect(
     screen.getByRole("button", { name: "查看 2026-11-02 当周" })
   ).toHaveAttribute("aria-pressed", "true");
@@ -70,6 +77,6 @@ it("空序列保留空状态与数据表入口，不生成虚假数量和跳转"
   );
   expect(screen.getByText("近六周暂无新增词条")).toBeInTheDocument();
   expect(screen.queryByRole("link")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "数据" }));
+  fireEvent.click(screen.getByRole("radio", { name: "数据" }));
   expect(screen.getByRole("table")).toBeInTheDocument();
 });

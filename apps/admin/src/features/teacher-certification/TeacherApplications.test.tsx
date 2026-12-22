@@ -76,6 +76,24 @@ beforeEach(() => {
   });
 });
 
+it("从工作台打开教师审核时刷新仍在缓存期内的空队列", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 60000 } }
+  });
+  client.setQueryData(["teacher-applications", "admin-1", 1, 20, "pending"], {
+    items: [],
+    total: 0
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <App>
+        <TeacherApplicationsPage />
+      </App>
+    </QueryClientProvider>
+  );
+  expect(await screen.findByText("李老师")).toBeVisible();
+});
+
 it("does not request applications for an ordinary admin", () => {
   vi.mocked(usePermission).mockReturnValue(false);
   show();
