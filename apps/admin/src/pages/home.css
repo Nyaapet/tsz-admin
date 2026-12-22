@@ -1,5 +1,7 @@
 /* 工作台：待办与工作入口 → 平台概览 → 费用。 */
 .dashboard {
+  --work-sidebar: 340px;
+  --work-gap: var(--ui-space-5);
   display: grid;
   gap: var(--ui-space-6);
   max-width: 1320px;
@@ -152,7 +154,7 @@
   gap: var(--ui-space-3);
 }
 
-/* 工作入口和统计分开排布，待办为空时入口占满一行。 */
+/* 待办全部清空时工作入口占满一行。 */
 .dashboard-work,
 .dashboard-overview,
 .dashboard-analytics {
@@ -162,8 +164,7 @@
   min-width: 0;
 }
 .dashboard-work {
-  --work-sidebar: 340px;
-  gap: var(--ui-space-5);
+  gap: var(--work-gap);
   align-items: start;
 }
 .dashboard-work:not(.dashboard-work-wide) {
@@ -831,10 +832,58 @@
   display: none;
 }
 @media (min-width: 901px) {
-  .dashboard-work:not(.dashboard-work-wide)
-    .dashboard-shortcuts
-    .dashboard-link {
-    min-height: 64px;
+  /* 双栏按较高一侧等分行高，避免三四行待办时卡片下方仍有缺口。 */
+  .dashboard-work:not(.dashboard-work-wide) {
+    align-items: stretch;
+
+    .dashboard-queue {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ui-card,
+    .ui-card-body {
+      display: flex;
+      flex-direction: column;
+    }
+    .ui-card-body,
+    .dashboard-links {
+      flex: 1;
+    }
+    .dashboard-links {
+      grid-auto-rows: 1fr;
+    }
+    .dashboard-row > .dashboard-link {
+      align-self: stretch;
+    }
+  }
+
+  /* 短队列：右栏跨待办、概览标题、指标三行，筛选时不重新挂载统计组件。 */
+  .dashboard:has(.dashboard-work[data-compact]) {
+    grid-template-columns: minmax(0, 1fr) var(--work-sidebar);
+    column-gap: var(--work-gap);
+
+    .dashboard-work,
+    .dashboard-overview {
+      display: contents;
+    }
+    .ui-page-header,
+    .dashboard-analytics,
+    .dashboard-cost {
+      grid-column: 1 / -1;
+    }
+    .dashboard-shortcuts {
+      grid-column: 2;
+      grid-row: span 3;
+    }
+    .dashboard-metrics {
+      container: metrics / inline-size;
+    }
+  }
+  /* 刷新失败时，错误提示与上次成功的指标同时保留。 */
+  .dashboard:has(.dashboard-overview > .ui-alert + .dashboard-metrics)
+    .dashboard-work[data-compact]
+    .dashboard-shortcuts {
+    grid-row: span 4;
   }
 }
 
@@ -1035,15 +1084,35 @@
   }
 }
 @media (max-width: 1100px) {
-  .dashboard-work {
+  .dashboard {
     --work-sidebar: 300px;
-    gap: var(--ui-space-4);
+    --work-gap: var(--ui-space-4);
   }
   .dashboard-kpi {
     padding: var(--ui-space-4) var(--ui-space-5);
   }
 }
 
+@container metrics (640px <= width < 800px) {
+  .dashboard-kpi {
+    padding-inline: var(--ui-space-3);
+  }
+}
+@container metrics (width < 640px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+  .dashboard-kpi:nth-child(odd)::before {
+    display: none;
+  }
+  .dashboard-kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--ui-color-border-secondary);
+  }
+  .dashboard-kpi:nth-child(3):last-child {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 900px) {
   .dashboard-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
