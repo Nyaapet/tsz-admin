@@ -461,6 +461,28 @@ describe("admin 页面烟雾测试", () => {
     expect(await screen.findByText("2 项")).toBeInTheDocument();
   });
 
+  it("按筛选后的队列行数而非待办总数收紧布局，切换时保留统计视图", async () => {
+    for (const total of [3, 4]) {
+      vi.mocked(lookupIssues.list).mockResolvedValueOnce({
+        items: [],
+        pagination: { page: 1, page_size: 1, total, total_pages: total }
+      });
+    }
+    renderHome();
+    await screen.findByText("9 项");
+    const work = screen.getByRole("region", { name: "运营与工作入口" });
+    expect(work).not.toHaveAttribute("data-compact");
+    fireEvent.click(screen.getByRole("radio", { name: "数据" }));
+    for (const name of [/^分给我/, /^团队/]) {
+      fireEvent.click(screen.getByRole("radio", { name }));
+      expect(work).toHaveAttribute("data-compact");
+    }
+    fireEvent.click(screen.getByRole("radio", { name: /^全部/ }));
+    expect(work).not.toHaveAttribute("data-compact");
+    expect(screen.getByRole("table")).toHaveTextContent("2026-10-19");
+    expect(screen.getByText("累计用户")).toBeVisible();
+  });
+
   it("严格模式重复挂载时复用未完成且不支持取消的计数请求", async () => {
     vi.mocked(lookupIssues.list).mockClear();
     vi.mocked(api.teacherCertification.list).mockClear();
