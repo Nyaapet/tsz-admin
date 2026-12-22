@@ -132,6 +132,7 @@ function ApplicationQueue() {
   const [hasReason, setHasReason] = useState(false);
   const list = useQuery({
     queryKey: ["teacher-applications", adminId, page, pageSize, status],
+    refetchOnMount: "always",
     queryFn: () => api.teacherCertification.list(page, pageSize, status)
   });
   const detail = useQuery({

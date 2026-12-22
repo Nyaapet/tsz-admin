@@ -28,9 +28,6 @@
   "apps/admin/src/features/console/ConsoleSidebar.tsx": {
     "inline-visual-style": 4
   },
-  "apps/admin/src/features/dashboard/AiCostOverview.tsx": {
-    "inline-visual-style": 6
-  },
   "apps/admin/src/features/dictionary/EntryAnnotationModal.css": {
     "raw-color": 2
   },

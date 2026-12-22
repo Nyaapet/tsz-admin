@@ -12,13 +12,13 @@ import { useNavigate } from "react-router-dom";
 import { AdminText, useAdminTranslation } from "@/i18n";
 import { useAuthStore } from "@/lib/auth";
 import { adminReleaseId, adminVersion } from "@/lib/release";
-import { AdminAvatar } from "./adminAvatar";
+import { AdminAvatar, adminAvatarStyle } from "./adminAvatar";
 import { useAdminLogout, useAdminLogoutAll } from "./useAdminLogout";
 
 import "./admin-header.css";
 
 /** 顶栏账户菜单直接使用登录或会话恢复写入的 profile，不额外请求。 */
-export function AdminHeader() {
+export function AdminHeader({ showRole = false }: { showRole?: boolean }) {
   const { t } = useAdminTranslation();
   const { modal } = App.useApp();
   const profile = useAuthStore((s) => s.profile);
@@ -79,7 +79,16 @@ export function AdminHeader() {
           className="admin-header-trigger"
           aria-label={t("account_menu")}
         >
-          <AdminAvatar level={profile?.role} size={26} />
+          {showRole ? (
+            <>
+              <span className="admin-header-badge" aria-hidden="true">
+                {adminAvatarStyle(profile?.role).icon}
+              </span>
+              <span className="admin-header-level">{roleLabel}</span>
+            </>
+          ) : (
+            <AdminAvatar level={profile?.role} size={26} />
+          )}
           <ChevronDownIcon aria-hidden="true" />
         </Button>
       </Dialog.Trigger>

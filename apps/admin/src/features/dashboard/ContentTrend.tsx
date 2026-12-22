@@ -1,4 +1,5 @@
-import { EmptyState } from "@tsz/ui/admin/display";
+import { Card, EmptyState } from "@tsz/ui/admin/display";
+import { Segmented } from "@tsz/ui/admin/forms";
 import { useDashboardTranslation } from "@/features/dashboard/i18n";
 import { CountUp } from "./CountUp";
 import { useState } from "react";
@@ -8,12 +9,13 @@ import {
   Bar,
   CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis
 } from "recharts";
-import { ChartNoAxesColumnIcon, Table2Icon } from "lucide-react";
+import { ChartNoAxesColumnIcon, CheckIcon, Table2Icon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { useAuthStore } from "@/lib/auth";
@@ -27,10 +29,12 @@ export function weekEnd(start: string) {
 
 export function ContentTrend({
   data,
-  generatedAt
+  generatedAt,
+  children
 }: {
   data: DashboardWeeklyPoint[];
   generatedAt?: string;
+  children?: React.ReactNode;
 }) {
   const reducedMotion =
     !window.matchMedia ||
@@ -58,7 +62,48 @@ export function ContentTrend({
     ? `/lexicon-next?created_from=${selected.week_start}&created_to=${weekEnd(selected.week_start)}&created_timezone=Asia%2FShanghai`
     : "/lexicon-next";
   return (
-    <div className="dashboard-trend">
+    <Card
+      className="dashboard-trend"
+      role="region"
+      aria-labelledby="production-title"
+      title={
+        <div className="dashboard-queue-title">
+          <h2 className="dashboard-panel-title" id="production-title">
+            {t("production")}
+          </h2>
+          <span className="dashboard-total">{t("recent_weeks")}</span>
+        </div>
+      }
+      extra={
+        <Segmented<"chart" | "data">
+          className="dashboard-switch dashboard-chart-controls"
+          data-view={table ? "data" : "chart"}
+          aria-label={t("display_mode")}
+          value={table ? "data" : "chart"}
+          onChange={(value) => setTable(value === "data")}
+          options={[
+            {
+              value: "chart",
+              label: (
+                <>
+                  <ChartNoAxesColumnIcon aria-hidden="true" />
+                  {t("chart")}
+                </>
+              )
+            },
+            {
+              value: "data",
+              label: (
+                <>
+                  <Table2Icon aria-hidden="true" />
+                  {t("data")}
+                </>
+              )
+            }
+          ]}
+        />
+      }
+    >
       <div className="dashboard-chart-heading">
         <div className="dashboard-week-stat" aria-live="polite">
           <span>
@@ -76,31 +121,14 @@ export function ContentTrend({
             ) : (
               "—"
             )}
-            <small>{t("new_entries")}</small>
+            <small>{t("entry_unit", { count: selected?.value ?? 0 })}</small>
           </strong>
         </div>
-        <div
-          className="dashboard-chart-controls"
-          role="group"
-          aria-label={t("display_mode")}
-        >
-          <button
-            type="button"
-            aria-pressed={!table}
-            onClick={() => setTable(false)}
-          >
-            <ChartNoAxesColumnIcon aria-hidden="true" />
-            {t("chart")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={table}
-            onClick={() => setTable(true)}
-          >
-            <Table2Icon aria-hidden="true" />
-            {t("data")}
-          </button>
-        </div>
+        {selected && canVisitAdminRoute(profile, "/lexicon-next") && (
+          <Link className="dashboard-more" to={detailLink}>
+            {t("week_entries")}
+          </Link>
+        )}
       </div>
       {table ? (
         <div className="dashboard-data-table">
@@ -127,9 +155,15 @@ export function ContentTrend({
                       aria-pressed={point.week_start === selected?.week_start}
                     >
                       {point.week_start}
+                      {point.week_start === selected?.week_start && (
+                        <CheckIcon aria-hidden="true" size={14} />
+                      )}
                     </button>
                   </td>
-                  <td>{point.value.toLocaleString(i18n.language)}</td>
+                  <td>
+                    {point.value.toLocaleString(i18n.language)}{" "}
+                    {t("entry_unit", { count: point.value })}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -146,9 +180,12 @@ export function ContentTrend({
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
-              margin={{ top: 12, right: 10, left: -12, bottom: 0 }}
+              margin={{ top: 20, right: 8, left: -8, bottom: 0 }}
             >
-              <CartesianGrid vertical={false} stroke="#edf0f5" />
+              <CartesianGrid
+                vertical={false}
+                stroke="var(--ui-color-border-secondary)"
+              />
               <XAxis
                 dataKey="week_start"
                 tick={false}
@@ -158,13 +195,16 @@ export function ContentTrend({
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fill: "#667085", fontSize: 11 }}
+                tick={{
+                  fill: "var(--ui-color-text-secondary)",
+                  fontSize: "var(--ui-font-size-sm)"
+                }}
                 tickLine={false}
                 axisLine={false}
                 width={48}
               />
               <Tooltip
-                cursor={{ fill: "#f5f7fb" }}
+                cursor={{ fill: "var(--ui-color-fill-alter)" }}
                 labelFormatter={(label) =>
                   t("week_tooltip", { date: String(label) })
                 }
@@ -172,11 +212,14 @@ export function ContentTrend({
                   Number(value).toLocaleString(i18n.language),
                   t("new_entries")
                 ]}
+                itemStyle={{ color: "var(--ui-color-text)" }}
                 contentStyle={{
+                  backgroundColor: "var(--ui-color-dashboard-panel)",
+                  color: "var(--ui-color-text)",
                   border: 0,
-                  borderRadius: 8,
-                  fontSize: 12,
-                  boxShadow: "0 5px 20px rgb(24 39 65 / 12%)"
+                  borderRadius: "var(--ui-border-radius)",
+                  fontSize: "var(--ui-font-size-sm)",
+                  boxShadow: "var(--ui-shadow-overlay)"
                 }}
               />
               <Bar
@@ -191,13 +234,22 @@ export function ContentTrend({
                   setSelectedWeek(data[index]?.week_start)
                 }
               >
+                <LabelList
+                  position="top"
+                  className="dashboard-selected-count"
+                  valueAccessor={(_, index) =>
+                    data[index] === selected
+                      ? (selected?.value.toLocaleString(i18n.language) ?? "")
+                      : ""
+                  }
+                />
                 {data.map((point) => (
                   <Cell
                     key={point.week_start}
                     fill={
                       point.week_start === selected?.week_start
-                        ? "#2053ff"
-                        : "#aebbd0"
+                        ? "var(--ui-color-dashboard-completed)"
+                        : "var(--ui-color-dashboard-history)"
                     }
                   />
                 ))}
@@ -208,6 +260,7 @@ export function ContentTrend({
       )}
       <div
         className="dashboard-week-selector"
+        hidden={table}
         role="group"
         aria-label={t("select_week")}
         style={{
@@ -226,11 +279,7 @@ export function ContentTrend({
           </button>
         ))}
       </div>
-      <div className="dashboard-chart-footer">
-        {selected && canVisitAdminRoute(profile, "/lexicon-next") && (
-          <Link to={detailLink}>{t("week_entries")}</Link>
-        )}
-      </div>
-    </div>
+      {!table && children}
+    </Card>
   );
 }

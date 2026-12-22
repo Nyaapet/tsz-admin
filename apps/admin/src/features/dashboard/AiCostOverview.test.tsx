@@ -97,4 +97,6 @@ it("费用接口失败显示不可用，不把旧金额当当前费用", async (
   fireEvent.click(screen.getByRole("button", { name: "刷新模型费用" }));
   await screen.findByText("模型费用暂时不可用");
   expect(screen.queryByText("¥0.00")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "重新读取" }));
+  expect(await screen.findByText("¥0.00")).toBeInTheDocument();
 });

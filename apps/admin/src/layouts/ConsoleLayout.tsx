@@ -1,7 +1,9 @@
 import { useAdminTranslation } from "@/i18n";
 import { DictionaryFormTypeLabels } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { DictionaryPartOfSpeechLabels } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
-import { NotebookTextIcon } from "lucide-react";
+import { MoonIcon, NotebookTextIcon, SunIcon } from "lucide-react";
+import { Button } from "@tsz/ui/admin/display";
+import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { Link, Outlet, useLocation, useOutletContext } from "react-router-dom";
 import type { RootOutletContext } from "@/providers";
 import { AdminHeader } from "@/features/auth/AdminHeader";
@@ -21,11 +23,16 @@ export function ConsoleLayout() {
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
   const { pathname } = useLocation();
+  const { theme, toggle } = useDashboardTheme(pathname === "/");
+  const themeAction = t(
+    theme === "dark" ? "dashboard_light" : "dashboard_dark"
+  );
 
   return (
     <AdminRouteGuard>
       <div
         className="console-shell"
+        data-dashboard-theme={theme}
         data-studio={
           pathname.replace(/\/$/, "") === "/lexicon-next/studio" || undefined
         }
@@ -51,7 +58,17 @@ export function ConsoleLayout() {
             <div className="console-header-account">
               {rootContext?.connectionStatus}
               <div id="console-header-tools" />
-              <AdminHeader />
+              {theme && (
+                <Button
+                  type="text"
+                  className="dashboard-theme-toggle"
+                  aria-label={themeAction}
+                  title={themeAction}
+                  icon={theme === "dark" ? <SunIcon /> : <MoonIcon />}
+                  onClick={toggle}
+                />
+              )}
+              <AdminHeader showRole={!!theme} />
             </div>
           </header>
           <main className="console-content">

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import dayjs from "dayjs";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   createLookupIssuesEndpoints,
@@ -70,10 +70,28 @@ export function LookupIssues({
 }) {
   const { t } = useLookupIssueText();
   const queryClient = useQueryClient();
-  const [category, setCategory] = useState<LookupIssueCategory>();
-  const [status, setStatus] = useState<LookupIssueStatus>();
-  const [appliedAssignee, setAppliedAssignee] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useSearchParams();
+  const category = categories.find((value) => value === search.get("category"));
+  const status = statuses.find((value) => value === search.get("status"));
+  const appliedAssignee =
+    search.get("mine") === "1" ? currentAdminId : undefined;
+  const requestedPage = Number(search.get("page"));
+  const page =
+    Number.isInteger(requestedPage) &&
+    requestedPage > 0 &&
+    requestedPage <= 4294967295
+      ? requestedPage
+      : 1;
+  function changeFilter(
+    key: "category" | "status" | "mine" | "page",
+    value?: string
+  ) {
+    const next = new URLSearchParams(search);
+    if (key !== "page") next.delete("page");
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearch(next, { replace: true });
+  }
   const [selected, setSelected] = useState<LookupIssue>();
   const activeIssue = useRef<LookupIssue | undefined>(undefined);
   const [nextStatus, setNextStatus] =
@@ -95,6 +113,7 @@ export function LookupIssues({
   };
   const query = useQuery({
     queryKey: ["admin-lookup-issues", filters],
+    staleTime: 0,
     queryFn: () => requests.list(filters)
   });
   const exampleQuery = useQuery({
@@ -157,10 +176,7 @@ export function LookupIssues({
             allowClear
             value={category}
             options={categories.map((value) => ({ value, label: t(value) }))}
-            onChange={(value) => {
-              setCategory(value);
-              setPage(1);
-            }}
+            onChange={(value) => changeFilter("category", value)}
           />
           <Select<LookupIssueStatus>
             aria-label={t("status")}
@@ -168,18 +184,14 @@ export function LookupIssues({
             allowClear
             value={status}
             options={statuses.map((value) => ({ value, label: t(value) }))}
-            onChange={(value) => {
-              setStatus(value);
-              setPage(1);
-            }}
+            onChange={(value) => changeFilter("status", value)}
           />
           <Button
             aria-pressed={!!appliedAssignee}
             disabled={!currentAdminId}
-            onClick={() => {
-              setAppliedAssignee(appliedAssignee ? "" : (currentAdminId ?? ""));
-              setPage(1);
-            }}
+            onClick={() =>
+              changeFilter("mine", appliedAssignee ? undefined : "1")
+            }
           >
             {t("myIssues")}
           </Button>
@@ -210,7 +222,8 @@ export function LookupIssues({
               current: page,
               pageSize: 20,
               total: query.data?.pagination.total ?? 0,
-              onChange: setPage,
+              onChange: (value) =>
+                changeFilter("page", value === 1 ? undefined : String(value)),
               showSizeChanger: false
             }}
             columns={[

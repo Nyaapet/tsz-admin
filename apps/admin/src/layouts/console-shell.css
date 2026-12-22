@@ -11,6 +11,85 @@
   min-width: 0;
 }
 
+.console-shell[data-dashboard-theme] {
+  --dashboard-gutter: max(calc((100% - 1320px) / 2), 4.1667%);
+  --console-blue: var(--ui-color-link);
+  color: var(--ui-color-text);
+  accent-color: var(--ui-color-link);
+}
+[data-dashboard-theme] .console-content {
+  padding-inline: var(--dashboard-gutter);
+}
+[data-dashboard-theme] .console-topbar {
+  --console-gutter: var(--dashboard-gutter);
+  min-height: 60px;
+  padding-block: var(--ui-space-2);
+  border-bottom-color: var(--ui-color-border-secondary);
+  box-shadow: none;
+}
+[data-dashboard-theme] .console-brand-mark {
+  background: var(--ui-color-dashboard-action);
+  color: var(--ui-color-text-light-solid);
+  border-radius: var(--ui-border-radius-dashboard-icon);
+}
+[data-dashboard-theme] .console-menu-panel {
+  background: var(--ui-color-dashboard-panel);
+}
+[data-dashboard-theme] .dashboard-theme-toggle {
+  border-radius: 50%;
+  width: var(--ui-control-height);
+  height: var(--ui-control-height);
+  color: var(--ui-color-text);
+}
+[data-dashboard-theme] .dashboard-theme-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+[data-dashboard-theme] .console-navigation-trigger,
+[data-dashboard-theme] .admin-header-trigger {
+  border-radius: var(--ui-border-radius-full);
+}
+[data-dashboard-theme] .admin-header-trigger {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-compact);
+}
+[data-dashboard-theme] .admin-header-badge {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-color-border-secondary);
+  background: var(--ui-color-fill-secondary);
+}
+[data-dashboard-theme] .admin-header-badge svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.8;
+}
+[data-dashboard-theme] .admin-header-trigger::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--ui-space-2));
+  height: var(--ui-space-4);
+  border-left: 1px solid var(--ui-color-border);
+}
+@media (max-width: 1210px) {
+  .console-shell[data-dashboard-theme] {
+    --dashboard-gutter: var(--ui-space-8);
+  }
+}
+@media (max-width: 1100px) {
+  .console-shell[data-dashboard-theme] {
+    --dashboard-gutter: var(--ui-space-6);
+  }
+}
+@media (max-width: 700px) {
+  .console-shell[data-dashboard-theme] .admin-header-level {
+    display: none;
+  }
+}
+
 .console-topbar {
   --console-gutter: var(--ui-space-6);
   position: sticky;

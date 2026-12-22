@@ -1,7 +1,8 @@
+import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { HomePage } from "./Home";
 import { ProfileSettingsPage } from "./ProfileSettings";
@@ -9,7 +10,7 @@ import { ReviewsPage } from "./Reviews";
 import { UsersPage } from "./Users";
 import { WordCreatePage } from "./WordCreate";
 import { WordsPage } from "./Words";
-import { api, usePermission } from "@/lib/auth";
+import { api, lookupIssues, usePermission } from "@/lib/auth";
 
 const smokeProfile = vi.hoisted(() => ({
   id: "smoke-admin",
@@ -53,6 +54,12 @@ vi.mock("@/features/dictionary/word-creation/UnifiedCreateEntryStep", () => ({
 // 智能词库页走真实数据层(React Query + api.words),烟雾测试只验渲染,
 // 把请求端点 mock 成稳定响应,避免触网。
 vi.mock("@/lib/auth", () => ({
+  lookupIssues: {
+    list: vi.fn().mockResolvedValue({
+      items: [],
+      pagination: { page: 1, page_size: 1, total: 0, total_pages: 0 }
+    })
+  },
   api: {
     aiLedger: {
       costOverview: vi.fn().mockResolvedValue({
@@ -195,9 +202,27 @@ describe("admin 页面烟雾测试", () => {
       await screen.findByRole("link", { name: /教师申请/ })
     ).toHaveTextContent("2");
     expect(api.teacherCertification.list).toHaveBeenCalledWith(1, 1, "pending");
-    fireEvent.click(screen.getByRole("button", { name: "数据" }));
+    fireEvent.click(screen.getByRole("radio", { name: "数据" }));
     expect(screen.getByRole("table")).toHaveTextContent("2026-10-19");
     expect(screen.getByRole("table")).toHaveTextContent("12");
+  });
+
+  it("大额天生币保留精确分组，净投放为正数时明确标识方向", async () => {
+    vi.mocked(api.dashboard.overview).mockResolvedValueOnce({
+      ...dashboardOverview,
+      coins: {
+        ...dashboardOverview.coins,
+        circulation: "900719925474099312345",
+        week_net: "1240"
+      }
+    });
+    renderHome();
+    const coins = (await screen.findByText("天生币流通")).closest(
+      ".dashboard-kpi"
+    )!;
+    expect(coins).toHaveTextContent("900,719,925,474,099,312,345");
+    expect(coins).toHaveTextContent("+1,240");
+    expect(coins.querySelector("dd wbr")).not.toBeNull();
   });
 
   it("没有天生币查询权限时不渲染查看流水入口", async () => {
@@ -209,7 +234,286 @@ describe("admin 页面烟雾测试", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("两个审核队列均成功返回零时才显示无待审事项", async () => {
+  it("概览未返回就可进新版词库和个人草稿，费用首次展开才读取", async () => {
+    vi.mocked(api.dashboard.overview).mockReturnValueOnce(
+      new Promise<never>(() => {})
+    );
+    vi.mocked(api.aiLedger.costOverview).mockClear();
+    renderHome();
+    expect(screen.getByRole("link", { name: "管理词库" })).toHaveAttribute(
+      "href",
+      "/lexicon-next"
+    );
+    expect(screen.getByRole("link", { name: "我创建的草稿" })).toHaveAttribute(
+      "href",
+      "/lexicon-next?created_by=smoke-admin&status=draft"
+    );
+    expect(screen.getByRole("link", { name: "AI 词库工作台" })).toHaveAttribute(
+      "href",
+      "/lexicon-next/studio"
+    );
+    expect(await screen.findByText("2 项")).toBeInTheDocument();
+    expect(api.aiLedger.costOverview).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("AI 用量与费用"));
+    expect(
+      await screen.findByRole("link", { name: "查看账本" })
+    ).toHaveAttribute("href", "/ai-ledger");
+  });
+
+  it("首项沿用各自队列的筛选和总数，不展示申请人或内部标识", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } }
+    });
+    const first = {
+      id: "private-issue-id",
+      entry_id: "private-entry-id",
+      category: "definition" as const,
+      status: "verification" as const,
+      revision: 1,
+      report_count: 1,
+      created_at: "2026-10-23T16:10:00Z",
+      updated_at: "2026-10-23T16:10:00Z"
+    };
+    const page = { page: 1, page_size: 1, total: 3, total_pages: 3 };
+    vi.mocked(lookupIssues.list)
+      .mockResolvedValueOnce({
+        items: [{ ...first, term: "bank", headword: "fallback" }],
+        pagination: page
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            ...first,
+            term: null,
+            headword: "record",
+            category: "audio",
+            status: "in_progress"
+          }
+        ],
+        pagination: page
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...first, category: "example", status: "pending" }],
+        pagination: page
+      });
+    vi.mocked(api.wordlists.management).mockResolvedValueOnce({
+      items: [
+        {
+          wordlist: {
+            id: "wordlist-id",
+            owner_user_id: null,
+            owner_name: "private-author",
+            name: "小学英语 · 校园生活",
+            state: "draft",
+            revision: 2,
+            item_count: 36,
+            created_at: first.created_at,
+            updated_at: first.updated_at
+          },
+          review_state: "pending",
+          recommended: false,
+          tip_amount: "0"
+        }
+      ],
+      pagination: page
+    });
+    vi.mocked(api.teacherCertification.list).mockResolvedValueOnce({
+      items: [
+        {
+          id: "private-application",
+          user_id: "private-user",
+          real_name: "private-name",
+          contact: "private-contact",
+          statement: "private-statement",
+          status: "pending",
+          submitted_at: "2024-04-01T16:18:00Z",
+          reviewed_at: null,
+          review_reason: null,
+          revoked_at: null,
+          revoke_reason: null
+        }
+      ],
+      total: 1
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    await screen.findByText("13 项");
+    const verify = screen.getByRole("link", { name: /待回查/ });
+    expect(verify).toHaveTextContent("bank");
+    expect(verify).toHaveTextContent("释义有误");
+    expect(verify).not.toHaveTextContent("fallback");
+    expect(verify).toHaveAttribute(
+      "href",
+      "/lexicon-next/lookup-issues?status=verification&mine=1"
+    );
+    expect(screen.getByRole("link", { name: /处理中/ })).toHaveTextContent(
+      /record.*发音有误/
+    );
+    expect(screen.getByRole("link", { name: /待分流/ })).toHaveTextContent(
+      "例句有误"
+    );
+    expect(screen.getByRole("link", { name: /词表审核/ })).toHaveTextContent(
+      "小学英语 · 校园生活"
+    );
+    expect(screen.getByRole("link", { name: /教师申请/ })).toHaveTextContent(
+      /2024.*4.*2.*00:18.*提交/
+    );
+    expect(document.body.innerHTML).not.toContain("private-");
+    expect(
+      JSON.stringify(client.getQueriesData({ queryKey: ["admin-dashboard"] }))
+    ).not.toContain("private-");
+  });
+
+  it("刷新失败时撤掉过期首项并保留本行重试", async () => {
+    const list = vi.mocked(api.teacherCertification.list);
+    list.mockResolvedValueOnce({
+      items: [
+        {
+          id: "1",
+          user_id: "1",
+          real_name: "测试",
+          contact: "test",
+          statement: "",
+          status: "pending",
+          submitted_at: "2024-04-01T16:18:00Z",
+          reviewed_at: null,
+          review_reason: null,
+          revoked_at: null,
+          revoke_reason: null
+        }
+      ],
+      total: 1
+    });
+    renderHome();
+    await screen.findByText(/00:18.*提交/);
+    list.mockRejectedValueOnce(new Error("network"));
+    fireEvent.click(screen.getByRole("button", { name: "刷新首页" }));
+    await screen.findByRole("button", { name: /重试.*教师申请/ });
+    expect(screen.queryByText(/00:18.*提交/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /教师申请/ })).toHaveTextContent(
+      "—"
+    );
+  });
+
+  it("按负责人和状态统计查词问题，切换范围同时更新数量和目标链接", async () => {
+    const list = vi.mocked(lookupIssues.list);
+    list.mockClear();
+    for (const total of [2, 3, 8]) {
+      list.mockResolvedValueOnce({
+        items: [],
+        pagination: { page: 1, page_size: 1, total, total_pages: total }
+      });
+    }
+    renderHome();
+    await screen.findByText("15 项");
+    expect(list).toHaveBeenCalledWith({
+      status: "verification",
+      assignee_id: "smoke-admin",
+      page: 1,
+      page_size: 1
+    });
+    expect(list).toHaveBeenCalledWith({
+      status: "in_progress",
+      assignee_id: "smoke-admin",
+      page: 1,
+      page_size: 1
+    });
+    expect(list).toHaveBeenCalledWith({
+      status: "pending",
+      page: 1,
+      page_size: 1
+    });
+    const all = screen.getByRole("radio", { name: /^全部\s*15$/ });
+    expect(screen.getByRole("radio", { name: /^分给我\s*5$/ })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /^团队\s*10$/ })).toBeVisible();
+    all.focus();
+    fireEvent.keyDown(all, { key: "ArrowRight" });
+    expect(await screen.findByText("5 项")).toBeInTheDocument();
+    const mine = screen.getByRole("radio", { name: /^分给我\s*5$/ });
+    expect(mine).toHaveFocus();
+    expect(mine).toBeChecked();
+    fireEvent.keyUp(mine, { key: "ArrowRight" });
+    expect(screen.getByRole("link", { name: /待回查/ })).toHaveAttribute(
+      "href",
+      "/lexicon-next/lookup-issues?status=verification&mine=1"
+    );
+    expect(screen.getByRole("link", { name: /处理中/ })).toHaveAttribute(
+      "href",
+      "/lexicon-next/lookup-issues?status=in_progress&mine=1"
+    );
+    expect(
+      screen.queryByRole("link", { name: /教师申请/ })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /^团队\s*10$/ }));
+    expect(screen.getByText("10 项")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /待分流/ })).toHaveAttribute(
+      "href",
+      "/lexicon-next/lookup-issues?status=pending"
+    );
+    expect(list).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByRole("button", { name: "刷新首页" }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(6));
+    expect(await screen.findByText("2 项")).toBeInTheDocument();
+  });
+
+  it("严格模式重复挂载时复用未完成且不支持取消的计数请求", async () => {
+    vi.mocked(lookupIssues.list).mockClear();
+    vi.mocked(api.teacherCertification.list).mockClear();
+    render(
+      <StrictMode>
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </StrictMode>
+    );
+    await screen.findByText("2 项");
+    expect(lookupIssues.list).toHaveBeenCalledTimes(3);
+    expect(api.teacherCertification.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("从待办打开词表审核，重查缓存期内的空队列", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: 60000, retry: false } }
+    });
+    const open = (path: string) =>
+      render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/reviews" element={<ReviewsPage />} />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+    const first = open("/reviews");
+    await screen.findByText("暂无待审核词表");
+    first.unmount();
+    const management = vi.mocked(api.wordlists.management);
+    management.mockResolvedValueOnce({
+      items: [],
+      pagination: { page: 1, page_size: 1, total: 1, total_pages: 1 }
+    });
+    open("/");
+    await screen.findByText("3 项");
+    management.mockClear();
+    fireEvent.click(screen.getByRole("link", { name: /词表审核/ }));
+    await waitFor(() =>
+      expect(management).toHaveBeenCalledWith(
+        { page: 1, page_size: 20, review_state: "pending" },
+        expect.anything()
+      )
+    );
+  });
+
+  it("所有有权处理的队列都确认是零才显示空态", async () => {
     vi.mocked(api.wordlists.management).mockResolvedValueOnce({
       items: [],
       pagination: { page: 1, page_size: 1, total: 0, total_pages: 0 }
@@ -219,45 +523,115 @@ describe("admin 页面烟雾测试", () => {
       total: 0
     });
     renderHome();
-    expect(await screen.findByText("暂无待审事项")).toBeInTheDocument();
+    expect(await screen.findByText("暂无待处理事项")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "我创建的草稿" })).toBeVisible();
   });
 
-  it("待办接口失败显示未知数量，不把读取失败当作零", async () => {
+  it("单项失败保留其他队列，不误报合计，支持单独重试", async () => {
     vi.mocked(api.wordlists.management).mockRejectedValueOnce(
       new Error("network")
     );
-    vi.mocked(api.teacherCertification.list).mockRejectedValueOnce(
-      new Error("network")
-    );
+    vi.mocked(api.teacherCertification.list).mockClear();
     renderHome();
-    await waitFor(() =>
-      expect(screen.getAllByText("读取失败，进入页面重试")).toHaveLength(2)
-    );
-    expect(screen.queryByText("暂无待审事项")).not.toBeInTheDocument();
+    const retry = await screen.findByRole("button", { name: /重试.*词表审核/ });
+    expect(screen.queryByText("暂无待处理事项")).not.toBeInTheDocument();
+    expect(screen.queryByText("2 项")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^全部\s*—$/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /^团队\s*—$/ })).toBeVisible();
+    expect(screen.getByRole("radio", { name: /^分给我\s*0$/ })).toBeVisible();
     expect(screen.getByRole("link", { name: /词表审核/ })).toHaveTextContent(
       "—"
     );
     expect(screen.getByRole("link", { name: /教师申请/ })).toHaveTextContent(
-      "—"
+      "2"
     );
+    fireEvent.click(retry);
+    expect(await screen.findByText("2 项")).toBeInTheDocument();
+    expect(api.teacherCertification.list).toHaveBeenCalledTimes(1);
   });
 
-  it("无审核权限时不请求队列，也不渲染受限入口", async () => {
-    const previousRole = smokeProfile.role;
+  it("仅有访问权限时只给查看入口，不请求待办或显示创建与编辑入口", async () => {
+    const { role, permissions } = smokeProfile;
     smokeProfile.role = "admin" as never;
+    smokeProfile.permissions = [
+      "teacherapply.access",
+      "wordlists.access",
+      "words.access"
+    ];
     vi.mocked(api.teacherCertification.list).mockClear();
     vi.mocked(api.wordlists.management).mockClear();
+    vi.mocked(lookupIssues.list).mockClear();
     try {
       renderHome();
-      await screen.findByText("当前账号没有审核队列权限");
+      await screen.findByText("累计用户");
       expect(api.teacherCertification.list).not.toHaveBeenCalled();
       expect(api.wordlists.management).not.toHaveBeenCalled();
+      expect(lookupIssues.list).not.toHaveBeenCalled();
       expect(
-        screen.queryByRole("link", { name: /教师申请/ })
+        screen.queryByRole("heading", { name: "待处理" })
+      ).not.toBeInTheDocument();
+      for (const path of [
+        "/reviews",
+        "/teacher-applications",
+        "/lexicon-next/lookup-issues"
+      ]) {
+        expect(
+          document.querySelector(`.dashboard a[href="${path}"]`)
+        ).toBeVisible();
+      }
+      expect(
+        screen.queryByRole("link", {
+          name: /创建词条|AI 词库工作台|我创建的草稿/
+        })
       ).not.toBeInTheDocument();
     } finally {
-      smokeProfile.role = previousRole;
+      Object.assign(smokeProfile, { role, permissions });
     }
+  });
+
+  it("进度环使用今日任务而非累计任务，焦点和悬停可查看分项并恢复总数", async () => {
+    renderHome();
+    const summary = await screen.findByRole("status", { name: "学习进度" });
+    expect(summary).toHaveTextContent(/100.*任务总数/);
+    const completed = screen.getByText("已完成一轮").closest("li")!;
+    expect(completed).toHaveTextContent("34%");
+    fireEvent.focus(completed);
+    expect(summary).toHaveTextContent(/34.*已完成一轮/);
+    fireEvent.blur(completed);
+    expect(summary).toHaveTextContent(/100.*任务总数/);
+    const ongoing = screen.getByText("进行中").closest("li")!;
+    fireEvent.pointerEnter(ongoing);
+    expect(summary).toHaveTextContent(/41.*进行中/);
+    fireEvent.pointerLeave(ongoing);
+    expect(summary).toHaveTextContent(/100.*任务总数/);
+  });
+
+  it("极小的非零进度不显示成零或全部完成", async () => {
+    vi.mocked(api.dashboard.overview).mockResolvedValueOnce({
+      ...dashboardOverview,
+      learning_progress: { completed: 99999, in_progress: 1, not_started: 0 }
+    });
+    renderHome();
+    await screen.findByRole("status", { name: "学习进度" });
+    expect(screen.getByText("已完成一轮").closest("li")).toHaveTextContent(
+      ">99.9%"
+    );
+    expect(screen.getByText("进行中").closest("li")).toHaveTextContent("<0.1%");
+    expect(screen.getByText("未开始").closest("li")).toHaveTextContent("0%");
+  });
+
+  it("仅一类任务时保留零值图例，进度比例不丢失", async () => {
+    vi.mocked(api.dashboard.overview).mockResolvedValueOnce({
+      ...dashboardOverview,
+      learning_progress: { completed: 0, in_progress: 0, not_started: 37 }
+    });
+    renderHome();
+    const summary = await screen.findByRole("status", { name: "学习进度" });
+    expect(summary).toHaveTextContent(/37.*任务总数/);
+    expect(screen.getByText("未开始").closest("li")).toHaveTextContent("100%");
+    expect(screen.getByText("已完成一轮").closest("li")).toHaveTextContent(
+      "0%"
+    );
   });
 
   it("学习进度全为零时展示空状态", async () => {
@@ -284,12 +658,16 @@ describe("admin 页面烟雾测试", () => {
       .mockRejectedValueOnce(new Error("network"))
       .mockResolvedValueOnce(dashboardOverview);
     renderHome();
-    expect(await screen.findByText("首页数据加载失败")).toBeInTheDocument();
+    expect(await screen.findByText("平台概览加载失败")).toBeInTheDocument();
     expect(screen.queryByText("累计用户")).not.toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: /教师申请/ })
+    ).toHaveAttribute("href", "/teacher-applications");
+    expect(screen.getByRole("link", { name: "管理词库" })).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /重\s*试/ }));
     expect(await screen.findByText("累计用户")).toBeInTheDocument();
-    expect(screen.queryByText("首页数据加载失败")).not.toBeInTheDocument();
+    expect(screen.queryByText("平台概览加载失败")).not.toBeInTheDocument();
   });
 
   it.each([[ReviewsPage, "词表审核"]] as const)(
