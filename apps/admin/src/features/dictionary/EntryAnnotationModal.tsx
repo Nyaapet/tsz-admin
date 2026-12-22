@@ -345,6 +345,15 @@ export function EntryAnnotationModal({
                   <small>
                     {row.posLabels?.map((code) => posLabel(code)).join(" / ")}
                   </small>
+                  {row.createdByName && (
+                    <div>
+                      <small>
+                        {t("creation_creator_label", {
+                          name: row.createdByName
+                        })}
+                      </small>
+                    </div>
+                  )}
                 </div>
                 <span role="cell">{row.glossPreviews?.join("；") || "—"}</span>
                 <span role="cell">
@@ -359,7 +368,6 @@ export function EntryAnnotationModal({
                       {dayjs(row.updatedAt).format("MM-DD HH:mm")}
                     </time>
                   )}
-                  {row.createdByName && <small>{row.createdByName}</small>}
                 </div>
                 <div role="cell">
                   {row.href && (

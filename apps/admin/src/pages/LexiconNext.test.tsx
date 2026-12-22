@@ -349,6 +349,10 @@ it("英文新建词条时检测反馈与确认操作采用英文", async () => {
   const surface = await screen.findByRole("searchbox", {
     name: "Enter a word or phrase"
   });
+  fireEvent.keyDown(surface, { key: "Enter" });
+  fireEvent.keyUp(surface, { key: "Enter" });
+  expect(surface).toHaveAccessibleDescription("Enter a word or phrase");
+  expect(api.detect).not.toHaveBeenCalled();
   fireEvent.change(surface, { target: { value: "centre" } });
   fireEvent.keyDown(surface, { key: "Enter" });
   expect(
@@ -1314,6 +1318,7 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
     name: /centre \/ center/
   });
   expect(within(existing).getByRole("cell", { name: "2" })).toBeVisible();
+  expect(within(existing).getByText("创建人：编辑")).toBeVisible();
   await waitFor(() =>
     expect(
       within(annotationDialog).getByLabelText("新建词条标注")
@@ -1339,6 +1344,38 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
     base_annotation_revision: 1
   });
   expect(api.save).not.toHaveBeenCalled();
+});
+
+it("查重区分已发布与垃圾桶词条，查看链接指向各自的词条", async () => {
+  const api = requests();
+  const archivedId = "00000000-0000-4000-8000-000000000004";
+  api.matchEntries.mockResolvedValue({
+    surface: "centre",
+    items: [
+      listRow({ status: "published" }),
+      listRow({ id: archivedId, status: "archived" })
+    ],
+    pagination: { page: 1, page_size: 20, total: 2, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next/new");
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
+    target: { value: "centre" }
+  });
+  fireEvent.click(button("检测词条"));
+  const matches = within(
+    await screen.findByRole("region", { name: "智能词库匹配结果" })
+  );
+  for (const [status, entryId] of [
+    ["已发布", id],
+    ["垃圾桶", archivedId]
+  ] as const) {
+    const row = matches.getByRole("row", { name: new RegExp(status) });
+    expect(within(row).getByRole("link", { name: "查看词条" })).toHaveAttribute(
+      "href",
+      expect.stringContaining(`/lexicon-next/${entryId}?`)
+    );
+  }
+  expect(api.create).not.toHaveBeenCalled();
 });
 
 it("仅词形重复不要求数字标注", async () => {
@@ -2113,6 +2150,40 @@ describe("词条助手一键启动", () => {
     }
   );
 
+  it("繁体界面助手在本地校验失败时显示繁体提示，不启动任务", async () => {
+    const api = assistantRequests();
+    mount(api, "/lexicon-next/new", 0, "zh-Hant");
+    const field = await screen.findByRole("searchbox", {
+      name: "輸入單字或片語"
+    });
+    fireEvent.change(field, { target: { value: "詞條" } });
+    fireEvent.click(button("啟動詞條助手"));
+    expect(field).toHaveAccessibleDescription(/僅支援英文詞條/);
+    expect(api.detect).not.toHaveBeenCalled();
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+  });
+
+  it("助手补入跨页候选后不再用普通分页区间描述合并列表", async () => {
+    const api = assistantRequests();
+    const extra = listRow({ id: "extra", gloss: "跨页词条" });
+    api.matchEntries.mockResolvedValue({
+      surface: "centre",
+      items: [listRow()],
+      annotation_items: [listRow(), extra],
+      pagination: { page: 1, page_size: 1, total: 2, total_pages: 2 }
+    });
+    mount(api, "/lexicon-next/new");
+    await screen.findByLabelText("输入单词或短语");
+    await enterHeadword("美式英语");
+    fireEvent.click(button(startLabel));
+    await screen.findByText("跨页词条");
+    expect(screen.queryByText("1–1 / 2")).toBeNull();
+    expect(button("下一页")).toBeEnabled();
+    fireEvent.click(button("取消助手选择"));
+    expect(screen.getByText("1–1 / 2")).toBeVisible();
+    expect(screen.queryByText("跨页词条")).toBeNull();
+  });
+
   it("多个匹配先选择，使用选中词条的修订且不创建重名词条", async () => {
     const api = assistantRequests();
     const alternateId = "00000000-0000-4000-8000-000000000039";
@@ -2120,7 +2191,12 @@ describe("词条助手一键启动", () => {
       surface: "centre",
       items: [listRow()],
       annotation_items: [
-        listRow({ id: alternateId, gloss: "位置", revision: 5 })
+        listRow({
+          id: alternateId,
+          status: "published",
+          gloss: "位置",
+          revision: 5
+        })
       ],
       pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
     });
@@ -2134,6 +2210,7 @@ describe("词条助手一键启动", () => {
     });
     expect(api.startEntryTask).not.toHaveBeenCalled();
     expect(choices).toHaveLength(2);
+    expect(choices[1]!.closest('[role="row"]')).toHaveTextContent("已发布");
     fireEvent.click(button("取消助手选择"));
     expect(
       screen.queryByRole("button", { name: "对此词条启动助手" })

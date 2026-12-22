@@ -471,7 +471,10 @@
 .lexicon-match-pos {
   flex-wrap: wrap;
 }
-.lexicon-match-status .ui-badge i {
+.lexicon-match-status .ui-badge i[data-status="success"] {
+  background: var(--ui-color-dashboard-progress);
+}
+.lexicon-match-status .ui-badge i[data-status="default"] {
   background: var(--ui-color-dashboard-idle);
 }
 .lexicon-next-match-actions {

@@ -5,7 +5,6 @@ import { createPartOfSpeechLookup } from "@/features/dictionary/part-of-speech/c
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   Alert,
-  Badge,
   EmptyState,
   Button,
   Card,
@@ -18,6 +17,7 @@ import type { NextEntryMatches, NextWorkspaceEntry } from "@tsz/types";
 import { useEffect, useId, useRef, useMemo, type ReactNode } from "react";
 
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
+import { EntryStatus } from "./EntrySelection";
 
 export function ExistingEntryMatches({
   result,
@@ -138,14 +138,7 @@ export function ExistingEntryMatches({
             {rows.map(({ entry, name }) => (
               <div key={entry.id} role="row" className="lexicon-match-row">
                 <div role="cell" className="lexicon-match-status">
-                  <Badge
-                    status="default"
-                    text={
-                      entry.status === "draft"
-                        ? t("panel_draft")
-                        : t("next_editor_trash")
-                    }
-                  />
+                  <EntryStatus status={entry.status} />
                 </div>
                 <div role="cell" className="lexicon-match-name">
                   <strong className="tsz-words">
@@ -219,7 +212,12 @@ export function ExistingEntryMatches({
             current={result.pagination.page}
             pageSize={result.pagination.page_size}
             total={result.pagination.total}
-            showTotal={(total, [from, to]) => `${from}–${to} / ${total}`}
+            // 助手候选可能包含当前页以外的同形词，普通分页范围只描述 result.items。
+            showTotal={
+              assistantAction
+                ? undefined
+                : (total, [from, to]) => `${from}–${to} / ${total}`
+            }
             showSizeChanger={false}
             disabled={disabled}
             onChange={onPageChange}

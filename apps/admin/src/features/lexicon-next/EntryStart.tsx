@@ -180,7 +180,7 @@ export function EntryStart({
 
   async function detect() {
     if (lock.current || !canCreate || uncertain) return;
-    const input = validateEntryInput(value);
+    const input = validateEntryInput(value, t);
     if (input.issue) {
       setFieldError(input.issue);
       document.getElementById(fieldId)?.focus();
@@ -418,7 +418,7 @@ export function EntryStart({
       return;
     const locale = selected ? assistantTarget : target;
     if (!locale || !isEntryAssistantLocale(locale)) return;
-    const headword = validateEntryInput(value);
+    const headword = validateEntryInput(value, t);
     if (headword.issue) {
       setFieldError(headword.issue);
       document.getElementById(fieldId)?.focus();

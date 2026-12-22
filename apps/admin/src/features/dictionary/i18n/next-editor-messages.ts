@@ -146,9 +146,9 @@ export const nextEditorMessages = {
     "You do not have permission to create entries"
   ],
   next_editor_create_input: [
-    "新草稿将预填匹配的词性和适用的词形模板。发布前请补全空项或移除不需要的词性。",
-    "新草稿將預填相符的詞性和適用的詞形範本。發布前請補齊空項或移除不需要的詞性。",
-    "The draft includes matching parts of speech and applicable form templates. Complete empty fields or remove unwanted parts of speech before publishing."
+    "若支持自动预填，系统会将匹配的词性和适用的词形模板填入新草稿。发布前请补全空项或移除不需要的词性。",
+    "若支援自動預填，系統會將相符的詞性和適用的詞形範本填入新草稿。發布前請補齊空項或移除不需要的詞性。",
+    "When supported, new drafts can include matching parts of speech and applicable form templates. Complete empty fields or remove unwanted parts of speech before publishing."
   ],
   next_editor_lookup_label: [
     "输入单词或短语",
@@ -1145,7 +1145,6 @@ export const nextEditorMessages = {
     "正在讀取相符詞條",
     "Loading matched entries"
   ],
-  next_editor_trash: ["垃圾桶", "垃圾桶", "Trash"],
   next_editor_view_entry: ["查看词条", "查看詞條", "View entry"],
   next_editor_no_matched_entries: [
     "未找到智能词库中的匹配词条。",
