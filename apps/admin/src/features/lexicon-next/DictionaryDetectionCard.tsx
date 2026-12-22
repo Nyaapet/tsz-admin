@@ -7,8 +7,10 @@ import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api
 import { dictionaryMatchPosLabel } from "./dictionaryPosLabel";
 
 export function DictionaryDetectionCard({
-  detection
+  detection,
+  snapshot = false
 }: {
+  snapshot?: boolean;
   detection: NextDetectionResult;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -17,9 +19,10 @@ export function DictionaryDetectionCard({
   return (
     <Card
       className="word-detection-result-card"
-      title={t("next_editor_dictionary")}
+      title={<h2>{t("next_editor_dictionary")}</h2>}
       extra={
-        <Space>
+        <Space wrap>
+          {snapshot && <Tag>{t("next_editor_creation_snapshot")}</Tag>}
           <Tag>
             {detection.kind === "word"
               ? t("next_editor_word")
@@ -39,7 +42,7 @@ export function DictionaryDetectionCard({
           catalog={partOfSpeechCatalog.data?.items}
         />
       ) : (
-        <EmptyState description={t("next_editor_dictionary_no_match_create")} />
+        <EmptyState description={t("next_editor_dictionary_no_match")} />
       )}
     </Card>
   );

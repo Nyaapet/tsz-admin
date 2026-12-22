@@ -81,6 +81,7 @@ export function EntryAnnotationModal({
   rows,
   groups,
   creating = false,
+  retryAnnotation = false,
   busy = false,
   frozen = false,
   saveDisabled = false,
@@ -91,6 +92,7 @@ export function EntryAnnotationModal({
   rows: AnnotationRow[];
   groups: EntryAnnotationGroup[];
   creating?: boolean;
+  retryAnnotation?: boolean;
   busy?: boolean;
   frozen?: boolean;
   saveDisabled?: boolean;
@@ -213,7 +215,7 @@ export function EntryAnnotationModal({
           label={t("creation_numeric_annotation")}
           required={!row.readOnly && (creating || groups.length > 0)}
           layout="vertical"
-          style={{ marginBottom: 0 }}
+          className="entry-annotation-field"
           validateStatus={showError ? "error" : undefined}
           help={showError ? fieldError : undefined}
         >
@@ -265,10 +267,27 @@ export function EntryAnnotationModal({
         );
         onSave(normalized);
       }}
+      footer={
+        creating && error
+          ? (buttons) => (
+              <>
+                <Alert
+                  className="entry-annotation-failure"
+                  showIcon
+                  type="error"
+                  title={error}
+                />
+                {buttons}
+              </>
+            )
+          : undefined
+      }
       okText={
-        creating
-          ? t("creation_save_annotations_and_create")
-          : t("creation_save_annotations")
+        retryAnnotation
+          ? t("next_editor_retry_annotation")
+          : creating
+            ? t("creation_save_annotations_and_create")
+            : t("creation_save_annotations")
       }
       confirmLoading={busy}
       okButtonProps={{
@@ -276,14 +295,7 @@ export function EntryAnnotationModal({
       }}
       destroyOnHidden
     >
-      {error ? (
-        <Alert
-          showIcon
-          type="error"
-          title={error}
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
+      {!creating && error && <Alert showIcon type="error" title={error} />}
       <div className="entry-annotation-content">
         <div className="entry-annotation-intro">
           <Typography.Text type="secondary">

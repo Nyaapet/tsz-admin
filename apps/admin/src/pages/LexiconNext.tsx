@@ -2125,6 +2125,7 @@ function EntryEditor({
   }, [assistantTask, assistantDraftState, step]);
   const editor = (
     <EntryLayout
+      entryKind={saved.kind}
       headerAction={
         writable && step !== "preview" ? <EntryAssistantButton /> : undefined
       }
@@ -2370,8 +2371,6 @@ function EntryEditor({
         {step === "basics" && (
           <div>
             <EntryBasicsSnapshot
-              headword={draft.headword}
-              kind={saved.kind}
               detection={basicsDetection}
               loading={basicsDetectionLoading}
               error={basicsDetectionError}

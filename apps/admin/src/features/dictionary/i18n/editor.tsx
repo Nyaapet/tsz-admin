@@ -212,8 +212,8 @@ export const lexiconEditorMessages = {
   ],
   entry_ai_assistant: ["AI 工作台", "AI 工作台", "AI studio"],
   entry_ai_start_task: [
-    "一键启动词条助手",
-    "一鍵啟動詞條助手",
+    "启动词条助手",
+    "啟動詞條助手",
     "Start entry assistant"
   ],
   entry_ai_task_started: [

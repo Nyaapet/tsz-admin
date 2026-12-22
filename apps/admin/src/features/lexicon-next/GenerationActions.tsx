@@ -19,6 +19,7 @@ export function EntryAssistantButton() {
 }
 
 export function StartEntryAssistantButton({
+  resume,
   disabled,
   loading,
   onStart
@@ -26,17 +27,19 @@ export function StartEntryAssistantButton({
   disabled?: boolean;
   loading?: boolean;
   onStart: () => void;
+  resume?: boolean;
 }) {
   const { t } = useLexiconEditorTranslation();
   return (
     <Button
+      size="large"
       htmlType="button"
       icon={<Bot aria-hidden="true" />}
       disabled={disabled}
       loading={loading}
       onClick={onStart}
     >
-      {t("entry_ai_start_task")}
+      {resume ? t("next_editor_resume_assistant") : t("entry_ai_start_task")}
     </Button>
   );
 }

@@ -228,6 +228,8 @@ function mount(
   return { client, router, unmount: rendered.unmount };
 }
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const createEntryAction =
+  /^(创建空白草稿|创建草稿|另建同形词…|重试创建|重新保存标注)$/;
 const stepButton = (name: string | RegExp) =>
   within(screen.getByRole("navigation", { name: "词条编辑步骤" })).getByRole(
     "button",
@@ -344,19 +346,19 @@ it("英文新建词条时检测反馈与确认操作采用英文", async () => {
   api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
   mount(api, "/lexicon-next/new", 0, "en-US");
 
-  const surface = await screen.findByRole("searchbox", { name: "Entry text" });
+  const surface = await screen.findByRole("searchbox", {
+    name: "Enter a word or phrase"
+  });
   fireEvent.change(surface, { target: { value: "centre" } });
   fireEvent.keyDown(surface, { key: "Enter" });
   expect(
-    await screen.findByText(
-      "No dictionary matches. You can create a blank draft."
-    )
+    await screen.findByText("No matches in the built-in dictionary")
   ).toBeVisible();
   expect(
     screen.getByText("No matching entries in the smart lexicon.")
   ).toBeVisible();
   const confirm = await screen.findByRole("button", {
-    name: "Confirm creation"
+    name: "Create blank draft"
   });
   expect(api.create).not.toHaveBeenCalled();
   fireEvent.click(confirm);
@@ -418,13 +420,12 @@ it("进入基础步骤时重新读取内置词典", async () => {
   mount(api);
   await waitForEntryReady();
 
-  const basics = stepButton("创建新词条");
+  const basics = stepButton("词条信息");
   expect(basics).toBeEnabled();
   fireEvent.click(basics);
 
-  expect(screen.getByRole("textbox", { name: "词条文本" })).toHaveValue(
-    "Colour"
-  );
+  expect(screen.getByRole("heading", { name: /Colour/ })).toBeVisible();
+  expect(screen.queryByRole("textbox", { name: "词条文本" })).toBeNull();
   expect(await screen.findByText("visible hue")).toBeVisible();
   expect(screen.queryByText("stale snapshot")).toBeNull();
   expect(api.detect).toHaveBeenCalledWith({
@@ -433,6 +434,17 @@ it("进入基础步骤时重新读取内置词典", async () => {
   });
   expect(screen.getByText("colours")).toBeVisible();
   expect(button("下一步：词形与发音")).toBeVisible();
+});
+
+it("回看空词典不会引导重复创建，仍能进入词形步骤", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+  mount(api, "/lexicon-next/" + id + "?step=basics");
+  await screen.findByText("内置词典未收录");
+  expect(screen.queryByText(/创建空白草稿/)).toBeNull();
+  fireEvent.click(button("下一步：词形与发音"));
+  expect(await screen.findByRole("button", { name: "添加词性" })).toBeVisible();
+  expect(api.create).not.toHaveBeenCalled();
 });
 
 const accountChoice = {
@@ -750,11 +762,11 @@ it("顶栏语言组合贯穿列表、新建、编辑和返回，离开智能词�
     })
   );
   fireEvent.click(button("创建词条"));
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "centre" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "创建空白草稿" }));
   await screen.findByTestId("lexicon-next-editor");
   const languages = within(screen.getByRole("banner"));
   expect(
@@ -813,11 +825,11 @@ it("创建 guilty 时识别词典的 adj 并生成形容词和名词模板", asy
     ]
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "guilty" }
   });
-  fireEvent.click(button("词典检测"));
-  const confirm = await screen.findByRole("button", { name: "确认创建" });
+  fireEvent.click(button("检测词条"));
+  const confirm = await screen.findByRole("button", { name: "创建草稿" });
   expect(await screen.findByText("形容词", { exact: true })).toBeVisible();
   fireEvent.click(confirm);
 
@@ -839,11 +851,11 @@ it("创建完成后不等待列表统计刷新再进入编辑器", async () => {
   const { router } = mount(api, "/lexicon-next");
   await screen.findByRole("button", { name: "创建词条" });
   await act(() => router.navigate("/lexicon-next/new"));
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "centre" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "创建空白草稿" }));
   await waitForEntryReady();
   expect(api.create).toHaveBeenCalledOnce();
   expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
@@ -875,12 +887,12 @@ it("创建后词形步骤的自动词性草稿保护面包屑离开", async () =
   );
   await screen.findByRole("button", { name: "创建词条" });
   fireEvent.click(button("创建词条"));
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "watershed" }
   });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   expect(await screen.findByText(/词性.*词形模板.*移除/)).toBeVisible();
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(await screen.findByRole("button", { name: "创建草稿" }));
   await screen.findByTestId("lexicon-next-editor");
   await waitFor(() =>
     expect(
@@ -1051,16 +1063,20 @@ it("有未保存修改时切换目标语言需要确认保留草稿", async () =
 it("新建中切换媒介语言清除旧范围匹配，保留输入并重新检测", async () => {
   const api = requests();
   mount(api, "/lexicon-next/new?medium_locale=zh-Hant");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "centre" }
   });
-  fireEvent.click(button("词典检测"));
-  await screen.findByRole("button", { name: "确认创建" });
+  fireEvent.click(button("检测词条"));
+  await screen.findByRole("button", { name: "创建空白草稿" });
   await chooseLanguage("简体中文");
-  expect(screen.getByLabelText("录入词条")).toHaveValue("centre");
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
-  fireEvent.click(button("词典检测"));
-  await screen.findByRole("button", { name: "确认创建" });
+  expect(screen.getByLabelText("输入单词或短语")).toHaveValue("centre");
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
+  fireEvent.click(button("检测词条"));
+  await screen.findByRole("button", { name: "创建空白草稿" });
   expect(api.matchEntries).toHaveBeenLastCalledWith(
     {
       target_language: "en",
@@ -1253,10 +1269,10 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "center" }
   });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   const matches = within(
     await screen.findByRole("region", { name: "智能词库匹配结果" })
   );
@@ -1264,13 +1280,11 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
   expect(matches.getByText("1 条匹配")).toBeVisible();
   expect(matches.getByText("草稿")).toBeVisible();
   expect(matches.getByText("2", { selector: "sup" })).toBeVisible();
-  expect(matches.getByRole("link", { name: "继续创建" })).toHaveAttribute(
+  expect(matches.getByRole("link", { name: "继续编辑" })).toHaveAttribute(
     "href",
     `/lexicon-next/${id}?target_language=en&target_locale=en-GB&medium_locale=zh-Hans`
   );
-  expect(
-    screen.getByText("未找到内置词典匹配，可继续创建空白草稿。")
-  ).toBeVisible();
+  expect(screen.getByText("内置词典未收录")).toBeVisible();
   expect(api.matchEntries).toHaveBeenCalledExactlyOnceWith(
     {
       medium_locale: "zh-Hans",
@@ -1281,7 +1295,7 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
     },
     "word"
   );
-  fireEvent.click(button("确认创建"));
+  fireEvent.click(matches.getByRole("button", { name: "另建同形词…" }));
   const annotationDialog = await screen.findByRole("dialog");
   expect(within(annotationDialog).getByText("已有词条 1")).toBeInTheDocument();
   expect(
@@ -1322,12 +1336,12 @@ it("仅词形重复不要求数字标注", async () => {
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "flipper" }
   });
-  fireEvent.click(button("词典检测"));
-  await screen.findByRole("button", { name: "确认创建" });
-  fireEvent.click(button("确认创建"));
+  fireEvent.click(button("检测词条"));
+  await screen.findByRole("button", { name: "创建空白草稿" });
+  fireEvent.click(button("创建空白草稿"));
   await waitFor(() =>
     expect(api.create).toHaveBeenCalledExactlyOnceWith({
       medium_locale: "zh-Hans",
@@ -1357,11 +1371,11 @@ it("标注弹窗只展示后端返回的精确词头冲突", async () => {
     pagination: { page: 1, page_size: 20, total: 2, total_pages: 1 }
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "flipper" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "另建同形词…" }));
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText("已有词条 1")).toBeVisible();
   expect(within(dialog).queryByText("已有词条 2")).toBeNull();
@@ -1381,11 +1395,11 @@ it("标注响应丢失后读回同值即进入已创建词条", async () => {
     listRow({ id: createdId, annotation: "3", annotation_revision: 2 })
   );
   const { router } = mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "center" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "另建同形词…" }));
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("新建词条标注"), {
     target: { value: "3" }
@@ -1416,11 +1430,11 @@ it("旧服务创建成功后重载表单再检测相同输入，排除自己并�
     listRow({ id: createdId, annotation: null, annotation_revision: 1 })
   );
   const firstForm = mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "center" }
   });
-  fireEvent.click(button("词典检测"));
-  const confirm = await screen.findByRole("button", { name: "确认创建" });
+  fireEvent.click(button("检测词条"));
+  const confirm = await screen.findByRole("button", { name: "另建同形词…" });
   fireEvent.click(confirm);
   let dialog = within(await screen.findByRole("dialog"));
   fireEvent.change(dialog.getByLabelText("新建词条标注"), {
@@ -1428,6 +1442,7 @@ it("旧服务创建成功后重载表单再检测相同输入，排除自己并�
   });
   fireEvent.click(dialog.getByText("保存标注并创建"));
   await dialog.findByText(/词条已创建，但标注保存失败/);
+  expect(dialog.getByRole("button", { name: "重新保存标注" })).toBeEnabled();
   firstForm.unmount();
   mount(api, "/lexicon-next/new");
   api.matchEntries.mockResolvedValueOnce({
@@ -1440,18 +1455,18 @@ it("旧服务创建成功后重载表单再检测相同输入，排除自己并�
     items: [],
     pagination: { page: 1, page_size: 20, total: 0, total_pages: 1 }
   });
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "center " }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "重新保存标注" }));
   dialog = within(await screen.findByRole("dialog"));
   expect(dialog.queryByText("已有词条 2")).toBeNull();
   expect(dialog.getByLabelText("新建词条标注")).toHaveValue("3");
   fireEvent.change(dialog.getByLabelText("新建词条标注"), {
     target: { value: "4" }
   });
-  fireEvent.click(dialog.getByText("保存标注并创建"));
+  fireEvent.click(dialog.getByText("重新保存标注"));
   await waitFor(() => expect(api.annotation).toHaveBeenCalledTimes(2));
   expect(api.annotation).toHaveBeenLastCalledWith(createdId, {
     annotation: "4",
@@ -1474,11 +1489,11 @@ it("标注并发变化后停止重试，避免覆盖最新标注", async () => {
     listRow({ id: createdId, annotation: "4", annotation_revision: 2 })
   );
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "center" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "另建同形词…" }));
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("新建词条标注"), {
     target: { value: "3" }
@@ -1503,11 +1518,13 @@ it("仅有创建权限时不创建无法保存标注的重名词条", async () =
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "center" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  expect(
+    await screen.findByRole("button", { name: "另建同形词…" })
+  ).toBeDisabled();
   await screen.findByText("当前账号没有修改该词条标注的权限。");
   expect(api.create).not.toHaveBeenCalled();
 });
@@ -1532,16 +1549,16 @@ it("已有词条翻页只重查新版匹配，失败保留原结果并支持重�
       pagination: { page: 2, page_size: 20, total: 21, total_pages: 2 }
     });
   mount(api, "/lexicon-next/new");
-  const input = await screen.findByLabelText("录入词条");
+  const input = await screen.findByLabelText("输入单词或短语");
   fireEvent.change(input, { target: { value: "center" } });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   const region = await screen.findByRole("region", {
     name: "智能词库匹配结果"
   });
   fireEvent.click(within(region).getByRole("button", { name: /2.*页/ }));
   await screen.findByText("匹配分页暂不可用");
   expect(screen.getByText("第一页已有释义")).toBeVisible();
-  fireEvent.click(within(region).getByRole("button", { name: /2.*页/ }));
+  fireEvent.click(within(region).getByRole("button", { name: "重试加载" }));
   await screen.findByText("第二页已有释义");
   await waitFor(() => expect(region).toHaveFocus());
   expect(api.detect).toHaveBeenCalledTimes(1);
@@ -1557,7 +1574,11 @@ it("已有词条翻页只重查新版匹配，失败保留原结果并支持重�
   );
   fireEvent.change(input, { target: { value: "another" } });
   expect(screen.queryByRole("region", { name: "智能词库匹配结果" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
 });
 
 it("已有匹配未完成、失败或回显不符时不能创建，也不伪装成无匹配", async () => {
@@ -1569,11 +1590,15 @@ it("已有匹配未完成、失败或回显不符时不能创建，也不伪装�
     })
   );
   mount(api, "/lexicon-next/new");
-  const input = await screen.findByLabelText("录入词条");
+  const input = await screen.findByLabelText("输入单词或短语");
   fireEvent.change(input, { target: { value: "center" } });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await waitFor(() => expect(api.matchEntries).toHaveBeenCalledTimes(1));
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
   await act(async () =>
     finish({
       surface: "another",
@@ -1586,10 +1611,14 @@ it("已有匹配未完成、失败或回显不符时不能创建，也不伪装�
   api.matchEntries.mockRejectedValueOnce(
     new HttpError(404, "已有词条检测暂不可用")
   );
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await screen.findByText("已有词条检测暂不可用");
   expect(input).toHaveValue("center");
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
   expect(api.create).not.toHaveBeenCalled();
 });
 
@@ -1610,10 +1639,10 @@ it("多条词典记录平等展示，按原输入创建且不带入参考内容"
     }))
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "  Colour  " }
   });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await screen.findByText("visible hue");
   expect(screen.getByText("a flag")).toBeVisible();
   expect(screen.getByText("2 条匹配")).toBeVisible();
@@ -1623,7 +1652,7 @@ it("多条词典记录平等展示，按原输入创建且不带入参考内容"
     surface: "Colour"
   });
   expect(api.create).not.toHaveBeenCalled();
-  fireEvent.click(button("确认创建"));
+  fireEvent.click(button("创建草稿"));
   await waitFor(() =>
     expect(api.create).toHaveBeenCalledExactlyOnceWith({
       medium_locale: "zh-Hans",
@@ -1655,10 +1684,10 @@ it("保留全部词典匹配，每条释义独立展开收起，重新检测恢�
     }))
   });
   mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "colour" }
   });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await screen.findByText("6 条匹配");
   const records = screen.getAllByRole("article");
   expect(records).toHaveLength(6);
@@ -1683,7 +1712,7 @@ it("保留全部词典匹配，每条释义独立展开收起，重新检测恢�
   expect(first.queryByText("meaning 0-3")).toBeNull();
   expect(second.getByText("meaning 1-3")).toBeVisible();
   expect(screen.getAllByRole("article")).toHaveLength(6);
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await screen.findByText("6 条匹配");
   expect(screen.queryByText("meaning 1-3")).toBeNull();
   expect(
@@ -1697,20 +1726,28 @@ it("保留全部词典匹配，每条释义独立展开收起，重新检测恢�
 it("输入变化清除旧结果，短语自动识别；检测失败保留输入并支持重试", async () => {
   const api = requests();
   mount(api, "/lexicon-next/new");
-  const input = await screen.findByLabelText("录入词条");
+  const input = await screen.findByLabelText("输入单词或短语");
   fireEvent.change(input, { target: { value: "centre" } });
-  fireEvent.click(button("词典检测"));
-  await screen.findByRole("button", { name: "确认创建" });
+  fireEvent.click(button("检测词条"));
+  await screen.findByRole("button", { name: "创建空白草稿" });
   fireEvent.change(input, { target: { value: " give   up " } });
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
   api.detect.mockRejectedValueOnce(new Error("内置词典暂时不可用"));
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await screen.findByText("内置词典暂时不可用");
   expect(input).toHaveValue("give up");
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
-  fireEvent.click(button("词典检测"));
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
+  fireEvent.click(button("重试检测"));
   await screen.findByText("短语");
-  fireEvent.click(button("确认创建"));
+  fireEvent.click(button("创建空白草稿"));
   await waitFor(() =>
     expect(api.create).toHaveBeenCalledExactlyOnceWith({
       medium_locale: "zh-Hans",
@@ -1730,14 +1767,14 @@ it("Enter 检测 pending 不重复请求，非法输入和不对应的检测结�
     })
   );
   mount(api, "/lexicon-next/new");
-  const input = await screen.findByLabelText("录入词条");
+  const input = await screen.findByLabelText("输入单词或短语");
   fireEvent.change(input, { target: { value: "中文" } });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   expect(api.detect).not.toHaveBeenCalled();
   fireEvent.change(input, { target: { value: "centre" } });
   fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13 });
   fireEvent.keyDown(input, { key: "Enter", code: "Enter", keyCode: 13 });
-  fireEvent.click(button("词典检测"));
+  fireEvent.click(button("检测词条"));
   await waitFor(() =>
     expect(api.detect).toHaveBeenCalledExactlyOnceWith({
       target_language: "en",
@@ -1745,13 +1782,17 @@ it("Enter 检测 pending 不重复请求，非法输入和不对应的检测结�
     })
   );
   expect(input).toBeDisabled();
-  expect(button("词典检测")).toBeDisabled();
-  expect(button("词典检测")).toHaveAttribute("aria-busy", "true");
+  expect(button("检测词条")).toBeDisabled();
+  expect(button("检测词条")).toHaveAttribute("aria-busy", "true");
   await act(async () =>
     finish({ surface: "another", kind: "word", matches: [] })
   );
   await screen.findByText("检测结果与当前输入不一致，请重新检测。");
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
   expect(api.create).not.toHaveBeenCalled();
 });
 
@@ -1768,14 +1809,14 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
   const firstForm = mount(api, "/lexicon-next/new");
 
   const detectWord = async () => {
-    fireEvent.change(await screen.findByLabelText("录入词条"), {
+    fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
       target: { value: "centre" }
     });
-    fireEvent.click(button("词典检测"));
-    await screen.findByRole("button", { name: "确认创建" });
+    fireEvent.click(button("检测词条"));
+    await screen.findByRole("button", { name: "创建空白草稿" });
   };
   await detectWord();
-  fireEvent.click(button("确认创建"));
+  fireEvent.click(button("创建空白草稿"));
   await screen.findByText("创建结果未确认，请重试本次创建。");
   const first = api.create.mock.calls[0]![0];
   expect(first.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
@@ -1788,11 +1829,11 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
     items: [listRow({ id })],
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "centre " }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "重试创建" }));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
   );
@@ -1800,7 +1841,7 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
 
   await act(() => router.navigate("/lexicon-next/new"));
   await detectWord();
-  fireEvent.click(button("确认创建"));
+  fireEvent.click(button("创建空白草稿"));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
   );
@@ -1818,11 +1859,11 @@ it("浏览器存储已满时仍可创建，丢失响应后提示刷新前核实�
       new HttpError(422, "旧服务拒绝新字段", [], "invalid_request_body")
     );
   const { router } = mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "centre" }
   });
-  fireEvent.click(button("词典检测"));
-  const confirm = await screen.findByRole("button", { name: "确认创建" });
+  fireEvent.click(button("检测词条"));
+  const confirm = await screen.findByRole("button", { name: "创建空白草稿" });
   const original = Storage.prototype.setItem;
   const full = vi
     .spyOn(Storage.prototype, "setItem")
@@ -1851,15 +1892,15 @@ it("明确放弃原意图后重新检测，同一词面使用新的创建键", a
   api.capabilities.mockResolvedValue({ ...caps, create_idempotency: true });
   api.create.mockRejectedValueOnce(new Error("连接中断"));
   const { router } = mount(api, "/lexicon-next/new");
-  fireEvent.change(await screen.findByLabelText("录入词条"), {
+  fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
     target: { value: "centre" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "创建空白草稿" }));
   await screen.findByText("创建结果未确认，请重试本次创建。");
   const first = api.create.mock.calls[0]![0].idempotency_key;
   fireEvent.click(button("放弃本次重试并重新检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(await screen.findByRole("button", { name: "创建空白草稿" }));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
   );
@@ -1873,14 +1914,14 @@ it("词典归一化仅用于匹配，创建保留输入；未知创建结果阻�
   api.detect.mockResolvedValue({ surface: "café", kind: "word", matches: [] });
   api.create.mockRejectedValue(new Error("网络连接中断"));
   mount(api, "/lexicon-next/new?medium_locale=zh-Hant");
-  const input = await screen.findByLabelText("录入词条");
+  const input = await screen.findByLabelText("输入单词或短语");
   fireEvent.change(input, { target: { value: "cafe\u0301" } });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "创建空白草稿" }));
   await screen.findByText(/创建结果未确认/);
   await chooseLanguage("简体中文");
   expect(screen.getByText(/创建结果未确认/)).toBeVisible();
-  expect(screen.getByLabelText("录入词条")).toBeDisabled();
+  expect(screen.getByLabelText("输入单词或短语")).toBeDisabled();
   expect(api.create).toHaveBeenCalledExactlyOnceWith({
     medium_locale: "zh-Hant",
     target_language: "en",
@@ -1889,7 +1930,11 @@ it("词典归一化仅用于匹配，创建保留输入；未知创建结果阻�
   });
   expect(input).toHaveValue("cafe\u0301");
   expect(input).toBeDisabled();
-  expect(screen.queryByRole("button", { name: "确认创建" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: createEntryAction
+    })
+  ).toBeNull();
 });
 async function chooseBasicPos(field = "选择基本词性") {
   fireEvent.mouseDown(screen.getByRole("combobox", { name: field }));
@@ -1963,7 +2008,7 @@ beforeEach(() => {
   });
 });
 describe("词条助手一键启动", () => {
-  const startLabel = "一键启动词条助手";
+  const startLabel = "启动词条助手";
 
   function assistantRequests() {
     const profile = useAuthStore.getState().profile!;
@@ -1992,7 +2037,7 @@ describe("词条助手一键启动", () => {
 
   async function enterHeadword(label: string) {
     await chooseLanguage(label);
-    fireEvent.change(await screen.findByLabelText("录入词条"), {
+    fireEvent.change(await screen.findByLabelText("输入单词或短语"), {
       target: { value: "centre" }
     });
   }
@@ -2006,7 +2051,7 @@ describe("词条助手一键启动", () => {
       const api = assistantRequests();
       api.create.mockResolvedValue({ ...entry, revision: 3 });
       mount(api, "/lexicon-next/new");
-      await screen.findByLabelText("录入词条");
+      await screen.findByLabelText("输入单词或短语");
       await enterHeadword(label);
       const action = button(startLabel);
       fireEvent.click(action);
@@ -2036,7 +2081,7 @@ describe("词条助手一键启动", () => {
     });
     api.get.mockResolvedValue({ ...entry, id: alternateId });
     mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("美式英语");
     fireEvent.click(button(startLabel));
     const choices = await screen.findAllByRole("button", {
@@ -2044,7 +2089,17 @@ describe("词条助手一键启动", () => {
     });
     expect(api.startEntryTask).not.toHaveBeenCalled();
     expect(choices).toHaveLength(2);
-    fireEvent.click(choices[1]!);
+    fireEvent.click(button("取消助手选择"));
+    expect(
+      screen.queryByRole("button", { name: "对此词条启动助手" })
+    ).toBeNull();
+    expect(api.startEntryTask).not.toHaveBeenCalled();
+    expect(api.create).not.toHaveBeenCalled();
+    fireEvent.click(button(startLabel));
+    const resumed = await screen.findAllByRole("button", {
+      name: "对此词条启动助手"
+    });
+    fireEvent.click(resumed[1]!);
     await waitForEntryReady();
     expect(api.create).not.toHaveBeenCalled();
     expect(api.startEntryTask).toHaveBeenCalledExactlyOnceWith(
@@ -2059,14 +2114,14 @@ describe("词条助手一键启动", () => {
     api.get.mockResolvedValue({ ...entry, revision: 4 });
     api.startEntryTask.mockRejectedValueOnce(new TypeError("启动响应丢失"));
     const first = mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("美式英语");
     fireEvent.click(button(startLabel));
     await screen.findByText(/创建结果未确认/);
     expect(api.startEntryTask).not.toHaveBeenCalled();
     first.unmount();
     const second = mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("英式英语");
     fireEvent.click(button(startLabel));
     await screen.findByText(/启动响应丢失/);
@@ -2074,7 +2129,7 @@ describe("词条助手一键启动", () => {
     expect(api.create.mock.calls[1]).toEqual(api.create.mock.calls[0]);
     second.unmount();
     mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("英式英语");
     fireEvent.click(button(startLabel));
     await waitForEntryReady();
@@ -2093,7 +2148,7 @@ describe("词条助手一键启动", () => {
     const api = assistantRequests();
     api.create.mockRejectedValueOnce(new TypeError("连接中断"));
     const first = mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("英式英语");
     fireEvent.click(button(startLabel));
     await screen.findByText(/创建结果未确认/);
@@ -2104,10 +2159,10 @@ describe("词条助手一键启动", () => {
       entry_assistant_tasks: false
     });
     mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("英式英语");
-    fireEvent.click(button("词典检测"));
-    const manual = await screen.findByRole("button", { name: "确认创建" });
+    fireEvent.click(button("检测词条"));
+    const manual = await screen.findByRole("button", { name: "重试创建" });
     expect(manual).toBeEnabled();
     fireEvent.click(manual);
     await waitForEntryReady();
@@ -2138,7 +2193,7 @@ describe("词条助手一键启动", () => {
       pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
     });
     mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     await enterHeadword("英式英语");
     fireEvent.click(button(startLabel));
     await waitForEntryReady();
@@ -2304,7 +2359,7 @@ describe("词条助手任务进度", () => {
     const { router } = mount(api, `/lexicon-next/${id}`, 60_000);
     expect(await screen.findByText("已通过发布检查")).toBeVisible();
     await act(() => router.navigate("/lexicon-next/new"));
-    await screen.findByLabelText("录入词条");
+    await screen.findByLabelText("输入单词或短语");
     api.getEntryTask.mockResolvedValue({
       task: {
         ...ready,
@@ -3627,7 +3682,7 @@ describe("新版词库手工闭环", () => {
     );
     await act(() => mounted.router.navigate("/lexicon-next/new"));
     await screen.findByText("当前账号没有创建词条权限");
-    expect(button("词典检测")).toBeDisabled();
+    expect(button("检测词条")).toBeDisabled();
   });
   it("创建只发送一次；保存 pending 不接收编辑，离开需要确认；重新打开读取新版本", async () => {
     const api = requests();
@@ -3638,14 +3693,14 @@ describe("新版词库手工闭环", () => {
       })
     );
     const { router } = mount(api, "/lexicon-next/new");
-    await screen.findByLabelText("录入词条");
-    fireEvent.change(screen.getByLabelText("录入词条"), {
+    await screen.findByLabelText("输入单词或短语");
+    fireEvent.change(screen.getByLabelText("输入单词或短语"), {
       target: { value: "centre" }
     });
-    fireEvent.click(button("词典检测"));
-    await screen.findByText("未找到内置词典匹配，可继续创建空白草稿。");
-    fireEvent.click(button("确认创建"));
-    fireEvent.click(button("确认创建"));
+    fireEvent.click(button("检测词条"));
+    await screen.findByText("内置词典未收录");
+    fireEvent.click(button("创建空白草稿"));
+    fireEvent.click(button("创建空白草稿"));
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("combobox", { name: "目标语言" })).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "媒介语言" })).toBeDisabled();
@@ -6701,13 +6756,13 @@ it("从列表创建后同步刷新缓存中的统计，不等待缓存过期", a
   await screen.findByText("暂无词条");
   expect(api.stats).toHaveBeenCalledTimes(1);
   fireEvent.click(button("创建词条"));
-  await screen.findByLabelText("录入词条");
+  await screen.findByLabelText("输入单词或短语");
   api.stats.mockResolvedValue({ total: 1, today: 1, month: 1 });
-  fireEvent.change(screen.getByLabelText("录入词条"), {
+  fireEvent.change(screen.getByLabelText("输入单词或短语"), {
     target: { value: "centre" }
   });
-  fireEvent.click(button("词典检测"));
-  fireEvent.click(await screen.findByRole("button", { name: "确认创建" }));
+  fireEvent.click(button("检测词条"));
+  fireEvent.click(await screen.findByRole("button", { name: "创建空白草稿" }));
   await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
   await waitForEntryReady();
   await act(() => router.navigate("/lexicon-next"));
@@ -6941,9 +6996,7 @@ it("两个编辑步骤共享首个词性入口，跳过后仍可添加并回到�
   expect(button("编辑原形内容")).toBeEnabled();
   expect(button("下一步：词义与例句")).toHaveClass("ui-btn-primary");
   fireEvent.click(button("上一步"));
-  expect(await screen.findByRole("textbox", { name: "词条文本" })).toHaveValue(
-    "centre"
-  );
+  expect(await screen.findByRole("heading", { name: /centre/ })).toBeVisible();
   fireEvent.click(button("下一步：词形与发音"));
   expect(button("编辑原形内容")).toBeEnabled();
   expect(api.save).not.toHaveBeenCalled();

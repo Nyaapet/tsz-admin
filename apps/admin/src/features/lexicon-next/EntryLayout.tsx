@@ -11,6 +11,7 @@ import "./sentences.css";
 
 export function EntryLayout({
   draft,
+  entryKind,
   step,
   onStepChange,
   children,
@@ -22,6 +23,7 @@ export function EntryLayout({
   ...overviewOptions
 }: {
   draft?: NextDraft;
+  entryKind?: "word" | "phrase";
   step: WordCreationStep;
   onStepChange?: (step: WordCreationStep) => void;
   children: ReactNode;
@@ -66,7 +68,11 @@ export function EntryLayout({
         back: t("next_editor_back_lexicon")
       }}
       stepLabels={{
-        basics: { title: t("next_editor_start_entry") },
+        basics: {
+          title: exists
+            ? t("next_editor_entry_info")
+            : t("next_editor_start_entry")
+        },
         forms: { title: t("forms_title") },
         meanings: { title: t("meanings_title") },
         preview: { title: t("next_editor_preview_publish") }
@@ -91,7 +97,7 @@ export function EntryLayout({
         )
       }}
     >
-      {(step === "forms" || step === "meanings") && draft && (
+      {step !== "preview" && draft && (
         <PageHeader
           role="presentation"
           className="lexicon-entry-heading"
@@ -101,6 +107,18 @@ export function EntryLayout({
                 {draft.headword || t("next_editor_new_entry")}
               </span>
               {status}
+              {step === "basics" && entryKind && (
+                <>
+                  <Tag>
+                    {entryKind === "word"
+                      ? t("next_editor_word")
+                      : t("next_editor_phrase")}
+                  </Tag>
+                  <span className="lexicon-next-headword-note">
+                    {t("next_editor_locked_headword")}
+                  </span>
+                </>
+              )}
             </>
           }
         />

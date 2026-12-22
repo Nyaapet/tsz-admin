@@ -1,5 +1,6 @@
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
+  Alert,
   EmptyState,
   Button,
   Card,
@@ -19,13 +20,19 @@ export function ExistingEntryMatches({
   disabled,
   loading,
   onPageChange,
-  assistantAction
+  assistantAction,
+  action,
+  hint,
+  pageError
 }: {
   result: NextEntryMatches;
   languageSearch?: string;
   disabled: boolean;
   loading: boolean;
   onPageChange: (page: number) => void;
+  action: ReactNode;
+  hint?: ReactNode;
+  pageError?: { page: number; message: string };
   assistantAction?: (entry: NextWorkspaceEntry) => ReactNode;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -40,6 +47,7 @@ export function ExistingEntryMatches({
         ).values()
       ]
     : result.items;
+  const paged = result.pagination.total_pages > 1;
   const region = useRef<HTMLElement>(null);
   const previousResult = useRef(result);
   useEffect(() => {
@@ -56,9 +64,9 @@ export function ExistingEntryMatches({
       aria-label={t("next_editor_matching_results")}
     >
       <Card
-        title={t("next_editor_lexicon")}
+        title={<h2>{t("next_editor_lexicon")}</h2>}
         extra={
-          <Space>
+          <Space wrap>
             {loading && (
               <Spin
                 size="small"
@@ -70,9 +78,14 @@ export function ExistingEntryMatches({
                 count: Math.max(result.pagination.total, matches.length)
               })}
             </span>
+            {paged && action}
           </Space>
         }
       >
+        {assistantAction && (
+          <Alert type="info" title={t("entry_ai_choose_entry")} />
+        )}
+        {paged && hint && <span className="lexicon-next-muted">{hint}</span>}
         {matches.length ? (
           <div className="lexicon-next-matches">
             {matches.map((entry) => {
@@ -81,29 +94,34 @@ export function ExistingEntryMatches({
               return (
                 <article key={entry.id} className="lexicon-next-match">
                   <div className="lexicon-next-section-heading lexicon-next-existing-heading">
-                    <Space wrap>
-                      <strong className="tsz-words">{names.join(" / ")}</strong>
-                      {entry.annotation_visible && entry.annotation && (
-                        <sup>{entry.annotation}</sup>
-                      )}
-                      <Tag
-                        color={
-                          entry.status === "draft" ? "processing" : "default"
-                        }
-                      >
-                        {entry.status === "draft"
-                          ? t("panel_draft")
-                          : t("next_editor_trash")}
-                      </Tag>
-                      <Tag>
-                        {entry.kind === "word"
-                          ? t("next_editor_word")
-                          : t("next_editor_phrase")}
-                      </Tag>
-                      {entry.part_of_speech.map((pos) => (
-                        <Tag key={pos}>{posLabel(pos)}</Tag>
-                      ))}
-                    </Space>
+                    <div className="lexicon-next-existing-summary">
+                      <Space wrap>
+                        <strong className="tsz-words">
+                          {names.join(" / ")}
+                        </strong>
+                        {entry.annotation_visible && entry.annotation && (
+                          <sup>{entry.annotation}</sup>
+                        )}
+                        <Tag
+                          color={
+                            entry.status === "draft" ? "warning" : "default"
+                          }
+                        >
+                          {entry.status === "draft"
+                            ? t("panel_draft")
+                            : t("next_editor_trash")}
+                        </Tag>
+                        <Tag>
+                          {entry.kind === "word"
+                            ? t("next_editor_word")
+                            : t("next_editor_phrase")}
+                        </Tag>
+                        {entry.part_of_speech.map((pos) => (
+                          <Tag key={pos}>{posLabel(pos)}</Tag>
+                        ))}
+                      </Space>
+                      {entry.gloss && <p>{entry.gloss}</p>}
+                    </div>
                     <Space wrap>
                       {assistantAction?.(entry)}
                       <Button
@@ -112,14 +130,11 @@ export function ExistingEntryMatches({
                         disabled={disabled}
                       >
                         {entry.status === "draft"
-                          ? t("next_editor_continue_create")
+                          ? t("next_editor_continue")
                           : t("next_editor_view_entry")}
                       </Button>
                     </Space>
                   </div>
-                  {entry.gloss && (
-                    <p className="lexicon-next-preview">{entry.gloss}</p>
-                  )}
                 </article>
               );
             })}
@@ -127,7 +142,22 @@ export function ExistingEntryMatches({
         ) : (
           <EmptyState description={t("next_editor_no_matched_entries")} />
         )}
-        {result.pagination.total_pages > 1 && (
+        {pageError && (
+          <Alert
+            type="error"
+            showIcon
+            title={pageError.message}
+            action={
+              <Button
+                disabled={disabled}
+                onClick={() => onPageChange(pageError.page)}
+              >
+                {t("next_editor_retry_page")}
+              </Button>
+            }
+          />
+        )}
+        {paged && (
           <Pagination
             size="small"
             current={result.pagination.page}
@@ -137,6 +167,12 @@ export function ExistingEntryMatches({
             disabled={disabled}
             onChange={onPageChange}
           />
+        )}
+        {!paged && (
+          <div className="lexicon-next-create-actions">
+            {hint && <span className="lexicon-next-action-hint">{hint}</span>}
+            {action}
+          </div>
         )}
       </Card>
     </section>

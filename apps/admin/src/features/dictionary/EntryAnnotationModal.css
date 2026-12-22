@@ -74,8 +74,20 @@
 }
 
 .entry-annotation-incoming {
-  background: #f5f8ff;
-  border-color: #b6c8ff;
+  background: var(--ui-color-primary-bg);
+  border-color: var(--ui-color-primary-border);
+}
+
+.entry-annotation-field.ui-form-item {
+  margin-bottom: 0;
+}
+
+.entry-annotation-failure {
+  flex: 1 1 280px;
+  min-width: 0;
+  max-height: 25dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 
 .entry-annotation-input {
