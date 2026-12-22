@@ -147,6 +147,34 @@ it("返回本人待回查时不沿用其他列表的分类和页码，且刷新�
   expect(requests.list).toHaveBeenLastCalledWith(mine);
 });
 
+it.each([
+  [2, 1, 1],
+  [3, 2, 21]
+])(
+  "队列缩短后从失效的第 %i 页回到第 %i 页并保留筛选",
+  async (requested, last, total) => {
+    requests.list.mockImplementation(async ({ page }) => ({
+      items:
+        page === last
+          ? [{ ...issue, status: "verification", assignee_id: "admin-1" }]
+          : [],
+      pagination: { page, page_size: 20, total, total_pages: last }
+    }));
+    show(
+      true,
+      `/lexicon-next/lookup-issues?status=verification&category=missing_word&mine=1&page=${requested}`
+    );
+    expect(await screen.findByText("give up")).toBeVisible();
+    expect(requests.list).toHaveBeenLastCalledWith({
+      page: last,
+      page_size: 20,
+      status: "verification",
+      category: "missing_word",
+      assignee_id: "admin-1"
+    });
+  }
+);
+
 it("忽略无效状态和直链传入的他人负责人 ID", async () => {
   show(true, "/lexicon-next/lookup-issues?status=unknown&assignee_id=other");
   await screen.findByText("give up");

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -82,16 +82,22 @@ export function LookupIssues({
     requestedPage <= 4294967295
       ? requestedPage
       : 1;
-  function changeFilter(
-    key: "category" | "status" | "mine" | "page",
-    value?: string
-  ) {
+  function changeFilter(key: "category" | "status" | "mine", value?: string) {
     const next = new URLSearchParams(search);
-    if (key !== "page") next.delete("page");
+    next.delete("page");
     if (value) next.set(key, value);
     else next.delete(key);
     setSearch(next, { replace: true });
   }
+  const changePage = useCallback(
+    (value: number) => {
+      const next = new URLSearchParams(search);
+      if (value === 1) next.delete("page");
+      else next.set("page", String(value));
+      setSearch(next, { replace: true });
+    },
+    [search, setSearch]
+  );
   const [selected, setSelected] = useState<LookupIssue>();
   const activeIssue = useRef<LookupIssue | undefined>(undefined);
   const [nextStatus, setNextStatus] =
@@ -116,6 +122,13 @@ export function LookupIssues({
     staleTime: 0,
     queryFn: () => requests.list(filters)
   });
+  const lastPage =
+    query.isSuccess && query.fetchStatus === "idle"
+      ? Math.max(1, query.data.pagination.total_pages)
+      : page;
+  useEffect(() => {
+    if (page > lastPage) changePage(lastPage);
+  }, [page, lastPage, changePage]);
   const exampleQuery = useQuery({
     queryKey: [
       "admin-lookup-issues",
@@ -201,7 +214,7 @@ export function LookupIssues({
         role="region"
         aria-labelledby="lookup-issues-list"
         title={<h2 id="lookup-issues-list">{t("list")}</h2>}
-        loading={query.isPending}
+        loading={query.isPending || page > lastPage}
       >
         {query.isError ? (
           <Alert
@@ -222,8 +235,7 @@ export function LookupIssues({
               current: page,
               pageSize: 20,
               total: query.data?.pagination.total ?? 0,
-              onChange: (value) =>
-                changeFilter("page", value === 1 ? undefined : String(value)),
+              onChange: changePage,
               showSizeChanger: false
             }}
             columns={[
