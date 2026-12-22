@@ -94,7 +94,7 @@
 .lexicon-next-workspace > .ui-alert {
   margin-block-end: var(--ui-space-4);
 }
-.lexicon-next-workspace .word-list-heading {
+.lexicon-next-workspace .word-list-page--trash .word-list-heading {
   margin-bottom: var(--ui-space-5);
 }
 .lexicon-next-workspace .word-list-stats strong {
@@ -103,10 +103,6 @@
 }
 .lexicon-next-workspace .word-list-results-panel .admin-table-toolbar {
   border-bottom: 0;
-}
-.lexicon-next-workspace .word-list-results-panel .ui-btn-primary {
-  min-height: var(--ui-control-height-comfortable);
-  font-size: var(--ui-font-size);
 }
 @container (max-width: 440px) {
   .lexicon-next-workspace .admin-table-toolbar .word-list-result-summary {
@@ -118,11 +114,24 @@
   font-size: var(--ui-font-size-compact);
   font-weight: var(--ui-font-weight-medium);
 }
-.lexicon-next-workspace .word-table td {
+.lexicon-next-workspace .word-list-page--trash .word-table td {
   padding-block: var(--ui-space-3);
 }
 .lexicon-next-workspace .word-table-scroll {
   container: lexicon-list / inline-size;
+}
+.lexicon-next-workspace .word-table-scroll[data-fit] {
+  overflow: visible;
+}
+.lexicon-next-workspace .word-table-scroll[data-fit] thead {
+  position: sticky;
+  top: var(--lexicon-header-offset, 0);
+  z-index: 2;
+}
+.lexicon-next-workspace .word-table-scroll[data-fit] tbody tr {
+  scroll-margin-top: calc(
+    var(--lexicon-header-offset, 0px) + var(--ui-space-10)
+  );
 }
 .lexicon-next-workspace .word-table td[colspan] {
   padding-block: var(--ui-space-8);

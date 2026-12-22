@@ -123,7 +123,10 @@ import {
   LexiconLanguages,
   useLexiconLanguages
 } from "@/features/lexicon-next/LanguageSelection";
-import { EntryList } from "@/features/lexicon-next/EntryList";
+import {
+  EntryList,
+  type ListPosition
+} from "@/features/lexicon-next/EntryList";
 import {
   lexiconLocaleLabel,
   type LexiconEditorTranslation,
@@ -274,6 +277,7 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
     retry: false
   });
   const account = useAuthStore((state) => state.profile?.id);
+  const [listPosition, rememberListPosition] = useState<ListPosition>();
   const generation = useQuery({
     queryKey: ["admin-lexicon-next", "generation-capabilities", account],
     queryFn: requests.capabilities,
@@ -414,6 +418,9 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
           ) : (
             <EntryList
               key="library"
+              savedPosition={listPosition}
+              rememberPosition={rememberListPosition}
+              publishingAvailable={capability.data?.publishing === true}
               requests={requests}
               partOfSpeechCodes={language.part_of_speech_codes}
             />

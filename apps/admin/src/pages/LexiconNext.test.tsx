@@ -4320,7 +4320,11 @@ it.each([true, false])(
       api,
       "/lexicon-next?headword=missing&kind=phrase&page=2"
     );
-    await screen.findByText("未找到符合条件的数据");
+    await screen.findByText("未找到符合条件的词条");
+    expect(screen.getByRole("searchbox", { name: "词义" })).toHaveAttribute(
+      "placeholder",
+      "输入词义"
+    );
     fireEvent.click(button("重置筛选"));
     await screen.findByText("暂无词条");
     expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("");
@@ -4341,7 +4345,7 @@ it.each([true, false])(
   }
 );
 
-it("越界空页可返回有效页，并保留已应用的筛选条件", async () => {
+it("越界空页自动回到最后有效页，不增加历史记录且保留筛选", async () => {
   const api = requests();
   api.workspaceList
     .mockResolvedValueOnce({
@@ -4373,11 +4377,17 @@ it("越界空页可返回有效页，并保留已应用的筛选条件", async (
       ],
       pagination: { total: 21, page: 2, page_size: 20, total_pages: 2 }
     });
-  mount(api, "/lexicon-next?headword=centre&kind=word&page=3&page_size=20");
-  await screen.findByText("未找到符合条件的数据");
-  expect(button("上一页")).toBeEnabled();
-  fireEvent.click(button("上一页"));
+  const { router } = mount(
+    api,
+    "/lexicon-next?headword=centre&kind=word&page=3&page_size=20"
+  );
   await screen.findByText("centre");
+  expect(router.state.historyAction).toBe("REPLACE");
+  expect(new URLSearchParams(router.state.location.search).get("page")).toBe(
+    "2"
+  );
+  expect(button("第 2 页")).toHaveAttribute("aria-current", "page");
+  expect(api.workspaceList).toHaveBeenCalledTimes(2);
   expect(api.workspaceList).toHaveBeenLastCalledWith({
     target_language: "en",
     medium_locale: "zh-Hans",
@@ -4386,6 +4396,87 @@ it("越界空页可返回有效页，并保留已应用的筛选条件", async (
     page: 2,
     page_size: 20
   });
+});
+
+it.each(["单条", "批量"])(
+  "%s移走末页最后一条后自动回页，保留已应用条件与待提交文字",
+  async (mode) => {
+    grantListPermissions();
+    const api = requests();
+    api.command.mockResolvedValue({ entry_ids: [id] });
+    api.workspaceList
+      .mockResolvedValueOnce({
+        items: [listRow()],
+        pagination: { total: 11, page: 2, page_size: 10, total_pages: 2 }
+      })
+      .mockResolvedValueOnce({
+        items: [],
+        pagination: { total: 10, page: 2, page_size: 10, total_pages: 1 }
+      })
+      .mockResolvedValue({
+        items: [listRow({ id: "fresh", headword: "central" })],
+        pagination: { total: 10, page: 1, page_size: 10, total_pages: 1 }
+      });
+    const { router } = mount(
+      api,
+      "/lexicon-next?status=draft&headword=cent&page=2&page_size=10&target_locale=en-US",
+      60000
+    );
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "选择「centre」"
+    });
+    fireEvent.change(screen.getByRole("searchbox", { name: "词条" }), {
+      target: { value: "pending" }
+    });
+    if (mode === "单条") {
+      fireEvent.mouseEnter(button("更多操作：centre"));
+      fireEvent.click(
+        await screen.findByRole("menuitem", { name: "移入垃圾桶" })
+      );
+    } else {
+      fireEvent.click(checkbox);
+      fireEvent.click(button("移入垃圾桶(1)"));
+    }
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "移入垃圾桶"
+      })
+    );
+    await screen.findByRole("checkbox", { name: "选择「central」" });
+    expect(api.command).toHaveBeenCalledOnce();
+    expect(api.workspaceList).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        page: 1,
+        page_size: 10,
+        status: "draft",
+        headword: "cent"
+      })
+    );
+    const params = new URLSearchParams(router.state.location.search);
+    expect(params.has("page")).toBe(false);
+    expect(params.get("target_locale")).toBe("en-US");
+    expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue(
+      "pending"
+    );
+    expect(screen.queryByText("未找到符合条件的词条")).toBeNull();
+  }
+);
+
+it("越界空页真正没有结果时回到第一页，不循环请求或清空筛选", async () => {
+  const api = requests();
+  api.workspaceList.mockImplementation(async ({ page }) => ({
+    items: [],
+    pagination: { total: 0, page, page_size: 20, total_pages: 0 }
+  }));
+  const { router } = mount(api, "/lexicon-next?headword=missing&page=8");
+  await screen.findByText("未找到符合条件的词条");
+  expect(api.workspaceList.mock.calls.map(([query]) => query.page)).toEqual([
+    8, 1
+  ]);
+  expect(
+    new URLSearchParams(router.state.location.search).get("headword")
+  ).toBe("missing");
+  expect(button("重置筛选")).toBeVisible();
 });
 
 it("列表查询筛选与分页走新版接口，列表入口和创建入口使用新版路由", async () => {
@@ -4456,7 +4547,201 @@ it("列表查询筛选与分页走新版接口，列表入口和创建入口使�
   expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
 });
 
-it("新版列表即时应用四个下拉筛选并保留未提交的搜索文字", async () => {
+it("切换词条状态只应用状态，保留待搜索的词条和词义，搜索时沿用新状态", async () => {
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow({ status: "published" })],
+    pagination: { total: 21, page: 2, page_size: 20, total_pages: 2 }
+  });
+  const { router } = mount(
+    api,
+    "/lexicon-next?headword=cent&gloss=中心&page=2"
+  );
+  const word = await screen.findByRole("searchbox", { name: "词条" });
+  const gloss = screen.getByRole("searchbox", { name: "词义" });
+  fireEvent.change(word, { target: { value: "bank" } });
+  fireEvent.change(gloss, { target: { value: "银行" } });
+  fireEvent.click(screen.getByRole("radio", { name: "已发布" }));
+  const applied = {
+    target_language: "en",
+    medium_locale: "zh-Hans",
+    headword: "cent",
+    gloss: "中心",
+    status: "published"
+  };
+  await waitFor(() =>
+    expect(screen.getByRole("radio", { name: "已发布" })).toBeChecked()
+  );
+  expect(api.workspaceList).toHaveBeenLastCalledWith({
+    ...applied,
+    page: 1,
+    page_size: 20
+  });
+  expect(api.stats).toHaveBeenLastCalledWith(applied);
+  expect(
+    new URLSearchParams(router.state.location.search).get("headword")
+  ).toBe("cent");
+  expect(word).toHaveValue("bank");
+  expect(gloss).toHaveValue("银行");
+  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
+  expect(await screen.findByText("cent", { selector: "mark" })).toBeVisible();
+  fireEvent.click(button("搜索"));
+  await waitFor(() =>
+    expect(api.workspaceList).toHaveBeenLastCalledWith({
+      ...applied,
+      headword: "bank",
+      gloss: "银行",
+      page: 1,
+      page_size: 20
+    })
+  );
+  expect(screen.queryByText("搜索条件已修改，尚未应用")).toBeNull();
+  const currentWord = screen.getByRole("searchbox", { name: "词条" });
+  fireEvent.change(currentWord, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("radio", { name: "全部词条" }));
+  await waitFor(() =>
+    expect(screen.getByRole("radio", { name: "全部词条" })).toBeChecked()
+  );
+  expect(api.workspaceList.mock.calls.at(-1)?.[0]).toMatchObject({
+    headword: "bank",
+    gloss: "银行"
+  });
+  expect(api.workspaceList.mock.calls.at(-1)?.[0]).not.toHaveProperty("status");
+  expect(currentWord).toHaveValue("");
+  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
+  fireEvent.click(button("搜索"));
+  await waitFor(() =>
+    expect(api.workspaceList.mock.calls.at(-1)?.[0]).not.toHaveProperty(
+      "headword"
+    )
+  );
+  expect(api.workspaceList.mock.calls.at(-1)?.[0]).not.toHaveProperty("status");
+});
+
+it("新版列表快捷筛选可叠加、取消，保留待提交文字并使用北京时间", async () => {
+  const me = "00000000-0000-4000-8000-000000000077";
+  useAuthStore.setState({
+    profile: { ...useAuthStore.getState().profile!, id: me }
+  });
+  vi.setSystemTime(new Date("2026-12-21T16:02:00Z"));
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const api = requests();
+  const { router } = mount(
+    api,
+    "/lexicon-next?headword=centre&status=draft&page=3&page_size=50"
+  );
+  const search = await screen.findByRole("searchbox", { name: "词条" });
+  fireEvent.change(search, { target: { value: "strike" } });
+  for (const name of ["我创建的", "我最后更新的", "今天创建"]) {
+    fireEvent.click(button(name));
+    await waitFor(() =>
+      expect(button(name)).toHaveAttribute("aria-pressed", "true")
+    );
+  }
+  const applied = {
+    target_language: "en",
+    medium_locale: "zh-Hans",
+    status: "draft",
+    headword: "centre",
+    created_by: me,
+    updated_by: me,
+    created_from: "2026-12-21T16:00:00.000Z",
+    created_to: "2026-12-22T16:00:00.000Z"
+  };
+  expect(api.workspaceList).toHaveBeenLastCalledWith({
+    ...applied,
+    page: 1,
+    page_size: 50
+  });
+  expect(api.stats).toHaveBeenLastCalledWith(applied);
+  expect(search).toHaveValue("strike");
+  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
+  expect(
+    new URLSearchParams(router.state.location.search).get("created_timezone")
+  ).toBe("Asia/Shanghai");
+  expect(screen.queryByText(/00000077/)).toBeNull();
+  expect(screen.getAllByDisplayValue("2026/12/22")).toHaveLength(2);
+  expect(
+    new URLSearchParams(router.state.location.search).get("created_from")
+  ).toBe("2026-12-22");
+  fireEvent.click(button("我创建的"));
+  await waitFor(() =>
+    expect(button("我创建的")).toHaveAttribute("aria-pressed", "false")
+  );
+  expect(button("我最后更新的")).toHaveAttribute("aria-pressed", "true");
+  expect(
+    new URLSearchParams(router.state.location.search).has("created_by")
+  ).toBe(false);
+  fireEvent.click(button("今天创建"));
+  await waitFor(() =>
+    expect(button("今天创建")).toHaveAttribute("aria-pressed", "false")
+  );
+  expect(router.state.location.search).not.toMatch(
+    /created_(from|to|timezone)/
+  );
+  expect(document.getElementById("rangeTimezone")).toHaveValue("");
+  fireEvent.click(button("今天创建"));
+  fireEvent.click(await screen.findByRole("button", { name: /^移除创建时间/ }));
+  await waitFor(() =>
+    expect(button("今天创建")).toHaveAttribute("aria-pressed", "false")
+  );
+  expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("strike");
+  fireEvent.click(button("搜索"));
+  await waitFor(() =>
+    expect(api.workspaceList).toHaveBeenLastCalledWith({
+      target_language: "en",
+      medium_locale: "zh-Hans",
+      updated_by: me,
+      status: "draft",
+      headword: "strike",
+      page: 1,
+      page_size: 50
+    })
+  );
+  fireEvent.click(button("重置"));
+  await waitFor(() =>
+    expect(button("我最后更新的")).toHaveAttribute("aria-pressed", "false")
+  );
+});
+
+it("新版列表词义难度即时筛选、收起可移除，移除不提交输入", async () => {
+  const api = requests();
+  const { router } = mount(api, "/lexicon-next?headword=centre&page=2");
+  const search = await screen.findByRole("searchbox", { name: "词条" });
+  fireEvent.change(search, { target: { value: "pending" } });
+  fireEvent.click(button("更多筛选"));
+  fireEvent.mouseDown(screen.getByLabelText("词义难度").closest(".ui-select")!);
+  fireEvent.click(
+    await screen.findByText("Pre-A1", {
+      selector: ".ui-select-item-option-content"
+    })
+  );
+  await waitFor(() =>
+    expect(api.workspaceList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ level: "Pre-A1", headword: "centre", page: 1 })
+    )
+  );
+  expect(api.stats).toHaveBeenLastCalledWith(
+    expect.objectContaining({ level: "Pre-A1" })
+  );
+  fireEvent.click(button("收起筛选"));
+  fireEvent.click(button("移除难度：Pre-A1"));
+  await waitFor(() =>
+    expect(new URLSearchParams(router.state.location.search).has("level")).toBe(
+      false
+    )
+  );
+  expect(search).toHaveValue("pending");
+  expect(api.workspaceList).toHaveBeenLastCalledWith(
+    expect.objectContaining({ headword: "centre", page: 1 })
+  );
+  await act(() => router.navigate(-1));
+  expect(await screen.findByText("难度：Pre-A1")).toBeVisible();
+});
+
+it("新版列表即时应用下拉筛选并保留未提交的搜索文字", async () => {
   const api = requests();
   const updaterId = "00000000-0000-4000-8000-000000000009";
   const creatorId = "00000000-0000-4000-8000-000000000010";
@@ -4492,16 +4777,25 @@ it("新版列表即时应用四个下拉筛选并保留未提交的搜索文字"
   const panel = document.getElementById(toggle.getAttribute("aria-controls")!);
   expect(
     [...panel!.querySelectorAll("label")].map((label) => label.textContent)
-  ).toEqual(["基本词性", "最后更新人", "词条类型", "创建人", "创建时间"]);
+  ).toEqual([
+    "基本词性",
+    "词条类型",
+    "词义难度",
+    "创建人",
+    "最后更新人",
+    "创建时间"
+  ]);
   const updater = screen.getByLabelText("最后更新人");
   fireEvent.mouseDown(updater.closest(".ui-select")!);
   fireEvent.click(await screen.findByText("更新者"));
-  expect(await screen.findByText("filtered centre")).toBeVisible();
-  await waitFor(() =>
-    expect(screen.getByText(/符合筛选的词条/)).toHaveTextContent(
-      /符合筛选的词条\s*1/
-    )
+  const filtered = await screen.findByRole("checkbox", {
+    name: "选择「filtered centre」"
+  });
+  expect(filtered.closest("tr")).toHaveTextContent("filtered centre");
+  expect(filtered.closest("tr")?.querySelector("mark")).toHaveTextContent(
+    "centre"
   );
+  expect(await screen.findByText("符合筛选 1 条")).toBeVisible();
   expect(api.workspaceList).toHaveBeenLastCalledWith({
     target_language: "en",
     medium_locale: "zh-Hans",
@@ -4538,6 +4832,8 @@ it("新版列表即时应用四个下拉筛选并保留未提交的搜索文字"
   expect(await screen.findByText("centre")).toBeVisible();
   expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("strike");
   expect(screen.getByRole("searchbox", { name: "词义" })).toHaveValue("击打");
+  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
+  expect(screen.getByText("词条：centre")).toBeVisible();
 
   const expectedFilters = {
     target_language: "en",
@@ -4560,6 +4856,140 @@ it("新版列表即时应用四个下拉筛选并保留未提交的搜索文字"
       gloss: "击打"
     })
   );
+  expect(screen.queryByText("搜索条件已修改，尚未应用")).toBeNull();
+});
+
+it("新版列表仅在输入与生效条件不同时提示，改回原值或重置后消失", async () => {
+  const api = requests();
+  mount(api, "/lexicon-next?keyword=centre&gloss=中心");
+  const hint = "搜索条件已修改，尚未应用";
+  const headword = await screen.findByRole("searchbox", { name: "词条" });
+  const gloss = screen.getByRole("searchbox", { name: "词义" });
+  expect(screen.queryByText(hint)).toBeNull();
+  fireEvent.change(headword, { target: { value: "  centre " } });
+  expect(screen.queryByText(hint)).toBeNull();
+  fireEvent.change(gloss, { target: { value: "" } });
+  expect(await screen.findByText(hint)).toBeVisible();
+  fireEvent.change(gloss, { target: { value: "中心" } });
+  await waitFor(() => expect(screen.queryByText(hint)).toBeNull());
+  fireEvent.change(headword, { target: { value: "strike" } });
+  expect(await screen.findByText(hint)).toBeVisible();
+  expect(api.workspaceList).toHaveBeenCalledOnce();
+  fireEvent.click(button("重置"));
+  await waitFor(() => expect(screen.queryByText(hint)).toBeNull());
+  expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("");
+});
+
+it("列表搜索高亮只使用已提交的词条和词义，保留原文、标注与英美拼写", async () => {
+  const media = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...media(query),
+    matches: query === "(min-width: 576px)"
+  }));
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({
+        name_variants: [
+          { text: "Centre", dialects: ["uk"] },
+          { text: "center", dialects: ["us"] }
+        ],
+        annotation_visible: true,
+        annotation: "2",
+        forms: [{ id: "a", locale: "en", text: "centres" }],
+        gloss: "🧭市中心；活动中心"
+      })
+    ],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next?headword=CENT&gloss=中心");
+  const box = await screen.findByRole("checkbox", {
+    name: "选择「Centre / center 2」"
+  });
+  const row = box.closest("tr")!;
+  const highlights = () =>
+    [...row.querySelectorAll("mark")].map((item) => item.textContent);
+  expect(highlights()).toEqual(["Cent", "cent", "中心", "中心"]);
+  expect(row).toHaveTextContent("Centre2英center2美");
+  expect(row).not.toHaveTextContent("匹配词形");
+  expect(within(row).getByRole("img", { name: "英式拼写" })).toBeVisible();
+  fireEvent.change(screen.getByRole("searchbox", { name: "词条" }), {
+    target: { value: "other" }
+  });
+  expect(highlights()).toEqual(["Cent", "cent", "中心", "中心"]);
+  expect(api.workspaceList).toHaveBeenCalledOnce();
+  fireEvent.click(button("展开「Centre / center 2」的完整词义"));
+  const details = await screen.findByRole("region", { name: "完整词义" });
+  expect(details).toHaveTextContent("🧭市中心；活动中心");
+  expect(details.querySelectorAll("mark")).toHaveLength(2);
+  fireEvent.click(button("重置"));
+  await waitFor(() =>
+    expect(document.querySelectorAll(".word-table mark")).toHaveLength(0)
+  );
+});
+
+it.each([
+  ["WENT", "went"],
+  ["wen", "went away"],
+  ["ent", "underwent"],
+  ["a+b.", "[A+B.]"]
+])(
+  "列表搜索高亮词形 %s，只提示最相关的一条真实词形",
+  async (term, expected) => {
+    const api = requests();
+    api.workspaceList.mockResolvedValue({
+      items: [
+        listRow({
+          headword: "go",
+          forms: ["underwent", "went away", "went", "went", "[A+B.]"].map(
+            (text, i) => ({ id: `form-${i}`, locale: "en", text })
+          )
+        })
+      ],
+      pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+    });
+    mount(api, `/lexicon-next?keyword=${encodeURIComponent(term)}`);
+    const row = (await screen.findByText("go")).closest("tr")!;
+    expect(row).toHaveTextContent(`匹配词形：${expected}`);
+    expect(row.querySelectorAll("mark")).toHaveLength(1);
+    expect(row.querySelector("mark")?.textContent?.toLowerCase()).toBe(
+      term.toLowerCase()
+    );
+    expect(
+      within(row).getByRole("checkbox", { name: "选择「go」" })
+    ).toBeVisible();
+    expect(api.get).not.toHaveBeenCalled();
+  }
+);
+
+it("列表搜索高亮按字面匹配，不给未命名占位、未命中的摘要或无关词形打标", async () => {
+  const media = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...media(query),
+    matches: true
+  }));
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({ headword: "C++", gloss: "语言" }),
+      listRow({
+        id: "old",
+        headword: "C++",
+        name_variants: [],
+        gloss: "程序",
+        forms: [{ id: "a", locale: "en", text: "examples" }]
+      })
+    ],
+    pagination: { total: 2, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next?headword=%2B%2B&gloss=其他");
+  const table = await screen.findByRole("table");
+  await within(table).findByText("未命名词条");
+  expect(
+    [...table.querySelectorAll("mark")].map((el) => el.textContent)
+  ).toEqual(["++"]);
+  expect(table).not.toHaveTextContent("匹配词形");
+  expect(table).not.toHaveTextContent("examples");
 });
 
 it("新版列表逐行显示原形和方言标记，并处理未命名和旧响应", async () => {
@@ -4597,8 +5027,8 @@ it("新版列表逐行显示原形和方言标记，并处理未命名和旧响�
   const americanName = await screen.findByText("center");
   const names = within(americanName.closest("td")!);
   expect(names.getByText("centre")).toBeVisible();
-  expect(names.getByRole("img", { name: "英式拼写" })).toBeVisible();
-  expect(names.getByRole("img", { name: "美式拼写" })).toBeVisible();
+  expect(names.getByRole("img", { name: "英式拼写" })).toHaveTextContent("英");
+  expect(names.getByRole("img", { name: "美式拼写" })).toHaveTextContent("美");
   const caseVariantCell = screen.getByText("Braille").closest("td")!;
   expect(
     [...caseVariantCell.querySelectorAll(".word-list-name")].map(
@@ -4618,6 +5048,83 @@ it("新版列表逐行显示原形和方言标记，并处理未命名和旧响�
     within(await screen.findByRole("dialog")).getByText("centre / center")
   ).toBeVisible();
 });
+
+it.each(["zh-Hans", "zh-Hant", "en-US"] as const)(
+  "新版列表 1440px 桌面默认列完整容纳在卡片内：%s",
+  async (locale) => {
+    const media = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media(query),
+      matches: query === "(min-width: 576px)"
+    }));
+    // 1320px 内容区扣除两侧 24px 内边距与边框。
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1270);
+    const api = requests();
+    api.workspaceList.mockResolvedValue({
+      items: [listRow()],
+      pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+    });
+    mount(api, "/lexicon-next", 0, locale);
+    const table = (await screen.findByText("centre")).closest("table")!;
+    expect(table).toHaveStyle({ width: "1270px" });
+    expect(table.closest(".word-table-scroll")).toHaveAttribute(
+      "data-fit",
+      "true"
+    );
+    expect(table.querySelectorAll("th")).toHaveLength(9);
+    expect(table.querySelector('th[data-column-key="label"]')).toHaveStyle({
+      left: "154px"
+    });
+  }
+);
+
+it.each([false, true])(
+  "新版列表窄窗仅折叠默认列，已有列设置：%s",
+  async (customized) => {
+    const media = window.matchMedia;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...media(query),
+      matches: query === "(min-width: 576px)"
+    }));
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(810);
+    const key = "tsz:admin:table-columns:v1:lexicon-next";
+    if (customized)
+      localStorage.setItem(
+        key,
+        JSON.stringify(
+          ["kind", "updated_at"].map((key) => ({
+            key,
+            visible: true,
+            fixed: false
+          }))
+        )
+      );
+    onTestFinished(() => localStorage.removeItem(key));
+    const api = requests();
+    api.workspaceList.mockResolvedValue({
+      items: [listRow()],
+      pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+    });
+    mount(api, "/lexicon-next");
+    await screen.findByText("centre");
+    const headers = screen
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+    expect(headers.includes("词条类型")).toBe(customized);
+    expect(headers.includes("更新时间")).toBe(customized);
+    expect(headers).toEqual(
+      expect.arrayContaining([
+        "词条状态",
+        "词条名称",
+        "常见词义",
+        "基本词性",
+        "词义难度",
+        "操作"
+      ])
+    );
+    expect(localStorage.getItem(key) !== null).toBe(customized);
+  }
+);
 
 it("新版列表将词条状态和词条名称按顺序固定在左侧", async () => {
   const matchMedia = window.matchMedia;
@@ -4713,6 +5220,239 @@ function grantListPermissions() {
     }
   });
 }
+function publishedState(entryId = id) {
+  return {
+    entry_id: entryId,
+    status: "published" as const,
+    medium_locale: "zh-Hans",
+    revision: 2,
+    lifecycle_revision: 1,
+    has_unpublished_changes: true,
+    current: { id: "publication", revision: 2 }
+  };
+}
+
+it("词库摘要只查本页发布项，同版例句改动也能直接预览且不触发复核", async () => {
+  const media = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...media(query),
+    matches: query === "(min-width: 576px)"
+  }));
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+  api.get.mockResolvedValue({ ...entry, revision: 2 });
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({ status: "published" }),
+      listRow({ id: "live", status: "published", headword: "live" }),
+      listRow({ id: "draft", headword: "draft" })
+    ],
+    pagination: { total: 3, page: 1, page_size: 20, total_pages: 1 }
+  });
+  const entryStates = vi
+    .fn()
+    .mockResolvedValueOnce([
+      { ...publishedState("live"), has_unpublished_changes: false },
+      publishedState()
+    ])
+    .mockResolvedValue([publishedState()]);
+  const { router } = mount({ ...api, entryStates }, "/lexicon-next");
+  await screen.findByText("有未发布修改");
+  expect(entryStates).toHaveBeenCalledExactlyOnceWith([id, "live"]);
+  expect(api.get).not.toHaveBeenCalled();
+  const row = within(screen.getByText("centre").closest("tr")!);
+  expect(row.getByText("已发布")).toBeVisible();
+  expect(row.getByText("有未发布修改")).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "预览" })).toHaveLength(1);
+  fireEvent.click(row.getByRole("button", { name: "预览" }));
+  await waitForEntryReady();
+  expect(new URLSearchParams(router.state.location.search).get("step")).toBe(
+    "preview"
+  );
+  expect(screen.getByRole("radio", { name: "当前草稿" })).toBeVisible();
+  expect(api.publicationPreview).not.toHaveBeenCalled();
+  expect(api.publish).not.toHaveBeenCalled();
+});
+
+it("词库摘要失败、缺项和过期提示待核实，重试后只认匹配修订", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({ status: "published" }),
+      listRow({ id: "missing", headword: "missing", status: "published" })
+    ],
+    pagination: { total: 2, page: 1, page_size: 20, total_pages: 1 }
+  });
+  const entryStates = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("网络失败"))
+    .mockResolvedValueOnce([{ ...publishedState(), lifecycle_revision: 3 }])
+    .mockResolvedValueOnce([
+      { ...publishedState(), current: { id: "old", revision: 1 } },
+      { ...publishedState("missing"), has_unpublished_changes: false }
+    ]);
+  mount({ ...api, entryStates }, "/lexicon-next");
+  expect(await screen.findAllByText("修改状态待核实")).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "编辑" })[0]).toBeEnabled();
+  fireEvent.click(button("重试"));
+  await waitFor(() => expect(entryStates).toHaveBeenCalledTimes(2));
+  expect(await screen.findAllByText("修改状态待核实")).toHaveLength(2);
+  expect(screen.queryByText("有未发布修改")).toBeNull();
+  fireEvent.click(button("重试"));
+  expect(await screen.findByText("有未发布修改")).toBeVisible();
+  expect(screen.queryByText("修改状态待核实")).toBeNull();
+});
+
+it("词库摘要每批不超过 50 条，100 条页不逐行加载", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+  const items = Array.from({ length: 100 }, (_, i) =>
+    listRow({ id: `entry-${i}`, status: "published", headword: `word-${i}` })
+  );
+  api.workspaceList.mockResolvedValue({
+    items,
+    pagination: { total: 100, page: 1, page_size: 100, total_pages: 1 }
+  });
+  const entryStates = vi.fn(async (ids: readonly string[]) =>
+    ids.map(publishedState)
+  );
+  mount({ ...api, entryStates }, "/lexicon-next?page_size=100");
+  await screen.findByText("word-99");
+  await waitFor(() => expect(entryStates).toHaveBeenCalledTimes(2));
+  expect(entryStates.mock.calls.map(([ids]) => ids.length)).toEqual([50, 50]);
+  expect(entryStates.mock.calls.flat(2)).toEqual(items.map((row) => row.id));
+  expect(api.get).not.toHaveBeenCalled();
+});
+
+it.each(["面包屑", "浏览器后退"])(
+  "词库返回通过%s恢复原查询、页码和行焦点，不恢复勾选",
+  async (via) => {
+    grantListPermissions();
+    const api = requests();
+    const items = [listRow({ id: "first", headword: "central" }), listRow()];
+    api.workspaceList.mockResolvedValue({
+      items,
+      pagination: { total: 22, page: 3, page_size: 10, total_pages: 3 }
+    });
+    const { router } = mount(
+      api,
+      "/lexicon-next?status=draft&headword=cent&page=3&page_size=10&target_locale=en-US"
+    );
+    const row = within(
+      (await screen.findByRole("checkbox", { name: "选择「centre」" })).closest(
+        "tr"
+      )!
+    );
+    const original = router.state.location.search;
+    fireEvent.click(row.getByRole("checkbox"));
+    fireEvent.click(row.getByRole("button", { name: "继续创建" }));
+    await waitForEntryReady();
+    fireEvent.click(stepButton(/^词义与例句/));
+    if (via === "面包屑") {
+      await chooseLanguage("英式英语");
+      fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+    } else await act(() => router.navigate(-1));
+    const restored = within(
+      (await screen.findByRole("checkbox", { name: "选择「centre」" })).closest(
+        "tr"
+      )!
+    );
+    expect(router.state.location.search).toBe(original);
+    await waitFor(() =>
+      expect(restored.getByRole("button", { name: "继续创建" })).toHaveFocus()
+    );
+    expect(restored.getByRole("checkbox")).not.toBeChecked();
+  }
+);
+
+it("词库返回不等待发布摘要，慢响应不会抢走搜索焦点", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, publishing: true });
+  api.workspaceList.mockResolvedValue({
+    items: [listRow({ status: "published" })],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  const pending = deferred<ReturnType<typeof publishedState>[]>();
+  const entryStates = vi.fn().mockResolvedValue([publishedState()]);
+  mount({ ...api, entryStates }, "/lexicon-next?status=published");
+  fireEvent.click(await screen.findByRole("button", { name: "预览" }));
+  await waitForEntryReady();
+  entryStates.mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+  const edit = await screen.findByRole("button", { name: "编辑" });
+  await waitFor(() => expect(edit).toHaveFocus());
+  const search = screen.getByRole("searchbox", { name: "词条" });
+  search.focus();
+  fireEvent.change(search, { target: { value: "apple" } });
+  pending.resolve([publishedState()]);
+  await screen.findByText("有未发布修改");
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue("apple");
+});
+
+it("词库返回末页收缩后重新读取曾浏览的上一页", async () => {
+  const api = requests();
+  const cached = listRow({ id: "old", headword: "old" });
+  const fresh = listRow({ id: "fresh", headword: "fresh" });
+  api.workspaceList
+    .mockResolvedValueOnce({
+      items: [cached],
+      pagination: { total: 21, page: 1, page_size: 20, total_pages: 2 }
+    })
+    .mockResolvedValueOnce({
+      items: [listRow()],
+      pagination: { total: 21, page: 2, page_size: 20, total_pages: 2 }
+    })
+    .mockImplementation(async ({ page }) => ({
+      items: page === 1 ? [fresh] : [],
+      pagination: { total: 20, page, page_size: 20, total_pages: 1 }
+    }));
+  mount(api, "/lexicon-next?status=draft", 60000);
+  await screen.findByText("old");
+  fireEvent.click(button("下一页"));
+  await screen.findByText("centre");
+  fireEvent.click(button("继续创建"));
+  await waitForEntryReady();
+  fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+  await screen.findByText("fresh");
+  expect(screen.queryByText("old")).toBeNull();
+  expect(button("继续创建")).toHaveFocus();
+});
+
+it.each([true, false])(
+  "词库返回原词退出筛选时定位相邻词，末页收缩：%s",
+  async (shrunk) => {
+    const api = requests();
+    api.workspaceList
+      .mockResolvedValueOnce({
+        items: [listRow()],
+        pagination: { total: 21, page: 2, page_size: 20, total_pages: 2 }
+      })
+      .mockImplementation(async ({ page }) => ({
+        items:
+          shrunk && page === 2
+            ? []
+            : [listRow({ id: "next", headword: "next" })],
+        pagination: {
+          total: shrunk ? 20 : 21,
+          page,
+          page_size: 20,
+          total_pages: shrunk ? 1 : 2
+        }
+      }));
+    const { router } = mount(api, "/lexicon-next?status=draft&page=2", 60000);
+    fireEvent.click(await screen.findByRole("button", { name: "继续创建" }));
+    await waitForEntryReady();
+    fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
+    await screen.findByText("next");
+    const query = new URLSearchParams(router.state.location.search);
+    expect(query.get("status")).toBe("draft");
+    expect(query.get("page")).toBe(shrunk ? null : "2");
+    await waitFor(() => expect(button("继续创建")).toHaveFocus());
+  }
+);
+
 it("列表组合条件只在提交后生效，翻页保留，状态切换及移除条件回到第一页", async () => {
   const api = requests();
   api.workspaceList.mockResolvedValue({
@@ -4751,22 +5491,49 @@ it("列表组合条件只在提交后生效，翻页保留，状态切换及移�
       page_size: 20
     })
   );
-  fireEvent.click(button("已发布"));
+  const status = within(
+    screen.getByRole("radiogroup", { name: "词条状态快捷筛选" })
+  );
+  fireEvent.click(status.getByRole("radio", { name: "已发布" }));
   await waitFor(() =>
     expect(api.workspaceList).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: "published", page: 1 })
     )
   );
+  expect(status.getByRole("radio", { name: "已发布" })).toBeChecked();
+  fireEvent.click(status.getByRole("radio", { name: "全部词条" }));
+  await waitFor(() =>
+    expect(status.getByRole("radio", { name: "全部词条" })).toBeChecked()
+  );
+  expect(api.workspaceList.mock.calls.at(-1)?.[0]).not.toHaveProperty("status");
   expect(api.list).not.toHaveBeenCalled();
 });
-it("列表入口位于结果工具栏", async () => {
+it("新版列表创建入口固定在页头，结果工具栏仅显示一次筛选总数", async () => {
   grantListPermissions();
   const api = requests();
-  mount(api, "/lexicon-next");
+  api.workspaceList.mockResolvedValue({
+    items: [listRow()],
+    pagination: { total: 17, page: 1, page_size: 20, total_pages: 1 }
+  });
+  api.stats.mockResolvedValue({ total: 17, today: 2, month: 5 });
+  mount(api, "/lexicon-next?status=draft");
 
   const create = await screen.findByRole("button", { name: "创建词条" });
-  expect(create.closest(".word-list-results-panel")).not.toBeNull();
-  expect(create.closest(".word-list-page-actions")).toBeNull();
+  expect(create.closest("header")).toContainElement(
+    screen.getByRole("link", { name: "AI 词库工作台" })
+  );
+  expect(create).toHaveClass("ui-btn-primary");
+  expect(button("搜索")).not.toHaveClass("ui-btn-primary");
+  expect(
+    screen.getByRole("heading", { name: "词条列表", level: 2 })
+  ).toBeVisible();
+  const total = await screen.findByText(/符合筛选 17 条/);
+  expect(total.closest(".admin-table-toolbar")).toBeInTheDocument();
+  expect(total).toHaveTextContent(/17/);
+  expect(create.closest("header")).not.toHaveTextContent("17");
+  expect(create.closest("header")).toHaveTextContent(
+    /今日创编.*2.*本月创编.*5/
+  );
 
   const trash = screen.getByRole("link", { name: "查看垃圾桶" });
   expect(trash.closest(".admin-table-toolbar-trailing")).not.toBeNull();
@@ -4849,6 +5616,15 @@ it("从词条列表按需检查引用，失败可重试，重开读到新结果"
   expect(reopened.queryByText("发布版引用")).toBeNull();
 });
 
+it("新版列表加载时显示占位，不提前报告零条结果", async () => {
+  const api = requests();
+  api.workspaceList.mockImplementation(() => new Promise<never>(() => {}));
+  mount(api, "/lexicon-next");
+  const results = await screen.findByRole("region", { name: "词条列表" });
+  expect(within(results).getByRole("status", { name: /加载/ })).toBeVisible();
+  expect(results).not.toHaveTextContent("共 0 条");
+});
+
 it("列表请求失败仍保留创建和垃圾桶入口", async () => {
   grantListPermissions();
   const api = requests();
@@ -4857,7 +5633,7 @@ it("列表请求失败仍保留创建和垃圾桶入口", async () => {
 
   await screen.findByText("列表失败");
   const create = screen.getByRole("button", { name: "创建词条" });
-  expect(create.closest(".word-list-page-actions")).not.toBeNull();
+  expect(create.closest(".ui-page-header-actions")).not.toBeNull();
   expect(screen.getByRole("link", { name: "查看垃圾桶" })).toBeVisible();
 });
 
@@ -4965,6 +5741,402 @@ it("语言条件贯穿搜索、统计、分页、垃圾桶导航与重置", asyn
   ).toBe("zh-Hant");
 });
 
+it("批量栏按 ID 管理跨页同名词，移除其他页词条后只确认剩余选择", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockImplementation(async ({ page }) => ({
+    items: [
+      listRow({
+        id: page === 1 ? id : "river",
+        headword: "bank",
+        annotation_visible: true,
+        annotation: String(page),
+        gloss: page === 1 ? "银行" : "河岸"
+      })
+    ],
+    pagination: { total: 21, page, page_size: 20, total_pages: 2 }
+  }));
+  mount(api, "/lexicon-next");
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "选择「bank 1」" })
+  );
+  expect(button("查看已选")).toBeVisible();
+  fireEvent.click(button("下一页"));
+  await screen.findByText("bank");
+  const bar = screen.getByRole("group", { name: "批量操作" });
+  expect(bar).toHaveTextContent(/已选 1 \/ 50.*本页 0.*其他页 1/);
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择本页" }));
+  expect(bar).toHaveTextContent(/已选 2 \/ 50.*本页 1.*其他页 1/);
+  fireEvent.click(button("查看已选"));
+  const drawer = within(await screen.findByRole("dialog"));
+  const other = drawer.getByText("银行").closest("tr")!;
+  expect(other).toHaveTextContent("bank1");
+  expect(drawer.getByRole("columnheader", { name: "基本词性" })).toBeVisible();
+  expect(other).toHaveTextContent("名词");
+  expect(other).toHaveTextContent("其他页");
+  expect(drawer.getByText("河岸").closest("tr")).toHaveTextContent("本页");
+  const remove = within(other).getByRole("button", { name: /移除.*bank/ });
+  remove.focus();
+  fireEvent.click(remove);
+  expect(drawer.queryByText("银行")).toBeNull();
+  expect(drawer.getByRole("button", { name: /移除.*bank 2/ })).toHaveFocus();
+  fireEvent.click(drawer.getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(bar).toHaveTextContent(/已选 1 \/ 50.*本页 1.*其他页 0/);
+  expect(
+    screen.getByRole("checkbox", { name: "选择「bank 2」" })
+  ).toBeChecked();
+  expect(api.workspaceList).toHaveBeenCalledTimes(2);
+  expect(api.command).not.toHaveBeenCalled();
+  fireEvent.click(button("移入垃圾桶(1)"));
+  const confirm = within(await screen.findByRole("dialog"));
+  expect(confirm.queryByText("银行")).toBeNull();
+  expect(confirm.getByText("河岸")).toBeVisible();
+  fireEvent.click(confirm.getByRole("button", { name: "取消" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(button("取消选择"));
+  expect(screen.queryByRole("button", { name: "查看已选" })).toBeNull();
+  expect(screen.getByRole("checkbox", { name: "选择本页" })).not.toBeChecked();
+  expect(button("列设置")).toBeVisible();
+});
+
+it("批量栏超限时不截取本页、不丢原选择，恰好 50 条可操作", async () => {
+  grantListPermissions();
+  const api = requests();
+  const entries = Array.from({ length: 51 }, (_, i) =>
+    listRow({ id: `row-${i}`, headword: `word-${i}` })
+  );
+  api.workspaceList.mockResolvedValue({
+    items: entries,
+    pagination: { total: 51, page: 1, page_size: 100, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next?page_size=100");
+  await screen.findByText("word-50");
+  const all = screen.getByRole("checkbox", { name: "选择本页" });
+  fireEvent.click(all);
+  expect(await screen.findByText(/每次最多选择 50 条/)).toBeVisible();
+  expect(all).not.toBeChecked();
+  expect(screen.queryByRole("button", { name: "查看已选" })).toBeNull();
+  const boxes = screen.getAllByRole("checkbox").slice(1);
+  fireEvent.click(boxes[0]!);
+  fireEvent.click(all);
+  expect(screen.getByText(/还可选 49 条/)).toBeVisible();
+  expect(boxes[0]).toBeChecked();
+  expect(boxes[1]).not.toBeChecked();
+  expect(all).toHaveAttribute("aria-checked", "mixed");
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("批量栏满 50 条后跨页不再追加，取消一条后可继续选择", async () => {
+  grantListPermissions();
+  const api = requests();
+  const entries = Array.from({ length: 50 }, (_, i) =>
+    listRow({ id: `row-${i}`, headword: `word-${i}` })
+  );
+  api.workspaceList.mockImplementation(async ({ page }) => ({
+    items: page === 1 ? entries : [listRow()],
+    pagination: { total: 51, page, page_size: 50, total_pages: 2 }
+  }));
+  mount(api, "/lexicon-next?page_size=50");
+  await screen.findByText("word-49");
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择本页" }));
+  expect(button("移入垃圾桶(50)")).toBeEnabled();
+  fireEvent.click(button("下一页"));
+  const last = await screen.findByRole("checkbox", { name: "选择「centre」" });
+  fireEvent.click(last);
+  expect(last).not.toBeChecked();
+  expect(screen.getByText(/每次最多选择 50 条/)).toBeVisible();
+  fireEvent.click(button("查看已选"));
+  const details = within(await screen.findByRole("dialog"));
+  fireEvent.click(details.getByRole("button", { name: /移除「word-0」/ }));
+  fireEvent.click(details.getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(last);
+  expect(last).toBeChecked();
+  expect(button("移入垃圾桶(50)")).toBeEnabled();
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("批量栏标出无移入权限的词条，移除最后一条自动退出", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow({ owner_id: "other" })],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "选择「centre」" })
+  );
+  expect(button("移入垃圾桶(1)")).toBeDisabled();
+  expect(screen.getByText(/1 条无移入权限/)).toBeVisible();
+  fireEvent.click(button("查看已选"));
+  const details = within(await screen.findByRole("dialog"));
+  expect(details.getByText("无移入权限")).toBeVisible();
+  fireEvent.click(details.getByRole("button", { name: /移除「centre」/ }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "选择本页" })).toHaveFocus()
+  );
+  expect(screen.queryByRole("button", { name: "查看已选" })).toBeNull();
+  expect(
+    screen.getByRole("checkbox", { name: "选择「centre」" })
+  ).not.toBeChecked();
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("批量栏浏览器后退切换筛选范围时清空跨页选择", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow()],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  const { router } = mount(api, "/lexicon-next");
+  fireEvent.click(await screen.findByRole("radio", { name: "草稿" }));
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "选择「centre」" })
+  );
+  expect(button("移入垃圾桶(1)")).toBeEnabled();
+  fireEvent.click(button("移入垃圾桶(1)"));
+  expect(await screen.findByRole("dialog")).toHaveTextContent("centre");
+  await act(() => router.navigate(-1));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("checkbox", { name: "选择「centre」" })
+    ).not.toBeChecked()
+  );
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("同名词单条确认只展示目标词的上标、常见词义、基本词性和状态，提交原 ID 与版本", async () => {
+  grantListPermissions();
+  const api = requests();
+  const river = "00000000-0000-4000-8000-000000000002";
+  const bank = { headword: "bank", annotation_visible: true };
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({ ...bank, annotation: "1", gloss: "银行" }),
+      listRow({
+        ...bank,
+        id: river,
+        annotation: "2",
+        gloss: "河岸",
+        status: "published",
+        revision: 7,
+        lifecycle_revision: 4
+      })
+    ],
+    pagination: { total: 2, page: 1, page_size: 20, total_pages: 1 }
+  });
+  api.command.mockResolvedValue({ entry_ids: [river] });
+  mount(api, "/lexicon-next");
+  const more = await screen.findAllByRole("button", {
+    name: /^更多操作：bank/
+  });
+  fireEvent.mouseEnter(more[1]!);
+  const menu = await screen.findByRole("menu");
+  const actions = within(menu).getAllByRole("menuitem");
+  expect(actions.map((action) => action.textContent)).toEqual([
+    "标注",
+    "检查引用",
+    "移入垃圾桶"
+  ]);
+  expect(actions.every((action) => action.querySelector("svg") !== null)).toBe(
+    true
+  );
+  const move = within(menu).getByRole("menuitem", { name: "移入垃圾桶" });
+  expect(move.previousElementSibling).toBe(within(menu).getByRole("separator"));
+  // 指针移入菜单项后立即点击，延迟的悬停事件不能把菜单重新盖到确认框上。
+  vi.useFakeTimers();
+  try {
+    fireEvent.mouseEnter(move);
+    fireEvent.click(move);
+    await act(() => vi.advanceTimersByTimeAsync(150));
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(more[1]).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("menu")).toBeNull();
+  const dialog = within(await screen.findByRole("dialog"));
+  const target = dialog.getByText("河岸").closest("tr")!;
+  expect(target.querySelector("sup")).toHaveTextContent("2");
+  expect(target).toHaveTextContent("bank2");
+  expect(target).toHaveTextContent("名词");
+  expect(target).toHaveTextContent("已发布");
+  expect(dialog.queryByText("银行")).toBeNull();
+  expect(api.command).not.toHaveBeenCalled();
+  expect(api.workspaceEntry).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole("button", { name: "移入垃圾桶" }));
+  await waitFor(() => expect(api.command).toHaveBeenCalledOnce());
+  expect(api.command).toHaveBeenCalledWith({
+    request_id: expect.any(String),
+    action: "archive",
+    items: [{ entry_id: river, base_revision: 7, base_lifecycle_revision: 4 }]
+  });
+});
+
+it("同名词的勾选和更多操作使用可见标注，未标注时用词义区分，隐藏标注不外露", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({
+        headword: "bank",
+        annotation_visible: true,
+        annotation: "1",
+        gloss: "银行"
+      }),
+      listRow({
+        id: "river",
+        headword: "bank",
+        annotation_visible: true,
+        annotation: null,
+        gloss: "河岸",
+        part_of_speech: ["noun", "verb"]
+      }),
+      listRow({
+        id: "old",
+        headword: "single",
+        annotation_visible: false,
+        annotation: "999",
+        gloss: "单一的"
+      })
+    ],
+    pagination: { total: 3, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  await screen.findByText("single");
+  expect(
+    screen.getByRole("checkbox", { name: "选择「bank 1」" })
+  ).toBeVisible();
+  expect(button("更多操作：bank 1")).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", { name: "选择「bank · 河岸」" })
+  ).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", { name: "选择「single」" })
+  ).toBeVisible();
+  expect(button("更多操作：single")).toBeVisible();
+  expect(screen.queryByText("999")).toBeNull();
+  fireEvent.mouseEnter(button("更多操作：bank · 河岸"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "移入垃圾桶" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("河岸");
+  expect(dialog).toHaveTextContent("名词");
+  expect(dialog).toHaveTextContent("动词");
+  expect(dialog).toHaveTextContent("草稿");
+  expect(dialog.querySelector("sup")).toBeNull();
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(button("更多操作：bank · 河岸")).toHaveFocus());
+  expect(button("更多操作：bank · 河岸")).toHaveAttribute(
+    "aria-expanded",
+    "false"
+  );
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("普通单条移入前展示四列，只核对目标词且不显示已隐藏的标注", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({ annotation: "999", part_of_speech: ["noun", "verb"] }),
+      listRow({ id: "other", headword: "bank", gloss: "银行" })
+    ],
+    pagination: { total: 2, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  const more = await screen.findByRole("button", { name: "更多操作：centre" });
+  fireEvent.click(more);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "移入垃圾桶" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("将此词条移入垃圾桶？")).toBeVisible();
+  expect(
+    within(dialog)
+      .getAllByRole("columnheader")
+      .map((col) => col.textContent)
+  ).toEqual(["词条名称", "常见词义", "基本词性", "词条状态"]);
+  const row = within(dialog).getByText("centre").closest("tr")!;
+  expect(row).toHaveTextContent("中心");
+  expect(row).toHaveTextContent("名词 / 动词");
+  expect(row).toHaveTextContent("草稿");
+  expect(dialog).not.toHaveTextContent(/999|银行/);
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  await waitFor(() => expect(more).toHaveFocus());
+  expect(api.command).not.toHaveBeenCalled();
+  expect(api.workspaceEntry).not.toHaveBeenCalled();
+});
+
+it("批量移入普通词条也保留基本词性列，缺少词性时显示占位", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [
+      listRow({ status: "published" }),
+      listRow({ id: "other", headword: "go", gloss: "去", part_of_speech: [] })
+    ],
+    pagination: { total: 2, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  await screen.findByText("centre");
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择本页" }));
+  fireEvent.click(button("移入垃圾桶(2)"));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(
+    dialog.getAllByRole("columnheader").map((col) => col.textContent)
+  ).toEqual(["词条名称", "常见词义", "基本词性", "词条状态"]);
+  expect(dialog.getByText("centre").closest("tr")).toHaveTextContent(
+    /中心.*名词.*已发布/
+  );
+  expect(dialog.getByText("go").closest("tr")).toHaveTextContent(/去.*—.*草稿/);
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  expect(button("移入垃圾桶(2)")).toBeEnabled();
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("批量移入垃圾桶前按行核对跨页同名词的标注、词义和状态，取消保留选择", async () => {
+  grantListPermissions();
+  const api = requests();
+  const bank = { headword: "bank", annotation_visible: true };
+  api.workspaceList.mockImplementation(async ({ page }) => ({
+    items:
+      page === 1
+        ? [
+            listRow({
+              ...bank,
+              annotation: "1",
+              gloss: "银行",
+              status: "published"
+            })
+          ]
+        : [listRow({ ...bank, id: "river", annotation: "2", gloss: "河岸" })],
+    pagination: { total: 21, page, page_size: 20, total_pages: 2 }
+  }));
+  mount(api, "/lexicon-next");
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "选择「bank 1」" })
+  );
+  fireEvent.click(button("下一页"));
+  await screen.findByText("bank");
+  fireEvent.click(screen.getByRole("checkbox", { name: "选择「bank 2」" }));
+  fireEvent.click(button("移入垃圾桶(2)"));
+  const dialog = within(await screen.findByRole("dialog"));
+  const first = dialog.getByText("银行").closest("tr");
+  const second = dialog.getByText("河岸").closest("tr");
+  expect(first).toHaveTextContent("bank1");
+  expect(first).toHaveTextContent("已发布");
+  expect(second).toHaveTextContent("bank2");
+  expect(second).toHaveTextContent("草稿");
+  expect(dialog.queryByRole("button", { name: "列设置" })).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.command).not.toHaveBeenCalled();
+  expect(button("移入垃圾桶(2)")).toBeEnabled();
+});
+
 it("批量操作冻结版本、锁住 pending，未知结果沿用同一请求重试；发布入口保持不可用", async () => {
   grantListPermissions();
   const api = requests();
@@ -4972,11 +6144,12 @@ it("批量操作冻结版本、锁住 pending，未知结果沿用同一请求�
     items: [listRow()],
     pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
   });
-  mount(api, "/lexicon-next");
+  const { router } = mount(api, "/lexicon-next");
+  fireEvent.click(await screen.findByRole("radio", { name: "草稿" }));
   fireEvent.click(
     await screen.findByRole("checkbox", { name: "选择「centre」" })
   );
-  expect(button("批量审听与发布")).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "批量审听与发布" })).toBeNull();
   fireEvent.click(button(/移入垃圾桶\(1\)/));
   let reject!: (error: Error) => void;
   api.command
@@ -4994,8 +6167,12 @@ it("批量操作冻结版本、锁住 pending，未知结果沿用同一请求�
   expect(sent.items).toEqual([
     { entry_id: id, base_revision: 2, base_lifecycle_revision: 1 }
   ]);
+  await act(() => router.navigate(-1));
+  expect(button("取消")).toBeDisabled();
   await act(async () => reject(new Error("network")));
   await screen.findByText(/操作结果未确认/);
+  await act(() => router.navigate(1));
+  expect(screen.getByText(/操作结果未确认/)).toBeVisible();
   fireEvent.click(button("移入垃圾桶"));
   await waitFor(() => expect(api.command).toHaveBeenCalledTimes(2));
   expect(api.command.mock.calls[1]![0]).toEqual(sent);
@@ -5040,6 +6217,85 @@ it("权限与冲突不丢失选择，垃圾桶固定归档，归档词条打开�
   expect(screen.getByRole("textbox", { name: "词头" })).toBeDisabled();
   expect(api.save).not.toHaveBeenCalled();
 });
+it("批量防误选覆盖本页与其他页，保留检查引用，退出后恢复单条移入", async () => {
+  grantListPermissions();
+  const api = requests();
+  api.workspaceList.mockImplementation(async ({ page }) => ({
+    items: [
+      page === 1 ? listRow() : listRow({ id: "other", headword: "river" })
+    ],
+    pagination: { total: 21, page, page_size: 20, total_pages: 2 }
+  }));
+  api.inboundReferences.mockResolvedValue({
+    entry_id: "other",
+    sentence_references_visible: true,
+    total: 0,
+    items: []
+  });
+  mount(api, "/lexicon-next");
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "选择「centre」" })
+  );
+  async function checkBlocked(word: string) {
+    const more = await screen.findByRole("button", {
+      name: `更多操作：${word}`
+    });
+    fireEvent.mouseEnter(more);
+    const archive = await screen.findByRole("menuitem", { name: /移入垃圾桶/ });
+    expect(archive).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(archive);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button("移入垃圾桶(1)")).toBeEnabled();
+    fireEvent.keyDown(more, { key: "ArrowDown" });
+    const references = await screen.findByRole("menuitem", {
+      name: "检查引用"
+    });
+    await waitFor(() => expect(references).toHaveFocus());
+    return references;
+  }
+  const first = await checkBlocked("centre");
+  fireEvent.keyDown(first, { key: "Escape" });
+  fireEvent.click(button("下一页"));
+  fireEvent.click(await checkBlocked("river"));
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(drawer.getByText("引用 · river")).toBeVisible();
+  fireEvent.click(drawer.getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("group", { name: "批量操作" })).toHaveTextContent(
+    /本页 0.*其他页 1/
+  );
+  fireEvent.click(button("取消选择"));
+  fireEvent.mouseEnter(button("更多操作：river"));
+  expect(
+    await screen.findByRole("menuitem", { name: "移入垃圾桶" })
+  ).not.toHaveAttribute("aria-disabled", "true");
+  expect(api.command).not.toHaveBeenCalled();
+});
+
+it("鼠标首次点击更多时，只打开一次菜单", async () => {
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow()],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  const more = await screen.findByRole("button", { name: "更多操作：centre" });
+  // jsdom 不模拟指针按住期间的 :active 状态。
+  const matches = more.matches.bind(more);
+  const pressed = vi
+    .spyOn(more, "matches")
+    .mockImplementation((s) => s === ":active" || matches(s));
+  fireEvent.mouseDown(more);
+  fireEvent.focus(more);
+  pressed.mockRestore();
+  fireEvent.mouseUp(more);
+  fireEvent.click(more);
+  expect(more).toHaveAttribute("aria-expanded", "true");
+  expect(
+    await screen.findByRole("menuitem", { name: "检查引用" })
+  ).toBeVisible();
+});
+
 it("更多操作与 V1 一致，支持悬停、聚焦和逐行切换，归档仍走新版命令", async () => {
   grantListPermissions();
   const api = requests();
@@ -5064,7 +6320,15 @@ it("更多操作与 V1 一致，支持悬停、聚焦和逐行切换，归档仍
     expect(second).toHaveAttribute("aria-expanded", "true");
   });
   fireEvent.keyDown(second, { key: "ArrowDown" });
-  const archive = await screen.findByRole("menuitem", { name: "移入垃圾桶" });
+  const references = await screen.findByRole("menuitem", { name: "检查引用" });
+  await waitFor(() => expect(references).toHaveFocus());
+  const archive = screen.getByRole("menuitem", { name: "移入垃圾桶" });
+  expect(archive.previousElementSibling).toBe(screen.getByRole("separator"));
+  // jsdom 无布局，菜单键盘导航只会遍历可见项。
+  for (const item of [references, archive]) {
+    vi.spyOn(item, "offsetParent", "get").mockReturnValue(item.parentElement);
+  }
+  fireEvent.keyDown(references, { key: "ArrowDown", which: 40, keyCode: 40 });
   await waitFor(() => expect(archive).toHaveFocus());
   fireEvent.keyDown(archive, { key: "Escape" });
   await waitFor(() => {
@@ -5179,6 +6443,65 @@ it("批量恢复按实际状态汇总草稿和已发布词条", async () => {
   expect(api.workspaceEntry).not.toHaveBeenCalled();
 });
 
+it("修改已勾选词条的标注后，已选明细与移入确认使用新编号但不抬高操作版本", async () => {
+  grantListPermissions();
+  const api = requests();
+  const bank = listRow({
+    headword: "bank",
+    gloss: "银行",
+    annotation_visible: true,
+    annotation: "1"
+  });
+  const saved = { entry_id: id, annotation: "3", annotation_revision: 2 };
+  const pagination = { total: 1, page: 1, page_size: 20, total_pages: 1 };
+  api.workspaceList
+    .mockResolvedValueOnce({ items: [bank], pagination })
+    .mockResolvedValue({
+      items: [
+        {
+          ...bank,
+          annotation: saved.annotation,
+          annotation_revision: 2,
+          revision: 5,
+          lifecycle_revision: 3
+        }
+      ],
+      pagination
+    });
+  api.workspaceEntry.mockResolvedValue(bank);
+  api.annotation.mockResolvedValue(saved);
+  api.command.mockResolvedValue({ entry_ids: [id] });
+  mount(api, "/lexicon-next");
+  fireEvent.click(
+    await screen.findByRole("checkbox", { name: "选择「bank 1」" })
+  );
+  fireEvent.click(button("更多操作：bank 1"));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "标注" }));
+  fireEvent.change(await screen.findByDisplayValue("1"), {
+    target: { value: "3" }
+  });
+  fireEvent.click(button("保存标注"));
+  expect(
+    await screen.findByRole("checkbox", { name: "选择「bank 3」" })
+  ).toBeChecked();
+  fireEvent.click(button("查看已选"));
+  const drawer = await screen.findByRole("dialog");
+  expect(drawer.querySelector("sup")).toHaveTextContent("3");
+  expect(
+    within(drawer).getByRole("button", { name: /移除.*bank 3/ })
+  ).toBeVisible();
+  fireEvent.click(within(drawer).getByRole("button", { name: "完成" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(button("移入垃圾桶(1)"));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.querySelector("sup")).toHaveTextContent("3");
+  fireEvent.click(within(dialog).getByRole("button", { name: "移入垃圾桶" }));
+  await waitFor(() => expect(api.command).toHaveBeenCalledOnce());
+  expect(api.command.mock.calls[0]![0].items).toEqual([
+    { entry_id: id, base_revision: 2, base_lifecycle_revision: 1 }
+  ]);
+});
+
 it("标注版本冲突保留输入且可取消，不能盲目重试覆盖", async () => {
   grantListPermissions();
   const api = requests();
@@ -5194,7 +6517,7 @@ it("标注版本冲突保留输入且可取消，不能盲目重试覆盖", asyn
   );
   mount(api, "/lexicon-next");
   fireEvent.mouseEnter(
-    await screen.findByRole("button", { name: "更多操作：centre" })
+    await screen.findByRole("button", { name: "更多操作：centre 1" })
   );
   fireEvent.click(await screen.findByText("标注"));
   const field = await screen.findByDisplayValue("1");
@@ -5219,7 +6542,7 @@ it("标注版本冲突保留输入且可取消，不能盲目重试覆盖", asyn
     annotation: "10",
     annotation_revision: 5
   });
-  fireEvent.mouseEnter(button("更多操作：centre"));
+  fireEvent.mouseEnter(button("更多操作：centre 1"));
   fireEvent.click(await screen.findByText("标注"));
   const reopened = await screen.findByDisplayValue("9");
   fireEvent.change(reopened, { target: { value: "10" } });
@@ -5288,7 +6611,7 @@ it("标注同原型冲突展示服务器标注，并按最新修订再次确认"
     });
   mount(api, "/lexicon-next");
   fireEvent.mouseEnter(
-    await screen.findByRole("button", { name: "更多操作：centre" })
+    await screen.findByRole("button", { name: "更多操作：centre 1" })
   );
   fireEvent.click(await screen.findByText("标注"));
   const field = await screen.findByDisplayValue("1");
@@ -5355,7 +6678,7 @@ it("保存移除最后一项媒介内容后，返回列表立即刷新统计与�
   await waitForEntryReady();
   expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([]);
   await act(() => router.navigate(-1));
-  await screen.findByText("未找到符合条件的数据");
+  await screen.findByText("未找到符合条件的词条");
   await waitFor(() => {
     expect(api.stats).toHaveBeenCalledTimes(2);
     expect(api.creators).toHaveBeenCalledTimes(2);
@@ -7352,7 +8675,7 @@ it("可展开词条列表中的完整常见词义，操作入口仍可用", asyn
     pagination: { page: 1, page_size: 20, total: 1, total_pages: 1 }
   });
   mount(api, "/lexicon-next?headword=centre");
-  expect(await screen.findByText(/符合筛选的词条/)).toBeVisible();
+  expect(await screen.findByText("符合筛选 1 条")).toBeVisible();
   fireEvent.click(
     await screen.findByRole("button", { name: "展开「centre」的完整词义" })
   );

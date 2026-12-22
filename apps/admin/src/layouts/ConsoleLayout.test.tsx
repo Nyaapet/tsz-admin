@@ -131,12 +131,29 @@ describe("ConsoleLayout 顶部导航", () => {
     const panel = within(await screen.findByRole("dialog"));
     fireEvent.click(panel.getByRole("button", { name: "词库管理" }));
     fireEvent.click(panel.getByRole("link", { name: "智能词库" }));
-    expect(next.container.querySelector(".console-shell")).not.toHaveAttribute(
-      "data-dashboard-theme"
-    );
-    expect(screen.queryByRole("button", { name: "切换到深色" })).toBeNull();
+    const shell = next.container.querySelector(".console-shell");
+    expect(shell).toHaveAttribute("data-dashboard-theme", "light");
+    fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+    expect(shell).toHaveAttribute("data-dashboard-theme", "dark");
+    expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
+    fireEvent.click(trigger());
+    fireEvent.click(await screen.findByRole("button", { name: "用户与权限" }));
+    fireEvent.click(screen.getByRole("link", { name: "用户管理" }));
+    expect(shell).not.toHaveAttribute("data-dashboard-theme");
+    expect(document.body).not.toHaveAttribute("data-dashboard-theme");
+    expect(screen.queryByRole("button", { name: "切换到浅色" })).toBeNull();
     localStorage.clear();
   });
+
+  it.each(["new", "trash", "studio", "entry-id"])(
+    "词库的 %s 子页仍使用原有外观",
+    (route) => {
+      const { container } = renderLayout(1440, `/lexicon-next/${route}`);
+      expect(container.querySelector(".console-shell")).not.toHaveAttribute(
+        "data-dashboard-theme"
+      );
+    }
+  );
 
   it("禁用本地存储时仍能切换工作台外观", () => {
     const read = vi

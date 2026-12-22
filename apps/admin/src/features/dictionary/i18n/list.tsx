@@ -21,11 +21,49 @@ export const lexiconListMessages = {
     "Public visibility and homograph notice"
   ],
   publish: ["发布", "發布", "Publish"],
-  next_publish_unavailable: [
-    "批量发布尚未开放，请打开词条逐条发布",
-    "批次發布尚未開放，請開啟詞條逐條發布",
-    "Batch publication is not available yet. Open an entry to publish it."
+  next_batch_actions: ["批量操作", "批次操作", "Batch actions"],
+  next_archive_from_batch: [
+    "移入垃圾桶（请用批量操作栏）",
+    "移入垃圾桶（請用批次操作列）",
+    "Move to trash (use batch actions)"
   ],
+  next_selection_count: [
+    "已选 {{count}} / {{limit}}",
+    "已選 {{count}} / {{limit}}",
+    "Selected {{count}} / {{limit}}"
+  ],
+  next_selection_scope: [
+    "本页 {{here}} · 其他页 {{other}}",
+    "本頁 {{here}} · 其他頁 {{other}}",
+    "This page: {{here}} · Other pages: {{other}}"
+  ],
+  next_selection_view: ["查看已选", "查看已選", "View selection"],
+  next_selection_title: [
+    "已选词条（{{count}}）",
+    "已選詞條（{{count}}）",
+    "Selected entries ({{count}})"
+  ],
+  next_selection_page: ["位置", "位置", "Location"],
+  next_selection_here: ["本页", "本頁", "This page"],
+  next_selection_other: ["其他页", "其他頁", "Other pages"],
+  next_selection_remove: ["移除", "移除", "Remove"],
+  next_selection_remove_label: [
+    "移除「{{label}}」的勾选",
+    "移除「{{label}}」的勾選",
+    "Deselect ‘{{label}}’"
+  ],
+  next_selection_done: ["完成", "完成", "Done"],
+  next_selection_limit: [
+    "每次最多选择 {{limit}} 条，还可选 {{remaining}} 条。已保留原选择。",
+    "每次最多選擇 {{limit}} 筆，還可選 {{remaining}} 筆。已保留原選擇。",
+    "Select up to {{limit}} entries. You can add {{remaining}} more. Your selection is unchanged."
+  ],
+  next_selection_blocked: [
+    "{{count}} 条无移入权限，请在已选明细中移除",
+    "{{count}} 筆無移入權限，請在已選明細中移除",
+    "You cannot move {{count}} selected entries to trash. Remove them from the selection."
+  ],
+  next_selection_denied: ["无移入权限", "無移入權限", "Cannot move to trash"],
   next_check_references: ["检查引用", "檢查引用", "Check links"],
   next_check_references_label: [
     "检查「{{label}}」的引用",
@@ -409,6 +447,11 @@ export const lexiconListMessages = {
     "恢復選取的 {{count}} 個詞條？",
     "Restore the selected entries ({{count}})?"
   ],
+  next_archive_entry_title: [
+    "将此词条移入垃圾桶？",
+    "將此詞條移入垃圾桶？",
+    "Move this entry to trash?"
+  ],
   archive_selected_title: [
     "将选中的 {{count}} 个词条移入垃圾桶？",
     "將選取的 {{count}} 個詞條移入垃圾桶？",
@@ -462,6 +505,17 @@ export const lexiconListMessages = {
   ],
   status: ["状态", "狀態", "Status"],
   unpublished_changes: ["有未发布修改", "有未發布修改", "Unpublished changes"],
+  next_changes_unknown: [
+    "修改状态待核实",
+    "修改狀態待核實",
+    "Changes unverified"
+  ],
+  next_changes_failed: [
+    "部分词条的修改状态无法确认",
+    "部分詞條的修改狀態無法確認",
+    "Could not verify changes for some entries"
+  ],
+  next_preview: ["预览", "預覽", "Preview"],
   updated_at: ["更新时间", "更新時間", "Updated"],
   updated_by: ["最后更新人", "最後更新者", "Last updated by"],
   column_entry_kind: ["词条类型", "詞條類型", "Entry type"],
@@ -535,11 +589,34 @@ export const lexiconListMessages = {
   view_trash: ["查看垃圾桶", "檢視垃圾桶", "View trash"],
   create: ["创建词条", "建立詞條", "Create entry"],
   total_stat: ["累计智能词条:", "累計智慧詞條:", "Total entries:"],
-  next_filtered_total_stat: [
-    "符合筛选的词条 ",
-    "符合篩選的詞條 ",
-    "Matching entries "
+  next_filtered_scope: ["当前筛选内", "目前篩選內", "Within filters"],
+  next_quick_filters: ["快捷筛选", "快速篩選", "Quick filters"],
+  next_created_by_me: ["我创建的", "我建立的", "Created by me"],
+  next_updated_by_me: ["我最后更新的", "我最後更新的", "Last updated by me"],
+  next_created_today: ["今天创建", "今天建立", "Created today"],
+  next_me: ["我", "我", "Me"],
+  next_search_entry: [
+    "输入词条或词形",
+    "輸入詞條或詞形",
+    "Enter an entry or word form"
   ],
+  next_search_meaning: ["输入词义", "輸入詞義", "Enter a meaning"],
+  next_no_matching_entries: [
+    "未找到符合条件的词条",
+    "未找到符合條件的詞條",
+    "No entries match these filters."
+  ],
+  next_date_separator: ["至", "至", "to"],
+  next_filtered_total_stat: [
+    "符合筛选 {{total}} 条",
+    "符合篩選 {{total}} 筆",
+    "Matching entries: {{total}}"
+  ],
+  next_spelling_uk: ["英", "英", "UK"],
+  next_spelling_us: ["美", "美", "US"],
+  next_today_stat: ["今日创编", "今日編創", "Created today"],
+  next_month_stat: ["本月创编", "本月編創", "Created this month"],
+  next_matched_form: ["匹配词形：", "匹配詞形：", "Matched form: "],
   next_gloss_details: ["完整词义", "完整詞義", "Full meaning"],
   next_gloss_expand: [
     "展开「{{label}}」的完整词义",
@@ -563,6 +640,11 @@ export const lexiconListMessages = {
   meaning: ["词义", "詞義", "Meaning"],
   search_meaning: ["请输入词义", "請輸入詞義", "Enter a meaning"],
   search: ["搜索", "搜尋", "Search"],
+  next_search_pending: [
+    "搜索条件已修改，尚未应用",
+    "搜尋條件已修改，尚未套用",
+    "Search changes not yet applied"
+  ],
   reset: ["重置", "重設", "Reset"],
   collapse_filters: ["收起筛选", "收起篩選", "Fewer filters"],
   more_filters: ["更多筛选", "更多篩選", "More filters"],

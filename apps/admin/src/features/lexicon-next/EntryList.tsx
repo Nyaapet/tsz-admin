@@ -1,11 +1,30 @@
 import { PartOfSpeechAbbreviation } from "@/features/dictionary/part-of-speech/PartOfSpeechAbbreviation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  UNSAFE_DataRouterContext,
+  useLocation,
+  useNavigate,
+  useSearchParams
+} from "react-router-dom";
 import {
   ChevronDownIcon,
-  createLucideIcon,
+  Clock3Icon,
+  EyeIcon,
+  Link2Icon,
+  PenLineIcon,
   PlusIcon,
+  SparklesIcon,
   Trash2Icon,
   Undo2Icon
 } from "lucide-react";
@@ -15,6 +34,7 @@ import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
 import {
   Alert,
   Button,
+  Card,
   PageHeader,
   Space,
   Tag,
@@ -29,6 +49,12 @@ import type {
   NextWorkspaceEntry,
   NextWorkspaceQuery
 } from "@tsz/types";
+import {
+  EntryStatus,
+  EntrySelectionBar,
+  EntrySelectionTable,
+  ENTRY_BATCH_LIMIT
+} from "./EntrySelection";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
   WordListTable,
@@ -60,8 +86,48 @@ import { CEFR_LEVELS, cefrColor } from "@/features/dictionary/labels";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useLexiconLanguages } from "./LanguageSelection";
 import { EntryReferencesDrawer } from "./EntryReferencesDrawer";
+import { useListPublication } from "./useListPublication";
+import { adminAuthorizationIdentity } from "@/lib/adminAuthorization";
 import "@/features/dictionary/smart-dictionary.css";
 import "@/features/dictionary/word-list-controls.css";
+import "./entry-list.css";
+
+function searchPattern(term?: string) {
+  if (!term) return;
+  return new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "iu");
+}
+
+function highlight(text: string, pattern?: RegExp) {
+  if (!pattern) return text;
+  return text.split(pattern).map((part, index) =>
+    index % 2 ? (
+      <mark className="lexicon-search-hit" key={index}>
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
+
+// 名称已能解释命中时不重复展示；其余按精确、前缀、包含取最相关的一个词形。
+function matchingForm(row: NextWorkspaceEntry, pattern?: RegExp) {
+  if (!pattern) return;
+  const nameMatches =
+    row.name_variants?.some(({ text }) => pattern.test(text)) ??
+    pattern.test(row.headword);
+  if (nameMatches) return;
+  let prefix: string | undefined;
+  let partial: string | undefined;
+  for (const { text } of row.forms) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    if (match[0] === text) return text;
+    if (match.index === 0) prefix ??= text;
+    else partial ??= text;
+  }
+  return prefix ?? partial;
+}
 
 function cefrLevelColor(level: string) {
   return CEFR_LEVELS.includes(level as CefrLevel)
@@ -69,28 +135,83 @@ function cefrLevelColor(level: string) {
     : undefined;
 }
 
-const WastebasketIcon = createLucideIcon("Wastebasket", [
-  ["ellipse", { cx: 12, cy: 5, rx: 8, ry: 3, key: "rim" }],
-  ["path", { d: "m4 5 2 15c0 1 3 2 6 2s6-1 6-2l2-15", key: "basket" }],
-  ["path", { d: "m8 8 1 12m3-12v13m4-13-1 12", key: "ribs" }],
-  ["path", { d: "M5 11c4 2 10 2 14 0M6 16c3 2 9 2 12 0", key: "mesh" }]
-]);
+export type ListPosition = {
+  search: string;
+  id: string;
+  index: number;
+  top: number;
+  left: number;
+};
 
-export function EntryList({
-  requests,
-  trashMode = false,
-  partOfSpeechCodes
-}: {
+type EntryListProps = {
   requests: LexiconNextRequests;
   trashMode?: boolean;
+  publishingAvailable?: boolean;
   partOfSpeechCodes: string[];
-}) {
+  rememberPosition?: (position?: ListPosition) => void;
+};
+
+// 只在重新进入列表时消费一次。浏览器后退已有原查询，页内返回只带语言。
+export function EntryList({
+  savedPosition,
+  ...props
+}: EntryListProps & { savedPosition?: ListPosition }) {
+  const location = useLocation();
+  const { search: languageSearch } = useLexiconLanguages();
+  const [arrival] = useState({ key: location.key, position: savedPosition });
+  const { rememberPosition } = props;
+  useEffect(() => {
+    if (arrival.position) rememberPosition?.();
+  }, [arrival, rememberPosition]);
+  const position = arrival.key === location.key ? arrival.position : undefined;
+  if (
+    position &&
+    location.search !== position.search &&
+    location.search === `?${languageSearch}`
+  ) {
+    return (
+      <Navigate
+        replace
+        to={{ search: position.search }}
+        state={{ lexiconPosition: position }}
+      />
+    );
+  }
+  return (
+    <EntryListContent
+      {...props}
+      position={
+        location.search === position?.search
+          ? position
+          : location.state?.lexiconPosition
+      }
+    />
+  );
+}
+
+function EntryListContent({
+  requests,
+  trashMode = false,
+  publishingAvailable = false,
+  partOfSpeechCodes,
+  position,
+  rememberPosition
+}: EntryListProps & { position?: ListPosition }) {
   const { t, i18n } = useLexiconListTranslation();
   function fallbackEntryName(row: NextWorkspaceEntry) {
     return row.name_variants === undefined ? row.headword : t("unnamed_entry");
   }
   function workspaceEntryLabel(row: NextWorkspaceEntry) {
     return entryNameLabel(row.name_variants, fallbackEntryName(row));
+  }
+  function actionLabel(row: NextWorkspaceEntry) {
+    const name = workspaceEntryLabel(row);
+    if (trashMode || !row.annotation_visible) return name;
+    const annotation = row.annotation?.trim();
+    if (annotation) return `${name} ${annotation}`;
+    const detail =
+      row.gloss?.trim() || row.part_of_speech.map(posDisplayName).join(" / ");
+    return detail ? `${name} · ${detail}` : name;
   }
   const { t: editorT } = useLexiconEditorTranslation();
   const {
@@ -106,6 +227,11 @@ export function EntryList({
   const client = useQueryClient();
   const [search, setSearch] = useSearchParams();
   const serialized = search.toString();
+  const location = useLocation();
+  const router = useContext(UNSAFE_DataRouterContext)?.router;
+  const restoredKey = useRef<string>(undefined);
+  const initialScroll = useRef<{ key: string; y: number }>(undefined);
+  const listPage = useRef<HTMLDivElement>(null);
   const parsed = useMemo(
     () => parseWordListSearchParams(new URLSearchParams(serialized)),
     [serialized]
@@ -137,7 +263,7 @@ export function EntryList({
   }>();
   function openReferences(row: NextWorkspaceEntry) {
     setOpenActionRow(undefined);
-    setReferenceEntry({ id: row.id, label: workspaceEntryLabel(row) });
+    setReferenceEntry({ id: row.id, label: actionLabel(row) });
   }
   const canCreate = hasAdminPermission(actor, "words.create");
   const allowed = (
@@ -178,6 +304,8 @@ export function EntryList({
   const result = useQuery({
     queryKey: ["admin-lexicon-next", "list", query],
     queryFn: () => requests.workspaceList(query),
+    // 返回时列表可能已缩页，切换到缓存过的上一页也要重新读取。
+    ...(position && { staleTime: 0 }),
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false
@@ -247,9 +375,46 @@ export function EntryList({
     {}
   );
   const selectedRows = Object.values(selected);
+  const batchAction =
+    trashMode || filters.status === "archived" ? "restore" : "archive";
+  const batchSelecting = batchAction === "archive" && selectedRows.length > 0;
+  const [limitReached, setLimitReached] = useState(false);
+  const limitWarning = limitReached
+    ? t("next_selection_limit", {
+        limit: ENTRY_BATCH_LIMIT,
+        remaining: ENTRY_BATCH_LIMIT - selectedRows.length
+      })
+    : undefined;
+  function clearSelection() {
+    setSelected({});
+    setLimitReached(false);
+  }
+  function exitSelection() {
+    clearSelection();
+    requestAnimationFrame(() => {
+      const header = listPage.current?.querySelector<HTMLElement>(
+        '.word-table thead [role="checkbox"]:not(:disabled)'
+      );
+      (
+        header ??
+        listPage.current?.querySelector<HTMLElement>('input[type="search"]')
+      )?.focus();
+    });
+  }
+  function removeSelection(id: string) {
+    if (selectedRows.length === 1) return exitSelection();
+    setLimitReached(false);
+    setSelected((previous) => {
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  }
   const [confirmation, setConfirmation] = useState<{
     request: NextListCommand;
     rows: NextWorkspaceEntry[];
+    submitted?: boolean;
+    opener?: HTMLElement | null;
   }>();
   const [annotationEntry, setAnnotationEntry] = useState<NextWorkspaceEntry>();
   const [annotationConflict, setAnnotationConflict] =
@@ -271,10 +436,28 @@ export function EntryList({
       headword: filters.headword ?? filters.keyword
     });
   }, [filters, form, serialized]);
+  // 浏览器前进/后退也可能切换筛选；翻页和修改每页条数不改变选择范围。
+  const selectionScope = trashMode ? "" : JSON.stringify(statsQuery);
   useEffect(() => {
-    setSelected({});
+    clearSelection();
     setOpenActionRow(undefined);
-  }, [trashMode, actor?.id, actor?.permission_version, target, medium]);
+    // 筛选范围改变后放弃旧确认；已发出的请求仍需保留结果和原请求重试入口。
+    setConfirmation((current) =>
+      current?.request.action === "archive" && !current.submitted
+        ? undefined
+        : current
+    );
+  }, [
+    trashMode,
+    actor?.id,
+    actor?.permission_version,
+    target,
+    medium,
+    selectionScope
+  ]);
+  useEffect(() => {
+    setLimitReached(false);
+  }, [page, pageSize]);
   function applyFilters(
     values: WordFilterValues,
     { preserveForm = false } = {}
@@ -294,7 +477,7 @@ export function EntryList({
       // 下拉框已更新表单。同步列表 URL 时保留尚未提交的输入。
       preserveFormForSearch.current = nextSerialized;
     }
-    setSelected({});
+    clearSelection();
     setOpenActionRow(undefined);
     setSearch(nextSearch);
   }
@@ -331,13 +514,24 @@ export function EntryList({
   }
   function begin(
     action: NextListCommand["action"],
-    rows: NextWorkspaceEntry[]
+    rows: NextWorkspaceEntry[],
+    source: "row" | "batch" = "row"
   ) {
-    if (lock.current || !rows.length || rows.length > 50) return;
+    if (batchSelecting && source === "row" && action === "archive") return;
+    if (lock.current || !rows.length || rows.length > ENTRY_BATCH_LIMIT) return;
     setError(undefined);
     setConflict(false);
     setConfirmation({
       rows,
+      // 菜单项随菜单销毁，取消时将焦点交还给列表中的触发按钮。
+      opener:
+        !trashMode && action === "archive"
+          ? listPage.current?.querySelector<HTMLElement>(
+              source === "row"
+                ? '.word-list-more-action[aria-expanded="true"]'
+                : ".lexicon-batch .ui-btn-dangerous"
+            )
+          : undefined,
       request: {
         request_id: crypto.randomUUID(),
         action,
@@ -379,7 +573,7 @@ export function EntryList({
     rows: NextWorkspaceEntry[]
   ) =>
     rows.length > 0 &&
-    rows.length <= 50 &&
+    rows.length <= ENTRY_BATCH_LIMIT &&
     rows.every((row) =>
       action === "delete"
         ? actor?.role === "super_admin" && row.status === "archived"
@@ -434,12 +628,13 @@ export function EntryList({
     )
       return;
     lock.current = true;
+    setConfirmation({ ...confirmation, submitted: true });
     setPending(true);
     setError(undefined);
     try {
       const result = await requests.command(confirmation.request);
       const { action } = confirmation.request;
-      setSelected({});
+      clearSelection();
       setConfirmation(undefined);
       void message.success(
         action === "restore"
@@ -458,37 +653,170 @@ export function EntryList({
     }
   }
   const rows = result.data?.items ?? [];
+  const publication = useListPublication(
+    rows,
+    publishingAvailable && !result.isFetching && !result.isError
+      ? requests.entryStates
+      : undefined,
+    medium,
+    adminAuthorizationIdentity(actor),
+    result.dataUpdatedAt
+  );
+  function openEntry(row: NextWorkspaceEntry, preview = false) {
+    if (rememberPosition) {
+      const index = rows.indexOf(row);
+      const button =
+        listPage.current?.querySelectorAll<HTMLElement>("[data-entry-open]")[
+          index
+        ];
+      rememberPosition({
+        search: location.search,
+        id: row.id,
+        index,
+        top: button?.getBoundingClientRect().top ?? 0,
+        left: button?.closest(".word-table-scroll")?.scrollLeft ?? 0
+      });
+    }
+    navigate(
+      `/lexicon-next/${row.id}?${languageSearch}${preview ? "&step=preview" : ""}`
+    );
+  }
+  const lastPage = Math.max(1, result.data?.pagination.total_pages ?? 1);
+  const pastEnd =
+    !trashMode && result.isSuccess && page > lastPage && !rows.length;
+  useLayoutEffect(() => {
+    if (!result.isSuccess || result.fetchStatus !== "idle") return;
+    // 归档、直接打开旧链接和编辑返回都可能遇到已消失的末页。
+    if (pastEnd) {
+      // 新筛选已导航但尚未渲染时，旧页的响应不能覆盖用户操作。
+      if (
+        router &&
+        (router.state.location.key !== location.key ||
+          router.state.navigation.state !== "idle")
+      )
+        return;
+      const next = new URLSearchParams(search);
+      if (lastPage === 1) next.delete("page");
+      else next.set("page", String(lastPage));
+      preserveFormForSearch.current = next.toString();
+      setSearch(next, {
+        replace: true,
+        state: position && {
+          lexiconPosition: { ...position, index: pageSize - 1 }
+        }
+      });
+      return;
+    }
+    if (!position || restoredKey.current === location.key) return;
+    if (!publication.pending) restoredKey.current = location.key;
+    const index = result.data.items.findIndex((row) => row.id === position.id);
+    const buttons =
+      listPage.current?.querySelectorAll<HTMLElement>("[data-entry-open]");
+    if (!buttons?.length) return;
+    const target =
+      buttons[
+        index >= 0 ? index : Math.min(position.index, buttons.length - 1)
+      ]!;
+    // 先定位，再校正异步标签引起的行高变化；用户已接手时不抢回焦点或滚动。
+    const initial = initialScroll.current;
+    if (initial?.key === location.key) {
+      if (
+        publication.pending ||
+        document.activeElement !== target ||
+        window.scrollY !== initial.y
+      )
+        return;
+    } else {
+      if (listPage.current?.contains(document.activeElement)) return;
+      target.focus({ preventScroll: true });
+      const scroll = target.closest(".word-table-scroll");
+      if (scroll) scroll.scrollLeft = position.left;
+    }
+    const delta = target.getBoundingClientRect().top - position.top;
+    if (delta) window.scrollBy(0, delta);
+    initialScroll.current = { key: location.key, y: window.scrollY };
+  }, [
+    position,
+    location.key,
+    result.isSuccess,
+    result.fetchStatus,
+    result.data,
+    publication.pending,
+    pastEnd,
+    lastPage,
+    router,
+    pageSize,
+    search,
+    setSearch
+  ]);
+  const wordPattern = searchPattern(trashMode ? undefined : query.headword);
+  const glossPattern = searchPattern(trashMode ? undefined : query.gloss);
   const columns: WordColumn<NextWorkspaceEntry>[] = [
     {
       key: "status",
+      desktopWidth: 110,
       title: t("column_entry_status"),
       width: 84,
       fixed: "left",
       wideOnly: true,
       defaultVisible: !trashMode,
-      render: (row) => (
-        <Tag color={row.status === "published" ? "success" : "default"}>
-          {t(`status_${row.status}`)}
-        </Tag>
-      )
+      render: (row) =>
+        trashMode ? (
+          <Tag color={row.status === "published" ? "success" : "default"}>
+            {t(`status_${row.status}`)}
+          </Tag>
+        ) : (
+          <EntryStatus status={row.status} />
+        )
     },
     {
       key: "label",
+      desktopWidth: 209,
       title: t("entry_name"),
       width: 180,
       fixed: "left",
       ellipsis: true,
-      render: (row) => (
-        <WordListNames
-          fallbackName={fallbackEntryName(row)}
-          variants={row.name_variants}
-          annotation={row.annotation_visible ? row.annotation : null}
-          kindLabel={kindLabel(row.kind)}
-        />
-      )
+      render: (row) => {
+        const form = matchingForm(row, wordPattern);
+        return (
+          <>
+            <WordListNames
+              fallbackName={fallbackEntryName(row)}
+              variants={row.name_variants}
+              annotation={row.annotation_visible ? row.annotation : null}
+              kindLabel={kindLabel(row.kind)}
+              showDialectLabel={!trashMode}
+              renderName={
+                wordPattern && row.name_variants?.length !== 0
+                  ? (text) => highlight(text, wordPattern)
+                  : undefined
+              }
+            />
+            {form && (
+              <div className="lexicon-matched-form">
+                {t("next_matched_form")}
+                <span className="tsz-words">
+                  {highlight(form, wordPattern)}
+                </span>
+              </div>
+            )}
+            {publication.changes.has(row.id) && (
+              <Tag className="lexicon-change-tag" color="warning">
+                <Clock3Icon aria-hidden="true" />
+                {t(
+                  publication.changes.get(row.id) === "changed"
+                    ? "unpublished_changes"
+                    : "next_changes_unknown"
+                )}
+              </Tag>
+            )}
+          </>
+        );
+      }
     },
     {
       key: "kind",
+      desktopWidth: 103,
       title: t("column_entry_kind"),
       width: 76,
       wideOnly: true,
@@ -512,7 +840,7 @@ export function EntryList({
                 aria-label={t("next_gloss_details")}
                 className="lexicon-next-gloss-details"
               >
-                {row.gloss}
+                {highlight(row.gloss, glossPattern)}
               </section>
             }
           >
@@ -521,10 +849,10 @@ export function EntryList({
               size="small"
               className="lexicon-next-gloss-trigger"
               aria-label={t("next_gloss_expand", {
-                label: workspaceEntryLabel(row)
+                label: actionLabel(row)
               })}
             >
-              <span>{row.gloss}</span>
+              <span>{highlight(row.gloss, glossPattern)}</span>
             </Button>
           </Popover>
         ) : (
@@ -533,11 +861,16 @@ export function EntryList({
     },
     {
       key: "pos_list",
+      desktopWidth: 118,
       title: t("pos"),
       width: 100,
       wideOnly: true,
       render: (row) => (
-        <Space size={[4, 4]} wrap>
+        <Space
+          size={[4, 4]}
+          wrap
+          className={trashMode ? undefined : "lexicon-pos"}
+        >
           {row.part_of_speech.map((code) => (
             <Tooltip
               key={code}
@@ -553,15 +886,21 @@ export function EntryList({
     },
     {
       key: "levels",
+      desktopWidth: 123,
       title: t("column_meaning_level"),
       width: 80,
       wideOnly: true,
       render: (row) =>
         row.levels?.length ? (
-          <Space size={4} wrap>
+          <Space size={trashMode ? 4 : 5} wrap>
             {row.levels.map((level) => (
-              <Tag key={level} color={cefrLevelColor(level)}>
-                {level}
+              <Tag
+                key={level}
+                color={cefrLevelColor(level)}
+                data-level={trashMode ? undefined : level}
+                className={trashMode ? undefined : "lexicon-level"}
+              >
+                {trashMode ? level : <span>{level}</span>}
               </Tag>
             ))}
           </Space>
@@ -571,6 +910,7 @@ export function EntryList({
     },
     {
       key: "updated_at",
+      desktopWidth: 178,
       title: t("updated_at"),
       width: 165,
       wideOnly: true,
@@ -613,7 +953,7 @@ export function EntryList({
           type="link"
           size="small"
           aria-label={t("next_check_references_label", {
-            label: workspaceEntryLabel(row)
+            label: actionLabel(row)
           })}
           onClick={() => openReferences(row)}
         >
@@ -623,10 +963,11 @@ export function EntryList({
     },
     {
       key: "action",
+      desktopWidth: i18n.language.startsWith("en") ? 204 : 170,
       title: t("actions"),
       width: 190,
       fixed: "right",
-      render: (row) => (
+      render: (row, narrow) => (
         <div className="word-list-row-actions">
           <div className="word-list-primary-actions">
             {row.status === "archived" && (
@@ -647,9 +988,8 @@ export function EntryList({
               type={row.status === "archived" ? "text" : "link"}
               size="small"
               className="word-list-row-action"
-              onClick={() =>
-                navigate(`/lexicon-next/${row.id}?${languageSearch}`)
-              }
+              data-entry-open=""
+              onClick={() => openEntry(row)}
             >
               {t(
                 row.status === "archived" || !allowed(row, "edit")
@@ -659,20 +999,51 @@ export function EntryList({
                     : "action_create"
               )}
             </Button>
+            {!narrow && publication.changes.get(row.id) === "changed" && (
+              <Button
+                type="link"
+                size="small"
+                className="word-list-row-action"
+                onClick={() => openEntry(row, true)}
+              >
+                {t("next_preview")}
+              </Button>
+            )}
           </div>
           <Dropdown
             trigger={["hover", "click"]}
             placement="bottomRight"
             open={openActionRow === row.id}
-            onOpenChange={(open) =>
+            onOpenChange={(open) => {
+              // 快速点击菜单项后，延迟的悬停回调可能晚于确认框打开。
+              if (
+                open &&
+                !trashMode &&
+                (confirmation || referenceEntry || annotationEntry)
+              )
+                return;
               setOpenActionRow((current) =>
                 open ? row.id : current === row.id ? undefined : current
-              )
-            }
-            classNames={{ root: "word-list-action-menu" }}
+              );
+            }}
+            classNames={{
+              root: trashMode
+                ? "word-list-action-menu"
+                : "word-list-action-menu lexicon-row-menu"
+            }}
             menu={{
               onClick: () => setOpenActionRow(undefined),
               items: [
+                ...(narrow && publication.changes.get(row.id) === "changed"
+                  ? [
+                      {
+                        key: "preview",
+                        label: t("next_preview"),
+                        icon: <EyeIcon />,
+                        onClick: () => openEntry(row, true)
+                      }
+                    ]
+                  : []),
                 ...(row.annotation_visible &&
                 row.status !== "archived" &&
                 allowed(row, "edit")
@@ -680,19 +1051,8 @@ export function EntryList({
                       {
                         key: "annotation",
                         label: t("annotation"),
+                        icon: <PenLineIcon />,
                         onClick: () => void openAnnotation(row.id)
-                      }
-                    ]
-                  : []),
-                ...(row.status !== "archived"
-                  ? [
-                      {
-                        key: "lifecycle",
-                        label: t("archive"),
-                        danger: true,
-                        icon: <Trash2Icon />,
-                        disabled: !mayCommand("archive", [row]) || pending,
-                        onClick: () => begin("archive", [row])
                       }
                     ]
                   : []),
@@ -711,8 +1071,27 @@ export function EntryList({
                 {
                   key: "references",
                   label: t("next_check_references"),
+                  icon: trashMode ? undefined : <Link2Icon />,
                   onClick: () => openReferences(row)
-                }
+                },
+                ...(row.status !== "archived"
+                  ? [
+                      { type: "divider" as const, key: "archive-divider" },
+                      {
+                        key: "lifecycle",
+                        label: t(
+                          batchSelecting ? "next_archive_from_batch" : "archive"
+                        ),
+                        danger: true,
+                        icon: <Trash2Icon />,
+                        disabled:
+                          batchSelecting ||
+                          !mayCommand("archive", [row]) ||
+                          pending,
+                        onClick: () => begin("archive", [row])
+                      }
+                    ]
+                  : [])
               ]
             }}
           >
@@ -721,11 +1100,17 @@ export function EntryList({
               size="small"
               className="word-list-more-action"
               aria-label={t("next_more_actions", {
-                label: workspaceEntryLabel(row)
+                label: actionLabel(row)
               })}
               aria-haspopup="menu"
               aria-expanded={openActionRow === row.id}
               onFocus={(event) => {
+                // 鼠标按下时即将触发 click，只有键盘移焦需要提前展开。
+                if (
+                  !trashMode &&
+                  (confirmation || event.currentTarget.matches(":active"))
+                )
+                  return;
                 if (
                   event.relatedTarget instanceof HTMLElement &&
                   event.relatedTarget.closest('[role="menu"]')
@@ -743,33 +1128,24 @@ export function EntryList({
       )
     }
   ];
-  const batchAction =
-    trashMode || filters.status === "archived" ? "restore" : "archive";
   const filtered = Object.entries(filters).some(
     ([key, value]) => value && !(trashMode && key === "status")
   );
-  const errorActions = result.isError ? (
-    <div className="word-list-page-actions">
-      <Link
-        to={`${trashMode ? "/lexicon-next" : "/lexicon-next/trash"}${languageSearch ? `?${languageSearch}` : ""}`}
-      >
-        {trashMode ? <Undo2Icon /> : <WastebasketIcon />}
-        {trashMode ? shell("nav_lexicon_next") : t("view_trash")}
-      </Link>
-      {!trashMode && canCreate && (
-        <Button
-          type="primary"
-          icon={<PlusIcon />}
-          onClick={() => navigate(`/lexicon-next/new?${languageSearch}`)}
-        >
-          {t("create")}
-        </Button>
-      )}
-    </div>
-  ) : undefined;
+  const reviewArchive = confirmation?.request.action === "archive";
+  const ResultsPanel = trashMode ? "section" : Card;
+  const trashLink = (
+    <Link
+      className="word-list-table-extra-action"
+      to={`${trashMode ? "/lexicon-next" : "/lexicon-next/trash"}${languageSearch ? `?${languageSearch}` : ""}`}
+    >
+      {trashMode ? <Undo2Icon /> : <Trash2Icon />}
+      {trashMode ? shell("nav_lexicon_next") : t("view_trash")}
+    </Link>
+  );
   return (
     <div
-      className={`word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library"}`}
+      ref={listPage}
+      className={`word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library lexicon-library"}`}
     >
       {referenceEntry && (
         <EntryReferencesDrawer
@@ -784,25 +1160,36 @@ export function EntryList({
         className="word-list-heading"
         title={trashMode ? t("status_archived") : shell("nav_lexicon_next")}
         actions={
-          <Space wrap>
+          <Space wrap size={trashMode ? "small" : 12}>
             {!trashMode && hasAdminPermission(actor, "words.edit") && (
               <Link className="ui-btn" to="/lexicon-next/studio">
+                <SparklesIcon aria-hidden="true" />
                 {shell("nav_lexicon_studio")}
               </Link>
             )}
-            {errorActions}
+            {result.isError && trashLink}
+            {!trashMode && canCreate && (
+              <Button
+                type="primary"
+                icon={<PlusIcon />}
+                onClick={() => navigate(`/lexicon-next/new?${languageSearch}`)}
+              >
+                {t("create")}
+              </Button>
+            )}
           </Space>
         }
       >
         {!trashMode && (
           <Space size={16} wrap className="word-list-stats">
-            {(["total", "today", "month"] as const).map((key) => (
+            {filteredStats && (
+              <Typography.Text type="secondary">
+                {t("next_filtered_scope")}
+              </Typography.Text>
+            )}
+            {(["today", "month"] as const).map((key) => (
               <Typography.Text key={key} type="secondary">
-                {t(
-                  key === "total" && filteredStats
-                    ? "next_filtered_total_stat"
-                    : `${key}_stat`
-                )}
+                {t(`next_${key}_stat`)}
                 <Typography.Text strong>
                   {stats.data?.[key] ?? "-"}
                 </Typography.Text>
@@ -841,14 +1228,31 @@ export function EntryList({
         creatorOptions={creatorOptions}
         updaters={updaters}
         updaterOptions={updaterOptions}
-        showLevel={false}
+        currentAdminId={trashMode ? undefined : actor?.id}
+        showLevel={!trashMode}
         kindLabel={kindLabel}
         posDisplayName={posDisplayName}
       />
-      <section
-        className="word-list-panel word-list-results-panel"
+      <ResultsPanel
+        role="region"
+        className={
+          trashMode
+            ? "word-list-panel word-list-results-panel"
+            : "word-list-results-panel"
+        }
         aria-label={t("entry_list")}
       >
+        {publication.unverified && (
+          <Alert
+            type="warning"
+            title={t("next_changes_failed")}
+            action={
+              <Button onClick={() => void result.refetch()}>
+                {t("retry")}
+              </Button>
+            }
+          />
+        )}
         {stats.isError && !trashMode && (
           <Alert
             type="warning"
@@ -878,75 +1282,61 @@ export function EntryList({
             }
             columns={columns}
             rows={rows}
-            rowLabel={workspaceEntryLabel}
-            loading={result.isPending}
+            rowLabel={actionLabel}
+            loading={result.isPending || pastEnd}
+            filtered={!trashMode && filteredStats}
             toolbar={
-              <div className="word-list-table-actions">
-                {!trashMode && canCreate && (
+              batchAction === "restore" && selectedRows.length > 0 ? (
+                <Space wrap>
                   <Button
-                    type="primary"
-                    icon={<PlusIcon />}
-                    onClick={() =>
-                      navigate(`/lexicon-next/new?${languageSearch}`)
-                    }
+                    icon={<Undo2Icon />}
+                    disabled={!mayCommand("restore", selectedRows)}
+                    onClick={() => begin("restore", selectedRows, "batch")}
                   >
-                    {t("create")}
+                    {t("restore_spaced")}({selectedRows.length})
                   </Button>
-                )}
-                <div hidden={!selectedRows.length}>
-                  <Space wrap>
-                    {!trashMode &&
-                      hasAdminPermission(actor, "words.publish") && (
-                        <Tooltip
-                          title={t("next_publish_unavailable")}
-                          trigger={["hover", "focus"]}
-                        >
-                          <span>
-                            <Button disabled>{t("batch_publish")}</Button>
-                          </span>
-                        </Tooltip>
-                      )}
-                    <Button
-                      danger={batchAction === "archive"}
-                      icon={
-                        batchAction === "restore" ? (
-                          <Undo2Icon />
-                        ) : (
-                          <Trash2Icon />
-                        )
-                      }
-                      disabled={!mayCommand(batchAction, selectedRows)}
-                      onClick={() => begin(batchAction, selectedRows)}
-                    >
-                      {t(
-                        batchAction === "restore" ? "restore_spaced" : "archive"
-                      )}
-                      ({selectedRows.length})
-                    </Button>
-                    {batchAction === "restore" && (
-                      <Button
-                        danger
-                        disabled={!mayCommand("delete", selectedRows)}
-                        onClick={() => begin("delete", selectedRows)}
-                      >
-                        {t("delete")}({selectedRows.length})
-                      </Button>
-                    )}
-                  </Space>
-                </div>
-              </div>
+                  <Button
+                    danger
+                    disabled={!mayCommand("delete", selectedRows)}
+                    onClick={() => begin("delete", selectedRows)}
+                  >
+                    {t("delete")}({selectedRows.length})
+                  </Button>
+                </Space>
+              ) : (
+                limitWarning && (
+                  <span role="alert" className="lexicon-batch-notice">
+                    {limitWarning}
+                  </span>
+                )
+              )
             }
-            toolbarExtra={
-              <Link
-                className="word-list-table-extra-action"
-                to={`${trashMode ? "/lexicon-next" : "/lexicon-next/trash"}${languageSearch ? `?${languageSearch}` : ""}`}
-              >
-                {trashMode ? <Undo2Icon /> : <WastebasketIcon />}
-                {trashMode ? shell("nav_lexicon_next") : t("view_trash")}
-              </Link>
-            }
+            toolbarExtra={trashLink}
             selection={{
               keys: Object.keys(selected),
+              toolbar: batchSelecting && (
+                <EntrySelectionBar
+                  rows={selectedRows}
+                  label={workspaceEntryLabel}
+                  posDisplayName={posDisplayName}
+                  currentIds={
+                    result.isPending
+                      ? undefined
+                      : new Set(rows.map((row) => row.id))
+                  }
+                  blockedIds={
+                    new Set(
+                      selectedRows
+                        .filter((row) => !mayCommand("archive", [row]))
+                        .map((row) => row.id)
+                    )
+                  }
+                  remove={removeSelection}
+                  clear={exitSelection}
+                  archive={() => begin("archive", selectedRows, "batch")}
+                  limitWarning={limitWarning}
+                />
+              ),
               disabled: (row) =>
                 !allowed(
                   row,
@@ -954,21 +1344,31 @@ export function EntryList({
                 ) &&
                 actor?.role !== "super_admin" &&
                 !hasAdminPermission(actor, "words.publish"),
-              onChange: (keys, records) =>
+              onChange: (keys, records) => {
+                if (
+                  batchAction === "archive" &&
+                  keys.length > ENTRY_BATCH_LIMIT
+                ) {
+                  setLimitReached(true);
+                  return;
+                }
+                setLimitReached(false);
+                const current = new Map(records.map((row) => [row.id, row]));
                 setSelected((previous) =>
                   Object.fromEntries(
                     keys
-                      .map((key) => [
-                        key,
-                        records.find((row) => row.id === key) ?? previous[key]!
-                      ])
+                      .map((key) => [key, current.get(key) ?? previous[key]!])
                       .filter(([, row]) => row)
                   )
-                )
+                );
+              }
             }}
             emptyText={
               <TableEmptyState
                 message={trashMode ? t("trash_empty") : t("empty")}
+                filteredMessage={
+                  trashMode ? undefined : t("next_no_matching_entries")
+                }
                 filtered={filtered}
                 onResetFilters={reset}
               />
@@ -989,13 +1389,22 @@ export function EntryList({
             }
           />
         )}
-      </section>
+      </ResultsPanel>
       {confirmation && (
         <Modal
           open
-          title={t(`${confirmation.request.action}_selected_title`, {
-            count: confirmation.rows.length
-          })}
+          className={reviewArchive ? "lexicon-archive-modal" : undefined}
+          classNames={
+            reviewArchive ? { mask: "lexicon-archive-mask" } : undefined
+          }
+          width={reviewArchive ? "min(640px, calc(100vw - 32px))" : undefined}
+          title={
+            reviewArchive && confirmation.rows.length === 1
+              ? t("next_archive_entry_title")
+              : t(`${confirmation.request.action}_selected_title`, {
+                  count: confirmation.rows.length
+                })
+          }
           confirmLoading={pending}
           okText={t(
             confirmation.request.action === "restore"
@@ -1016,13 +1425,35 @@ export function EntryList({
               !mayCommand(confirmation.request.action, confirmation.rows)
           }}
           onCancel={() => {
-            if (!lock.current) setConfirmation(undefined);
+            if (lock.current) return;
+            setConfirmation(undefined);
+            const { opener } = confirmation;
+            if (opener) {
+              // 等待弹窗解除焦点限制，禁止返回「更多」时再次展开菜单。
+              requestAnimationFrame(() => {
+                if (
+                  !opener.isConnected ||
+                  document.activeElement !== document.body
+                )
+                  return;
+                opener.focus({ preventScroll: true });
+                setOpenActionRow(undefined);
+              });
+            }
           }}
           onOk={() => void submit()}
         >
-          <p className="tsz-words">
-            {confirmation.rows.map(workspaceEntryLabel).join("、")}
-          </p>
+          {reviewArchive ? (
+            <EntrySelectionTable
+              rows={confirmation.rows}
+              label={workspaceEntryLabel}
+              posDisplayName={posDisplayName}
+            />
+          ) : (
+            <p className="tsz-words">
+              {confirmation.rows.map(workspaceEntryLabel).join("、")}
+            </p>
+          )}
           {confirmation.request.action === "delete" && (
             <>
               <p>{t("delete_help")}</p>
@@ -1037,7 +1468,7 @@ export function EntryList({
             <Button
               onClick={() => {
                 setConfirmation(undefined);
-                setSelected({});
+                clearSelection();
                 void refresh();
               }}
             >
@@ -1097,12 +1528,25 @@ export function EntryList({
             setPending(true);
             setError(undefined);
             try {
-              await requests.annotation(annotationEntry.id, {
+              const saved = await requests.annotation(annotationEntry.id, {
                 annotation: values[annotationEntry.id] || null,
                 base_annotation_revision:
                   annotationConflict?.entries.find(
                     (item) => item.entry_id === annotationEntry.id
                   )?.annotation_revision ?? annotationEntry.annotation_revision
+              });
+              // 只同步标注，批量命令仍使用勾选时的词条版本和生命周期版本。
+              setSelected((previous) => {
+                const row = previous[saved.entry_id];
+                if (!row) return previous;
+                return {
+                  ...previous,
+                  [saved.entry_id]: {
+                    ...row,
+                    annotation: saved.annotation,
+                    annotation_revision: saved.annotation_revision
+                  }
+                };
               });
               setAnnotationEntry(undefined);
               setAnnotationConflict(undefined);
