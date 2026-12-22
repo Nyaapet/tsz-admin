@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "react-router-dom";
-import { Alert, Button, PageHeader, Space } from "@tsz/ui/admin/display";
+import { Alert, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Info } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
 import { snapshotKey, useReloadProtection } from "@tsz/shared/recovery";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
@@ -28,6 +28,7 @@ import {
   type AnnotationRow
 } from "@/features/dictionary/EntryAnnotationModal";
 import { useLexiconLanguages } from "./LanguageSelection";
+import { useLexiconListTranslation } from "@/features/dictionary/i18n/list";
 import { EntryLayout } from "./EntryLayout";
 import {
   readCreateIntent,
@@ -90,6 +91,8 @@ export function EntryStart({
   const error = typeof failure === "string" ? failure : failure?.message;
   const retry = typeof failure === "object" ? failure.retry : undefined;
   const fieldId = useId();
+  const { t: listT } = useLexiconListTranslation();
+  const createButton = useRef<HTMLButtonElement>(null);
   const [fieldError, setFieldError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
   useReloadProtection(
@@ -683,6 +686,11 @@ export function EntryStart({
 
   const locked = Boolean(busy) || uncertain;
   const assistantPending = !!pendingAssistant && !recoverAssistantCreate;
+  const welcome =
+    canCreate && !value.trim() && !busy && !fieldError && !error && !detection;
+  const [beforeKey, afterKey] = t("next_editor_lookup_help", {
+    key: "{key}"
+  }).split("{key}");
   const createLabel =
     pendingIntent && busy !== "create"
       ? needsAnnotation
@@ -693,41 +701,62 @@ export function EntryStart({
         : detection?.matches.length
           ? t("next_editor_new_draft")
           : t("next_editor_blank");
-  const createAction = (
-    <Space wrap>
-      {pendingAssistant?.entryId && !busy && (
-        <Button
-          href={`/lexicon-next/${pendingAssistant.entryId}?${languageSearch}`}
-        >
-          {t("next_editor_open_entry")}
-        </Button>
-      )}
-      {pendingIntent && !pendingIntent.assistant && !busy && (
-        <Button
-          onClick={() => {
-            if (intentKey) storeCreateIntent(intents.current, intentKey);
-            setAnnotationDialog(undefined);
-            void detect();
-          }}
-        >
-          {t("next_editor_discard_retry")}
-        </Button>
-      )}
-      {!assistantPending && (
-        <Button
-          type={needsAnnotation ? "default" : "primary"}
-          htmlType="button"
-          icon={pendingIntent ? undefined : <Plus aria-hidden />}
-          loading={busy === "create"}
-          disabled={!canCreate || locked || missingPermission}
-          aria-busy={busy === "create"}
-          onClick={requestCreate}
-        >
-          {createLabel}
-        </Button>
-      )}
-    </Space>
+  const showRecovery =
+    !!error && !!pendingIntent && retry === undefined && !uncertain;
+  const assistantButton = assistantAvailable && (
+    <StartEntryAssistantButton
+      disabled={!value.trim() || locked}
+      loading={busy === "assistant"}
+      compact={showRecovery}
+      resume={!!pendingAssistant}
+      onStart={() => void startAssistant()}
+    />
   );
+  const createAction =
+    assistantPending && !pendingAssistant.entryId && !showRecovery ? null : (
+      <Space wrap>
+        {pendingAssistant?.entryId && !busy && (
+          <Button
+            href={`/lexicon-next/${pendingAssistant.entryId}?${languageSearch}`}
+          >
+            {t("next_editor_open_entry")}
+          </Button>
+        )}
+        {pendingIntent && !pendingIntent.assistant && !busy && (
+          <Button
+            onClick={() => {
+              if (intentKey) storeCreateIntent(intents.current, intentKey);
+              setAnnotationDialog(undefined);
+              void detect();
+            }}
+          >
+            {t("next_editor_discard_retry")}
+          </Button>
+        )}
+        {showRecovery && assistantPending && assistantButton}
+        {!assistantPending && (
+          <Button
+            ref={createButton}
+            size={
+              entryMatches &&
+              entryMatches.pagination.total_pages > 1 &&
+              !showRecovery
+                ? "small"
+                : "middle"
+            }
+            type={needsAnnotation ? "default" : "primary"}
+            htmlType="button"
+            icon={pendingIntent ? undefined : <Plus aria-hidden />}
+            loading={busy === "create"}
+            disabled={!canCreate || locked || missingPermission}
+            aria-busy={busy === "create"}
+            onClick={requestCreate}
+          >
+            {createLabel}
+          </Button>
+        )}
+      </Space>
+    );
 
   return (
     <EntryLayout step="basics" exists={false} languageSearch={languageSearch}>
@@ -748,78 +777,93 @@ export function EntryStart({
       <div
         className={`lexicon-next lexicon-next-create word-basics-workflow${detection ? " is-detected" : ""}`}
       >
-        <PageHeader
-          className="lexicon-next-start-heading"
-          title={
-            <label htmlFor={fieldId}>{t("next_editor_lookup_label")}</label>
-          }
-        />
         {!canCreate && (
           <Alert type="info" title={t("next_editor_create_forbidden")} />
         )}
-        <div className="lexicon-next-lookup">
-          <Input.Search
-            id={fieldId}
-            value={value}
-            aria-invalid={!!fieldError}
-            aria-describedby={fieldError ? fieldId + "-error" : undefined}
-            autoComplete="off"
-            autoFocus
-            placeholder={t("creation_e_g_center_or_give_up")}
-            className="tsz-words"
-            size="large"
-            status={fieldError ? "error" : undefined}
-            disabled={locked || !canCreate}
-            loading={busy === "detect"}
-            enterButton={
-              <Space size={6}>
-                <Search aria-hidden />
-                {t("next_editor_lookup")}
-              </Space>
-            }
-            onSearch={(text) => {
-              if (text || !value) void detect();
-            }}
-            onChange={(event) => {
-              setValue(event.target.value);
-              setDetection(undefined);
-              setEntryMatches(undefined);
-              setAssistantTarget(undefined);
-              setAnnotationDialog(undefined);
-              setError(undefined);
-              setFieldError(undefined);
-            }}
-          />
-          {assistantTarget && assistantAvailable ? (
-            <Button
+        <Card className="lexicon-lookup-card">
+          <div className="lexicon-next-lookup">
+            <label htmlFor={fieldId}>{listT("entry")}</label>
+            <Input.Search
+              id={fieldId}
+              aria-label={t("next_editor_lookup_label")}
+              suffix={
+                detection && (
+                  <Tag>
+                    {detection.kind === "word"
+                      ? t("next_editor_word")
+                      : t("next_editor_phrase")}
+                  </Tag>
+                )
+              }
+              value={value}
+              aria-invalid={!!fieldError}
+              aria-describedby={fieldError ? fieldId + "-error" : undefined}
+              autoComplete="off"
+              autoFocus
+              placeholder={t("creation_e_g_center_or_give_up")}
+              className="tsz-words"
+              allowClear
               size="large"
-              disabled={locked}
-              onClick={() => setAssistantTarget(undefined)}
-            >
-              {t("next_editor_cancel_choice")}
-            </Button>
-          ) : (
-            assistantAvailable && (
-              <StartEntryAssistantButton
-                disabled={!value.trim() || locked}
-                loading={busy === "assistant"}
-                resume={!!pendingAssistant}
-                onStart={() => void startAssistant()}
-              />
-            )
-          )}
-        </div>
-        {fieldError && (
-          <div
-            role="alert"
-            className="lexicon-next-field-error"
-            id={fieldId + "-error"}
-          >
-            {fieldError}
+              status={fieldError ? "error" : undefined}
+              disabled={locked || !canCreate}
+              loading={busy === "detect"}
+              enterButton={
+                <Space size={6}>
+                  <Search size={16} aria-hidden />
+                  {detection
+                    ? t("next_editor_lookup_again")
+                    : t("next_editor_lookup")}
+                </Space>
+              }
+              onSearch={(text) => {
+                if (text || !value) void detect();
+              }}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setDetection(undefined);
+                setEntryMatches(undefined);
+                setAssistantTarget(undefined);
+                setAnnotationDialog(undefined);
+                setError(undefined);
+                setFieldError(undefined);
+              }}
+            />
+            {assistantTarget && assistantAvailable ? (
+              <Button
+                size="large"
+                disabled={locked}
+                onClick={() => setAssistantTarget(undefined)}
+              >
+                {t("next_editor_cancel_choice")}
+              </Button>
+            ) : (
+              !(showRecovery && assistantPending) && assistantButton
+            )}
           </div>
-        )}
+          {fieldError && (
+            <div
+              role="alert"
+              className="lexicon-next-field-error"
+              id={fieldId + "-error"}
+            >
+              {fieldError}
+            </div>
+          )}
+          {canCreate && (
+            <div className="lexicon-lookup-welcome" aria-hidden={!welcome}>
+              <div>
+                <div className="lexicon-lookup-art" aria-hidden="true" />
+                <p>
+                  {beforeKey}
+                  <kbd>Enter</kbd>
+                  {afterKey}
+                </p>
+              </div>
+            </div>
+          )}
+        </Card>
         {busy === "detect" && (
-          <div role="status" className="lexicon-next-muted">
+          <div role="status" className="lexicon-next-lookup-status">
             {t("next_editor_lookup_pending")}
           </div>
         )}
@@ -829,7 +873,9 @@ export function EntryStart({
             showIcon
             title={error}
             action={
-              retry === "detect" ? (
+              showRecovery ? (
+                createAction
+              ) : retry === "detect" ? (
                 <Button onClick={() => void detect()}>
                   {t("next_editor_retry_detection")}
                 </Button>
@@ -846,7 +892,8 @@ export function EntryStart({
         {detection && entryMatches && (
           <>
             <ExistingEntryMatches
-              action={createAction}
+              kind={detection.kind}
+              action={showRecovery ? null : createAction}
               hint={
                 missingPermission
                   ? t(
@@ -872,10 +919,11 @@ export function EntryStart({
                       entry.kind === detection.kind &&
                       canStartFor(entry) && (
                         <Button
+                          aria-label={t("entry_ai_start_for_entry")}
                           disabled={locked}
                           onClick={() => void startAssistant(entry)}
                         >
-                          {t("entry_ai_start_for_entry")}
+                          {t("next_editor_start_assistant")}
                         </Button>
                       )
                   : undefined
@@ -883,7 +931,8 @@ export function EntryStart({
             />
             <DictionaryDetectionCard detection={detection} />
             {detection.matches.length > 0 && !pendingIntent && (
-              <div className="lexicon-next-muted">
+              <div className="lexicon-next-prefill-note">
+                <Info size={15} aria-hidden />
                 {t("next_editor_create_input")}
               </div>
             )}
@@ -892,6 +941,7 @@ export function EntryStart({
       </div>
       {annotationDialog && (
         <EntryAnnotationModal
+          compactCreation
           creating
           retryAnnotation={!!pendingIntent?.entryId}
           groups={annotationGroups}
@@ -907,6 +957,8 @@ export function EntryStart({
           onClose={() => {
             setAnnotationDialog(undefined);
             setError(undefined);
+            // 关闭时弹窗会直接卸载。等待重试入口从错误栏回到词库卡片。
+            requestAnimationFrame(() => createButton.current?.focus());
           }}
           onSave={(values) => {
             void create(values.incoming?.trim());

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import type { NextDraft, WordCreationStep } from "@tsz/types";
 import { WordCreationLayout } from "@/features/dictionary/word-creation/WordCreationLayout";
 import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/components/V3ProductProgressList";
+import { Link } from "react-router-dom";
+import { ChevronLeft } from "lucide-react";
 import { PageHeader, Tag } from "@tsz/ui/admin/display";
 import { entryOverviewRows, type EntryOverviewOptions } from "./entryOverview";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";
@@ -54,8 +56,25 @@ export function EntryLayout({
           : t("panel_draft")}
     </Tag>
   );
+  const listPath = `/lexicon-next${languageSearch ? `?${languageSearch}` : ""}`;
+  const title = exists ? t("next_editor_edit_entry") : t("summary_basics");
   return (
     <WordCreationLayout
+      pageHeading={
+        step === "basics" ? (
+          <div className="lexicon-lookup-heading">
+            <Link
+              to={listPath}
+              className="ui-btn ui-btn-default"
+              aria-label={t("next_editor_lexicon")}
+              title={t("next_editor_back_lexicon")}
+            >
+              <ChevronLeft aria-hidden size={18} />
+            </Link>
+            <PageHeader title={title} />
+          </div>
+        ) : undefined
+      }
       overviewInHeader
       headerAction={headerAction}
       onOverviewOpen={onOverviewOpen}
@@ -63,15 +82,13 @@ export function EntryLayout({
       onStepChange={onStepChange}
       allowBasicsStep={exists}
       dictionary={{
-        path: `/lexicon-next${languageSearch ? `?${languageSearch}` : ""}`,
+        path: listPath,
         label: t("next_editor_lexicon"),
         back: t("next_editor_back_lexicon")
       }}
       stepLabels={{
         basics: {
-          title: exists
-            ? t("next_editor_entry_info")
-            : t("next_editor_start_entry")
+          title: t("next_editor_entry_info")
         },
         forms: { title: t("forms_title") },
         meanings: { title: t("meanings_title") },
@@ -79,9 +96,7 @@ export function EntryLayout({
       }}
       presentation={{
         wordExists: exists,
-        breadcrumbTitle: exists
-          ? t("next_editor_edit_entry")
-          : t("summary_basics"),
+        breadcrumbTitle: title,
         completedSteps: [],
         summaryHeadword: (
           <strong className="word-summary-headword tsz-words">
@@ -97,7 +112,25 @@ export function EntryLayout({
         )
       }}
     >
-      {step !== "preview" && draft && (
+      {step === "basics" && draft && (
+        <div className="lexicon-lookup-current">
+          <h2 className="tsz-words">
+            {draft.headword || t("next_editor_new_entry")}
+          </h2>
+          {status}
+          {entryKind && (
+            <Tag>
+              {entryKind === "word"
+                ? t("next_editor_word")
+                : t("next_editor_phrase")}
+            </Tag>
+          )}
+          <span className="lexicon-next-headword-note">
+            {t("next_editor_locked_headword")}
+          </span>
+        </div>
+      )}
+      {(step === "forms" || step === "meanings") && draft && (
         <PageHeader
           role="presentation"
           className="lexicon-entry-heading"
@@ -107,18 +140,6 @@ export function EntryLayout({
                 {draft.headword || t("next_editor_new_entry")}
               </span>
               {status}
-              {step === "basics" && entryKind && (
-                <>
-                  <Tag>
-                    {entryKind === "word"
-                      ? t("next_editor_word")
-                      : t("next_editor_phrase")}
-                  </Tag>
-                  <span className="lexicon-next-headword-note">
-                    {t("next_editor_locked_headword")}
-                  </span>
-                </>
-              )}
             </>
           }
         />

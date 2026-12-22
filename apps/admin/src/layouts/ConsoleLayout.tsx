@@ -5,7 +5,14 @@ import { DictionaryPartOfSpeechLabels } from "@/features/dictionary/part-of-spee
 import { MoonIcon, NotebookTextIcon, SunIcon } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
 import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
-import { Link, Outlet, useLocation, useOutletContext } from "react-router-dom";
+import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";
+import {
+  Link,
+  matchPath,
+  Outlet,
+  useLocation,
+  useOutletContext
+} from "react-router-dom";
 import type { RootOutletContext } from "@/providers";
 import { AdminHeader } from "@/features/auth/AdminHeader";
 import { BusinessPermissionGuard } from "@/features/auth/BusinessPermissionGuard";
@@ -23,17 +30,33 @@ export function ConsoleLayout() {
   const { t } = useAdminTranslation();
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
-  const { pathname } = useLocation();
-  const isLibrary = pathname.replace(/\/$/, "") === "/lexicon-next";
-  const { theme, toggle } = useDashboardTheme(pathname === "/" || isLibrary);
-  // 下拉框、抽屉和确认框通过 portal 挂在 body 下，离开列表时一起退出主题。
+  const { pathname, search } = useLocation();
+  const path = pathname.replace(/\/$/, "");
+  const entry = matchPath(ADMIN_PAGE_ROUTES.lexiconNext.path, path);
+  const basics =
+    entry?.params.entryId &&
+    ![
+      "/lexicon-next/trash",
+      "/" + ADMIN_PAGE_ROUTES.lexiconStudio.path,
+      "/" + ADMIN_PAGE_ROUTES.lookupIssues.path,
+      "/" + ADMIN_PAGE_ROUTES.multiSelectReviews.path
+    ].includes(path) &&
+    new URLSearchParams(search).get("step") === "basics";
+  const themedLexicon =
+    path === "/lexicon-next" ||
+    path === "/" + ADMIN_PAGE_ROUTES.lexiconNextNew.path ||
+    !!basics;
+  const { theme, toggle } = useDashboardTheme(
+    pathname === "/" || themedLexicon
+  );
+  // 词库列表和第一步共用主题，包括挂在 body 上的菜单和弹窗。
   useLayoutEffect(() => {
-    if (!isLibrary || !theme) return;
+    if (!themedLexicon || !theme) return;
     document.body.dataset.dashboardTheme = theme;
     return () => {
       delete document.body.dataset.dashboardTheme;
     };
-  }, [isLibrary, theme]);
+  }, [themedLexicon, theme]);
   const themeAction = t(
     theme === "dark" ? "dashboard_light" : "dashboard_dark"
   );

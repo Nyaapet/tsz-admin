@@ -163,6 +163,7 @@ import {
   writeNextLocalDraft
 } from "@/features/lexicon-next/localDraftStore";
 import "./lexicon-next.css";
+import "@/features/lexicon-next/entry-basics.css";
 
 export type LexiconNextRequests = Omit<
   typeof api.lexiconNext,
@@ -2127,7 +2128,9 @@ function EntryEditor({
     <EntryLayout
       entryKind={saved.kind}
       headerAction={
-        writable && step !== "preview" ? <EntryAssistantButton /> : undefined
+        writable && step !== "preview" ? (
+          <EntryAssistantButton basics={step === "basics"} />
+        ) : undefined
       }
       language={language.target_language}
       target={target}
@@ -2937,7 +2940,7 @@ function EntryEditor({
         )}
         {step === "basics" && (
           <V3StepActions
-            className="lexicon-next-step-actions"
+            className="lexicon-next-step-actions lexicon-lookup-next"
             status={busy ? t("next_editor_saving") : undefined}
           >
             <Button

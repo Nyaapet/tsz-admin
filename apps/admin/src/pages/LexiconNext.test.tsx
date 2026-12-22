@@ -1276,10 +1276,14 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
   const matches = within(
     await screen.findByRole("region", { name: "智能词库匹配结果" })
   );
+  expect(matches.getByRole("columnheader", { name: "常见词义" })).toBeVisible();
   expect(matches.getByText("已有词条的释义")).toBeVisible();
   expect(matches.getByText("1 条匹配")).toBeVisible();
   expect(matches.getByText("草稿")).toBeVisible();
   expect(matches.getByText("2", { selector: "sup" })).toBeVisible();
+  expect(matches.getByText("center", { selector: "strong" })).toContainElement(
+    matches.getByText("2", { selector: "sup" })
+  );
   expect(matches.getByRole("link", { name: "继续编辑" })).toHaveAttribute(
     "href",
     `/lexicon-next/${id}?target_language=en&target_locale=en-GB&medium_locale=zh-Hans`
@@ -1296,14 +1300,31 @@ it("检测展示新版已有草稿、标注与释义，并在创建前要求新�
     "word"
   );
   fireEvent.click(matches.getByRole("button", { name: "另建同形词…" }));
+  const firstDialog = await screen.findByRole("dialog");
+  fireEvent.click(within(firstDialog).getByRole("button", { name: "取消" }));
+  const reopen = matches.getByRole("button", { name: "另建同形词…" });
+  await waitFor(() => expect(reopen).toHaveFocus());
+  expect(api.create).not.toHaveBeenCalled();
+  fireEvent.click(reopen);
   const annotationDialog = await screen.findByRole("dialog");
-  expect(within(annotationDialog).getByText("已有词条 1")).toBeInTheDocument();
-  expect(
-    within(annotationDialog).getByLabelText("centre / center标注")
-  ).toHaveValue("2");
+  const history = within(annotationDialog).getByRole("table", {
+    name: "已有词条"
+  });
+  const existing = within(history).getByRole("row", {
+    name: /centre \/ center/
+  });
+  expect(within(existing).getByRole("cell", { name: "2" })).toBeVisible();
+  await waitFor(() =>
+    expect(
+      within(annotationDialog).getByLabelText("新建词条标注")
+    ).toHaveFocus()
+  );
   fireEvent.change(within(annotationDialog).getByLabelText("新建词条标注"), {
     target: { value: "3" }
   });
+  expect(
+    within(annotationDialog).getByText("3", { selector: "sup" })
+  ).toBeVisible();
   fireEvent.click(within(annotationDialog).getByText("保存标注并创建"));
   await waitFor(() =>
     expect(api.create).toHaveBeenCalledExactlyOnceWith({
@@ -1377,8 +1398,8 @@ it("标注弹窗只展示后端返回的精确词头冲突", async () => {
   fireEvent.click(button("检测词条"));
   fireEvent.click(await screen.findByRole("button", { name: "另建同形词…" }));
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText("已有词条 1")).toBeVisible();
-  expect(within(dialog).queryByText("已有词条 2")).toBeNull();
+  expect(within(dialog).getAllByRole("row")).toHaveLength(2);
+  expect(within(dialog).queryByText("flip / flipper")).toBeNull();
 });
 
 it("标注响应丢失后读回同值即进入已创建词条", async () => {
@@ -1461,7 +1482,7 @@ it("旧服务创建成功后重载表单再检测相同输入，排除自己并�
   fireEvent.click(button("检测词条"));
   fireEvent.click(await screen.findByRole("button", { name: "重新保存标注" }));
   dialog = within(await screen.findByRole("dialog"));
-  expect(dialog.queryByText("已有词条 2")).toBeNull();
+  expect(dialog.getAllByRole("row")).toHaveLength(2);
   expect(dialog.getByLabelText("新建词条标注")).toHaveValue("3");
   fireEvent.change(dialog.getByLabelText("新建词条标注"), {
     target: { value: "4" }
@@ -1712,7 +1733,7 @@ it("保留全部词典匹配，每条释义独立展开收起，重新检测恢�
   expect(first.queryByText("meaning 0-3")).toBeNull();
   expect(second.getByText("meaning 1-3")).toBeVisible();
   expect(screen.getAllByRole("article")).toHaveLength(6);
-  fireEvent.click(button("检测词条"));
+  fireEvent.click(button("重新检测"));
   await screen.findByText("6 条匹配");
   expect(screen.queryByText("meaning 1-3")).toBeNull();
   expect(
@@ -1720,6 +1741,27 @@ it("保留全部词典匹配，每条释义独立展开收起，重新检测恢�
       expanded: false
     })
   ).toBeVisible();
+  expect(api.create).not.toHaveBeenCalled();
+});
+
+it("清空检测输入会撤下旧结果且不会重新查询或创建", async () => {
+  const api = requests();
+  mount(api, "/lexicon-next/new");
+  const input = await screen.findByLabelText("输入单词或短语");
+  const welcome = screen.getByText("Enter").closest("[aria-hidden]");
+  expect(welcome).toHaveAttribute("aria-hidden", "false");
+  fireEvent.change(input, { target: { value: "centre" } });
+  expect(welcome).toHaveAttribute("aria-hidden", "true");
+  expect(api.detect).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: "Enter" });
+  await screen.findByRole("button", { name: "创建空白草稿" });
+  fireEvent.click(screen.getByLabelText(/清除|清空/));
+  expect(welcome).toHaveAttribute("aria-hidden", "false");
+  expect(input).toHaveValue("");
+  expect(screen.queryByRole("region", { name: "智能词库匹配结果" })).toBeNull();
+  expect(screen.queryByText("请输入词条")).toBeNull();
+  expect(api.detect).toHaveBeenCalledTimes(1);
+  expect(api.matchEntries).toHaveBeenCalledTimes(1);
   expect(api.create).not.toHaveBeenCalled();
 });
 
@@ -1817,7 +1859,10 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
   };
   await detectWord();
   fireEvent.click(button("创建空白草稿"));
-  await screen.findByText("创建结果未确认，请重试本次创建。");
+  const failure = await screen.findByText("创建结果未确认，请重试本次创建。");
+  expect(failure.closest('[role="alert"]')).toContainElement(
+    button("重试创建")
+  );
   const first = api.create.mock.calls[0]![0];
   expect(first.idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
   firstForm.unmount();
@@ -1838,7 +1883,7 @@ it("创建响应丢失时重载表单重试保留操作键，完成后主动新�
     expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
   );
   expect(api.create).toHaveBeenNthCalledWith(2, first);
-
+  await waitForEntryReady();
   await act(() => router.navigate("/lexicon-next/new"));
   await detectWord();
   fireEvent.click(button("创建空白草稿"));
@@ -1877,9 +1922,9 @@ it("浏览器存储已满时仍可创建，丢失响应后提示刷新前核实�
   await screen.findByText(/刷新前请先到词库核实/);
   const first = api.create.mock.calls[0]![0];
   expect(first.idempotency_key).toEqual(expect.any(String));
-  fireEvent.click(confirm);
+  fireEvent.click(button("重试创建"));
   await screen.findByText(/旧服务拒绝新字段.*刷新前请先到词库核实/);
-  fireEvent.click(confirm);
+  fireEvent.click(button("重试创建"));
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`)
   );

@@ -155,6 +155,14 @@ export const nextEditorMessages = {
     "輸入單字或片語",
     "Enter a word or phrase"
   ],
+  next_editor_start_assistant: ["启动助手", "啟動助手", "Start assistant"],
+  next_editor_lookup_again: ["重新检测", "重新偵測", "Check again"],
+  next_editor_lookup_help: [
+    "输入单词或短语，按 {{key}} 检测",
+    "輸入單字或片語，按 {{key}} 偵測",
+    "Enter a word or phrase and press {{key}} to check it"
+  ],
+  next_editor_matched_entries: ["词库匹配", "詞庫相符項目", "Matching entries"],
   next_editor_lookup: ["检测词条", "偵測詞條", "Check entry"],
   next_editor_lookup_pending: [
     "正在查询智能词库和内置词典…",
@@ -202,9 +210,9 @@ export const nextEditorMessages = {
     "Matches: {{count}}"
   ],
   next_editor_dictionary_expand: [
-    "展开全部（共 {{count}} 条）",
-    "展開全部（共 {{count}} 筆）",
-    "Show all ({{count}})"
+    "展开其余 {{count}} 条释义",
+    "展開其餘 {{count}} 筆釋義",
+    "Show {{count}} more"
   ],
   next_editor_validation_failed: [
     "草稿未保存，修改已保留。{{detail}}",
@@ -614,7 +622,6 @@ export const nextEditorMessages = {
     "返回智慧詞庫",
     "Back to smart lexicon"
   ],
-  next_editor_start_entry: ["创建新词条", "建立新詞條", "Create new entry"],
   next_editor_preview_publish: [
     "预览并发布",
     "預覽並發布",

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   EmptyState,
@@ -20,43 +21,39 @@ export function EntryBasicsSnapshot({
   error?: unknown;
   onRetry?: () => void;
 }) {
+  const titleId = useId();
   const { t } = useLexiconEditorTranslation();
   return (
     <div className="lexicon-next word-basics-workflow is-detected">
-      {loading ? (
-        <Card
-          className="word-detection-result-card"
-          title={<h2>{t("next_editor_dictionary")}</h2>}
-        >
-          <div aria-label={t("next_editor_dictionary_loading")} role="group">
-            <Skeleton title={false} paragraph={{ rows: 3 }} />
-          </div>
-        </Card>
-      ) : error ? (
-        <Card
-          className="word-detection-result-card"
-          title={<h2>{t("next_editor_dictionary")}</h2>}
-        >
-          <Alert
-            type={onRetry ? "error" : "info"}
-            showIcon
-            title={t("next_editor_dictionary_failed")}
-            description={
-              error instanceof Error
-                ? error.message
-                : t("next_editor_request_failed")
-            }
-            action={onRetry && <Button onClick={onRetry}>{t("retry")}</Button>}
-          />
-        </Card>
-      ) : detection ? (
+      {detection && !loading && !error ? (
         <DictionaryDetectionCard detection={detection} snapshot={!onRetry} />
       ) : (
         <Card
           className="word-detection-result-card"
-          title={<h2>{t("next_editor_dictionary")}</h2>}
+          aria-labelledby={titleId}
+          title={<h2 id={titleId}>{t("next_editor_dictionary")}</h2>}
         >
-          <EmptyState description={t("next_editor_dictionary_no_match")} />
+          {loading ? (
+            <div aria-label={t("next_editor_dictionary_loading")} role="group">
+              <Skeleton title={false} paragraph={{ rows: 3 }} />
+            </div>
+          ) : error ? (
+            <Alert
+              type={onRetry ? "error" : "info"}
+              showIcon
+              title={t("next_editor_dictionary_failed")}
+              description={
+                error instanceof Error
+                  ? error.message
+                  : t("next_editor_request_failed")
+              }
+              action={
+                onRetry && <Button onClick={onRetry}>{t("retry")}</Button>
+              }
+            />
+          ) : (
+            <EmptyState description={t("next_editor_dictionary_no_match")} />
+          )}
         </Card>
       )}
     </div>

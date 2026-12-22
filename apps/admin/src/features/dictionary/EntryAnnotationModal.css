@@ -103,3 +103,103 @@
     padding: 14px;
   }
 }
+
+.lexicon-next-annotation .ui-modal-container {
+  border-radius: var(--ui-border-radius-xl);
+  padding: var(--ui-space-6);
+  background: var(--ui-color-bg-container);
+  color: var(--ui-color-text);
+}
+.lexicon-next-annotation .ui-modal-title {
+  font-size: var(--ui-font-size-heading);
+}
+.lexicon-editor-modal.lexicon-next-annotation .entry-annotation-content {
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: var(--ui-space-5);
+}
+.entry-annotation-history {
+  max-height: clamp(150px, 30dvh, 300px);
+  overflow: auto;
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+.entry-annotation-history [role="row"] {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr 0.86fr 1.1fr 54px;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-height: 54px;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  overflow-wrap: anywhere;
+}
+.entry-annotation-history [role="row"]:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ui-color-bg-layout);
+  border-radius: var(--ui-border-radius-topbar);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  min-height: 38px;
+}
+.entry-annotation-history [role="row"]:nth-child(n + 3) {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.entry-annotation-history .tsz-words {
+  font-size: var(--ui-font-size-dashboard-section);
+}
+.entry-annotation-history :is(small, time, .ui-btn-link) {
+  font-size: var(--ui-font-size-compact);
+  padding: 0;
+}
+.entry-annotation-history :is(small, time) {
+  color: var(--ui-color-text-secondary);
+}
+.entry-annotation-history time {
+  display: block;
+}
+.lexicon-next-annotation .entry-annotation-incoming {
+  background: var(--ui-color-fill-alter);
+  border: 0;
+  border-radius: var(--ui-border-radius-lg);
+}
+.lexicon-next-annotation .entry-annotation-row {
+  align-items: center;
+  min-height: 76px;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 55%);
+}
+.lexicon-next-annotation .ui-form-item-row {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--ui-space-3);
+}
+.lexicon-next-annotation .ui-form-item-label {
+  padding: 0;
+}
+.lexicon-next-annotation .ui-form-item-control {
+  flex: 1;
+  min-width: 0;
+}
+.lexicon-next-annotation .ui-input {
+  min-height: var(--ui-control-height-comfortable);
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+.lexicon-next-annotation .ui-modal-footer {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: var(--ui-space-5);
+}
+.lexicon-next-annotation .ui-modal-footer .ui-btn {
+  border-radius: var(--ui-border-radius-full);
+  min-height: var(--ui-control-height-comfortable);
+  padding-inline: var(--ui-space-5);
+}
+.lexicon-next-annotation .ui-btn-primary {
+  background: var(--ui-color-dashboard-action);
+}
+.lexicon-next-annotation .entry-annotation-failure {
+  flex-basis: 100%;
+  margin-bottom: var(--ui-space-1);
+}
