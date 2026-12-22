@@ -5,13 +5,16 @@ import type { NextDetectionResult, PartOfSpeechCatalogItem } from "@tsz/types";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api";
+import { dictionaryTags } from "./dictionaryLabels";
 import { dictionaryMatchPosLabel } from "./dictionaryPosLabel";
 
 export function DictionaryDetectionCard({
   detection,
+  localizeTags = false,
   snapshot = false
 }: {
   snapshot?: boolean;
+  localizeTags?: boolean;
   detection: NextDetectionResult;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -38,6 +41,7 @@ export function DictionaryDetectionCard({
         <DictionaryDetectionMatches
           detection={detection}
           catalog={partOfSpeechCatalog.data?.items}
+          localizeTags={localizeTags}
         />
       ) : (
         <div className="lexicon-next-empty-row">
@@ -50,13 +54,17 @@ export function DictionaryDetectionCard({
 
 export function DictionaryDetectionMatches({
   detection,
+  localizeTags = false,
   catalog
 }: {
   detection: NextDetectionResult;
+  localizeTags?: boolean;
   catalog?: readonly PartOfSpeechCatalogItem[];
 }) {
   const posLabel = usePartOfSpeechLabel();
   const { t, i18n } = useLexiconEditorTranslation();
+  const displayTags = (tags: string[]) =>
+    localizeTags ? dictionaryTags(tags, i18n.language) : tags.join("、");
   const [expandedGlosses, setExpandedGlosses] = useState<Set<string>>(
     new Set()
   );
@@ -83,7 +91,7 @@ export function DictionaryDetectionMatches({
                   <li key={index}>
                     <span className="tsz-phonetics">{phonetic.ipa}</span>
                     {phonetic.tags.length > 0 &&
-                      ` · ${phonetic.tags.join("、")}`}
+                      ` · ${displayTags(phonetic.tags)}`}
                   </li>
                 ))}
               </ul>
@@ -134,7 +142,7 @@ export function DictionaryDetectionMatches({
                 {match.forms.map((form, index) => (
                   <span key={index} className="lexicon-next-dictionary-form">
                     <span className="tsz-words">{form.text}</span>
-                    {form.tags.length > 0 && `（${form.tags.join("、")}）`}
+                    {form.tags.length > 0 && `（${displayTags(form.tags)}）`}
                   </span>
                 ))}
               </dd>

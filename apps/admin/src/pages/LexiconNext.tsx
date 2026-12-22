@@ -134,6 +134,7 @@ import {
 } from "@/features/dictionary/i18n/editor";
 import { sentenceQueryKey } from "@/features/lexicon-next/sentenceModel";
 import { EntryLayout } from "@/features/lexicon-next/EntryLayout";
+import { DictionaryReader } from "@/features/lexicon-next/DictionaryReader";
 import { EntryBasicsSnapshot } from "@/features/lexicon-next/EntryBasicsSnapshot";
 import {
   publicationIssueLocation,
@@ -2124,6 +2125,45 @@ function EntryEditor({
     followReviewedTask.current = undefined;
     setAssistantPreviewRequest((value) => value + 1);
   }, [assistantTask, assistantDraftState, step]);
+  const readerDetection =
+    step === "basics" &&
+    !basicsDetectionLoading &&
+    !basicsDetectionError &&
+    basicsDetection &&
+    basicsDetection.matches.length > 1
+      ? basicsDetection
+      : undefined;
+  const draftPreview =
+    step === "basics" || step === "meanings" ? (
+      <Preview
+        catalog={grammarCatalog.data}
+        grammarCatalogStatus={grammarCatalogStatus}
+        retryGrammarCatalog={retryGrammarCatalog}
+        requests={requests}
+        sentenceDetailsAvailable={sentenceDetailsAvailable}
+        onEditSentenceLevel={
+          sentenceDraftsAvailable && !disabled && !formContentOpen
+            ? (senseId, variantId) =>
+                locateIssue({
+                  node_id: variantId,
+                  sense_id: senseId,
+                  field: "sentence_level",
+                  message: ""
+                })
+            : undefined
+        }
+        sentenceResources={
+          sentenceDraftsAvailable
+            ? sentenceWorkspace.previewResources
+            : undefined
+        }
+        dialectSenses={dialectSenses}
+        dialectDraft={draft}
+        view={previewDraft(draft, target, medium, grammarCatalog.data, {
+          sharedDefinitions: definitionDetailsAvailable
+        })}
+      />
+    ) : null;
   const editor = (
     <EntryLayout
       entryKind={saved.kind}
@@ -2371,19 +2411,27 @@ function EntryEditor({
             }
           />
         )}
-        {step === "basics" && (
-          <div>
-            <EntryBasicsSnapshot
-              detection={basicsDetection}
-              loading={basicsDetectionLoading}
-              error={basicsDetectionError}
-              onRetry={
-                canCreate
-                  ? () => setBasicsDetectionAttempt((value) => value + 1)
-                  : undefined
-              }
-            />
-          </div>
+        {readerDetection ? (
+          <DictionaryReader
+            detection={readerDetection}
+            snapshot={!canCreate}
+            draft={draftPreview}
+          />
+        ) : (
+          step === "basics" && (
+            <div>
+              <EntryBasicsSnapshot
+                detection={basicsDetection}
+                loading={basicsDetectionLoading}
+                error={basicsDetectionError}
+                onRetry={
+                  canCreate
+                    ? () => setBasicsDetectionAttempt((value) => value + 1)
+                    : undefined
+                }
+              />
+            </div>
+          )
         )}
         <div hidden={step !== "forms"} inert={step !== "forms"}>
           {formEditorAvailable ? (
@@ -2893,47 +2941,14 @@ function EntryEditor({
             />
           )}
         </div>
-        {(step === "basics" || step === "meanings") && (
+        {draftPreview && !readerDetection && (
           <Collapse
             className="lexicon-next-draft-preview"
             items={[
               {
                 key: "preview",
                 label: t("next_editor_unsaved_preview"),
-                children: (
-                  <Preview
-                    catalog={grammarCatalog.data}
-                    grammarCatalogStatus={grammarCatalogStatus}
-                    retryGrammarCatalog={retryGrammarCatalog}
-                    requests={requests}
-                    sentenceDetailsAvailable={sentenceDetailsAvailable}
-                    onEditSentenceLevel={
-                      sentenceDraftsAvailable && !disabled && !formContentOpen
-                        ? (senseId, variantId) =>
-                            locateIssue({
-                              node_id: variantId,
-                              sense_id: senseId,
-                              field: "sentence_level",
-                              message: ""
-                            })
-                        : undefined
-                    }
-                    sentenceResources={
-                      sentenceDraftsAvailable
-                        ? sentenceWorkspace.previewResources
-                        : undefined
-                    }
-                    dialectSenses={dialectSenses}
-                    dialectDraft={draft}
-                    view={previewDraft(
-                      draft,
-                      target,
-                      medium,
-                      grammarCatalog.data,
-                      { sharedDefinitions: definitionDetailsAvailable }
-                    )}
-                  />
-                )
+                children: draftPreview
               }
             ]}
           />

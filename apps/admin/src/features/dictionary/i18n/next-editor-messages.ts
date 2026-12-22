@@ -637,6 +637,32 @@ export const nextEditorMessages = {
   ],
   next_editor_word: ["单词", "單字", "Word"],
   next_editor_phrase: ["短语", "片語", "Phrase"],
+  reader_matches: ["词典匹配", "詞典相符項目", "Dictionary matches"],
+  reader_match: ["匹配 {{number}}", "相符項目 {{number}}", "Match {{number}}"],
+  reader_prev: ["上一条匹配", "上一筆相符項目", "Previous match"],
+  reader_next: ["下一条匹配", "下一筆相符項目", "Next match"],
+  reader_compare: ["对照草稿", "對照草稿", "Compare draft"],
+  reader_return: ["返回匹配列表", "返回相符項目", "Back to matches"],
+  reader_draft: ["当前草稿", "目前草稿", "Current draft"],
+  reader_unsaved: ["含未保存修改", "含未儲存修改", "Includes unsaved changes"],
+  reader_glosses: ["释义", "釋義", "Definitions"],
+  reader_no_gloss: ["暂无释义", "暫無釋義", "No definitions"],
+  reader_count: [
+    "{{count}} 条释义",
+    "{{count}} 筆釋義",
+    "{{count}} definitions"
+  ],
+  reader_original: [
+    "查看重复原文",
+    "查看重複原文",
+    "Show original repetitions"
+  ],
+  reader_merge: ["合并相同文本", "合併相同文字", "Group identical text"],
+  reader_repeat: [
+    "原文出现 {{count}} 次",
+    "原文出現 {{count}} 次",
+    "Appears {{count}} times"
+  ],
   next_editor_dictionary: ["内置词典", "內建詞典", "Built-in dictionary"],
   next_editor_dictionary_loading: [
     "正在读取内置词典",
