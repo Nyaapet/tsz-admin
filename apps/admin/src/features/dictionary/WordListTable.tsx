@@ -7,8 +7,9 @@ import {
   type CSSProperties,
   type ReactNode
 } from "react";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
 import { Button } from "@tsz/ui/components/button";
+import { Button as AdminButton, Skeleton } from "@tsz/ui/admin/display";
 import { Checkbox, Select } from "@tsz/ui/admin/forms";
 import { AdminTableToolbar } from "@/components/AdminTable";
 import { ColumnSettings } from "@/components/ColumnSettings";
@@ -20,16 +21,18 @@ export interface WordColumn<Row = AdminWordListItemAny> {
   key: string;
   title: string;
   width: number;
+  desktopWidth?: number;
   fixed?: ColumnFixed;
   wideOnly?: boolean;
   defaultVisible?: boolean;
   ellipsis?: boolean;
-  render: (row: Row) => ReactNode;
+  render: (row: Row, narrow: boolean) => ReactNode;
 }
 
 interface WordListTableProps<Row extends { id: string }> {
   tableId: string;
   ariaLabel?: string;
+  filtered?: boolean;
   columns: WordColumn<Row>[];
   rows: Row[];
   rowLabel: (row: Row) => string;
@@ -42,6 +45,7 @@ interface WordListTableProps<Row extends { id: string }> {
   total: number;
   onPageChange: (page: number, size: number) => void;
   selection?: {
+    toolbar?: ReactNode;
     keys: string[];
     onChange: (keys: string[], selected: Row[]) => void;
     disabled: (row: Row) => boolean;
@@ -53,6 +57,7 @@ const CHECKBOX_WIDTH = 44;
 export function WordListTable<Row extends { id: string }>({
   tableId,
   ariaLabel,
+  filtered,
   columns,
   rows,
   rowLabel,
@@ -67,34 +72,62 @@ export function WordListTable<Row extends { id: string }>({
   selection
 }: WordListTableProps<Row>) {
   const { t, i18n } = useLexiconListTranslation();
+  const container = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const showBatchBar = !!selection?.toolbar;
+  const [width, setWidth] = useState(0);
+  const library = tableId === "lexicon-next";
   const preferences = useColumnSettings(
     tableId,
     columns.map((column) => ({
       key: column.key,
       label: column.title,
-      visible: column.defaultVisible ?? true,
+      visible:
+        (column.defaultVisible ?? true) &&
+        !(
+          library &&
+          width > 0 &&
+          ((column.key === "updated_at" && width < 1100) ||
+            (column.key === "kind" && width < 934))
+        ),
       fixed: column.fixed ?? false
     }))
   );
-  const container = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
   const [compact, setCompact] = useState(
     () => !window.matchMedia("(min-width: 576px)").matches
   );
   useLayoutEffect(() => {
     const el = container.current!;
-    const measure = () => setWidth(el.clientWidth);
+    const topbar = library
+      ? el
+          .closest(".console-shell")
+          ?.querySelector<HTMLElement>(".console-topbar")
+      : null;
+    const bar = toolbarRef.current;
+    const measure = () => {
+      setWidth(el.clientWidth);
+      if (library) {
+        const top = topbar?.offsetHeight ?? 0;
+        bar?.style.setProperty("--lexicon-header-offset", `${top}px`);
+        el.style.setProperty(
+          "--lexicon-header-offset",
+          `${top + (bar?.offsetHeight ?? 0)}px`
+        );
+      }
+    };
     const media = window.matchMedia("(min-width: 576px)");
     const viewport = () => setCompact(!media.matches);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
+    if (topbar) observer.observe(topbar);
+    if (bar) observer.observe(bar);
     media.addEventListener("change", viewport);
     return () => {
       observer.disconnect();
       media.removeEventListener("change", viewport);
     };
-  }, []);
+  }, [library, showBatchBar]);
   const visible = preferences.columns.flatMap((pref) => {
     const column = columns.find((item) => item.key === pref.key)!;
     if (
@@ -105,10 +138,22 @@ export function WordListTable<Row extends { id: string }>({
     return [{ ...column, fixed: pref.fixed }];
   });
   const selectionWidth = selection ? CHECKBOX_WIDTH : 0;
+  // 仅在可见列全部放得下时使用桌面稿列宽，兼顾长译文和自定义列。
+  if (
+    library &&
+    !compact &&
+    width >=
+      visible.reduce(
+        (sum, col) => sum + (col.desktopWidth ?? col.width),
+        selectionWidth
+      )
+  ) {
+    for (const col of visible) col.width = col.desktopWidth ?? col.width;
+  }
+  const narrow = width > 0 && width < (library ? 858 : 840);
   if (
     !compact &&
-    width > 0 &&
-    width < 840 &&
+    narrow &&
     (tableId === "lexicon-next" || tableId === "lexicon-next-trash")
   ) {
     const label = visible.find((column) => column.key === "label");
@@ -206,43 +251,71 @@ export function WordListTable<Row extends { id: string }>({
     ])
   ];
 
+  const tools = showBatchBar ? (
+    selection?.toolbar
+  ) : (
+    <AdminTableToolbar
+      extra={toolbarExtra}
+      columnSettings={
+        <ColumnSettings
+          icon={library ? <Settings2Icon /> : undefined}
+          columns={preferences.columns}
+          onChange={preferences.update}
+          onReset={preferences.reset}
+          fixedOverflow={overflow}
+        />
+      }
+    >
+      {library && <h2>{t("entry_list")}</h2>}
+      {toolbar}
+      <div className="word-list-result-summary">
+        <span role={library ? "status" : undefined}>
+          {loading ? (
+            t("loading")
+          ) : library ? (
+            filtered ? (
+              t("next_filtered_total_stat", {
+                total: total.toLocaleString(i18n.language)
+              })
+            ) : (
+              t("total_items", { count: total })
+            )
+          ) : (
+            <>
+              {t("total_prefix")}{" "}
+              <strong>{total.toLocaleString(i18n.language)}</strong>{" "}
+              {t("entry_count_unit", { count: total })}
+            </>
+          )}
+        </span>
+        {selection && selection.keys.length > 0 && (
+          <span className="word-list-selected-count" role="status">
+            {t("selected_count", { count: selection.keys.length })}
+            <button type="button" onClick={() => selection.onChange([], [])}>
+              {t("clear_selection")}
+            </button>
+          </span>
+        )}
+      </div>
+    </AdminTableToolbar>
+  );
   return (
     <>
-      <AdminTableToolbar
-        extra={toolbarExtra}
-        columnSettings={
-          <ColumnSettings
-            columns={preferences.columns}
-            onChange={preferences.update}
-            onReset={preferences.reset}
-            fixedOverflow={overflow}
-          />
+      {library ? (
+        <div ref={toolbarRef} className="lexicon-list-tools">
+          {tools}
+        </div>
+      ) : (
+        tools
+      )}
+      <div
+        className="word-table-scroll"
+        ref={container}
+        aria-busy={loading}
+        data-fit={
+          library && width >= baseWidth && width > 0 ? "true" : undefined
         }
       >
-        {toolbar}
-        <div className="word-list-result-summary">
-          <span>
-            {loading ? (
-              t("loading")
-            ) : (
-              <>
-                {t("total_prefix")}{" "}
-                <strong>{total.toLocaleString(i18n.language)}</strong>{" "}
-                {t("entry_count_unit", { count: total })}
-              </>
-            )}
-          </span>
-          {selection && selection.keys.length > 0 && (
-            <span className="word-list-selected-count" role="status">
-              {t("selected_count", { count: selection.keys.length })}
-              <button type="button" onClick={() => selection.onChange([], [])}>
-                {t("clear_selection")}
-              </button>
-            </span>
-          )}
-        </div>
-      </AdminTableToolbar>
-      <div className="word-table-scroll" ref={container} aria-busy={loading}>
         <table
           className="word-table"
           style={{ width: Math.max(width, baseWidth) }}
@@ -307,12 +380,13 @@ export function WordListTable<Row extends { id: string }>({
                 {cells.map(({ column, pin }) => (
                   <td
                     key={column.key}
+                    data-column-key={library ? column.key : undefined}
                     style={pin}
                     className={
                       column.ellipsis ? "word-cell-ellipsis" : undefined
                     }
                   >
-                    {column.render(row)}
+                    {column.render(row, narrow)}
                   </td>
                 ))}
               </tr>
@@ -320,7 +394,9 @@ export function WordListTable<Row extends { id: string }>({
             {!rows.length && (
               <tr>
                 <td colSpan={cells.length + (selection ? 1 : 0)}>
-                  {loading ? (
+                  {loading && library ? (
+                    <Skeleton active paragraph={{ rows: 4 }} title={false} />
+                  ) : loading ? (
                     <span role="status">{t("loading_short")}</span>
                   ) : (
                     emptyText
@@ -333,13 +409,17 @@ export function WordListTable<Row extends { id: string }>({
       </div>
       <nav className="word-list-pagination" aria-label={t("pagination")}>
         <span>
-          {t("total_items", { count: total })}
-          <span className="word-pagination-range">
-            {t("page_range", {
-              start: total === 0 ? 0 : (current - 1) * pageSize + 1,
-              end: Math.min(current * pageSize, total)
-            })}
-          </span>
+          {(!library || !loading) && (
+            <>
+              {t("total_items", { count: total })}
+              <span className="word-pagination-range">
+                {t("page_range", {
+                  start: total === 0 ? 0 : (current - 1) * pageSize + 1,
+                  end: Math.min(current * pageSize, total)
+                })}
+              </span>
+            </>
+          )}
         </span>
         <button
           type="button"
@@ -349,37 +429,48 @@ export function WordListTable<Row extends { id: string }>({
         >
           <ChevronLeftIcon />
         </button>
-        {pages.map((number, index) => (
-          <Fragment key={number}>
-            {index > 0 && number - pages[index - 1]! > 1 && (
-              <button
-                type="button"
-                aria-label={index === 1 ? t("jump_back") : t("jump_forward")}
-                onClick={() =>
-                  onPageChange(
-                    index === 1
-                      ? Math.max(1, current - 5)
-                      : Math.min(lastPage, current + 5),
-                    pageSize
-                  )
-                }
-              >
-                …
-              </button>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="compact"
-              className="rounded-lg"
-              aria-label={t("page", { page: number })}
-              aria-current={number === page ? "page" : undefined}
-              onClick={() => onPageChange(number, pageSize)}
-            >
-              {number}
-            </Button>
-          </Fragment>
-        ))}
+        {pages.map((number, index) => {
+          const pageProps = {
+            "aria-label": t("page", { page: number }),
+            "aria-current": number === page ? ("page" as const) : undefined,
+            onClick: () => onPageChange(number, pageSize)
+          };
+          return (
+            <Fragment key={number}>
+              {index > 0 && number - pages[index - 1]! > 1 && (
+                <button
+                  type="button"
+                  aria-label={index === 1 ? t("jump_back") : t("jump_forward")}
+                  onClick={() =>
+                    onPageChange(
+                      index === 1
+                        ? Math.max(1, current - 5)
+                        : Math.min(lastPage, current + 5),
+                      pageSize
+                    )
+                  }
+                >
+                  …
+                </button>
+              )}
+              {library ? (
+                <AdminButton type="text" {...pageProps}>
+                  {number}
+                </AdminButton>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="compact"
+                  className="rounded-lg"
+                  {...pageProps}
+                >
+                  {number}
+                </Button>
+              )}
+            </Fragment>
+          );
+        })}
         <button
           type="button"
           aria-label={t("next")}

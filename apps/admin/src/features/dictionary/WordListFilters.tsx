@@ -1,6 +1,16 @@
-import { Button } from "@tsz/ui/admin/display";
-import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
+import dayjs from "dayjs";
+import { Button, Card } from "@tsz/ui/admin/display";
 import {
+  DatePicker,
+  Form,
+  Input,
+  Segmented,
+  Select
+} from "@tsz/ui/admin/forms";
+import {
+  CalendarDaysIcon,
+  SquarePenIcon,
+  UserRoundIcon,
   SearchIcon,
   SlidersHorizontalIcon,
   ChevronUpIcon,
@@ -12,7 +22,11 @@ import { CEFR_OPTIONS } from "./labels";
 import { useLexiconListTranslation } from "./i18n/list";
 import type { WordFilterValues } from "./listQuery";
 const { RangePicker } = DatePicker;
+const beijingDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Shanghai"
+});
 const instantFilterFields: (keyof WordFilterValues)[] = [
+  "level",
   "pos",
   "updatedBy",
   "kind",
@@ -27,6 +41,27 @@ interface QueryState {
   isPending: boolean;
   refetch: () => unknown;
 }
+function PendingSearch({ filters }: { filters: WordFilterValues }) {
+  const { t } = useLexiconListTranslation();
+  const form = Form.useFormInstance<WordFilterValues>();
+  const values = Form.useWatch([], form);
+  const pending =
+    values &&
+    ((values.headword?.trim() || undefined) !==
+      (filters.headword ?? filters.keyword) ||
+      (values.gloss?.trim() || undefined) !== filters.gloss ||
+      [0, 1].some(
+        (i) =>
+          values.range?.[i]?.format("YYYY-MM-DD") !==
+          filters.range?.[i]?.format("YYYY-MM-DD")
+      ));
+  return (
+    <div role="status" className="lexicon-pending-search">
+      {pending && t("next_search_pending")}
+    </div>
+  );
+}
+
 export function WordListFilters({
   form,
   filters,
@@ -40,9 +75,10 @@ export function WordListFilters({
   partOfSpeechOptions,
   partOfSpeechCatalog,
   creators,
-  creatorOptions,
+  currentAdminId,
+  creatorOptions: creatorsList,
   updaters,
-  updaterOptions = [],
+  updaterOptions: updatersList = [],
   showLevel = true,
   kindLabel,
   posDisplayName,
@@ -61,6 +97,7 @@ export function WordListFilters({
   partOfSpeechCatalog: QueryState;
   creators: QueryState;
   creatorOptions: Options[];
+  currentAdminId?: string;
   updaters?: QueryState;
   updaterOptions?: Options[];
   showLevel?: boolean;
@@ -73,6 +110,27 @@ export function WordListFilters({
   };
 }) {
   const { t } = useLexiconListTranslation();
+  // 快捷条件可先于人员选项加载，不能让已选值显示为账号 ID。
+  function withCurrentAdmin(options: Options[], value?: string) {
+    if (
+      !currentAdminId ||
+      value !== currentAdminId ||
+      options.some((item) => item.value === value)
+    )
+      return options;
+    return [{ value: currentAdminId, label: t("next_me") }, ...options];
+  }
+  const creatorOptions = withCurrentAdmin(creatorsList, filters.createdBy);
+  const updaterOptions = withCurrentAdmin(updatersList, filters.updatedBy);
+  const today = beijingDate.format(new Date());
+  const todayActive =
+    filters.rangeTimezone === "Asia/Shanghai" &&
+    filters.range?.[0]?.format("YYYY-MM-DD") === today &&
+    filters.range[1]?.format("YYYY-MM-DD") === today;
+  function quickFilter(patch: WordFilterValues) {
+    form.setFieldsValue(patch);
+    applyInstantFilters?.({ ...filters, ...patch });
+  }
   const filterSummaries: Array<{ key: keyof WordFilterValues; label: string }> =
     [
       ...(languages && filters.targetLanguage
@@ -184,40 +242,143 @@ export function WordListFilters({
           ]
         : [])
     ];
+  const updaterFilter = updaters && (
+    <Form.Item
+      name="updatedBy"
+      label={t("updated_by")}
+      className="word-search-updated-by-filter"
+      help={
+        updaters.isError ? (
+          <span>
+            {t("updaters_failed")}
+            <Button
+              type="link"
+              size="small"
+              onClick={() => void updaters.refetch()}
+            >
+              {t("reload_updaters")}
+            </Button>
+          </span>
+        ) : undefined
+      }
+    >
+      <Select
+        placeholder={t("unlimited")}
+        options={updaterOptions}
+        allowClear
+        showSearch={{ optionFilterProp: "label" }}
+        loading={updaters.isPending}
+        disabled={updaters.isError}
+      />
+    </Form.Item>
+  );
+  const FilterPanel = applyInstantFilters ? Card : "section";
   return (
-    <section
-      className="word-list-panel word-list-filter-panel"
+    <FilterPanel
+      role="region"
+      className={
+        applyInstantFilters
+          ? "word-list-filter-panel"
+          : "word-list-panel word-list-filter-panel"
+      }
       aria-label={t("filters")}
     >
-      {!trashMode && (
-        <div
-          className="word-status-filters"
-          role="group"
+      {applyInstantFilters ? (
+        <Segmented<"all" | NonNullable<WordFilterValues["status"]>>
+          className="lexicon-status-switch"
           aria-label={t("status_filters")}
+          value={filters.status ?? "all"}
+          options={[
+            { value: "all", label: t("all_entries") },
+            { value: "draft", label: t("status_draft") },
+            { value: "published", label: t("status_published") },
+            ...(filters.status === "archived"
+              ? [{ value: "archived" as const, label: t("status_archived") }]
+              : [])
+          ]}
+          onChange={(value) =>
+            quickFilter({ status: value === "all" ? undefined : value })
+          }
+        />
+      ) : (
+        !trashMode && (
+          <div
+            className="word-status-filters"
+            role="group"
+            aria-label={t("status_filters")}
+          >
+            {(
+              [
+                { value: undefined, label: t("all_entries") },
+                { value: "draft", label: t("status_draft") },
+                { value: "published", label: t("status_published") }
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.value ?? "all"}
+                type="button"
+                aria-pressed={filters.status === item.value}
+                onClick={() =>
+                  applyFilters({ ...form.getFieldsValue(), status: item.value })
+                }
+              >
+                {item.label}
+              </button>
+            ))}
+            {filters.status === "archived" && (
+              <button type="button" aria-pressed="true">
+                {t("status_archived")}
+              </button>
+            )}
+          </div>
+        )
+      )}
+      {applyInstantFilters && (
+        <div
+          className="lexicon-quick-filters"
+          role="group"
+          aria-label={t("next_quick_filters")}
         >
-          {(
-            [
-              { value: undefined, label: t("all_entries") },
-              { value: "draft", label: t("status_draft") },
-              { value: "published", label: t("status_published") }
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.value ?? "all"}
-              type="button"
-              aria-pressed={filters.status === item.value}
-              onClick={() =>
-                applyFilters({ ...form.getFieldsValue(), status: item.value })
-              }
-            >
-              {item.label}
-            </button>
-          ))}
-          {filters.status === "archived" && (
-            <button type="button" aria-pressed="true">
-              {t("status_archived")}
-            </button>
-          )}
+          {currentAdminId &&
+            (["createdBy", "updatedBy"] as const).map((field) => (
+              <Button
+                key={field}
+                icon={
+                  field === "createdBy" ? <UserRoundIcon /> : <SquarePenIcon />
+                }
+                size="small"
+                aria-pressed={filters[field] === currentAdminId}
+                onClick={() =>
+                  quickFilter({
+                    [field]:
+                      filters[field] === currentAdminId
+                        ? undefined
+                        : currentAdminId
+                  })
+                }
+              >
+                {t(
+                  field === "createdBy"
+                    ? "next_created_by_me"
+                    : "next_updated_by_me"
+                )}
+              </Button>
+            ))}
+          <Button
+            size="small"
+            icon={<CalendarDaysIcon />}
+            aria-pressed={todayActive}
+            title={t("beijing_time")}
+            onClick={() => {
+              const date = dayjs(beijingDate.format(new Date()));
+              quickFilter({
+                range: todayActive ? null : [date, date],
+                rangeTimezone: todayActive ? undefined : "Asia/Shanghai"
+              });
+            }}
+          >
+            {t("next_created_today")}
+          </Button>
         </div>
       )}
       <Form
@@ -270,7 +431,9 @@ export function WordListFilters({
             <Input
               type="search"
               className="tsz-words"
-              placeholder={t("search_entry")}
+              placeholder={t(
+                applyInstantFilters ? "next_search_entry" : "search_entry"
+              )}
             />
           </Form.Item>
           <Form.Item
@@ -278,10 +441,19 @@ export function WordListFilters({
             label={t("meaning")}
             labelCol={{ flex: "none" }}
           >
-            <Input type="search" placeholder={t("search_meaning")} />
+            <Input
+              type="search"
+              placeholder={t(
+                applyInstantFilters ? "next_search_meaning" : "search_meaning"
+              )}
+            />
           </Form.Item>
           <div className="word-search-actions">
-            <Button type="primary" htmlType="submit" icon={<SearchIcon />}>
+            <Button
+              type={applyInstantFilters ? "default" : "primary"}
+              htmlType="submit"
+              icon={<SearchIcon />}
+            >
               {t("search")}
             </Button>
             <Button
@@ -308,7 +480,7 @@ export function WordListFilters({
         </div>
         <div
           id={advancedPanelId}
-          className={`word-search-advanced${updaters ? " word-search-advanced--v2" : ""}`}
+          className={`word-search-advanced${applyInstantFilters ? " lexicon-advanced-filters" : updaters ? " word-search-advanced--v2" : ""}`}
           hidden={!advancedExpanded}
           aria-hidden={!advancedExpanded}
           inert={!advancedExpanded}
@@ -335,36 +507,7 @@ export function WordListFilters({
               allowClear
             />
           </Form.Item>
-          {updaters ? (
-            <Form.Item
-              name="updatedBy"
-              label={t("updated_by")}
-              className="word-search-updated-by-filter"
-              help={
-                updaters.isError ? (
-                  <span>
-                    {t("updaters_failed")}
-                    <Button
-                      type="link"
-                      size="small"
-                      onClick={() => void updaters.refetch()}
-                    >
-                      {t("reload_updaters")}
-                    </Button>
-                  </span>
-                ) : undefined
-              }
-            >
-              <Select
-                placeholder={t("unlimited")}
-                options={updaterOptions}
-                allowClear
-                showSearch={{ optionFilterProp: "label" }}
-                loading={updaters.isPending}
-                disabled={updaters.isError}
-              />
-            </Form.Item>
-          ) : null}
+          {!applyInstantFilters && updaterFilter}
           {updaters ? (
             <Form.Item
               name="kind"
@@ -384,7 +527,11 @@ export function WordListFilters({
             </Form.Item>
           ) : null}
           {!trashMode && (
-            <Form.Item name="status" hidden>
+            <Form.Item
+              name="status"
+              hidden
+              getValueProps={(value) => ({ value: value ?? "" })}
+            >
               <input type="hidden" />
             </Form.Item>
           )}
@@ -415,7 +562,12 @@ export function WordListFilters({
               loading={creators.isPending}
             />
           </Form.Item>
-          <Form.Item name="rangeTimezone" hidden>
+          {applyInstantFilters && updaterFilter}
+          <Form.Item
+            name="rangeTimezone"
+            hidden
+            getValueProps={(value) => ({ value: value ?? "" })}
+          >
             <input type="hidden" />
           </Form.Item>
           <Form.Item
@@ -424,9 +576,18 @@ export function WordListFilters({
             className="word-search-date"
             help={filters.rangeTimezone ? t("beijing_time") : undefined}
           >
-            <RangePicker style={{ width: "100%" }} />
+            <RangePicker
+              {...(applyInstantFilters && {
+                separator: (
+                  <span aria-hidden="true">{t("next_date_separator")}</span>
+                ),
+                format: ["YYYY/MM/DD", "YYYY-MM-DD"]
+              })}
+              style={{ width: "100%" }}
+            />
           </Form.Item>
         </div>
+        {applyInstantFilters && <PendingSearch filters={filters} />}
       </Form>
       {filterSummaries.length > 0 && (
         <div className="word-active-filters" aria-label={t("active_filters")}>
@@ -437,6 +598,10 @@ export function WordListFilters({
               key={item.key}
               aria-label={t("remove_filter", { label: item.label })}
               onClick={() => {
+                if (applyInstantFilters && item.key === "range") {
+                  quickFilter({ range: null, rangeTimezone: undefined });
+                  return;
+                }
                 const next = { ...filters };
                 delete next[item.key];
                 if (item.key === "headword") delete next.keyword;
@@ -452,7 +617,7 @@ export function WordListFilters({
                 applyFilters(next);
               }}
             >
-              {item.label}
+              <span>{item.label}</span>
               <XIcon aria-hidden="true" />
             </button>
           ))}
@@ -468,6 +633,6 @@ export function WordListFilters({
           </button>
         </div>
       )}
-    </section>
+    </FilterPanel>
   );
 }

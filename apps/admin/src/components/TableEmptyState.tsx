@@ -4,15 +4,19 @@ import { Button, Empty } from "@tsz/ui/admin/display";
 export function TableEmptyState({
   message,
   filtered = false,
+  filteredMessage,
   onResetFilters
 }: {
   message: string;
   filtered?: boolean;
+  filteredMessage?: string;
   onResetFilters?: () => void;
 }) {
   const { t } = useTableTranslation();
   return (
-    <Empty description={filtered ? t("no_matches") : message}>
+    <Empty
+      description={filtered ? (filteredMessage ?? t("no_matches")) : message}
+    >
       {filtered && onResetFilters && (
         <Button onClick={onResetFilters}>{t("reset_filters")}</Button>
       )}

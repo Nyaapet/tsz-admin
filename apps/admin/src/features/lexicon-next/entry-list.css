@@ -1,0 +1,800 @@
+/* 只在新版主列表应用工作台外观，保留旧词库和垃圾桶的布局。 */
+.lexicon-library {
+  --lexicon-selected: var(--ui-color-lexicon-selection);
+  max-width: 1320px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-5);
+  font-variant-numeric: tabular-nums;
+}
+.lexicon-library .word-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-3) 22px;
+  min-height: var(--ui-control-height-lg);
+  margin: 2px 0;
+}
+.lexicon-library .ui-page-header-main {
+  display: contents;
+}
+.lexicon-library .ui-page-header-title {
+  font-size: var(--ui-font-size-dashboard-title);
+  letter-spacing: -0.035em;
+  line-height: 1.32;
+}
+.lexicon-library .ui-page-header-actions {
+  order: 1;
+  margin-inline-start: auto;
+}
+.lexicon-library .ui-page-header-actions .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+  border-radius: var(--ui-border-radius-full);
+  padding-inline: var(--ui-space-4);
+  gap: 7px;
+  text-decoration: none;
+  font-weight: var(--ui-font-weight-medium);
+  border-color: var(--ui-color-border-secondary);
+}
+.lexicon-library .ui-page-header-actions .ui-btn-primary {
+  background: var(--ui-color-dashboard-action);
+  border-color: transparent;
+  font-weight: var(--ui-font-weight-semibold);
+}
+.lexicon-library .ui-page-header-actions .ui-btn-primary:hover {
+  filter: brightness(0.96);
+}
+.lexicon-library .ui-page-header-actions svg {
+  width: 16px;
+  height: 16px;
+}
+.lexicon-library .ui-page-header-actions .ui-btn-primary svg {
+  width: 18px;
+  height: 18px;
+}
+.lexicon-library .ui-page-header-actions .lucide-sparkles {
+  color: var(--ui-color-dashboard-studio);
+}
+.lexicon-library .word-list-heading .word-list-stats {
+  gap: var(--ui-space-4) !important;
+  padding-top: var(--ui-space-1);
+  line-height: 1.5;
+}
+.lexicon-library .word-list-stats > * + * {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+}
+.lexicon-library .word-list-stats > * + *::before {
+  content: "";
+  height: 13px;
+  margin-inline-end: var(--ui-space-4);
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+}
+.lexicon-library .word-list-stats .ui-typography {
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-library .word-list-stats .ui-typography strong {
+  margin-inline-start: 7px;
+  font-size: var(--ui-font-size-topbar-name);
+}
+.lexicon-library > .ui-card {
+  min-width: 0;
+  border-radius: var(--ui-border-radius-dashboard);
+}
+.lexicon-library > .ui-card > .ui-card-body {
+  padding-inline: var(--ui-space-6);
+}
+.lexicon-library .word-list-filter-panel > .ui-card-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px var(--ui-space-4);
+  padding-block: var(--ui-space-5) 22px;
+}
+.lexicon-status-switch.ui-segmented {
+  border-radius: var(--ui-border-radius-dashboard-icon);
+  color: color-mix(
+    in srgb,
+    var(--ui-color-text-secondary) 83%,
+    var(--ui-color-text)
+  );
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+}
+.lexicon-status-switch .ui-segmented-group {
+  gap: 0;
+}
+.lexicon-status-switch .ui-segmented-item.tsz-radio-group-item {
+  min-width: 94px;
+  min-height: 29px;
+  padding: 0 var(--ui-space-3);
+  border-radius: var(--ui-border-radius-topbar);
+}
+.lexicon-status-switch .ui-segmented-item[aria-checked="true"] {
+  color: var(--ui-color-text);
+  background: var(--ui-color-dashboard-thumb);
+  box-shadow: var(--ui-shadow-dashboard-thumb);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.lexicon-status-switch .ui-segmented-item:focus:not(:focus-visible) {
+  outline: none;
+}
+.lexicon-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.lexicon-quick-filters .ui-btn {
+  min-height: var(--ui-control-height);
+  padding-inline: var(--ui-space-3);
+  border-radius: var(--ui-border-radius-full);
+  border-color: var(--ui-color-border-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-quick-filters .ui-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--ui-color-text-secondary);
+}
+.lexicon-quick-filters .ui-btn[aria-pressed="true"],
+.lexicon-library
+  .word-search-actions
+  .word-search-toggle[aria-expanded="true"] {
+  color: var(--ui-color-link);
+  background: var(--lexicon-selected);
+  border-color: color-mix(in srgb, var(--ui-color-link) 24%, transparent);
+}
+.lexicon-quick-filters .ui-btn[aria-pressed="true"] svg {
+  color: inherit;
+}
+.lexicon-library :is(.word-search-form, .word-active-filters) {
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+}
+@container (min-width: 851px) {
+  .lexicon-library .word-search-main {
+    grid-template-columns: minmax(220px, 1.16fr) minmax(180px, 1fr) max-content;
+    gap: var(--ui-space-6);
+  }
+}
+.lexicon-library .word-search-main .ui-form-item-label label {
+  color: var(--ui-color-text);
+  font-weight: var(--ui-font-weight-medium);
+}
+.lexicon-library .word-search-main .ui-input {
+  min-height: 38px;
+  padding-inline: var(--ui-space-3);
+}
+.lexicon-library .word-search-main .tsz-words {
+  font-size: var(--ui-font-size-topbar-name);
+}
+.lexicon-library .word-search-main input::placeholder {
+  color: var(--ui-color-text-tertiary);
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-font-size);
+}
+.lexicon-library
+  .word-search-form
+  :is(.ui-input, .ui-btn, .ui-select, .ui-picker) {
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+.lexicon-library .word-search-actions {
+  gap: 6px;
+}
+.lexicon-library .word-search-actions .ui-btn {
+  gap: 7px;
+}
+.lexicon-library .word-search-actions .ui-btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.lexicon-library .word-search-actions .ui-btn-default {
+  min-height: 38px;
+  padding-inline: 18px;
+  font-weight: var(--ui-font-weight-medium);
+}
+.lexicon-library .word-search-actions .ui-btn-text:not(.word-search-toggle) {
+  color: var(--ui-color-text-secondary);
+  padding-inline: 10px;
+}
+.lexicon-library .word-search-actions .word-search-toggle {
+  margin-inline-start: 19px;
+  padding-inline: 10px 5px;
+  border: 1px solid transparent;
+}
+.lexicon-library .word-search-toggle::before,
+.lexicon-batch-count::after {
+  content: "";
+  height: var(--ui-space-4);
+  width: 1px;
+  background: var(--ui-color-border);
+}
+.lexicon-library .word-search-toggle::before {
+  position: absolute;
+  inset-inline-start: -14px;
+}
+.lexicon-library .word-search-form .lexicon-advanced-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px var(--ui-space-6);
+  margin-top: var(--ui-space-5);
+  padding-top: var(--ui-space-4);
+}
+.lexicon-library .word-search-form .lexicon-advanced-filters > .ui-form-item {
+  grid-area: auto;
+}
+.lexicon-library .lexicon-advanced-filters .ui-form-item-row {
+  gap: 6px;
+}
+.lexicon-library .lexicon-advanced-filters .ui-form-item-label label {
+  line-height: 1.5;
+}
+.lexicon-library .word-search-date .ui-picker {
+  padding-inline: var(--ui-space-3);
+}
+.lexicon-library .word-search-date .ui-picker-input-end input {
+  text-align: end;
+  padding-inline-end: var(--ui-space-6);
+}
+.lexicon-library .ui-picker-range-separator {
+  padding-inline: 22px 2px;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+@container (max-width: 850px) {
+  .lexicon-library .word-search-form .lexicon-advanced-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 580px) {
+  .lexicon-library .word-search-form .lexicon-advanced-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lexicon-pending-search:not(:empty) {
+  margin-top: 9px;
+  color: var(--ui-color-warning);
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-library .word-active-filters {
+  font-size: var(--ui-font-size-compact);
+  gap: var(--ui-space-2);
+  margin-top: -2px;
+}
+.lexicon-library .word-active-filters > span {
+  margin: 0;
+}
+.lexicon-library .word-active-filters button {
+  gap: 7px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: none;
+}
+.lexicon-library .word-active-filters button:not(.word-clear-filters) {
+  background: var(--lexicon-selected);
+  color: var(--ui-color-link);
+  border-radius: var(--ui-border-radius);
+}
+.lexicon-library .word-active-filters button span {
+  max-width: 350px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lexicon-library .word-active-filters button svg {
+  width: 13px;
+  height: 13px;
+  color: inherit;
+}
+
+/* 工具栏与表头共享实测偏移，权限提示或语言变化换行时仍保持相邻。 */
+.lexicon-library .word-list-results-panel > .ui-card-body {
+  padding-block: 0;
+}
+.lexicon-library .word-list-results-panel .ui-alert {
+  margin-block: var(--ui-space-4);
+}
+.lexicon-list-tools {
+  position: sticky;
+  top: var(--lexicon-header-offset, 0);
+  z-index: 3;
+  background: var(--ui-color-bg-container);
+}
+.lexicon-library .admin-table-toolbar {
+  min-height: 62px;
+  padding-block: var(--ui-space-2);
+}
+.lexicon-library .admin-table-toolbar-primary {
+  gap: var(--ui-space-3);
+}
+.lexicon-list-tools h2 {
+  margin: 0;
+  line-height: 1.5;
+  font-size: var(--ui-font-size-dashboard-section);
+  font-weight: var(--ui-font-weight-semibold);
+  letter-spacing: -0.015em;
+  color: var(--ui-color-text);
+}
+.lexicon-library .word-list-result-summary,
+.lexicon-library .word-list-results-panel .admin-table-toolbar .ui-btn {
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-library .admin-table-toolbar-trailing {
+  gap: 10px;
+}
+.lexicon-library .admin-table-toolbar-settings {
+  display: flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 10px;
+}
+.lexicon-library .admin-table-toolbar-settings::before {
+  content: "";
+  height: 14px;
+  border-inline-start: 1px solid var(--ui-color-border);
+}
+.lexicon-library .admin-table-toolbar-settings .ui-btn,
+.lexicon-library .word-list-table-extra-action {
+  gap: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-color-text-secondary);
+  padding-inline: 5px;
+}
+.lexicon-library .admin-table-toolbar-settings .ui-btn {
+  padding-inline-end: 0;
+}
+.lexicon-library .admin-table-toolbar-trailing svg {
+  width: 16px;
+  height: 16px;
+}
+.lexicon-library .admin-table-toolbar-settings .ui-btn:hover,
+.lexicon-library .word-list-table-extra-action:hover {
+  color: var(--ui-color-link);
+}
+.lexicon-batch,
+.lexicon-batch-footer,
+.lexicon-batch-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) 14px;
+  font-variant-numeric: tabular-nums;
+}
+.lexicon-batch {
+  margin-inline: calc(-1 * var(--ui-space-6));
+  padding: var(--ui-space-2) var(--ui-space-6);
+  min-height: 62px;
+  border-radius: var(--ui-border-radius-dashboard)
+    var(--ui-border-radius-dashboard) 0 0;
+  background: var(--lexicon-selected);
+}
+.lexicon-batch-count,
+.lexicon-batch .ui-btn {
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-batch-count,
+.lexicon-batch-footer,
+.lexicon-batch .ui-btn:not(.ui-btn-dangerous) {
+  color: var(--ui-color-text-secondary);
+  line-height: 1.5;
+}
+.lexicon-batch .ui-btn {
+  font-weight: var(--ui-font-weight-medium);
+  padding-inline: 14px;
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+.lexicon-batch .ui-btn-text {
+  padding-inline: 10px;
+}
+.lexicon-batch-count strong {
+  font-size: var(--ui-font-size-topbar-name);
+  color: var(--ui-color-link);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.lexicon-batch .ui-btn-dangerous {
+  margin-inline-start: auto;
+  padding-inline: var(--ui-space-4);
+  gap: var(--ui-space-2);
+  border-color: var(--ui-color-error-border);
+}
+.lexicon-batch .ui-btn-dangerous svg {
+  width: 16px;
+  height: 16px;
+}
+[data-dashboard-theme="dark"]
+  .lexicon-batch
+  .ui-btn-dangerous:hover:not(:disabled) {
+  color: var(--ui-color-error);
+}
+.lexicon-batch-notice {
+  flex-basis: 100%;
+  color: var(--ui-color-warning);
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-batch-footer {
+  justify-content: space-between;
+}
+
+.lexicon-library .word-table-scroll {
+  border-block: 0;
+}
+.lexicon-library .word-table thead {
+  background: var(--ui-color-bg-container);
+}
+.lexicon-library .word-table th,
+.lexicon-archive-review .ui-table-thead .ui-table-cell {
+  height: 39px;
+  line-height: 1.5;
+  padding: 0 var(--ui-space-3);
+  background: color-mix(
+    in srgb,
+    var(--ui-color-text-secondary) 6%,
+    var(--ui-color-bg-container)
+  );
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  border: 0;
+}
+.lexicon-library .word-table th:first-child,
+.lexicon-archive-review .ui-table-thead th:first-child {
+  border-radius: var(--ui-border-radius-topbar) 0 0
+    var(--ui-border-radius-topbar);
+}
+.lexicon-library .word-table th:last-child,
+.lexicon-archive-review .ui-table-thead th:last-child {
+  border-radius: 0 var(--ui-border-radius-topbar) var(--ui-border-radius-topbar)
+    0;
+}
+.lexicon-library .word-table td {
+  height: 54px;
+  padding-block: var(--ui-space-2);
+  border-top: 0;
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+.lexicon-library .word-table tr:hover td {
+  background: color-mix(
+    in srgb,
+    var(--ui-color-link) 4%,
+    var(--ui-color-bg-container)
+  );
+}
+.lexicon-library .word-table tr[data-selected] td {
+  background: var(--lexicon-selected);
+}
+.lexicon-library .word-table :is(th, td):first-child:not([data-column-key]) {
+  padding-inline: 0;
+}
+.lexicon-library .word-table .ui-checkbox-wrapper {
+  display: flex;
+}
+.lexicon-library .word-table .ui-checkbox-input {
+  border-radius: var(--ui-border-radius-dashboard-tag);
+  border-color: color-mix(
+    in srgb,
+    var(--ui-color-text-secondary) 40%,
+    transparent
+  );
+}
+.lexicon-library
+  .word-table
+  .ui-checkbox-input:is([aria-checked="true"], [aria-checked="mixed"]) {
+  background: var(--ui-color-dashboard-action);
+  border-color: var(--ui-color-dashboard-action);
+}
+.lexicon-library .word-list-type {
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-library td[data-column-key="updated_at"] {
+  word-spacing: 10px;
+}
+.lexicon-library .word-list-name-text,
+.lexicon-archive-review .tsz-words {
+  font-size: var(--ui-font-size-dashboard-section);
+  font-weight: var(--ui-font-weight-bold);
+  line-height: 1.42;
+}
+.lexicon-library .word-list-name {
+  line-height: 1.45;
+  font-size: var(--ui-font-size);
+}
+:is(.lexicon-library, .lexicon-archive-review) .word-list-name-annotation {
+  position: static;
+  vertical-align: super;
+  line-height: 0;
+  font-family: var(--ui-font-family);
+}
+.lexicon-dialect {
+  margin-inline-start: 7px;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-dashboard-caption);
+  vertical-align: 2px;
+}
+.lexicon-library
+  .word-table:not(:has(th[data-column-key="kind"]))
+  .word-list-type-compact {
+  display: inline-flex;
+  align-self: center;
+  flex-shrink: 0;
+  font-size: var(--ui-font-size-sm);
+  color: var(--ui-color-text-secondary);
+}
+:is(.lexicon-library, .lexicon-archive-review) .ui-badge {
+  gap: var(--ui-space-2);
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-compact);
+  white-space: nowrap;
+}
+:is(.lexicon-library, .lexicon-archive-review)
+  .ui-badge:has([data-status="default"]) {
+  color: var(--ui-color-text-secondary);
+}
+:is(.lexicon-library, .lexicon-archive-review) .ui-badge i {
+  background: var(--ui-color-dashboard-idle);
+}
+:is(.lexicon-library, .lexicon-archive-review)
+  .ui-badge
+  i[data-status="success"] {
+  background: var(--ui-color-dashboard-progress);
+}
+.lexicon-library .lexicon-next-gloss-trigger {
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-regular);
+  color: var(--ui-color-text);
+}
+.lexicon-library .lexicon-pos .ui-tag {
+  background: none;
+  font-size: var(--ui-font-size);
+  padding: 0;
+}
+.lexicon-pos .ui-space-item + .ui-space-item::before {
+  content: "/";
+  margin-inline-end: var(--ui-space-1);
+  color: var(--ui-color-text-tertiary);
+}
+/* 初级难度使用同色系深色前景，使小字号在浅底上可辨。 */
+.lexicon-level:is([data-level="Pre-A1"], [data-level="A1"]) {
+  --level-tone: #14866a;
+}
+.lexicon-level[data-level="A2"] {
+  --level-tone: #007eaa;
+}
+.lexicon-library .word-table .lexicon-level {
+  min-width: 29px;
+  text-align: center;
+  line-height: 20px;
+  border-radius: var(--ui-border-radius-dashboard-tag);
+  font-weight: var(--ui-font-weight-semibold);
+  background: color-mix(
+    in srgb,
+    var(--level-tone, currentColor) 9%,
+    var(--ui-color-bg-container)
+  );
+}
+.lexicon-level > span {
+  color: color-mix(
+    in srgb,
+    var(--level-tone, currentColor) 63%,
+    var(--ui-color-text)
+  );
+}
+[data-dashboard-theme="dark"] .lexicon-library .word-table .lexicon-level {
+  background: color-mix(
+    in srgb,
+    var(--level-tone, currentColor) 22%,
+    var(--ui-color-bg-container)
+  );
+}
+[data-dashboard-theme="dark"] .lexicon-level > span {
+  color: color-mix(
+    in srgb,
+    var(--level-tone, currentColor) 37%,
+    var(--ui-color-text)
+  );
+}
+.lexicon-search-hit {
+  color: var(--ui-color-text);
+  background: var(--ui-color-lexicon-match);
+  border-radius: var(--ui-border-radius-sm);
+}
+.lexicon-matched-form {
+  margin-top: 3px;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.lexicon-matched-form .tsz-words {
+  line-height: normal;
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size);
+}
+.lexicon-library .word-table .lexicon-change-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  white-space: normal;
+  padding: 0;
+  line-height: 17px;
+  color: var(--ui-color-warning);
+  background: none;
+}
+.lexicon-library .lexicon-change-tag svg {
+  width: 13px;
+  height: 13px;
+}
+.lexicon-library .word-list-row-actions {
+  justify-content: space-between;
+}
+.lexicon-library .word-list-primary-actions {
+  min-width: 0;
+  gap: 14px;
+}
+.lexicon-library .word-list-row-actions .ui-btn,
+.lexicon-library .word-list-pagination {
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-library .word-list-row-actions .ui-btn {
+  min-height: 28px;
+  gap: var(--ui-space-1);
+}
+.lexicon-library .word-list-more-action .lucide {
+  width: 14px;
+  height: 14px;
+}
+.lexicon-library .word-list-more-action {
+  padding-inline: 0;
+}
+.lexicon-library .ui-btn-link,
+.lexicon-archive-review .ui-btn-link {
+  color: var(--ui-color-link);
+}
+.lexicon-library .word-list-pagination {
+  min-height: 67px;
+  padding-block: var(--ui-space-4);
+}
+.lexicon-library .word-list-pagination button {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0 var(--ui-space-1);
+  border-radius: var(--ui-border-radius-topbar);
+}
+.lexicon-library .word-list-pagination button[aria-current="page"] {
+  background: var(--lexicon-selected);
+  color: var(--ui-color-link);
+}
+.lexicon-library .word-list-pagination .ui-select {
+  margin-inline-start: 14px;
+  min-width: 106px;
+  min-height: 31px;
+  padding-block: 2px;
+  border-radius: var(--ui-border-radius-topbar);
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-library .tsz-empty-description {
+  color: var(--ui-color-text);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-section);
+  margin-bottom: var(--ui-space-4);
+}
+
+.lexicon-row-menu .ui-dropdown-container {
+  min-width: 166px;
+  padding: 6px;
+  background: var(--ui-color-dashboard-panel);
+  border-radius: var(--ui-border-radius-lg);
+}
+.lexicon-row-menu .ui-dropdown-menu {
+  padding: 0;
+  background: transparent;
+}
+.lexicon-row-menu .ui-dropdown-menu-item {
+  margin: 0;
+  gap: 10px;
+}
+.lexicon-row-menu .ui-menu-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.lexicon-row-menu .ui-dropdown-menu-item-divider {
+  margin-block: 5px;
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+
+/* 移入核对框下方保留原列表，方便比较不同释义。 */
+.lexicon-archive-modal.ui-modal {
+  top: min(16vh, 144px);
+  margin-bottom: min(16vh, 144px);
+}
+.lexicon-archive-mask.ui-modal-mask,
+.lexicon-selection-drawer .ui-drawer-mask {
+  background: var(--ui-color-dashboard-mask);
+}
+.lexicon-archive-modal .ui-modal-container,
+.lexicon-selection-drawer .ui-drawer-container {
+  background: var(--ui-color-dashboard-panel);
+  border: 0;
+}
+.lexicon-archive-modal .ui-modal-container {
+  border-radius: var(--ui-border-radius-dashboard);
+  padding: 0 var(--ui-space-6) var(--ui-space-6);
+}
+.lexicon-archive-modal .ui-modal-header,
+.lexicon-selection-drawer .ui-drawer-header {
+  display: flex;
+  align-items: center;
+  padding-block: 21px 18px;
+  min-height: 71px;
+  box-sizing: border-box;
+  margin: 0;
+}
+.lexicon-archive-modal .ui-modal-title,
+.lexicon-selection-drawer .ui-drawer-title {
+  font-size: var(--ui-font-size-dashboard-dialog);
+  letter-spacing: -0.015em;
+  font-weight: var(--ui-font-weight-semibold);
+  line-height: 1.5;
+}
+.lexicon-archive-modal .ui-modal-footer {
+  margin-top: var(--ui-space-6);
+  gap: 10px;
+}
+.lexicon-selection-drawer .ui-drawer-header {
+  min-height: 72px;
+  padding-inline: var(--ui-space-6) 60px;
+}
+.lexicon-selection-drawer .ui-drawer-body {
+  padding-inline: var(--ui-space-6);
+}
+.lexicon-selection-drawer .ui-drawer-footer {
+  padding: var(--ui-space-4) var(--ui-space-6);
+}
+.lexicon-archive-modal .ui-modal-close,
+.lexicon-selection-drawer .ui-drawer-close {
+  inset-block-start: 21px;
+  inset-inline-end: var(--ui-space-6);
+  background: var(--ui-color-fill-alter);
+  border-radius: 50%;
+}
+.lexicon-archive-modal .ui-modal-close:hover,
+.lexicon-selection-drawer .ui-drawer-close:hover {
+  background: var(--ui-color-fill-secondary);
+}
+.lexicon-archive-modal .ui-modal-footer .ui-btn,
+.lexicon-batch-footer .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+  font-weight: var(--ui-font-weight-medium);
+  border-radius: var(--ui-border-radius-full);
+  padding-inline: 18px;
+}
+.lexicon-archive-modal .ui-modal-footer .ui-btn-dangerous {
+  border: 0;
+  color: var(--ui-color-text-light-solid);
+  background: var(--ui-color-dashboard-danger-action);
+}
+.lexicon-batch-footer .ui-btn {
+  color: var(--ui-color-text-secondary);
+}
+.lexicon-archive-review .ui-table-thead .ui-table-cell {
+  background: var(--ui-color-bg-layout);
+}
+.lexicon-archive-review .ui-table-tbody .ui-table-cell {
+  padding-inline: var(--ui-space-3);
+  height: 57px;
+  overflow-wrap: anywhere;
+  background: var(--ui-color-dashboard-panel);
+}
+.lexicon-archive-review .ui-table-tbody .ui-table-cell-row-hover {
+  background: var(--ui-color-fill-alter);
+}
+.lexicon-archive-review .ui-btn-link {
+  padding-inline: 0;
+  min-height: 28px;
+}

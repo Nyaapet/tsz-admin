@@ -25,6 +25,7 @@ export function ColumnSettings({
   onReset,
   fixedOverflow = false,
   buttonSize = "small",
+  icon = <SettingsIcon />,
   open: controlledOpen,
   onOpenChange,
   children
@@ -34,6 +35,7 @@ export function ColumnSettings({
   onReset: () => void;
   fixedOverflow?: boolean;
   buttonSize?: "small" | "middle";
+  icon?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children?: ReactNode;
@@ -321,11 +323,7 @@ export function ColumnSettings({
         {children ? (
           <span className="admin-column-settings-anchor">{children}</span>
         ) : (
-          <Button
-            size={buttonSize}
-            icon={<SettingsIcon />}
-            aria-expanded={open}
-          >
+          <Button size={buttonSize} icon={icon} aria-expanded={open}>
             {t("settings")}
           </Button>
         )}

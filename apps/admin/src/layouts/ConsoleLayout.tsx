@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { useAdminTranslation } from "@/i18n";
 import { DictionaryFormTypeLabels } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { DictionaryPartOfSpeechLabels } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
@@ -23,7 +24,16 @@ export function ConsoleLayout() {
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
   const { pathname } = useLocation();
-  const { theme, toggle } = useDashboardTheme(pathname === "/");
+  const isLibrary = pathname.replace(/\/$/, "") === "/lexicon-next";
+  const { theme, toggle } = useDashboardTheme(pathname === "/" || isLibrary);
+  // 下拉框、抽屉和确认框通过 portal 挂在 body 下，离开列表时一起退出主题。
+  useLayoutEffect(() => {
+    if (!isLibrary || !theme) return;
+    document.body.dataset.dashboardTheme = theme;
+    return () => {
+      delete document.body.dataset.dashboardTheme;
+    };
+  }, [isLibrary, theme]);
   const themeAction = t(
     theme === "dark" ? "dashboard_light" : "dashboard_dark"
   );
