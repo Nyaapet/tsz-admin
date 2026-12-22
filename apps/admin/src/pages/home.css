@@ -852,8 +852,8 @@
     .dashboard-links {
       grid-auto-rows: 1fr;
     }
-    .dashboard-row {
-      align-items: stretch;
+    .dashboard-row > .dashboard-link {
+      align-self: stretch;
     }
   }
 
