@@ -32,13 +32,14 @@ function Definitions({ glosses }: { glosses: string[] }) {
   const id = useId();
   // 先按原始条数截取，折叠重复文本不能改变剩余条数或原始顺序。
   const visible = expanded ? glosses : glosses.slice(0, initialCount);
+  const unique = Array.from(new Set(visible));
   const counts = new Map<string, number>();
-  for (const text of visible) counts.set(text, (counts.get(text) ?? 0) + 1);
+  for (const text of glosses) counts.set(text, (counts.get(text) ?? 0) + 1);
   return (
     <div className="dictionary-section">
       <div className="dictionary-bar">
         <h3>{t("reader_glosses")}</h3>
-        {counts.size < visible.length && (
+        {unique.length < visible.length && (
           <Button
             size="small"
             type="link"
@@ -51,7 +52,7 @@ function Definitions({ glosses }: { glosses: string[] }) {
       </div>
       {visible.length ? (
         <ol id={id}>
-          {(raw ? visible : Array.from(counts.keys())).map((text, i) => (
+          {(raw ? visible : unique).map((text, i) => (
             <li key={i}>
               {text}
               {!raw && counts.get(text)! > 1 && (
@@ -199,7 +200,9 @@ export function DictionaryReader({
           </span>
         </div>
         {compare ? (
-          <div className="dictionary-draft">{draft}</div>
+          <div key="draft" className="dictionary-draft">
+            {draft}
+          </div>
         ) : (
           <div
             className="dictionary-tabs"

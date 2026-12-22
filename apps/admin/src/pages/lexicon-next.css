@@ -239,49 +239,112 @@
     padding-inline: var(--ui-space-3);
   }
 }
+/* 四步共用页头中的分段导航。窄窗口在标题下居中，给两侧操作留出空间。 */
+.lexicon-next-workspace .word-creation-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(var(--ui-control-height-lg), auto);
+  align-items: center;
+  gap: 22px var(--ui-space-5);
+}
+/* 后三步使用普通控制台顶栏，比词库主题顶栏高 4px。 */
+.lexicon-next-workspace .word-creation-page:not([data-lookup]) {
+  margin-block-start: calc(-1 * var(--ui-space-1));
+}
+.lexicon-next-workspace
+  .word-creation-page:not([data-lookup])
+  .word-creation-stepper {
+  background: var(--ui-color-border-secondary);
+}
+.lexicon-next-workspace .word-creation-heading-actions {
+  display: contents;
+}
+.lexicon-next-workspace .word-creation-breadcrumb {
+  grid-area: 1/1;
+}
+.lexicon-next-workspace .word-creation-tools {
+  grid-area: 1/3;
+  justify-content: flex-end;
+}
 .lexicon-next-workspace .word-creation-stepper {
-  padding-block: 0;
-  background: var(--ui-color-bg-container);
-  border-radius: var(--ui-border-radius-lg) var(--ui-border-radius-lg) 0 0;
+  grid-area: 1/2;
+  display: flex;
+  justify-self: center;
+  max-width: 100%;
+  gap: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--ui-border-radius-lg);
+  background: var(--ui-color-fill-secondary);
 }
 .lexicon-next-workspace .word-editor-step {
-  position: relative;
-  min-height: calc(var(--ui-control-height-lg) + var(--ui-space-4));
-  padding: var(--ui-space-2) var(--ui-space-1);
+  flex: 1 1 auto;
   justify-content: center;
   gap: var(--ui-space-2);
-  border-radius: 0;
-  font-size: var(--ui-font-size);
   text-align: center;
-  overflow-wrap: anywhere;
+  min-height: var(--ui-control-height);
+  border-radius: var(
+    --ui-border-radius-dashboard-control,
+    var(--ui-border-radius-topbar)
+  );
+  padding: 0 var(--ui-space-5);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.lexicon-next-workspace .word-editor-step[aria-current] {
+  background: var(--ui-color-dashboard-thumb, var(--ui-color-bg-container));
+  color: var(--ui-color-text);
+  box-shadow: var(--ui-shadow-sm);
+}
+[data-dashboard-theme] .lexicon-next-workspace .word-editor-step[aria-current] {
+  box-shadow: var(--ui-shadow-dashboard-thumb);
 }
 .lexicon-next-workspace .word-editor-step-index {
-  width: var(--ui-control-height-sm);
-  height: var(--ui-control-height-sm);
-  font-size: var(--ui-font-size-compact);
+  width: 18px;
+  height: 18px;
+  font-size: var(--ui-font-size-dashboard-caption, var(--ui-font-size-sm));
+  background: transparent;
+  border: 1px solid var(--ui-color-border);
+}
+.lexicon-next-workspace [aria-current] .word-editor-step-index {
+  background: var(--ui-color-dashboard-action, var(--ui-color-primary));
+  border-color: transparent;
 }
 .lexicon-next-workspace .word-editor-step strong {
   font-weight: var(--ui-font-weight-medium);
 }
-.lexicon-next-workspace .word-editor-step[aria-current="step"] {
-  color: var(--ui-color-primary);
-  background: transparent;
-}
-.lexicon-next-workspace .word-editor-step[aria-current="step"] strong {
+.lexicon-next-workspace .word-editor-step[aria-current] strong {
   font-weight: var(--ui-font-weight-semibold);
 }
-.lexicon-next-workspace .word-editor-step[aria-current="step"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 10%;
-  bottom: -1px;
-  border-bottom: 2px solid var(--ui-color-primary);
+@media (max-width: 1300px) {
+  .lexicon-next-workspace .word-editor-step {
+    padding-inline: var(--ui-space-3);
+  }
+}
+@media (max-width: 1200px) {
+  .lexicon-next-workspace .word-creation-page {
+    grid-template-columns: 1fr auto;
+    gap: var(--ui-space-4);
+  }
+  .lexicon-next-workspace .word-creation-tools {
+    grid-area: 1/2;
+  }
+  .lexicon-next-workspace .word-creation-stepper {
+    grid-area: 2/1/3/-1;
+  }
+  .lexicon-next-workspace .word-editor-step {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 .lexicon-next-workspace .word-creation-shell {
+  grid-column: 1/-1;
+  min-width: 0;
+  border-top: 1px solid var(--word-line);
   min-height: auto;
   background: var(--ui-color-bg-container);
   box-shadow: none;
-  border-radius: 0 0 var(--ui-border-radius-lg) var(--ui-border-radius-lg);
+  border-radius: var(--ui-border-radius-lg);
 }
 /* 横向留白只由工作区提供，切换步骤时保持标题和正文左边线稳定。 */
 .lexicon-next-workspace .word-creation-content {

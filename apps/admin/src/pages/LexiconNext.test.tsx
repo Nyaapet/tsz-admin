@@ -460,7 +460,13 @@ it("词典目录按记录切换同词性释义、读音和来源，保留原文�
         id: "b",
         source_name: "Second source",
         source_version: "v2",
-        glosses: ["a place", "an organisation", "a place", "another meaning"],
+        glosses: [
+          "a place",
+          "an organisation",
+          "a place",
+          "another meaning",
+          "a place"
+        ],
         forms: [{ text: "centres", tags: ["plural", "opaque-tag"] }],
         phonetics: [{ ipa: "/test/", tags: ["General-American"] }]
       }
@@ -482,9 +488,13 @@ it("词典目录按记录切换同词性释义、读音和来源，保留原文�
   expect(panel.getByText(/复数.*opaque-tag/)).toBeVisible();
   expect(panel.getAllByText("a place")).toHaveLength(1);
   expect(panel.queryByText("another meaning")).toBeNull();
+  expect(panel.getByText("原文出现 3 次")).toBeVisible();
   fireEvent.click(button("查看重复原文"));
   expect(panel.getAllByText("a place")).toHaveLength(2);
-  fireEvent.click(button(/展开其余 1 条释义/));
+  fireEvent.click(button(/展开其余 2 条释义/));
+  expect(panel.getAllByText("a place")).toHaveLength(3);
+  fireEvent.click(button("合并相同文本"));
+  expect(panel.getByText("原文出现 3 次")).toBeVisible();
   expect(panel.getByText("another meaning")).toBeVisible();
   fireEvent.click(button("对照草稿"));
   expect(screen.getByRole("region", { name: "草稿预览" })).toHaveTextContent(
