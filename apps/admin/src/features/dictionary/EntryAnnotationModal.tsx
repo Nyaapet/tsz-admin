@@ -1,10 +1,11 @@
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
+import { useLexiconListTranslation } from "./i18n/list";
 import { useLexiconEditorTranslation } from "./i18n/editor";
 import {
   defaultLexiconEditorTranslation as creationDefaultT,
   type LexiconEditorTranslation as CreationTranslation
 } from "./i18n/editor";
-import { useState } from "react";
+import { useState, useRef, type ComponentRef } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { EntryAnnotationGroup } from "@tsz/types";
 import {
@@ -81,6 +82,8 @@ export function EntryAnnotationModal({
   rows,
   groups,
   creating = false,
+  retryAnnotation = false,
+  compactCreation = false,
   busy = false,
   frozen = false,
   saveDisabled = false,
@@ -91,6 +94,8 @@ export function EntryAnnotationModal({
   rows: AnnotationRow[];
   groups: EntryAnnotationGroup[];
   creating?: boolean;
+  retryAnnotation?: boolean;
+  compactCreation?: boolean;
   busy?: boolean;
   frozen?: boolean;
   saveDisabled?: boolean;
@@ -99,7 +104,9 @@ export function EntryAnnotationModal({
   onClose: () => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const { t: listT } = useLexiconListTranslation();
   const posLabel = usePartOfSpeechLabel();
+  const incomingInput = useRef<ComponentRef<typeof Input>>(null);
   const existingRows = rows.filter((row) => !row.incoming);
   const incomingRows = rows.filter((row) => row.incoming);
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -125,11 +132,20 @@ export function EntryAnnotationModal({
     const showError =
       fieldError && (touched[row.key] || values[row.key]?.trim());
     return (
-      <div key={row.key} className="entry-annotation-row" data-annotation-row>
+      <div
+        key={row.key}
+        className="entry-annotation-row"
+        data-annotation-row
+        data-readonly={row.readOnly || undefined}
+      >
         <div className="entry-annotation-details">
           <Space size={8} wrap>
             <Typography.Text className="tsz-words" strong>
               {row.label}
+              {compactCreation &&
+                row.incoming &&
+                !fieldError &&
+                values[row.key]?.trim() && <sup>{values[row.key]?.trim()}</sup>}
             </Typography.Text>
             {!row.incoming ? (
               <Tag>{t("creation_existing_index", { index: index + 1 })}</Tag>
@@ -213,11 +229,12 @@ export function EntryAnnotationModal({
           label={t("creation_numeric_annotation")}
           required={!row.readOnly && (creating || groups.length > 0)}
           layout="vertical"
-          style={{ marginBottom: 0 }}
+          className="entry-annotation-field"
           validateStatus={showError ? "error" : undefined}
           help={showError ? fieldError : undefined}
         >
           <Input
+            ref={compactCreation && row.incoming ? incomingInput : undefined}
             aria-label={t("creation_annotation_field", {
               label: row.incoming ? t("creation_new_entry_d4dfcf") : row.label
             })}
@@ -244,6 +261,10 @@ export function EntryAnnotationModal({
   };
   return (
     <LexiconEditorModal
+      className={compactCreation ? "lexicon-next-annotation" : undefined}
+      afterOpenChange={(open) => {
+        if (open) incomingInput.current?.focus();
+      }}
       title={
         creating
           ? t("creation_set_entry_annotations")
@@ -252,7 +273,7 @@ export function EntryAnnotationModal({
       cancelText={t("batch_cancel")}
       open
       centered
-      width={800}
+      width={compactCreation ? 700 : 800}
       onCancel={onClose}
       closable={!busy && !frozen}
       maskClosable={!busy && !frozen}
@@ -265,10 +286,27 @@ export function EntryAnnotationModal({
         );
         onSave(normalized);
       }}
+      footer={
+        creating && error
+          ? (buttons) => (
+              <>
+                <Alert
+                  className="entry-annotation-failure"
+                  showIcon
+                  type="error"
+                  title={error}
+                />
+                {buttons}
+              </>
+            )
+          : undefined
+      }
       okText={
-        creating
-          ? t("creation_save_annotations_and_create")
-          : t("creation_save_annotations")
+        retryAnnotation
+          ? t("next_editor_retry_annotation")
+          : creating
+            ? t("creation_save_annotations_and_create")
+            : t("creation_save_annotations")
       }
       confirmLoading={busy}
       okButtonProps={{
@@ -276,14 +314,7 @@ export function EntryAnnotationModal({
       }}
       destroyOnHidden
     >
-      {error ? (
-        <Alert
-          showIcon
-          type="error"
-          title={error}
-          style={{ marginBottom: 16 }}
-        />
-      ) : null}
+      {!creating && error && <Alert showIcon type="error" title={error} />}
       <div className="entry-annotation-content">
         <div className="entry-annotation-intro">
           <Typography.Text type="secondary">
@@ -292,7 +323,72 @@ export function EntryAnnotationModal({
             )}
           </Typography.Text>
         </div>
-        {existingRows.length > 0 ? (
+        {compactCreation && existingRows.length ? (
+          <div
+            role="table"
+            aria-label={t("creation_existing_entries")}
+            className="entry-annotation-history"
+          >
+            <div role="row">
+              <span role="columnheader">{t("creation_existing_entries")}</span>
+              <span role="columnheader">{listT("column_common_meaning")}</span>
+              <span role="columnheader">
+                {t("creation_numeric_annotation")}
+              </span>
+              <span role="columnheader">{listT("updated_at")}</span>
+              <span role="columnheader">{listT("actions")}</span>
+            </div>
+            {existingRows.map((row) => (
+              <div key={row.key} role="row">
+                <div role="cell">
+                  <strong className="tsz-words">{row.label}</strong>{" "}
+                  <small>
+                    {row.posLabels?.map((code) => posLabel(code)).join(" / ")}
+                  </small>
+                  {row.createdByName && (
+                    <div>
+                      <small>
+                        {t("creation_creator_label", {
+                          name: row.createdByName
+                        })}
+                      </small>
+                    </div>
+                  )}
+                </div>
+                <span role="cell">{row.glossPreviews?.join("；") || "—"}</span>
+                <span role="cell">
+                  {row.annotation || t("creation_no_annotation")}
+                </span>
+                <div role="cell">
+                  {row.updatedAt && (
+                    <time
+                      dateTime={row.updatedAt}
+                      title={dayjs(row.updatedAt).format("YYYY-MM-DD HH:mm")}
+                    >
+                      {dayjs(row.updatedAt).format("MM-DD HH:mm")}
+                    </time>
+                  )}
+                </div>
+                <div role="cell">
+                  {row.href && (
+                    <Button
+                      type="link"
+                      size="small"
+                      aria-label={t("creation_view_entry", {
+                        label: row.label
+                      })}
+                      href={row.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("creation_view")}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : existingRows.length > 0 ? (
           <section aria-label={t("creation_existing_entries")}>
             <Typography.Text strong className="entry-annotation-section-title">
               {t("creation_existing_count", { count: existingRows.length })}

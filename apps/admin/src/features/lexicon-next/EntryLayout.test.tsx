@@ -16,7 +16,10 @@ it("步骤条显示正确标题且不显示副标题", () => {
 
   const nav = screen.getByRole("navigation", { name: "词条编辑步骤" });
   const steps = within(nav);
-  expect(steps.getByRole("button", { name: "创建新词条" })).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "创建词条", level: 1 })
+  ).toBeVisible();
+  expect(steps.getByRole("button", { name: "词条信息" })).toBeVisible();
   expect(steps.getByRole("button", { name: "词形与发音" })).toBeVisible();
   expect(steps.getByRole("button", { name: "词义与例句" })).toBeVisible();
   expect(steps.getByRole("button", { name: "预览并发布" })).toBeVisible();

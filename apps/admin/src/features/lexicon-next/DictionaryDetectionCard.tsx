@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
+import { useId, useState } from "react";
 import { EmptyState, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
 import type { NextDetectionResult, PartOfSpeechCatalogItem } from "@tsz/types";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
@@ -7,24 +8,24 @@ import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api
 import { dictionaryMatchPosLabel } from "./dictionaryPosLabel";
 
 export function DictionaryDetectionCard({
-  detection
+  detection,
+  snapshot = false
 }: {
+  snapshot?: boolean;
   detection: NextDetectionResult;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const titleId = useId();
   const partOfSpeechCatalog = usePartOfSpeechCatalog();
 
   return (
     <Card
       className="word-detection-result-card"
-      title={t("next_editor_dictionary")}
+      aria-labelledby={titleId}
+      title={<h2 id={titleId}>{t("next_editor_dictionary")}</h2>}
       extra={
-        <Space>
-          <Tag>
-            {detection.kind === "word"
-              ? t("next_editor_word")
-              : t("next_editor_phrase")}
-          </Tag>
+        <Space wrap>
+          {snapshot && <Tag>{t("next_editor_creation_snapshot")}</Tag>}
           <span>
             {t("next_editor_dictionary_match_count", {
               count: detection.matches.length
@@ -39,7 +40,9 @@ export function DictionaryDetectionCard({
           catalog={partOfSpeechCatalog.data?.items}
         />
       ) : (
-        <EmptyState description={t("next_editor_dictionary_no_match_create")} />
+        <div className="lexicon-next-empty-row">
+          <EmptyState description={t("next_editor_dictionary_no_match")} />
+        </div>
       )}
     </Card>
   );
@@ -61,7 +64,7 @@ export function DictionaryDetectionMatches({
     <div className="lexicon-next-matches">
       {detection.matches.map((match) => (
         <article key={match.id} className="lexicon-next-match">
-          <Space wrap>
+          <div className="lexicon-next-match-title">
             <strong className="tsz-words">{match.term}</strong>
             <Tag>
               {dictionaryMatchPosLabel(
@@ -74,30 +77,39 @@ export function DictionaryDetectionMatches({
                 )
               )}
             </Tag>
-          </Space>
-          {match.phonetics.length > 0 && (
-            <ul className="lexicon-next-phonetics">
-              {match.phonetics.map((phonetic, index) => (
-                <li key={index}>
-                  <span className="tsz-phonetics">{phonetic.ipa}</span>
-                  {phonetic.tags.length > 0 && ` · ${phonetic.tags.join("、")}`}
-                </li>
-              ))}
-            </ul>
-          )}
+            {match.phonetics.length > 0 && (
+              <ul className="lexicon-next-phonetics">
+                {match.phonetics.map((phonetic, index) => (
+                  <li key={index}>
+                    <span className="tsz-phonetics">{phonetic.ipa}</span>
+                    {phonetic.tags.length > 0 &&
+                      ` · ${phonetic.tags.join("、")}`}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           {match.glosses.length > 0 && (
-            <ul>
+            <ol className="lexicon-next-definitions">
               {match.glosses
                 .slice(0, expandedGlosses.has(match.id) ? undefined : 3)
                 .map((gloss, index) => (
                   <li key={index}>{gloss}</li>
                 ))}
-            </ul>
+            </ol>
           )}
           {match.glosses.length > 3 && (
             <Button
               type="link"
               size="small"
+              iconPlacement="end"
+              icon={
+                expandedGlosses.has(match.id) ? (
+                  <ChevronUp size={14} aria-hidden />
+                ) : (
+                  <ChevronDown size={14} aria-hidden />
+                )
+              }
               aria-expanded={expandedGlosses.has(match.id)}
               onClick={() => {
                 setExpandedGlosses((previous) => {
@@ -111,7 +123,7 @@ export function DictionaryDetectionMatches({
               {expandedGlosses.has(match.id)
                 ? t("collapse")
                 : t("next_editor_dictionary_expand", {
-                    count: match.glosses.length
+                    count: match.glosses.length - 3
                   })}
             </Button>
           )}
@@ -128,7 +140,8 @@ export function DictionaryDetectionMatches({
               </dd>
             </dl>
           )}
-          <p className="lexicon-next-muted">
+          <p className="lexicon-next-muted lexicon-next-source">
+            <BookOpen size={15} aria-hidden />
             {match.source_name} · {match.source_version}
           </p>
         </article>

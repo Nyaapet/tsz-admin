@@ -145,15 +145,32 @@ describe("ConsoleLayout 顶部导航", () => {
     localStorage.clear();
   });
 
-  it.each(["new", "trash", "studio", "entry-id"])(
-    "词库的 %s 子页仍使用原有外观",
+  it.each(["new", "entry-id?step=basics"])(
+    "词库第一步 %s 与列表共用主题和弹窗配色",
     (route) => {
       const { container } = renderLayout(1440, `/lexicon-next/${route}`);
-      expect(container.querySelector(".console-shell")).not.toHaveAttribute(
-        "data-dashboard-theme"
+      expect(container.querySelector(".console-shell")).toHaveAttribute(
+        "data-dashboard-theme",
+        "light"
       );
+      fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+      expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
+      localStorage.clear();
     }
   );
+
+  it.each([
+    "trash",
+    "studio",
+    "entry-id",
+    "entry-id?step=forms",
+    "lookup-issues?step=basics"
+  ])("词库的 %s 子页仍使用原有外观", (route) => {
+    const { container } = renderLayout(1440, `/lexicon-next/${route}`);
+    expect(container.querySelector(".console-shell")).not.toHaveAttribute(
+      "data-dashboard-theme"
+    );
+  });
 
   it("禁用本地存储时仍能切换工作台外观", () => {
     const read = vi

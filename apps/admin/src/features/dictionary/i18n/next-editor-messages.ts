@@ -146,11 +146,58 @@ export const nextEditorMessages = {
     "You do not have permission to create entries"
   ],
   next_editor_create_input: [
-    "按输入“{{surface}}”创建。匹配到可用词性时，草稿会预填这些词性和适用的词形模板。发布前请补全空项或移除不需要的词性。",
-    "依輸入「{{surface}}」建立詞條。比對到可用詞性時，草稿會預填這些詞性和適用的詞形範本。發布前請補齊空項或移除不需要的詞性。",
-    "Create “{{surface}}” as entered. The draft includes any supported parts of speech matched by the dictionary and applicable form templates. Complete empty fields or remove unwanted parts of speech before publishing."
+    "若支持自动预填，系统会将匹配的词性和适用的词形模板填入新草稿。发布前请补全空项或移除不需要的词性。",
+    "若支援自動預填，系統會將相符的詞性和適用的詞形範本填入新草稿。發布前請補齊空項或移除不需要的詞性。",
+    "When supported, new drafts can include matching parts of speech and applicable form templates. Complete empty fields or remove unwanted parts of speech before publishing."
   ],
-  next_editor_confirm_create: ["确认创建", "確認建立", "Confirm creation"],
+  next_editor_lookup_label: [
+    "输入单词或短语",
+    "輸入單字或片語",
+    "Enter a word or phrase"
+  ],
+  next_editor_start_assistant: ["启动助手", "啟動助手", "Start assistant"],
+  next_editor_lookup_again: ["重新检测", "重新偵測", "Check again"],
+  next_editor_lookup_help: [
+    "输入单词或短语，按 {{key}} 检测",
+    "輸入單字或片語，按 {{key}} 偵測",
+    "Enter a word or phrase and press {{key}} to check it"
+  ],
+  next_editor_matched_entries: ["词库匹配", "詞庫相符項目", "Matching entries"],
+  next_editor_lookup: ["检测词条", "偵測詞條", "Check entry"],
+  next_editor_lookup_pending: [
+    "正在查询智能词库和内置词典…",
+    "正在查詢智慧詞庫和內建詞典…",
+    "Checking entries and the built-in dictionary…"
+  ],
+  next_editor_blank: ["创建空白草稿", "建立空白草稿", "Create blank draft"],
+  next_editor_new_draft: ["创建草稿", "建立草稿", "Create draft"],
+  next_editor_homograph: ["另建同形词…", "另建同形詞…", "Create homograph…"],
+  next_editor_homograph_note: [
+    "另建时需设置数字标注。",
+    "另建時需設定數字標註。",
+    "A separate entry requires a numeric annotation."
+  ],
+  next_editor_retry_creation: ["重试创建", "重試建立", "Retry creation"],
+  next_editor_retry_annotation: [
+    "重新保存标注",
+    "重新儲存標註",
+    "Retry annotation"
+  ],
+  next_editor_retry_detection: ["重试检测", "重試偵測", "Retry lookup"],
+  next_editor_retry_page: ["重试加载", "重試載入", "Retry loading"],
+  next_editor_cancel_choice: [
+    "取消助手选择",
+    "取消助手選擇",
+    "Cancel selection"
+  ],
+  next_editor_resume_assistant: ["恢复原任务", "恢復原任務", "Resume task"],
+  next_editor_entry_info: ["词条信息", "詞條資訊", "Entry details"],
+  next_editor_locked_headword: ["词头只读", "詞頭唯讀", "Read-only headword"],
+  next_editor_creation_snapshot: [
+    "创建时快照",
+    "建立時快照",
+    "Saved at creation"
+  ],
   next_editor_open_entry: ["打开词条", "開啟詞條", "Open entry"],
   next_editor_discard_retry: [
     "放弃本次重试并重新检测",
@@ -163,14 +210,9 @@ export const nextEditorMessages = {
     "Matches: {{count}}"
   ],
   next_editor_dictionary_expand: [
-    "展开全部（共 {{count}} 条）",
-    "展開全部（共 {{count}} 筆）",
-    "Show all ({{count}})"
-  ],
-  next_editor_dictionary_no_match_create: [
-    "未找到内置词典匹配，可继续创建空白草稿。",
-    "找不到相符的內建詞典詞條，仍可建立空白草稿。",
-    "No dictionary matches. You can create a blank draft."
+    "展开其余 {{count}} 条释义",
+    "展開其餘 {{count}} 筆釋義",
+    "Show {{count}} more"
   ],
   next_editor_validation_failed: [
     "草稿未保存，修改已保留。{{detail}}",
@@ -580,7 +622,6 @@ export const nextEditorMessages = {
     "返回智慧詞庫",
     "Back to smart lexicon"
   ],
-  next_editor_start_entry: ["创建新词条", "建立新詞條", "Create new entry"],
   next_editor_preview_publish: [
     "预览并发布",
     "預覽並發布",
@@ -594,10 +635,8 @@ export const nextEditorMessages = {
     "{{locale}}：{{text}}",
     "{{locale}}: {{text}}"
   ],
-  next_editor_input_detection: ["录入与检测", "輸入與偵測", "Entry and lookup"],
   next_editor_word: ["单词", "單字", "Word"],
   next_editor_phrase: ["短语", "片語", "Phrase"],
-  next_editor_entry_text: ["词条文本", "詞條文字", "Entry text"],
   next_editor_dictionary: ["内置词典", "內建詞典", "Built-in dictionary"],
   next_editor_dictionary_loading: [
     "正在读取内置词典",
@@ -610,8 +649,8 @@ export const nextEditorMessages = {
     "Could not load the built-in dictionary"
   ],
   next_editor_dictionary_no_match: [
-    "未找到内置词典匹配",
-    "找不到相符的內建詞典詞條",
+    "内置词典未收录",
+    "內建詞典未收錄",
     "No matches in the built-in dictionary"
   ],
   next_editor_pos_first: [
@@ -1106,8 +1145,6 @@ export const nextEditorMessages = {
     "正在讀取相符詞條",
     "Loading matched entries"
   ],
-  next_editor_trash: ["垃圾桶", "垃圾桶", "Trash"],
-  next_editor_continue_create: ["继续创建", "繼續建立", "Continue creating"],
   next_editor_view_entry: ["查看词条", "查看詞條", "View entry"],
   next_editor_no_matched_entries: [
     "未找到智能词库中的匹配词条。",

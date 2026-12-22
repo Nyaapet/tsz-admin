@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "react-router-dom";
-import { Alert, Button, Card, Space, Typography } from "@tsz/ui/admin/display";
-import { Form, Input } from "@tsz/ui/admin/forms";
-import { Search, Plus } from "lucide-react";
+import { Alert, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
+import { Input } from "@tsz/ui/admin/forms";
+import { Search, Plus, Info } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
 import { snapshotKey, useReloadProtection } from "@tsz/shared/recovery";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
@@ -28,6 +28,7 @@ import {
   type AnnotationRow
 } from "@/features/dictionary/EntryAnnotationModal";
 import { useLexiconLanguages } from "./LanguageSelection";
+import { useLexiconListTranslation } from "@/features/dictionary/i18n/list";
 import { EntryLayout } from "./EntryLayout";
 import {
   readCreateIntent,
@@ -84,7 +85,14 @@ export function EntryStart({
   const [busy, setBusy] = useState<
     "detect" | "create" | "matches" | "assistant"
   >();
-  const [error, setError] = useState<string>();
+  const [failure, setError] = useState<
+    string | { message: string; retry: "detect" | number }
+  >();
+  const error = typeof failure === "string" ? failure : failure?.message;
+  const retry = typeof failure === "object" ? failure.retry : undefined;
+  const fieldId = useId();
+  const { t: listT } = useLexiconListTranslation();
+  const createButton = useRef<HTMLButtonElement>(null);
   const [fieldError, setFieldError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
   useReloadProtection(
@@ -172,9 +180,10 @@ export function EntryStart({
 
   async function detect() {
     if (lock.current || !canCreate || uncertain) return;
-    const input = validateEntryInput(value);
+    const input = validateEntryInput(value, t);
     if (input.issue) {
       setFieldError(input.issue);
+      document.getElementById(fieldId)?.focus();
       return;
     }
     const current = ++generation.current;
@@ -194,11 +203,13 @@ export function EntryStart({
       setEntryMatches(result.matches);
     } catch (error) {
       if (current === generation.current)
-        setError(
-          error instanceof Error
-            ? error.message
-            : t("next_editor_detection_failed")
-        );
+        setError({
+          retry: "detect",
+          message:
+            error instanceof Error
+              ? error.message
+              : t("next_editor_detection_failed")
+        });
     } finally {
       lock.current = false;
       if (current === generation.current) setBusy(undefined);
@@ -230,22 +241,19 @@ export function EntryStart({
         throw new Error(t("next_editor_detection_mismatch"));
       setEntryMatches(result);
     } catch (error) {
-      if (current === generation.current)
-        setError(
-          error instanceof Error
-            ? error.message
-            : t("next_editor_existing_read_failed")
-        );
+      if (current === generation.current) {
+        setError({
+          retry: page,
+          message:
+            error instanceof Error
+              ? error.message
+              : t("next_editor_existing_read_failed")
+        });
+      }
     } finally {
       lock.current = false;
       if (current === generation.current) setBusy(undefined);
     }
-  }
-
-  function activeMatches() {
-    return (entryMatches?.items ?? []).filter(
-      (entry) => entry.status !== "archived"
-    );
   }
 
   async function createEntry(
@@ -410,9 +418,10 @@ export function EntryStart({
       return;
     const locale = selected ? assistantTarget : target;
     if (!locale || !isEntryAssistantLocale(locale)) return;
-    const headword = validateEntryInput(value);
+    const headword = validateEntryInput(value, t);
     if (headword.issue) {
       setFieldError(headword.issue);
+      document.getElementById(fieldId)?.focus();
       return;
     }
     const input: CreateNextEntry = {
@@ -608,6 +617,17 @@ export function EntryStart({
     }
   }
 
+  // 仅词形重复时，后端可明确指定无需标注。
+  const conflicts = (
+    entryMatches?.annotation_items ??
+    entryMatches?.items.filter((row) => row.status !== "archived") ??
+    []
+  ).filter((row) => row.id !== pendingIntent?.entryId);
+  const needsAnnotation = pendingIntent
+    ? !!pendingIntent.entryId && pendingIntent.annotation !== undefined
+    : (entryMatches?.annotation_required ?? conflicts.length > 0);
+  const missingPermission = needsAnnotation && !canEdit;
+
   function requestCreate() {
     if (!creationKey || (pendingIntent?.assistant && !recoverAssistantCreate))
       return;
@@ -616,29 +636,19 @@ export function EntryStart({
       setError(t("next_editor_create_check_lexicon"));
       return;
     }
-    if (intent && (!intent.entryId || intent.annotation === undefined)) {
-      void create();
-      return;
-    }
-    const matches = (entryMatches?.annotation_items ?? activeMatches()).filter(
-      (row) => row.id !== intent?.entryId
-    );
-    const annotationRequired =
-      intent !== undefined ||
-      (entryMatches?.annotation_required ?? matches.length > 0);
-    if (annotationRequired) {
+    if (needsAnnotation) {
       if (!canEdit) {
         setError(
           t("creation_this_account_cannot_change_this_entry_s_annotation")
         );
         return;
       }
-      if (!intent && !matches.length) {
+      if (!intent && !conflicts.length) {
         setError(t("next_editor_headword_conflict"));
         return;
       }
       setAnnotationDialog({
-        entries: matches,
+        entries: conflicts,
         initialValue: intent?.annotation
       });
       return;
@@ -674,6 +684,80 @@ export function EntryStart({
     }
   ];
 
+  const locked = Boolean(busy) || uncertain;
+  const assistantPending = !!pendingAssistant && !recoverAssistantCreate;
+  const welcome =
+    canCreate && !value.trim() && !busy && !fieldError && !error && !detection;
+  const [beforeKey, afterKey] = t("next_editor_lookup_help", {
+    key: "{key}"
+  }).split("{key}");
+  const createLabel =
+    pendingIntent && busy !== "create"
+      ? needsAnnotation
+        ? t("next_editor_retry_annotation")
+        : t("next_editor_retry_creation")
+      : needsAnnotation
+        ? t("next_editor_homograph")
+        : detection?.matches.length
+          ? t("next_editor_new_draft")
+          : t("next_editor_blank");
+  const showRecovery =
+    !!error && !!pendingIntent && retry === undefined && !uncertain;
+  const assistantButton = assistantAvailable && (
+    <StartEntryAssistantButton
+      disabled={!value.trim() || locked}
+      loading={busy === "assistant"}
+      compact={showRecovery}
+      resume={!!pendingAssistant}
+      onStart={() => void startAssistant()}
+    />
+  );
+  const createAction =
+    assistantPending && !pendingAssistant.entryId && !showRecovery ? null : (
+      <Space wrap>
+        {pendingAssistant?.entryId && !busy && (
+          <Button
+            href={`/lexicon-next/${pendingAssistant.entryId}?${languageSearch}`}
+          >
+            {t("next_editor_open_entry")}
+          </Button>
+        )}
+        {pendingIntent && !pendingIntent.assistant && !busy && (
+          <Button
+            onClick={() => {
+              if (intentKey) storeCreateIntent(intents.current, intentKey);
+              setAnnotationDialog(undefined);
+              void detect();
+            }}
+          >
+            {t("next_editor_discard_retry")}
+          </Button>
+        )}
+        {showRecovery && assistantPending && assistantButton}
+        {!assistantPending && (
+          <Button
+            ref={createButton}
+            size={
+              entryMatches &&
+              entryMatches.pagination.total_pages > 1 &&
+              !showRecovery
+                ? "small"
+                : "middle"
+            }
+            type={needsAnnotation ? "default" : "primary"}
+            htmlType="button"
+            icon={pendingIntent ? undefined : <Plus aria-hidden />}
+            loading={busy === "create"}
+            disabled={!canCreate || locked || missingPermission}
+            aria-busy={busy === "create"}
+            onClick={requestCreate}
+          >
+            {createLabel}
+          </Button>
+        )}
+      </Space>
+    );
+
   return (
     <EntryLayout step="basics" exists={false} languageSearch={languageSearch}>
       <Modal
@@ -693,144 +777,173 @@ export function EntryStart({
       <div
         className={`lexicon-next lexicon-next-create word-basics-workflow${detection ? " is-detected" : ""}`}
       >
-        <div className="word-step-heading">
-          <span className="word-step-number">STEP 01</span>
-          <Typography.Title level={2} style={{ margin: 0 }}>
-            {t("assistant_step_basics")}
-          </Typography.Title>
-        </div>
         {!canCreate && (
           <Alert type="info" title={t("next_editor_create_forbidden")} />
         )}
-        {error && <Alert type="error" showIcon title={error} />}
-        <Card
-          className="word-basics-input-card"
-          size="small"
-          title={t("creation_input_and_detection")}
-        >
-          <Form layout="vertical" onFinish={() => void detect()}>
-            <Form.Item
-              label={t("creation_entry_text")}
-              validateStatus={fieldError ? "error" : undefined}
-              help={fieldError}
-            >
-              <Input.Search
-                value={value}
-                autoComplete="off"
-                autoFocus
-                placeholder={t("creation_e_g_center_or_give_up")}
-                className="tsz-words"
-                size="large"
-                status={fieldError ? "error" : undefined}
-                disabled={Boolean(busy) || !canCreate || uncertain}
-                loading={busy === "detect"}
-                enterButton={
-                  <Space size={6}>
-                    <Search aria-hidden />
-                    {t("creation_dictionary_detection")}
-                  </Space>
-                }
-                onSearch={() => void detect()}
-                onChange={(event) => {
-                  setValue(event.target.value);
-                  setDetection(undefined);
-                  setEntryMatches(undefined);
-                  setAssistantTarget(undefined);
-                  setAnnotationDialog(undefined);
-                  setError(undefined);
-                  setFieldError(undefined);
-                }}
-              />
-            </Form.Item>
-            <Typography.Text type="secondary" className="word-field-help">
-              {t(
-                "creation_press_enter_to_run_detection_then_confirm_to_create"
-              )}
-            </Typography.Text>
-            {assistantAvailable && (
-              <StartEntryAssistantButton
-                disabled={!value.trim() || Boolean(busy) || uncertain}
-                loading={busy === "assistant"}
-                onStart={() => void startAssistant()}
-              />
-            )}
-          </Form>
-        </Card>
-        {detection && (
-          <>
-            {assistantTarget && (
-              <Alert type="info" title={t("entry_ai_choose_entry")} />
-            )}
-            {entryMatches && (
-              <ExistingEntryMatches
-                result={entryMatches}
-                languageSearch={languageSearch}
-                disabled={Boolean(busy) || uncertain}
-                loading={busy === "matches"}
-                onPageChange={(page) => void matchPage(page)}
-                assistantAction={
-                  assistantTarget && assistantAvailable
-                    ? (entry) =>
-                        entry.kind === detection.kind &&
-                        canStartFor(entry) && (
-                          <Button
-                            disabled={Boolean(busy) || uncertain}
-                            onClick={() => void startAssistant(entry)}
-                          >
-                            {t("entry_ai_start_for_entry")}
-                          </Button>
-                        )
-                    : undefined
-                }
-              />
-            )}
-            <DictionaryDetectionCard detection={detection} />
-            <div className="lexicon-next-create-actions">
-              <span>
-                {t("next_editor_create_input", { surface: detection.surface })}
-              </span>
+        <Card className="lexicon-lookup-card">
+          <div className="lexicon-next-lookup">
+            <label htmlFor={fieldId}>{listT("entry")}</label>
+            <Input.Search
+              id={fieldId}
+              aria-label={t("next_editor_lookup_label")}
+              suffix={
+                detection && (
+                  <Tag>
+                    {detection.kind === "word"
+                      ? t("next_editor_word")
+                      : t("next_editor_phrase")}
+                  </Tag>
+                )
+              }
+              value={value}
+              aria-invalid={!!fieldError}
+              aria-describedby={fieldError ? fieldId + "-error" : undefined}
+              autoComplete="off"
+              autoFocus
+              placeholder={t("creation_e_g_center_or_give_up")}
+              className="tsz-words"
+              allowClear
+              size="large"
+              status={fieldError ? "error" : undefined}
+              disabled={locked || !canCreate}
+              loading={busy === "detect"}
+              enterButton={
+                <Space size={6}>
+                  <Search size={16} aria-hidden />
+                  {detection
+                    ? t("next_editor_lookup_again")
+                    : t("next_editor_lookup")}
+                </Space>
+              }
+              onSearch={(text) => {
+                if (text || !value) void detect();
+              }}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setDetection(undefined);
+                setEntryMatches(undefined);
+                setAssistantTarget(undefined);
+                setAnnotationDialog(undefined);
+                setError(undefined);
+                setFieldError(undefined);
+              }}
+            />
+            {assistantTarget && assistantAvailable ? (
               <Button
-                type="primary"
-                htmlType="button"
-                icon={<Plus aria-hidden />}
-                loading={busy === "create"}
-                disabled={
-                  !canCreate ||
-                  Boolean(busy) ||
-                  uncertain ||
-                  (!!pendingIntent?.assistant && !recoverAssistantCreate)
-                }
-                aria-busy={busy === "create"}
-                onClick={requestCreate}
+                size="large"
+                disabled={locked}
+                onClick={() => setAssistantTarget(undefined)}
               >
-                {t("next_editor_confirm_create")}
+                {t("next_editor_cancel_choice")}
               </Button>
-              {pendingAssistant?.entryId && !busy && (
-                <Button
-                  href={`/lexicon-next/${pendingAssistant.entryId}?${languageSearch}`}
-                >
-                  {t("next_editor_open_entry")}
-                </Button>
-              )}
-              {pendingIntent && !pendingIntent.assistant && !busy && (
-                <Button
-                  onClick={() => {
-                    if (intentKey)
-                      storeCreateIntent(intents.current, intentKey);
-                    setAnnotationDialog(undefined);
-                    void detect();
-                  }}
-                >
-                  {t("next_editor_discard_retry")}
-                </Button>
-              )}
+            ) : (
+              !(showRecovery && assistantPending) && assistantButton
+            )}
+          </div>
+          {fieldError && (
+            <div
+              role="alert"
+              className="lexicon-next-field-error"
+              id={fieldId + "-error"}
+            >
+              {fieldError}
             </div>
+          )}
+          {canCreate && (
+            <div className="lexicon-lookup-welcome" aria-hidden={!welcome}>
+              <div>
+                <div className="lexicon-lookup-art" aria-hidden="true" />
+                <p>
+                  {beforeKey}
+                  <kbd>Enter</kbd>
+                  {afterKey}
+                </p>
+              </div>
+            </div>
+          )}
+        </Card>
+        {busy === "detect" && (
+          <div role="status" className="lexicon-next-lookup-status">
+            {t("next_editor_lookup_pending")}
+          </div>
+        )}
+        {error && typeof retry !== "number" && !annotationDialog && (
+          <Alert
+            type="error"
+            showIcon
+            title={error}
+            action={
+              showRecovery ? (
+                createAction
+              ) : retry === "detect" ? (
+                <Button onClick={() => void detect()}>
+                  {t("next_editor_retry_detection")}
+                </Button>
+              ) : (
+                uncertain && (
+                  <Button href={`/lexicon-next?${languageSearch}`}>
+                    {t("next_editor_back_lexicon")}
+                  </Button>
+                )
+              )
+            }
+          />
+        )}
+        {detection && entryMatches && (
+          <>
+            <ExistingEntryMatches
+              kind={detection.kind}
+              action={showRecovery ? null : createAction}
+              hint={
+                missingPermission
+                  ? t(
+                      "creation_this_account_cannot_change_this_entry_s_annotation"
+                    )
+                  : needsAnnotation && !pendingIntent
+                    ? t("next_editor_homograph_note")
+                    : undefined
+              }
+              pageError={
+                typeof retry === "number" && error
+                  ? { page: retry, message: error }
+                  : undefined
+              }
+              result={entryMatches}
+              languageSearch={languageSearch}
+              disabled={locked}
+              loading={busy === "matches"}
+              onPageChange={(page) => void matchPage(page)}
+              assistantAction={
+                assistantTarget && assistantAvailable
+                  ? (entry) =>
+                      entry.kind === detection.kind &&
+                      canStartFor(entry) && (
+                        <Button
+                          aria-label={t("entry_ai_start_for_entry")}
+                          disabled={locked}
+                          onClick={() => void startAssistant(entry)}
+                        >
+                          {t("next_editor_start_assistant")}
+                        </Button>
+                      )
+                  : undefined
+              }
+            />
+            <DictionaryDetectionCard detection={detection} />
+            {detection.matches.length > 0 && !pendingIntent && (
+              <div className="lexicon-next-prefill-note">
+                <Info size={15} aria-hidden />
+                {t("next_editor_create_input")}
+              </div>
+            )}
           </>
         )}
       </div>
       {annotationDialog && (
         <EntryAnnotationModal
+          compactCreation
           creating
+          retryAnnotation={!!pendingIntent?.entryId}
           groups={annotationGroups}
           rows={[
             ...annotationRows,
@@ -844,6 +957,8 @@ export function EntryStart({
           onClose={() => {
             setAnnotationDialog(undefined);
             setError(undefined);
+            // 关闭时弹窗会直接卸载。等待重试入口从错误栏回到词库卡片。
+            requestAnimationFrame(() => createButton.current?.focus());
           }}
           onSave={(values) => {
             void create(values.incoming?.trim());

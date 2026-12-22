@@ -28,12 +28,6 @@
   "apps/admin/src/features/console/ConsoleSidebar.tsx": {
     "inline-visual-style": 4
   },
-  "apps/admin/src/features/dictionary/EntryAnnotationModal.css": {
-    "raw-color": 2
-  },
-  "apps/admin/src/features/dictionary/EntryAnnotationModal.tsx": {
-    "inline-visual-style": 2
-  },
   "apps/admin/src/features/dictionary/SmartDictionary.tsx": {
     "inline-visual-style": 5
   },
@@ -152,9 +146,6 @@
     "raw-font-size": 13
   },
   "apps/admin/src/features/lexicon-next/EntryList.tsx": {
-    "inline-visual-style": 1
-  },
-  "apps/admin/src/features/lexicon-next/EntryStart.tsx": {
     "inline-visual-style": 1
   },
   "apps/admin/src/features/permissions/AdminPermissionEditor.tsx": {

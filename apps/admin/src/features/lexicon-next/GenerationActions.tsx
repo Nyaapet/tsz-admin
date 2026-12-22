@@ -1,16 +1,17 @@
 import { useContext } from "react";
-import { Bot } from "lucide-react";
+import { Bot, Sparkles } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { GenerationContext } from "./generationContext";
 
-export function EntryAssistantButton() {
+export function EntryAssistantButton({ basics = false }: { basics?: boolean }) {
+  const Icon = basics ? Sparkles : Bot;
   const open = useContext(GenerationContext);
   const { t } = useLexiconEditorTranslation();
   return open ? (
     <Button
       size="small"
-      icon={<Bot aria-hidden="true" />}
+      icon={<Icon aria-hidden="true" />}
       onClick={(event) => open(event.currentTarget)}
     >
       {t("entry_ai_assistant")}
@@ -19,6 +20,8 @@ export function EntryAssistantButton() {
 }
 
 export function StartEntryAssistantButton({
+  compact,
+  resume,
   disabled,
   loading,
   onStart
@@ -26,17 +29,20 @@ export function StartEntryAssistantButton({
   disabled?: boolean;
   loading?: boolean;
   onStart: () => void;
+  compact?: boolean;
+  resume?: boolean;
 }) {
   const { t } = useLexiconEditorTranslation();
   return (
     <Button
+      size={compact ? "middle" : "large"}
       htmlType="button"
-      icon={<Bot aria-hidden="true" />}
+      icon={<Sparkles aria-hidden="true" />}
       disabled={disabled}
       loading={loading}
       onClick={onStart}
     >
-      {t("entry_ai_start_task")}
+      {resume ? t("next_editor_resume_assistant") : t("entry_ai_start_task")}
     </Button>
   );
 }

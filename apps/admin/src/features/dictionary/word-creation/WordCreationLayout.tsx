@@ -24,6 +24,7 @@ const WORD_STEP_TITLE: Record<WordCreationStep, WorkspaceMessage> = {
 interface Props {
   currentStep: WordCreationStep;
   headerAction?: ReactNode;
+  pageHeading?: ReactNode;
   overviewInHeader?: boolean;
   dictionary?: { path: string; label: string; back: string };
   stepLabels?: Partial<
@@ -50,6 +51,7 @@ interface Props {
 
 export function WordCreationLayout({
   currentStep,
+  pageHeading,
   headerAction,
   overviewInHeader = false,
   dictionary,
@@ -129,10 +131,14 @@ export function WordCreationLayout({
   );
 
   return (
-    <div className="word-creation-page" ref={pageRef}>
+    <div
+      className="word-creation-page"
+      data-lookup={pageHeading ? true : undefined}
+      ref={pageRef}
+    >
       {headerAction || overviewInHeader ? (
         <div className="word-creation-heading-actions">
-          {breadcrumb}
+          {pageHeading ?? breadcrumb}
           <div className="word-creation-tools">
             {overviewInHeader && (
               <HeaderOverview onOpen={onOverviewOpen}>{summary}</HeaderOverview>
