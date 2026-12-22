@@ -1,6 +1,12 @@
 import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from "@testing-library/react";
 import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -431,9 +437,18 @@ describe("admin 页面烟雾测试", () => {
     const all = screen.getByRole("radio", { name: /^全部\s*15$/ });
     expect(screen.getByRole("radio", { name: /^分给我\s*5$/ })).toBeVisible();
     expect(screen.getByRole("radio", { name: /^团队\s*10$/ })).toBeVisible();
-    all.focus();
-    fireEvent.keyDown(all, { key: "ArrowRight" });
-    expect(await screen.findByText("5 项")).toBeInTheDocument();
+    act(() => all.focus());
+    // Radix 在下一轮定时器中移焦，分段控件随焦点更新路由和计数。
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.keyDown(all, { key: "ArrowRight" });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(screen.getByText("5 项")).toBeInTheDocument();
     const mine = screen.getByRole("radio", { name: /^分给我\s*5$/ });
     expect(mine).toHaveFocus();
     expect(mine).toBeChecked();
