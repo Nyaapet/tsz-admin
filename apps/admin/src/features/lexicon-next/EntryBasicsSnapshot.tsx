@@ -26,7 +26,11 @@ export function EntryBasicsSnapshot({
   return (
     <div className="lexicon-next word-basics-workflow is-detected">
       {detection && !loading && !error ? (
-        <DictionaryDetectionCard detection={detection} snapshot={!onRetry} />
+        <DictionaryDetectionCard
+          localizeTags
+          detection={detection}
+          snapshot={!onRetry}
+        />
       ) : (
         <Card
           className="word-detection-result-card"

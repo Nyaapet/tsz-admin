@@ -440,6 +440,128 @@ it("进入基础步骤时重新读取内置词典", async () => {
   expect(button("下一步：词形与发音")).toBeVisible();
 });
 
+it("词典目录按记录切换同词性释义、读音和来源，保留原文及草稿对照", async () => {
+  const api = requests();
+  const match = {
+    term: "centre",
+    part_of_speech: "noun",
+    forms: [],
+    phonetics: [],
+    source_name: "First source",
+    source_version: "v1"
+  };
+  api.detect.mockResolvedValue({
+    surface: "centre",
+    kind: "word",
+    matches: [
+      { ...match, id: "a", glosses: ["a point in the middle"] },
+      {
+        ...match,
+        id: "b",
+        source_name: "Second source",
+        source_version: "v2",
+        glosses: [
+          "a place",
+          "an organisation",
+          "a place",
+          "another meaning",
+          "a place"
+        ],
+        forms: [{ text: "centres", tags: ["plural", "opaque-tag"] }],
+        phonetics: [{ ipa: "/test/", tags: ["General-American"] }]
+      }
+    ]
+  });
+  mount(api, `/lexicon-next/${id}?step=basics`);
+  const tabs = within(
+    await screen.findByRole("tablist", { name: "词典匹配" })
+  ).getAllByRole("tab");
+  expect(tabs).toHaveLength(2);
+  expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText(/First source/)).toBeVisible();
+  fireEvent.keyDown(tabs[0]!, { key: "ArrowDown" });
+  expect(tabs[1]).toHaveFocus();
+  expect(screen.queryByText(/First source/)).toBeNull();
+  expect(screen.getByText(/Second source/)).toHaveTextContent("v2");
+  const panel = within(screen.getByRole("tabpanel"));
+  expect(panel.getByText(/通用美音/)).toBeVisible();
+  expect(panel.getByText(/复数.*opaque-tag/)).toBeVisible();
+  expect(panel.getAllByText("a place")).toHaveLength(1);
+  expect(panel.queryByText("another meaning")).toBeNull();
+  expect(panel.getByText("原文出现 3 次")).toBeVisible();
+  fireEvent.click(button("查看重复原文"));
+  expect(panel.getAllByText("a place")).toHaveLength(2);
+  fireEvent.click(button(/展开其余 2 条释义/));
+  expect(panel.getAllByText("a place")).toHaveLength(3);
+  fireEvent.click(button("合并相同文本"));
+  expect(panel.getByText("原文出现 3 次")).toBeVisible();
+  expect(panel.getByText("another meaning")).toBeVisible();
+  fireEvent.click(button("对照草稿"));
+  expect(screen.getByRole("region", { name: "草稿预览" })).toHaveTextContent(
+    "centre"
+  );
+  expect(panel.getByText("another meaning")).toBeVisible();
+  fireEvent.click(button("返回匹配列表"));
+  expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+    "a place"
+  );
+  fireEvent.click(button("下一条匹配"));
+  expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
+    "a point"
+  );
+  expect(screen.queryByText("another meaning")).toBeNull();
+  expect(api.detect).toHaveBeenCalledTimes(1);
+  expect(api.save).not.toHaveBeenCalled();
+  expect(api.create).not.toHaveBeenCalled();
+});
+
+it("词典目录在没有词典权限时复用已有快照，不遗漏无释义或异形记录", async () => {
+  const api = requests();
+  useAuthStore.setState({
+    profile: {
+      ...useAuthStore.getState().profile!,
+      permissions: ["words.access"]
+    }
+  });
+  const match = {
+    part_of_speech: "noun",
+    glosses: [],
+    forms: [],
+    phonetics: [],
+    source_name: "Snapshot",
+    source_version: "2026"
+  };
+  api.get.mockResolvedValue({
+    ...entry,
+    creation_detection: {
+      kind: "word",
+      surface: "centre",
+      matches: [
+        { ...match, id: "1", term: "centre" },
+        {
+          ...match,
+          id: "2",
+          term: "center",
+          forms: [{ text: "centers", tags: ["plural"] }]
+        }
+      ]
+    }
+  });
+  mount(api, `/lexicon-next/${id}?step=basics`);
+  const tablist = within(
+    await screen.findByRole("tablist", { name: "词典匹配" })
+  );
+  expect(screen.getByText("创建时快照")).toBeVisible();
+  expect(
+    within(screen.getByRole("tabpanel")).getByText("暂无释义")
+  ).toBeVisible();
+  fireEvent.click(tablist.getByRole("tab", { name: /center/ }));
+  expect(
+    within(screen.getByRole("tabpanel")).getByText("centers")
+  ).toBeVisible();
+  expect(api.detect).not.toHaveBeenCalled();
+});
+
 it("回看空词典不会引导重复创建，仍能进入词形步骤", async () => {
   const api = requests();
   api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
