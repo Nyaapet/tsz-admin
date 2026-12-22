@@ -277,6 +277,9 @@ export function WorkPanel({ profile }: { profile: AdminProfile }) {
   return (
     <section
       className={`dashboard-work${empty || !links.length ? " dashboard-work-wide" : ""}`}
+      data-compact={
+        (!empty && visible.length <= 2 && links.length >= 3) || undefined
+      }
       aria-label={t("operations")}
     >
       {queues.length > 0 &&

@@ -435,21 +435,16 @@ describe("admin 页面烟雾测试", () => {
       page_size: 1
     });
     const all = screen.getByRole("radio", { name: /^全部\s*15$/ });
-    expect(screen.getByRole("radio", { name: /^分给我\s*5$/ })).toBeVisible();
-    expect(screen.getByRole("radio", { name: /^团队\s*10$/ })).toBeVisible();
-    act(() => all.focus());
-    // Radix 在下一轮定时器中移焦，分段控件随焦点更新路由和计数。
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      fireEvent.keyDown(all, { key: "ArrowRight" });
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(0);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(screen.getByText("5 项")).toBeInTheDocument();
     const mine = screen.getByRole("radio", { name: /^分给我\s*5$/ });
+    expect(mine).toBeVisible();
+    expect(screen.getByRole("radio", { name: /^团队\s*10$/ })).toBeVisible();
+    // Radix 在下一轮移焦并触发选中，等焦点到达后由 act 刷新路由状态。
+    await act(async () => {
+      all.focus();
+      fireEvent.keyDown(all, { key: "ArrowRight" });
+      await vi.waitUntil(() => document.activeElement === mine);
+    });
+    expect(screen.getByText("5 项")).toBeInTheDocument();
     expect(mine).toHaveFocus();
     expect(mine).toBeChecked();
     fireEvent.keyUp(mine, { key: "ArrowRight" });
@@ -474,6 +469,28 @@ describe("admin 页面烟雾测试", () => {
     fireEvent.click(screen.getByRole("button", { name: "刷新首页" }));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(6));
     expect(await screen.findByText("2 项")).toBeInTheDocument();
+  });
+
+  it("按筛选后的队列行数而非待办总数收紧布局，切换时保留统计视图", async () => {
+    for (const total of [3, 4]) {
+      vi.mocked(lookupIssues.list).mockResolvedValueOnce({
+        items: [],
+        pagination: { page: 1, page_size: 1, total, total_pages: total }
+      });
+    }
+    renderHome();
+    await screen.findByText("9 项");
+    const work = screen.getByRole("region", { name: "运营与工作入口" });
+    expect(work).not.toHaveAttribute("data-compact");
+    fireEvent.click(screen.getByRole("radio", { name: "数据" }));
+    for (const name of [/^分给我/, /^团队/]) {
+      fireEvent.click(screen.getByRole("radio", { name }));
+      expect(work).toHaveAttribute("data-compact");
+    }
+    fireEvent.click(screen.getByRole("radio", { name: /^全部/ }));
+    expect(work).not.toHaveAttribute("data-compact");
+    expect(screen.getByRole("table")).toHaveTextContent("2026-10-19");
+    expect(screen.getByText("累计用户")).toBeVisible();
   });
 
   it("严格模式重复挂载时复用未完成且不支持取消的计数请求", async () => {
