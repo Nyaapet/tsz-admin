@@ -108,6 +108,7 @@ export function V3RelationsGrid({
   relationDisplaySnapshots,
   relatedSource,
   compactEmpty = false,
+  renderTags,
   renderEmpty
 }: {
   sense: WordSenseWritableV3;
@@ -120,6 +121,7 @@ export function V3RelationsGrid({
   relationDisplaySnapshots?: RelationDisplaySnapshots;
   relatedSource?: RelatedSuggestionsSource;
   compactEmpty?: boolean;
+  renderTags?: (row: WordRelationWritableV3, senseNumber?: number) => ReactNode;
   renderEmpty?: (type: RelationType) => ReactNode;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -328,12 +330,20 @@ export function V3RelationsGrid({
                     }
                   >
                     {(relationSorting) => (
-                      <Flex className="word-relation-list" vertical>
+                      <Flex
+                        className={
+                          renderTags
+                            ? "word-relation-list has-tags"
+                            : "word-relation-list"
+                        }
+                        vertical
+                      >
                         <div className="word-relation-column-heads">
                           <span />
                           <span>{metric}</span>
                           <span>{relationLabel(relationType, t)}</span>
                           <span>{t("panel_match_meaning")}</span>
+                          {renderTags && <span>{t("lex_tags")}</span>}
                           <span />
                         </div>
                         {relations.map(({ relation, group }, relationIndex) => (
@@ -935,6 +945,11 @@ export function V3RelationsGrid({
                                               }}
                                             />
                                           ) : null}
+                                          {group.length > 1 &&
+                                            renderTags?.(
+                                              member,
+                                              glossIndex + 1
+                                            )}
                                         </Flex>
                                       ))}
                                     </Flex>
@@ -1273,6 +1288,7 @@ export function V3RelationsGrid({
                                             >
                                               {boundGlossText(member)}
                                             </Typography.Text>
+
                                             {/* 与手动词义一致：只剩一条时不给词义级删除，
                                                   免得同一个「删」在两处含义不同——这里删的是
                                                   一条词义，整条关联去掉走行级删除。想清空也可以
@@ -1315,6 +1331,11 @@ export function V3RelationsGrid({
                                                 }}
                                               />
                                             ) : null}
+                                            {group.length > 1 &&
+                                              renderTags?.(
+                                                member,
+                                                glossIndex + 1
+                                              )}
                                           </Flex>
                                         ))}
                                       </Flex>
@@ -1323,6 +1344,7 @@ export function V3RelationsGrid({
                                 ) : null}
                               </Flex>
                             )}
+                            {group.length === 1 && renderTags?.(relation)}
                             {relationInputIssue(relation) ? (
                               <div
                                 className="word-relation-input-error"
