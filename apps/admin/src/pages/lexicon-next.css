@@ -880,6 +880,36 @@
   + div {
   margin-top: var(--ui-space-2);
 }
+.lexicon-next-meanings .word-relation-list.has-tags {
+  --relation-tag-width: clamp(128px, 18cqi, 160px);
+}
+.lexicon-next-meanings .word-relation-tags {
+  width: 100%;
+  min-width: 0;
+}
+.lexicon-next-meanings .word-relation-gloss-row > .word-relation-tags {
+  flex: 0 0 min(40%, var(--relation-tag-width));
+}
+@container word-creation-content (width > 700px) {
+  .lexicon-next-meanings
+    .word-relation-list.has-tags
+    > :is(.word-relation-column-heads, .word-relation-row) {
+    grid-template-columns:
+      50px 112px minmax(0, 1fr) minmax(0, 1.5fr) var(--relation-tag-width)
+      24px;
+  }
+  .lexicon-next-meanings
+    .word-relation-list.has-tags
+    .word-relation-row
+    > .word-relation-delete {
+    grid-column: -2;
+  }
+  .lexicon-next-meanings
+    .word-relation-row
+    > .word-relation-sense:has(.word-relation-tags) {
+    grid-column: 4 / -2;
+  }
+}
 /* 搜索和匹配词义各占一行，序号、分值、删除仍按原顺序操作。 */
 @container word-creation-content (max-width: 700px) {
   .lexicon-next-meanings .word-relation-column-heads {
@@ -905,12 +935,28 @@
     > :is(
       .word-relation-search,
       .word-relation-sense,
+      .word-relation-tags,
       .word-relation-input-error
     ) {
     grid-column: 1 / -1;
   }
   .lexicon-next-meanings .word-relation-row > .word-relation-input-error {
     grid-row: 3;
+  }
+}
+@container word-creation-content (420px <= width <= 700px) {
+  .lexicon-next-meanings
+    .word-relation-row:has(> .word-relation-tags)
+    > .word-relation-sense {
+    grid-column: 1 / 3;
+  }
+  .lexicon-next-meanings .word-relation-row > .word-relation-tags {
+    grid-column: 3 / -1;
+  }
+  .lexicon-next-meanings .word-relation-list.has-tags {
+    --relation-tag-width: calc(
+      112px + var(--ui-space-2) + var(--ui-control-height-sm)
+    );
   }
 }
 .lexicon-next-meanings .word-sense-list > .word-section-add-button {

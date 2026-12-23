@@ -347,6 +347,11 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       score: "87.5"
     })
   );
+  expect(
+    (await screen.findByRole("combobox", { name: /近义词 work 标签/ })).closest(
+      ".word-relation-row"
+    )
+  ).toContainElement(screen.getByLabelText("拖动近义词 1"));
   for (const name of [/词义.*标签/, /近义词 work 标签/]) {
     fireEvent.mouseDown(await screen.findByRole("combobox", { name }));
     fireEvent.click((await screen.findAllByText("考试重点")).at(-1)!);
@@ -462,4 +467,35 @@ it("拖动整条近义词可以放在另一条的匹配词义输入框上", () =
   fireEvent.dragOver(to, { dataTransfer });
   fireEvent.drop(to, { dataTransfer });
   expect(screen.getAllByLabelText("近义词待关联词义")[0]).toHaveValue("heart");
+});
+
+it("同一派生词的标签框分别跟随各自的匹配词义", () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Relations
+        rows={["集体主义", "群体意识"].map((gloss, index) => ({
+          id: String(index),
+          relation: "derivative",
+          pending_target_headword: "weism",
+          pending_target_gloss: gloss,
+          score: "85"
+        }))}
+        entryId="source"
+        senseId="s"
+        target="en-GB"
+        medium="zh-Hans"
+        requests={api.lexiconNext}
+        disabled={false}
+        tags={[]}
+        onTagsChange={vi.fn()}
+        onChange={vi.fn()}
+      />
+    </QueryClientProvider>
+  );
+  for (const n of [1, 2]) {
+    const gloss = screen.getByLabelText(`派生词待关联词义 ${n}`);
+    expect(gloss.closest(".word-relation-gloss-row")).toContainElement(
+      screen.getByRole("combobox", { name: `派生词 weism 标签 ${n}` })
+    );
+  }
 });

@@ -148,6 +148,54 @@ export function Relations({
       )}
       <AdminControls componentDisabled={disabled}>
         <V3RelationsGrid
+          renderTags={
+            tags && onTagsChange
+              ? (row, senseNumber) => {
+                  const label =
+                    relationLabel(row.relation, t) +
+                    " " +
+                    (snapshots[row.id]?.headword ||
+                      row.pending_target_headword ||
+                      rows.indexOf(row) + 1) +
+                    " " +
+                    t("lex_tags");
+                  return (
+                    <Select
+                      mode="multiple"
+                      aria-label={
+                        senseNumber ? label + " " + senseNumber : label
+                      }
+                      placeholder={t("lex_choose_tags")}
+                      size="small"
+                      maxTagCount={1}
+                      maxTagPlaceholder={(hidden) => "+" + hidden.length}
+                      className="word-relation-tags"
+                      disabled={disabled || !tags.length}
+                      value={
+                        assignments.find((a) => a.relation_id === row.id)
+                          ?.tag_ids ?? []
+                      }
+                      options={tags.map((tag) => ({
+                        value: tag.id,
+                        label: i18n.language.startsWith("en")
+                          ? tag.name_en
+                          : tag.name_zh
+                      }))}
+                      onChange={(tag_ids: string[]) => {
+                        const rest = assignments.filter(
+                          (a) => a.relation_id !== row.id
+                        );
+                        onTagsChange(
+                          tag_ids.length
+                            ? [...rest, { relation_id: row.id, tag_ids }]
+                            : rest
+                        );
+                      }}
+                    />
+                  );
+                }
+              : undefined
+          }
           compactEmpty
           key={`${target}:${medium}`}
           sense={sense}
@@ -181,50 +229,6 @@ export function Relations({
             });
           }}
         />
-        {tags &&
-          onTagsChange &&
-          rows.map((row, index) => {
-            const label =
-              relationLabel(row.relation, t) +
-              " " +
-              (snapshots[row.id]?.headword ||
-                row.pending_target_headword ||
-                index + 1) +
-              " " +
-              t("lex_tags");
-            return (
-              <div key={row.id}>
-                {label}{" "}
-                <Select
-                  mode="multiple"
-                  aria-label={label}
-                  placeholder={t("lex_choose_tags")}
-                  style={{ minWidth: 180 }}
-                  disabled={disabled || !tags.length}
-                  value={
-                    assignments.find((a) => a.relation_id === row.id)
-                      ?.tag_ids ?? []
-                  }
-                  options={tags.map((tag) => ({
-                    value: tag.id,
-                    label: i18n.language.startsWith("en")
-                      ? tag.name_en
-                      : tag.name_zh
-                  }))}
-                  onChange={(tag_ids: string[]) => {
-                    const rest = assignments.filter(
-                      (a) => a.relation_id !== row.id
-                    );
-                    onTagsChange(
-                      tag_ids.length
-                        ? [...rest, { relation_id: row.id, tag_ids }]
-                        : rest
-                    );
-                  }}
-                />
-              </div>
-            );
-          })}
       </AdminControls>
     </SenseSection>
   );
