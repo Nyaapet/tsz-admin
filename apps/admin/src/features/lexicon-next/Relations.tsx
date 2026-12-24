@@ -48,6 +48,7 @@ function useTargets(
 }
 
 export function Relations({
+  compact = false,
   tags,
   assignments = [],
   onTagsChange,
@@ -60,6 +61,7 @@ export function Relations({
   disabled,
   onChange
 }: {
+  compact?: boolean;
   tags?: LexiconTaxonomy[];
   assignments?: NextMeaning["relation_tags"];
   onTagsChange?: (rows: NonNullable<NextMeaning["relation_tags"]>) => void;
@@ -75,7 +77,7 @@ export function Relations({
   ) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(compact);
   const actor = useAuthStore((state) => state.profile?.id);
   const targets = useTargets(rows, requests);
   const relatedSource: RelatedSuggestionsSource = {
@@ -123,6 +125,7 @@ export function Relations({
       ];
     })
   );
+  const count = groupRelations(rows).length;
   const meaning: WordMeaningWritableV3 = {
     id: meaningId,
     sub_pos: "",
@@ -135,16 +138,16 @@ export function Relations({
   return (
     <MeaningSection
       label={t("related_words")}
-      count={groupRelations(rows).length}
-      unit="项"
-      collapsed={collapsed}
+      count={count}
+      unit={t(count === 1 ? "meaning_link_one" : "next_component_count_unit")}
+      collapsed={collapsed && !targets.failed}
       onToggle={() => setCollapsed(!collapsed)}
     >
       {targets.failed && (
         <Alert
           type="error"
-          title="关联词读取失败"
-          action={<Button onClick={targets.retry}>重试</Button>}
+          title={t("meaning_relations_failed")}
+          action={<Button onClick={targets.retry}>{t("retry")}</Button>}
         />
       )}
       <AdminControls componentDisabled={disabled}>
@@ -259,8 +262,8 @@ export function RelationsPreview({
       {targets.failed && (
         <Alert
           type="error"
-          title="关联词读取失败"
-          action={<Button onClick={targets.retry}>重试</Button>}
+          title={t("meaning_relations_failed")}
+          action={<Button onClick={targets.retry}>{t("retry")}</Button>}
         />
       )}
       {(["derivative", "synonym", "antonym"] as const).map((kind) => {

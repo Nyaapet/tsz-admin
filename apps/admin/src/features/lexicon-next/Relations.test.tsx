@@ -309,6 +309,7 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       </App>
     </QueryClientProvider>
   );
+  fireEvent.click(screen.getByRole("button", { name: "展开拓展词" }));
   for (const type of ["派生词", "近义词", "反义词"]) {
     expect(screen.getByRole("button", { name: "添加" + type })).toBeEnabled();
     expect(screen.queryByText("暂无" + type)).toBeNull();
@@ -354,6 +355,7 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       ".word-relation-row"
     )
   ).toContainElement(screen.getByLabelText("拖动近义词 1"));
+  fireEvent.click(screen.getByRole("button", { name: "更多属性" }));
   for (const name of [/词义.*标签/, /近义词 work 标签/]) {
     fireEvent.mouseDown(await screen.findByRole("combobox", { name }));
     fireEvent.click((await screen.findAllByText("考试重点")).at(-1)!);

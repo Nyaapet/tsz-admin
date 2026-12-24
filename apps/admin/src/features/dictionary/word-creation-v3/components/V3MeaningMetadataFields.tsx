@@ -25,6 +25,7 @@ export function V3MeaningMetadataFields({
   catalogPos,
   groupOptions,
   meaningLabels = false,
+  showAdvanced = true,
   subPosIssue,
   frequencyIssue,
   groupsAvailable = true,
@@ -37,6 +38,7 @@ export function V3MeaningMetadataFields({
   catalogPos?: PartOfSpeechCatalogItem;
   groupOptions: { value: string; label: string }[];
   meaningLabels?: boolean;
+  showAdvanced?: boolean;
   subPosIssue?: V3DraftValidationIssue;
   frequencyIssue?: V3DraftValidationIssue;
   groupsAvailable?: boolean;
@@ -160,58 +162,68 @@ export function V3MeaningMetadataFields({
             {issueHelp(subPosIssue)}
           </label>
         )}
-      <label className="word-meaning-field word-meaning-field-frequency">
-        <Typography.Text type="secondary">{t("frequency")}</Typography.Text>
-        <InputNumber
-          aria-label={t(
-            meaningLabels
-              ? "meaning_frequency_label"
-              : "legacy_meaning_frequency_label",
-            { index: index + 1 }
-          )}
-          data-v3-field="frequency"
-          data-v3-node-id={meaning.id}
-          placeholder="0–100"
-          max={100}
-          min={0}
-          onChange={(value) =>
-            onChange({ frequency: value === null ? undefined : String(value) })
-          }
-          precision={2}
-          step={0.01}
-          suffix="%"
-          status={frequencyIssue ? "error" : undefined}
-          value={
-            meaning.frequency === undefined ? null : Number(meaning.frequency)
-          }
-        />
-        {issueHelp(frequencyIssue)}
-      </label>
-      <div className="word-meaning-context-toggle">
-        <Typography.Text type="secondary">
-          {t("context_dependent")}
-        </Typography.Text>
-        <div
-          className="word-meaning-context-control"
-          onKeyDown={(event) => {
-            if (disabled) return;
-            if (event.key !== "Enter" && event.key !== " ") return;
-            event.preventDefault();
-            onChange({ depends_on_context: !meaning.depends_on_context });
-          }}
-        >
-          <Switch
-            aria-label={t(
-              meaningLabels
-                ? "meaning_context_label"
-                : "legacy_meaning_context_label",
-              { index: index + 1 }
-            )}
-            checked={meaning.depends_on_context ?? false}
-            onChange={(depends_on_context) => onChange({ depends_on_context })}
-          />
-        </div>
-      </div>
+      {showAdvanced && (
+        <>
+          <label className="word-meaning-field word-meaning-field-frequency">
+            <Typography.Text type="secondary">{t("frequency")}</Typography.Text>
+            <InputNumber
+              aria-label={t(
+                meaningLabels
+                  ? "meaning_frequency_label"
+                  : "legacy_meaning_frequency_label",
+                { index: index + 1 }
+              )}
+              data-v3-field="frequency"
+              data-v3-node-id={meaning.id}
+              placeholder="0–100"
+              max={100}
+              min={0}
+              onChange={(value) =>
+                onChange({
+                  frequency: value === null ? undefined : String(value)
+                })
+              }
+              precision={2}
+              step={0.01}
+              suffix="%"
+              status={frequencyIssue ? "error" : undefined}
+              value={
+                meaning.frequency === undefined
+                  ? null
+                  : Number(meaning.frequency)
+              }
+            />
+            {issueHelp(frequencyIssue)}
+          </label>
+          <div className="word-meaning-context-toggle">
+            <Typography.Text type="secondary">
+              {t("context_dependent")}
+            </Typography.Text>
+            <div
+              className="word-meaning-context-control"
+              onKeyDown={(event) => {
+                if (disabled) return;
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onChange({ depends_on_context: !meaning.depends_on_context });
+              }}
+            >
+              <Switch
+                aria-label={t(
+                  meaningLabels
+                    ? "meaning_context_label"
+                    : "legacy_meaning_context_label",
+                  { index: index + 1 }
+                )}
+                checked={meaning.depends_on_context ?? false}
+                onChange={(depends_on_context) =>
+                  onChange({ depends_on_context })
+                }
+              />
+            </div>
+          </div>
+        </>
+      )}
       {children}
     </div>
   );

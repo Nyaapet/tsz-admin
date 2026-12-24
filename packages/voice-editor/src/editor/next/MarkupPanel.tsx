@@ -158,6 +158,7 @@ export function MarkupPanel({
   const grammarMode = mode === "grammar";
   const associationMode = mode === "association";
   const composedMode = grammarMode || associationMode;
+  const studioText = dialog?.formSettings && composedMode;
   const selectionMode =
     grammarMode ||
     associationMode ||
@@ -216,6 +217,9 @@ export function MarkupPanel({
     (tool) =>
       (tool.key === "pause" && mode !== "voice-trial") || tool.key === "voices"
   );
+  // 释义在正文下方常驻入口和时长，例句从上方工具栏展开。
+  const pauseTool = bottomTools.find((tool) => tool.key === "pause");
+  const toolbarPause = focused && !pauseInSettings ? pauseTool : undefined;
   const uploadTool = selectionMode
     ? tools.find((tool) => tool.key === "uploads")
     : undefined;
@@ -250,7 +254,11 @@ export function MarkupPanel({
         className={`tsz-ve-tool-toggle ${tool.icon ? "tsz-ve-icon-tool" : ""} ${tool.className ?? ""}`}
         aria-label={tool.ariaLabel ?? tool.label}
         aria-pressed={
-          isVoices ? undefined : (tool.active ?? openTool === tool.key)
+          isVoices
+            ? undefined
+            : studioText && tool.key === "text" && pauseTool?.active
+              ? false
+              : (tool.active ?? openTool === tool.key)
         }
         aria-expanded={
           isVoices
@@ -362,11 +370,6 @@ export function MarkupPanel({
       selectedLiaisonIndex={selectedLiaisonIndex}
     />
   );
-  // 英文释义在配音区常驻停顿和时长，其他弹窗仍从正文工具栏展开。
-  const toolbarPause =
-    focused && !pauseInSettings
-      ? bottomTools.find((tool) => tool.key === "pause")
-      : undefined;
   const rows = bottomTools.filter(
     (tool) => tool !== toolbarPause || tool.active
   );
@@ -426,28 +429,38 @@ export function MarkupPanel({
       (toolbarPause ||
         showErase ||
         visibleTools.some((tool) => pauseInSettings || tool.key !== "text"));
-    const inlineHistory = formSoundSettings && Boolean(showToolbar);
+    const inlineHistory = Boolean(
+      (formSoundSettings || studioText) && showToolbar
+    );
     const formatTools = headerTools.filter(contextual);
     const showRoles =
       grammarMode && selectionText && !draft.start && !contentReadOnly;
     const showFormats = selectionText && formatTools.length > 0 && !draft.start;
-    const status = selectionText
-      ? t("dialog_selected_characters", {
+    function status() {
+      if (selectionText)
+        return t("dialog_selected_characters", {
           p0: Array.from(selectionText).length
-        })
-      : mode === "phoneme-settings"
-        ? t(
-            "select_gaps_in_the_form_spelling_to_add_pauses_edit_phoneme_text_in_the_ext"
-          )
-        : soundSettings
-          ? t("select_pause_choose_a_duration_and_click_a_word_gap")
-          : contentReadOnly
-            ? t("text_is_read_only_select_words_or_phrases_to_edit_their_links")
-            : brush.kind === "erase"
-              ? t(
-                  "clear_mode_click_existing_liaison_marks_or_pauses_to_remove_them"
-                )
-              : t("select_text_to_annotate");
+        });
+      if (studioText && brush.kind === "pause")
+        return t("choose_a_duration_then_click_word_gaps_esc_to_exit");
+      if (studioText && pauseTool?.active)
+        return t(
+          "choose_a_pause_duration_then_click_a_grey_insertion_point_between_words"
+        );
+      if (mode === "phoneme-settings")
+        return t(
+          "select_gaps_in_the_form_spelling_to_add_pauses_edit_phoneme_text_in_the_ext"
+        );
+      if (soundSettings)
+        return t("select_pause_choose_a_duration_and_click_a_word_gap");
+      if (contentReadOnly)
+        return t(
+          "text_is_read_only_select_words_or_phrases_to_edit_their_links"
+        );
+      return brush.kind === "erase"
+        ? t("clear_mode_click_existing_liaison_marks_or_pauses_to_remove_them")
+        : t("select_text_to_annotate");
+    }
     return (
       <>
         <DialogTextPanel
@@ -482,7 +495,7 @@ export function MarkupPanel({
             (mode === "spelling-settings" && toolbarPause?.active)
               ? null
               : !isIpa
-                ? status
+                ? status()
                 : undefined
           }
           clear={

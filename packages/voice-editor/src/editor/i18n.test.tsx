@@ -138,3 +138,18 @@ it("适配器已显示错误随界面语言更新，错误码与重试属性保�
   expect(pending.retryable).toBe(true);
   view.unmount();
 });
+
+it("配音请求断网时使用本地提示，保留其他提供方错误", () => {
+  expect(
+    voiceEditorErrorMessage(
+      new TypeError("Failed to fetch"),
+      "operation_failed_try_again"
+    )
+  ).toMatchObject({ key: "voice_network_unavailable" });
+  expect(
+    voiceEditorErrorMessage(
+      new TypeError("provider rejected"),
+      "operation_failed_try_again"
+    )
+  ).toBe("provider rejected");
+});

@@ -134,6 +134,9 @@ async function chooseGrammarOption(label: string, option: string) {
   );
 }
 
+function showEditor(name: "语义区间" | "语法结构" | "更多属性" | "完成") {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
 it("词性目录加载期间新增释义也能使用草稿里已配置的结构", async () => {
   let resolveCatalog!: (value: typeof partOfSpeechCatalogFixture) => void;
   const catalogResponse = new Promise<typeof partOfSpeechCatalogFixture>(
@@ -147,12 +150,15 @@ it("词性目录加载期间新增释义也能使用草稿里已配置的结构"
     "N-COUNT",
     { catalogResponse }
   );
+  showEditor("语法结构");
   expect(
     screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
   ).toBeDisabled();
+  showEditor("完成");
   fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
   fireEvent.click(screen.getByRole("button", { name: "添加中文释义" }));
   resolveCatalog(partOfSpeechCatalogFixture);
+  showEditor("语法结构");
   await waitFor(() =>
     expect(
       screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
@@ -176,6 +182,7 @@ it("新增各语种释义默认选择第一条完整匹配的结构，手选和�
     [],
     "N-COUNT"
   );
+  showEditor("语法结构");
   await waitFor(() =>
     expect(
       screen.getByRole("combobox", {
@@ -183,6 +190,7 @@ it("新增各语种释义默认选择第一条完整匹配的结构，手选和�
       })
     ).toBeEnabled()
   );
+  showEditor("完成");
   fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
   fireEvent.click(screen.getByRole("button", { name: "添加中文释义" }));
   expect(definitions()).toMatchObject([
@@ -204,9 +212,11 @@ it("新增各语种释义默认选择第一条完整匹配的结构，手选和�
   await chooseGrammarOption("英文释义 2 语法结构", "未选择");
   expect(definitions()[2]).not.toHaveProperty("grammar_structure_id");
 
+  showEditor("语法结构");
   fireEvent.keyDown(screen.getByRole("button", { name: "拖动语法结构 4" }), {
     key: "ArrowUp"
   });
+  showEditor("完成");
   fireEvent.click(screen.getByRole("button", { name: "添加英文释义" }));
   expect(definitions()[2]).not.toHaveProperty("grammar_structure_id");
   expect(definitions()[3]).toMatchObject({
@@ -246,6 +256,7 @@ it.each([
       meaningSubPos
     );
     expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
+    if (label.startsWith("语法结构")) showEditor("语法结构");
     await chooseGrammarOption(label, "可数名词");
     expect(definitions()).toMatchObject([
       { id: "english", grammar_structure_id: "first" },
@@ -265,6 +276,7 @@ it("打开旧草稿时保留未选状态，新增时跳过其他词性及未填�
     [{ id: "existing", locale: "en", text: "paid work", style: "definition" }],
     "N-COUNT"
   );
+  showEditor("语法结构");
   await waitFor(() =>
     expect(
       screen.getByRole("combobox", {
@@ -272,6 +284,7 @@ it("打开旧草稿时保留未选状态，新增时跳过其他词性及未填�
       })
     ).toBeEnabled()
   );
+  showEditor("完成");
   fireEvent.click(screen.getByRole("button", { name: "添加中文释义" }));
   expect(definitions()).toHaveLength(2);
   expect(definitions()[0]).not.toHaveProperty("grammar_structure_id");
@@ -458,6 +471,7 @@ it("新词库语法富文本与细分词性绑定，改绑保留引用并筛选�
         </App>
       </QueryClientProvider>
     );
+    showEditor("语法结构");
     const binding = await screen.findByRole("combobox", {
       name: "语法结构 1 细分词性"
     });
@@ -506,6 +520,7 @@ it("新词库语法富文本与细分词性绑定，改绑保留引用并筛选�
     expect(saved.meanings[0].definitions[0].grammar_structure_id).toBe(
       "grammar"
     );
+    showEditor("完成");
     expect(
       screen
         .getByRole("combobox", { name: "中文释义 1 语法结构" })
@@ -555,15 +570,15 @@ it("只读词义总体数据禁用输入、排序和键盘语境切换", async (
       </App>
     </QueryClientProvider>
   );
+  showEditor("更多属性");
   expect(
     await screen.findByRole("spinbutton", { name: "释义 1 频率" })
   ).toBeDisabled();
   const toggle = screen.getByRole("switch", { name: "释义 1 是否依赖语境" });
   expect(toggle).toBeDisabled();
   fireEvent.keyDown(toggle.parentElement!, { key: "Enter" });
-  fireEvent.keyDown(screen.getByRole("button", { name: "拖动词义 1" }), {
-    key: "ArrowDown"
-  });
+  expect(screen.queryByRole("button", { name: "拖动词义 1" })).toBeNull();
+
   expect(screen.getByRole("button", { name: "删除词义 1" })).toBeDisabled();
   expect(onChange).not.toHaveBeenCalled();
   catalog.mockRestore();
@@ -630,7 +645,9 @@ it("已配置词性默认显示展开的词义与语法模板，切换英美保�
       initial
     );
     fireEvent.click(screen.getByRole("button", { name: "开启编辑" }));
+    showEditor("语法结构");
     await screen.findByRole("combobox", { name: "语法结构 1 细分词性" });
+    showEditor("完成");
     expect(screen.getByRole("button", { name: "添加英文释义" })).toBeVisible();
     const definition = screen.getByRole("textbox", { name: "英文释义 1" });
     expect(definition).toHaveValue("");
@@ -641,9 +658,11 @@ it("已配置词性默认显示展开的词义与语法模板，切换英美保�
     expect(screen.getByRole("textbox", { name: "中文释义 1" })).toHaveValue("");
     expect(screen.getByRole("textbox", { name: "中文释义 2" })).toHaveValue("");
     expect(screen.getByRole("button", { name: "删除词义 1" })).toBeDisabled();
+    showEditor("语法结构");
     expect(
       screen.getByRole("button", { name: "删除语法结构 1" })
     ).toBeDisabled();
+    showEditor("完成");
     const first: NextDraft = JSON.parse(
       screen.getByLabelText("模板草稿").textContent!
     );
@@ -719,9 +738,11 @@ it.each([false, true])(
           screen.getByRole("combobox", { name: "选择基本词性" })
         ).toBeEnabled();
       }
+      showEditor("语法结构");
       expect(
         screen.getByRole("button", { name: "添加语法结构" })
       ).toBeDisabled();
+      showEditor("完成");
       expect(screen.getByRole("button", { name: "添加词义" })).toBeDisabled();
       const beforeClick = changed.mock.calls.length;
       fireEvent.click(screen.getByRole("button", { name: "添加词义" }));
@@ -804,6 +825,7 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     ]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
+    fireEvent.click(screen.getByRole("button", { name: "展开中文常见译词" }));
     expect(
       screen.getByRole("textbox", { name: "批量录入常见译词" })
     ).toBeDisabled();
@@ -821,6 +843,7 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "添加词义" })).toBeEnabled()
     );
+    showEditor("语法结构");
     for (const name of [
       "添加语法结构",
       "添加英文释义",
@@ -830,6 +853,8 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     ]) {
       expect(screen.getByRole("button", { name })).toBeEnabled();
     }
+    showEditor("完成");
+    fireEvent.click(screen.getByRole("button", { name: "展开中文常见译词" }));
     expect(
       screen.getByRole("textbox", { name: "批量录入常见译词" })
     ).toBeEnabled();
@@ -1134,6 +1159,7 @@ it("窄屏的中英文各自分区，已有副标题直接显示", () => {
     name_en: "4",
     subtitle_en: "5"
   });
+  showEditor("语义区间");
   for (const [language, name, subtitle] of [
     ["中文", "2", "3"],
     ["英文", "4", "5"]
@@ -1158,6 +1184,7 @@ it("窄屏的中英文各自分区，已有副标题直接显示", () => {
 
 it("窄屏只在主动添加时展开空副标题，清空并离开后收起", () => {
   renderNarrowMeaningGroup({ id: "position", name_zh: "", name_en: "" });
+  showEditor("语义区间");
   expect(screen.getAllByRole("textbox")).toHaveLength(2);
   const chinese = within(screen.getByRole("group", { name: "中文" }));
   const english = within(screen.getByRole("group", { name: "英文" }));
@@ -1219,6 +1246,7 @@ it("协商能力时可单独改写和清空区间副标题", () => {
       </App>
     </QueryClientProvider>
   );
+  showEditor("语义区间");
   const chinese = screen.getByRole("textbox", {
     name: "语义区间 1 中文副标题"
   });
@@ -1477,9 +1505,11 @@ it.each([true, false])(
       "singular",
       "singular"
     ]);
+    showEditor("语法结构");
     fireEvent.keyDown(screen.getByRole("button", { name: "拖动语法结构 2" }), {
       key: "ArrowUp"
     });
+    showEditor("完成");
     for (const label of labels)
       expect(
         screen.getByRole("combobox", { name: label }).closest(".ui-select")
@@ -1540,6 +1570,7 @@ it("移除标签不改绑其他候选，恢复后原引用重新生效", async (
     screen
       .getByRole("combobox", { name: "英文释义 1 语法结构" })
       .closest(".ui-select");
+  showEditor("语法结构");
   const control = screen.getByRole("combobox", { name: "语法结构 2 细分词性" });
   await waitFor(() => expect(control).toBeEnabled());
   expect(selected()).toHaveTextContent("2. work");
@@ -1548,9 +1579,12 @@ it("移除标签不改绑其他候选，恢复后原引用重新生效", async (
       .closest(".ui-select")!
       .querySelector(".ui-select-selection-item-remove")!
   );
+  showEditor("完成");
   expect(selected()).toHaveTextContent("语法引用失效");
   expect(definitions()[0]?.grammar_structure_id).toBe("shared");
+  showEditor("语法结构");
   await chooseGrammarOption("语法结构 2 细分词性", "可数名词");
+  showEditor("完成");
   expect(selected()).toHaveTextContent("2. work");
   expect(definitions()[0]?.grammar_structure_id).toBe("shared");
 });
@@ -1656,3 +1690,26 @@ it.each([
     );
   }
 );
+it("新增空释义的默认语法可直接移除，改选结构后要确认", async () => {
+  const definitions = renderGrammarDraft(
+    [
+      nounGrammar("first", "a job", "N-COUNT"),
+      nounGrammar("second", "two jobs", "N-COUNT")
+    ],
+    [],
+    "N-COUNT"
+  );
+  const add = screen.getByRole("button", { name: "添加中文释义" });
+  const remove = () =>
+    fireEvent.click(screen.getByRole("button", { name: "删除中文释义 1" }));
+  fireEvent.click(add);
+  expect(definitions()[0]?.grammar_structure_id).toBe("first");
+  remove();
+  expect(definitions()).toEqual([]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(add);
+  await chooseGrammarOption("中文释义 1 语法结构", "2. two jobs");
+  remove();
+  expect(definitions()[0]?.grammar_structure_id).toBe("second");
+  expect(await screen.findByRole("dialog")).toHaveTextContent("语法结构");
+});

@@ -1,11 +1,14 @@
 @import "./form-windows.css";
 @import "./forms-voice.css";
-/* The editor and its portal windows share the list theme only on Step 2. */
-body:has(.lexicon-next-forms) {
+/* 词形和词义的配音窗口通过 portal 共用口音颜色。 */
+body:has(.lexicon-next-forms, .lexicon-meaning-editor) {
   --forms-uk: #1c65ce;
   --forms-us: #b73b78;
 }
-body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
+body[data-dashboard-theme="dark"]:has(
+    .lexicon-next-forms,
+    .lexicon-meaning-editor
+  ) {
   --forms-uk: #7db6ff;
   --forms-us: #f592bf;
 }
@@ -33,7 +36,9 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lexicon-next-editor.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav {
+.lexicon-next-editor:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tabs
+  > .ui-tabs-nav {
   align-items: center;
   min-height: 76px;
   padding: var(--ui-space-3) 0;
@@ -44,13 +49,19 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   border-radius: var(--ui-border-radius-dashboard);
 }
 /* Tabs 按两侧内容和溢出按钮的实测宽度计算滚动范围，间距需包含在这些元素内。 */
-.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav > .ui-tabs-extra-content {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tabs
+  > .ui-tabs-nav
+  > .ui-tabs-extra-content {
   padding-inline: var(--ui-space-5) var(--ui-space-6);
 }
-.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav > .ui-tabs-nav-operations {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tabs
+  > .ui-tabs-nav
+  > .ui-tabs-nav-operations {
   padding-inline-start: var(--ui-space-5);
 }
-.lexicon-next-forms
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
   .word-pos-tabs
   > .ui-tabs-nav
   .ui-tabs-extra-content:has(.forms-heading) {
@@ -59,42 +70,51 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   max-width: 42%;
   padding-inline: var(--ui-space-6) var(--ui-space-5);
 }
-.lexicon-next-forms .word-pos-tabs .forms-heading {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tabs
+  .forms-heading {
   min-width: 0;
   padding-inline-end: var(--ui-space-5);
   border-inline-end: 1px solid var(--word-line);
 }
-.lexicon-next-forms .word-pos-tab-handle,
-.lexicon-next-forms .word-pos-tab-content {
+:is(.lexicon-next-forms, .lexicon-meaning-editor) .word-pos-tab-handle,
+:is(.lexicon-next-forms, .lexicon-meaning-editor) .word-pos-tab-content {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
   padding: 0;
 }
-.lexicon-next-forms .word-pos-tab-handle .word-sort-drag-handle:disabled {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tab-handle
+  .word-sort-drag-handle:disabled {
   display: none;
 }
-.lexicon-next-editor.lexicon-next-forms .word-pos-tabs .word-pos-tab-actions {
+.lexicon-next-editor:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tabs
+  .word-pos-tab-actions {
   block-size: 26px;
   margin: 0;
   padding: 0;
   border: 0;
   display: inline-flex;
 }
-.lexicon-next-editor.lexicon-next-forms
+.lexicon-next-editor:is(.lexicon-next-forms, .lexicon-meaning-editor)
   .word-pos-tabs
   .word-pos-tab-actions
   .ui-btn {
   color: var(--ui-color-text-secondary);
 }
-.lexicon-next-editor.lexicon-next-forms
+.lexicon-next-editor:is(.lexicon-next-forms, .lexicon-meaning-editor)
   .word-pos-tabs
   .word-pos-tab-actions
   .ui-btn:hover {
   color: var(--ui-color-error);
 }
-.lexicon-next-forms .word-pos-tabs .word-pos-tab-label strong {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .word-pos-tabs
+  .word-pos-tab-label
+  strong {
   font-size: var(--ui-font-size);
   color: inherit;
 }
@@ -335,10 +355,11 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   color: var(--ui-color-link);
   padding-inline: var(--ui-space-4);
 }
-.lexicon-next-forms .v3-step-actions.lexicon-forms-actions {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .v3-step-actions.lexicon-forms-actions {
   margin-top: var(--ui-space-4);
 }
-.lexicon-next-editor.lexicon-next-forms
+.lexicon-next-editor:is(.lexicon-next-forms, .lexicon-meaning-editor)
   .v3-step-actions.lexicon-forms-actions
   > .word-step-actions {
   margin: 0;
@@ -349,11 +370,15 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   background: none;
   min-height: var(--ui-control-height-comfortable);
 }
-.lexicon-next-forms .lexicon-forms-actions .ui-btn {
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .lexicon-forms-actions
+  .ui-btn {
   border-radius: var(--ui-border-radius-full);
   border-color: var(--word-line);
 }
-.lexicon-next-forms .lexicon-forms-actions .ui-btn-primary:not(:disabled),
+:is(.lexicon-next-forms, .lexicon-meaning-editor)
+  .lexicon-forms-actions
+  .ui-btn-primary:not(:disabled),
 .lexicon-next-forms .ui-switch-checked {
   background: var(--ui-color-dashboard-action);
 }

@@ -56,7 +56,7 @@ export function EntryLayout({
   return (
     <WordCreationLayout
       pageHeading={
-        step === "basics" || step === "forms" ? (
+        step !== "preview" ? (
           <div className="lexicon-lookup-heading">
             <Link
               to={listPath}
@@ -125,21 +125,20 @@ export function EntryLayout({
           </span>
         </div>
       )}
-      {(step === "meanings" || (step === "forms" && showFormsHeading)) &&
-        draft && (
-          <PageHeader
-            role="presentation"
-            className="lexicon-entry-heading"
-            title={
-              <>
-                <span className="tsz-words">
-                  {draft.headword || t("next_editor_new_entry")}
-                </span>
-                {status}
-              </>
-            }
-          />
-        )}
+      {step === "forms" && showFormsHeading && draft && (
+        <PageHeader
+          role="presentation"
+          className="lexicon-entry-heading"
+          title={
+            <>
+              <span className="tsz-words">
+                {draft.headword || t("next_editor_new_entry")}
+              </span>
+              {status}
+            </>
+          }
+        />
+      )}
       {children}
     </WordCreationLayout>
   );

@@ -23,6 +23,8 @@ import {
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import {
   useEffect,
+  useRef,
+  useMemo,
   useId,
   useState,
   type Dispatch,
@@ -30,16 +32,17 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { expandFormContents, isSharedForms } from "@tsz/shared";
-import { Button, Alert, Flex, Space, Typography } from "@tsz/ui/admin/display";
+import { Button, Alert, Flex, Space } from "@tsz/ui/admin/display";
 import { AdminControls } from "@tsz/ui/admin/context";
-import { V3MeaningGroupsCard } from "@/features/dictionary/word-creation-v3/components/V3MeaningGroupsCard";
-import {
-  MeaningEditorShell,
-  SortableRows
-} from "@/features/dictionary/word-creation-v3/components/V3MeaningEditorShell";
+import { MeaningGroupEditor } from "./MeaningGroupEditor";
+import { MeaningDetail } from "./MeaningDetail";
+import { MeaningDirectory } from "./MeaningDirectory";
+import { Drawer } from "@tsz/ui/admin/overlays";
+import { PublicationStatusTag } from "./PublicationStatusTag";
+import "./entry-meanings.css";
 import { V3MeaningMetadataFields } from "@/features/dictionary/word-creation-v3/components/V3MeaningMetadataFields";
 import { Select } from "@tsz/ui/admin/forms";
-import { Plus } from "lucide-react";
+import { CirclePlus, Layers3, ListTree } from "lucide-react";
 import type {
   DraftFormsStepContentV3,
   NextDefinition,
@@ -70,11 +73,17 @@ import {
 } from "@/features/dictionary/word-creation-v3/operations";
 import { applyFormsStructure } from "@/features/dictionary/word-creation-v3/sharedFormsModel";
 import { applyDefaultFormSharing } from "@/features/dictionary/word-creation-v3/defaultFormSharing";
-import { useSortableRows } from "@/features/dictionary/word-creation-v3/sortableRows";
+import {
+  useSortableRows,
+  reorderVisibleRows
+} from "@/features/dictionary/word-creation-v3/sortableRows";
 
 export function MeaningsStep({
   value,
   renderDialect,
+  active = true,
+  revision,
+  publicationStatus = "draft",
   focusIssue,
   entryId,
   relationsAvailable = false,
@@ -108,7 +117,15 @@ export function MeaningsStep({
 }: {
   value: NextDraft;
   renderDialect?: (id: string) => React.ReactNode;
-  focusIssue?: { meaningId?: string };
+  focusIssue?: {
+    meaningId?: string;
+    focusNodeId?: string;
+    focusField?: string;
+    locale?: string;
+  };
+  active?: boolean;
+  revision?: number;
+  publicationStatus?: "draft" | "published" | "archived";
   entryId?: string;
   relationsAvailable?: boolean;
   componentUsagesAvailable?: boolean;
@@ -183,7 +200,10 @@ export function MeaningsStep({
     name_zh: "",
     name_en: ""
   }));
-  const groups = value.meaning_groups ?? [emptyGroup];
+  const groups = useMemo(
+    () => value.meaning_groups ?? [emptyGroup],
+    [value.meaning_groups, emptyGroup]
+  );
   const groupOptions = groups.flatMap((group) => {
     const label = group.name_zh.trim() || group.name_en.trim();
     return label ? [{ value: group.id, label }] : [];
@@ -195,17 +215,58 @@ export function MeaningsStep({
     setLocalSelectedPos(code);
     onSelectedPosChange?.(code);
   }
-  const [expanded, setExpanded] = useState<Record<string, string | null>>({});
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [properties, setProperties] = useState<string>();
+  const [panel, setPanel] = useState<"groups" | "grammar">();
+  const handled = useRef<typeof focusIssue>(undefined);
   useEffect(() => {
-    const meaning = value.meanings.find(
-      (row) => row.id === focusIssue?.meaningId
-    );
-    if (meaning)
-      setExpanded((current) => ({
+    if (!active) {
+      setPanel(undefined);
+      return;
+    }
+    if (
+      !focusIssue ||
+      handled.current === focusIssue ||
+      (focusIssue.locale && focusIssue.locale !== target)
+    )
+      return;
+    handled.current = focusIssue;
+    const meaning = value.meanings.find((m) => m.id === focusIssue.meaningId);
+    if (meaning) {
+      setSelected((current) => ({
         ...current,
         [meaning.part_of_speech ?? ""]: meaning.id
       }));
-  }, [focusIssue, value.meanings]);
+      if (
+        ["frequency", "depends_on_context", "tag_ids"].includes(
+          focusIssue.focusField ?? ""
+        )
+      )
+        setProperties(meaning.id);
+    }
+    const node = focusIssue.focusNodeId;
+    if (
+      node &&
+      value.grammar_structures?.some(
+        (row) =>
+          row.id === node || row.variants.some((variant) => variant.id === node)
+      )
+    )
+      setPanel("grammar");
+    else if (
+      (node && groups.some((g) => g.id === node)) ||
+      focusIssue.focusField === "meaning_groups"
+    )
+      setPanel("groups");
+    else setPanel(undefined);
+  }, [
+    focusIssue,
+    active,
+    target,
+    value.meanings,
+    value.grammar_structures,
+    groups
+  ]);
   const numbers = grammarNumbers(value.grammar_structures);
   const codes = [
     ...new Set([
@@ -389,7 +450,7 @@ export function MeaningsStep({
     }
     updateMeaning(id, change);
     setSelectedPos(next ?? "");
-    setExpanded((current) => ({ ...current, [next ?? ""]: id }));
+    setSelected((current) => ({ ...current, [next ?? ""]: id }));
   }
   const addControl = formEditorAvailable && (
     <AdminControls componentDisabled={disabled}>
@@ -397,6 +458,7 @@ export function MeaningsStep({
         firstPosStep={showEmptyAddButton ? "meanings" : undefined}
         onRetry={() => void catalog.refetch()}
         compact={!showEmptyAddButton}
+        labeled
         catalog={catalog.data}
         forms={forms}
         entryKind={kind}
@@ -406,15 +468,59 @@ export function MeaningsStep({
       />
     </AdminControls>
   );
+  const groupLabels = new Map(groupOptions.map((g) => [g.value, g.label]));
+  const summaryFor = (m: NextMeaning) =>
+    meaningSummary(
+      m,
+      target,
+      medium,
+      definitionDetailsAvailable
+        ? definitionSpelling(value, m.id, target)
+        : undefined
+    ) || t("dialect_pair_missing");
+  const heading = (
+    <div className="forms-heading">
+      <h2 className="tsz-words" title={value.headword}>
+        {value.headword}
+      </h2>
+      <PublicationStatusTag status={publicationStatus} />
+    </div>
+  );
+  const controls = (
+    <div className="meaning-tools">
+      {meaningGroupsAvailable && (
+        <Button
+          type="text"
+          icon={<Layers3 />}
+          aria-label={t("meaning_groups")}
+          onClick={() => setPanel("groups")}
+        >
+          {t("meaning_groups")} <span>{groups.length}</span>
+        </Button>
+      )}
+      {grammarAvailable && codes.length > 0 && (
+        <Button
+          type="text"
+          icon={<ListTree />}
+          aria-label={t("next_editor_grammar_structure")}
+          onClick={() => setPanel("grammar")}
+        >
+          {t("next_editor_grammar_structure")}{" "}
+          <span>
+            {value.grammar_structures?.filter(
+              (row) => row.part_of_speech === activePos
+            ).length ?? 0}
+          </span>
+        </Button>
+      )}
+    </div>
+  );
   return (
     <Flex
       vertical
       gap={16}
       className="word-meanings-step v3-meanings-v2 lexicon-next-meanings"
     >
-      <div className="word-step-heading">
-        <Typography.Title level={2}>{t("meanings_title")}</Typography.Title>
-      </div>
       {(formEditorAvailable || grammarAvailable) && catalog.isError && (
         <Alert
           type="error"
@@ -424,41 +530,90 @@ export function MeaningsStep({
           }
         />
       )}
-      {showEmptyAddButton && addControl}
-      {meaningGroupsAvailable && (
-        <AdminControls componentDisabled={disabled}>
-          <V3MeaningGroupsCard
+      {active && panel === "groups" && meaningGroupsAvailable && (
+        <Drawer
+          title={t("meaning_groups")}
+          open
+          rootClassName="meaning-drawer lexicon-next-meanings v3-meanings-v2"
+          size={684}
+          footer={
+            <Button onClick={() => setPanel(undefined)}>{t("done")}</Button>
+          }
+          onClose={() => setPanel(undefined)}
+        >
+          <MeaningGroupEditor
             groups={groups}
+            meanings={value.meanings}
             subtitlesAvailable={meaningGroupSubtitlesAvailable}
-            idFactory={() => crypto.randomUUID()}
-            change={(mutation) => {
-              const next = structuredClone(value);
-              next.meaning_groups ??= structuredClone(groups);
-              mutation(next.meaning_groups);
-              onChange(next);
-            }}
-            onDelete={(id) => {
-              if (groups.length <= 1) return;
-              onChange({
-                ...value,
-                meaning_groups: groups.filter((group) => group.id !== id),
-                meanings: value.meanings.map((meaning) => {
-                  if (meaning.meaning_group_id !== id) return meaning;
-                  const next = { ...meaning };
-                  delete next.meaning_group_id;
-                  return next;
-                })
-              });
-            }}
+            disabled={disabled}
+            onChange={onChange}
+            label={label}
+            summary={summaryFor}
           />
-        </AdminControls>
+        </Drawer>
       )}
+      {active && panel === "grammar" && grammarAvailable && (
+        <Drawer
+          title={t("next_editor_grammar_structure") + " · " + label(activePos)}
+          open
+          rootClassName="meaning-drawer lexicon-next-meanings v3-meanings-v2"
+          size={736}
+          footer={
+            <Button onClick={() => setPanel(undefined)}>{t("done")}</Button>
+          }
+          onClose={() => setPanel(undefined)}
+        >
+          <GrammarStructures
+            rows={value.grammar_structures ?? []}
+            registerLeaveGuard={registerLeaveGuard}
+            pos={activePos}
+            catalog={catalog.data?.items.find(
+              (item) => item.code === activePos
+            )}
+            multiSubPos={grammarMultiSubPos}
+            audioAvailable={grammarAudioAvailable}
+            formLinksAvailable={grammarFormLinksAvailable}
+            requests={requests}
+            target={target}
+            medium={medium}
+            disabled={disabled || catalog.isPending || catalog.isError}
+            referenceCount={(id) =>
+              value.meanings.reduce(
+                (count, meaning) =>
+                  count +
+                  meaning.definitions.filter(
+                    (d) => d.grammar_structure_id === id
+                  ).length,
+                0
+              )
+            }
+            onChange={updateGrammarStructures}
+          />
+        </Drawer>
+      )}
+
+      {showEmptyAddButton && (
+        <div className="meaning-empty-tools">
+          {heading}
+          {controls}
+        </div>
+      )}
+      {showEmptyAddButton && addControl}
       <V3BasicPosTabs
+        variant="pill"
+        entryHeading={showEmptyAddButton ? undefined : heading}
         activeKey={activePos}
         onChange={setSelectedPos}
         sorting={posSorting}
         deleteDescription={t("next_editor_remove_pos")}
-        addControl={showEmptyAddButton ? undefined : addControl}
+        addControl={
+          showEmptyAddButton ? undefined : (
+            <div className="meaning-extra" lang={i18n.language}>
+              {addControl}
+              {controls}
+            </div>
+          )
+        }
         items={codes.map((code) => {
           const contentDisabled = disabled || !code;
           const formPos = forms.pos.find((pos) => pos.pos === code);
@@ -468,11 +623,20 @@ export function MeaningsStep({
           const lockedPos =
             !definitionAssociationsAvailable &&
             meanings.some(hasDefinitionLinks);
-          const expandedId =
-            expanded[code] === undefined ? meanings[0]?.id : expanded[code];
+          const selectedId =
+            meanings.find((m) => m.id === selected[code])?.id ??
+            meanings[0]?.id;
+          const selectMeaning = (id: string) =>
+            setSelected((current) => ({ ...current, [code]: id }));
+
           return {
             key: code,
             label: label(code),
+            badges: (
+              <span aria-hidden="true" className="meaning-count">
+                {meanings.length}
+              </span>
+            ),
             posId: formPos?.pos_id,
             fallbackControl:
               !formEditorAvailable && !code ? (
@@ -501,218 +665,190 @@ export function MeaningsStep({
             children: (
               <Flex vertical gap={16}>
                 {!code && <Alert type="info" title={missingPosMessage} />}
-                {grammarAvailable && (
-                  <GrammarStructures
-                    rows={value.grammar_structures ?? []}
-                    registerLeaveGuard={registerLeaveGuard}
-                    pos={code}
-                    catalog={catalog.data?.items.find(
-                      (item) => item.code === code
-                    )}
-                    multiSubPos={grammarMultiSubPos}
-                    audioAvailable={grammarAudioAvailable}
-                    formLinksAvailable={grammarFormLinksAvailable}
-                    requests={requests}
-                    target={target}
-                    medium={medium}
-                    disabled={disabled || catalog.isPending || catalog.isError}
-                    referenceCount={(id) =>
-                      value.meanings.reduce(
-                        (count, meaning) =>
-                          count +
-                          meaning.definitions.filter(
-                            (d) => d.grammar_structure_id === id
-                          ).length,
-                        0
-                      )
-                    }
-                    onChange={updateGrammarStructures}
-                  />
-                )}
-                <div className="word-meaning-list">
-                  <div className="lexicon-next-section-caption">
-                    <h3 className="lexicon-next-section-title">
-                      {t("entry_ai_meanings")}
-                    </h3>
-                  </div>
-                  <SortableRows
-                    items={disabled ? [] : meanings}
-                    scopeId={`lexicon-next-meanings-${code}`}
-                    dragType="application/x-tsz-v3-meaning"
-                    onChange={(next) =>
+
+                <div className="meaning-workspace">
+                  <MeaningDirectory
+                    key={revision}
+                    meanings={meanings}
+                    activeId={selectedId}
+                    active={active && activePos === code}
+                    focusIssue={focusIssue}
+                    summary={summaryFor}
+                    groupLabels={groupLabels}
+                    disabled={disabled}
+                    onSelect={selectMeaning}
+                    onOrder={(next) => {
+                      if (selectedId) selectMeaning(selectedId);
                       onChange((current) => {
-                        const order = new Map(
-                          next.map((meaning, index) => [meaning.id, index])
+                        const scope = current.meanings.filter(
+                          (m) => (m.part_of_speech ?? "") === code
                         );
-                        const sorted = current.meanings
-                          .filter((meaning) => order.has(meaning.id))
-                          .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+                        if (
+                          scope.length !== meanings.length ||
+                          scope.some((m, i) => m.id !== meanings[i]?.id)
+                        )
+                          return current;
                         return {
                           ...current,
-                          meanings: current.meanings.map((meaning) =>
-                            order.has(meaning.id) ? sorted.shift()! : meaning
-                          )
+                          meanings: reorderVisibleRows(current.meanings, next)
                         };
-                      })
+                      });
+                    }}
+                    add={
+                      !disabled && (
+                        <Button
+                          className="meaning-create"
+
+                          type="text"
+                          icon={<CirclePlus aria-hidden />}
+                          disabled={contentDisabled || remainingNodes <= 0}
+                          onClick={() => {
+                            const id = crypto.randomUUID();
+                            const inheritedGroup =
+                              [...meanings]
+                                .reverse()
+                                .find((meaning) => meaning.meaning_group_id)
+                                ?.meaning_group_id ?? groups[0]?.id;
+                            onChange({
+                              ...value,
+                              ...(meaningGroupsAvailable
+                                ? {
+                                    meaning_groups:
+                                      value.meaning_groups ?? groups
+                                  }
+                                : {}),
+                              meanings: [
+                                ...value.meanings,
+                                newMeaning(
+                                  code,
+                                  meaningGroupsAvailable
+                                    ? inheritedGroup
+                                    : undefined,
+                                  meaningMetadataAvailable,
+                                  () => id
+                                )
+                              ]
+                            });
+                            selectMeaning(id);
+                          }}
+                        >
+                          {t("add_meaning")}
+                        </Button>
+                      )
                     }
-                  >
-                    {(meaningSorting) =>
-                      meanings.map((meaning, index) => {
-                        const definitionPlan =
-                          DEFAULT_DEFINITION_PLAN[
-                            (meaning.level ??
-                              "A1") as keyof typeof DEFAULT_DEFINITION_PLAN
-                          ] ?? [];
-                        const spelling = definitionDetailsAvailable
-                          ? definitionSpelling(value, meaning.id, target)
-                          : undefined;
-                        const summary =
-                          meaningSummary(meaning, target, medium, spelling) ||
-                          t("dialect_pair_missing");
-                        const meaningLabel = t("review_meaning", {
-                          index: index + 1
-                        });
-                        const grammars = grammarAvailable
-                          ? (value.grammar_structures ?? [])
-                              .filter((g) =>
-                                grammarSelectMatchesMeaning(g, meaning)
+                  />
+                  <div className="meaning-content">
+                    {remainingNodes <= 0 && (
+                      <Alert type="warning" title={t("meaning_draft_limit")} />
+                    )}
+                    {meanings.map((meaning, index) => {
+                      const definitionPlan =
+                        DEFAULT_DEFINITION_PLAN[
+                          (meaning.level ??
+                            "A1") as keyof typeof DEFAULT_DEFINITION_PLAN
+                        ] ?? [];
+                      const spelling = definitionDetailsAvailable
+                        ? definitionSpelling(value, meaning.id, target)
+                        : undefined;
+                      const summary =
+                        meaningSummary(meaning, target, medium, spelling) ||
+                        t("dialect_pair_missing");
+                      const meaningLabel = t("review_meaning", {
+                        index: index + 1
+                      });
+                      const grammars = grammarAvailable
+                        ? (value.grammar_structures ?? [])
+                            .filter((g) =>
+                              grammarSelectMatchesMeaning(g, meaning)
+                            )
+                            .map((g) => ({
+                              value: g.id,
+                              label: `${numbers.get(g.id)}. ${grammarText(g, target) || t("next_editor_no_dialect_content")}`
+                            }))
+                        : undefined;
+                      const isExpanded = selectedId === meaning.id;
+                      const open = properties === meaning.id;
+                      const lockedMeaning =
+                        !definitionAssociationsAvailable &&
+                        hasDefinitionLinks(meaning);
+                      return (
+                        <MeaningDetail
+                          key={meaning.id}
+                          id={meaning.id}
+                          index={index}
+                          summary={summary}
+                          active={isExpanded}
+                          hasProperties={
+                            meaningMetadataAvailable ||
+                            !!equivalentCatalog.data?.tags?.length
+                          }
+                          propertiesOpen={open}
+                          onToggleProperties={() =>
+                            setProperties(open ? undefined : meaning.id)
+                          }
+                          deleteReason={
+                            lockedMeaning
+                              ? t("definition_link_permission_required")
+                              : undefined
+                          }
+                          canDelete={
+                            !disabled &&
+                            !lockedMeaning &&
+                            ((!meaningMetadataAvailable && !formPos) ||
+                              meanings.length > 1)
+                          }
+                          onDelete={() => {
+                            const other =
+                              meanings[index + 1] ?? meanings[index - 1];
+                            if (other) selectMeaning(other.id);
+                            onChange((current) => ({
+                              ...current,
+                              meanings: current.meanings.filter(
+                                (item) => item.id !== meaning.id
                               )
-                              .map((g) => ({
-                                value: g.id,
-                                label: `${numbers.get(g.id)}. ${grammarText(g, target) || t("next_editor_no_dialect_content")}`
-                              }))
-                          : undefined;
-                        const isExpanded = expandedId === meaning.id;
-                        const lockedMeaning =
-                          !definitionAssociationsAvailable &&
-                          hasDefinitionLinks(meaning);
-                        return (
-                          <section key={meaning.id} aria-label={meaningLabel}>
-                            <MeaningEditorShell
-                              index={index}
-                              nodeId={meaning.id}
-                              level={meaning.level ?? ""}
-                              summary={summary}
-                              subPosLabel={(() => {
-                                const sub = catalog.data?.items
-                                  .find(
-                                    (part) =>
-                                      part.code === meaning.part_of_speech
-                                  )
-                                  ?.sub_parts.find(
-                                    (part) => part.code === meaning.sub_pos
-                                  );
-                                return sub
-                                  ? [sub.name_en, sub.name_zh]
-                                      .filter(Boolean)
-                                      .join(" ")
-                                  : undefined;
-                              })()}
-                              sorting={meaningSorting}
-                              expanded={isExpanded}
-                              onExpandedChange={(open) =>
-                                setExpanded((current) => ({
-                                  ...current,
-                                  [code]: open ? meaning.id : null
-                                }))
-                              }
-                              deleteDisabledReason={
-                                lockedMeaning
-                                  ? t("definition_link_permission_required")
-                                  : undefined
-                              }
-                              canDelete={
-                                !disabled &&
-                                !lockedMeaning &&
-                                ((!meaningMetadataAvailable && !formPos) ||
-                                  meanings.length > 1)
-                              }
-                              confirmDelete
-                              onDelete={() =>
-                                onChange((current) => ({
-                                  ...current,
-                                  meanings: current.meanings.filter(
-                                    (item) => item.id !== meaning.id
-                                  )
-                                }))
-                              }
-                            >
-                              <Flex
-                                vertical
-                                gap={12}
-                                aria-hidden={!isExpanded}
-                                inert={!isExpanded}
-                              >
-                                {renderDialect?.(meaning.id)}
-                                {equivalentCatalog.data?.tags && (
-                                  <Space>
-                                    <span>{t("lex_meaning_tags")}</span>
-                                    <Select
-                                      mode="multiple"
-                                      aria-label={
-                                        meaningLabel + " " + t("lex_tags")
-                                      }
-                                      placeholder={t("lex_choose_tags")}
-                                      style={{ minWidth: 180 }}
-                                      disabled={
-                                        contentDisabled ||
-                                        !equivalentCatalog.data.tags.length
-                                      }
-                                      value={meaning.tag_ids ?? []}
-                                      options={equivalentCatalog.data.tags.map(
-                                        (tag) => ({
-                                          value: tag.id,
-                                          label: i18n.language.startsWith("en")
-                                            ? tag.name_en
-                                            : tag.name_zh
-                                        })
-                                      )}
-                                      onChange={(tag_ids: string[]) =>
-                                        updateMeaning(meaning.id, { tag_ids })
-                                      }
-                                    />
-                                  </Space>
-                                )}
-                                {meaningMetadataAvailable ? (
-                                  <AdminControls componentDisabled={disabled}>
-                                    {!meaning.part_of_speech && (
-                                      <Space wrap>
-                                        <span>{t("pos")}</span>
-                                        <Select
-                                          data-v3-field="part_of_speech"
-                                          aria-label={`${meaningLabel} ${t("pos")}`}
-                                          placeholder={t(
-                                            "next_editor_pos_unspecified"
-                                          )}
-                                          options={partOfSpeechCodes.map(
-                                            (value) => ({
-                                              value,
-                                              label: label(value)
-                                            })
-                                          )}
-                                          onChange={(next: string) =>
-                                            updateMeaningPos(meaning.id, next)
-                                          }
-                                        />
-                                      </Space>
-                                    )}
-                                    <V3MeaningMetadataFields
-                                      meaning={meaning}
-                                      index={index}
-                                      meaningLabels={meaningLabels}
-                                      catalogPos={catalog.data?.items.find(
-                                        (part) =>
-                                          part.code === meaning.part_of_speech
-                                      )}
-                                      groupOptions={groupOptions}
-                                      groupsAvailable={meaningGroupsAvailable}
-                                      subPosAvailable={grammarAvailable}
-                                      onChange={(patch) =>
-                                        updateMeaning(meaning.id, patch)
-                                      }
-                                    />
-                                  </AdminControls>
-                                ) : (
+                            }));
+                          }}
+                        >
+                          <div
+                            className={
+                              open
+                                ? "meaning-fields show-properties"
+                                : "meaning-fields"
+                            }
+                          >
+                            {renderDialect?.(meaning.id)}
+                            {open && !!equivalentCatalog.data?.tags?.length && (
+                              <Space>
+                                <span>{t("lex_meaning_tags")}</span>
+                                <Select
+                                  mode="multiple"
+                                  aria-label={
+                                    meaningLabel + " " + t("lex_tags")
+                                  }
+                                  placeholder={t("lex_choose_tags")}
+                                  style={{ minWidth: 180 }}
+                                  disabled={
+                                    contentDisabled ||
+                                    !equivalentCatalog.data.tags.length
+                                  }
+                                  value={meaning.tag_ids ?? []}
+                                  options={equivalentCatalog.data.tags.map(
+                                    (tag) => ({
+                                      value: tag.id,
+                                      label: i18n.language.startsWith("en")
+                                        ? tag.name_en
+                                        : tag.name_zh
+                                    })
+                                  )}
+                                  onChange={(tag_ids: string[]) =>
+                                    updateMeaning(meaning.id, { tag_ids })
+                                  }
+                                />
+                              </Space>
+                            )}
+                            {meaningMetadataAvailable ? (
+                              <AdminControls componentDisabled={disabled}>
+                                {!meaning.part_of_speech && (
                                   <Space wrap>
                                     <span>{t("pos")}</span>
                                     <Select
@@ -721,414 +857,397 @@ export function MeaningsStep({
                                       placeholder={t(
                                         "next_editor_pos_unspecified"
                                       )}
-                                      allowClear
-                                      value={
-                                        meaning.part_of_speech ?? undefined
-                                      }
-                                      disabled={disabled}
                                       options={partOfSpeechCodes.map(
                                         (value) => ({
                                           value,
                                           label: label(value)
                                         })
                                       )}
-                                      onChange={(next) => {
-                                        updateMeaningPos(meaning.id, next);
-                                      }}
-                                    />
-                                    {grammarAvailable && (
-                                      <>
-                                        <span>{t("sub_pos")}</span>
-                                        <Select
-                                          aria-label={`${meaningLabel} ${t("sub_pos")}`}
-                                          disabled={disabled}
-                                          placeholder={t(
-                                            "next_editor_select_subpos"
-                                          )}
-                                          value={meaning.sub_pos || undefined}
-                                          options={(() => {
-                                            const item =
-                                              catalog.data?.items.find(
-                                                (part) =>
-                                                  part.code ===
-                                                  meaning.part_of_speech
-                                              );
-                                            const parts = item?.sub_parts ?? [];
-                                            return [
-                                              ...(!item?.sub_pos_required
-                                                ? [
-                                                    {
-                                                      value: "",
-                                                      label: t(
-                                                        "next_editor_no_subpos"
-                                                      )
-                                                    }
-                                                  ]
-                                                : []),
-                                              ...(meaning.sub_pos &&
-                                              !parts.some(
-                                                (part) =>
-                                                  part.code === meaning.sub_pos
-                                              )
-                                                ? [
-                                                    {
-                                                      value: meaning.sub_pos,
-                                                      label: t(
-                                                        "next_editor_invalid_subpos"
-                                                      ),
-                                                      disabled: true
-                                                    }
-                                                  ]
-                                                : []),
-                                              ...parts.map((part) => ({
-                                                value: part.code,
-                                                label: localizedCatalogName(
-                                                  part,
-                                                  i18n.language
-                                                )
-                                              }))
-                                            ];
-                                          })()}
-                                          onChange={(sub_pos: string) =>
-                                            updateMeaning(meaning.id, {
-                                              sub_pos
-                                            })
-                                          }
-                                        />
-                                      </>
-                                    )}
-                                    {meaningGroupsAvailable && (
-                                      <span>{t("meaning_groups")}</span>
-                                    )}
-                                    {meaningGroupsAvailable && (
-                                      <Select
-                                        aria-label={t(
-                                          meaningLabels
-                                            ? "meaning_group_label"
-                                            : "legacy_meaning_group_label",
-                                          { index: index + 1 }
-                                        )}
-                                        disabled={disabled}
-                                        placeholder={t("select_group")}
-                                        value={
-                                          meaning.meaning_group_id &&
-                                          !groupOptions.some(
-                                            (group) =>
-                                              group.value ===
-                                              meaning.meaning_group_id
-                                          )
-                                            ? undefined
-                                            : (meaning.meaning_group_id ?? "")
-                                        }
-                                        options={[
-                                          {
-                                            value: "",
-                                            label: t("no_meaning_group")
-                                          },
-                                          ...groupOptions
-                                        ]}
-                                        onChange={(id) => {
-                                          const next = { ...meaning };
-                                          if (id) next.meaning_group_id = id;
-                                          else delete next.meaning_group_id;
-                                          onChange({
-                                            ...value,
-                                            meaning_groups:
-                                              value.meaning_groups ?? groups,
-                                            meanings: value.meanings.map(
-                                              (row) =>
-                                                row.id === meaning.id
-                                                  ? next
-                                                  : row
-                                            )
-                                          });
-                                        }}
-                                      />
-                                    )}
-                                  </Space>
-                                )}
-
-                                {definitionDetailsAvailable ? (
-                                  <PartOfSpeechLabelsProvider
-                                    items={catalog.data?.items}
-                                  >
-                                    {[target, medium].map((locale) => (
-                                      <DefinitionRows
-                                        spelling={spelling}
-                                        associationContext={
-                                          definitionAssociationsAvailable &&
-                                          requests &&
-                                          locale === target
-                                            ? { requests, mediumLocale: medium }
-                                            : undefined
-                                        }
-                                        key={locale}
-                                        scopeId={`${meaning.id}:${locale}`}
-                                        rows={meaning.definitions}
-                                        locale={locale}
-                                        label={t(
-                                          locale === target
-                                            ? "snapshot_definition_en"
-                                            : "snapshot_definition_zh"
-                                        )}
-                                        disabled={contentDisabled}
-                                        remaining={remainingNodes}
-                                        grammars={grammars}
-                                        grammarDisabled={
-                                          catalog.isPending || catalog.isError
-                                        }
-                                        registerLeaveGuard={registerLeaveGuard}
-                                        onChange={(update) =>
-                                          updateMeaning(meaning.id, (row) => ({
-                                            definitions: update(row.definitions)
-                                          }))
-                                        }
-                                      />
-                                    ))}
-                                  </PartOfSpeechLabelsProvider>
-                                ) : (
-                                  <>
-                                    <ContentRows
-                                      grouped
-                                      rows={meaning.definitions}
-                                      locale={target}
-                                      label={t("snapshot_definition_en")}
-                                      definition
-                                      definitionTemplates={definitionPlan.filter(
-                                        (plan) => plan.language === "en"
-                                      )}
-                                      grammars={grammars}
-                                      textClassName="lexicon-next-sentence-text is-reading-size"
-                                      disabled={contentDisabled}
-                                      onChange={(definitions) =>
-                                        updateMeaning(meaning.id, {
-                                          definitions:
-                                            definitions as NextDefinition[]
-                                        })
+                                      onChange={(next: string) =>
+                                        updateMeaningPos(meaning.id, next)
                                       }
                                     />
-                                    <ContentRows
-                                      grouped
-                                      rows={meaning.definitions}
-                                      locale={medium}
-                                      label={t("snapshot_definition_zh")}
-                                      definition
-                                      definitionTemplates={definitionPlan.filter(
-                                        (plan) => plan.language === "zh"
+                                  </Space>
+                                )}
+                                <V3MeaningMetadataFields
+                                  meaning={meaning}
+                                  index={index}
+                                  meaningLabels={meaningLabels}
+                                  showAdvanced={open}
+                                  catalogPos={catalog.data?.items.find(
+                                    (part) =>
+                                      part.code === meaning.part_of_speech
+                                  )}
+                                  groupOptions={groupOptions}
+                                  groupsAvailable={meaningGroupsAvailable}
+                                  subPosAvailable={grammarAvailable}
+                                  onChange={(patch) =>
+                                    updateMeaning(meaning.id, patch)
+                                  }
+                                />
+                              </AdminControls>
+                            ) : (
+                              <Space wrap>
+                                <span>{t("pos")}</span>
+                                <Select
+                                  data-v3-field="part_of_speech"
+                                  aria-label={`${meaningLabel} ${t("pos")}`}
+                                  placeholder={t("next_editor_pos_unspecified")}
+                                  allowClear
+                                  value={meaning.part_of_speech ?? undefined}
+                                  disabled={disabled}
+                                  options={partOfSpeechCodes.map((value) => ({
+                                    value,
+                                    label: label(value)
+                                  }))}
+                                  onChange={(next) => {
+                                    updateMeaningPos(meaning.id, next);
+                                  }}
+                                />
+                                {grammarAvailable && (
+                                  <>
+                                    <span>{t("sub_pos")}</span>
+                                    <Select
+                                      aria-label={`${meaningLabel} ${t("sub_pos")}`}
+                                      disabled={disabled}
+                                      placeholder={t(
+                                        "next_editor_select_subpos"
                                       )}
-                                      grammars={grammars}
-                                      disabled={contentDisabled}
-                                      onChange={(definitions) =>
+                                      value={meaning.sub_pos || undefined}
+                                      options={(() => {
+                                        const item = catalog.data?.items.find(
+                                          (part) =>
+                                            part.code === meaning.part_of_speech
+                                        );
+                                        const parts = item?.sub_parts ?? [];
+                                        return [
+                                          ...(!item?.sub_pos_required
+                                            ? [
+                                                {
+                                                  value: "",
+                                                  label: t(
+                                                    "next_editor_no_subpos"
+                                                  )
+                                                }
+                                              ]
+                                            : []),
+                                          ...(meaning.sub_pos &&
+                                          !parts.some(
+                                            (part) =>
+                                              part.code === meaning.sub_pos
+                                          )
+                                            ? [
+                                                {
+                                                  value: meaning.sub_pos,
+                                                  label: t(
+                                                    "next_editor_invalid_subpos"
+                                                  ),
+                                                  disabled: true
+                                                }
+                                              ]
+                                            : []),
+                                          ...parts.map((part) => ({
+                                            value: part.code,
+                                            label: localizedCatalogName(
+                                              part,
+                                              i18n.language
+                                            )
+                                          }))
+                                        ];
+                                      })()}
+                                      onChange={(sub_pos: string) =>
                                         updateMeaning(meaning.id, {
-                                          definitions:
-                                            definitions as NextDefinition[]
+                                          sub_pos
                                         })
                                       }
                                     />
                                   </>
                                 )}
-                                {kind === "phrase" &&
-                                  componentUsagesAvailable && (
-                                    <PhraseComponentWords
-                                      spelling={dialectHeadword(
-                                        value,
-                                        meaning.id,
-                                        target,
-                                        "group-members"
-                                      )}
-                                      rows={meaning.component_usages ?? []}
-                                      canAdd={
-                                        remainingComponentUsages(
-                                          remainingNodes,
-                                          meaning
-                                        ) > 0
-                                      }
-                                      entryId={entryId}
-                                      target={target}
-                                      medium={medium}
-                                      requests={requests}
-                                      disabled={contentDisabled || !isExpanded}
-                                      onSelect={(literal, choice) => {
-                                        const newId = crypto.randomUUID();
-                                        onChange((current) => ({
-                                          ...current,
-                                          meanings: current.meanings.map(
-                                            (row) => {
-                                              if (row.id !== meaning.id)
-                                                return row;
-                                              const component_usages = [
-                                                ...(row.component_usages ?? [])
-                                              ];
-                                              const index =
-                                                component_usages.findIndex(
-                                                  ({ usage }) =>
-                                                    usage.literal === literal
-                                                );
-                                              if (
-                                                index < 0 &&
-                                                (!choice ||
-                                                  remainingComponentUsages(
-                                                    500 -
-                                                      draftNodeCount(current),
-                                                    row
-                                                  ) <= 0)
-                                              )
-                                                return row;
-                                              const next: NextPhraseComponentUsage[] =
-                                                choice
-                                                  ? [
-                                                      {
-                                                        target_source:
-                                                          "lexicon_next",
-                                                        usage: {
-                                                          ...choice,
-                                                          id:
-                                                            component_usages[
-                                                              index
-                                                            ]?.usage.id ??
-                                                            newId,
-                                                          literal
-                                                        }
-                                                      }
-                                                    ]
-                                                  : [];
-                                              component_usages.splice(
-                                                index < 0
-                                                  ? component_usages.length
-                                                  : index,
-                                                index < 0 ? 0 : 1,
-                                                ...next
-                                              );
-                                              return {
-                                                ...row,
-                                                component_usages
-                                              };
-                                            }
-                                          )
-                                        }));
-                                      }}
-                                    />
-                                  )}
-                                {equivalentMetadataAvailable ? (
-                                  <EquivalentRows
-                                    key={medium}
-                                    meaning={meaning}
-                                    locale={medium}
-                                    disabled={contentDisabled}
-                                    catalog={equivalentCatalog.data}
-                                    loading={equivalentCatalog.isPending}
-                                    catalogError={equivalentCatalog.isError}
-                                    remaining={remainingNodes}
-                                    onRetry={() => {
-                                      void equivalentCatalog.refetch();
-                                    }}
-                                    onChange={(patch) =>
-                                      updateMeaning(meaning.id, patch)
-                                    }
-                                  />
-                                ) : (
-                                  <ContentRows
-                                    grouped
-                                    rows={meaning.equivalents}
-                                    locale={medium}
-                                    label={t("eq_title")}
-                                    disabled={contentDisabled}
-                                    onChange={(equivalents) =>
-                                      updateMeaning(meaning.id, { equivalents })
-                                    }
-                                  />
+                                {meaningGroupsAvailable && (
+                                  <span>{t("meaning_groups")}</span>
                                 )}
-                                {sentencesAvailable && requests && (
-                                  <MeaningSentenceExamples
-                                    detailsAvailable={sentenceDetailsAvailable}
-                                    associationsAvailable={
-                                      sentenceAssociationsAvailable
+                                {meaningGroupsAvailable && (
+                                  <Select
+                                    aria-label={t(
+                                      meaningLabels
+                                        ? "meaning_group_label"
+                                        : "legacy_meaning_group_label",
+                                      { index: index + 1 }
+                                    )}
+                                    disabled={disabled}
+                                    placeholder={t("select_group")}
+                                    value={
+                                      meaning.meaning_group_id &&
+                                      !groupOptions.some(
+                                        (group) =>
+                                          group.value ===
+                                          meaning.meaning_group_id
+                                      )
+                                        ? undefined
+                                        : (meaning.meaning_group_id ?? "")
                                     }
-                                    ids={meaning.sentence_ids}
-                                    target={target}
-                                    medium={medium}
-                                    disabled={contentDisabled}
-                                    requests={requests}
-                                    registerLeaveGuard={registerLeaveGuard}
-                                    onChange={(sentence_ids) =>
-                                      updateMeaning(meaning.id, {
-                                        sentence_ids
-                                      })
-                                    }
-                                  />
-                                )}
-                                {relationsAvailable && requests && entryId && (
-                                  <Relations
-                                    rows={meaning.relations ?? []}
-                                    tags={equivalentCatalog.data?.tags}
-                                    assignments={meaning.relation_tags}
-                                    onTagsChange={(relation_tags) =>
-                                      updateMeaning(meaning.id, {
-                                        relation_tags
-                                      })
-                                    }
-                                    entryId={entryId}
-                                    meaningId={meaning.id}
-                                    target={target}
-                                    medium={medium}
-                                    requests={requests}
-                                    disabled={contentDisabled}
-                                    onChange={(update) =>
-                                      onChange((current) => ({
-                                        ...current,
-                                        meanings: current.meanings.map((row) =>
-                                          row.id === meaning.id
-                                            ? withRelations(
-                                                row,
-                                                update(row.relations ?? [])
-                                              )
-                                            : row
+                                    options={[
+                                      {
+                                        value: "",
+                                        label: t("no_meaning_group")
+                                      },
+                                      ...groupOptions
+                                    ]}
+                                    onChange={(id) => {
+                                      const next = { ...meaning };
+                                      if (id) next.meaning_group_id = id;
+                                      else delete next.meaning_group_id;
+                                      onChange({
+                                        ...value,
+                                        meaning_groups:
+                                          value.meaning_groups ?? groups,
+                                        meanings: value.meanings.map((row) =>
+                                          row.id === meaning.id ? next : row
                                         )
+                                      });
+                                    }}
+                                  />
+                                )}
+                              </Space>
+                            )}
+
+                            {definitionDetailsAvailable ? (
+                              <PartOfSpeechLabelsProvider
+                                items={catalog.data?.items}
+                              >
+                                {[target, medium].map((locale) => (
+                                  <DefinitionRows
+                                    spelling={spelling}
+                                    associationContext={
+                                      definitionAssociationsAvailable &&
+                                      requests &&
+                                      locale === target
+                                        ? { requests, mediumLocale: medium }
+                                        : undefined
+                                    }
+                                    key={locale}
+                                    scopeId={`${meaning.id}:${locale}`}
+                                    rows={meaning.definitions}
+                                    locale={locale}
+                                    label={t(
+                                      locale === target
+                                        ? "snapshot_definition_en"
+                                        : "snapshot_definition_zh"
+                                    )}
+                                    disabled={contentDisabled}
+                                    remaining={remainingNodes}
+                                    grammars={grammars}
+                                    grammarDisabled={
+                                      catalog.isPending || catalog.isError
+                                    }
+                                    registerLeaveGuard={registerLeaveGuard}
+                                    onChange={(update) =>
+                                      updateMeaning(meaning.id, (row) => ({
+                                        definitions: update(row.definitions)
                                       }))
                                     }
                                   />
+                                ))}
+                              </PartOfSpeechLabelsProvider>
+                            ) : (
+                              <>
+                                <ContentRows
+                                  grouped
+                                  rows={meaning.definitions}
+                                  locale={target}
+                                  label={t("snapshot_definition_en")}
+                                  definition
+                                  definitionTemplates={definitionPlan.filter(
+                                    (plan) => plan.language === "en"
+                                  )}
+                                  grammars={grammars}
+                                  textClassName="lexicon-next-sentence-text is-reading-size"
+                                  disabled={contentDisabled}
+                                  onChange={(definitions) =>
+                                    updateMeaning(meaning.id, {
+                                      definitions:
+                                        definitions as NextDefinition[]
+                                    })
+                                  }
+                                />
+                                <ContentRows
+                                  grouped
+                                  rows={meaning.definitions}
+                                  locale={medium}
+                                  label={t("snapshot_definition_zh")}
+                                  definition
+                                  definitionTemplates={definitionPlan.filter(
+                                    (plan) => plan.language === "zh"
+                                  )}
+                                  grammars={grammars}
+                                  disabled={contentDisabled}
+                                  onChange={(definitions) =>
+                                    updateMeaning(meaning.id, {
+                                      definitions:
+                                        definitions as NextDefinition[]
+                                    })
+                                  }
+                                />
+                              </>
+                            )}
+                            {kind === "phrase" && componentUsagesAvailable && (
+                              <PhraseComponentWords
+                                spelling={dialectHeadword(
+                                  value,
+                                  meaning.id,
+                                  target,
+                                  "group-members"
                                 )}
-                              </Flex>
-                            </MeaningEditorShell>
-                          </section>
-                        );
-                      })
-                    }
-                  </SortableRows>
-                  <Button
-                    block
-                    className="word-section-add-button"
-                    size="large"
-                    type="dashed"
-                    icon={<Plus aria-hidden />}
-                    disabled={contentDisabled}
-                    onClick={() => {
-                      const id = crypto.randomUUID();
-                      const inheritedGroup =
-                        [...meanings]
-                          .reverse()
-                          .find((meaning) => meaning.meaning_group_id)
-                          ?.meaning_group_id ?? groups[0]?.id;
-                      onChange({
-                        ...value,
-                        ...(meaningGroupsAvailable
-                          ? { meaning_groups: value.meaning_groups ?? groups }
-                          : {}),
-                        meanings: [
-                          ...value.meanings,
-                          newMeaning(
-                            code,
-                            meaningGroupsAvailable ? inheritedGroup : undefined,
-                            meaningMetadataAvailable,
-                            () => id
-                          )
-                        ]
-                      });
-                      setExpanded((current) => ({ ...current, [code]: id }));
-                    }}
-                  >
-                    {t("add_meaning")}
-                  </Button>
+                                rows={meaning.component_usages ?? []}
+                                canAdd={
+                                  remainingComponentUsages(
+                                    remainingNodes,
+                                    meaning
+                                  ) > 0
+                                }
+                                entryId={entryId}
+                                target={target}
+                                medium={medium}
+                                requests={requests}
+                                disabled={contentDisabled || !isExpanded}
+                                onSelect={(literal, choice) => {
+                                  const newId = crypto.randomUUID();
+                                  onChange((current) => ({
+                                    ...current,
+                                    meanings: current.meanings.map((row) => {
+                                      if (row.id !== meaning.id) return row;
+                                      const component_usages = [
+                                        ...(row.component_usages ?? [])
+                                      ];
+                                      const index = component_usages.findIndex(
+                                        ({ usage }) => usage.literal === literal
+                                      );
+                                      if (
+                                        index < 0 &&
+                                        (!choice ||
+                                          remainingComponentUsages(
+                                            500 - draftNodeCount(current),
+                                            row
+                                          ) <= 0)
+                                      )
+                                        return row;
+                                      const next: NextPhraseComponentUsage[] =
+                                        choice
+                                          ? [
+                                              {
+                                                target_source: "lexicon_next",
+                                                usage: {
+                                                  ...choice,
+                                                  id:
+                                                    component_usages[index]
+                                                      ?.usage.id ?? newId,
+                                                  literal
+                                                }
+                                              }
+                                            ]
+                                          : [];
+                                      component_usages.splice(
+                                        index < 0
+                                          ? component_usages.length
+                                          : index,
+                                        index < 0 ? 0 : 1,
+                                        ...next
+                                      );
+                                      return {
+                                        ...row,
+                                        component_usages
+                                      };
+                                    })
+                                  }));
+                                }}
+                              />
+                            )}
+                            {equivalentMetadataAvailable ? (
+                              <EquivalentRows
+                                compact
+                                key={medium}
+                                meaning={meaning}
+                                locale={medium}
+                                disabled={contentDisabled}
+                                catalog={equivalentCatalog.data}
+                                loading={equivalentCatalog.isPending}
+                                catalogError={equivalentCatalog.isError}
+                                remaining={remainingNodes}
+                                onRetry={() => {
+                                  void equivalentCatalog.refetch();
+                                }}
+                                onChange={(patch) =>
+                                  updateMeaning(meaning.id, patch)
+                                }
+                              />
+                            ) : (
+                              <ContentRows
+                                grouped
+                                rows={meaning.equivalents}
+                                locale={medium}
+                                label={t("eq_title")}
+                                disabled={contentDisabled}
+                                onChange={(equivalents) =>
+                                  updateMeaning(meaning.id, { equivalents })
+                                }
+                              />
+                            )}
+                            {sentencesAvailable && requests && (
+                              <MeaningSentenceExamples
+                                detailsAvailable={sentenceDetailsAvailable}
+                                associationsAvailable={
+                                  sentenceAssociationsAvailable
+                                }
+                                ids={meaning.sentence_ids}
+                                target={target}
+                                medium={medium}
+                                disabled={contentDisabled}
+                                requests={requests}
+                                registerLeaveGuard={registerLeaveGuard}
+                                onChange={(sentence_ids) =>
+                                  updateMeaning(meaning.id, {
+                                    sentence_ids
+                                  })
+                                }
+                              />
+                            )}
+                            {relationsAvailable && requests && entryId && (
+                              <Relations
+                                compact
+                                rows={meaning.relations ?? []}
+                                tags={equivalentCatalog.data?.tags}
+                                assignments={meaning.relation_tags}
+                                onTagsChange={(relation_tags) =>
+                                  updateMeaning(meaning.id, {
+                                    relation_tags
+                                  })
+                                }
+                                entryId={entryId}
+                                meaningId={meaning.id}
+                                target={target}
+                                medium={medium}
+                                requests={requests}
+                                disabled={contentDisabled}
+                                onChange={(update) =>
+                                  onChange((current) => ({
+                                    ...current,
+                                    meanings: current.meanings.map((row) =>
+                                      row.id === meaning.id
+                                        ? withRelations(
+                                            row,
+                                            update(row.relations ?? [])
+                                          )
+                                        : row
+                                    )
+                                  }))
+                                }
+                              />
+                            )}
+                          </div>
+                        </MeaningDetail>
+                      );
+                    })}
+                  </div>
                 </div>
               </Flex>
             )

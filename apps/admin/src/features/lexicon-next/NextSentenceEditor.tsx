@@ -178,6 +178,7 @@ export function NextSentenceEditor({
   detailsAvailable = false,
   associationsAvailable = false,
   confirmDiscardOnClose = false,
+  entryText = false,
   saveAllowed = true,
   preA1Editing = false,
   target,
@@ -191,6 +192,7 @@ export function NextSentenceEditor({
   detailsAvailable?: boolean;
   associationsAvailable?: boolean;
   confirmDiscardOnClose?: boolean;
+  entryText?: boolean;
   saveAllowed?: boolean;
   preA1Editing?: boolean;
   target: "en-GB" | "en-US";
@@ -454,6 +456,7 @@ export function NextSentenceEditor({
   );
   return (
     <VoiceEditorModal
+      entryText={entryText}
       open
       title={t("next_sentence_for_locale", {
         locale: lexiconLocaleLabel(target, t)

@@ -1,3 +1,4 @@
+import { useMeaningRemoval } from "./useMeaningRemoval";
 import { Button, Space } from "@tsz/ui/admin/display";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Languages, Trash2, Plus } from "lucide-react";
@@ -33,6 +34,7 @@ export function ContentRows({
   onChange: (rows: Row[]) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const removal = useMeaningRemoval();
   const [templates, setTemplates] = useState<
     Record<string, { plan: string; rows: NextDefinition[] }>
   >({});
@@ -206,17 +208,31 @@ export function ContentRows({
               type={grouped ? "text" : "default"}
               disabled={disabled}
               onClick={() => {
-                if (slots.some((slot) => slot.id === row.id))
-                  setTemplates((current) => ({
-                    ...current,
-                    [locale]: {
-                      ...current[locale]!,
-                      rows: current[locale]!.rows.filter(
-                        (item) => item.id !== row.id
-                      )
-                    }
-                  }));
-                onChange(rows.filter((item) => item.id !== row.id));
+                const remove = () => {
+                  if (slots.some((slot) => slot.id === row.id))
+                    setTemplates((current) => ({
+                      ...current,
+                      [locale]: {
+                        ...current[locale]!,
+                        rows: current[locale]!.rows.filter(
+                          (item) => item.id !== row.id
+                        )
+                      }
+                    }));
+                  onChange(rows.filter((item) => item.id !== row.id));
+                };
+                if (definition && "style" in row) {
+                  const position = slots.findIndex(
+                    (slot) => slot.id === row.id
+                  );
+                  removal.definition({
+                    row,
+                    label,
+                    index,
+                    remove,
+                    defaultStyle: definitionTemplates?.[position]?.style
+                  });
+                } else remove();
               }}
             />
           </Space>
@@ -250,7 +266,11 @@ export function ContentRows({
       definitionLocale={definition ? locale : undefined}
       label={label}
       count={visible.length}
-      unit={t("next_editor_content_unit")}
+      unit={t(
+        visible.length === 1
+          ? "meaning_content_one"
+          : "next_editor_content_unit"
+      )}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >

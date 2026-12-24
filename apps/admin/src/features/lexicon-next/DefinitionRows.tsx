@@ -1,5 +1,6 @@
+import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
-import { useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import type { NextDefinition } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
 
@@ -67,21 +68,50 @@ export function DefinitionRows(props: DefinitionRowsProps) {
   const visible = definitionRowsForLocale(sharedRows(rows), locale);
   const changeRows: DefinitionRowsProps["onChange"] = (update) =>
     onChange((current) => update(sharedRows(current)));
+  // The parent preselects a matching grammar on insertion. Only a manual
+  // selection should make a newly added, otherwise blank row non-empty.
+  const automaticGrammar = useRef(new Set<string>());
   const addRow = () => {
     const row = newDefinition(english ? "en" : locale);
+    automaticGrammar.current.add(row.id);
     changeRows((current) => [...current, row]);
   };
   const content = (
     <MeaningSection
+      headerAction={
+        <Button
+          type="default"
+          size="small"
+          className="meaning-add-row"
+          data-v3-field="definitions"
+          icon={<Plus aria-hidden />}
+          disabled={disabled || remaining <= 0 || sharingBlocked}
+          onClick={() => {
+            setCollapsed(false);
+            addRow();
+          }}
+        >
+          {t("next_editor_add_row", { label })}
+        </Button>
+      }
       definitionLocale={locale}
       label={label}
       count={visible.length}
-      unit={t("next_editor_content_unit")}
+      unit={t(
+        visible.length === 1
+          ? "meaning_content_one"
+          : "next_editor_content_unit"
+      )}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
       {visible.length > 0 && (
-        <DefinitionTable {...props} rows={visible} onChange={changeRows} />
+        <DefinitionTable
+          {...props}
+          automaticGrammar={automaticGrammar}
+          rows={visible}
+          onChange={changeRows}
+        />
       )}
       {!visible.length && (disabled || remaining <= 0) && (
         <MeaningEmptyState
@@ -93,17 +123,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
           }
         />
       )}
-      <Button
-        block
-        type="dashed"
-        className="word-section-add-button"
-        data-v3-field="definitions"
-        icon={<Plus aria-hidden />}
-        disabled={disabled || remaining <= 0 || sharingBlocked}
-        onClick={addRow}
-      >
-        {t("next_editor_add_row", { label })}
-      </Button>
+
       {sharingBlocked && !disabled && (
         <span className="lexicon-next-muted">
           {t("definition_share_permission_required")}
@@ -126,6 +146,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
 
 function DefinitionTable({
   rows: visible,
+  automaticGrammar,
   spelling,
   associationContext,
   locale,
@@ -136,8 +157,9 @@ function DefinitionTable({
   grammarDisabled,
   registerLeaveGuard,
   onChange
-}: DefinitionRowsProps) {
+}: DefinitionRowsProps & { automaticGrammar: RefObject<Set<string>> }) {
   const editableLevels = useEditableLevels();
+  const removal = useMeaningRemoval();
   const { t, i18n } = useLexiconEditorTranslation();
   const english = locale === "en" || locale.startsWith("en-");
   const update = (next: NextDefinition) =>
@@ -171,7 +193,9 @@ function DefinitionTable({
               <span className="sr-only">{t("next_editor_mode")}</span>
             </th>
             <th role="columnheader" scope="col">
-              {t("definition_sentence")}
+              <span className={visible.length === 1 ? "sr-only" : undefined}>
+                {t("definition_sentence")}
+              </span>
               <span className="sr-only">
                 {t(
                   english
@@ -181,7 +205,9 @@ function DefinitionTable({
               </span>
             </th>
             <th role="columnheader" scope="col">
-              {t("next_editor_grammar_structure")}
+              <span className={visible.length === 1 ? "sr-only" : undefined}>
+                {t("next_editor_grammar_structure")}
+              </span>
             </th>
             <th role="columnheader" scope="col">
               <span className="sr-only">{t("actions")}</span>
@@ -336,6 +362,11 @@ function DefinitionTable({
                             ? "unbound"
                             : (row.grammar_structure_id ?? "")
                         }
+                        labelRender={({ value, label }) =>
+                          value === "" && visible.length === 1
+                            ? t("next_editor_grammar_structure")
+                            : label
+                        }
                         status={invalidGrammar ? "error" : undefined}
                         disabled={disabled || grammarDisabled}
                         options={[
@@ -356,6 +387,7 @@ function DefinitionTable({
                           ...grammars
                         ]}
                         onChange={(id) => {
+                          automaticGrammar.current.delete(row.id);
                           const next = { ...row };
                           delete next.grammar_structure_id;
                           delete next.grammar_unbound;
@@ -390,9 +422,19 @@ function DefinitionTable({
                       (!associationContext && !!row.associations?.length)
                     }
                     onClick={() =>
-                      onChange((current) =>
-                        current.filter((item) => item.id !== row.id)
-                      )
+                      removal.definition({
+                        row,
+                        label,
+                        index,
+                        spelling: english ? spelling : undefined,
+                        automaticGrammar: automaticGrammar.current.has(row.id),
+                        remove: () => {
+                          automaticGrammar.current.delete(row.id);
+                          onChange((current) =>
+                            current.filter((item) => item.id !== row.id)
+                          );
+                        }
+                      })
                     }
                   />
                 </td>

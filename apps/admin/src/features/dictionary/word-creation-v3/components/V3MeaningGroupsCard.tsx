@@ -2,7 +2,7 @@ import { useAdminDisabled } from "@tsz/ui/admin/context";
 import type { NextMeaningGroup, MeaningGroupV3 } from "@tsz/types";
 import { Button, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { sortableRowClass, useSortableRows } from "../sortableRows";
@@ -111,6 +111,7 @@ export function V3MeaningGroupsCard({
   headerAction,
   change,
   idFactory,
+  onEdit,
   onDelete
 }: {
   groups: EditableMeaningGroup[];
@@ -118,6 +119,7 @@ export function V3MeaningGroupsCard({
   wordId?: string;
   headerAction?: React.ReactNode;
   change: (mutation: (groups: EditableMeaningGroup[]) => void) => void;
+  onEdit?: (id: string) => void;
   onDelete: (id: string) => void;
   idFactory: () => string;
 }) {
@@ -155,6 +157,22 @@ export function V3MeaningGroupsCard({
         orientation="horizontal"
         size={8}
       >
+        {onEdit && (
+          <Button
+            aria-label={
+              t("meaning_edit_group") +
+              " · " +
+              (groups[groupIndex]?.name_zh ||
+                groups[groupIndex]?.name_en ||
+                groupIndex + 1)
+            }
+            disabled={false}
+            icon={<PencilIcon />}
+            onClick={() => onEdit(groupId)}
+            size="small"
+            type="text"
+          />
+        )}
         <Button
           aria-label={t("delete_group", { index: groupIndex + 1 })}
           danger
@@ -199,7 +217,7 @@ export function V3MeaningGroupsCard({
       size="small"
       title={
         <Flex align="center" gap="small">
-          <span>{t("meaning_groups")}</span>
+          <span>{t(onEdit ? "meaning_shared" : "meaning_groups")}</span>
           {headerAction}
         </Flex>
       }

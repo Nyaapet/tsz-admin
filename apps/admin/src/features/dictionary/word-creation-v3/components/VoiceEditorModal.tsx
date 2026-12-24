@@ -6,14 +6,18 @@ import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 export function VoiceEditorModal({
   title,
   formSettings = false,
+  entryText = false,
   children,
   renderEditorFooter,
   ...props
 }: Omit<ModalProps, "footer"> & {
   formSettings?: boolean;
+  /** 词义页的通栏正文与词形配音共用工具栏和音色目录。 */
+  entryText?: boolean;
   renderEditorFooter?: (actions: ReactNode) => ReactNode;
 }) {
-  useFormDialogFocus(formSettings);
+  const studio = formSettings || entryText;
+  useFormDialogFocus(studio && !!props.open);
   const [history, setHistory] = useState<HTMLDivElement | null>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -48,7 +52,11 @@ export function VoiceEditorModal({
       mask={{ closable: false }}
       footer={renderEditorFooter ? renderEditorFooter(controls) : controls}
       {...props}
-      className={[props.className, formSettings && "forms-voice-modal"]
+      className={[
+        props.className,
+        studio && "forms-voice-modal",
+        entryText && "forms-pool-modal meaning-voice-modal"
+      ]
         .filter(Boolean)
         .join(" ")}
       title={
@@ -88,7 +96,7 @@ export function VoiceEditorModal({
       )}
     >
       <div ref={setHistory} className="lexicon-dialog-history" />
-      <VoiceDialog.Provider value={{ history, actions, formSettings }}>
+      <VoiceDialog.Provider value={{ history, actions, formSettings: studio }}>
         {children}
       </VoiceDialog.Provider>
     </LexiconEditorModal>

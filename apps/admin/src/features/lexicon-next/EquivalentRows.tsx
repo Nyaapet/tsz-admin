@@ -120,6 +120,7 @@ function TaxonomyPicker({
 }
 
 export function EquivalentRows({
+  compact = false,
   meaning,
   locale,
   disabled,
@@ -130,6 +131,7 @@ export function EquivalentRows({
   onRetry,
   onChange
 }: {
+  compact?: boolean;
   meaning: NextMeaning;
   locale: string;
   disabled: boolean;
@@ -141,7 +143,13 @@ export function EquivalentRows({
   onChange: (patch: Partial<NextMeaning>) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () =>
+      compact &&
+      meaning.equivalents.some(
+        (row) => row.locale === locale && row.text.trim()
+      )
+  );
   const [input, setInput] = useState("");
   const [error, setError] = useState<"text" | "count" | undefined>();
   const [domain, setDomain] = useState("");
@@ -223,8 +231,19 @@ export function EquivalentRows({
     <MeaningSection
       label={title}
       count={visible.length}
-      unit={t("next_editor_content_unit")}
-      collapsed={collapsed}
+      unit={t(
+        visible.length === 1
+          ? "meaning_content_one"
+          : "next_editor_content_unit"
+      )}
+      extra={
+        collapsed && compact ? (
+          <span className="meaning-overview-text">
+            {visible.map((row) => row.text).join("、")}
+          </span>
+        ) : undefined
+      }
+      collapsed={collapsed && !missing && !catalogError}
       onToggle={() => setCollapsed(!collapsed)}
     >
       <div className="lexicon-next-equivalents">

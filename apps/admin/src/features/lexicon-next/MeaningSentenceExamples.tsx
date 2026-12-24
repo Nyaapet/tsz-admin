@@ -1,3 +1,4 @@
+import { useMeaningRemoval } from "./useMeaningRemoval";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import {
   useLexiconEditorTranslation,
@@ -390,6 +391,7 @@ export function MeaningSentenceExamples({
 }) {
   const { t } = useLexiconEditorTranslation();
   const workspace = useSentenceDraftWorkspace();
+  const removal = useMeaningRemoval();
   const actor = useAuthStore((s) => s.profile);
   const canRead = usePermission("sentences.access");
   const canCreate = usePermission("sentences.create");
@@ -435,7 +437,9 @@ export function MeaningSentenceExamples({
       <MeaningSectionTitle
         label={t("next_sentence_section_title")}
         count={ids.length}
-        unit={t("next_editor_content_unit")}
+        unit={t(
+          ids.length === 1 ? "meaning_content_one" : "next_editor_content_unit"
+        )}
         collapsed={collapsed}
         onToggle={() => setCollapsed((v) => !v)}
       />
@@ -446,7 +450,7 @@ export function MeaningSentenceExamples({
               value={target === "en-GB" ? "en-GB" : "en-US"}
             >
               <PronunciationPreviewProvider>
-                {ids.map((id) => (
+                {ids.map((id, index) => (
                   <SentenceResource
                     key={id}
                     id={id}
@@ -475,7 +479,14 @@ export function MeaningSentenceExamples({
                           icon={<Trash2 />}
                           disabled={disabled}
                           onClick={() =>
-                            onChange(ids.filter((value) => value !== id))
+                            removal.example({
+                              source,
+                              index,
+                              target,
+                              medium,
+                              remove: () =>
+                                onChange(ids.filter((value) => value !== id))
+                            })
                           }
                         >
                           {t("next_sentence_unreference")}
@@ -515,6 +526,7 @@ export function MeaningSentenceExamples({
       )}
       {editing && validTarget && (
         <NextSentenceEditor
+          entryText
           source={editing.source}
           detailsAvailable={detailsAvailable}
           associationsAvailable={associationsAvailable}

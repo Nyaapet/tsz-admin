@@ -268,6 +268,12 @@ export function useSentenceDrafts(
       setAttempted(true);
       return draftSentenceError(latest.current, t);
     },
+    hasOtherReference(id: string) {
+      return (
+        word.meanings.filter((meaning) => meaning.sentence_ids?.includes(id))
+          .length > 1
+      );
+    },
     base: allBase,
     resources,
     previewResources,

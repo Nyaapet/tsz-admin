@@ -50,7 +50,7 @@ import {
   Spin
 } from "@tsz/ui/admin/display";
 import { Input, Segmented } from "@tsz/ui/admin/forms";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal, Drawer } from "@tsz/ui/admin/overlays";
 import { AdminControls } from "@tsz/ui/admin/context";
 import { regionalVariants } from "@tsz/shared";
 import { clearVoiceAudio } from "@tsz/voice-editor/core";
@@ -63,7 +63,7 @@ import {
   type VoiceSaveOptions
 } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 import { V3StepActions } from "@/features/dictionary/word-creation-v3/components/V3StepActions";
-import { ArrowRight, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Save } from "lucide-react";
 import { EntryAssistantButton } from "@/features/lexicon-next/GenerationActions";
 import {
   canRetryEntryAssistantTask,
@@ -1956,6 +1956,7 @@ function EntryEditor({
 
   function changeStep(next: WordCreationStep) {
     const nextStep = next;
+    setMeaningPreviewOpen(false);
     if (next === "preview") setReviewVersion("draft");
     if (nextStep === "basics") {
       setBasicsDetectionLoading(true);
@@ -1984,6 +1985,7 @@ function EntryEditor({
     );
     const nextStep =
       issueLocation.step === "basics" ? "forms" : issueLocation.step;
+    setMeaningPreviewOpen(false);
     setStep(nextStep);
     setSelectedPos(issueLocation.pos);
     setIssueFocus(issueLocation);
@@ -2162,6 +2164,7 @@ function EntryEditor({
     basicsDetection.matches.length > 1
       ? basicsDetection
       : undefined;
+  const [meaningPreviewOpen, setMeaningPreviewOpen] = useState(false);
   const draftPreview =
     step === "basics" || step === "meanings" ? (
       <Preview
@@ -2201,9 +2204,7 @@ function EntryEditor({
       entryKind={saved.kind}
       headerAction={
         writable && step !== "preview" ? (
-          <EntryAssistantButton
-            basics={step === "basics" || step === "forms"}
-          />
+          <EntryAssistantButton basics />
         ) : undefined
       }
       language={language.target_language}
@@ -2237,7 +2238,7 @@ function EntryEditor({
       <div
         data-testid="lexicon-next-editor"
         data-step={step}
-        className={`lexicon-next lexicon-next-editor${step === "forms" ? " lexicon-next-forms" : ""}`}
+        className={`lexicon-next lexicon-next-editor${step === "forms" ? " lexicon-next-forms" : step === "meanings" ? " lexicon-meaning-editor" : ""}`}
       >
         {!writable && readOnlyReason && (
           <Alert type="info" title={readOnlyReason} />
@@ -2627,6 +2628,9 @@ function EntryEditor({
         </div>
         <div hidden={step !== "meanings"} inert={step !== "meanings"}>
           <MeaningsStep
+            active={step === "meanings"}
+            publicationStatus={entryStatus}
+            revision={saved.revision}
             renderDialect={
               saved.dialect_meanings === undefined
                 ? undefined
@@ -2696,32 +2700,56 @@ function EntryEditor({
             onChange={setDraft}
           />
           {step === "meanings" && (
-            <V3StepActions className="lexicon-next-step-actions">
-              <Button
-                type="text"
-                disabled={busy}
-                onClick={() => changeStep("forms")}
+            <>
+              <Drawer
+                rootClassName="meaning-drawer meaning-preview-drawer"
+                open={meaningPreviewOpen}
+                title={t("next_editor_unsaved_preview")}
+                onClose={() => setMeaningPreviewOpen(false)}
+                destroyOnHidden
+                size={680}
               >
-                {t("previous")}
-              </Button>
-              <Button
-                loading={busy}
-                disabled={!writable || !dirty || conflict || formContentOpen}
-                onClick={saveDraft}
+                {draftPreview}
+              </Drawer>
+              <V3StepActions
+                inline
+                className="lexicon-next-step-actions lexicon-forms-actions meaning-actions"
               >
-                {t("next_editor_save_full")}
-              </Button>
-              <Button
-                type={addingFirstPos ? "default" : "primary"}
-                icon={<ArrowRight aria-hidden="true" />}
-                iconPlacement="end"
-                loading={busy}
-                disabled={busy}
-                onClick={() => changeStep("preview")}
-              >
-                {t("next_editor_next_preview")}
-              </Button>
-            </V3StepActions>
+                <Button
+                  type="text"
+                  icon={<ArrowLeft />}
+                  disabled={busy || formContentOpen}
+                  onClick={() => changeStep("forms")}
+                >
+                  {t("previous")}
+                </Button>
+                <Button
+                  type="text"
+                  aria-label={t("next_editor_unsaved_preview")}
+                  icon={<Eye />}
+                  onClick={() => setMeaningPreviewOpen(true)}
+                >
+                  {t("meaning_preview")}
+                </Button>
+                <Button
+                  loading={busy}
+                  disabled={!writable || !dirty || conflict || formContentOpen}
+                  onClick={saveDraft}
+                >
+                  {t("next_editor_save_full")}
+                </Button>
+                <Button
+                  type={addingFirstPos ? "default" : "primary"}
+                  icon={<ArrowRight aria-hidden="true" />}
+                  iconPlacement="end"
+                  loading={busy}
+                  disabled={busy || formContentOpen}
+                  onClick={() => changeStep("preview")}
+                >
+                  {t("next_editor_next_preview")}
+                </Button>
+              </V3StepActions>
+            </>
           )}
         </div>
         <div
@@ -2967,7 +2995,7 @@ function EntryEditor({
             />
           )}
         </div>
-        {draftPreview && !readerDetection && (
+        {step === "basics" && draftPreview && !readerDetection && (
           <Collapse
             className="lexicon-next-draft-preview"
             items={[

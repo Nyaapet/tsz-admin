@@ -78,13 +78,16 @@
   max-width: 160px;
   margin-left: auto;
 }
+/* 弹窗边缘的说明浮层须在定位前就有明确宽度，避免按图标右侧的余量排版。 */
+.ui-popover.tsz-ve-pool-help {
+  width: min(384px, calc(100vw - 24px));
+}
 .tsz-ve-pool-help-content {
-  max-width: min(360px, calc(100vw - 64px));
-  font-size: 14px;
-  color: #687181;
+  font-size: var(--ui-font-size);
+  color: var(--ui-color-text-secondary);
 }
 .tsz-ve-pool-help-content .ui-typography {
-  margin: 8px 0 0;
+  margin: var(--ui-space-2) 0 0;
   line-height: 1.7;
 }
 .tsz-ve-pool-catalog-disclosure > summary:focus-visible {

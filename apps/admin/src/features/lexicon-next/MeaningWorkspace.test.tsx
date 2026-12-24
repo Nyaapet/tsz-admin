@@ -1,0 +1,244 @@
+import { useState } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { expect, it } from "vitest";
+import type { NextDraft } from "@tsz/types";
+import { App } from "@tsz/ui/admin/overlays";
+import { MeaningsStep } from "./MeaningsStep";
+
+function setup({ disabled = false, count = 3, groups = false } = {}) {
+  const meanings = Array.from({ length: count }, (_, i) => ({
+    id: "m" + i,
+    level: i === 0 ? "A1" : i === 1 ? "B1" : undefined,
+    ...(groups && i === 0 ? { meaning_group_id: "g1" } : {}),
+    part_of_speech: "verb",
+    definitions: [],
+    equivalents: [
+      {
+        id: "e" + i,
+        locale: "zh-Hans",
+        text: ["奔跑", "经营", "运转"][i] ?? "释义" + i
+      }
+    ]
+  }));
+  const draft: NextDraft = {
+    schema_version: 1,
+    headword: "run",
+    forms: [],
+    ...(groups
+      ? { meaning_groups: [{ id: "g1", name_zh: "移动", name_en: "Motion" }] }
+      : {}),
+    meanings: [
+      meanings[0]!,
+      {
+        id: "other",
+        ...(groups ? { meaning_group_id: "g1" } : {}),
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: []
+      },
+      ...meanings.slice(1)
+    ]
+  };
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  function Editor() {
+    const [value, setValue] = useState(draft);
+    return (
+      <>
+        <MeaningsStep
+          value={value}
+          kind="word"
+          formEditorAvailable={false}
+          disabled={disabled}
+          meaningGroupsAvailable={groups}
+          meaningGroupSubtitlesAvailable={groups}
+          target="en-GB"
+          medium="zh-Hans"
+          partOfSpeechCodes={["verb", "noun"]}
+          onChange={setValue}
+        />
+        <button
+          onClick={() =>
+            setValue((d) => ({
+              ...d,
+              meanings: d.meanings.map((m) =>
+                m.id === "m0" ? { ...m, frequency: "91" } : m
+              )
+            }))
+          }
+        >
+          回写词频
+        </button>
+        <output data-testid="draft">{JSON.stringify(value)}</output>
+      </>
+    );
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <App>
+        <Editor />
+      </App>
+    </QueryClientProvider>
+  );
+  const state = () =>
+    JSON.parse(screen.getByTestId("draft").textContent!) as NextDraft;
+  return { state, ids: () => state().meanings.map((m) => m.id) };
+}
+const directory = () =>
+  within(screen.getByRole("navigation", { name: "词义目录" }));
+const grip = (index: number) =>
+  directory().getByRole("button", { name: "拖动词义 " + index });
+const press = (el: HTMLElement, key: string) => fireEvent.keyDown(el, { key });
+it("用拖动把手预览、取消、落位和撤销，保留选择、跨词性位置及最新草稿", () => {
+  const { state, ids } = setup();
+  const original = ids();
+  expect(
+    screen.getByRole("tab", { name: /动词/ }).closest(".ui-tabs")
+  ).toHaveClass("ui-tabs-pill");
+  const handle = grip(1);
+  fireEvent.click(handle);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  press(handle, "ArrowDown");
+  expect(ids()).toEqual(original);
+  press(handle, " ");
+  press(handle, "End");
+  expect(ids()).toEqual(original);
+  press(handle, "Escape");
+  expect(ids()).toEqual(original);
+  press(grip(1), " ");
+  press(grip(1), "ArrowDown");
+  press(grip(1), " ");
+  expect(ids()).toEqual(["m1", "other", "m0", "m2"]);
+  expect(directory().getByRole("button", { current: true })).toHaveTextContent(
+    "奔跑"
+  );
+  expect(screen.getByRole("region", { name: "词义 2" })).toBeVisible();
+  fireEvent.click(screen.getByText("回写词频"));
+  fireEvent.click(screen.getByRole("button", { name: "撤销排序" }));
+  expect(ids()).toEqual(original);
+  expect(state().meanings[0]?.frequency).toBe("91");
+  fireEvent.click(screen.getByRole("button", { name: "重做排序" }));
+  expect(state().meanings[2]).toMatchObject({ id: "m0", frequency: "91" });
+  fireEvent.click(screen.getByRole("tab", { name: /名词/ }));
+  expect(directory().queryByRole("button", { name: /拖动词义/ })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: /动词/ }));
+  expect(directory().getByRole("button", { current: true })).toHaveTextContent(
+    "奔跑"
+  );
+});
+it("长目录搜索保留原编号，清空搜索后才可拖动", () => {
+  setup({ count: 10 });
+  const input = screen.getByRole("searchbox", { name: "搜索词义" });
+  fireEvent.change(input, { target: { value: "经营" } });
+  expect(directory().queryByRole("button", { name: /拖动词义/ })).toBeNull();
+  fireEvent.click(directory().getByRole("button", { name: /经营/ }));
+  expect(screen.getByRole("region", { name: "词义 2" })).toBeVisible();
+  fireEvent.change(input, { target: { value: "无匹配" } });
+  expect(screen.getByRole("region", { name: "词义 2" })).toBeVisible();
+  fireEvent.change(input, { target: { value: "" } });
+  expect(grip(2)).toBeEnabled();
+});
+it("只读时允许切换，不能拖动或添加", () => {
+  const { ids } = setup({ disabled: true });
+  const original = ids();
+  fireEvent.click(directory().getByRole("button", { name: /运转/ }));
+  expect(screen.getByRole("region", { name: "词义 3" })).toBeVisible();
+  expect(directory().queryByRole("button", { name: /拖动词义/ })).toBeNull();
+  expect(ids()).toEqual(original);
+});
+
+it("区间详情列出各词性下的关联词义，取消不回写，确认只改当前区间", async () => {
+  const { state } = setup({ groups: true });
+  fireEvent.click(screen.getByRole("button", { name: "语义区间" }));
+  const edit = await screen.findByRole("button", {
+    name: /编辑语义区间.*移动/
+  });
+  fireEvent.click(edit);
+  const form = within(
+    (await screen.findByText("编辑语义区间")).closest<HTMLElement>(
+      '[role="dialog"]'
+    )!
+  );
+  expect(form.getByText(/动词.*1/)).toBeInTheDocument();
+  expect(form.getByText(/名词.*1/)).toBeInTheDocument();
+  fireEvent.change(form.getByDisplayValue("移动"), {
+    target: { value: "行动" }
+  });
+  fireEvent.click(form.getByRole("button", { name: "取消" }));
+  expect(state().meaning_groups?.[0]?.name_zh).toBe("移动");
+  fireEvent.click(edit);
+  const next = within(
+    (await screen.findByText("编辑语义区间")).closest<HTMLElement>(
+      '[role="dialog"]'
+    )!
+  );
+  fireEvent.change(next.getByDisplayValue("移动"), {
+    target: { value: "运动" }
+  });
+  fireEvent.click(next.getByRole("button", { name: /应用到草稿/ }));
+  expect(state().meaning_groups?.[0]).toMatchObject({
+    name_zh: "运动",
+    name_en: "Motion",
+    id: "g1"
+  });
+  expect(
+    state().meanings.filter((m) => m.meaning_group_id === "g1")
+  ).toHaveLength(2);
+});
+
+it("搜索时新增词义应当清空过滤，目录和编辑器同时定位到新内容", () => {
+  setup({ count: 10 });
+  const input = screen.getByRole("searchbox", { name: "搜索词义" });
+  fireEvent.change(input, { target: { value: "经营" } });
+  fireEvent.click(screen.getByRole("button", { name: "添加词义" }));
+  expect(input).toHaveValue("");
+  expect(
+    directory().getByRole("button", { current: true })
+  ).toHaveAccessibleName(/^11\. /);
+  expect(grip(11)).toHaveTextContent(/^11$/);
+  expect(screen.getByRole("region", { name: "词义 11" })).toBeVisible();
+});
+it("目录内撤销重做只操作排序，普通按键不移动词义", () => {
+  const { ids } = setup();
+  const before = ids();
+  press(grip(1), " ");
+  press(grip(1), "End");
+  press(grip(1), " ");
+  const after = ids();
+  expect(after).not.toEqual(before);
+  fireEvent.keyDown(grip(3), { key: "z", metaKey: true });
+  expect(ids()).toEqual(before);
+  fireEvent.keyDown(grip(1), { key: "z", ctrlKey: true, shiftKey: true });
+  expect(ids()).toEqual(after);
+});
+
+it("序号与把手共用拖动按钮，预排时序号跟着词义移动，取消后恢复", () => {
+  const { ids } = setup();
+  const before = ids();
+  const first = grip(1);
+  expect(first).toHaveTextContent(/^1$/);
+  expect(first).toHaveAccessibleName("拖动词义 1");
+  expect(
+    directory().getByRole("button", { current: true })
+  ).toHaveAccessibleName(/1\. 奔跑/);
+  press(first, " ");
+  press(first, "ArrowDown");
+  expect(first).toHaveTextContent(/^2$/);
+  expect(ids()).toEqual(before);
+  press(first, "Escape");
+  expect(first).toHaveTextContent(/^1$/);
+});
+it("缺英文释义时仍显示等级，搜索和只读模式保留原序号", () => {
+  setup({ disabled: true, count: 10 });
+  const current = directory().getByRole("button", { current: true });
+  expect(current).toHaveTextContent("缺英文释义");
+  expect(current).toHaveTextContent("A1");
+  fireEvent.change(screen.getByRole("searchbox", { name: "搜索词义" }), {
+    target: { value: "经营" }
+  });
+  const result = directory().getByRole("button", { name: /2\. 经营/ });
+  expect(result).toHaveTextContent("B1");
+  expect(directory().queryByRole("button", { name: /拖动词义/ })).toBeNull();
+});

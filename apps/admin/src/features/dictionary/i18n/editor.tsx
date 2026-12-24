@@ -11,6 +11,120 @@ import { lexiconEditorPanelMessages } from "./editor-panel-messages";
 import { useAdminModuleTranslation } from "@/i18n";
 
 export const lexiconEditorMessages = {
+  meaning_remove_definition_title: [
+    "删除第 {{index}} 条{{label}}？",
+    "刪除第 {{index}} 條{{label}}？",
+    "Delete {{label}} {{index}}?"
+  ],
+  meaning_remove_definition: ["删除释义", "刪除釋義", "Delete definition"],
+  meaning_remove_definition_help: [
+    "这条释义和相关设置将从草稿中删除。",
+    "這條釋義和相關設定將從草稿中刪除。",
+    "This removes the definition and its settings from the current draft."
+  ],
+  meaning_remove_bound_definition: [
+    "释义和相关设置将被删除，语法结构会保留。",
+    "釋義和相關設定將被刪除，文法結構會保留。",
+    "The definition and its settings will be removed. The linked grammar pattern will remain."
+  ],
+  meaning_remove_example_title: [
+    "移除第 {{index}} 条例句？",
+    "移除第 {{index}} 條例句？",
+    "Remove example {{index}} from this meaning?"
+  ],
+  meaning_remove_example: ["移除例句", "移除例句", "Remove example"],
+  meaning_unlink_example: [
+    "仅移除当前词义的引用，例句库中的原文和译文会保留。",
+    "僅移除目前詞義的引用，例句庫中的原文和譯文會保留。",
+    "Only this link will be removed. The example and its translations will stay in the library."
+  ],
+  meaning_unlink_shared: [
+    "其他词义仍会引用这条例句，本次编辑也会保留。",
+    "其他詞義仍會引用這條例句，本次編輯也會保留。",
+    "Other meanings will keep this example and any edits you made."
+  ],
+  meaning_unlink_edited: [
+    "本次对例句的修改不会随草稿保存。例句库中的原有内容会保留。",
+    "本次對例句的修改不會隨草稿儲存。例句庫中的原有內容會保留。",
+    "Your changes to this example won’t be saved with the draft. The original will stay in the library."
+  ],
+  meaning_remove_new_example: [
+    "这条例句尚未保存，移除后会丢失已填写的内容和设置。",
+    "這條例句尚未儲存，移除後會遺失已填寫的內容和設定。",
+    "This example hasn’t been saved. Removing it will discard its content and settings."
+  ],
+  meaning_remove_translation_title: [
+    "移除第 {{index}} 条译文？",
+    "移除第 {{index}} 條譯文？",
+    "Remove translation {{index}}?"
+  ],
+  meaning_remove_translation_help: [
+    "将移除这条译文及其设置，例句原文会保留。",
+    "將移除這條譯文及其設定，例句原文會保留。",
+    "This translation and its settings will be removed. The original sentence will remain."
+  ],
+  meaning_content_one: ["条", "條", "item"],
+  meaning_link_one: ["项", "項", "link"],
+  meaning_sentence_options: ["例句设置", "例句設定", "Example settings"],
+  meaning_sentence_less: ["收起设置", "收合設定", "Hide settings"],
+  meaning_grammar_links: [
+    "关联释义 {{count}} 条",
+    "關聯釋義 {{count}} 筆",
+    "Linked definitions · {{count}}"
+  ],
+  meaning_relations_failed: [
+    "关联词读取失败",
+    "關聯詞讀取失敗",
+    "Could not load related entries"
+  ],
+  meaning_search: ["搜索词义", "搜尋詞義", "Search meanings"],
+  meaning_no_match: [
+    "未找到匹配词义",
+    "找不到符合的詞義",
+    "No matching meanings"
+  ],
+  meaning_empty: ["暂无词义", "尚無詞義", "No meanings yet"],
+  meaning_example_count: [
+    "{{count}} 条例句",
+    "{{count}} 條例句",
+    "Examples: {{count}}"
+  ],
+  meaning_missing_en: ["缺英文释义", "缺英文釋義", "No English definition"],
+  meaning_undo: ["撤销排序", "復原排序", "Undo reorder"],
+  meaning_redo: ["重做排序", "重做排序", "Redo reorder"],
+  meaning_grip_help: [
+    "空格抓取和放下，方向键选择位置，Esc 取消",
+    "空白鍵抓取和放下，方向鍵選擇位置，Esc 取消",
+    "Space to pick up or drop, arrow keys to position, Esc to cancel"
+  ],
+  meaning_drag_title: ["按住拖动排序", "按住拖曳排序", "Drag to reorder"],
+  meaning_destination: [
+    "移至第 {{index}} 位",
+    "移至第 {{index}} 位",
+    "Move to {{index}}"
+  ],
+  meaning_moved: [
+    "已将「{{label}}」移至第 {{index}} 位",
+    "已將「{{label}}」移至第 {{index}} 位",
+    "Moved {{label}} to position {{index}}"
+  ],
+  meaning_cancel_drop: ["松开取消", "放開取消", "Release to cancel"],
+  meaning_filter_order: [
+    "清除搜索后排序",
+    "清除搜尋後排序",
+    "Clear search to reorder"
+  ],
+  meaning_properties: ["更多属性", "更多屬性", "More properties"],
+  meaning_hide_properties: ["收起属性", "收合屬性", "Hide properties"],
+  meaning_edit_group: ["编辑语义区间", "編輯語意區間", "Edit meaning group"],
+  meaning_shared: ["全部词性共用", "所有詞性共用", "All parts of speech"],
+  meaning_links: ["关联词义", "關聯詞義", "Linked meanings"],
+  meaning_preview: ["草稿预览", "草稿預覽", "Draft preview"],
+  meaning_draft_limit: [
+    "已达 500 个节点，移除部分内容后可继续添加。",
+    "已達 500 個節點，移除部分內容後可繼續新增。",
+    "Limit of 500 nodes reached. Remove content to add more."
+  ],
   forms_copy_pick: [
     "选择目标词形 · ↑ ↓ 选择，Enter 确认",
     "選擇目標詞形 · ↑ ↓ 選擇，Enter 確認",

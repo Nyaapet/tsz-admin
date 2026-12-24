@@ -1113,16 +1113,19 @@ it("humor 旧稿缺少语法结构时可直接切换口音，编辑模板后才�
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(button("语法结构"));
   const field = await screen.findByRole("combobox", {
     name: "语法结构 1 细分词性"
   });
   await waitFor(() => expect(field).toBeEnabled());
+  fireEvent.click(button("完成"));
   await chooseLanguage("英式英语");
   expect(screen.queryByRole("dialog", { name: "有未保存修改" })).toBeNull();
   await waitFor(() =>
     expect(router.state.location.search).toContain("target_locale=en-GB")
   );
   expect(button("保存完整草稿")).toBeDisabled();
+  fireEvent.click(button("语法结构"));
   fireEvent.mouseDown(
     screen.getByRole("combobox", { name: "语法结构 1 细分词性" })
   );
@@ -1131,6 +1134,7 @@ it("humor 旧稿缺少语法结构时可直接切换口音，编辑模板后才�
       selector: ".ui-select-item-option-content"
     })
   );
+  fireEvent.click(button("完成"));
   expect(button("保存完整草稿")).toBeEnabled();
   await chooseLanguage("美式英语");
   fireEvent.click(
@@ -1139,11 +1143,13 @@ it("humor 旧稿缺少语法结构时可直接切换口音，编辑模板后才�
   await waitFor(() =>
     expect(router.state.location.search).toContain("target_locale=en-US")
   );
+  fireEvent.click(button("语法结构"));
   expect(
     screen
       .getByRole("combobox", { name: "语法结构 1 细分词性" })
       .closest(".ui-select")
   ).toHaveTextContent("可数名词");
+  fireEvent.click(button("完成"));
   expect(api.save).not.toHaveBeenCalled();
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
@@ -3917,7 +3923,7 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(stepButton(/词义与例句/));
     expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
     fireEvent.click(stepButton(/词义与例句/));
-    expect(button("添加词义")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "添加词义" })).toBeNull();
     act(() =>
       useAuthStore.setState({
         profile: {
@@ -6970,6 +6976,11 @@ it("保存移除最后一项媒介内容后，返回列表立即刷新统计与�
   fireEvent.click(stepButton(/词义与例句/));
   await chooseBasicPos("词义 1 词性");
   fireEvent.click(button("删除中文释义 1"));
+  const removeDefinition = await screen.findByRole("dialog");
+  expect(removeDefinition).toHaveTextContent("简体内容");
+  fireEvent.click(
+    within(removeDefinition).getByRole("button", { name: "删除释义" })
+  );
   api.workspaceList.mockResolvedValue({
     items: [],
     pagination: { total: 0, page: 1, page_size: 20, total_pages: 0 }
@@ -7039,7 +7050,9 @@ it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草�
   const { client } = mount(api);
   await screen.findByDisplayValue("centre");
   fireEvent.click(stepButton(/词义与例句/));
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已发布");
+  expect(
+    screen.getByText("已发布", { selector: ".forms-heading .ui-tag" })
+  ).toBeVisible();
   fireEvent.click(stepButton(/^预览/));
   fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
     target: { value: "local unsaved" }
@@ -7056,7 +7069,9 @@ it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草�
     client.getQueryData(["admin-lexicon-next", "workspace-entry", id])
   ).toMatchObject({ status: "archived" });
   fireEvent.click(stepButton(/词义与例句/));
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已归档");
+  expect(
+    screen.getByText("已归档", { selector: ".forms-heading .ui-tag" })
+  ).toBeVisible();
 });
 
 it.each([false, true])(
@@ -8168,6 +8183,7 @@ it("Step3 复用语义区间的名称、排序与归属，删除区间解除隐�
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(button("语义区间"));
   expect(button("删除语义区间 1")).toBeDisabled();
   fireEvent.click(button("添加语义区间"));
   fireEvent.change(screen.getByRole("textbox", { name: "语义区间 2 中文" }), {
@@ -8182,6 +8198,7 @@ it("Step3 复用语义区间的名称、排序与归属，删除区间解除隐�
   expect(screen.getByRole("textbox", { name: "语义区间 1 中文" })).toHaveValue(
     "机构"
   );
+  fireEvent.click(button("完成"));
   fireEvent.mouseDown(
     screen.getByRole("combobox", { name: "词义 1 所属语义区间" })
   );
@@ -8195,7 +8212,9 @@ it("Step3 复用语义区间的名称、排序与归属，删除区间解除隐�
       .getByRole("combobox", { name: "词义 1 所属语义区间" })
       .closest(".ui-select")
   ).toHaveTextContent("机构");
+  fireEvent.click(button("语义区间"));
   fireEvent.click(button("删除语义区间 2"));
+  fireEvent.click(button("完成"));
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
   const saved = api.save.mock.calls[0]![1].draft;
@@ -8229,6 +8248,7 @@ it("语义区间在只读词条中不能新增、修改、删除或排序", asyn
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(button("语义区间"));
   expect(
     screen.getByRole("textbox", { name: "语义区间 1 中文" })
   ).toBeDisabled();
@@ -8288,11 +8308,13 @@ it("语法结构排序后新增释义默认选首项，保存回读保留全部�
   const mounted = mount(api, url);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(button("语法结构"));
   const handle = await screen.findByRole("button", { name: "拖动语法结构 2" });
   await waitFor(() => expect(handle).toBeEnabled());
   fireEvent.keyDown(handle, { key: "ArrowUp" });
   const firstEditor = () => button("编辑语法结构 1 英式英语内容");
   expect(firstEditor()).toHaveTextContent("a position");
+  fireEvent.click(button("完成"));
   await edit("中文释义", "工作");
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
@@ -8309,6 +8331,7 @@ it("语法结构排序后新增释义默认选首项，保存回读保留全部�
   mount(api, url);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(button("语法结构"));
   expect(firstEditor()).toHaveTextContent("a position");
   expect(
     screen
@@ -8426,6 +8449,7 @@ it("词义总体数据复用 V1 控件并随完整草稿保存，切换英美不
       selector: ".ui-select-item-option-content"
     })
   );
+  fireEvent.click(button("更多属性"));
   fireEvent.change(screen.getByRole("spinbutton", { name: "词义 1 频率" }), {
     target: { value: "95.5" }
   });
@@ -8687,6 +8711,27 @@ it("通用词义使用当前方言设置，切换英美并保存共用释义只�
   ]);
 });
 
+function checkTextHistory(
+  dialog: HTMLElement,
+  editor: HTMLElement,
+  change: string
+) {
+  const tools = within(
+    within(dialog).getByRole("group", { name: "正文编辑工具" })
+  );
+  const undo = tools.getByRole("button", { name: "上一步" });
+  const redo = tools.getByRole("button", { name: "下一步" });
+  const before = (editor as HTMLTextAreaElement).value;
+  expect(undo).toBeDisabled();
+  fireEvent.change(editor, { target: { value: change } });
+  expect(undo).toBeEnabled();
+  fireEvent.click(undo);
+  expect(editor).toHaveValue(before);
+  expect(redo).toBeEnabled();
+  fireEvent.click(redo);
+  expect(editor).toHaveValue(change);
+}
+
 it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正文", async () => {
   const api = requests();
   api.capabilities.mockResolvedValue({ ...caps, definition_details: true });
@@ -8725,7 +8770,7 @@ it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正�
     { name: "英文释义 1" },
     { timeout: 10_000 }
   );
-  fireEvent.change(editor, { target: { value: "unapplied body" } });
+  checkTextHistory(dialog, editor, "unapplied body");
   expect(button("保存完整草稿")).toBeDisabled();
   expect(screen.getByRole("combobox", { name: "目标语言" })).toBeDisabled();
   fireEvent.click(button("保存完整草稿"));
@@ -8776,7 +8821,9 @@ it("已归档词条的新版释义表格保持只读", async () => {
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("已归档");
+  expect(
+    screen.getByText("已归档", { selector: ".forms-heading .ui-tag" })
+  ).toBeVisible();
   expect(button("编辑英文释义 1")).toBeDisabled();
   expect(button("添加英文释义")).toBeDisabled();
   expect(
@@ -9418,7 +9465,7 @@ it("英文例句点击进入编辑器，未应用时锁住宿主操作，取消�
   const editor = await within(dialog).findByRole("textbox", {
     name: "英式英语例句原文"
   });
-  fireEvent.change(editor, { target: { value: "Not applied." } });
+  checkTextHistory(dialog, editor, "Not applied.");
   expect(trigger).toHaveTextContent("Stored British.");
   expect(button("保存完整草稿")).toBeDisabled();
   expect(screen.getByRole("combobox", { name: "目标语言" })).toBeDisabled();
@@ -9448,6 +9495,58 @@ async function editSentenceOriginal(locale: string, text: string) {
   fireEvent.click(apply);
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
 }
+
+it("移除已有例句先确认引用影响，取消保留输入，确认只改草稿引用", async () => {
+  const { api } = unifiedSentenceRequests();
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  const remove = await screen.findByLabelText("移除引用");
+  const input = screen.getByLabelText("译文 1 简体中文正文");
+  fireEvent.change(input, { target: { value: "还未保存的译文" } });
+  fireEvent.click(remove);
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("Stored British.");
+  expect(dialog).toHaveTextContent("还未保存的译文");
+  expect(dialog).toHaveTextContent("不会");
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  expect(input).toHaveValue("还未保存的译文");
+  fireEvent.click(remove);
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "移除引用"
+    })
+  );
+  expect(screen.queryByLabelText("移除引用")).toBeNull();
+  expect(api.save).not.toHaveBeenCalled();
+  expect(api.saveSentence).not.toHaveBeenCalled();
+  fireEvent.click(button("保存完整草稿"));
+  await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+  const inputDraft = api.save.mock.calls[0]![1];
+  expect(inputDraft.draft.meanings[0]?.sentence_ids ?? []).toEqual([]);
+  expect(inputDraft.sentence_changes ?? []).toEqual([]);
+});
+it("新增例句只录入译文也受保护，单独移除译文同样可以取消", async () => {
+  const { api } = unifiedSentenceRequests();
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  fireEvent.click(textAction("添加例句"));
+  const input = screen.getAllByLabelText("译文 1 简体中文正文")[1]!;
+  fireEvent.change(input, { target: { value: "只填写了译文" } });
+  fireEvent.click(screen.getAllByLabelText("移除译文 1")[1]!);
+  const translation = await screen.findByRole("dialog");
+  expect(translation).toHaveTextContent("只填写了译文");
+  fireEvent.click(within(translation).getByRole("button", { name: "取消" }));
+  expect(input).toHaveValue("只填写了译文");
+  fireEvent.click(screen.getAllByLabelText("移除引用")[1]!);
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("只填写了译文");
+  fireEvent.click(within(dialog).getByRole("button", { name: "移除例句" }));
+  expect(screen.getAllByLabelText("移除引用")).toHaveLength(1);
+  expect(screen.getByLabelText("译文 1 简体中文正文")).toHaveValue(
+    "已保存译文"
+  );
+  expect(api.save).not.toHaveBeenCalled();
+});
 it("例句弹窗编辑和草稿预览零写入，统一保存提交英美两侧并忽略空白译文占位", async () => {
   const { api, source } = unifiedSentenceRequests();
   await waitForEntryReady();
@@ -10797,6 +10896,12 @@ it("无关联权限不能级联删除带关联的词性或词义，但仍能删�
   fireEvent.click(stepButton(/^词义与例句/));
   expect(screen.getByRole("button", { name: "删除名词" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "删除词义 1" })).toBeDisabled();
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "词义目录" })).getByRole(
+      "button",
+      { name: /^2\./ }
+    )
+  );
   expect(screen.getByRole("button", { name: "删除词义 2" })).toBeEnabled();
   expect(api.save).not.toHaveBeenCalled();
 });

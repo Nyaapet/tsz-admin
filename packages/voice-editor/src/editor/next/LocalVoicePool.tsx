@@ -642,6 +642,7 @@ export function LocalVoicePool({
           </Typography.Title>
           <Popover
             title={t("voice_and_playback_rules")}
+            classNames={{ root: "tsz-ve-pool-help" }}
             placement="bottomLeft"
             trigger={["hover", "focus"]}
             content={
@@ -698,7 +699,7 @@ export function LocalVoicePool({
           </Tooltip>
         )}
       </div>
-      {auditionStatus && (
+      {auditionStatus && (auditionActive || auditionStatus !== error) && (
         <Space wrap role="status" aria-live="polite">
           <Typography.Text type="secondary">{auditionStatus}</Typography.Text>
           {auditionActive && (
@@ -1023,7 +1024,8 @@ export function LocalVoicePool({
   const catalogHelp = (
     <Popover
       title={t("selection_and_audition_guidance")}
-      placement="bottomLeft"
+      classNames={{ root: "tsz-ve-pool-help" }}
+      placement="bottomRight"
       trigger={["hover", "focus"]}
       content={
         <div className="tsz-ve-pool-help-content">

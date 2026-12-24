@@ -1,3 +1,4 @@
+import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   displayDefinition,
@@ -68,6 +69,7 @@ export function DefinitionText({
   onChange: (value: NextDefinition) => void;
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
 }) {
+  const { t } = useLexiconEditorTranslation();
   const [draft, setDraft] = useState<NextDefinition>();
   const cancel = useCallback(() => setDraft(undefined), []);
   const playbackLocale =
@@ -181,7 +183,7 @@ export function DefinitionText({
           block
           icon={<Pencil />}
           iconPlacement="end"
-          aria-label={`编辑${label}`}
+          aria-label={t("next_editor_edit_label", { label })}
           data-v3-field="audio_assets"
           disabled={disabled}
           onClick={() => {
@@ -211,6 +213,7 @@ export function DefinitionText({
         </Button>
       </Space.Compact>
       <VoiceEditorModal
+        entryText
         width={960}
         open={draft !== undefined}
         title={label}
@@ -227,12 +230,18 @@ export function DefinitionText({
             title={
               audio.error instanceof Error
                 ? audio.error.message
-                : "配音生成未完成，请重试"
+                : t("next_editor_audio_incomplete")
             }
           />
         )}
         {draft && (
-          <Suspense fallback={<span role="status">正在加载编辑器</span>}>
+          <Suspense
+            fallback={
+              <span className="forms-editor-loading" role="status">
+                {t("next_editor_loading_editor")}
+              </span>
+            }
+          >
             <VoiceEditor
               mode="association"
               textRole="definition"

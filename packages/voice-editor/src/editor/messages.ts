@@ -1,4 +1,9 @@
 export const voiceEditorMessages = {
+  voice_network_unavailable: [
+    "无法连接配音服务，请检查网络连接。",
+    "無法連線至配音服務，請檢查網路連線。",
+    "Cannot reach the voice service. Check your network connection."
+  ],
   form_no_recommendations: [
     "暂无推荐配音",
     "暫無推薦配音",
@@ -157,6 +162,8 @@ export const voiceEditorMessages = {
   "0_seconds": ["0 秒", "0 秒", "0 seconds"],
   seconds_peak: ["秒 · 峰值", "秒 · 峰值", "seconds · peak"],
   seconds: ["秒", "秒", "seconds"],
+  pause_seconds_short: ["{{count}} 秒", "{{count}} 秒", "{{count}} s"],
+  pause_unit_short: ["秒", "秒", "s"],
   pause_2: ["暂停", "暫停", "Pause"],
   play: ["播放", "播放", "Play"],
   mute: ["静音", "靜音", "Mute"],
@@ -544,6 +551,7 @@ export const voiceEditorMessages = {
     "phonemes, linked readings or special readings"
   ],
   liaison_marks: ["“连读符号”", "“連讀符號”", "liaison marks"],
+  text_editing_tools: ["正文编辑工具", "正文編輯工具", "Text editing tools"],
   annotation_toolbar: ["标注工具栏", "標註工具欄", "Annotation toolbar"],
   undo: ["撤销", "撤銷", "Undo"],
   previous_step: ["上一步", "上一步", "Previous step"],

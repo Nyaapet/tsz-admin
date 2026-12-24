@@ -1196,7 +1196,9 @@ export function PausePanel({
             aria-pressed={current === ms}
             onClick={() => onApply(ms)}
           >
-            {t("seconds_value", { count: ms / 1000 })}
+            {t(formSettings ? "pause_seconds_short" : "seconds_value", {
+              count: ms / 1000
+            })}
           </Button>
         ))}
       </div>
@@ -1208,7 +1210,7 @@ export function PausePanel({
           suffix={
             formSettings ? (
               <span aria-hidden className="tsz-ve-pause-unit">
-                {t("seconds")}
+                {t("pause_unit_short")}
               </span>
             ) : undefined
           }
