@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -221,7 +222,7 @@ async function resetDraftStore() {
     const request = indexedDB.deleteDatabase(dbName);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("IndexedDB reset blocked"));
+    // 关闭中的连接会暂时阻塞删除，等待最终结果，持续阻塞由测试钩子超时兜底。
   });
 }
 
@@ -246,6 +247,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   });
 
   afterEach(async () => {
+    cleanup();
     audioFlags.preview = false;
     detachCaches.splice(0).forEach((detach) => detach());
     await resetDraftStore();
