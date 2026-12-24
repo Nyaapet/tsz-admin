@@ -1,0 +1,588 @@
+@import "./form-windows.css";
+@import "./forms-voice.css";
+/* The editor and its portal windows share the list theme only on Step 2. */
+body:has(.lexicon-next-forms) {
+  --forms-uk: #1c65ce;
+  --forms-us: #b73b78;
+}
+body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
+  --forms-uk: #7db6ff;
+  --forms-us: #f592bf;
+}
+.lexicon-next-forms {
+  --word-uk: var(--forms-uk);
+  --word-us: var(--forms-us);
+  --word-line: var(--ui-color-border-secondary);
+  --word-ink: var(--ui-color-text);
+  font-variant-numeric: tabular-nums;
+}
+.lexicon-next-forms .v3-forms-step > .forms-heading {
+  margin-block: var(--ui-space-3);
+}
+.forms-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+.forms-heading h2 {
+  font-size: var(--ui-font-size-title);
+  margin: 0;
+  line-height: var(--ui-line-height-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lexicon-next-editor.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav {
+  align-items: center;
+  gap: var(--ui-space-5);
+  min-height: 76px;
+  padding: var(--ui-space-3) var(--ui-space-6);
+  margin-bottom: var(--ui-space-5);
+  background: var(--ui-color-bg-container);
+  border: 1px solid var(--word-line);
+  border-radius: var(--ui-border-radius-dashboard);
+}
+.lexicon-next-forms
+  .word-pos-tabs
+  > .ui-tabs-nav
+  .ui-tabs-extra-content:has(.forms-heading) {
+  margin: 0;
+  min-width: 0;
+  max-width: 42%;
+  padding-right: var(--ui-space-5);
+  border-right: 1px solid var(--word-line);
+}
+.lexicon-next-forms .word-pos-tabs .ui-tabs-nav-wrap {
+  align-self: center;
+  min-height: 0;
+}
+.lexicon-next-forms .word-pos-tabs .ui-tabs-nav .ui-tabs-nav-list {
+  box-sizing: border-box;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--ui-border-radius-lg);
+  background: var(--ui-color-fill-secondary);
+  padding: 3px;
+}
+.lexicon-next-forms .word-pos-tabs .ui-tabs-ink-bar {
+  display: none;
+}
+.lexicon-next-forms .word-pos-tabs .ui-tabs-nav .ui-tabs-tab {
+  min-height: 30px;
+  padding: 0;
+  margin: 0;
+}
+.lexicon-next-forms .word-pos-tabs .ui-tabs-nav .ui-tabs-tab-btn {
+  padding: 0;
+  min-height: 0;
+}
+.lexicon-next-forms
+  .word-pos-tabs
+  .ui-tabs-nav
+  .ui-tabs-nav-list:has(.ui-tabs-tab:only-child) {
+  padding: 0;
+  background: none;
+}
+.lexicon-next-forms
+  .word-pos-tabs
+  .ui-tabs-nav
+  .ui-tabs-tab:only-child
+  .word-pos-tab-content {
+  background: var(--ui-color-fill-secondary);
+  box-shadow: none;
+}
+.lexicon-next-forms .word-pos-tabs .ui-tabs-tab-btn,
+.lexicon-next-forms .word-pos-tab-handle {
+  display: flex;
+  align-items: center;
+  line-height: var(--ui-line-height-tight);
+}
+.lexicon-next-editor.lexicon-next-forms
+  .word-pos-tabs
+  > .ui-tabs-nav
+  .word-pos-tab-content {
+  display: flex;
+  min-width: 60px;
+  gap: 5px;
+  height: auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 10px;
+  background: transparent;
+  border-radius: var(--ui-border-radius-dashboard-control);
+  color: var(--ui-color-text-secondary);
+}
+.lexicon-next-editor.lexicon-next-forms
+  .word-pos-tabs
+  > .ui-tabs-nav
+  .ui-tabs-tab-active
+  .word-pos-tab-content {
+  background: var(--ui-color-dashboard-thumb);
+  box-shadow: var(--ui-shadow-dashboard-thumb);
+  color: var(--word-ink);
+}
+.lexicon-next-forms .word-pos-tab-handle .word-sort-drag-handle:disabled {
+  display: none;
+}
+.lexicon-next-editor.lexicon-next-forms .word-pos-tabs .word-pos-tab-actions {
+  block-size: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+}
+.lexicon-next-editor.lexicon-next-forms
+  .word-pos-tabs
+  .word-pos-tab-actions
+  .ui-btn {
+  color: var(--ui-color-text-secondary);
+}
+.lexicon-next-editor.lexicon-next-forms
+  .word-pos-tabs
+  .word-pos-tab-actions
+  .ui-btn:hover {
+  color: var(--ui-color-error);
+}
+.lexicon-next-forms .word-pos-tabs .word-pos-tab-label strong {
+  font-size: var(--ui-font-size);
+  color: inherit;
+}
+.lexicon-next-forms .ui-tabs-extra-content .word-add-basic-pos-select,
+.lexicon-next-forms .word-add-basic-pos-button {
+  border-radius: var(--ui-border-radius-full);
+  border: 1px solid var(--word-line);
+}
+.forms-add-pos {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--word-ink);
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-medium);
+  white-space: nowrap;
+}
+.lexicon-next-editor.lexicon-next-forms .word-forms-empty-pos-toolbar {
+  background: var(--ui-color-bg-container);
+  border: 1px solid var(--word-line);
+  border-radius: var(--ui-border-radius-dashboard);
+  justify-content: center;
+}
+.lexicon-next-forms .v3-form-group-list {
+  gap: var(--ui-space-5);
+}
+.lexicon-next-editor.lexicon-next-forms .v3-form-group-card {
+  overflow: clip;
+  border-radius: var(--ui-border-radius-dashboard);
+}
+.lexicon-next-forms .v3-form-group-card.ui-card > .ui-card-head {
+  padding: 0 var(--ui-space-6);
+  min-height: 62px;
+  background: transparent;
+  border: 0;
+}
+.lexicon-next-forms .v3-form-group-card .v3-form-group-heading {
+  font-size: var(--ui-font-size-dashboard-section);
+  font-weight: var(--ui-font-weight-semibold);
+  letter-spacing: -0.015em;
+}
+.lexicon-next-forms .v3-form-group-card .ui-card-extra .ui-btn {
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  border-radius: var(--ui-border-radius-full);
+  box-shadow: none;
+  min-height: var(--ui-control-height);
+}
+.lexicon-next-forms
+  .v3-form-group-card
+  .ui-card-extra
+  .ui-btn:not(.ui-btn-icon-only) {
+  padding-inline: var(--ui-space-3);
+}
+.lexicon-next-forms
+  .v3-form-group-card
+  > .ui-card-head
+  .ui-card-extra
+  .ui-btn:first-child:not(.ui-btn-icon-only) {
+  color: var(--ui-color-link);
+  border-color: var(--word-line);
+}
+.lexicon-next-forms
+  .v3-form-group-card
+  .ui-card-extra
+  .ui-btn-ghost:not([aria-haspopup]):not(:hover) {
+  border-color: transparent;
+  color: var(--ui-color-text-secondary);
+}
+.lexicon-next-forms .v3-form-group-card > .ui-card-body {
+  padding: 0 var(--ui-space-6);
+}
+.lexicon-next-forms .v3-form-group-card > .ui-card-body > .ui-flex {
+  padding-bottom: var(--ui-space-3);
+}
+.lexicon-next-forms .v3-form-overview {
+  padding: 0;
+}
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table.ui-table-small
+  .ui-table-thead
+  > tr
+  > th {
+  height: 39px;
+  padding-block: var(--ui-space-2);
+  color: var(--ui-color-text-secondary);
+  border: 0;
+}
+.lexicon-next-forms .v3-form-overview .ui-table-thead th:first-child {
+  border-radius: var(--ui-border-radius-dashboard-control) 0 0
+    var(--ui-border-radius-dashboard-control);
+}
+.lexicon-next-forms .v3-form-overview .ui-table-thead th:last-child {
+  border-radius: 0 var(--ui-border-radius-dashboard-control)
+    var(--ui-border-radius-dashboard-control) 0;
+}
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table.ui-table-small
+  .ui-table-tbody
+  > tr[data-overview-form-id]
+  > td {
+  padding-block: 2px;
+  vertical-align: middle;
+}
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table.ui-table-small
+  .ui-table-tbody
+  > tr.v3-overview-form-start
+  > td {
+  padding-top: var(--ui-space-2);
+}
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table.ui-table-small
+  .ui-table-tbody
+  > tr:is(:has(+ .v3-overview-form-start), :last-child)
+  > td,
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table.ui-table-small
+  .ui-table-tbody
+  > tr.v3-overview-form-start
+  > td[rowspan] {
+  padding-bottom: var(--ui-space-2);
+}
+.lexicon-next-forms .v3-overview-spellings {
+  padding: 0;
+  gap: 6px;
+  align-items: center;
+}
+.lexicon-next-forms
+  .v3-overview-spellings:is(:hover, :focus-visible)
+  .v3-overview-spelling {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lexicon-next-forms .v3-form-overview .v3-overview-spelling {
+  font-size: var(--ui-font-size-section);
+  line-height: 24px;
+  font-weight: var(--ui-font-weight-bold);
+}
+.lexicon-next-forms .v3-overview-form-type strong {
+  font-weight: var(--ui-font-weight-medium);
+}
+.lexicon-next-forms .v3-form-overview td > div:has(> .v3-overview-form-type) {
+  display: grid;
+  align-content: center;
+}
+.lexicon-next-forms .v3-form-overview .ui-table .v3-overview-notes:empty {
+  display: none;
+}
+.lexicon-next-forms .v3-overview-notes,
+.lexicon-next-forms .v3-overview-notes :is(span, div) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  line-height: var(--ui-line-height);
+  font-size: var(--ui-font-size-sm);
+}
+.lexicon-next-forms .v3-overview-actual {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table.ui-table-small
+  .ui-table-thead
+  > tr
+  > th:is(.forms-reading-column, .forms-voice-column) {
+  padding-inline-start: calc(var(--ui-control-height-sm) + var(--ui-space-4));
+}
+.lexicon-next-forms .v3-overview-reading .forms-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 16px;
+  margin-right: 8px;
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-semibold);
+  color: var(--forms-uk);
+}
+.lexicon-next-forms .v3-overview-reading .forms-accent[data-accent="us"] {
+  color: var(--forms-us);
+}
+.lexicon-next-forms .v3-form-overview .v3-overview-spelling,
+.lexicon-next-forms .v3-overview-reading .v3-overview-phonetic,
+.lexicon-next-forms .v3-overview-phonetic .tsz-ve-readonly {
+  min-width: 0;
+  font-size: var(--ui-font-size-section);
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.lexicon-next-forms .v3-overview-actions .ui-btn-dangerous:not(:hover) {
+  color: var(--ui-color-text-tertiary);
+}
+.lexicon-next-forms .v3-overview-actions .ui-btn-dangerous:disabled {
+  opacity: 0.5;
+}
+.lexicon-next-forms
+  .v3-overview-settings
+  .word-pronunciation-play-action:not(:disabled),
+.lexicon-next-forms .v3-overview-edit.ui-btn {
+  color: var(--ui-color-link);
+}
+.lexicon-next-forms .v3-overview-settings .forms-voice-link {
+  padding: 0;
+  border: 0;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--word-ink);
+}
+.lexicon-next-forms .forms-voice-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lexicon-next-forms .v3-voice-inline-row[data-playing],
+.lexicon-next-forms .v3-voice-inline-row[data-playing] .v3-voice-inline-number {
+  background: var(--ui-color-lexicon-selection);
+  color: var(--ui-color-link);
+  border-radius: var(--ui-border-radius-sm);
+}
+.lexicon-next-forms .v3-overview-numeric-cell .v3-voice-inline-status {
+  justify-content: center;
+}
+.lexicon-next-forms .word-pos-editor .word-form-add-group {
+  min-height: 34px;
+  width: max-content;
+  max-width: 100%;
+  align-self: flex-start;
+  border: 1px solid var(--word-line);
+  border-radius: var(--ui-border-radius-full);
+  color: var(--ui-color-link);
+  padding-inline: var(--ui-space-4);
+}
+.lexicon-next-forms .v3-step-actions.lexicon-forms-actions {
+  margin-top: var(--ui-space-4);
+}
+.lexicon-next-editor.lexicon-next-forms
+  .v3-step-actions.lexicon-forms-actions
+  > .word-step-actions {
+  margin: 0;
+  box-shadow: none;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  min-height: var(--ui-control-height-comfortable);
+}
+.lexicon-next-forms .lexicon-forms-actions .ui-btn {
+  border-radius: var(--ui-border-radius-full);
+  border-color: var(--word-line);
+}
+.lexicon-next-forms .lexicon-forms-actions .ui-btn-primary:not(:disabled),
+.lexicon-next-forms .ui-switch-checked {
+  background: var(--ui-color-dashboard-action);
+}
+@container word-creation-content (max-width:1140px) {
+  .lexicon-next-forms .v3-form-group-card > .ui-card-body {
+    padding-inline: var(--ui-space-3);
+  }
+  .lexicon-next-forms .v3-form-group-card.ui-card > .ui-card-head {
+    padding-inline: var(--ui-space-4);
+  }
+  .lexicon-next-forms
+    .v3-form-overview
+    .ui-table.ui-table-small
+    :is(.ui-table-tbody, .ui-table-thead)
+    > tr
+    > :is(td, th) {
+    padding-inline: 6px;
+  }
+}
+.forms-differences {
+  margin-bottom: var(--ui-space-6);
+}
+.forms-differences h3 {
+  font-size: var(--ui-font-size-section);
+  margin: 0 0 var(--ui-space-3);
+}
+.forms-differences table {
+  border-spacing: 0;
+  width: 100%;
+  table-layout: fixed;
+}
+.forms-differences th,
+.forms-differences td {
+  font-weight: var(--ui-font-weight-regular);
+  padding: var(--ui-space-3);
+  text-align: start;
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.forms-differences th {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.forms-differences thead th {
+  background: var(--ui-color-fill-alter);
+}
+.forms-differences tbody td:first-of-type {
+  background: var(--ui-color-lexicon-selection);
+}
+.forms-differences small {
+  display: block;
+}
+.lexicon-next-forms .v3-form-overview .ui-table-container {
+  position: relative;
+}
+.lexicon-next-forms
+  .v3-form-overview
+  .ui-table-fix-end-shadow-show
+  .ui-table-container::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 5px;
+  pointer-events: none;
+  background: var(--ui-color-fill-secondary);
+  content: "";
+  z-index: 3;
+}
+.lexicon-next-forms .ui-table-sticky-holder {
+  border-bottom: 1px solid var(--word-line);
+}
+.lexicon-next-forms .v3-form-overview .ui-table-body {
+  scrollbar-width: thin;
+}
+.lexicon-next-forms .v3-step-actions.lexicon-forms-actions.is-dirty {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  background: var(--ui-color-bg-layout);
+  border-top: 1px solid var(--word-line);
+  padding: var(--ui-space-3) 0;
+}
+.lexicon-next-forms .v3-overview-settings .forms-voice-link:focus-visible {
+  outline: var(--ui-focus-ring);
+}
+.lexicon-next-forms:has(.lexicon-forms-actions.is-dirty)
+  tr[data-overview-form-id] {
+  scroll-margin-block: 112px 72px;
+}
+.draft-comparison summary {
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  cursor: pointer;
+  padding: var(--ui-space-3) 0;
+}
+.draft-comparison summary:focus-visible {
+  outline: var(--ui-focus-ring);
+}
+.forms-differences thead th:first-child {
+  border-radius: var(--ui-border-radius) 0 0 var(--ui-border-radius);
+}
+.forms-differences thead th:last-child {
+  border-radius: 0 var(--ui-border-radius) var(--ui-border-radius) 0;
+}
+.forms-differences td small {
+  color: var(--ui-color-text-secondary);
+}
+.ui-modal-wrap:has(.forms-comparison-modal) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: safe center;
+  padding-block: var(--ui-space-4);
+}
+.ui-modal-wrap .ui-modal.forms-comparison-modal {
+  top: auto;
+  margin-block: 0;
+}
+.forms-comparison-modal .ui-modal-container {
+  background: var(--ui-color-bg-container);
+  border-radius: var(--ui-border-radius-dashboard);
+  box-shadow: var(--ui-shadow-overlay);
+}
+.forms-comparison-modal .ui-modal-title {
+  font-size: var(--ui-font-size-dashboard-dialog);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.forms-comparison-modal .ui-modal-body {
+  max-height: calc(100dvh - 200px);
+  overflow: auto;
+}
+.forms-comparison-modal .ui-modal-footer {
+  border-top: 1px solid var(--ui-color-border-secondary);
+  padding-top: var(--ui-space-4);
+}
+.forms-comparison-modal .ui-modal-footer .ui-btn {
+  padding-inline: var(--ui-space-4);
+  min-height: var(--ui-control-height-comfortable);
+  border-radius: var(--ui-border-radius-full);
+  box-shadow: none;
+}
+.forms-comparison-modal .ui-modal-footer .ui-btn-primary:enabled {
+  background: var(--ui-color-dashboard-action);
+}
+.forms-comparison-modal .forms-differences th {
+  font-weight: var(--ui-font-weight-medium);
+}
+
+.forms-delete-modal .ui-modal-container {
+  border-radius: var(--ui-border-radius-dashboard);
+  box-shadow: var(--ui-shadow-overlay);
+}
+.forms-delete-modal .ui-modal-title {
+  font-size: var(--ui-font-size-dashboard-dialog);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.forms-delete-modal .ui-modal-body p {
+  color: var(--ui-color-text-secondary);
+  margin: 0 0 var(--ui-space-3);
+}
+.forms-delete-modal ul {
+  max-height: 40vh;
+  overflow: auto;
+  background: var(--ui-color-fill-alter);
+  border-radius: var(--ui-border-radius-lg);
+  padding: 0 var(--ui-space-4);
+  list-style: none;
+  margin: 0;
+}
+.forms-delete-modal li {
+  overflow-wrap: anywhere;
+  padding-block: var(--ui-space-3);
+}
+.forms-delete-modal li + li {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.forms-delete-modal .ui-modal-footer .ui-btn {
+  border-radius: var(--ui-border-radius-full);
+  min-height: var(--ui-control-height-comfortable);
+  padding-inline: var(--ui-space-4);
+}

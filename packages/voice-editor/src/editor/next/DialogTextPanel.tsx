@@ -66,6 +66,7 @@ type Props = Pick<
   | "resetLiaison"
 > & {
   historyHost?: HTMLElement | null;
+  inlineHistory?: boolean;
   settings: boolean;
   phonetic: boolean;
   clear?: ReactNode;
@@ -88,6 +89,7 @@ export function DialogTextPanel({
   hint,
   children,
   historyHost,
+  inlineHistory,
   actions,
   onUndo,
   onRedo,
@@ -195,8 +197,14 @@ export function DialogTextPanel({
       }
       className={`tsz-ve-dialog-editor tsz-ve-editing-area ${phonetic ? "tsz-ve-ipa" : "tsz-ve-prose"}`}
     >
-      {historyHost ? createPortal(history, historyHost) : history}
-      {toolbar && <div className="tsz-ve-dialog-tools">{toolbar}</div>}
+      {!inlineHistory &&
+        (historyHost ? createPortal(history, historyHost) : history)}
+      {toolbar && (
+        <div className="tsz-ve-dialog-tools">
+          {toolbar}
+          {inlineHistory && history}
+        </div>
+      )}
       <div
         className={
           settings ? "tsz-ve-ipa-stage tsz-ve-sound-stage" : "tsz-ve-ipa-stage"

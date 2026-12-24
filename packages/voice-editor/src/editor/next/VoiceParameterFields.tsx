@@ -194,6 +194,14 @@ export function VoiceParameterFields({
       </section>
       <section
         className="voice-parameter-section voice-parameter-advanced"
+        data-simple={
+          (!hasAdvanced &&
+            degree == null &&
+            !role &&
+            !style &&
+            !capabilities.styles.length) ||
+          undefined
+        }
         aria-label={t("other_parameters")}
       >
         <Typography.Text strong>{t("other_parameters")}</Typography.Text>

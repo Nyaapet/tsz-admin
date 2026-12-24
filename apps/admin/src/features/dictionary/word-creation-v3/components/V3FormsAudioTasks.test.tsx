@@ -1288,6 +1288,8 @@ it("智能词库 Step 2 不因词性变化注册自动音频任务并保留原�
             value={{ save: async () => true, audioTasks: tasks }}
           >
             <FormsStep
+              headword="centre"
+              status="draft"
               value={forms}
               kind="word"
               locale="en-GB"

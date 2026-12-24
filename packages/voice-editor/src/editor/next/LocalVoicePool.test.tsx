@@ -2354,3 +2354,281 @@ it("通用释义按当前口音打开，切换口音保留完整目录和各自�
   );
   expect(changed).not.toHaveBeenCalled();
 });
+
+it("新版词形的目录按名称或 ID 搜索，筛选和重置搜索保留当前选择", async () => {
+  const changed = vi.fn();
+  render(
+    <VoiceDialog.Provider
+      value={{ history: null, actions: null, formSettings: true }}
+    >
+      <Harness
+        initial={pool([])}
+        mode="spelling-settings"
+        locale="en-GB"
+        onProfile={changed}
+      />
+    </VoiceDialog.Provider>
+  );
+  fireEvent.click(await screen.findByRole("radio", { name: "完整音色目录" }));
+  const search = await screen.findByRole("searchbox", {
+    name: "搜索音色名称或 ID"
+  });
+  fireEvent.change(search, { target: { value: "en-GB-BNeural" } });
+  const beta = await screen.findByRole("checkbox", { name: "选用 Beta" });
+  expect(
+    screen.queryByRole("checkbox", { name: "选用 Alpha 阿尔法" })
+  ).toBeNull();
+  fireEvent.click(beta);
+  expect(beta).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "男声" }));
+  expect(screen.queryByRole("checkbox", { name: "选用 Beta" })).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "清除筛选" }));
+  expect(screen.getByRole("checkbox", { name: "选用 Beta" })).toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "清除目录选择" }));
+  expect(screen.getByRole("checkbox", { name: "选用 Beta" })).not.toBeChecked();
+});
+
+it("词形没有推荐时直接打开目录，历史不兼容项可移除，未选项集中列出", async () => {
+  const unavailable = { ...options[1]!, supportsPhoneme: false };
+  const legacy = { ...options[0]!, supportsPhoneme: false };
+  const preview = {
+    ...adapter(),
+    listVoices: vi.fn().mockResolvedValue([legacy, unavailable])
+  };
+  const change = vi.fn();
+  render(
+    <VoiceDialog.Provider
+      value={{ history: null, actions: null, formSettings: true }}
+    >
+      <Harness
+        initial={pool([version("a")])}
+        onProfile={change}
+        mode="phoneme-settings"
+        locale="en-GB"
+        preview={preview}
+      />
+    </VoiceDialog.Provider>
+  );
+  const search = await screen.findByRole("searchbox", {
+    name: "搜索音色名称或 ID"
+  });
+  const prior = screen.getByRole("checkbox", { name: /选用 Alpha/ });
+  expect(prior).toBeEnabled();
+  expect(screen.queryByRole("checkbox", { name: "选用 Beta" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /不兼容.*1/ }));
+  expect(screen.getByRole("checkbox", { name: "选用 Beta" })).toBeDisabled();
+  fireEvent.change(search, { target: { value: "Beta" } });
+  expect(screen.getByRole("checkbox", { name: "选用 Beta" })).toBeDisabled();
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: /选用 Alpha/ }));
+  expect(change).toHaveBeenCalled();
+});
+
+it("切回窗口刷新继承配音时保留音色卡片和推荐搜索焦点", async () => {
+  const initial = {
+    voices: [version("a")],
+    source: { kind: "catalog" as const }
+  };
+  let finish!: (value: typeof initial) => void;
+  const pending = new Promise<typeof initial>((resolve) => {
+    finish = resolve;
+  });
+  const resolveVoices = vi
+    .fn()
+    .mockResolvedValueOnce(initial)
+    .mockReturnValueOnce(pending);
+  const load = vi
+    .fn()
+    .mockResolvedValueOnce([recommendation("a", "自然朗读")])
+    .mockReturnValueOnce(new Promise(() => {}));
+  const onProfile = vi.fn();
+  render(
+    <VoiceDialog.Provider
+      value={{ history: null, actions: null, formSettings: true }}
+    >
+      <VoiceEditor
+        mode="spelling-settings"
+        locale="en-GB"
+        value={{ version: 2, text: "come to terms with", annotations: [] }}
+        onChange={vi.fn()}
+        voiceProfile={{
+          voices: [],
+          dubbing: {
+            area: "word",
+            uk: { mode: "inherit" },
+            us: { mode: "inherit" }
+          }
+        }}
+        onVoiceProfileChange={onProfile}
+        previewAdapter={{ ...adapter(), resolveVoices }}
+        recommendationArea="word"
+        loadRecommendations={load}
+      />
+    </VoiceDialog.Provider>
+  );
+  const poolRow = await screen.findByLabelText("英式池 a");
+  const search = await screen.findByRole("searchbox", { name: "搜索推荐配音" });
+  search.focus();
+  fireEvent.change(search, { target: { value: "自然" } });
+  fireEvent(window, new Event("focus"));
+  await waitFor(() => expect(resolveVoices).toHaveBeenCalledTimes(2));
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(poolRow).toBeVisible();
+  expect(search).toHaveFocus();
+  expect(search).toHaveValue("自然");
+  await act(async () => finish({ ...initial, voices: [version("a", -27)] }));
+  expect(await screen.findByLabelText("英式池 a")).toHaveTextContent("0.73");
+  expect(onProfile).not.toHaveBeenCalled();
+});
+
+it("词形拼写配音按显示的字母拖选，跨词选区与特殊读法使用的原文一致", async () => {
+  const text = "come to terms with";
+  const { container } = render(
+    <VoiceDialog.Provider
+      value={{ history: null, actions: null, formSettings: true }}
+    >
+      <Harness
+        mode="spelling-settings"
+        locale="en-GB"
+        content={{ version: 2, text, annotations: [] }}
+      />
+    </VoiceDialog.Provider>
+  );
+  const letter = (i: number) =>
+    container.querySelector(
+      `.tsz-ve-letter[data-codepoint="${i}"] .tsz-ve-letter-text`
+    )!;
+  const from = letter(5),
+    to = letter(12);
+  const input = container.querySelector<HTMLTextAreaElement>(
+    ".tsz-ve-canvas-input"
+  )!;
+  const selection = window.getSelection()!;
+  try {
+    fireEvent.mouseDown(from, { button: 0 });
+    selection.setBaseAndExtent(from.firstChild!, 0, to.firstChild!, 1);
+    fireEvent.mouseUp(to, { button: 0 });
+    expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(
+      "to terms"
+    );
+    expect(
+      Array.from(
+        container.querySelectorAll(".is-text-selected"),
+        (el) => el.textContent
+      ).join("")
+    ).toBe("to terms");
+    expect(screen.queryByText(/已选中.*个字符/)).toBeNull();
+    expect(
+      await screen.findByRole("button", { name: "特殊读法" })
+    ).toBeEnabled();
+  } finally {
+    selection.removeAllRanges();
+  }
+});
+
+it("勾选目录音色时先按当前选择显示概率，解析完成后只提示被拒绝的音色", async () => {
+  const first = {
+    voices: [version("b")],
+    source: { kind: "catalog" as const }
+  };
+  let finish!: (value: {
+    voices: VoiceSetting[];
+    source: { kind: "local" };
+  }) => void;
+  const pending = new Promise<{
+    voices: VoiceSetting[];
+    source: { kind: "local" };
+  }>((r) => {
+    finish = r;
+  });
+  const resolveVoices = vi
+    .fn()
+    .mockResolvedValueOnce(first)
+    .mockReturnValue(pending);
+  const change = vi.fn();
+  render(
+    <VoiceDialog.Provider
+      value={{ history: null, actions: null, formSettings: true }}
+    >
+      <Harness
+        mode="spelling-settings"
+        locale="en-GB"
+        initial={{
+          voices: [],
+          dubbing: {
+            area: "word",
+            uk: { mode: "inherit" },
+            us: { mode: "inherit" }
+          }
+        }}
+        preview={{ ...adapter(), resolveVoices }}
+        onProfile={change}
+      />
+    </VoiceDialog.Provider>
+  );
+  const beta = await screen.findByRole("checkbox", { name: "选用 Beta" });
+  await screen.findByText("当前继承");
+  const alpha = screen.getByRole("checkbox", { name: "选用 Alpha 阿尔法" });
+  const order = () =>
+    screen.getAllByRole("checkbox").map((x) => x.getAttribute("aria-label"));
+  const before = order();
+  fireEvent.click(alpha);
+  await waitFor(() => expect(resolveVoices).toHaveBeenCalledTimes(2));
+  expect(screen.queryAllByText(/不参与概率/)).toHaveLength(0);
+  expect(order()).toEqual(before);
+  expect(alpha).toBeChecked();
+  expect(beta).toBeChecked();
+  expect(screen.getByText("66.7%")).toBeVisible();
+  expect(screen.getByText("33.3%")).toBeVisible();
+  const saved = change.mock.calls.at(-1)![0] as VoiceProfile;
+  await act(async () =>
+    finish({
+      voices: saved.voices.filter((v) => v.voice_id === "b"),
+      source: { kind: "local" }
+    })
+  );
+  expect(await screen.findByText("100.0%")).toBeVisible();
+  expect(screen.getAllByText(/不参与概率/)).toHaveLength(1);
+  expect(change).toHaveBeenCalledTimes(1);
+});
+
+it("词形恢复继承期间不闪现空音色提示，结果返回后显示当前默认", async () => {
+  let finish!: (data: {
+    voices: VoiceSetting[];
+    source: { kind: "catalog" };
+  }) => void;
+  const deferred = new Promise<{
+    voices: VoiceSetting[];
+    source: { kind: "catalog" };
+  }>((resolve) => {
+    finish = resolve;
+  });
+  const resolveVoices = vi
+    .fn()
+    .mockResolvedValueOnce({
+      voices: [version("a")],
+      source: { kind: "local" }
+    })
+    .mockReturnValue(deferred);
+  render(
+    <VoiceDialog.Provider
+      value={{ history: null, actions: null, formSettings: true }}
+    >
+      <Harness
+        mode="spelling-settings"
+        locale="en-GB"
+        initial={pool([version("a")])}
+        preview={{ ...adapter(), resolveVoices }}
+      />
+    </VoiceDialog.Provider>
+  );
+  await screen.findByText("100.0%");
+  fireEvent.click(screen.getByRole("button", { name: "恢复英式默认" }));
+  await waitFor(() => expect(resolveVoices).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText("暂无已选音色")).toBeNull();
+  await act(async () =>
+    finish({ voices: [version("b")], source: { kind: "catalog" } })
+  );
+  expect(await screen.findByLabelText("英式池 b")).toBeVisible();
+});

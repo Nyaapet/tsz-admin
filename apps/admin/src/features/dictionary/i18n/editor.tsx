@@ -11,6 +11,113 @@ import { lexiconEditorPanelMessages } from "./editor-panel-messages";
 import { useAdminModuleTranslation } from "@/i18n";
 
 export const lexiconEditorMessages = {
+  forms_copy_pick: [
+    "选择目标词形 · ↑ ↓ 选择，Enter 确认",
+    "選擇目標詞形 · ↑ ↓ 選擇，Enter 確認",
+    "Choose a target · ↑ ↓ to select, Enter to confirm"
+  ],
+  forms_copy_target: [
+    "复制到「{{label}}」",
+    "複製到「{{label}}」",
+    "Copy to “{{label}}”"
+  ],
+  forms_delete_title: [
+    "删除第 {{group}} 组？",
+    "刪除第 {{group}} 組？",
+    "Delete group {{group}}?"
+  ],
+  forms_delete_impact: [
+    "以下词形仅用于本组，将一并删除。",
+    "以下詞形僅用於本組，將一併刪除。",
+    "These forms are only used in this group and will also be deleted."
+  ],
+  forms_assign_title: [
+    "{{spelling}} · 关联词形标签",
+    "{{spelling}} · 關聯詞形標籤",
+    "{{spelling}} · Link form labels"
+  ],
+  forms_assign_replace: [
+    "确认后替换拼写与发音，保存时检查关联",
+    "確認後取代拼寫與發音，儲存時檢查關聯",
+    "Replace spelling and pronunciation on confirmation. Links are checked on save."
+  ],
+  forms_assign_help: [
+    "选中的词形将共用拼写和发音。",
+    "所選詞形將共用拼寫與發音。",
+    "Selected forms will share spelling and pronunciation."
+  ],
+  forms_marks: ["实际发音标注", "實際發音標註", "Pronunciation annotations"],
+  forms_default_recording: ["默认录音", "預設錄音", "Default recording"],
+  forms_pitch: ["音调", "音調", "Pitch"],
+  forms_compare: ["保留修改并比较", "保留修改並比較", "Keep edits and compare"],
+  forms_differences: [
+    "词形与发音差异",
+    "詞形與發音差異",
+    "Form and pronunciation differences"
+  ],
+  forms_server: ["服务器", "伺服器", "Server"],
+  forms_local: ["本地草稿", "本機草稿", "Local draft"],
+  forms_reading_number: [
+    "第 {{index}} 条",
+    "第 {{index}} 條",
+    "Reading {{index}}"
+  ],
+  forms_recording: ["真人录音", "真人錄音", "Recording"],
+  forms_default: ["默认配音", "預設配音", "Default voice"],
+  forms_ups_check: [
+    "请检查 UPS 片段「{{value}}」，可从 IPA 重新转换。",
+    "請檢查 UPS 片段「{{value}}」，可從 IPA 重新轉換。",
+    "Check the UPS fragment “{{value}}” or convert from IPA again."
+  ],
+  forms_uk_short: ["英", "英", "UK"],
+  forms_us_short: ["美", "美", "US"],
+  forms_linked: ["随拼写联动", "隨拼寫連動", "Linked to spelling"],
+  forms_dialect: ["编辑口音", "編輯口音", "Accent to edit"],
+  forms_common: [
+    "英美共用拼写和音标",
+    "英美共用拼寫和音標",
+    "Shared spelling and transcription"
+  ],
+  forms_apply: ["应用到词形", "套用至詞形", "Apply to form"],
+  forms_switch_hint: [
+    "应用或取消后可切换口音",
+    "套用或取消後可切換口音",
+    "Apply or cancel to switch accents"
+  ],
+  forms_shared: [
+    "修改将同步到以下词形",
+    "修改將同步至以下詞形",
+    "Changes apply to these forms"
+  ],
+  forms_convert: ["转换本条", "轉換本條", "Convert reading"],
+  forms_edit_title: [
+    "{{word}} · {{type}}内容设置",
+    "{{word}} · {{type}}內容設定",
+    "{{word}} · {{type}} settings"
+  ],
+  forms_spelling: ["区分英美拼写", "區分英美拼寫", "Separate spellings"],
+  forms_phonetic: ["区分英美音标", "區分英美音標", "Separate transcriptions"],
+  forms_irregular: ["不规则变化", "不規則變化", "Irregular"],
+  forms_source: ["配音来源", "配音來源", "Voice source"],
+  forms_voice: ["配音设置", "配音設定", "Voice settings"],
+  forms_group: ["添加变化组", "新增變化組", "Add form group"],
+  forms_save_leave: ["保存并离开", "儲存並離開", "Save and leave"],
+  forms_unsaved: [
+    "词形内容尚未保存",
+    "詞形內容尚未儲存",
+    "Unsaved form changes"
+  ],
+  forms_leave: [
+    "离开前保存本次修改吗？",
+    "離開前儲存本次修改嗎？",
+    "Save changes before leaving?"
+  ],
+  forms_locate: [
+    "定位配音 · {{label}}",
+    "定位配音 · {{label}}",
+    "Locate voice · {{label}}"
+  ],
+
   ...nextEditorMessages,
   ...nextSentenceMessages,
   draft_save_connection_failure: [
@@ -1132,6 +1239,7 @@ export const lexiconEditorMessages = {
     "Delete this form?"
   ],
   add_form: ["增加词形", "新增詞形", "Add form"],
+  forms_assign_meanings: ["关联词义", "關聯詞義", "Link meanings"],
   dedicated_forms: ["设置专用词形", "設定專用詞形", "Set dedicated forms"],
   column_settings: ["列设置", "欄位設定", "Columns"],
   move_group_up: ["上移本组", "將本組上移", "Move group up"],

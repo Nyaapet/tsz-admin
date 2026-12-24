@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -221,7 +222,7 @@ async function resetDraftStore() {
     const request = indexedDB.deleteDatabase(dbName);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("IndexedDB reset blocked"));
+    // 关闭中的连接会暂时阻塞删除，等待最终结果，持续阻塞由测试钩子超时兜底。
   });
 }
 
@@ -246,6 +247,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   });
 
   afterEach(async () => {
+    cleanup();
     audioFlags.preview = false;
     detachCaches.splice(0).forEach((detach) => detach());
     await resetDraftStore();
@@ -347,7 +349,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         await screen.findByRole("button", { name: "打开原形编辑器" })
       );
       const dialog = within(
-        await screen.findByRole("dialog", { name: /词形 flat/ })
+        await screen.findByRole("dialog", { name: "flat · 原形内容设置" })
       );
       const play = dialog.getByRole("button", {
         name: "第 1 条发音 英式 上传音频 最终读音 播放语音"
@@ -406,10 +408,10 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         })[0]
       ).toBeDisabled();
       expect(
-        dialog.queryByRole("button", { name: "确认，应用到草稿" })
+        dialog.queryByRole("button", { name: "保存草稿" })
       ).not.toBeInTheDocument();
       fireEvent.click(dialog.getByRole("button", { name: "关闭词形内容设置" }));
-      expect(screen.queryByText("词形内容尚未应用")).not.toBeInTheDocument();
+      expect(screen.queryByText("词形内容尚未保存")).not.toBeInTheDocument();
       expect(api.save).not.toHaveBeenCalled();
     }
   );
@@ -438,12 +440,14 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       const trigger = screen.getByRole("button", { name: "打开原形编辑器" });
       trigger.focus();
       fireEvent.click(trigger);
-      const dialog = await screen.findByRole("dialog", { name: /词形 flat/ });
+      const dialog = await screen.findByRole("dialog", {
+        name: "flat · 原形内容设置"
+      });
       expect(
         within(dialog).getByRole("textbox", { name: "词形英美通用拼写" })
       ).toHaveValue("flat");
       expect(
-        within(dialog).queryByRole("button", { name: "确认，应用到草稿" })
+        within(dialog).queryByRole("button", { name: "保存草稿" })
       ).not.toBeInTheDocument();
       expect(
         within(dialog).queryByRole("button", { name: "新增标签" })
@@ -510,7 +514,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     ).toHaveValue("雨后路面上的一小摊水");
   });
 
-  it.each(["确认，应用到草稿", "应用并离开"])(
+  it.each(["保存草稿", "保存并离开"])(
     "词形弹窗%s失败时在当前弹窗保留音标和重试入口",
     async (applyAction) => {
       const api = requests();
@@ -536,18 +540,20 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       fireEvent.click(
         await screen.findByRole("button", { name: "编辑原形内容" })
       );
-      const dialog = await screen.findByRole("dialog", { name: /词形 flat/ });
+      const dialog = await screen.findByRole("dialog", {
+        name: "flat · 原形内容设置"
+      });
       const phonetic = within(dialog).getByRole("textbox", {
         name: "第 1 条发音的字典音标"
       });
       fireEvent.change(phonetic, { target: { value: "flæt" } });
       expect(phonetic).toHaveValue("flæt");
       let activeDialog = dialog;
-      if (applyAction === "应用并离开") {
+      if (applyAction === "保存并离开") {
         fireEvent.click(
           within(dialog).getByRole("button", { name: "关闭词形内容设置" })
         );
-        activeDialog = (await screen.findByText("词形内容尚未应用")).closest(
+        activeDialog = (await screen.findByText("词形内容尚未保存")).closest(
           '[role="dialog"]'
         ) as HTMLElement;
       }
@@ -1245,10 +1251,11 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     );
     expect(screen.getByRole("button", { name: "保存完整草稿" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "比较服务器版本" }));
-    await screen.findByText("服务器 · 版本 2");
-    expect(
-      screen.getByRole("heading", { name: "本地草稿 · 基于版本 1" })
-    ).toBeInTheDocument();
+    for (const title of ["服务器 · 版本 2", "本地草稿 · 基于版本 1"]) {
+      const summary = await screen.findByText(title, { selector: "summary" });
+      expect(summary).toBeVisible();
+      expect(summary.closest("details")).toHaveAttribute("open");
+    }
     fireEvent.click(
       screen.getByRole("button", { name: "保留本地草稿并继续保存" })
     );

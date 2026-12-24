@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LocalLexiconError } from "../../i18n/local-error-messages";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { regionalVariants } from "@tsz/shared";
@@ -826,6 +827,7 @@ export function V3ConcreteFormRow({
     setSpellingRequired(true);
     spellingRef.current?.focus();
   };
+  const onlineDraft = useOnlineVoiceDraft();
   const formLabel = providedFormLabel ?? t("form");
   const formTypeAriaLabel =
     providedFormTypeAriaLabel ?? t("type_label", { label: formLabel });
@@ -911,14 +913,18 @@ export function V3ConcreteFormRow({
                 {t("form_type")}
               </div>
             ) : null}
-            {presentation === "content" ? (
+            {presentation === "content" && onlineDraft && commonVariant ? (
+              <div className="word-form-matrix-shared-header common-only">
+                <span>{t("forms_common")}</span>
+              </div>
+            ) : presentation === "content" ? (
               <div className="word-form-matrix-shared-header">
                 <span className="word-form-matrix-shared-header-uk">
-                  {t("british_short")}
+                  {t(onlineDraft ? "dialect_uk" : "british_short")}
                   {dialectActions?.uk}
                 </span>
                 <span className="word-form-matrix-shared-header-us">
-                  {t("american_short")}
+                  {t(onlineDraft ? "dialect_us" : "american_short")}
                   {dialectActions?.us}
                 </span>
               </div>

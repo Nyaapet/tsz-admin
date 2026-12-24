@@ -1,4 +1,5 @@
 import { resolveAdminSpeech } from "@/features/dictionary/voice-editor/speechResolution";
+import { FormStudioContext } from "./formAccentEditors";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { VoiceEditorDisplayError } from "@tsz/voice-editor/types";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
@@ -13,11 +14,12 @@ import { v3ContentFingerprint } from "../saveFlow";
 import { flushSync } from "react-dom";
 import { LoaderCircleIcon, SettingsIcon } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
-import { Alert, Button, Space, Typography } from "@tsz/ui/admin/display";
+import { Alert, Button, Space, Spin, Typography } from "@tsz/ui/admin/display";
 import { Popover } from "@tsz/ui/admin/overlays";
 import {
   lazy,
   Suspense,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -114,6 +116,7 @@ export function V3PhonemeSpeechSettings({
   currentT.current = t;
   const onlineDraft = useOnlineVoiceDraft();
   const businessSave = useVoiceSave();
+  const formSettings = !!useContext(FormStudioContext) && !!businessSave;
   const businessSaveRef = useRef(businessSave);
   const validateVoiceOnSave = Boolean(businessSave && active && !onlineDraft);
   useLayoutEffect(() => {
@@ -746,8 +749,22 @@ export function V3PhonemeSpeechSettings({
       )}
       {open && (
         <VoiceEditorModal
+          formSettings={formSettings}
+          className={formSettings ? "forms-pool-modal" : undefined}
           width={960}
-          title={t("creation_phoneme_dialog", { label })}
+          title={
+            formSettings ? (
+              <span className="voice-editor-heading">
+                {t("forms_voice")}
+                <small>
+                  <b>{spelling}</b>
+                  {label}
+                </small>
+              </span>
+            ) : (
+              t("creation_phoneme_dialog", { label })
+            )
+          }
           open
           onCancel={() => {
             if (!savingRef.current) setOpen(false);
@@ -770,9 +787,15 @@ export function V3PhonemeSpeechSettings({
           )}
           <Suspense
             fallback={
-              <Typography.Text>
-                {t("creation_loading_tts_settings")}
-              </Typography.Text>
+              formSettings ? (
+                <div className="forms-editor-loading">
+                  <Spin aria-label={t("creation_loading_tts_settings")} />
+                </div>
+              ) : (
+                <Typography.Text>
+                  {t("creation_loading_tts_settings")}
+                </Typography.Text>
+              )
             }
           >
             <VoiceEditor
@@ -843,9 +866,11 @@ export function V3PhonemeSpeechSettings({
                   <Button
                     type="primary"
                     aria-label={
-                      businessSave
-                        ? t("creation_save_label_changes", { label })
-                        : t("creation_finish_label_settings", { label })
+                      formSettings
+                        ? t("forms_apply")
+                        : businessSave
+                          ? t("creation_save_label_changes", { label })
+                          : t("creation_finish_label_settings", { label })
                     }
                     loading={saving}
                     disabled={
@@ -939,7 +964,11 @@ export function V3PhonemeSpeechSettings({
                       }
                     }}
                   >
-                    {businessSave ? t("panel_save_changes_2") : t("panel_done")}
+                    {formSettings
+                      ? t("forms_apply")
+                      : businessSave
+                        ? t("panel_save_changes_2")
+                        : t("panel_done")}
                   </Button>
                 </Space>
               )}

@@ -11,6 +11,9 @@ export const VoiceSaveContext = createContext<{
   saveAudio?: () => Promise<boolean>;
   failure?: string;
   retryableFailure?: boolean;
+  /** 仅词形版本冲突时可用。显式重载服务器版本前保留窗口内编辑状态。 */
+  compareForms?: (discard: () => void) => Promise<boolean>;
+  comparingForms?: boolean;
   /** 折叠字段的正式音频生成；业务保存先等待资产回写，再读取当前草稿。 */
   audioTasks?: Map<string, () => Promise<boolean>>;
 } | null>(null);

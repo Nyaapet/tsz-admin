@@ -1,0 +1,554 @@
+/* Only the online form editor and its portal children use these surfaces. */
+[data-form-studio][hidden] {
+  display: none;
+}
+body:has(.v3-content-window[data-form-studio]:not(.is-collapsed, [hidden]))
+  .lexicon-next-workspace::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 101;
+  background: var(--ui-color-dashboard-mask);
+}
+body:has(.forms-voice-modal) .lexicon-next-workspace::after {
+  display: none;
+}
+body:has(.forms-voice-modal) .v3-content-window[data-form-studio],
+body:has(.forms-voice-modal.tsz-ve-voice-detail)
+  .forms-voice-modal:has(.tsz-ve-local-pool) {
+  visibility: hidden;
+}
+.v3-content-window[data-form-studio],
+.ui-modal.forms-voice-modal .ui-modal-container {
+  --word-ink: var(--ui-color-text);
+  --word-uk: var(--forms-uk);
+  --word-us: var(--forms-us);
+  box-sizing: border-box;
+  color: var(--ui-color-text);
+  background: var(--ui-color-bg-container);
+  border-radius: var(--ui-border-radius-dashboard);
+  box-shadow: var(--ui-shadow-overlay);
+  border: 1px solid var(--ui-color-border-secondary);
+}
+/* 来源、读法和校验消息增减时保持标题、操作栏与当前视口的相对位置。 */
+@media (min-width: 768px) {
+  .v3-content-window[data-form-studio]:not(.is-collapsed) {
+    height: min(
+      868px,
+      calc(var(--v3-content-window-viewport-height, 100vh) - 32px)
+    );
+  }
+  [data-form-studio] .v3-content-window-body {
+    flex: 1;
+  }
+}
+[data-form-studio] .v3-content-window-header {
+  padding: 10px 17px 0;
+  min-height: 50px;
+  background: var(--ui-color-bg-container);
+  color: var(--ui-color-text);
+}
+[data-form-studio] .v3-content-window-handle {
+  font-size: var(--ui-font-size-dashboard-dialog);
+  font-weight: var(--ui-font-weight-semibold);
+  letter-spacing: -0.02em;
+}
+[data-form-studio] .v3-content-window-header .ui-btn,
+.forms-voice-modal .ui-modal-close {
+  background: var(--ui-color-fill-alter);
+  color: var(--ui-color-text-secondary);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+}
+[data-form-studio]
+  .v3-content-window-header
+  .ui-btn:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--ui-color-fill-secondary);
+  color: var(--ui-color-link);
+}
+[data-form-studio] .v3-content-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) var(--ui-space-8);
+  padding: 10px 24px 6px;
+  border: none;
+}
+[data-form-studio] .v3-content-labels {
+  padding: 4px 24px 16px;
+  gap: var(--ui-space-3);
+}
+[data-form-studio] .v3-content-rule-control strong,
+[data-form-studio] .v3-content-labels strong {
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-medium);
+}
+[data-form-studio] .rulehelp,
+[data-form-studio] .sharednote {
+  font-size: var(--ui-font-size-sm);
+  color: var(--ui-color-text-secondary);
+  margin-left: 4px;
+}
+[data-form-studio] .sharednote {
+  color: var(--ui-color-warning);
+}
+[data-form-studio] .v3-content-label-list .v3-content-label {
+  background: var(--ui-color-fill-alter);
+  color: var(--ui-color-text);
+  min-height: 26px;
+  border-radius: var(--ui-border-radius);
+}
+[data-form-studio] .v3-content-labels .ui-btn {
+  height: 26px;
+  min-height: 24px;
+  border-radius: var(--ui-border-radius-full);
+  font-size: var(--ui-font-size-compact);
+}
+[data-form-studio] .v3-content-labels .ui-btn-dashed {
+  border-style: solid;
+  color: var(--ui-color-link);
+}
+[data-form-studio] .v3-content-main {
+  padding-bottom: var(--ui-space-4);
+}
+[data-form-studio] .v3-content-editor .v3-content-form-row .word-form-matrix {
+  border-color: var(--ui-color-border-secondary);
+  background: var(--ui-color-bg-container);
+}
+[data-form-studio]
+  .v3-content-form-row
+  :is(
+    .word-form-matrix-dialect-cell,
+    .word-shared-pronunciation,
+    .word-form-matrix-shared-cell,
+    .v3-spelling-list,
+    .v3-spelling-item
+  ) {
+  background: var(--ui-color-bg-container);
+  border-color: var(--ui-color-border-secondary);
+}
+[data-form-studio] .word-form-matrix .word-form-matrix-shared-header {
+  background: var(--ui-color-fill-alter);
+  font-size: var(--ui-font-size-topbar-name);
+  min-height: 40px;
+  height: auto;
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+[data-form-studio] .word-form-matrix .word-form-matrix-shared-header > span {
+  background: none;
+  color: var(--ui-color-text);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 16px;
+}
+[data-form-studio] .word-form-matrix-shared-header.common-only {
+  grid-template-columns: 1fr;
+}
+[data-form-studio] .word-form-matrix-shared-header-us {
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+}
+[data-form-studio]
+  .word-form-matrix-shared-header:not(.common-only)
+  > span:before,
+[data-form-studio] .word-synthesis-source-title:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--forms-uk);
+}
+[data-form-studio]
+  .word-form-matrix-shared-header:not(.common-only)
+  > .word-form-matrix-shared-header-us:before,
+[data-form-studio] [data-accent="us"] .word-synthesis-source-title:before {
+  background: var(--forms-us);
+}
+[data-form-studio] .word-pronunciation-content {
+  container: reading-box / inline-size;
+  padding: 4px 0 0;
+  gap: 12px;
+  border: 0;
+}
+[data-form-studio] .word-pronunciation-editor + .word-pronunciation-editor {
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+[data-form-studio] .readnumber {
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-form-studio] .word-pronunciation-actions {
+  align-self: start;
+  margin-top: 34px;
+  gap: 4px;
+}
+[data-form-studio] .v3-content-form-row .word-pronunciation-floating-fields {
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+  padding-block-start: 0;
+}
+[data-form-studio]
+  .word-pronunciation-floating-fields
+  > .word-pronunciation-row {
+  align-self: start;
+  gap: 0;
+  margin: 0;
+}
+[data-form-studio]
+  .word-pronunciation-floating-fields
+  > .word-pronunciation-row:nth-child(3) {
+  grid-column: 1/-1;
+}
+[data-form-studio]
+  .word-pronunciation-floating-fields
+  > .word-pronunciation-row
+  > .word-pronunciation-label,
+[data-form-studio] .word-synthesis-candidate > .word-pronunciation-label {
+  position: static;
+  display: block;
+  min-height: 0;
+  font-size: var(--ui-font-size-compact);
+  line-height: 18px;
+  margin-bottom: 6px;
+  padding: 0;
+  background: none;
+  color: var(--ui-color-text-secondary);
+}
+[data-form-studio] .word-pronunciation-style-select {
+  width: 100%;
+}
+[data-form-studio] .word-pronunciation-phonetic-control .ui-btn {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-link);
+}
+[data-form-studio] .word-pronunciation-phonetic-control :is(.ui-btn, .ui-input),
+[data-form-studio] .word-pronunciation-style-select {
+  min-height: var(--ui-control-height-comfortable);
+}
+@container reading-box (min-width:770px) {
+  [data-form-studio] .v3-content-form-row .word-pronunciation-floating-fields {
+    grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  [data-form-studio]
+    .word-pronunciation-floating-fields
+    > .word-pronunciation-row:nth-child(3) {
+    grid-column: auto;
+  }
+}
+@container reading-box (max-width:365px) {
+  [data-form-studio] .v3-content-form-row .word-pronunciation-floating-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+[data-form-studio] .word-synthesis-source-heading {
+  align-items: center;
+}
+[data-form-studio] .word-synthesis-source-heading .word-pronunciation-label {
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-semibold);
+  color: var(--ui-color-text);
+}
+[data-form-studio] .word-synthesis-ups-toggle {
+  color: var(--ui-color-link);
+  font-size: var(--ui-font-size-compact);
+}
+[data-form-studio] .word-pronunciation-source-host .word-synthesis-optional {
+  gap: 6px;
+}
+[data-form-studio] .word-pronunciation-content .word-synthesis-source-actions {
+  padding: 10px;
+  gap: 8px;
+  border: 0;
+  background: var(--ui-color-fill-alter);
+}
+[data-form-studio] .word-synthesis-source-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-color-text);
+  padding: 0 4px 4px;
+}
+[data-form-studio] .word-synthesis-source-actions > .ui-radio-group {
+  gap: 4px;
+}
+[data-form-studio] .word-synthesis-candidate {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-source-option {
+  padding: 2px 8px;
+  gap: 8px;
+  min-height: 36px;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-choice-content {
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 135px;
+  flex-wrap: nowrap;
+  min-height: 28px;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-choice-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+[data-form-studio] .word-synthesis-source-actions .word-synthesis-choice-tag {
+  font-size: var(--ui-font-size);
+  min-width: 74px;
+  padding: 0;
+  font-weight: var(--ui-font-weight-medium);
+  color: inherit;
+  border: none;
+  background: none;
+}
+[data-form-studio]
+  .word-synthesis-source-option
+  :is(.word-pronunciation-play-action, .word-synthesis-source-settings) {
+  height: 28px;
+  min-width: 28px;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-source-option:has(.ui-radio-wrapper-checked) {
+  background: var(--ui-color-bg-container);
+  outline-offset: -1px;
+  outline: 1px solid color-mix(in srgb, var(--form-accent) 22%, transparent);
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-source-option:has(.ui-radio-wrapper-checked)
+  .word-synthesis-choice-tag {
+  color: var(--form-accent);
+  background: none;
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-form-studio] [data-accent="uk"],
+.mark-choice .ui-radio-wrapper:has([value="uk"]),
+[data-form-studio]
+  .word-pronunciation-upload
+  .ui-radio-button-wrapper:has([data-side="uk"]) {
+  --form-accent: var(--forms-uk);
+}
+[data-form-studio] [data-accent="us"],
+.mark-choice .ui-radio-wrapper:has([value="us"]),
+[data-form-studio]
+  .word-pronunciation-upload
+  .ui-radio-button-wrapper:has([data-side="us"]) {
+  --form-accent: var(--forms-us);
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-choice
+  .ui-radio-input:not(:disabled),
+.mark-choice .ui-radio-wrapper .ui-radio-input {
+  color: var(--form-accent);
+  border-color: color-mix(
+    in srgb,
+    var(--form-accent) 67%,
+    var(--ui-color-bg-container)
+  );
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-choice
+  .ui-radio-input[data-state="checked"],
+.mark-choice .ui-radio-input[data-state="checked"] {
+  color: var(--form-accent);
+  border: 5px solid currentColor;
+  background: var(--ui-color-bg-container);
+}
+[data-form-studio] .ui-radio-input .tsz-radio-group-indicator,
+.mark-choice .tsz-radio-group-indicator {
+  display: none;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-pronunciation-play-action:not(:disabled),
+[data-form-studio]
+  .word-synthesis-source-option:has(.ui-radio-wrapper-checked)
+  .word-synthesis-source-settings:not(:disabled) {
+  color: var(--form-accent);
+}
+[data-form-studio] .word-synthesis-source-option:focus-within {
+  outline: var(--ui-focus-ring);
+  outline-color: var(--form-accent);
+}
+.forms-voice-modal .mark-accents,
+.forms-voice-modal .mark-choice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.mark-accents {
+  margin-bottom: 12px;
+}
+.mark-choice .ui-radio-wrapper {
+  color: var(--form-accent);
+  font-weight: var(--ui-font-weight-medium);
+}
+.mark-accents strong {
+  padding-left: 16px;
+  border-left: 1px solid var(--ui-color-border-secondary);
+  font-size: var(--ui-font-size-dashboard-section);
+}
+.mark-accents small {
+  margin-left: auto;
+  color: var(--ui-color-text-secondary);
+}
+[data-form-studio] .word-synthesis-source-actions .word-synthesis-source-option,
+[data-form-studio] .word-synthesis-source-actions .word-synthesis-choice-value {
+  font-size: var(--ui-font-size);
+}
+[data-form-studio] .v3-content-editor .v3-content-form-row .word-form-matrix {
+  overflow: clip;
+}
+[data-form-studio] .word-form-matrix .word-form-matrix-shared-header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--ui-color-bg-container);
+}
+[data-form-studio] .word-form-matrix .word-form-matrix-shared-header > span {
+  background: var(--ui-color-fill-alter);
+}
+[data-form-studio] .readnumber span {
+  color: var(--form-accent);
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-choice-details
+  > :not(.word-synthesis-choice-content) {
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-source-option[data-source="spelling"]:has(
+    .word-synthesis-choice-values
+  ) {
+  min-height: 48px;
+}
+/* 拼写与音色共用一列，避免长音色把英美两侧的来源行撑成不同高度。 */
+[data-form-studio]
+  .word-synthesis-source-option[data-source="spelling"]
+  .word-synthesis-choice-details:has(.word-synthesis-choice-values) {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px var(--ui-space-3);
+  padding-block: var(--ui-space-1);
+}
+[data-form-studio]
+  [data-source="spelling"]
+  .word-synthesis-choice-content:has(.word-synthesis-choice-values) {
+  display: contents;
+}
+[data-form-studio]
+  [data-source="spelling"]
+  .word-synthesis-choice-content:has(.word-synthesis-choice-values)
+  .word-synthesis-choice-tag {
+  grid-row: 1 / 3;
+  min-width: 0;
+}
+[data-form-studio]
+  [data-source="spelling"]
+  .word-synthesis-choice-details:has(.word-synthesis-choice-values)
+  > :is(.v3-voice-inline-list, .v3-voice-inline-status) {
+  grid-column: 2;
+  margin-inline-start: 0;
+  font-size: var(--ui-font-size-compact);
+}
+[data-form-studio] [data-source="spelling"] .ui-voice-display-name > strong {
+  font-weight: var(--ui-font-weight-medium);
+}
+[data-form-studio]
+  .word-synthesis-choice-details
+  .word-synthesis-choice-values {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-form-studio]
+  .word-synthesis-choice-details
+  .word-synthesis-choice-values
+  .word-synthesis-choice-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: var(--ui-line-height-tight);
+}
+[data-form-studio] .word-synthesis-candidate .word-field-help {
+  font-size: var(--ui-font-size-compact);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-form-studio] .word-synthesis-source-option {
+  scroll-margin-block: 64px;
+}
+[data-form-studio]
+  .word-synthesis-source-option:has(.word-synthesis-source-settings:focus) {
+  outline: 2px solid var(--form-accent);
+  outline-offset: 1px;
+}
+
+[data-form-studio] .forms-save-error {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin-inline-end: auto;
+  max-height: 5lh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: var(--ui-font-size-compact);
+}
+body:has([data-form-studio]:not([hidden], .is-collapsed) .forms-save-error)
+  .lexicon-next-forms
+  .lexicon-save-feedback {
+  display: none;
+}
+
+/* 替换范围随勾选变化，固定在候选列表之后，避免移动下一项。 */
+.forms-assign-modal .ui-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+}
+.forms-assign-modal .v3-label-assignment-columns {
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.forms-assign-modal .forms-assign-feedback {
+  flex: none;
+  height: 80px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.forms-assign-modal .forms-assign-feedback .ui-alert {
+  margin: 0;
+}
+.forms-assign-modal .ui-modal-footer .ui-btn {
+  border-radius: var(--ui-border-radius-full);
+  min-width: 92px;
+  min-height: var(--ui-control-height-comfortable);
+}
+.forms-assign-modal .ui-modal-footer .ui-btn-primary:not(:disabled) {
+  background: var(--ui-color-dashboard-action);
+  border-color: transparent;
+}

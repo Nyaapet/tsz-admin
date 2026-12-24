@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   DEFAULT_SPELLING_SYNTHESIS,
@@ -102,6 +103,7 @@ export function V3PronunciationList({
   onChange
 }: V3PronunciationListProps) {
   const { t } = useLexiconEditorTranslation();
+  const onlineDraft = useOnlineVoiceDraft();
   const disabled = useAdminDisabled();
   const readingSpellingSpeech = useContext(ReadingSpellingSpeechContext);
   const newReading = (): WordPronunciationV3 => {
@@ -449,6 +451,21 @@ export function V3PronunciationList({
                       />
                     </div>
                     <div className="word-pronunciation-content">
+                      {onlineDraft && variant.pronunciations.length > 1 && (
+                        <div className="readnumber">
+                          {variant.dialect !== "common" && (
+                            <span data-accent={variant.dialect}>
+                              {t(
+                                variant.dialect === "uk"
+                                  ? "dialect_uk"
+                                  : "dialect_us"
+                              )}{" "}
+                              ·{" "}
+                            </span>
+                          )}
+                          {t("ipa_ordinal", { index: index + 1 })}
+                        </div>
+                      )}
                       <div className="word-pronunciation-fields word-pronunciation-floating-fields">
                         <div className="word-pronunciation-row">
                           <label
@@ -610,6 +627,7 @@ export function V3PronunciationList({
                               <V3VoiceTextField
                                 id={`${inputPrefix}-${pronunciation.id}-actual`}
                                 mode="actual-pron"
+                                actualSpelling={variant.spelling}
                                 editorTitle={
                                   <>
                                     {t("panel_edit_2", {
@@ -617,6 +635,20 @@ export function V3PronunciationList({
                                     })}
                                     <span className="v3-ipa-meta">
                                       <strong>{variant.spelling}</strong>
+                                      {onlineDraft &&
+                                        variant.dialect === "common" && (
+                                          <span>{t("common")} · </span>
+                                        )}
+                                      {variant.dialect !== "common" && (
+                                        <span data-accent={variant.dialect}>
+                                          {t(
+                                            variant.dialect === "uk"
+                                              ? "dialect_uk"
+                                              : "dialect_us"
+                                          )}{" "}
+                                          ·{" "}
+                                        </span>
+                                      )}
                                       {t("ipa_ordinal", { index: index + 1 })}
                                     </span>
                                   </>

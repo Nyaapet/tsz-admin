@@ -68,6 +68,7 @@ import {
 } from "../sharedFormsModel";
 import { applyDefaultFormSharing } from "../defaultFormSharing";
 import { v3IssueMessages } from "../presentationErrors";
+import type { VoiceTarget } from "./formAccentEditors";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 
 /** 只接受本编辑器发出的词性拖动，避免把外部拖入的内容当成排序。 */
@@ -99,6 +100,7 @@ export interface V3FormsAndPronunciationStepProps {
   emptyAddPosButton?: boolean;
   showPronunciationGuide?: boolean;
   headingAction?: ReactNode;
+  entryHeading?: ReactNode;
   deletePosDescription?: ReactNode;
   deletePosDisabledReason?: (code: string) => string | undefined;
   activePosId?: string;
@@ -167,6 +169,7 @@ export function V3FormsAndPronunciationStep({
   emptyAddPosButton = false,
   showPronunciationGuide = true,
   headingAction,
+  entryHeading,
   deletePosDescription,
   deletePosDisabledReason,
   activePosId,
@@ -187,14 +190,56 @@ export function V3FormsAndPronunciationStep({
 }: V3FormsAndPronunciationStepProps) {
   const { t, i18n } = useLexiconEditorTranslation();
   const componentDisabled = useAdminDisabled();
-  const [editingFormId, setEditingFormId] = useState<string>();
+  const [editing, setEditing] = useState<{
+    id: string;
+    target?: VoiceTarget;
+  }>();
+  const editingFormId = editing?.id;
   const onlineDraft = useOnlineVoiceDraft();
-  const editingTrigger = useRef<HTMLElement | null>(null);
+  const editingTrigger = useRef<{
+    element: Element | null;
+    formId: string;
+  } | null>(null);
+  const overview = useRef<HTMLFieldSetElement>(null);
+  const savedForm = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (editingFormId) return;
-    if (editingTrigger.current?.isConnected)
-      editingTrigger.current.focus({ preventScroll: true });
+    const trigger = editingTrigger.current;
     editingTrigger.current = null;
+    if (trigger) {
+      // 更换配音后原来的音色按钮可能已卸载，退回同一词形的编辑按钮。
+      const button =
+        trigger.element instanceof HTMLElement && trigger.element.isConnected
+          ? trigger.element
+          : Array.from(
+              overview.current?.querySelectorAll<HTMLElement>(
+                "[data-v3-open-content]"
+              ) ?? []
+            ).find((item) => item.dataset.v3OpenContent === trigger.formId);
+      button?.focus({ preventScroll: true });
+    }
+    const id = savedForm.current;
+    savedForm.current = undefined;
+    if (
+      !id ||
+      !overview.current ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    for (const row of overview.current.querySelectorAll<HTMLElement>(
+      "[data-overview-form-id]"
+    )) {
+      if (row.dataset.overviewFormId !== id) continue;
+      row.querySelectorAll("td").forEach((cell) => {
+        cell.animate?.(
+          [
+            { offset: 0, backgroundColor: "var(--ui-color-lexicon-selection)" },
+            {}
+          ],
+          { duration: 1500, easing: "ease-out" }
+        );
+      });
+    }
   }, [editingFormId]);
   const sharedCounts = new Map<string, number>();
   if (sharedForms) {
@@ -369,6 +414,7 @@ export function V3FormsAndPronunciationStep({
   const showEmptyAddButton = emptyAddPosButton && value.pos.length === 0;
   const addPosSelect = (
     <V3AddBasicPosSelect
+      labeled={!!entryHeading}
       firstPosStep={showEmptyAddButton ? "forms" : undefined}
       onRetry={retryCatalog}
       compact={value.pos.length > 0}
@@ -468,12 +514,12 @@ export function V3FormsAndPronunciationStep({
                 sharedCounts={sharedForms ? sharedCounts : undefined}
                 onEditContent={
                   sharedForms
-                    ? (id) => {
-                        editingTrigger.current =
-                          document.activeElement instanceof HTMLElement
-                            ? document.activeElement
-                            : null;
-                        setEditingFormId(id);
+                    ? (id, target) => {
+                        editingTrigger.current = {
+                          element: document.activeElement,
+                          formId: id
+                        };
+                        setEditing({ id, target });
                       }
                     : undefined
                 }
@@ -529,6 +575,7 @@ export function V3FormsAndPronunciationStep({
               multipleSpellingsAvailable={multipleSpellingsAvailable}
               savedContentIds={savedContentIds}
               formId={editingFormId}
+              voiceTarget={editing?.target}
               issues={issues}
               stableVariantIds={stableVariantIds}
               pronunciationReferenceIds={pronunciationReferenceIds}
@@ -537,15 +584,17 @@ export function V3FormsAndPronunciationStep({
               registerLeaveGuard={registerLeaveGuard}
               onApply={onSharedFormsChange}
               loadCatalogOnMount={loadVoiceCatalogOnMount}
-              onCancel={() => setEditingFormId(undefined)}
+              onCancel={() => setEditing(undefined)}
               onConfirm={(next) => {
                 if (next) onSharedFormsChange(next);
-                setEditingFormId(undefined);
+                if (onlineDraft) savedForm.current = editingFormId;
+                setEditing(undefined);
               }}
             />
           </AdminControls>
         )}
       <fieldset
+        ref={overview}
         className="v3-forms-reference"
         disabled={!!editingFormId}
         onClickCapture={(event) => {
@@ -558,19 +607,21 @@ export function V3FormsAndPronunciationStep({
         }}
       >
         <Flex className="v3-forms-step" vertical gap="middle">
-          <div className="word-step-heading">
-            <span className="word-step-number">STEP 02</span>
-            <Typography.Title level={2} style={{ margin: 0 }}>
-              {t("forms_title")}
-            </Typography.Title>
-            {headingAction}
-            {showPronunciationGuide && (
-              <details className="v3-pronunciation-guide">
-                <summary>{t("pronunciation_help_title")}</summary>
-                <p>{t("pronunciation_help")}</p>
-              </details>
-            )}
-          </div>
+          {!entryHeading && (
+            <div className="word-step-heading">
+              <span className="word-step-number">STEP 02</span>
+              <Typography.Title level={2} style={{ margin: 0 }}>
+                {t("forms_title")}
+              </Typography.Title>
+              {headingAction}
+              {showPronunciationGuide && (
+                <details className="v3-pronunciation-guide">
+                  <summary>{t("pronunciation_help_title")}</summary>
+                  <p>{t("pronunciation_help")}</p>
+                </details>
+              )}
+            </div>
+          )}
           <V3VoiceNotice value={value} />
           {catalog.isError && (
             <Alert
@@ -601,6 +652,7 @@ export function V3FormsAndPronunciationStep({
             />
           )}
           <V3BasicPosTabs
+            entryHeading={entryHeading}
             activeKey={value.pos.length === 0 ? "empty" : activePosId}
             addControl={addPosSelect}
             className="word-forms-tabs"

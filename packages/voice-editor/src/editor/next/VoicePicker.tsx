@@ -18,6 +18,7 @@ interface Props {
   voices: VoiceOption[];
   loading: boolean;
   onRetry?: () => void;
+  preferAvailable?: boolean;
   getChoice: (item: VoiceRecommendation) => {
     checked: boolean;
     disabled: boolean;
@@ -35,13 +36,19 @@ export function VoicePicker({
   voices,
   loading,
   onRetry,
+  preferAvailable,
   getChoice,
   preview,
   catalog,
   help
 }: Props) {
   const { t } = useVoiceEditorTranslation();
-  const [tab, setTab] = useState<"recommended" | "catalog">("recommended");
+  const [choice, setChoice] = useState<"recommended" | "catalog">();
+  const tab =
+    choice ??
+    (preferAvailable && !loading && !onRetry && !recommendations.length
+      ? "catalog"
+      : "recommended");
   const [queries, setQueries] = useState({ uk: "", us: "" });
   const query = queries[side];
   const keyword = query.trim().toLowerCase();
@@ -73,7 +80,7 @@ export function VoicePicker({
         <Segmented<"recommended" | "catalog">
           aria-label={t("voice_source_picker")}
           value={tab}
-          onChange={setTab}
+          onChange={setChoice}
           options={[
             { value: "recommended", label: t("recommended_voices") },
             { value: "catalog", label: t("full_voice_catalogue") }
@@ -181,13 +188,23 @@ export function VoicePicker({
             ) : (
               <EmptyState
                 description={t(
-                  keyword ? "no_matching_voices" : "empty_recommendations"
+                  keyword
+                    ? "no_matching_voices"
+                    : preferAvailable
+                      ? "form_no_recommendations"
+                      : "empty_recommendations"
                 )}
               />
             ))}
         </div>
       </section>
-      <div hidden={tab !== "catalog"}>{catalog}</div>
+      <div
+        hidden={tab !== "catalog"}
+        onFocusCapture={() => setChoice("catalog")}
+        onChangeCapture={() => setChoice("catalog")}
+      >
+        {catalog}
+      </div>
     </div>
   );
 }

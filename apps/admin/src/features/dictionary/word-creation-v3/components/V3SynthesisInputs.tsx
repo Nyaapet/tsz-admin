@@ -1,4 +1,6 @@
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
+import { FormStudioContext } from "./formAccentEditors";
+import { useLayoutEffect } from "react";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { localPhoneticDiagnostic } from "./localPhoneticDiagnostic";
 import {
@@ -105,6 +107,34 @@ export function V3SynthesisInputs({
 }) {
   const { t } = useLexiconEditorTranslation();
   const onlineDraft = useOnlineVoiceDraft();
+  const target = useContext(FormStudioContext)?.target;
+  const focusSide =
+    target?.pronunciationId === pronunciation.id ? target.dialect : undefined;
+  const region = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!focusSide) return;
+    const frame = requestAnimationFrame(() => {
+      const container = region.current;
+      if (!container) return;
+      const option = container.querySelector<HTMLElement>(
+        ".word-synthesis-source-option:has([aria-checked=true])"
+      );
+      const control =
+        option?.querySelector<HTMLElement>(
+          "button.word-synthesis-source-settings:not(:disabled)"
+        ) ??
+        option?.querySelector<HTMLElement>("[aria-checked=true]") ??
+        container;
+      control.focus({ preventScroll: true });
+      control.scrollIntoView?.({ block: "center", inline: "nearest" });
+      if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+        option?.animate?.(
+          [{ backgroundColor: "var(--ui-color-lexicon-selection)" }, {}],
+          { duration: 1400, easing: "ease-out" }
+        );
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusSide]);
   const readingSpellingSpeech = useContext(ReadingSpellingSpeechContext);
   const { edit: canEdit } = useContentEditPermissions();
   const synthesis = pronunciationSynthesisOrDefault(pronunciation);
@@ -112,9 +142,32 @@ export function V3SynthesisInputs({
   const [localMissingIpa, setLocalMissingIpa] = useState<Side>();
   const activeMissingIpa = missingIpa ?? localMissingIpa;
   const markMissingIpa = onMissingIpa ?? setLocalMissingIpa;
+  const [checkedUps, setCheckedUps] = useState<Partial<Record<Side, boolean>>>(
+    {}
+  );
+  function selectedUps(side: Side) {
+    const value = synthesisForLocale(
+      synthesis,
+      side === "uk" ? "en-GB" : "en-US",
+      dialect
+    );
+    return (
+      value.source === "ups" ||
+      (!value.source && !value.use_spelling && value.alphabet === "ups")
+    );
+  }
   const [upsState, setUpsState] = useState<
     "unmounted" | "collapsed" | "expanded"
-  >("unmounted");
+  >(() =>
+    (focusSide && selectedUps(focusSide)) ||
+    (onlineDraft &&
+      SIDES.some(
+        (side) =>
+          (dialect === "common" || dialect === side) && selectedUps(side)
+      ))
+      ? "expanded"
+      : "unmounted"
+  );
   const upsExpanded = upsState === "expanded";
   const upsIssueKey = issues
     .filter((issue) =>
@@ -373,14 +426,31 @@ export function V3SynthesisInputs({
     const speechIssue = issues.find(
       (issue) => issue.field === `${field}_speech`
     );
-    const invalid = Boolean(inputIssue) || Boolean(requiredError);
+    // 手工 UPS 可以包含长度、重音和复合元音标记。只提示明显异常，草稿仍可保存。
+    const checkUps =
+      onlineDraft &&
+      alphabet === "ups" &&
+      (selectedUps(side) || (checkedUps[side] && candidate.ups.trim()));
+    const suspect = checkUps
+      ? candidate.ups.split(/\s+/).find((part) => /[?？!！<>]/u.test(part))
+      : undefined;
+    const feedback =
+      checkUps && !inputIssue && !speechIssue
+        ? (localPhoneticDiagnostic(
+            synthesisInputIssue("ups", candidate.ups),
+            t
+          ) ?? (suspect ? t("forms_ups_check", { value: suspect }) : undefined))
+        : undefined;
+    const invalid = Boolean(inputIssue || requiredError || feedback);
     return (
       <div className="word-synthesis-candidate" key={side}>
         <label
           className="word-pronunciation-label"
           htmlFor={`${inputPrefix}-${side}-${alphabet}`}
         >
-          {byAccent && dialect === "common" ? name : `${sideLabel} ${name}`}
+          {byAccent && (onlineDraft || dialect === "common")
+            ? name
+            : `${sideLabel} ${name}`}
         </label>
         <Space.Compact className="word-synthesis-control">
           <RequiredFieldFeedback
@@ -400,7 +470,13 @@ export function V3SynthesisInputs({
               data-v3-field={inputIssue?.field ?? field}
               status={invalid ? "error" : undefined}
               aria-invalid={invalid}
-              aria-describedby={requiredError ? requiredErrorId : undefined}
+              aria-describedby={
+                requiredError || feedback ? requiredErrorId : undefined
+              }
+              onBlur={() => {
+                if (onlineDraft && alphabet === "ups")
+                  setCheckedUps((prev) => ({ ...prev, [side]: true }));
+              }}
               value={candidate[alphabet]}
               placeholder={
                 requiredError
@@ -449,6 +525,16 @@ export function V3SynthesisInputs({
               : null}
           </Button>
         </Space.Compact>
+        {feedback && (
+          <Typography.Text
+            id={requiredErrorId}
+            className="word-field-help"
+            type="danger"
+            role="status"
+          >
+            {feedback}
+          </Typography.Text>
+        )}
         {(inputIssue || speechIssue) && !requiredError && (
           <Typography.Text className="word-field-help" type="danger">
             {speechIssue
@@ -536,7 +622,9 @@ export function V3SynthesisInputs({
                 <Typography.Text className="word-pronunciation-label">
                   {byAccent && dialect === "common"
                     ? t("accent_voice_settings")
-                    : t("creation_speech_source")}
+                    : t(
+                        onlineDraft ? "forms_source" : "creation_speech_source"
+                      )}
                 </Typography.Text>
                 <Button
                   className="word-synthesis-ups-toggle"
@@ -638,6 +726,8 @@ export function V3SynthesisInputs({
                     <section
                       className="word-synthesis-source-actions"
                       data-accent={side}
+                      ref={side === focusSide ? region : undefined}
+                      tabIndex={-1}
                       key={side}
                       aria-label={t("creation_accent_source", {
                         side: sideLabel
@@ -648,7 +738,7 @@ export function V3SynthesisInputs({
                           className="word-synthesis-source-title"
                           type="secondary"
                         >
-                          {inContentWindow
+                          {inContentWindow && !onlineDraft
                             ? t(
                                 side === "uk"
                                   ? "british_short"
@@ -851,6 +941,7 @@ export function V3SynthesisInputs({
                             <Fragment key={option.value}>
                               <div
                                 className="word-synthesis-source-option"
+                                data-source={option.value}
                                 hidden={hidden}
                                 aria-hidden={hidden}
                                 inert={hidden}

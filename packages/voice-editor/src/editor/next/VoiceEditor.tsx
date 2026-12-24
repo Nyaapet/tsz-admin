@@ -279,6 +279,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         )
       : "";
   const [recommendationRefresh, setRecommendationRefresh] = useState(0);
+  const [focusRefresh, setFocusRefresh] = useState(0);
   const visibleRecommendations = recommendations.filter(
     (item) => !item.fallbackOnly
   );
@@ -313,13 +314,16 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     );
     setRecommendationId(undefined);
     setRecommendationError("");
+  }, [recommendationArea, locale, loadRecommendations, recommendationRefresh]);
+  // 切回窗口时后台刷新，保留已显示的推荐列表、目录搜索和焦点。
+  useEffect(() => {
     if (!loadRecommendations || !recommendationArea) return;
     const controller = new AbortController();
     loadRecommendations({
       area: recommendationArea,
       locale,
       signal: controller.signal,
-      ...(recommendationRefresh ? { refresh: true } : {})
+      ...(recommendationRefresh || focusRefresh ? { refresh: true } : {})
     })
       .then((items) => {
         if (!controller.signal.aborted) {
@@ -328,10 +332,18 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setRecommendationStatus("failed");
+        if (controller.signal.aborted) return;
+        setRecommendations([]);
+        setRecommendationStatus("failed");
       });
     return () => controller.abort();
-  }, [recommendationArea, locale, loadRecommendations, recommendationRefresh]);
+  }, [
+    recommendationArea,
+    locale,
+    loadRecommendations,
+    recommendationRefresh,
+    focusRefresh
+  ]);
   const readOnly = fullyReadOnly || contentReadOnly;
   const linksReadOnly = fullyReadOnly || associationsReadOnly;
   /*
@@ -843,7 +855,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       generationRequest.current = null;
       setGeneratingVersion(undefined);
     }
-    setRecommendationRefresh((value) => value + 1);
+    setFocusRefresh((value) => value + 1);
   }, [inherited, stopAudition]);
   useEffect(() => {
     if (!recommendationArea || !loadRecommendations || readOnly) return;
@@ -905,8 +917,10 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     resolutionScopes,
     inherited ? recommendationRefresh : 0
   ]);
+  const resolutionRefresh = inherited ? focusRefresh : 0;
   const [resolvedVoices, setResolvedVoices] = useState<{
     key: string;
+    refresh: number;
     failedContentKey?: string;
     voices: VoiceSetting[];
     sources?: Partial<
@@ -939,6 +953,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         const failed = values.find((value) => value.status === "rejected");
         setResolvedVoices({
           key: resolutionKey,
+          refresh: resolutionRefresh,
           failedContentKey: failed ? deferredContentKey : undefined,
           voices: values.flatMap((value) =>
             value.status === "fulfilled" ? value.value.voices : []
@@ -964,6 +979,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         if (!controller.signal.aborted) {
           setResolvedVoices({
             key: resolutionKey,
+            refresh: resolutionRefresh,
             failedContentKey: deferredContentKey,
             voices: []
           });
@@ -976,7 +992,13 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         }
       });
     return () => controller.abort();
-  }, [resolutionKey, resolutionRetry, previewAdapter, resolveVoicesInEditor]);
+  }, [
+    resolutionKey,
+    resolutionRefresh,
+    resolutionRetry,
+    previewAdapter,
+    resolveVoicesInEditor
+  ]);
   useEffect(() => {
     if (
       !resolveVoicesInEditor ||
@@ -1780,7 +1802,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       Boolean(voiceProfile?.dubbing) &&
       (voicesLoading ||
         (Boolean(previewAdapter?.resolveVoices) &&
-          resolvedVoices?.key !== resolutionKey)));
+          (resolvedVoices?.key !== resolutionKey ||
+            resolvedVoices.refresh !== resolutionRefresh))));
 
   const automaticAudio = effectiveSettings.filter(
     (setting) =>
@@ -3725,7 +3748,8 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
       content: (
         <PausePanel
           active={pauseActive}
-          showInactiveHint={mode !== "grammar" && !pauseInSettings}
+          formSettings={dialog?.formSettings}
+          showHint={pauseActive || (mode !== "grammar" && !pauseInSettings)}
           readOnly={readOnly}
           canApply={canApplyPause}
           brush={brush}
@@ -4356,6 +4380,12 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         }
         audioAssets={assets}
         profile={voiceProfile}
+        resolving={
+          resolveVoicesInEditor &&
+          !!voiceProfile?.dubbing &&
+          !!previewAdapter?.resolveVoices &&
+          resolvedVoices?.key !== resolutionKey
+        }
         unavailableVersions={unavailableVersions}
         previousAudio={previousAudio}
         settings={
@@ -4457,9 +4487,11 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           showAudioUpload
             ? (dialect, stopDetailPlayback) => (
                 <section aria-label={t("recordings_for_this_text_s_accent")}>
-                  <Typography.Title level={5}>
-                    {t("human_recording")}
-                  </Typography.Title>
+                  {!dialog?.formSettings && (
+                    <Typography.Title level={5}>
+                      {t("human_recording")}
+                    </Typography.Title>
+                  )}
                   <p>
                     {t("recordings_accent_help", {
                       accent: dialect === "en-GB" ? t("british") : t("american")

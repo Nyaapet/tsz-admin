@@ -9,6 +9,7 @@ import {
   type PointerEvent,
   type ReactNode
 } from "react";
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { createPortal } from "react-dom";
 import {
   ChevronDownIcon,
@@ -28,17 +29,20 @@ const VISIBLE_EDGE = 48;
 /** 收起只隐藏内容，保持本地草稿、语音任务及嵌套弹窗的挂载。 */
 export function V3FormContentWindow({
   title,
+  comparing,
   children,
   footer,
   onClose
 }: {
   title: string;
+  comparing?: boolean;
   children: ReactNode;
   footer: ReactNode;
   onClose: () => void;
 }) {
   const { t } = useLexiconEditorTranslation();
   const layer = useContext(OverlayLayer) + 10;
+  const onlineDraft = useOnlineVoiceDraft();
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
@@ -54,71 +58,84 @@ export function V3FormContentWindow({
       }
     | undefined
   >(undefined);
-  const place = useCallback((next?: Point) => {
-    const node = panel.current;
-    if (!node) return;
-    const viewport = window.visualViewport;
-    const left = (viewport?.offsetLeft ?? 0) + GAP;
-    const top = (viewport?.offsetTop ?? 0) + GAP;
-    const width = viewport?.width ?? window.innerWidth;
-    const height = viewport?.height ?? window.innerHeight;
-    node.style.setProperty(
-      "--v3-content-window-viewport-height",
-      `${height}px`
-    );
-    // 窄屏展开态由 CSS 全屏定位，不需要额外的拖回控件。
-    if (window.innerWidth <= 767 && !node.classList.contains("is-collapsed")) {
-      setHorizontalEdge(undefined);
-      return;
-    }
-    const rect = node.getBoundingClientRect();
-    // 展开 UPS、增加读法或缩小视口时，自动定位的窗口仍须完整可见。
-    // 拖动或键盘移动过的窗口允许移出边界，沿用下方的拖回区域。
-    if (next) moved.current = true;
-    const requested = next ??
-      (moved.current ? point.current : undefined) ?? {
-        x: Math.max(
-          left,
-          Math.min(
-            point.current?.x ?? left + (width - GAP * 2 - rect.width) / 2,
-            left + width - GAP * 2 - rect.width
+  const place = useCallback(
+    (next?: Point) => {
+      const node = panel.current;
+      if (!node || node.hidden) return;
+      const viewport = window.visualViewport;
+      const left = (viewport?.offsetLeft ?? 0) + GAP;
+      const top = (viewport?.offsetTop ?? 0) + GAP;
+      const width = viewport?.width ?? window.innerWidth;
+      const height = viewport?.height ?? window.innerHeight;
+      node.style.setProperty(
+        "--v3-content-window-viewport-height",
+        `${height}px`
+      );
+      // 窄屏展开态由 CSS 全屏定位，不需要额外的拖回控件。
+      if (
+        window.innerWidth <= 767 &&
+        !node.classList.contains("is-collapsed")
+      ) {
+        setHorizontalEdge(undefined);
+        return;
+      }
+      const rect = node.getBoundingClientRect();
+      // 展开 UPS、增加读法或缩小视口时，自动定位的窗口仍须完整可见。
+      // 拖动或键盘移动过的窗口允许移出边界，沿用下方的拖回区域。
+      if (next) moved.current = true;
+      const requested = next ??
+        (moved.current ? point.current : undefined) ?? {
+          x: Math.max(
+            left,
+            Math.min(
+              point.current?.x ?? left + (width - GAP * 2 - rect.width) / 2,
+              left + width - GAP * 2 - rect.width
+            )
+          ),
+          y: Math.max(
+            top,
+            Math.min(
+              onlineDraft
+                ? node.classList.contains("is-collapsed") && point.current
+                  ? point.current.y
+                  : top + Math.max(0, (height - GAP * 2 - rect.height) / 2)
+                : (point.current?.y ?? top + 32),
+              top + height - GAP * 2 - rect.height
+            )
           )
+        };
+      const current = {
+        x: Math.max(
+          left - GAP - rect.width + VISIBLE_EDGE,
+          Math.min(requested.x, left - GAP + width - VISIBLE_EDGE)
         ),
         y: Math.max(
-          top,
-          Math.min(
-            point.current?.y ?? top + 32,
-            top + height - GAP * 2 - rect.height
-          )
+          top - GAP - rect.height + VISIBLE_EDGE,
+          Math.min(requested.y, top - GAP + height - VISIBLE_EDGE)
         )
       };
-    const current = {
-      x: Math.max(
-        left - GAP - rect.width + VISIBLE_EDGE,
-        Math.min(requested.x, left - GAP + width - VISIBLE_EDGE)
-      ),
-      y: Math.max(
-        top - GAP - rect.height + VISIBLE_EDGE,
-        Math.min(requested.y, top - GAP + height - VISIBLE_EDGE)
-      )
-    };
-    point.current = current;
-    node.style.left = `${current.x}px`;
-    node.style.top = `${current.y}px`;
-    setHorizontalEdge(
-      current.x < left - GAP
-        ? "left"
-        : current.x + rect.width > left - GAP + width
-          ? "right"
-          : undefined
-    );
-    const visibleTop = Math.max(0, top - GAP - current.y);
-    const visibleBottom = Math.min(rect.height, top - GAP + height - current.y);
-    node.style.setProperty(
-      "--v3-content-window-edge-top",
-      `${(visibleTop + visibleBottom - 32) / 2}px`
-    );
-  }, []);
+      point.current = current;
+      node.style.left = `${current.x}px`;
+      node.style.top = `${current.y}px`;
+      setHorizontalEdge(
+        current.x < left - GAP
+          ? "left"
+          : current.x + rect.width > left - GAP + width
+            ? "right"
+            : undefined
+      );
+      const visibleTop = Math.max(0, top - GAP - current.y);
+      const visibleBottom = Math.min(
+        rect.height,
+        top - GAP + height - current.y
+      );
+      node.style.setProperty(
+        "--v3-content-window-edge-top",
+        `${(visibleTop + visibleBottom - 32) / 2}px`
+      );
+    },
+    [onlineDraft]
+  );
 
   useLayoutEffect(() => {
     handle.current?.focus({ preventScroll: true });
@@ -194,6 +211,9 @@ export function V3FormContentWindow({
     <OverlayLayer.Provider value={layer}>
       <section
         ref={panel}
+        inert={comparing}
+        hidden={comparing}
+        data-form-studio={onlineDraft || undefined}
         role="dialog"
         aria-modal="false"
         aria-labelledby={id}

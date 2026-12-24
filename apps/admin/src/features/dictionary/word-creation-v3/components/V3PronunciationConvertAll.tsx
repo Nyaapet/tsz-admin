@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useEffect, useState } from "react";
 import { ArrowLeftRightIcon, Undo2Icon } from "lucide-react";
@@ -32,6 +33,7 @@ export function V3PronunciationConvertAll({
   onMissingSpelling?: () => void;
   onChange: (patch: Partial<WordPronunciationV3>) => void;
 }) {
+  const onlineDraft = useOnlineVoiceDraft();
   const { t } = useLexiconEditorTranslation();
   const { message } = App.useApp();
   const { edit: canEdit } = useContentEditPermissions();
@@ -96,7 +98,7 @@ export function V3PronunciationConvertAll({
           else apply(result.plan);
         }}
       >
-        {t("panel_convert_all")}
+        {t(onlineDraft ? "forms_convert" : "panel_convert_all")}
       </Button>
       {canEdit && history?.revision === revision && (
         <Button
@@ -115,7 +117,7 @@ export function V3PronunciationConvertAll({
       <LexiconEditorModal
         className="lexicon-conversion"
         open={Boolean(pending)}
-        title={t("panel_convert_all")}
+        title={t(onlineDraft ? "forms_convert" : "panel_convert_all")}
         okText={t("creation_apply_conversion")}
         cancelText={t("batch_cancel")}
         okButtonProps={{ disabled: !canEdit }}

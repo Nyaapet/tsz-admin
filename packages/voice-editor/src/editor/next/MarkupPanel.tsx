@@ -153,6 +153,7 @@ export function MarkupPanel({
       mode === "spelling-settings" ||
       mode === "dict-phonetic")
   );
+  const formSoundSettings = !!dialog?.formSettings && soundSettings;
   const focused = precision || soundSettings;
   const grammarMode = mode === "grammar";
   const associationMode = mode === "association";
@@ -317,6 +318,7 @@ export function MarkupPanel({
   const strip = (
     <AnnotationStrip
       selectionPopover={focused}
+      selectOnStrip={formSoundSettings}
       directLiaison={
         precision &&
         !contentReadOnly &&
@@ -424,6 +426,7 @@ export function MarkupPanel({
       (toolbarPause ||
         showErase ||
         visibleTools.some((tool) => pauseInSettings || tool.key !== "text"));
+    const inlineHistory = formSoundSettings && Boolean(showToolbar);
     const formatTools = headerTools.filter(contextual);
     const showRoles =
       grammarMode && selectionText && !draft.start && !contentReadOnly;
@@ -474,26 +477,29 @@ export function MarkupPanel({
             )
           }
           hint={
-            hidePause || (mode === "spelling-settings" && toolbarPause?.active)
+            hidePause ||
+            (dialog?.formSettings && (soundSettings || isIpa)) ||
+            (mode === "spelling-settings" && toolbarPause?.active)
               ? null
               : !isIpa
                 ? status
                 : undefined
           }
           clear={
-            !isIpa && marked > 0 ? (
+            !isIpa && (inlineHistory || marked > 0) ? (
               <Button
                 type="text"
                 size="small"
                 aria-label={t("clear_annotations")}
                 title={t("clear_annotations")}
-                disabled={readOnly || contentReadOnly}
+                disabled={readOnly || contentReadOnly || marked === 0}
                 icon={<EraserIcon />}
                 onClick={onClearAll}
               />
             ) : undefined
           }
           historyHost={dialog?.history}
+          inlineHistory={inlineHistory}
           actions={actions}
           canUndo={canUndo}
           canRedo={canRedo}
@@ -505,7 +511,11 @@ export function MarkupPanel({
           onTextChange={onTextChange}
           onOpenToolChange={onOpenToolChange}
           count={
-            soundSettings || contentReadOnly ? undefined : marks.liaisons.length
+            soundSettings ||
+            contentReadOnly ||
+            (dialog?.formSettings && !marks.liaisons.length)
+              ? undefined
+              : marks.liaisons.length
           }
           selection={
             (selectionText || draft.start) &&

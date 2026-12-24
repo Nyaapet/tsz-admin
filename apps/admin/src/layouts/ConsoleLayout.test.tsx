@@ -145,8 +145,8 @@ describe("ConsoleLayout 顶部导航", () => {
     localStorage.clear();
   });
 
-  it.each(["new", "entry-id?step=basics"])(
-    "词库第一步 %s 与列表共用主题和弹窗配色",
+  it.each(["new", "entry-id", "entry-id?step=forms", "entry-id?step=basics"])(
+    "词库编辑 %s 与列表共用主题和弹窗配色",
     (route) => {
       const { container } = renderLayout(1440, `/lexicon-next/${route}`);
       expect(container.querySelector(".console-shell")).toHaveAttribute(
@@ -162,8 +162,8 @@ describe("ConsoleLayout 顶部导航", () => {
   it.each([
     "trash",
     "studio",
-    "entry-id",
-    "entry-id?step=forms",
+    "entry-id?step=meanings",
+    "entry-id?step=preview",
     "lookup-issues?step=basics"
   ])("词库的 %s 子页仍使用原有外观", (route) => {
     const { container } = renderLayout(1440, `/lexicon-next/${route}`);

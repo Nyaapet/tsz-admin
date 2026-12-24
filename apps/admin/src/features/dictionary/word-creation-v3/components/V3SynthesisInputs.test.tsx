@@ -2873,3 +2873,18 @@ it("UPS 来源收起时保留音频任务，重新展开后仍可打开设置器
     ).toBe(true)
   );
 });
+
+it("词形草稿选中异常 UPS 时标出可疑片段，修正后移除反馈", () => {
+  renderWithUps(
+    <OnlineVoiceDraftContext.Provider value>
+      <Harness dialect="uk" />
+    </OnlineVoiceDraftContext.Provider>
+  );
+  const field = screen.getByRole("textbox", { name: /英式 Azure UPS/ });
+  fireEvent.change(field, { target: { value: "S1 F AA ???" } });
+  fireEvent.click(sourceRadio("Azure UPS", "英式"));
+  expect(field).toHaveAttribute("aria-invalid", "true");
+  expect(field).toHaveAccessibleDescription(/\?\?\?/);
+  fireEvent.change(field, { target: { value: "S1 F AA lng + AX" } });
+  expect(field).toHaveAttribute("aria-invalid", "false");
+});

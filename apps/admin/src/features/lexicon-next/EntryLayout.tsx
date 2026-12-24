@@ -7,6 +7,7 @@ import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/co
 import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { PageHeader, Tag } from "@tsz/ui/admin/display";
+import { PublicationStatusTag } from "./PublicationStatusTag";
 import { entryOverviewRows, type EntryOverviewOptions } from "./entryOverview";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";
 import "./sentences.css";
@@ -21,6 +22,7 @@ export function EntryLayout({
   languageSearch,
   exists = true,
   publicationStatus = "draft",
+  showFormsHeading = false,
   onOverviewOpen,
   ...overviewOptions
 }: {
@@ -31,6 +33,7 @@ export function EntryLayout({
   children: ReactNode;
   headerAction?: ReactNode;
   exists?: boolean;
+  showFormsHeading?: boolean;
   publicationStatus?: "draft" | "published" | "archived";
   languageSearch?: string;
   onOverviewOpen?: () => void;
@@ -47,21 +50,13 @@ export function EntryLayout({
     index: index + 1,
     label: workspaceT(`progress_${row.key}`)
   }));
-  const status = (
-    <Tag color={publicationStatus === "published" ? "success" : "default"}>
-      {publicationStatus === "published"
-        ? t("panel_published")
-        : publicationStatus === "archived"
-          ? t("next_editor_archived_status")
-          : t("panel_draft")}
-    </Tag>
-  );
+  const status = <PublicationStatusTag status={publicationStatus} />;
   const listPath = `/lexicon-next${languageSearch ? `?${languageSearch}` : ""}`;
   const title = exists ? t("next_editor_edit_entry") : t("summary_basics");
   return (
     <WordCreationLayout
       pageHeading={
-        step === "basics" ? (
+        step === "basics" || step === "forms" ? (
           <div className="lexicon-lookup-heading">
             <Link
               to={listPath}
@@ -71,7 +66,7 @@ export function EntryLayout({
             >
               <ChevronLeft aria-hidden size={18} />
             </Link>
-            <PageHeader title={title} />
+            <PageHeader role="presentation" title={title} />
           </div>
         ) : undefined
       }
@@ -130,20 +125,21 @@ export function EntryLayout({
           </span>
         </div>
       )}
-      {(step === "forms" || step === "meanings") && draft && (
-        <PageHeader
-          role="presentation"
-          className="lexicon-entry-heading"
-          title={
-            <>
-              <span className="tsz-words">
-                {draft.headword || t("next_editor_new_entry")}
-              </span>
-              {status}
-            </>
-          }
-        />
-      )}
+      {(step === "meanings" || (step === "forms" && showFormsHeading)) &&
+        draft && (
+          <PageHeader
+            role="presentation"
+            className="lexicon-entry-heading"
+            title={
+              <>
+                <span className="tsz-words">
+                  {draft.headword || t("next_editor_new_entry")}
+                </span>
+                {status}
+              </>
+            }
+          />
+        )}
       {children}
     </WordCreationLayout>
   );

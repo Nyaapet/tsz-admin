@@ -1838,3 +1838,93 @@ it("另一条试听的目录错误不会取消本次等待推荐音色的点播"
   await waitFor(() => expect(preview.synthesize).toHaveBeenCalledOnce());
   expect(preview.listVoices).toHaveBeenCalledTimes(2);
 });
+
+it("切回窗口时沿用当前语音和参数，收到新配置后再一起更新", async () => {
+  const result = (rate: number) => ({
+    voices: [
+      {
+        voice_id: "british-voice",
+        locale: "en-GB",
+        enabled: true,
+        rate_percent: rate,
+        volume_percent: 85
+      }
+    ],
+    source: { kind: "catalog" }
+  });
+  const next = deferred<ReturnType<typeof result>>();
+  preview.resolveVoices
+    .mockReset()
+    .mockResolvedValueOnce(result(-10))
+    .mockReturnValueOnce(next.promise);
+  render(
+    <PronunciationPreviewProvider loadVoicesOnMount resolveVoicesOnMount>
+      {(["voice", "rate", "volume"] as const).map((column) => (
+        <PronunciationPreviewVoiceList
+          key={column}
+          dialect="uk"
+          column={column}
+          recommendationArea="word"
+          content={{ version: 2, text: "come to terms with", annotations: [] }}
+        />
+      ))}
+    </PronunciationPreviewProvider>
+  );
+  const voice = await screen.findByText("British");
+  expect(await screen.findByText("0.90×")).toBeVisible();
+  fireEvent(window, new Event("focus"));
+  await waitFor(() => expect(preview.resolveVoices).toHaveBeenCalledTimes(2));
+  expect(voice).toBeVisible();
+  expect(screen.getByText("0.90×")).toBeVisible();
+  expect(screen.getByText("85%")).toBeVisible();
+  next.resolve(result(-25));
+  expect(await screen.findByText("0.75×")).toBeVisible();
+  expect(screen.getByText("British")).toBe(voice);
+});
+
+it("在线词形解析新配置时显示本地参数，试听仍等待服务器确认", async () => {
+  const pending = deferred<{ voices: VoiceProfileV3["voices"] }>();
+  preview.resolveVoices.mockReset().mockReturnValue(pending.promise);
+  const local: VoiceProfileV3 = {
+    voices: [
+      {
+        voice_id: "british-voice",
+        locale: "en-GB",
+        enabled: true,
+        rate_percent: -15,
+        volume_percent: 92
+      }
+    ],
+    dubbing: { area: "word", uk: { mode: "local" }, us: { mode: "inherit" } }
+  };
+  render(
+    <SpeechSettingsProvider onlineDraft>
+      <PronunciationPreviewProvider loadVoicesOnMount resolveVoicesOnMount>
+        {(["voice", "rate", "volume"] as const).map((column) => (
+          <PronunciationPreviewVoiceList
+            key={column}
+            column={column}
+            dialect="uk"
+            source="spelling"
+            voiceProfile={local}
+            content={{ version: 2, text: "centre", annotations: [] }}
+            playback={
+              column === "voice"
+                ? { pronunciationId: "new", label: "英式" }
+                : undefined
+            }
+          />
+        ))}
+      </PronunciationPreviewProvider>
+    </SpeechSettingsProvider>
+  );
+  await waitFor(() => expect(preview.resolveVoices).toHaveBeenCalled());
+  const name = await screen.findByText("British");
+  expect(screen.getByText("0.85×")).toBeVisible();
+  expect(screen.getByText("92%")).toBeVisible();
+  expect(screen.getByRole("button", { name: /英式.*播放语音/ })).toBeDisabled();
+  pending.resolve({ voices: [{ ...local.voices[0]!, rate_percent: -25 }] });
+  expect(await screen.findByText("0.75×")).toBeVisible();
+  expect(name).toBeVisible();
+  expect(screen.getByRole("button", { name: /英式.*播放语音/ })).toBeEnabled();
+});

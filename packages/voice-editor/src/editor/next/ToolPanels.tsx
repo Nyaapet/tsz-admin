@@ -757,7 +757,10 @@ export function UploadPanel({
           ).map(({ locale: value, badge }) => ({
             value,
             label: (
-              <span className="tsz-ve-upload-accent">
+              <span
+                className="tsz-ve-upload-accent"
+                data-side={value === "en-GB" ? "uk" : "us"}
+              >
                 <span aria-hidden>
                   {t(value === "en-GB" ? "british" : "american")}
                 </span>
@@ -1099,7 +1102,8 @@ export function RolePanel({
 
 export interface PausePanelProps {
   active: boolean;
-  showInactiveHint?: boolean;
+  showHint?: boolean;
+  formSettings?: boolean;
   readOnly?: boolean;
   canApply: boolean;
   brush: Brush;
@@ -1116,7 +1120,8 @@ export interface PausePanelProps {
 /** 选择时长后点词缝添加，也可直接编辑已有停顿。 */
 export function PausePanel({
   active,
-  showInactiveHint = true,
+  showHint = true,
+  formSettings = false,
   readOnly,
   canApply,
   brush,
@@ -1160,7 +1165,7 @@ export function PausePanel({
           {t("close")}
         </Button>
       </div>
-      {(active || showInactiveHint) && (
+      {((showHint && !formSettings) || (active && location && !continuous)) && (
         <div className="tsz-ve-pause-location" role="status">
           {continuous ? (
             t("choose_a_duration_then_click_word_gaps_esc_to_exit")
@@ -1199,15 +1204,33 @@ export function PausePanel({
         <Input
           size="small"
           aria-label={t("custom_pause_in_seconds")}
-          placeholder={current ? `${current / 1000}` : t("custom_seconds")}
+          inputMode="decimal"
+          suffix={
+            formSettings ? (
+              <span aria-hidden className="tsz-ve-pause-unit">
+                {t("seconds")}
+              </span>
+            ) : undefined
+          }
+          placeholder={
+            formSettings
+              ? t("custom")
+              : current
+                ? `${current / 1000}`
+                : t("custom_seconds")
+          }
           value={customPause}
           disabled={disabled}
           onChange={(e) => onCustomPauseChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            submit();
           }}
         />
-        <span className="tsz-ve-pause-unit">{t("seconds")}</span>
+        {!formSettings && (
+          <span className="tsz-ve-pause-unit">{t("seconds")}</span>
+        )}
         <Button
           size="small"
           disabled={disabled || !customPause.trim()}

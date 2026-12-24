@@ -1,3 +1,4 @@
+import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
 import { useState } from "react";
 import {
   fireEvent,
@@ -30,7 +31,11 @@ vi.mock("@/features/settings/useDialectPreference", () => ({
   useDialectPreference: () => ({ preference: preview.preference })
 }));
 vi.mock("@/lib/env", () => ({
-  env: { VOICE_PREVIEW: true, VOICE_EDITOR: false }
+  env: {
+    VOICE_PREVIEW: true,
+    VOICE_EDITOR: false,
+    AZURE_PRONUNCIATION_INPUTS: true
+  }
 }));
 vi.mock("../../voice-editor/dataSource", () => ({
   loadAdminVoiceRecommendations: vi.fn().mockResolvedValue([]),
@@ -633,4 +638,54 @@ it("旧服务未声明多条拼写能力时保留单条编辑并禁用新增", (
   ).toBeDisabled();
   fireEvent.click(add);
   expect(onChange).not.toHaveBeenCalled();
+});
+
+it("新版总览点击音色名定位该口音和读法，不触发试听", async () => {
+  const form = ukUsFormFixture({
+    uk: {
+      spelling: "belonging",
+      pronunciations: [
+        pronunciationFixture({
+          synthesis: { alphabet: "ipa", ipa: "", ups: "", use_spelling: true }
+        })
+      ]
+    }
+  });
+  const pos = formsFixture({ forms: [form] }).pos[0]!;
+  const onEdit = vi.fn();
+  render(
+    <OnlineVoiceDraftContext.Provider value>
+      <App>
+        <PronunciationPreviewProvider loadVoicesOnMount resolveVoicesOnMount>
+          <V3FormContentOverview
+            rows={[
+              {
+                membershipId: pos.form_groups[0]!.members[0]!.id,
+                form,
+                formLabel: "原形",
+                formTypeAriaLabel: "词形类型",
+                formTypeDisabled: false,
+                formTypeOptions: ["base"],
+                membershipCount: 1
+              }
+            ]}
+            group={pos.form_groups[0]!}
+            sharedCounts={new Map()}
+            onEdit={onEdit}
+            onFormTypeChange={() => undefined}
+            issues={[]}
+          />
+        </PronunciationPreviewProvider>
+      </App>
+    </OnlineVoiceDraftContext.Provider>
+  );
+  const locate = await screen.findByRole("button", {
+    name: /定位配音.*英式.*Sonia Test/
+  });
+  fireEvent.click(locate);
+  expect(onEdit).toHaveBeenCalledWith(form.id, {
+    pronunciationId: form.regional_variants.uk.pronunciations[0]!.id,
+    dialect: "uk"
+  });
+  expect(preview.synthesize).not.toHaveBeenCalled();
 });

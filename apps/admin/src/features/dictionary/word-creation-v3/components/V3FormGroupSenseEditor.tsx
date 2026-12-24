@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
 import { Button, Empty, Flex, Tag, Typography } from "@tsz/ui/admin/display";
@@ -50,6 +51,7 @@ export function V3FormGroupSenseEditor({
   const validIds = selected.filter((id) =>
     available.some((sense) => sense.id === id)
   );
+  const onlineDraft = useOnlineVoiceDraft();
   const editing = group.scope === "dedicated";
   return (
     <section
@@ -60,7 +62,9 @@ export function V3FormGroupSenseEditor({
     >
       <Flex align="center" justify="space-between" gap="small" wrap>
         <Flex align="center" gap={4}>
-          <Typography.Text strong>{t("dedicated_senses")}</Typography.Text>
+          <Typography.Text strong>
+            {t(onlineDraft ? "forms_assign_meanings" : "dedicated_senses")}
+          </Typography.Text>
           <Popover
             trigger="click"
             placement="bottomLeft"
@@ -165,13 +169,15 @@ export function V3FormGroupSenseEditor({
         )}
         <Flex gap="small">
           <Button onClick={onCancel}>{t("cancel")}</Button>
-          <Button
-            type="primary"
-            disabled={validIds.length === 0}
-            onClick={() => onConfirm(validIds)}
-          >
-            {t("confirm_selection")}
-          </Button>
+          {(!onlineDraft || senses.length > 0) && (
+            <Button
+              type="primary"
+              disabled={validIds.length === 0}
+              onClick={() => onConfirm(validIds)}
+            >
+              {t("confirm_selection")}
+            </Button>
+          )}
         </Flex>
       </Flex>
     </section>

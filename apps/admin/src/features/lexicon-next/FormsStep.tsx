@@ -19,6 +19,7 @@ import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SpeechSettingsProvider } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import type { RegisterFormContentLeaveGuard } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
+import { PublicationStatusTag } from "./PublicationStatusTag";
 
 export const emptyFormEditor = (): SharedFormsStepContentV3 => ({
   forms_format: "shared_v1",
@@ -27,6 +28,8 @@ export const emptyFormEditor = (): SharedFormsStepContentV3 => ({
 });
 
 export function FormsStep({
+  headword,
+  status,
   value,
   saved,
   kind,
@@ -39,6 +42,8 @@ export function FormsStep({
   onSelectedPosChange,
   bindings
 }: {
+  headword: string;
+  status: "published" | "archived" | "draft";
   value: SharedFormsStepContentV3;
   saved?: SharedFormsStepContentV3;
   kind: "word" | "phrase";
@@ -105,6 +110,14 @@ export function FormsStep({
       <FormTypeLabelsProvider items={partOfSpeechCatalog.data?.form_types}>
         <SpeechSettingsProvider onlineDraft loadVoiceCatalogOnMount={false}>
           <V3FormsAndPronunciationStep
+            entryHeading={
+              <div className="forms-heading">
+                <h2 className="tsz-words" title={headword}>
+                  {headword}
+                </h2>
+                <PublicationStatusTag status={status} />
+              </div>
+            }
             value={expandFormContents(value)}
             issues={issues}
             sharedForms={value}

@@ -52,6 +52,7 @@ import {
   Suspense,
   lazy,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -69,6 +70,8 @@ import { env } from "@/lib/env";
 // 样式随组件一起引入：V3 这条路径此前从没挂过语音编辑器，不引的话两层各画各的、完全错位。
 import "@tsz/voice-editor/styles.css";
 import "./V3VoiceTextField.css";
+import { FormStudioContext } from "./formAccentEditors";
+import { Radio } from "@tsz/ui/admin/forms";
 import { usesCompactPronunciation } from "@tsz/voice-editor/dialog";
 import { VoiceEditorModal } from "./VoiceEditorModal";
 import { RequiredFieldFeedback } from "../../RequiredFieldFeedback";
@@ -170,6 +173,7 @@ export interface V3VoiceTextFieldProps<
   id?: string;
   ariaLabel: string;
   editorTitle?: ReactNode;
+  actualSpelling?: string;
   nodeId: string;
   nodeAliases?: string;
   field: string;
@@ -231,6 +235,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   id,
   ariaLabel,
   editorTitle,
+  actualSpelling,
   nodeId,
   nodeAliases,
   field,
@@ -258,6 +263,15 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   const actualPron = mode === "actual-pron";
   const defaultVoiceStatusId = useId();
   const onlineDraft = useOnlineVoiceDraft();
+  const formStudio = useContext(FormStudioContext);
+  const accentEditors = formStudio?.editors;
+  const paired =
+    actualPron && accentEditors && (dialect === "uk" || dialect === "us")
+      ? {
+          trigger: accentEditors[dialect],
+          other: accentEditors[dialect === "uk" ? "us" : "uk"]
+        }
+      : undefined;
   const businessSave = useVoiceSave();
   const saveRef = useRef({ onSave, businessSave });
   useLayoutEffect(() => {
@@ -1214,6 +1228,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
         <Button
           aria-label={t("panel_open_editor", { p0: ariaLabel })}
           className="v3-actual-pronunciation-edit-button"
+          ref={paired?.trigger}
           disabled={readOnly}
           icon={<PencilIcon />}
           onClick={openEditor}
@@ -1223,6 +1238,8 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     </AdminControls>
   );
 
+  const isFormField =
+    !!formStudio && !!businessSave && (actualPron || mode === "spelling");
   const renderActions = (
     canComplete: boolean,
     prepareComplete: () => boolean = () => true,
@@ -1264,9 +1281,11 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
                 type="primary"
                 size="small"
                 aria-label={
-                  businessSave || onSave
-                    ? t("panel_save_changes", { p0: ariaLabel })
-                    : t("panel_complete_editing", { p0: ariaLabel })
+                  isFormField
+                    ? t("forms_apply")
+                    : businessSave || onSave
+                      ? t("panel_save_changes", { p0: ariaLabel })
+                      : t("panel_complete_editing", { p0: ariaLabel })
                 }
                 loading={doneLoading || saving}
                 disabled={doneDisabled || readOnly || !canComplete}
@@ -1274,9 +1293,11 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
                   if (prepareComplete()) void completeEditing(captureResult);
                 }}
               >
-                {businessSave || onSave
-                  ? t("panel_save_changes_2")
-                  : t("panel_done")}
+                {isFormField
+                  ? t("forms_apply")
+                  : businessSave || onSave
+                    ? t("panel_save_changes_2")
+                    : t("panel_done")}
               </Button>
             </Space>
           </>
@@ -1324,7 +1345,19 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
             }
           />
         )}
-        <Suspense fallback={<div className="v3-voice-loading">{fallback}</div>}>
+        <Suspense
+          fallback={
+            isFormField ? (
+              <div className="forms-editor-loading">
+                <Spin
+                  aria-label={t("panel_loading_complete_voice_configuration")}
+                />
+              </div>
+            ) : (
+              <div className="v3-voice-loading">{fallback}</div>
+            )
+          }
+        >
           <VoiceEditor<TLink>
             key={`${nodeId}:${editorSession}`}
             renderActions={renderActions}
@@ -1463,6 +1496,16 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       )}
       {editing && (
         <VoiceEditorModal
+          formSettings={isFormField}
+          className={
+            isFormField
+              ? spellingSettings
+                ? "forms-pool-modal"
+                : actualPron
+                  ? "forms-ipa-modal"
+                  : undefined
+              : undefined
+          }
           width={
             (actualPron && !usesCompactPronunciation(editorState.value.text)) ||
             textOnly
@@ -1478,13 +1521,46 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
                       : "dialect_us"
                   )
                 })
-              : (editorTitle ?? t("panel_edit_2", { p0: ariaLabel }))
+              : paired
+                ? t("panel_edit_2", { p0: t("actual_pronunciation") })
+                : (editorTitle ?? t("panel_edit_2", { p0: ariaLabel }))
           }
           open={editing}
           onCancel={cancelEditing}
           closable={!doneLoading && !saving}
           keyboard={!doneLoading && !saving && !draftPending}
         >
+          {paired && (
+            <div className="mark-accents">
+              <Radio.Group
+                className="mark-choice"
+                aria-label={t("forms_dialect")}
+                value={dialect}
+                disabled={draftPending || saving || doneLoading || readOnly}
+                onChange={() => {
+                  const other = paired.other.current;
+                  if (
+                    draftPending ||
+                    savingRef.current ||
+                    doneLoading ||
+                    !other ||
+                    other.disabled
+                  )
+                    return;
+                  // 在同一帧交还焦点并打开另一侧，避免露出下层内容窗口。
+                  flushSync(cancelEditing);
+                  if (!other.isConnected || other.disabled) return;
+                  other.focus({ preventScroll: true });
+                  other.click();
+                }}
+              >
+                <Radio value="uk">{t("dialect_uk")}</Radio>
+                <Radio value="us">{t("dialect_us")}</Radio>
+              </Radio.Group>
+              <strong className="tsz-words">{actualSpelling}</strong>
+              {draftPending && <small>{t("forms_switch_hint")}</small>}
+            </div>
+          )}
           {editor}
         </VoiceEditorModal>
       )}
