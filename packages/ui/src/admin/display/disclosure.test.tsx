@@ -6,7 +6,7 @@ import {
   within
 } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { Image } from "./disclosure";
+import { Image, Tabs } from "./disclosure";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 
 it("键盘查看成组材料可切换大图和缩放，离开材料面板会移除预览", async () => {
@@ -59,4 +59,27 @@ it("预览按钮随语言切换并保留缩放限制和操作", async () => {
   expect(
     within(dialog).getByRole("button", { name: "水平翻轉" })
   ).toBeInTheDocument();
+});
+
+it("胶囊外观只作用于当前 Tabs，切换外观保留选中项和嵌套标签页", () => {
+  const items = [
+    { key: "first", label: "词形" },
+    {
+      key: "second",
+      label: "词义",
+      children: <Tabs items={[{ key: "nested", label: "例句" }]} />
+    }
+  ];
+  const view = render(<Tabs items={items} />);
+  fireEvent.click(screen.getByRole("tab", { name: "词义" }));
+  view.rerender(<Tabs variant="pill" items={items} />);
+  const selected = screen.getByRole("tab", { name: "词义", selected: true });
+  expect(selected.closest(".ui-tabs")).toHaveClass("ui-tabs-pill");
+  expect(
+    screen.getByRole("tab", { name: "例句" }).closest(".ui-tabs")
+  ).not.toHaveClass("ui-tabs-pill");
+  fireEvent.click(screen.getByRole("tab", { name: "词形" }));
+  expect(
+    screen.getByRole("tab", { name: "词形", selected: true })
+  ).toBeVisible();
 });

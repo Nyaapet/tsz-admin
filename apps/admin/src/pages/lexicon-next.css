@@ -1062,7 +1062,10 @@
   display: none;
 }
 
-.lexicon-next-editor .word-pos-tabs > .ui-tabs-nav .ui-tabs-nav-list {
+.lexicon-next-editor
+  .word-pos-tabs:where(:not(.ui-tabs-pill))
+  > .ui-tabs-nav
+  .ui-tabs-nav-list {
   align-items: stretch;
 }
 
@@ -1070,7 +1073,10 @@
   padding-block: 0;
 }
 
-.lexicon-next-editor .word-pos-tabs > .ui-tabs-nav .word-pos-tab-content {
+.lexicon-next-editor
+  .word-pos-tabs:where(:not(.ui-tabs-pill))
+  > .ui-tabs-nav
+  .word-pos-tab-content {
   grid-template-columns: 24px max-content max-content;
   min-width: 0;
   padding: 0 var(--ui-space-3);
@@ -1078,7 +1084,7 @@
 }
 
 .lexicon-next-editor
-  .word-pos-tabs
+  .word-pos-tabs:where(:not(.ui-tabs-pill))
   > .ui-tabs-nav
   .ui-tabs-tab:not(.ui-tabs-tab-disabled):is(:hover, .ui-tabs-tab-active)
   .word-pos-tab-content {

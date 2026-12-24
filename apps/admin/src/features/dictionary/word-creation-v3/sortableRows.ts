@@ -84,9 +84,11 @@ export function useSortableRows<T>({
       JSON.stringify({ scopeId, index: sourceIndex })
     );
     setDraggingIndex(sourceIndex);
-    setDraggingTabWidth(
-      event.currentTarget.closest<HTMLElement>(".ui-tabs-tab")?.offsetWidth
-    );
+    const tab = event.currentTarget.closest<HTMLElement>(".ui-tabs-tab");
+    const gap = tab?.parentElement
+      ? Number.parseFloat(getComputedStyle(tab.parentElement).columnGap) || 0
+      : 0;
+    setDraggingTabWidth(tab ? tab.offsetWidth + gap : undefined);
   };
   const handleDragOver = (
     event: DragEvent<HTMLElement>,

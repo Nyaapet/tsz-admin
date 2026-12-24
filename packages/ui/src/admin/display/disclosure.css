@@ -63,6 +63,68 @@
 .ui-tabs-tab-btn:focus-visible {
   outline: var(--ui-focus-ring);
 }
+/* 仅修饰当前导航，面板内嵌套的 Tabs 使用自己的外观。 */
+.ui-tabs-pill > .ui-tabs-nav {
+  border: 0;
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-wrap {
+  align-self: center;
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-list {
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: 3px;
+  border-radius: var(--ui-border-radius-lg);
+  background: var(--ui-color-fill-secondary);
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-more {
+  background: transparent;
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-ink-bar {
+  display: none;
+}
+/* 可排序的标签把外观放在随排序移动的内容上，外层按钮保留原来的命中区域。 */
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-tab-btn:has([data-tab-surface]) {
+  display: flex;
+  padding: 0;
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-tab-btn:focus-visible {
+  outline-offset: 0;
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-tab-active > .ui-tabs-tab-btn {
+  --tab-background: var(--ui-color-primary-bg);
+  --tab-shadow: var(--ui-shadow-dashboard-thumb, var(--ui-shadow-sm));
+  color: var(--ui-color-text);
+}
+.ui-tabs-pill
+  > .ui-tabs-nav
+  .ui-tabs-tab
+  :is(.ui-tabs-tab-btn:not(:has([data-tab-surface])), [data-tab-surface]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 60px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(
+    --ui-border-radius-dashboard-control,
+    var(--ui-border-radius)
+  );
+  line-height: var(--ui-line-height-tight);
+  background: var(--tab-background, transparent);
+  box-shadow: var(--tab-shadow, none);
+}
+.ui-tabs-pill
+  > .ui-tabs-nav
+  .ui-tabs-tab:not(.ui-tabs-tab-disabled)
+  :is(
+    .ui-tabs-tab-btn:not(:has([data-tab-surface])),
+    [data-tab-surface]
+  ):hover {
+  background: var(--ui-color-primary-bg);
+}
 .ui-tabs-body-holder {
   flex: 1;
   min-width: 0;
