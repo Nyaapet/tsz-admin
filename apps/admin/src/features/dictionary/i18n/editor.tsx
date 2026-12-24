@@ -46,6 +46,8 @@ export const lexiconEditorMessages = {
     "所選詞形將共用拼寫與發音。",
     "Selected forms will share spelling and pronunciation."
   ],
+  forms_marks: ["实际发音标注", "實際發音標註", "Pronunciation annotations"],
+  forms_default_recording: ["默认录音", "預設錄音", "Default recording"],
   forms_pitch: ["音调", "音調", "Pitch"],
   forms_compare: ["保留修改并比较", "保留修改並比較", "Keep edits and compare"],
   forms_differences: [

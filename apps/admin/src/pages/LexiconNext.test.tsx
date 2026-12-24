@@ -10997,3 +10997,47 @@ it("词形窗口版本冲突能直接比较、返回编辑，再显式放弃并�
     await screen.findByRole("switch", { name: "词形不规则变化" })
   ).not.toHaveAttribute("aria-checked", changed);
 });
+
+it("词形比较可识别纯标注修改及同名录音替换", async () => {
+  const { FormComparison } =
+    await import("../features/lexicon-next/FormComparison");
+  const recording = {
+    id: "audio-first",
+    locale: "en-GB" as const,
+    gender: "female" as const,
+    original_name: "take.mp3",
+    content_type: "audio/mpeg",
+    size_bytes: 123,
+    created_at: "2026-12-22T00:00:00Z",
+    is_default: true
+  };
+  const forms = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({
+      forms: [
+        commonFormFixture({
+          pronunciations: [pronunciationFixture({ audio_assets: [recording] })]
+        })
+      ]
+    })
+  );
+  if (!("forms_format" in forms)) throw new Error("expected shared forms");
+  const local = { ...entry.draft, form_editor: forms };
+  const server = structuredClone(local);
+  const region = server.form_editor.contents[0]!.regional_variants;
+  if (region.mode !== "common") throw new Error("expected common");
+  const p = region.common.pronunciations[0]!;
+  p.actual_pron_rich = {
+    version: 2,
+    text: p.actual_pron,
+    annotations: [{ type: "liaison", start: 0, end: 2 }]
+  };
+  const view = render(<FormComparison local={local} server={server} />);
+  expect(screen.getAllByText(/实际发音标注/)).toHaveLength(2);
+  delete p.actual_pron_rich;
+  p.audio_assets = [{ ...recording, id: "audio-second" }];
+  view.rerender(<FormComparison local={local} server={server} />);
+  expect(screen.queryByText(/实际发音标注/)).toBeNull();
+  expect(screen.getByText(/audio-first/)).toBeVisible();
+  expect(screen.getByText(/audio-second/)).toBeVisible();
+});

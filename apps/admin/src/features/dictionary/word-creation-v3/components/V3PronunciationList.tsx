@@ -636,12 +636,8 @@ export function V3PronunciationList({
                                     <span className="v3-ipa-meta">
                                       <strong>{variant.spelling}</strong>
                                       {onlineDraft &&
-                                        t(
-                                          variant.dialect === "uk"
-                                            ? "dialect_uk"
-                                            : variant.dialect === "us"
-                                              ? "dialect_us"
-                                              : "common"
+                                        variant.dialect === "common" && (
+                                          <span>{t("common")} · </span>
                                         )}
                                       {variant.dialect !== "common" && (
                                         <span data-accent={variant.dialect}>

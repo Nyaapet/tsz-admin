@@ -9,7 +9,8 @@ import {
 import type {
   NextDraft,
   PartOfSpeechCatalogResponse,
-  VoiceSettingV3
+  VoiceSettingV3,
+  RichTextV2V3
 } from "@tsz/types";
 import {
   useLexiconEditorTranslation,
@@ -24,6 +25,9 @@ import {
   usePartOfSpeechLabel
 } from "../dictionary/part-of-speech/PartOfSpeechLabels";
 
+import { toRichTextV2 } from "@tsz/voice-editor/core";
+import { RichTextReadOnly } from "@tsz/voice-editor/reader";
+import { v3ContentFingerprint } from "../dictionary/word-creation-v3/saveFlow";
 import { cachedVoiceNames } from "../dictionary/word-creation/PronunciationPreview";
 
 function voiceText(
@@ -54,7 +58,16 @@ function voiceText(
     .join(" · ");
 }
 
-type Field = { label: string; value: string };
+type Field = { label: string; value: string; marks?: RichTextV2V3 };
+function FieldValue({ field }: { field?: Field }) {
+  return field?.marks ? (
+    <span className="tsz-phonetics">
+      <RichTextReadOnly value={field.marks} />
+    </span>
+  ) : (
+    field?.value || "—"
+  );
+}
 export function formComparisonFields(
   draft: NextDraft,
   t: LexiconEditorTranslation,
@@ -144,6 +157,34 @@ export function formComparisonFields(
                     ? "—"
                     : source.toUpperCase()
             );
+            const marks =
+              p.actual_pron_rich && toRichTextV2(p.actual_pron_rich);
+            if (marks?.annotations.length) {
+              fields.set(key + "/" + i + "/marks", {
+                label: labels + " · " + t("forms_marks"),
+                value: v3ContentFingerprint(marks.annotations),
+                marks
+              });
+            }
+            const recordings = p.audio_assets?.filter(
+              (asset) => speechAccentGroup(asset.locale) === side
+            );
+            if (recordings?.length)
+              add(
+                "recordings",
+                t("forms_recording"),
+                recordings
+                  .map((asset) =>
+                    [
+                      asset.original_name,
+                      asset.is_default ? t("forms_default_recording") : "",
+                      asset.id
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  )
+                  .join("\n")
+              );
             add("ipa", "IPA", selected.ipa);
             add("ups", "UPS", selected.ups);
             if (source !== "upload" && source !== "none")
@@ -194,12 +235,14 @@ function ChangedForms({ local, server }: Props) {
             return (
               <tr key={k}>
                 <th scope="row">{l?.label ?? r?.label}</th>
-                <td>{l?.value || "—"}</td>
+                <td>
+                  <FieldValue field={l} />
+                </td>
                 <td>
                   {r && l && r.label !== l.label ? (
                     <small>{r.label}</small>
                   ) : null}
-                  {r?.value || "—"}
+                  <FieldValue field={r} />
                 </td>
               </tr>
             );
