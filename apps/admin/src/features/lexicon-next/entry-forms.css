@@ -35,13 +35,20 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
 }
 .lexicon-next-editor.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav {
   align-items: center;
-  gap: var(--ui-space-5);
   min-height: 76px;
-  padding: var(--ui-space-3) var(--ui-space-6);
+  padding: var(--ui-space-3) 0;
   margin-bottom: var(--ui-space-5);
   background: var(--ui-color-bg-container);
-  border: 1px solid var(--word-line);
+  outline: 1px solid var(--word-line);
+  outline-offset: -1px;
   border-radius: var(--ui-border-radius-dashboard);
+}
+/* Tabs 按两侧内容和溢出按钮的实测宽度计算滚动范围，间距需包含在这些元素内。 */
+.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav > .ui-tabs-extra-content {
+  padding-inline: var(--ui-space-5) var(--ui-space-6);
+}
+.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav > .ui-tabs-nav-operations {
+  padding-inline-start: var(--ui-space-5);
 }
 .lexicon-next-forms
   .word-pos-tabs
@@ -50,8 +57,12 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   margin: 0;
   min-width: 0;
   max-width: 42%;
-  padding-right: var(--ui-space-5);
-  border-right: 1px solid var(--word-line);
+  padding-inline: var(--ui-space-6) var(--ui-space-5);
+}
+.lexicon-next-forms .word-pos-tabs .forms-heading {
+  min-width: 0;
+  padding-inline-end: var(--ui-space-5);
+  border-inline-end: 1px solid var(--word-line);
 }
 .lexicon-next-forms .word-pos-tab-handle,
 .lexicon-next-forms .word-pos-tab-content {

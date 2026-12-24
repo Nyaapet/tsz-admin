@@ -70,13 +70,35 @@
 .ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-wrap {
   align-self: center;
 }
+/* 只在仍可横向滚动的一侧渐隐，标题和操作区保持清晰。 */
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-wrap-ping-left {
+  --tabs-fade-left: min(12%, var(--ui-space-6));
+}
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-wrap-ping-right {
+  --tabs-fade-right: min(12%, var(--ui-space-6));
+}
+.ui-tabs-pill
+  > .ui-tabs-nav
+  :is(.ui-tabs-nav-wrap-ping-left, .ui-tabs-nav-wrap-ping-right) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--tabs-fade-left, 0px),
+    black calc(100% - var(--tabs-fade-right, 0px)),
+    transparent
+  );
+}
 .ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-list {
   box-sizing: border-box;
   align-items: center;
-  gap: var(--ui-space-1);
-  padding: 3px;
+  row-gap: var(--ui-space-1);
+  padding-block: 3px;
   border-radius: var(--ui-border-radius-lg);
   background: var(--ui-color-fill-secondary);
+}
+/* 横向留白计入各标签宽度，滚到首尾时不会在轨道末端遗留空白。 */
+.ui-tabs-pill > .ui-tabs-nav .ui-tabs-tab {
+  padding-inline: 2px;
 }
 .ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-more {
   background: transparent;
