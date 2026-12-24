@@ -8,7 +8,7 @@ import type { SortableRowsController } from "../sortableRows";
  * 拖动排序的把手，V3 编辑器里所有可排序的东西共用一个外观。
  *
  * `dragImageSelector` 指向要作为拖影的祖先元素：按手里那颗小图标当拖影几乎看不见，
- * 行使用原生拖影；词性标签使用实底浮层，只保留名称与数量。
+ * 行使用原生拖影，词性标签使用不带操作按钮的浮层。
  */
 export function SortableDragHandle({
   label,
@@ -24,6 +24,7 @@ export function SortableDragHandle({
   dragImageSelector: string;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const isPosTab = dragImageSelector === ".word-pos-tab-handle";
   const clearPreview = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => clearPreview.current?.(), []);
   return (
@@ -43,10 +44,16 @@ export function SortableDragHandle({
         if (event.defaultPrevented) return;
         const row = event.currentTarget.closest<HTMLElement>(dragImageSelector);
         if (row && typeof event.dataTransfer.setDragImage === "function") {
-          if (dragImageSelector === ".word-pos-tab-handle") {
+          if (isPosTab) {
             clearPreview.current?.();
             const preview = document.createElement("div");
             preview.className = "word-pos-tab-drag-preview";
+            const pill = row.querySelector("[data-tab-surface]");
+            if (pill) {
+              preview.classList.add("is-pill");
+              const grip = event.currentTarget.querySelector("svg");
+              if (grip) preview.appendChild(grip.cloneNode(true));
+            }
             const label = row.querySelector(".word-pos-tab-label");
             if (label) preview.appendChild(label.cloneNode(true));
             preview
@@ -60,11 +67,16 @@ export function SortableDragHandle({
               });
             preview.inert = true;
             preview.setAttribute("aria-hidden", "true");
+            document.body.appendChild(preview);
+            // 对齐抓取点，避免浮层从把手跳到鼠标右下方。
+            const grip =
+              pill && preview.querySelector("svg")?.getBoundingClientRect();
+            const dx = grip ? -(grip.left + grip.width / 2) : 12;
+            const dy = pill ? -preview.offsetHeight / 2 - 5 : 12;
             const follow = (pointer: { clientX: number; clientY: number }) => {
-              preview.style.transform = `translate(${pointer.clientX + 12}px, ${pointer.clientY + 12}px)`;
+              preview.style.transform = `translate(${pointer.clientX + dx}px, ${pointer.clientY + dy}px)`;
             };
             follow(event);
-            document.body.appendChild(preview);
             const nativePreview = document.createElement("div");
             nativePreview.className = "word-pos-tab-native-preview";
             nativePreview.setAttribute("aria-hidden", "true");
@@ -89,7 +101,15 @@ export function SortableDragHandle({
           }
         }
       }}
-      onKeyDown={(event) => sorting.handleKeyDown(event, index)}
+      onFocus={(event) => {
+        // 防止外层标签页将焦点从把手移回 tab。
+        if (isPosTab) event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        if (isPosTab && (event.key === "ArrowUp" || event.key === "ArrowDown"))
+          event.stopPropagation();
+        sorting.handleKeyDown(event, index);
+      }}
       size="small"
       title={sorting.canReorder ? t("drag_help") : singleItemTitle}
       type="text"

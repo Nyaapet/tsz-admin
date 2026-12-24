@@ -32,11 +32,13 @@ import "@rc-component/image/assets/index.css";
 import "./disclosure.css";
 
 interface TabsProps extends RcTabsProps {
+  variant?: "line" | "pill";
   size?: "small" | "middle" | "large";
   tabPlacement?: "top" | "start" | "bottom" | "end";
 }
 
 export function Tabs({
+  variant = "line",
   size = "middle",
   tabPlacement = "top",
   className,
@@ -54,7 +56,13 @@ export function Tabs({
       {...props}
       prefixCls="ui-tabs"
       tabPosition={position}
-      className={[`ui-tabs-${size}`, className].filter(Boolean).join(" ")}
+      className={[
+        `ui-tabs-${size}`,
+        variant === "pill" && "ui-tabs-pill",
+        className
+      ]
+        .filter(Boolean)
+        .join(" ")}
       animated={false}
       locale={{ dropdownAriaLabel: t("controls.moreTabs"), ...props.locale }}
       more={{

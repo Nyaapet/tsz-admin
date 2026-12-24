@@ -652,13 +652,13 @@ export function V3FormsAndPronunciationStep({
             />
           )}
           <V3BasicPosTabs
+            variant={entryHeading ? "pill" : "line"}
             entryHeading={entryHeading}
             activeKey={value.pos.length === 0 ? "empty" : activePosId}
             addControl={addPosSelect}
             className="word-forms-tabs"
             deleteDescription={deletePosDescription}
             items={showEmptyAddButton ? [] : tabItems}
-            key={value.pos.map((pos) => pos.pos_id).join(":")}
             onChange={onActivePosChange}
             sorting={posSorting}
           />

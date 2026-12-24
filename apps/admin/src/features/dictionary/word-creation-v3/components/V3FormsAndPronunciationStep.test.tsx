@@ -237,10 +237,12 @@ function ProgressCount({ value }: { value: DraftFormsStepContentV3 }) {
 
 function Harness({
   initial,
+  entryHeading,
   issues = [],
   idFactory
 }: {
   initial: DraftFormsStepContentV3;
+  entryHeading?: string;
   issues?: V3DraftValidationIssue[];
   idFactory?: () => string;
 }) {
@@ -249,6 +251,7 @@ function Harness({
     <FeedbackApp>
       <V3FormsAndPronunciationStep
         value={value}
+        entryHeading={entryHeading}
         onChange={setValue}
         issues={issues}
         idFactory={idFactory}
@@ -3924,6 +3927,17 @@ describe("V3FormsAndPronunciationStep", () => {
     expect(activeChanges).toHaveBeenCalledTimes(1);
   });
 
+  it("词性把手获取焦点后可用方向键排序，不切换当前词性", async () => {
+    render(<Harness initial={multiPosFixture()} entryHeading="centre" />);
+    const grip = screen.getByLabelText("拖动名词");
+    await act(async () => grip.focus());
+    expect(grip).toHaveFocus();
+    fireEvent.keyDown(grip, { key: "ArrowDown" });
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs[0]).toContainElement(screen.getByLabelText("拖动动词"));
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+  });
+
   it("拖动词性标签在界面语言切换后保留位移、节点与排序，单个词性不可拖", async () => {
     const twoPos: DraftFormsStepContentV3 = {
       pos: [
@@ -3939,7 +3953,7 @@ describe("V3FormsAndPronunciationStep", () => {
     };
     const content = (locale: "zh-Hans" | "en-US") => (
       <InterfaceI18nProvider locale={locale}>
-        <Harness initial={twoPos} />
+        <Harness initial={twoPos} entryHeading="centre" />
       </InterfaceI18nProvider>
     );
     const view = render(content("zh-Hans"));
@@ -3972,6 +3986,9 @@ describe("V3FormsAndPronunciationStep", () => {
       "offsetWidth",
       "get"
     ).mockReturnValue(160);
+    // 相邻标签的位移需要包含列表间距，才能与原位置对齐。
+    handles[0]!.closest<HTMLElement>(".ui-tabs-nav-list")!.style.columnGap =
+      "4px";
     fireEvent.dragStart(grips[0]!, { dataTransfer });
     expect(handles[0]!).toHaveClass("is-dragging");
     const preview = document.querySelector<HTMLElement>(
@@ -3986,7 +4003,7 @@ describe("V3FormsAndPronunciationStep", () => {
     fireEvent.dragOver(handles[1]!, { dataTransfer });
     expect(handles[1]!).toHaveClass("is-drag-over");
     expect(handles[1]!.querySelector(".word-pos-tab-content")).toHaveStyle({
-      transform: "translateX(-160px)"
+      transform: "translateX(-164px)"
     });
     view.rerender(content("en-US"));
     expect(document.querySelectorAll(".word-pos-tab-handle")[0]).toBe(
@@ -4004,7 +4021,7 @@ describe("V3FormsAndPronunciationStep", () => {
       );
     });
     expect(handles[1]!.querySelector(".word-pos-tab-content")).toHaveStyle({
-      transform: "translateX(-160px)"
+      transform: "translateX(-164px)"
     });
     fireEvent.dragLeave(handles[1]!, { dataTransfer });
     expect(handles[1]!.querySelector(".word-pos-tab-content")).toHaveStyle({

@@ -5,7 +5,7 @@ import {
 import { Button, Tabs } from "@tsz/ui/admin/display";
 import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { CircleMinusIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   sortableRowClass,
   sortableTabOffset,
@@ -31,6 +31,7 @@ interface BasicPosTab {
 
 export function V3BasicPosTabs({
   items,
+  variant,
   activeKey,
   onChange,
   sorting,
@@ -40,6 +41,7 @@ export function V3BasicPosTabs({
   className
 }: {
   items: BasicPosTab[];
+  variant?: ComponentProps<typeof Tabs>["variant"];
   activeKey?: string;
   onChange?: (key: string) => void;
   sorting: SortableRowsController;
@@ -59,6 +61,7 @@ export function V3BasicPosTabs({
     );
   return (
     <Tabs
+      variant={variant}
       activeKey={activeKey}
       onChange={onChange}
       className={className ? `word-pos-tabs ${className}` : "word-pos-tabs"}
@@ -102,6 +105,7 @@ export function V3BasicPosTabs({
             >
               <span
                 className="word-pos-tab-content"
+                data-tab-surface={variant === "pill" ? "" : undefined}
                 style={{
                   transform: `translateX(${sortableTabOffset(sorting, index)}px)`
                 }}
