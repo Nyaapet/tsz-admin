@@ -15,6 +15,7 @@ import type {
 
 export interface V3AddBasicPosSelectProps {
   compact?: boolean;
+  labeled?: boolean;
   firstPosStep?: "forms" | "meanings";
   catalog?: PartOfSpeechCatalogResponse;
   /** 词条自身是单词还是短语；给定时候选只列同一侧的词性。 */
@@ -28,6 +29,7 @@ export interface V3AddBasicPosSelectProps {
 
 export function V3AddBasicPosSelect({
   compact = false,
+  labeled = false,
   firstPosStep,
   catalog,
   entryKind,
@@ -74,11 +76,12 @@ export function V3AddBasicPosSelect({
         description={
           <>
             <h3>{t("first_pos_title")}</h3>
-            {t(
-              firstPosStep === "forms"
-                ? "first_pos_forms"
-                : "first_pos_meanings"
-            )}
+            {!labeled &&
+              t(
+                firstPosStep === "forms"
+                  ? "first_pos_forms"
+                  : "first_pos_meanings"
+              )}
           </>
         }
       >
@@ -144,7 +147,7 @@ export function V3AddBasicPosSelect({
         label: localizedCatalogName(item, i18n.language)
       }))}
       placeholder={t("add_pos")}
-      style={{ width: compact ? 24 : 190 }}
+      style={{ width: compact ? (labeled ? 112 : 24) : 190 }}
       popupMatchSelectWidth={190}
       styles={
         compact
@@ -168,7 +171,20 @@ export function V3AddBasicPosSelect({
           : undefined
       }
       variant={compact ? "borderless" : undefined}
-      suffixIcon={compact ? <CirclePlusIcon /> : <PlusIcon />}
+      suffixIcon={
+        compact ? (
+          labeled ? (
+            <span className="forms-add-pos">
+              <PlusIcon size={15} />
+              {t("add_pos_button")}
+            </span>
+          ) : (
+            <CirclePlusIcon />
+          )
+        ) : (
+          <PlusIcon />
+        )
+      }
       value={null}
     />
   );

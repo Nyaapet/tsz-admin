@@ -1,3 +1,4 @@
+import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FormsStep } from "@/features/lexicon-next/FormsStep";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
@@ -3682,6 +3683,41 @@ describe("V3FormsAndPronunciationStep", () => {
     }
   );
 
+  it("在线变化组删除在弹窗列出受影响拼写，取消不动原组，确认只移除孤立词形", async () => {
+    const form = commonFormFixture({
+      spelling: "customers",
+      form_type: "plural"
+    });
+    const keep = commonFormFixture({
+      id: uuidFromInt(1180),
+      spelling: "customer"
+    });
+    const content = formsFixture({
+      forms: [form, keep],
+      groups: [
+        group(uuidFromInt(1182), [{ id: uuidFromInt(1183), form_id: form.id }]),
+        group(uuidFromInt(1184), [{ id: uuidFromInt(1185), form_id: keep.id }])
+      ]
+    });
+    render(
+      <OnlineVoiceDraftContext.Provider value>
+        <Harness initial={content} />
+      </OnlineVoiceDraftContext.Provider>
+    );
+    await chooseGroupAction(1, "删除本组");
+    const modal = await screen.findByRole("dialog");
+    expect(modal).toHaveTextContent("customers");
+    fireEvent.click(within(modal).getByRole("button", { name: "取消" }));
+    expect(canonicalValue().pos[0]!.form_groups).toHaveLength(2);
+    await chooseGroupAction(1, "删除本组");
+    fireEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "删除"
+      })
+    );
+    expect(canonicalValue().pos[0]!.forms.map((f) => f.id)).toEqual([keep.id]);
+  });
+
   it("P1-3 普通删除组遇 orphan form 时先列出影响并等待明确确认", async () => {
     const form = commonFormFixture();
     const keeper = commonFormFixture({ id: uuidFromInt(1_180) });
@@ -4294,6 +4330,8 @@ it("新版词库拖动同组原形只重排本组原形成员", async () => {
     <QueryClientProvider client={client}>
       <FeedbackApp>
         <FormsStep
+          headword="centre"
+          status="draft"
           value={forms}
           saved={forms}
           kind="word"
@@ -4398,6 +4436,8 @@ it.each(["words", "lexicon-next"])(
         <FeedbackApp>
           {entry === "lexicon-next" ? (
             <FormsStep
+              headword="centre"
+              status="draft"
               value={forms}
               saved={forms}
               kind="word"
@@ -4430,7 +4470,9 @@ it.each(["words", "lexicon-next"])(
       within(dialog).getAllByRole("button", { name: /^移除.*标签$/ })
     ).toHaveLength(2);
     fireEvent.click(within(dialog).getByRole("button", { name: "新增标签" }));
-    expect(await screen.findByText(/为.*指派词形标签/)).toBeVisible();
+    const title =
+      entry === "lexicon-next" ? "centre · 关联词形标签" : /为.*指派词形标签/;
+    expect(await screen.findByText(title)).toBeVisible();
     client.clear();
   }
 );

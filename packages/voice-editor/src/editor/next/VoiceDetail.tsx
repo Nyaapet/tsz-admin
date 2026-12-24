@@ -22,9 +22,10 @@ import {
   voiceEffectKey,
   voiceSettingKey
 } from "@nyaapet/tsz-frontend-core/voice/core";
+import { useFormDialogFocus } from "../dialog";
 import { VoiceParameters } from "./ToolPanels";
 import { VoiceConfigurationPanel } from "./VoiceConfigurationPanel";
-import { PoolVoiceName } from "./VoiceDisplay";
+import { hasFixedVoiceParameters, PoolVoiceName } from "./VoiceDisplay";
 import { useVoiceAudition } from "./useVoiceAudition";
 import { AudioReview } from "./AudioReview";
 import { SsmlReview } from "./SsmlReview";
@@ -47,6 +48,9 @@ export function VoiceDetail({
   onCancel,
   stopExternalAudio,
   unavailable,
+  formSettings,
+  hasRecordings,
+  inherited,
   previousAudio = []
 }: {
   setting: VoiceSetting;
@@ -63,12 +67,17 @@ export function VoiceDetail({
   defaultAudioAssetId?: string;
   pendingUpload: boolean;
   unavailable?: boolean;
+  formSettings?: boolean;
+  hasRecordings?: boolean;
+  inherited?: boolean;
   previousAudio?: VoiceSetting[];
   onSave: (setting: VoiceSetting) => void;
   onCancel: () => void;
   stopExternalAudio: () => void;
 }) {
   const onlineDraft = useOnlineVoiceDraft();
+  useFormDialogFocus(!!formSettings);
+  const fixed = formSettings && hasFixedVoiceParameters(voice);
   const { t } = useVoiceEditorTranslation();
   const [draft, setDraft] = useState(() => structuredClone(setting));
   const [error, setError] = useVoiceEditorMessageState("");
@@ -190,9 +199,23 @@ export function VoiceDetail({
       return next;
     });
   }
+  const recordingPanel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    // 上传结束时保留已展开的面板，以便直接查看结果或重试失败项。
+    if (recordingPanel.current && (hasRecordings || pendingUpload))
+      recordingPanel.current.open = true;
+  }, [hasRecordings, pendingUpload]);
+  const recordings = audioTools?.(() => {
+    preview.stop();
+    ssmlStop.current?.();
+  });
   return (
     <Modal
-      className="tsz-ve-voice-detail"
+      className={
+        formSettings
+          ? "tsz-ve-voice-detail forms-voice-modal"
+          : "tsz-ve-voice-detail"
+      }
       open
       title={
         <>
@@ -203,7 +226,7 @@ export function VoiceDetail({
           <PoolVoiceName voice={voice} fallback={voice.id} />
         </>
       }
-      width={960}
+      width={formSettings ? 640 : 960}
       destroyOnHidden
       mask={{ closable: false }}
       onCancel={() => {
@@ -234,36 +257,64 @@ export function VoiceDetail({
               onSave(draft);
             }}
           >
-            {t("save_voice_settings")}
+            {t(formSettings ? "form_apply_params" : "save_voice_settings")}
           </Button>
         </Space>
       }
     >
-      <Typography.Paragraph type="secondary">
-        {t(
-          "only_this_voice_is_changed_after_saving_its_settings_save_the_text_changes"
-        )}
-      </Typography.Paragraph>
+      {(!formSettings || inherited) && (
+        <Typography.Paragraph type="secondary">
+          {t(
+            formSettings
+              ? "form_inherited"
+              : "only_this_voice_is_changed_after_saving_its_settings_save_the_text_changes"
+          )}
+        </Typography.Paragraph>
+      )}
       <VoiceConfigurationPanel
         parameters={
           <>
             {" "}
-            <Typography.Paragraph>
+            <Typography.Paragraph className="voice-code">
               <Typography.Text code copyable>
                 {voice.providerVoiceId ?? voice.id}
               </Typography.Text>
             </Typography.Paragraph>
-            <VoiceParameters
-              voice={voice}
-              setting={draft}
-              readOnly={readOnly || generating}
-              onChange={patch}
-              onValidationChange={setParametersValid}
-            />
+            {fixed ? (
+              <div className="form-fixed-parameters">
+                <strong>{t("form_fixed")}</strong>
+                <div>
+                  <span>
+                    {t("rate")} {((100 + draft.rate_percent) / 100).toFixed(2)}×
+                  </span>
+                  <span>
+                    {t("volume")} {draft.volume_percent ?? 100}%
+                  </span>
+                  <span>
+                    {t("pitch", { p0: "" })} {draft.pitch_semitones ?? 0}{" "}
+                    {t("form_pitch")}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <VoiceParameters
+                voice={voice}
+                setting={draft}
+                readOnly={readOnly || generating}
+                onChange={patch}
+                onValidationChange={setParametersValid}
+              />
+            )}
           </>
         }
         audition={
           <div className="tsz-ve-detail-audition">
+            {formSettings && (
+              <div className="audition-caption">
+                <strong>{t("form_audition_text")}</strong>
+                <span>{content.text}</span>
+              </div>
+            )}
             <Space wrap className="tsz-ve-detail-actions">
               <Select
                 aria-label={t("current_voice_output_format")}
@@ -373,10 +424,14 @@ export function VoiceDetail({
             )}
             {audioTools && (
               <div className="tsz-ve-detail-recordings">
-                {audioTools(() => {
-                  preview.stop();
-                  ssmlStop.current?.();
-                })}
+                {formSettings ? (
+                  <details className="form-recordings" ref={recordingPanel}>
+                    <summary>{t("human_recording")}</summary>
+                    {recordings}
+                  </details>
+                ) : (
+                  recordings
+                )}
               </div>
             )}
           </div>

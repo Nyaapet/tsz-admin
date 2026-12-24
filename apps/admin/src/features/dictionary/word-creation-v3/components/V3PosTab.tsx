@@ -1,9 +1,13 @@
+import type { OpenFormContent } from "./formAccentEditors";
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import {
   createLexiconEditorMessage as creationMessage,
   lexiconEditorMessageText as creationMessageText,
   type LexiconEditorMessage as CreationMessage
 } from "../../i18n/editor";
-import { primaryRegionalVariant } from "@tsz/shared";
+import { primaryRegionalVariant, regionalVariants } from "@tsz/shared";
+import { Modal } from "@tsz/ui/admin/overlays";
+import { useFormTypeLabel } from "../../part-of-speech/FormTypeLabels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "../../part-of-speech/catalog";
 import { PlusIcon } from "lucide-react";
@@ -90,7 +94,7 @@ function formMatchesDialectRules(
 
 export interface V3PosTabProps {
   sharedCounts?: ReadonlyMap<string, number>;
-  onEditContent?: (formId: string) => void;
+  onEditContent?: OpenFormContent;
   content: DraftFormsStepContentV3;
   pos: WordPosFormsV3;
   issues: readonly V3DraftValidationIssue[];
@@ -134,6 +138,8 @@ export function V3PosTab({
     groupId: string;
     message: CreationMessage;
   }>();
+  const onlineDraft = useOnlineVoiceDraft();
+  const formLabel = useFormTypeLabel();
   const { t, i18n } = useLexiconEditorTranslation();
   const posLabel = posCatalog
     ? localizedCatalogName(posCatalog, i18n.language)
@@ -436,7 +442,60 @@ export function V3PosTab({
       vertical
       gap="middle"
     >
-      {pendingGroupDeletion ? (
+      {pendingGroupDeletion && onlineDraft ? (
+        <Modal
+          open
+          centered
+          width={460}
+          className="forms-delete-modal"
+          title={t("forms_delete_title", {
+            group:
+              pos.form_groups.findIndex(
+                (g) => g.id === pendingGroupDeletion.groupId
+              ) + 1
+          })}
+          onCancel={() => setPendingGroupDeletion(undefined)}
+          onOk={confirmGroupDeletion}
+          okButtonProps={{ danger: true }}
+          okText={t("delete")}
+          cancelText={t("batch_cancel")}
+        >
+          {pendingGroupDeletion.changed && (
+            <Alert
+              type="warning"
+              title={t(
+                "creation_the_deletion_impact_has_changed_confirm_again"
+              )}
+            />
+          )}
+          <p>{t("forms_delete_impact")}</p>
+          <ul>
+            {pendingGroupDeletion.formIds.map((id, index) => {
+              const form = pos.forms.find((row) => row.id === id);
+              const spellings = form
+                ? [
+                    ...new Set(
+                      regionalVariants(form.regional_variants)
+                        .map((variant) => variant.spelling.trim())
+                        .filter(Boolean)
+                    )
+                  ]
+                : [];
+              return (
+                <li key={id}>
+                  {form
+                    ? formLabel(form.form_type)
+                    : t("creation_affected_form", { index: index + 1 })}{" "}
+                  ·{" "}
+                  <span className="tsz-words">
+                    {spellings.join(" / ") || t("blank")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Modal>
+      ) : pendingGroupDeletion ? (
         <Alert
           // 确认条渲染在组列表上方：从下面的卡片菜单点删除时它落在视口外，
           // 看起来就像点了没反应。挂载时把它带进视野。
@@ -535,7 +594,7 @@ export function V3PosTab({
           size="large"
           type="dashed"
         >
-          {t("add_form_group")}
+          {t(onlineDraft ? "forms_group" : "add_form_group")}
         </Button>
       ) : null}
     </Flex>

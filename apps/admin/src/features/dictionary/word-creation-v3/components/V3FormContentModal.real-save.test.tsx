@@ -1,6 +1,12 @@
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { App } from "@tsz/ui/admin/overlays";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor
+} from "@testing-library/react";
 import { useRef, useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { VoiceEditorProps } from "@tsz/voice-editor/types";
@@ -13,6 +19,7 @@ import { VoiceSaveContext, type VoiceSaveOptions } from "../voiceSaveContext";
 import { applyFormsStructure, expandFormContents } from "../sharedFormsModel";
 import {
   commonFormFixture,
+  ukUsFormFixture,
   formsFixture,
   pronunciationFixture
 } from "../fixtures";
@@ -132,8 +139,10 @@ function initialForms(
 function Host({
   forms,
   saved,
+  online = false,
   saveOptions
 }: {
+  online?: boolean;
   forms: SharedFormsStepContentV3;
   saved: (next: SharedFormsStepContentV3, options?: VoiceSaveOptions) => void;
   saveOptions: (options?: VoiceSaveOptions) => void;
@@ -160,7 +169,7 @@ function Host({
                 registerNavigator: () => undefined
               }}
             >
-              <SpeechSettingsProvider>
+              <SpeechSettingsProvider onlineDraft={online}>
                 <VoiceSaveContext.Provider
                   value={{
                     save: async (_area, options) => {
@@ -290,4 +299,38 @@ it("真实 Azure IPA 设置保存先回写音频资产再提交最新 editor", a
   expect(options).toEqual({ allowContentSave: true, skipAudioTasks: true });
   expect(JSON.stringify(saved)).toContain('"audio_asset_id":"new-audio"');
   expect(JSON.stringify(saved)).toContain("ˈfɪkʃnz changed");
+});
+
+it("在线词形的实际发音切换到另一口音，未应用的编辑不能跨侧覆盖", async () => {
+  const forms = applyFormsStructure(
+    { forms_format: "shared_v1", contents: [], pos: [] },
+    formsFixture({ forms: [ukUsFormFixture()] })
+  ) as SharedFormsStepContentV3;
+  render(<Host forms={forms} saved={vi.fn()} saveOptions={vi.fn()} online />);
+  fireEvent.click(
+    screen.getAllByRole("button", {
+      name: /打开第 1 条发音的实际发音编辑器/
+    })[0]!
+  );
+  fireEvent.click(await screen.findByRole("radio", { name: "美式" }));
+  expect(await screen.findByRole("radio", { name: "美式" })).toBeChecked();
+  const dialog = await screen.findByRole("dialog", { name: /编辑实际发音/ });
+  expect(dialog).toHaveTextContent("center");
+  expect(dialog).not.toHaveTextContent("直接输入，或拖选音标添加连读");
+  expect(dialog).not.toHaveTextContent("0 处连读");
+  const input = await within(dialog).findByRole("textbox", {
+    name: /实际发音/
+  });
+  fireEvent.change(input, { target: { value: "sentər" } });
+  expect(screen.getByRole("radio", { name: "英式" })).toBeDisabled();
+  const cancel = within(dialog).getByRole("button", { name: /取消.*编辑/ });
+  cancel.focus();
+  fireEvent.click(cancel);
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("button", {
+        name: /打开第 1 条发音的实际发音编辑器/
+      })[1]
+    ).toHaveFocus()
+  );
 });

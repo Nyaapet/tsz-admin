@@ -27,6 +27,8 @@ export const emptyFormEditor = (): SharedFormsStepContentV3 => ({
 });
 
 export function FormsStep({
+  headword,
+  status,
   value,
   saved,
   kind,
@@ -39,6 +41,8 @@ export function FormsStep({
   onSelectedPosChange,
   bindings
 }: {
+  headword: string;
+  status: "published" | "archived" | "draft";
   value: SharedFormsStepContentV3;
   saved?: SharedFormsStepContentV3;
   kind: "word" | "phrase";
@@ -105,6 +109,22 @@ export function FormsStep({
       <FormTypeLabelsProvider items={partOfSpeechCatalog.data?.form_types}>
         <SpeechSettingsProvider onlineDraft loadVoiceCatalogOnMount={false}>
           <V3FormsAndPronunciationStep
+            entryHeading={
+              <div className="forms-heading">
+                <h2 className="tsz-words" title={headword}>
+                  {headword}
+                </h2>
+                <span className="forms-status" data-status={status}>
+                  {t(
+                    status === "published"
+                      ? "panel_published"
+                      : status === "archived"
+                        ? "next_editor_archived_status"
+                        : "panel_draft"
+                  )}
+                </span>
+              </div>
+            }
             value={expandFormContents(value)}
             issues={issues}
             sharedForms={value}

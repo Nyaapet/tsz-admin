@@ -1,0 +1,208 @@
+.form-voice-directory {
+  --directory-accent: var(--forms-uk, var(--ui-color-link));
+  display: grid;
+  min-width: 0;
+  align-content: start;
+}
+.form-voice-directory[data-side="us"] {
+  --directory-accent: var(--forms-us, var(--ui-color-link));
+}
+.form-voice-directory .dir-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ui-space-3);
+  align-items: center;
+  margin-bottom: 14px;
+}
+.form-voice-directory .ui-input-affix-wrapper {
+  min-height: var(--ui-control-height-comfortable);
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+.form-voice-directory .ui-segmented-item {
+  padding-inline: var(--ui-space-3);
+  justify-content: center;
+}
+.form-voice-directory :is(.dir-head, .dir-row) {
+  display: grid;
+  grid-template-columns: minmax(116px, 1fr) 66px minmax(0, 1.65fr) 52px;
+  gap: var(--ui-space-3);
+  padding: 0 var(--ui-space-3);
+  align-items: center;
+}
+.form-voice-directory .dir-head {
+  min-height: 34px;
+  background: var(--ui-color-fill-alter);
+  border-radius: var(--ui-border-radius-dashboard-control);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.form-voice-directory .dir-head > span:first-child {
+  padding-left: var(--ui-space-6);
+}
+.form-voice-directory .dir-head > span:last-child {
+  text-align: center;
+}
+.form-voice-directory .dir-list {
+  height: clamp(232px, calc(100dvh - 450px), 400px);
+  overscroll-behavior: contain;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.form-voice-directory .dir-row {
+  min-height: 52px;
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+.form-voice-directory .dir-row:hover {
+  background: var(--ui-color-fill-alter);
+}
+.form-voice-directory .dir-row[data-active="true"] {
+  background: color-mix(
+    in srgb,
+    var(--directory-accent) 8%,
+    var(--ui-color-bg-container)
+  );
+}
+.form-voice-directory .dir-row .ui-checkbox-wrapper {
+  min-width: 0;
+  gap: var(--ui-space-2);
+  height: 100%;
+}
+.form-voice-directory .dir-row .ui-checkbox-wrapper > span {
+  min-width: 0;
+}
+.form-voice-directory .dir-row > span:nth-child(2),
+.form-voice-directory .dir-row .dir-id {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.form-voice-directory .dir-row .dir-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.form-voice-directory .dir-row .dir-id > span:first-child {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.form-voice-directory .dir-row .ui-typography-copy {
+  flex: none;
+  color: var(--ui-color-text-secondary);
+}
+.form-voice-directory .dir-row .ui-typography-copy:hover {
+  color: var(--ui-color-link);
+}
+.form-voice-directory .dir-row .dir-listen {
+  display: flex;
+  justify-content: center;
+}
+.form-voice-directory .dir-row .dir-listen .ui-btn {
+  color: var(--directory-accent);
+  border-radius: 50%;
+}
+.form-voice-directory .dir-row[data-active="true"] .ui-checkbox-input {
+  background-color: var(--directory-accent);
+  border-color: var(--directory-accent);
+}
+.form-voice-directory .dir-row > small {
+  grid-column: 1/-1;
+  color: var(--ui-color-warning);
+  margin: 0 0 8px 24px;
+}
+.form-voice-directory .dir-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--ui-control-height);
+  padding-top: var(--ui-space-2);
+  box-sizing: border-box;
+}
+.form-voice-directory .dir-remove {
+  margin-inline-start: auto;
+}
+@container voice-settings (max-width:800px) {
+  .form-voice-directory .dir-filter {
+    grid-template-columns: 1fr;
+  }
+  .form-voice-directory .ui-segmented {
+    justify-self: start;
+  }
+  .form-voice-directory :is(.dir-head, .dir-row) {
+    grid-template-columns: 1fr 52px 1.4fr 44px;
+    gap: 6px;
+  }
+}
+.form-voice-directory .dir-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--ui-font-weight-semibold);
+}
+.form-voice-directory .dir-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--ui-font-weight-regular);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-sm);
+}
+.form-voice-directory .dir-name small.dir-current {
+  color: var(--directory-accent);
+}
+.form-voice-directory .dir-blocked {
+  justify-self: start;
+  color: var(--ui-color-text-secondary);
+}
+.form-voice-directory .dir-blocked::before {
+  content: "";
+  border: solid currentColor;
+  border-width: 0 1px 1px 0;
+  width: 6px;
+  height: 6px;
+  transform: rotate(-45deg);
+}
+.form-voice-directory .dir-blocked[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+.form-voice-directory .dir-row:focus-within .dir-name small,
+.form-voice-directory .dir-row:focus-within .dir-id > span:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.form-voice-directory .dir-row:focus-within:not([data-active="true"]) {
+  background: var(--ui-color-fill-alter);
+}
+.form-voice-directory .dir-name > span {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+.form-voice-directory .dir-name > span .dir-current {
+  flex: none;
+}
+.form-voice-directory .dir-name > small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: var(--ui-line-height-tight);
+}
+.form-voice-directory .dir-row {
+  padding-block: var(--ui-space-1);
+}
+.form-voice-directory .dir-reason {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  background: var(--ui-color-fill-alter);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.form-voice-directory .dir-incompatible {
+  background: var(--ui-color-bg-container);
+}

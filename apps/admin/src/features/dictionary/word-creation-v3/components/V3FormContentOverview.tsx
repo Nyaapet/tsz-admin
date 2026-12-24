@@ -1,4 +1,7 @@
-import { useContext, type DragEvent } from "react";
+import type { OpenFormContent } from "./formAccentEditors";
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
+import { env } from "@/lib/env";
+import { useContext, useState, type DragEvent } from "react";
 import { useAdminDisabled } from "@tsz/ui/admin/context";
 import { Switch } from "@tsz/ui/admin/forms";
 import { FormQuestionContext } from "./formQuestionContext";
@@ -126,9 +129,15 @@ function ActualPronunciation({
 
 function VoiceSettingsCell({
   reading,
+  open,
+  playing,
+  onPlaying,
   column
 }: {
   reading: OverviewReading;
+  open?: OpenFormContent;
+  playing?: string;
+  onPlaying?: (key: string, active: boolean) => void;
   column: "voice" | "rate" | "volume";
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -176,6 +185,15 @@ function VoiceSettingsCell({
   return (
     <div className="v3-overview-settings">
       <PronunciationPreviewVoiceList
+        locateLabel={reading.formLabel}
+        trackId={reading.key}
+        playing={playing}
+        onPlaying={onPlaying}
+        onLocate={
+          open
+            ? () => open(reading.form.id, { pronunciationId: row.id, dialect })
+            : undefined
+        }
         recommendationArea={selected.use_spelling ? "word" : "azure"}
         dialect={dialect}
         voiceProfile={profile}
@@ -215,7 +233,7 @@ export function V3FormContentOverview({
   rows: readonly V3DialectSeparatedFormRow[];
   group: Pick<WordFormGroupV3, "id">;
   sharedCounts?: ReadonlyMap<string, number>;
-  onEdit?: (formId: string) => void;
+  onEdit?: OpenFormContent;
   onFormTypeChange?: (
     formId: string,
     type: WordConcreteFormV3["form_type"]
@@ -229,6 +247,21 @@ export function V3FormContentOverview({
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
   const readOnly = !onEdit;
+  const studio = useOnlineVoiceDraft() && !readOnly;
+  const [playing, setPlaying] = useState<string>();
+  const onPlaying = (key: string, active: boolean) =>
+    setPlaying((previous) =>
+      active ? key : previous === key ? undefined : previous
+    );
+  const wide =
+    studio &&
+    rows.some(({ form }) =>
+      regionalVariants(form.regional_variants).some(
+        (v) =>
+          v.spelling.length > 12 ||
+          v.pronunciations.some((p) => p.actual_pron.length > 15)
+      )
+    );
   const formCopy = useV3FormCopy();
   const copy = readOnly ? undefined : formCopy;
   const baseRows = rows.filter((row) => row.form.form_type === "base");
@@ -326,7 +359,8 @@ export function V3FormContentOverview({
         pagination={false}
         rowKey="key"
         tableLayout="fixed"
-        scroll={{ x: readOnly ? 820 : 1080 }}
+        sticky={studio ? { offsetHeader: 60, offsetScroll: 0 } : false}
+        scroll={{ x: readOnly ? 820 : studio ? (wide ? 1070 : 924) : 1080 }}
         rowHoverable={false}
         dataSource={readings}
         onRow={(row) => {
@@ -407,7 +441,7 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.label,
             key: "label",
-            width: 104,
+            width: studio ? 110 : 104,
             fixed: "left",
             onCell: (row) => ({ rowSpan: row.formRowSpan }),
             render: (_, row) => {
@@ -494,7 +528,7 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.spelling,
             key: "spelling",
-            width: 160,
+            width: studio ? (wide ? 184 : 114) : 160,
             onCell: (row) => ({ rowSpan: row.spellingRowSpan }),
             render: (_, { form, variant, spellingDialect }) => {
               const dialectLabel =
@@ -552,7 +586,8 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.style,
             key: "style",
-            width: readOnly ? 108 : 148,
+            className: copy ? "forms-reading-column" : undefined,
+            width: readOnly ? 108 : studio ? 114 : 148,
             onCell: (row) => copy?.cell(row.form.id, "phonetics") ?? {},
             render: (_, row) => (
               <div
@@ -581,7 +616,7 @@ export function V3FormContentOverview({
               </Space>
             ),
             key: "pronunciation",
-            width: readOnly ? 188 : 204,
+            width: readOnly ? 188 : studio ? (wide ? 232 : 156) : 204,
             onCell: (row) => copy?.cell(row.form.id, "phonetics") ?? {},
             render: (_, row) => (
               <div
@@ -598,17 +633,40 @@ export function V3FormContentOverview({
                     {t(row.dialect === "uk" ? "dialect_uk" : "dialect_us")}
                   </Typography.Text>
                 )}
-                <ActualPronunciation
-                  reading={row}
-                  showDictionaryFallback={readOnly}
-                />
+                <span className="v3-overview-actual">
+                  {studio && row.pronunciation && (
+                    <span
+                      className="forms-accent"
+                      data-accent={row.dialect}
+                      title={t(
+                        row.dialect === "uk" ? "dialect_uk" : "dialect_us"
+                      )}
+                    >
+                      <span aria-hidden>
+                        {t(
+                          row.dialect === "uk"
+                            ? "forms_uk_short"
+                            : "forms_us_short"
+                        )}
+                      </span>
+                      <span className="sr-only">
+                        {t(row.dialect === "uk" ? "dialect_uk" : "dialect_us")}
+                      </span>
+                    </span>
+                  )}
+                  <ActualPronunciation
+                    reading={row}
+                    showDictionaryFallback={readOnly}
+                  />
+                </span>
               </div>
             )
           },
           {
             title: overviewColumnLabels.voice,
             key: "voice",
-            width: readOnly ? 88 : 208,
+            className: copy ? "forms-voice-column" : undefined,
+            width: readOnly ? 88 : studio ? 156 : 208,
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
             render: (_, row) =>
               readOnly ? (
@@ -622,14 +680,27 @@ export function V3FormContentOverview({
                   {copy && row.formRowSpan > 0 && (
                     <V3FormCopyHandle formId={row.form.id} kind="voices" />
                   )}
-                  <VoiceSettingsCell reading={row} column="voice" />
+                  <VoiceSettingsCell
+                    reading={row}
+                    column="voice"
+                    playing={playing}
+                    onPlaying={studio ? onPlaying : undefined}
+                    open={
+                      studio &&
+                      !disabled &&
+                      !copy?.source &&
+                      env.AZURE_PRONUNCIATION_INPUTS
+                        ? onEdit
+                        : undefined
+                    }
+                  />
                 </div>
               )
           },
           {
             title: overviewColumnLabels.rate,
             key: "rate",
-            width: readOnly ? 60 : 88,
+            width: readOnly ? 60 : studio ? 60 : 88,
             align: "center",
             className: "v3-overview-numeric-cell",
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
@@ -637,13 +708,17 @@ export function V3FormContentOverview({
               readOnly ? (
                 <Typography.Text type="secondary">—</Typography.Text>
               ) : (
-                <VoiceSettingsCell reading={row} column="rate" />
+                <VoiceSettingsCell
+                  reading={row}
+                  column="rate"
+                  playing={playing}
+                />
               )
           },
           {
             title: overviewColumnLabels.volume,
             key: "volume",
-            width: readOnly ? 60 : 88,
+            width: readOnly ? 60 : studio ? 60 : 88,
             align: "center",
             className: "v3-overview-numeric-cell",
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
@@ -651,7 +726,11 @@ export function V3FormContentOverview({
               readOnly ? (
                 <Typography.Text type="secondary">—</Typography.Text>
               ) : (
-                <VoiceSettingsCell reading={row} column="volume" />
+                <VoiceSettingsCell
+                  reading={row}
+                  column="volume"
+                  playing={playing}
+                />
               )
           },
           ...(questions || readOnly
@@ -659,7 +738,8 @@ export function V3FormContentOverview({
                 {
                   title: t("question_eligible"),
                   key: "question_eligible",
-                  width: 92,
+                  align: "center" as const,
+                  width: studio ? 74 : 92,
                   onCell: (row: OverviewReading) => ({
                     rowSpan: row.formRowSpan
                   }),

@@ -163,8 +163,10 @@ import {
   withoutRetiredContrasts,
   writeNextLocalDraft
 } from "@/features/lexicon-next/localDraftStore";
+import { FormComparison } from "@/features/lexicon-next/FormComparison";
 import "./lexicon-next.css";
 import "@/features/lexicon-next/entry-basics.css";
+import "@/features/lexicon-next/entry-forms.css";
 
 export type LexiconNextRequests = Omit<
   typeof api.lexiconNext,
@@ -1011,7 +1013,29 @@ function EntryEditor({
     [saved.revision]
   );
   const [peerConflict, setPeerConflict] = useState(false);
-  const [remote, setRemote] = useState<NextEntry>();
+  const [comparison, setComparison] = useState<{
+    remote: NextEntry;
+    discard?: () => void;
+  }>();
+  const remote = comparison?.remote;
+  const comparingForms = !!comparison?.discard;
+  async function compareDrafts(discard?: () => void) {
+    return run(async () => {
+      const [remote, state, metadata] = await Promise.all([
+        requests.get(saved.id),
+        publishingAvailable ? refreshPublication() : undefined,
+        publishingAvailable ? requests.workspaceEntry(saved.id) : undefined
+      ]);
+      if (state?.error) throw state.error;
+      if (metadata) {
+        queryClient.setQueryData(
+          ["admin-lexicon-next", "workspace-entry", saved.id],
+          metadata
+        );
+      }
+      setComparison({ remote, discard });
+    });
+  }
   const localDraftKey = useMemo<NextLocalDraftKey | undefined>(
     () =>
       profile?.id
@@ -1778,7 +1802,7 @@ function EntryEditor({
         setDraft(result.draft);
         sentenceWorkspace.reset();
         setConflictBaseRevision(undefined);
-        setRemote(undefined);
+        setComparison(undefined);
         if (localDraftKey)
           void clearNextLocalDraft(localDraftKey).catch(() => undefined);
         if (publishingAvailable)
@@ -2164,12 +2188,17 @@ function EntryEditor({
         })}
       />
     ) : null;
+  const entryStatus = archived
+    ? "archived"
+    : (publication.data?.status ?? workspaceStatus);
   const editor = (
     <EntryLayout
       entryKind={saved.kind}
       headerAction={
         writable && step !== "preview" ? (
-          <EntryAssistantButton basics={step === "basics"} />
+          <EntryAssistantButton
+            basics={step === "basics" || step === "forms"}
+          />
         ) : undefined
       }
       language={language.target_language}
@@ -2180,9 +2209,8 @@ function EntryEditor({
       sentenceResources={overviewExamples}
       examplesLoading={legacyOverviewExamples.some((query) => query.isPending)}
       onOverviewOpen={() => setOverviewOpened(true)}
-      publicationStatus={
-        archived ? "archived" : (publication.data?.status ?? workspaceStatus)
-      }
+      publicationStatus={entryStatus}
+      showFormsHeading={!formEditorAvailable}
       draft={draft}
       languageSearch={languageSearch}
       step={step}
@@ -2267,6 +2295,7 @@ function EntryEditor({
         )}
         {(error || conflict) && (
           <Alert
+            className="lexicon-save-feedback"
             type="error"
             showIcon
             title={error ?? t("next_editor_server_conflict")}
@@ -2299,25 +2328,7 @@ function EntryEditor({
               ) : conflict ? (
                 <Button
                   disabled={busy || formContentOpen}
-                  onClick={() =>
-                    void run(async () => {
-                      const [remote, state, metadata] = await Promise.all([
-                        requests.get(saved.id),
-                        publishingAvailable ? refreshPublication() : undefined,
-                        publishingAvailable
-                          ? requests.workspaceEntry(saved.id)
-                          : undefined
-                      ]);
-                      if (state?.error) throw state.error;
-                      if (metadata) {
-                        queryClient.setQueryData(
-                          ["admin-lexicon-next", "workspace-entry", saved.id],
-                          metadata
-                        );
-                      }
-                      setRemote(remote);
-                    })
-                  }
+                  onClick={() => void compareDrafts()}
                 >
                   {t("next_editor_compare_server")}
                 </Button>
@@ -2440,7 +2451,9 @@ function EntryEditor({
                 value={{
                   save: (_area, options) => save(options),
                   failure: error,
-                  retryableFailure: saveConnectionError
+                  retryableFailure: saveConnectionError,
+                  compareForms: conflict ? compareDrafts : undefined,
+                  comparingForms
                 }}
               >
                 <ContentEditPermissions.Provider
@@ -2473,6 +2486,8 @@ function EntryEditor({
                       }
                     >
                       <FormsStep
+                        headword={draft.headword}
+                        status={entryStatus}
                         deletePosDisabledReason={(code) =>
                           !(definitionAssociationsAvailable && canAssociate) &&
                           draft.senses.some(
@@ -2539,7 +2554,10 @@ function EntryEditor({
                 </ContentEditPermissions.Provider>
               </VoiceSaveContext.Provider>
               {step === "forms" && (
-                <V3StepActions className="lexicon-next-step-actions">
+                <V3StepActions
+                  inline
+                  className={`lexicon-next-step-actions lexicon-forms-actions${dirty ? " is-dirty" : ""}`}
+                >
                   <Button
                     type="text"
                     disabled={busy || formContentOpen}
@@ -2969,16 +2987,18 @@ function EntryEditor({
         )}
         <Modal
           open={!!remote}
+          className={comparingForms ? "forms-comparison-modal" : undefined}
           title={t("next_editor_compare_title")}
           width={960}
-          onCancel={() => setRemote(undefined)}
+          onCancel={() => setComparison(undefined)}
           footer={
             <Space>
               <Button
                 type="primary"
-                disabled={busy || formContentOpen}
+                disabled={busy || (formContentOpen && !comparingForms)}
                 onClick={() => {
-                  if (!remote || contentLeaveGuard.current) return;
+                  if (!remote || (contentLeaveGuard.current && !comparingForms))
+                    return;
                   modal.confirm({
                     title: t("next_editor_keep_title"),
                     content: t("next_editor_keep_help", {
@@ -2987,12 +3007,16 @@ function EntryEditor({
                     okText: t("next_editor_keep_confirm"),
                     cancelText: t("cancel"),
                     onOk: () => {
-                      if (!remote || contentLeaveGuard.current) return;
+                      if (
+                        !remote ||
+                        (contentLeaveGuard.current && !comparingForms)
+                      )
+                        return;
                       sentenceWorkspace.keepEditsAgainstComparedSentences(
                         remote.sentence_resources ?? []
                       );
                       setSaved(remote);
-                      setRemote(undefined);
+                      setComparison(undefined);
                       setConflictBaseRevision(undefined);
                       setError(undefined);
                     }
@@ -3003,7 +3027,7 @@ function EntryEditor({
               </Button>
               <Button
                 danger
-                disabled={busy || formContentOpen}
+                disabled={busy || (formContentOpen && !comparingForms)}
                 onClick={() =>
                   modal.confirm({
                     title: t("next_editor_discard_reload_title"),
@@ -3011,12 +3035,16 @@ function EntryEditor({
                     okText: t("next_editor_discard_reload_confirm"),
                     cancelText: t("cancel"),
                     onOk: () => {
-                      if (remote && !contentLeaveGuard.current) {
+                      if (
+                        remote &&
+                        (!contentLeaveGuard.current || comparingForms)
+                      ) {
+                        comparison?.discard?.();
                         setEditedPairs({});
                         setSaved(remote);
                         replaceDraft(remote.draft);
                         sentenceWorkspace.reset();
-                        setRemote(undefined);
+                        setComparison(undefined);
                         setConflictBaseRevision(undefined);
                         setError(undefined);
                         if (localDraftKey)
@@ -3033,14 +3061,21 @@ function EntryEditor({
             </Space>
           }
         >
+          {remote && formEditorAvailable && (
+            <FormComparison
+              local={draft}
+              server={remote.draft}
+              catalog={grammarCatalog.data}
+            />
+          )}
           {remote && (
-            <div className="lexicon-next-columns">
-              <section>
-                <h3>
+            <div className="lexicon-next-columns draft-comparison">
+              <details open={!comparingForms}>
+                <summary>
                   {t("next_editor_compare_local", {
                     revision: conflictBaseRevision ?? saved.revision
                   })}
-                </h3>
+                </summary>
                 <DraftSummary
                   dialectSenses={dialectSenses}
                   draft={draft}
@@ -3053,13 +3088,13 @@ function EntryEditor({
                   target={target}
                   medium={medium}
                 />
-              </section>
-              <section>
-                <h3>
+              </details>
+              <details open={!comparingForms}>
+                <summary>
                   {t("next_editor_compare_remote", {
                     revision: remote.revision
                   })}
-                </h3>
+                </summary>
                 <DraftSummary
                   dialectSenses={remote.dialect_senses}
                   draft={remote.draft}
@@ -3074,7 +3109,7 @@ function EntryEditor({
                   target={target}
                   medium={medium}
                 />
-              </section>
+              </details>
             </div>
           )}
         </Modal>

@@ -78,6 +78,13 @@ interface PreviewContextValue {
 
 const PreviewContext = createContext<PreviewContextValue | null>(null);
 const voiceCatalogQueryKey = ["admin-speech", "voices", "en"] as const;
+export function cachedVoiceNames() {
+  const voices =
+    queryClient.getQueryData<VoiceOption[]>(voiceCatalogQueryKey) ?? [];
+  return new Map(
+    voices.map((voice) => [voice.id, voice.displayName || voice.label])
+  );
+}
 const voiceCatalogConsumers = new Map<string, number>();
 
 function isVoiceRequestCancelled(error: unknown) {
@@ -119,14 +126,20 @@ export function PronunciationPreviewProvider({
   const [recommendationRefresh, setRecommendationRefresh] = useState(0);
   useEffect(() => {
     const refresh = () => setRecommendationRefresh((value) => value + 1);
+    // 聚焦时编辑器也会重读分组。相同响应沿用 Query 的结构共享结果，无需二次解析。
+    const groups = new WeakMap<object, unknown>();
     window.addEventListener("focus", refresh);
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
       if (
         event.type === "updated" &&
         event.action.type === "success" &&
         event.query.queryKey[0] === "admin-dubbing-groups-v3"
-      )
+      ) {
+        const data = event.query.state.data;
+        if (groups.get(event.query) === data) return;
+        groups.set(event.query, data);
         refresh();
+      }
     });
     return () => {
       window.removeEventListener("focus", refresh);
@@ -384,13 +397,16 @@ function useResolvedPreviewProfile(
     : profile;
   content = normalizeSpeechLiaisons(content);
   const locale = localeForDialect(dialect, context.dialectPreference);
+  // 刷新只改变请求批次。同一内容的音色、语速、音量在新结果返回前继续显示。
   const key = JSON.stringify([
     profile,
     content,
     locale,
-    adapter.audioSourceKey,
-    profileHasInheritance(profile, locale) ? context.recommendationRefresh : 0
+    adapter.audioSourceKey
   ]);
+  const refresh = profileHasInheritance(profile, locale)
+    ? context.recommendationRefresh
+    : 0;
   const inputRef = useRef({ profile, content, locale, adapter });
   inputRef.current = { profile, content, locale, adapter };
   const [resolved, setResolved] = useState<{
@@ -412,7 +428,12 @@ function useResolvedPreviewProfile(
     const controller = new AbortController();
     void queryClient
       .fetchQuery({
-        queryKey: ["pronunciation-preview", context.resolutionScope, key],
+        queryKey: [
+          "pronunciation-preview",
+          context.resolutionScope,
+          key,
+          refresh
+        ],
         queryFn: ({ signal }) =>
           adapter.resolveVoices!(
             { profile, content, accent: locale === "en-GB" ? "gb" : "us" },
@@ -436,6 +457,7 @@ function useResolvedPreviewProfile(
     return () => controller.abort();
   }, [
     key,
+    refresh,
     context.enabled,
     context.resolutionScope,
     resolveRequested,
@@ -690,6 +712,11 @@ export function PronunciationPreviewVoiceList({
   column = "voice",
   layout = "table",
   requestSharedResolution = true,
+  trackId,
+  playing,
+  onPlaying,
+  locateLabel,
+  onLocate,
   playback
 }: {
   dialect: Dialect;
@@ -702,6 +729,11 @@ export function PronunciationPreviewVoiceList({
   column?: "voice" | "rate" | "volume";
   layout?: "table" | "media";
   requestSharedResolution?: boolean;
+  trackId?: string;
+  playing?: string;
+  onPlaying?: (key: string, active: boolean) => void;
+  locateLabel?: string;
+  onLocate?: () => void;
   playback?: { pronunciationId: string; label: string };
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -744,11 +776,12 @@ export function PronunciationPreviewVoiceList({
     recommendationArea,
     shouldLoadSettings && (!requestSharedResolution || voiceResolutionRequested)
   );
-  // 空文本无法解析试听音色，但本侧独立配置的参数已经可以展示。
+  // 本侧独立配音可以直接展示草稿值。未完成解析前仍禁用试听，不借用其他口音或旧内容。
+  const onlineDraft = useOnlineVoiceDraft();
   const storedProfile =
     shouldLoadSettings &&
     voiceProfile?.dubbing &&
-    !content?.text.trim() &&
+    (!content?.text.trim() || (onlineDraft && resolved.pending)) &&
     !profileHasInheritance(
       voiceProfile,
       localeForDialect(dialect, context.dialectPreference)
@@ -797,13 +830,40 @@ export function PronunciationPreviewVoiceList({
         {column === "voice" ? recordingLabel : "—"}
       </span>
     );
+  const voiceName = (name: string, children: ReactNode) =>
+    onLocate && playback ? (
+      <Tooltip title={name}>
+        <Button
+          type="text"
+          size="small"
+          className="forms-voice-link"
+          aria-label={t("forms_locate", {
+            label: [locateLabel, playback.label, name]
+              .filter(Boolean)
+              .join(" · ")
+          })}
+          onClick={onLocate}
+        >
+          {children}
+        </Button>
+      </Tooltip>
+    ) : (
+      children
+    );
+  const recordingKey = trackId + ":" + recordingId;
   const recordingRow = recordingId && (
-    <li className="v3-voice-inline-row" title={recording?.original_name}>
+    <li
+      className="v3-voice-inline-row"
+      data-playing={playing === recordingKey || undefined}
+      title={recording?.original_name}
+    >
       {column === "voice" ? (
         <>
           {playback && (
             <PronunciationPreviewControls
               pronunciationId={playback.pronunciationId}
+              playbackKey={recordingKey}
+              onPlaying={onPlaying}
               dialect={dialect}
               audioAssetId={recordingId}
               assetOnly
@@ -812,11 +872,14 @@ export function PronunciationPreviewVoiceList({
               playbackOnly
             />
           )}
-          <InlineVoiceName
-            displayName={recordingLabel}
-            gender={recording?.gender}
-            secondary={recording?.original_name}
-          />
+          {voiceName(
+            recordingLabel,
+            <InlineVoiceName
+              displayName={recordingLabel}
+              gender={recording?.gender}
+              secondary={recording?.original_name}
+            />
+          )}
         </>
       ) : (
         <span className="v3-voice-inline-number">—</span>
@@ -824,7 +887,9 @@ export function PronunciationPreviewVoiceList({
     </li>
   );
   const settingsLoading =
-    needsCatalog || context.voicesLoading || resolved.pending;
+    needsCatalog ||
+    context.voicesLoading ||
+    (resolved.pending && !(storedProfile && rows.length));
   if (!recordingId && settingsLoading)
     return (
       <span
@@ -835,6 +900,15 @@ export function PronunciationPreviewVoiceList({
         —
       </span>
     );
+  if (
+    !recordingId &&
+    !rows.length &&
+    trackId &&
+    column !== "voice" &&
+    !resolved.error &&
+    !context.voicesError
+  )
+    return <span className="v3-voice-inline-status">—</span>;
   if (!recordingId && !rows.length)
     return (
       <span className="v3-voice-inline-status">
@@ -864,6 +938,8 @@ export function PronunciationPreviewVoiceList({
         !settingsLoading &&
         rows.map((setting) => {
           const voice = voiceForSetting(setting, context.voices);
+          const playbackKey =
+            trackId + ":" + (setting.version_id ?? setting.voice_id);
           const displayName =
             voice?.displayName ??
             voice?.label ??
@@ -873,30 +949,42 @@ export function PronunciationPreviewVoiceList({
             <li
               className="v3-voice-inline-row"
               key={setting.version_id ?? setting.voice_id}
+              data-playing={playing === playbackKey || undefined}
             >
               {column === "voice" ? (
                 <>
                   {playback && (
                     <PronunciationPreviewControls
                       pronunciationId={playback.pronunciationId}
+                      playbackKey={playbackKey}
+                      onPlaying={onPlaying}
                       dialect={dialect}
                       content={content}
                       voiceSetting={setting}
                       disabled={!!storedProfile || (!!source && !content)}
-                      disabledReason={t("synthesis_source_required")}
+                      disabledReason={t(
+                        resolved.pending
+                          ? "panel_loading_voices"
+                          : "synthesis_source_required"
+                      )}
                       ariaLabelPrefix={`${playback.label} · ${setting.version_name ?? displayName}`}
                       size="small"
                       playbackOnly
                     />
                   )}
-                  <InlineVoiceName
-                    displayName={
-                      voice
-                        ? displayName.replace(` · ${voice.locale}`, "")
-                        : displayName
-                    }
-                    gender={voice?.gender}
-                  />
+                  {voiceName(
+                    displayName,
+                    <InlineVoiceName
+                      displayName={
+                        onLocate && displayName.includes(":")
+                          ? displayName.split(":")[0]!
+                          : voice
+                            ? displayName.replace(` · ${voice.locale}`, "")
+                            : displayName
+                      }
+                      gender={voice?.gender}
+                    />
+                  )}
                 </>
               ) : column === "rate" ? (
                 <span
@@ -952,6 +1040,8 @@ export function PronunciationPreviewControls({
   voiceSetting,
   recommendationArea,
   playbackOnly = false,
+  playbackKey,
+  onPlaying,
   assetOnly: assetOnlyProp = false,
   audioAssetId,
   audioAssets,
@@ -972,6 +1062,8 @@ export function PronunciationPreviewControls({
   voiceSetting?: VoiceSetting;
   recommendationArea?: VoiceRecommendationArea;
   playbackOnly?: boolean;
+  playbackKey?: string;
+  onPlaying?: (key: string, active: boolean) => void;
   assetOnly?: boolean;
   audioAssetId?: string;
   audioAssets?: readonly AudioAssetV3[] | null;
@@ -1014,6 +1106,16 @@ export function PronunciationPreviewControls({
   const abortRef = useRef<AbortController | null>(null);
   const generationRef = useRef<symbol | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const reportPlaying = useRef(onPlaying);
+  useLayoutEffect(() => {
+    reportPlaying.current = onPlaying;
+  }, [onPlaying]);
+  const markPlaying = useCallback(
+    (active: boolean) => {
+      if (playbackKey) reportPlaying.current?.(playbackKey, active);
+    },
+    [playbackKey]
+  );
   const resultRef = useRef<VoicePreviewResult | null>(null);
   const expiryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingGenerateRef = useRef<
@@ -1127,12 +1229,13 @@ export function PronunciationPreviewControls({
 
   const discardResult = useCallback(() => {
     clearExpiry();
+    if (audioRef.current) markPlaying(false);
     audioRef.current?.pause();
     audioRef.current = null;
     resultRef.current?.dispose?.();
     resultRef.current = null;
     setResult(undefined);
-  }, [clearExpiry]);
+  }, [clearExpiry, markPlaying]);
 
   const cleanup = useCallback(() => {
     abortRef.current?.abort();
@@ -1177,6 +1280,14 @@ export function PronunciationPreviewControls({
       audioRef.current?.pause();
       const audio = audioFactory(preview.audioUrl);
       audioRef.current = audio;
+      if (playbackKey) {
+        audio.addEventListener("playing", () => {
+          if (audioRef.current === audio) markPlaying(true);
+        });
+        audio.addEventListener("pause", () => {
+          if (audioRef.current === audio) markPlaying(false);
+        });
+      }
       audio.addEventListener(
         "error",
         () => {
@@ -1193,6 +1304,7 @@ export function PronunciationPreviewControls({
       audio.addEventListener(
         "ended",
         () => {
+          if (audioRef.current === audio) markPlaying(false);
           if (audioRef.current === audio)
             setStatus(
               savedAssetId
@@ -1204,7 +1316,16 @@ export function PronunciationPreviewControls({
       );
       return audio;
     },
-    [audioFactory, discardResult, message, savedAssetId, setStatus, t]
+    [
+      audioFactory,
+      discardResult,
+      message,
+      savedAssetId,
+      setStatus,
+      t,
+      markPlaying,
+      playbackKey
+    ]
   );
 
   const generate = async () => {

@@ -1,4 +1,42 @@
 export const voiceEditorMessages = {
+  form_no_recommendations: [
+    "暂无推荐配音",
+    "暫無推薦配音",
+    "No recommendations"
+  ],
+  catalog_inherited: ["当前继承", "目前繼承", "Inherited"],
+  catalog_blocked: [
+    "不兼容（{{p0}}）",
+    "不相容（{{p0}}）",
+    "Incompatible ({{p0}})"
+  ],
+  catalog_locale: [
+    "当前音素仅支持 {{p0}} 音色",
+    "目前音素僅支援 {{p0}} 音色",
+    "This phoneme requires a {{p0}} voice"
+  ],
+  form_fixed: ["参数固定", "參數固定", "Fixed parameters"],
+  form_pitch: ["半音", "半音", "st"],
+  catalog_search: [
+    "搜索音色名称或 ID",
+    "搜尋音色名稱或 ID",
+    "Search voice name or ID"
+  ],
+  catalog_filter: ["筛选声音", "篩選聲音", "Filter voices"],
+  catalog_all: ["全部", "全部", "All"],
+  catalog_gender: ["声音", "聲音", "Gender"],
+  catalog_id: ["音色 ID", "音色 ID", "Voice ID"],
+  catalog_clear: ["清除目录选择", "清除目錄選擇", "Clear catalogue selection"],
+  catalog_reset: ["清除筛选", "清除篩選", "Clear filters"],
+  catalog_neutral: ["中性", "中性", "Neutral"],
+  form_apply_params: ["应用参数", "套用參數", "Apply settings"],
+  form_inherited: [
+    "应用后改为独立配音，不再跟随推荐。",
+    "套用後改為獨立配音，不再跟隨推薦。",
+    "Applying these settings overrides the recommendation for this accent."
+  ],
+  form_audition_text: ["试听内容", "試聽內容", "Audition text"],
+
   local_text_too_long: [
     "正文不能超过 {{limit}} 个 Unicode 码点",
     "正文不得超過 {{limit}} 個 Unicode 碼點",

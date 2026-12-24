@@ -62,7 +62,7 @@
 }
 .lexicon-next-workspace
   .word-creation-page[data-lookup]
-  .word-creation-content:has(.lexicon-next-editor) {
+  .word-creation-content:has(.lexicon-next-editor:not(.lexicon-next-forms)) {
   padding-block-end: 100px;
 }
 .lexicon-lookup-current {

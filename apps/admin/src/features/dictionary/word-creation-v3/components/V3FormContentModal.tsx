@@ -1,3 +1,5 @@
+import { createRef } from "react";
+import { type VoiceTarget, FormStudioContext } from "./formAccentEditors";
 import { LexiconEditorModal } from "../../LexiconEditorModal";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LocalLexiconError } from "../../i18n/local-error-messages";
@@ -23,6 +25,7 @@ import {
   useId,
   useMemo,
   useCallback,
+  useLayoutEffect,
   useRef,
   useState
 } from "react";
@@ -103,6 +106,7 @@ export function V3FormContentModal({
   multipleSpellingsAvailable = false,
   savedContentIds,
   formId,
+  voiceTarget,
   issues,
   stableVariantIds,
   pronunciationReferenceIds,
@@ -120,6 +124,7 @@ export function V3FormContentModal({
   multipleSpellingsAvailable?: boolean;
   savedContentIds?: ReadonlySet<string>;
   formId: string;
+  voiceTarget?: VoiceTarget;
   issues: readonly V3DraftValidationIssue[];
   stableVariantIds: V3StableVariantIdFactory;
   pronunciationReferenceIds?: ReturnType<
@@ -167,6 +172,24 @@ export function V3FormContentModal({
       createPronunciationReferenceIds(forms, retiredStableNodes)
   );
   const content = sharedContentForForm(original.current, formId)!;
+  // The overview identifies the binding. The content window edits its shared slot.
+  const [initialTarget] = useState<VoiceTarget | undefined>(() => {
+    if (!voiceTarget) return;
+    const binding = forms.pos
+      .flatMap((p) => p.forms)
+      .find((f) => f.id === formId);
+    const slot =
+      binding &&
+      regionalVariants(binding.regional_bindings)
+        .flatMap((v) => v.pronunciations)
+        .find((p) => p.id === voiceTarget.pronunciationId);
+    return (
+      slot && {
+        dialect: voiceTarget.dialect,
+        pronunciationId: slot.content_slot_id
+      }
+    );
+  });
   const reassignmentBlockedReason = !contentReassignmentAvailable
     ? t("replace_unavailable")
     : savedContentIds && !savedContentIds.has(content.id)
@@ -379,6 +402,20 @@ export function V3FormContentModal({
         )
       : local;
   };
+  const compareAction = useRef<HTMLButtonElement>(null);
+  const wasComparing = useRef(false);
+  useLayoutEffect(() => {
+    if (wasComparing.current && !outerSave?.comparingForms) {
+      const frame = requestAnimationFrame(() =>
+        compareAction.current?.focus({ preventScroll: true })
+      );
+      wasComparing.current = false;
+      return () => cancelAnimationFrame(frame);
+    }
+    wasComparing.current = !!outerSave?.comparingForms;
+  }, [outerSave?.comparingForms]);
+  const compareForms =
+    onlineDraft && onApply ? outerSave?.compareForms : undefined;
   const confirmed = async (leave = false) => {
     if (!edit || savingRef.current) return false;
     savingRef.current = true;
@@ -388,6 +425,11 @@ export function V3FormContentModal({
         setContentSaveAttempted(true);
         const next = completeForms();
         flushSync(() => onApply(next));
+        if (compareForms) {
+          if (leave) finishLeave(false);
+          await compareForms(onCancel);
+          return false;
+        }
         const accepted = await outerSaveRef.current!.save(undefined, {
           allowContentSave: true,
           skipAudioTasks: true
@@ -696,6 +738,16 @@ export function V3FormContentModal({
       }
     setLabels(next);
   };
+  const [accentEditors] = useState(() => ({
+    uk: createRef<HTMLButtonElement>(),
+    us: createRef<HTMLButtonElement>()
+  }));
+  const regions = current.regional_variants;
+  const paired =
+    onlineDraft &&
+    regions.mode === "uk_us" &&
+    regions.uk.pronunciations.length === 1 &&
+    regions.us.pronunciations.length === 1;
   const previewSpelling =
     current.regional_variants.mode === "common"
       ? current.regional_variants.common.spelling
@@ -744,8 +796,11 @@ export function V3FormContentModal({
       };
     });
   const outerFailure =
-    edit && contentSaveAttempted ? outerSave?.failure : undefined;
+    edit && (contentSaveAttempted || compareForms)
+      ? outerSave?.failure
+      : undefined;
   const retrySave = outerFailure && outerSave?.retryableFailure;
+  const savesDraft = onlineDraft && !!outerSave && !!onApply;
   const saveScope: ContextType<typeof VoiceSaveContext> =
     edit && outerSave && onApply
       ? {
@@ -789,12 +844,66 @@ export function V3FormContentModal({
       : edit
         ? outerSave
         : null;
+  const assignmentFeedback = choosing ? (
+    <>
+      {(!onlineDraft ||
+        (!replacements.length &&
+          !reassignmentBlockedReason &&
+          !assignmentError)) && (
+        <Typography.Paragraph type="secondary">
+          {t(onlineDraft ? "forms_assign_help" : "assign_label_help")}
+        </Typography.Paragraph>
+      )}
+      {reassignmentBlockedReason && (
+        <Alert type="info" title={reassignmentBlockedReason} />
+      )}
+      {replacements.length > 0 && (
+        <Alert
+          type="warning"
+          showIcon
+          title={t(
+            onlineDraft ? "forms_assign_replace" : "replace_forms_title"
+          )}
+          description={
+            onlineDraft ? (
+              <span>{replacements.map((row) => row.text).join(" · ")}</span>
+            ) : (
+              <Flex vertical gap={4}>
+                {replacements.map((row) => (
+                  <span key={row.id}>{row.text}</span>
+                ))}
+                <span>{t("assign_label_confirm")}</span>
+              </Flex>
+            )
+          }
+        />
+      )}
+      {assignmentError && (
+        <Alert type="error" showIcon title={issueText(assignmentError)} />
+      )}
+    </>
+  ) : null;
   const contentWindow = (
     <V3FormContentWindow
+      comparing={outerSave?.comparingForms}
       title={
         regionalChoice
           ? choiceTitle
-          : t("content_settings", { index: previewSpelling || t("blank") })
+          : onlineDraft && rows.length === 1
+            ? t("forms_edit_title", {
+                word:
+                  regions.mode === "uk_us_many"
+                    ? [
+                        ...new Set(
+                          regionalVariants(regions)
+                            .map((item) => item.spelling)
+                            .filter(Boolean)
+                        )
+                      ].join(" / ") || t("blank")
+                    : previewSpelling || t("blank"),
+                type: label(rows[0]!.binding.form_type)
+              })
+            : t("content_settings", { index: previewSpelling || t("blank") })
       }
       onClose={() =>
         regionalChoice ? cancelRegionalChoice() : void askLeaveRef.current!()
@@ -802,6 +911,15 @@ export function V3FormContentModal({
       footer={
         edit && (
           <Flex justify="flex-end" align="center" gap="small" wrap>
+            {onlineDraft && outerFailure && !leavePrompt && (
+              <Typography.Text
+                className="forms-save-error"
+                type="danger"
+                role="alert"
+              >
+                {outerFailure}
+              </Typography.Text>
+            )}
             <Space>
               <Button
                 disabled={saving}
@@ -815,7 +933,7 @@ export function V3FormContentModal({
               </Button>
               <Button
                 type="primary"
-                icon={<span aria-hidden style={{ width: "1em" }} />}
+                ref={compareAction}
                 loading={saving}
                 disabled={saving || Boolean(regionalChoice && !primaryRegion)}
                 onClick={() =>
@@ -824,14 +942,22 @@ export function V3FormContentModal({
               >
                 {regionalChoice
                   ? choiceConfirmLabel
-                  : t(retrySave ? "retry_draft_save" : "apply_to_draft")}
+                  : t(
+                      compareForms
+                        ? "forms_compare"
+                        : retrySave
+                          ? "retry_draft_save"
+                          : savesDraft
+                            ? "save_draft"
+                            : "apply_to_draft"
+                    )}
               </Button>
             </Space>
           </Flex>
         )
       }
     >
-      {outerFailure && !leavePrompt && (
+      {!onlineDraft && outerFailure && !leavePrompt && (
         <Alert type="error" showIcon title={outerFailure} />
       )}
       <div className="v3-content-modal">
@@ -862,7 +988,9 @@ export function V3FormContentModal({
               <div className="v3-content-rule-row">
                 <div className="v3-content-rule-control">
                   <Typography.Text strong>
-                    1. {t("distinguish_spelling")}
+                    {onlineDraft
+                      ? t("forms_spelling")
+                      : "1. " + t("distinguish_spelling")}
                   </Typography.Text>
                   <Switch
                     aria-label={t("distinguish_spelling")}
@@ -880,7 +1008,9 @@ export function V3FormContentModal({
               <div className="v3-content-rule-row">
                 <div className="v3-content-rule-control">
                   <Typography.Text strong>
-                    2. {t("distinguish_phonetic")}
+                    {onlineDraft
+                      ? t("forms_phonetic")
+                      : "2. " + t("distinguish_phonetic")}
                   </Typography.Text>
                   <Switch
                     aria-label={t("distinguish_phonetic")}
@@ -898,6 +1028,9 @@ export function V3FormContentModal({
                     }
                   />
                 </div>
+                {onlineDraft && rules.spelling_mode === "distinguish" && (
+                  <small className="rulehelp">{t("forms_linked")}</small>
+                )}
                 <V3ReferenceBadge
                   nodeIds={referenceForms.flatMap(formNodeIds)}
                   label={t("form_pronunciation")}
@@ -905,7 +1038,11 @@ export function V3FormContentModal({
               </div>
               <div className="v3-content-rule-row">
                 <div className="v3-content-rule-control">
-                  <Typography.Text strong>3. {t("irregular")}</Typography.Text>
+                  <Typography.Text strong>
+                    {onlineDraft
+                      ? t("forms_irregular")
+                      : "3. " + t("irregular")}
+                  </Typography.Text>
                   <Switch
                     aria-label={t("irregular")}
                     disabled={!edit || Boolean(regionalChoice)}
@@ -929,6 +1066,9 @@ export function V3FormContentModal({
           )}
           <div className="v3-content-labels">
             <Typography.Text strong>{t("form_labels")}</Typography.Text>
+            {onlineDraft && rows.length > 1 && (
+              <small className="sharednote">{t("forms_shared")}</small>
+            )}
             <Space wrap className="v3-content-label-list">
               {rows.map(({ pos, binding, group }) => {
                 const sameType = group.members.flatMap((member) =>
@@ -1081,7 +1221,7 @@ export function V3FormContentModal({
       </div>
       <Modal
         open={leavePrompt}
-        title={t("unapplied_content")}
+        title={t(savesDraft ? "forms_unsaved" : "unapplied_content")}
         zIndex={2100}
         onCancel={() => {
           if (!savingRef.current) finishLeave(false);
@@ -1108,13 +1248,21 @@ export function V3FormContentModal({
                 disabled={saving}
                 onClick={() => void confirmed(true)}
               >
-                {t(retrySave ? "retry_draft_save" : "apply_leave")}
+                {t(
+                  compareForms
+                    ? "forms_compare"
+                    : retrySave
+                      ? "retry_draft_save"
+                      : savesDraft
+                        ? "forms_save_leave"
+                        : "apply_leave"
+                )}
               </Button>
             )}
           </Space>
         }
       >
-        {t("drawer_leave_help")}
+        {t(savesDraft ? "forms_leave" : "drawer_leave_help")}
         {outerFailure && <Alert type="error" showIcon title={outerFailure} />}
         {assignmentDirty && (
           <Alert
@@ -1133,10 +1281,14 @@ export function V3FormContentModal({
       </Modal>
       <LexiconEditorModal
         open={edit && choosing && !leavePrompt}
-        title={t("assign_form_title", {
+        title={t(onlineDraft ? "forms_assign_title" : "assign_form_title", {
           spelling: previewSpelling || t("blank")
         })}
-        className="v3-label-assignment-modal"
+        className={
+          onlineDraft
+            ? "v3-label-assignment-modal forms-assign-modal"
+            : "v3-label-assignment-modal"
+        }
         width={640}
         okText={replacements.length > 0 ? t("confirm_replace") : t("done")}
         cancelText={t("cancel")}
@@ -1157,30 +1309,7 @@ export function V3FormContentModal({
           setError(null);
         }}
       >
-        <Typography.Paragraph type="secondary">
-          {t("assign_label_help")}
-        </Typography.Paragraph>
-        {reassignmentBlockedReason && (
-          <Alert type="info" title={reassignmentBlockedReason} />
-        )}
-        {replacements.length > 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            title={t("replace_forms_title")}
-            description={
-              <Flex vertical gap={4}>
-                {replacements.map((row) => (
-                  <span key={row.id}>{row.text}</span>
-                ))}
-                <span>{t("assign_label_confirm")}</span>
-              </Flex>
-            }
-          />
-        )}
-        {assignmentError && (
-          <Alert type="error" showIcon title={issueText(assignmentError)} />
-        )}
+        {!onlineDraft && assignmentFeedback}
         <div className="v3-label-assignment-columns">
           {assignmentGroups.map(({ pos, groups }) => {
             if (groups.length === 0) return null;
@@ -1263,16 +1392,30 @@ export function V3FormContentModal({
             );
           })}
         </div>
+        {onlineDraft && (
+          <div className="forms-assign-feedback">{assignmentFeedback}</div>
+        )}
       </LexiconEditorModal>
     </V3FormContentWindow>
   );
   return (
-    <VoiceAudioTasksContext.Provider value={audioTasks.current}>
-      <VoiceSaveContext.Provider value={saveScope}>
-        <AdminControls componentDisabled={edit ? undefined : true}>
-          {contentWindow}
-        </AdminControls>
-      </VoiceSaveContext.Provider>
-    </VoiceAudioTasksContext.Provider>
+    <FormStudioContext.Provider
+      value={
+        onlineDraft
+          ? {
+              target: initialTarget,
+              editors: paired ? accentEditors : undefined
+            }
+          : null
+      }
+    >
+      <VoiceAudioTasksContext.Provider value={audioTasks.current}>
+        <VoiceSaveContext.Provider value={saveScope}>
+          <AdminControls componentDisabled={edit ? undefined : true}>
+            {contentWindow}
+          </AdminControls>
+        </VoiceSaveContext.Provider>
+      </VoiceAudioTasksContext.Provider>
+    </FormStudioContext.Provider>
   );
 }

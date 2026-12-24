@@ -33,7 +33,8 @@ export function ConsoleLayout() {
   const { pathname, search } = useLocation();
   const path = pathname.replace(/\/$/, "");
   const entry = matchPath(ADMIN_PAGE_ROUTES.lexiconNext.path, path);
-  const basics =
+  const params = new URLSearchParams(search);
+  const themedEntry =
     entry?.params.entryId &&
     ![
       "/lexicon-next/trash",
@@ -41,15 +42,17 @@ export function ConsoleLayout() {
       "/" + ADMIN_PAGE_ROUTES.lookupIssues.path,
       "/" + ADMIN_PAGE_ROUTES.multiSelectReviews.path
     ].includes(path) &&
-    new URLSearchParams(search).get("step") === "basics";
+    !params.get("published_sense") &&
+    !params.get("sense") &&
+    !["meanings", "preview"].includes(params.get("step") ?? "");
   const themedLexicon =
     path === "/lexicon-next" ||
     path === "/" + ADMIN_PAGE_ROUTES.lexiconNextNew.path ||
-    !!basics;
+    !!themedEntry;
   const { theme, toggle } = useDashboardTheme(
     pathname === "/" || themedLexicon
   );
-  // 词库列表和第一步共用主题，包括挂在 body 上的菜单和弹窗。
+  // 词库列表和前两步共用主题，包括挂在 body 上的菜单和弹窗。
   useLayoutEffect(() => {
     if (!themedLexicon || !theme) return;
     document.body.dataset.dashboardTheme = theme;

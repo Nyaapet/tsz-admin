@@ -1,3 +1,5 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
+import type { OpenFormContent } from "./formAccentEditors";
 import { FormQuestionContext } from "./formQuestionContext";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useFormTypeLabel } from "../../part-of-speech/FormTypeLabels";
@@ -53,7 +55,7 @@ import { useColumnSettings } from "@/components/useColumnSettings";
 
 export interface V3FormGroupCardProps {
   sharedCounts?: ReadonlyMap<string, number>;
-  onEditContent?: (formId: string) => void;
+  onEditContent?: OpenFormContent;
   content: DraftFormsStepContentV3;
   group: WordFormGroupV3;
   groupCount?: number;
@@ -209,6 +211,7 @@ export function V3FormGroupCard({
   const { t } = useLexiconEditorTranslation();
   const BASE_REQUIRED_HINT = t("first_base_required");
   // 模板仅在新建或显式新增词性时初始化；展示以草稿成员为准。
+  const onlineDraft = useOnlineVoiceDraft();
   const formTypeLabel = useFormTypeLabel();
   const [collapsed, setCollapsed] = useState(false);
   const addFormButtonRef = useRef<HTMLButtonElement>(null);
@@ -484,7 +487,9 @@ export function V3FormGroupCard({
               >
                 {hasBoundSenses
                   ? t("dedicated_count", { count: boundSenseCount })
-                  : t("dedicated_forms")}
+                  : t(
+                      onlineDraft ? "forms_assign_meanings" : "dedicated_forms"
+                    )}
               </Button>
             </Popover>
           ) : null}

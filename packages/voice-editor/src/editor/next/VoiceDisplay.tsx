@@ -6,10 +6,21 @@ import type {
 } from "@nyaapet/tsz-frontend-core/voice/types";
 import { voiceShortName } from "./roles";
 
+export function hasFixedVoiceParameters(voice: VoiceOption) {
+  return (
+    !voice.supportsRate &&
+    !voice.supportsPitch &&
+    voice.supportsVolume === false &&
+    !voice.styles?.length
+  );
+}
+
 export function PoolVoiceName({
   voice,
-  fallback
+  fallback,
+  splitModel = false
 }: {
+  splitModel?: boolean;
   voice?: VoiceOption;
   fallback: string;
 }) {
@@ -17,6 +28,19 @@ export function PoolVoiceName({
   const displayName = voice
     ? (voice.displayName ?? voiceShortName(voice))
     : fallback;
+  if (splitModel && displayName.includes(":")) {
+    const split = displayName.indexOf(":");
+    return (
+      <span className="form-voice-model" title={displayName}>
+        <VoiceDisplayName
+          displayName={displayName.slice(0, split)}
+          gender={voice?.gender}
+          genderLabel={t(voice?.gender === "female" ? "female" : "male")}
+        />
+        <small>{displayName.slice(split + 1)}</small>
+      </span>
+    );
+  }
   return (
     <VoiceDisplayName
       displayName={displayName}

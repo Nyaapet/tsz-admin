@@ -35,6 +35,7 @@ export function V3BasicPosTabs({
   onChange,
   sorting,
   addControl,
+  entryHeading,
   deleteDescription,
   className
 }: {
@@ -43,19 +44,30 @@ export function V3BasicPosTabs({
   onChange?: (key: string) => void;
   sorting: SortableRowsController;
   addControl?: ReactNode;
+  entryHeading?: ReactNode;
   deleteDescription?: ReactNode;
   className?: string;
 }) {
   const { t } = useLexiconEditorTranslation();
   const { modal } = App.useApp();
-  if (!items.length) return addControl ?? null;
+  if (!items.length)
+    return (
+      <>
+        {entryHeading}
+        {addControl}
+      </>
+    );
   return (
     <Tabs
       activeKey={activeKey}
       onChange={onChange}
       className={className ? `word-pos-tabs ${className}` : "word-pos-tabs"}
       tabBarExtraContent={
-        items.length === 1 && items[0]?.disabled ? addControl : undefined
+        entryHeading
+          ? { left: entryHeading, right: addControl }
+          : items.length === 1 && items[0]?.disabled
+            ? addControl
+            : undefined
       }
       items={items.map(
         (
@@ -105,7 +117,9 @@ export function V3BasicPosTabs({
                   <strong>{label}</strong>
                   {badges}
                 </span>
-                {(addControl || fallbackControl || remove) && (
+                {((!entryHeading && addControl) ||
+                  fallbackControl ||
+                  remove) && (
                   <span
                     className={
                       fallbackControl ? undefined : "word-pos-tab-actions"
@@ -114,7 +128,7 @@ export function V3BasicPosTabs({
                     onMouseDown={(event) => event.stopPropagation()}
                     onKeyDown={(event) => event.stopPropagation()}
                   >
-                    {fallbackControl ?? addControl}
+                    {fallbackControl ?? (!entryHeading && addControl)}
                     {remove && (
                       <Tooltip title={remove.hint}>
                         <Button

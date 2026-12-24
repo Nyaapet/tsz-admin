@@ -7223,7 +7223,7 @@ it("两个编辑步骤共享首个词性入口，跳过后仍可添加并回到�
     screen.getByRole("heading", { name: "添加第一个词性" });
   expect(firstPos()).toBeVisible();
   expect(
-    screen.getByRole("heading", { level: 1, name: /centre/ })
+    screen.getByRole("heading", { level: 2, name: /centre/ })
   ).toBeVisible();
   expect(button("添加词性")).toHaveClass("ui-btn-primary");
   expect(button("下一步：词义与例句")).not.toHaveClass("ui-btn-primary");
@@ -7282,7 +7282,12 @@ it("Step 2 复用 V1 词性、词形与发音编辑，沿用 Step 1 的语言，
   expect(screen.getByRole("combobox", { name: "目标语言" })).toBeDisabled();
   expect(screen.getByRole("combobox", { name: "媒介语言" })).toBeDisabled();
   expect(spelling).toHaveValue("centre");
-  fireEvent.click(textAction("确认，应用到草稿"));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: /内容设置/ })).getByRole(
+      "button",
+      { name: "保存草稿" }
+    )
+  );
   expect(await formProgress.findByText("1 项")).toBeVisible();
   expect(formProgress.getByText("通用英语：centre")).toBeVisible();
   expect(formProgress.queryByText("暂未添加")).toBeNull();
@@ -7375,7 +7380,12 @@ it("只有原形的短语词性可以新增变化组，保存后可重新打开�
     await screen.findByRole("textbox", { name: "词形英美通用拼写" }),
     { target: { value: "city center" } }
   );
-  fireEvent.click(textAction("确认，应用到草稿"));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: /内容设置/ })).getByRole(
+      "button",
+      { name: "保存草稿" }
+    )
+  );
   await waitFor(() => expect(stored.revision).toBe(2));
   await waitFor(() => expect(button("保存草稿")).toBeDisabled());
   mounted.unmount();
@@ -10628,7 +10638,12 @@ it("智能词库按接口能力为新增读法保存独立拼写配音", async (
   fireEvent.click(
     await screen.findByRole("button", { name: "在第 1 条后新增发音" })
   );
-  fireEvent.click(textAction("确认，应用到草稿"));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: /内容设置/ })).getByRole(
+      "button",
+      { name: "保存草稿" }
+    )
+  );
   await waitFor(() => expect(api.save).toHaveBeenCalled());
   const sent = api.save.mock.calls.at(-1)![1].draft.form_editor;
   const region = sent!.contents[0]!.regional_variants;
@@ -10698,7 +10713,12 @@ it("旧词形弹窗保存后采用服务端结果，立即可以检查发布", a
   }));
   mount(api, `/lexicon-next/${id}?step=forms`);
   fireEvent.click(await screen.findByRole("button", { name: "编辑原形内容" }));
-  fireEvent.click(textAction("确认，应用到草稿"));
+  fireEvent.click(
+    within(screen.getByRole("dialog", { name: /内容设置/ })).getByRole(
+      "button",
+      { name: "保存草稿" }
+    )
+  );
   await screen.findByText("草稿已保存");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(api.save).toHaveBeenCalledOnce();
@@ -10897,4 +10917,83 @@ it("短语的检查引用显示例句中的关联片段和目标词义", async (
   expect(
     drawer.getByText("dress up", { selector: "mark" }).parentElement
   ).toHaveTextContent("They dress up daily.");
+});
+
+it("词形窗口版本冲突能直接比较、返回编辑，再显式放弃并重载", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+  const form_editor = applyFormsStructure(
+    emptyFormEditor(),
+    formsFixture({ forms: [commonFormFixture({ spelling: "centre" })] })
+  );
+  if (!("forms_format" in form_editor))
+    throw new Error("expected shared forms");
+  const server = { ...entry, draft: { ...entry.draft, form_editor } };
+  api.get.mockResolvedValue(server);
+  api.save.mockRejectedValueOnce(new HttpError(409, "version"));
+  mount(api);
+  fireEvent.click(await screen.findByRole("button", { name: "编辑原形内容" }));
+  const editor = await screen.findByRole("dialog", { name: /内容设置/ });
+  const toggle = within(editor).getByRole("switch", { name: "词形不规则变化" });
+  fireEvent.click(toggle);
+  const changed = toggle.getAttribute("aria-checked");
+  fireEvent.click(within(editor).getByRole("button", { name: "保存草稿" }));
+  const compare = await within(editor).findByRole("button", {
+    name: "保留修改并比较"
+  });
+  const remote = structuredClone(server);
+  const regions = remote.draft.form_editor.contents[0]!.regional_variants;
+  if (regions.mode !== "common") throw new Error("expected common");
+  regions.common.pronunciations[0]!.synthesis = {
+    ipa: "",
+    ups: "",
+    alphabet: "ipa",
+    use_spelling: true,
+    us: {
+      source: "spelling",
+      ipa: "",
+      ups: "",
+      spelling_speech: {
+        content: { version: 2, text: "centre", annotations: [] },
+        voice_profile: {
+          voices: [
+            {
+              voice_id: "en-us-arianeural",
+              locale: "en-US",
+              enabled: true,
+              rate_percent: -10,
+              volume_percent: 85
+            }
+          ]
+        }
+      }
+    }
+  };
+  api.get.mockResolvedValue({ ...remote, revision: 7 });
+  fireEvent.click(compare);
+  const modal = (await screen.findByText("比较草稿")).closest<HTMLElement>(
+    '[role="dialog"]'
+  )!;
+  expect(within(modal).getByText(/服务器 · 版本 7/)).toBeVisible();
+  expect(within(modal).getAllByText(/不规则变化/).length).toBeGreaterThan(0);
+  const voiceRow = within(modal)
+    .getByText(/Aria.*0.90×.*85%/)
+    .closest("tr")!;
+  expect(voiceRow).toHaveTextContent("美式");
+  expect(voiceRow).toHaveTextContent("第 1 条");
+  expect(voiceRow).not.toHaveTextContent("英式");
+  fireEvent.click(within(modal).getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(editor).toBeVisible());
+  expect(toggle).toHaveAttribute("aria-checked", changed);
+  fireEvent.click(compare);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "放弃本地修改并重载" })
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "放弃并重载" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(api.save).toHaveBeenCalledTimes(1);
+  fireEvent.click(button("编辑原形内容"));
+  expect(
+    await screen.findByRole("switch", { name: "词形不规则变化" })
+  ).not.toHaveAttribute("aria-checked", changed);
 });

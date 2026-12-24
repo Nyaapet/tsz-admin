@@ -1,16 +1,19 @@
 import type { ModalProps } from "@tsz/ui/admin/overlays";
-import { VoiceDialog } from "@tsz/voice-editor/dialog";
+import { useFormDialogFocus, VoiceDialog } from "@tsz/voice-editor/dialog";
 import { LexiconEditorModal } from "../../LexiconEditorModal";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 export function VoiceEditorModal({
   title,
+  formSettings = false,
   children,
   renderEditorFooter,
   ...props
 }: Omit<ModalProps, "footer"> & {
+  formSettings?: boolean;
   renderEditorFooter?: (actions: ReactNode) => ReactNode;
 }) {
+  useFormDialogFocus(formSettings);
   const [history, setHistory] = useState<HTMLDivElement | null>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -45,6 +48,9 @@ export function VoiceEditorModal({
       mask={{ closable: false }}
       footer={renderEditorFooter ? renderEditorFooter(controls) : controls}
       {...props}
+      className={[props.className, formSettings && "forms-voice-modal"]
+        .filter(Boolean)
+        .join(" ")}
       title={
         <div
           className="lexicon-dialog-grip"
@@ -82,7 +88,7 @@ export function VoiceEditorModal({
       )}
     >
       <div ref={setHistory} className="lexicon-dialog-history" />
-      <VoiceDialog.Provider value={{ history, actions }}>
+      <VoiceDialog.Provider value={{ history, actions, formSettings }}>
         {children}
       </VoiceDialog.Provider>
     </LexiconEditorModal>

@@ -196,7 +196,7 @@ it("智能词库应用草稿仅保存编辑结果", async () => {
     saveAudio: vi.fn(async () => true),
     onlineDraft: true
   });
-  fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
   await waitFor(() => expect(confirmed).toHaveBeenCalledOnce());
   expect(save).toHaveBeenCalledWith(undefined, {
     allowContentSave: true,
@@ -218,7 +218,7 @@ it("直接应用草稿保留默认拼写来源，不自动配置或生成正式�
   expect(
     screen.queryAllByRole("button", { name: /配置正式配音/ })
   ).toHaveLength(0);
-  fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
+  fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
   await waitFor(() => expect(applied).toHaveBeenCalledWith(forms));
   expect(speech.generate).not.toHaveBeenCalled();
 });
@@ -270,13 +270,18 @@ it("发布检查定位到美式配音，手动保存默认音色不改动英式�
     within(us).getByRole("radiogroup")
   );
   const settings = "美式词形拼写配音设置";
+  const trigger = within(us).getByRole("button", { name: settings });
+  trigger.focus();
   await act(async () => {
     fireEvent.click(within(us).getByRole("button", { name: settings }));
     // 保存按钮由懒加载的语音编辑器渲染，等待首次加载完成。
     await import("@tsz/voice-editor/editor");
   });
-  fireEvent.click(screen.getByRole("button", { name: `保存${settings}修改` }));
-  fireEvent.click(screen.getByRole("button", { name: "确认，应用到草稿" }));
+  const apply = screen.getByRole("button", { name: "应用到词形" });
+  apply.focus();
+  fireEvent.click(apply);
+  await waitFor(() => expect(trigger).toHaveFocus());
+  fireEvent.click(screen.getByRole("button", { name: "保存草稿" }));
   await waitFor(() => expect(applied).toHaveBeenCalledOnce());
   const saved = applied.mock.calls[0]![0] as SharedFormsStepContentV3;
   const savedRegional = saved.contents[0]!.regional_variants;

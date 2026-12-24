@@ -21,6 +21,7 @@ export function EntryLayout({
   languageSearch,
   exists = true,
   publicationStatus = "draft",
+  showFormsHeading = false,
   onOverviewOpen,
   ...overviewOptions
 }: {
@@ -31,6 +32,7 @@ export function EntryLayout({
   children: ReactNode;
   headerAction?: ReactNode;
   exists?: boolean;
+  showFormsHeading?: boolean;
   publicationStatus?: "draft" | "published" | "archived";
   languageSearch?: string;
   onOverviewOpen?: () => void;
@@ -61,7 +63,7 @@ export function EntryLayout({
   return (
     <WordCreationLayout
       pageHeading={
-        step === "basics" ? (
+        step === "basics" || step === "forms" ? (
           <div className="lexicon-lookup-heading">
             <Link
               to={listPath}
@@ -71,7 +73,7 @@ export function EntryLayout({
             >
               <ChevronLeft aria-hidden size={18} />
             </Link>
-            <PageHeader title={title} />
+            <PageHeader role="presentation" title={title} />
           </div>
         ) : undefined
       }
@@ -130,20 +132,21 @@ export function EntryLayout({
           </span>
         </div>
       )}
-      {(step === "forms" || step === "meanings") && draft && (
-        <PageHeader
-          role="presentation"
-          className="lexicon-entry-heading"
-          title={
-            <>
-              <span className="tsz-words">
-                {draft.headword || t("next_editor_new_entry")}
-              </span>
-              {status}
-            </>
-          }
-        />
-      )}
+      {(step === "meanings" || (step === "forms" && showFormsHeading)) &&
+        draft && (
+          <PageHeader
+            role="presentation"
+            className="lexicon-entry-heading"
+            title={
+              <>
+                <span className="tsz-words">
+                  {draft.headword || t("next_editor_new_entry")}
+                </span>
+                {status}
+              </>
+            }
+          />
+        )}
       {children}
     </WordCreationLayout>
   );

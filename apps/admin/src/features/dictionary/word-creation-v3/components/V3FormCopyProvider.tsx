@@ -1,3 +1,4 @@
+import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import {
   useLexiconEditorTranslation,
@@ -133,6 +134,7 @@ export function V3FormCopyProvider({
 }) {
   const { t } = useLexiconEditorTranslation();
   const { message } = App.useApp();
+  const onlineDraft = useOnlineVoiceDraft();
   const componentDisabled = useAdminDisabled();
   const formTypeLabel = useFormTypeLabel();
   const root = useRef<HTMLDivElement>(null);
@@ -512,7 +514,7 @@ export function V3FormCopyProvider({
         }}
       >
         <Flex
-          className={`v3-form-copy-feedback${source ? " is-selecting" : ""}`}
+          className={`v3-form-copy-feedback${source || (onlineDraft && busy) ? " is-selecting" : ""}`}
           vertical
           gap="small"
         >
@@ -525,14 +527,18 @@ export function V3FormCopyProvider({
                 p1: copyName(source.kind, t)
               })}
               description={
-                target
-                  ? t(
-                      "panel_copy_to_release_click_the_target_or_press_enter_to_apply_esc_to_cancel",
-                      { p0: labelFor(target) }
-                    )
-                  : t(
-                      "panel_select_the_same_area_in_another_form_after_clicking_copy_you_can_also_selec"
-                    )
+                onlineDraft
+                  ? target
+                    ? t("forms_copy_target", { label: labelFor(target) })
+                    : t("forms_copy_pick")
+                  : target
+                    ? t(
+                        "panel_copy_to_release_click_the_target_or_press_enter_to_apply_esc_to_cancel",
+                        { p0: labelFor(target) }
+                      )
+                    : t(
+                        "panel_select_the_same_area_in_another_form_after_clicking_copy_you_can_also_selec"
+                      )
               }
               action={
                 <Button size="small" onClick={cancel}>
@@ -541,7 +547,7 @@ export function V3FormCopyProvider({
               }
             />
           )}
-          {busy && (
+          {busy && !(onlineDraft && pending) && (
             <Alert
               type="info"
               showIcon

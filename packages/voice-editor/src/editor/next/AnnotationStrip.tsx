@@ -81,6 +81,8 @@ function draftRole(
 
 export interface AnnotationStripProps {
   selectionPopover?: boolean;
+  /** 在显示层按字素命中，避免居中短语的透明输入层与实际字形错位。 */
+  selectOnStrip?: boolean;
   /** 停顿面板打开时显示词间插入位，不必预先拿起连续画笔。 */
   pausePlacement?: boolean;
   selectedPauseGap?: number;
@@ -152,6 +154,7 @@ export interface AnnotationStripProps {
  */
 export function AnnotationStrip({
   selectionPopover,
+  selectOnStrip,
   associationContent,
   associationAnchor,
   selectedLinkRanges,
@@ -199,6 +202,7 @@ export function AnnotationStrip({
         : brushTarget(brush);
   const painting = target !== "none";
   const inlineLayout =
+    selectOnStrip ||
     Object.keys(marks.pauses).length > 0 ||
     marks.roles.some((role) => role.level !== "grammar") ||
     marks.passthrough.some(
