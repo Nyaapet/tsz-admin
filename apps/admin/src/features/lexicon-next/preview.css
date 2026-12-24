@@ -1,6 +1,6 @@
 .lexicon-review:not([hidden]),
 .lexicon-review-content,
-.lexicon-review-senses,
+.lexicon-review-meanings,
 .lexicon-publication,
 .lexicon-publication [aria-label="发布检查结果"] {
   display: grid;
@@ -181,14 +181,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.lexicon-review-sense {
+.lexicon-review-meaning {
   min-width: 0;
   /* 跳转时避开后台吸顶栏，含较窄桌面的双行工具栏。 */
   scroll-margin-top: calc(
     64px + var(--ui-control-height-lg) + var(--ui-space-4)
   );
 }
-.lexicon-review-sense:focus-visible {
+.lexicon-review-meaning:focus-visible {
   outline: 2px solid var(--ui-color-primary);
   outline-offset: 2px;
 }
@@ -202,25 +202,25 @@
 }
 .lexicon-review-pos,
 .lexicon-review-group,
-.lexicon-review-sense .ui-card-head-title > p {
+.lexicon-review-meaning .ui-card-head-title > p {
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-compact);
   font-weight: var(--ui-font-weight-regular);
 }
-.lexicon-review-sense .ui-card-head-title > p {
+.lexicon-review-meaning .ui-card-head-title > p {
   margin: var(--ui-space-1) 0 0;
 }
-.lexicon-review-sense > .ui-card-body {
+.lexicon-review-meaning > .ui-card-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-4);
 }
-.lexicon-review-sense > .ui-card-body > p {
+.lexicon-review-meaning > .ui-card-body > p {
   margin: 0;
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-compact);
 }
-.lexicon-review-content .lexicon-review-sense h3 {
+.lexicon-review-content .lexicon-review-meaning h3 {
   margin: 0 0 var(--ui-space-2);
   font-size: var(--ui-font-size);
   font-weight: var(--ui-font-weight-semibold);
@@ -255,7 +255,7 @@
   justify-self: end;
 }
 
-.lexicon-next-sense-group {
+.lexicon-next-meaning-group {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ui-space-3);

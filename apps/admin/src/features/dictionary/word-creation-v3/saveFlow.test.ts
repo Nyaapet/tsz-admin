@@ -36,7 +36,7 @@ function word(
       pronunciation_normalization_version: "nfkc_trim_lower_v1"
     },
     forms: { pos: [] },
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: [],
     max_reachable_step: "basics",
     created_by: "admin-1",
@@ -613,7 +613,7 @@ describe("createV3SaveFlow", () => {
   it("绑定补丁变化后不能复用词形影响与词面确认 token", () => {
     const flow = createV3SaveFlow(word(8));
     const content = { pos: [] };
-    const bindings = [{ sense_id: "sense-1", form_group_id: "group-1" }];
+    const bindings = [{ meaning_id: "meaning-1", form_group_id: "group-1" }];
     const page = terminalSurfacePage("binding-impact-token");
     flow.bindImpactConfirmation(
       {
@@ -634,7 +634,7 @@ describe("createV3SaveFlow", () => {
       impact_content: content
     };
     expect(
-      flow.confirmations({ ...context, sense_bindings: bindings })
+      flow.confirmations({ ...context, meaning_bindings: bindings })
     ).toEqual({
       confirmed_impact_token: "binding-impact-token",
       confirmed_surface_match_token: "surface-token"
@@ -642,7 +642,9 @@ describe("createV3SaveFlow", () => {
     expect(
       flow.confirmations({
         ...context,
-        sense_bindings: [{ sense_id: "sense-1", form_group_id: "group-2" }]
+        meaning_bindings: [
+          { meaning_id: "meaning-1", form_group_id: "group-2" }
+        ]
       })
     ).toEqual({});
     expect(flow.confirmations(context)).toEqual({});

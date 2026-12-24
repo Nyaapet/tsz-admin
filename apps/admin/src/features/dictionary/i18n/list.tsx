@@ -121,16 +121,16 @@ export const lexiconListMessages = {
   next_reference_kind_dialect_pair: [
     "方言词义配对",
     "方言詞義配對",
-    "Dialect sense pair"
+    "Dialect meaning pair"
   ],
   next_reference_draft: ["草稿引用", "草稿引用", "Draft"],
   next_reference_publication: ["发布版引用", "發布版引用", "Published"],
   next_reference_archived: ["来源已归档", "來源已歸檔", "Source in trash"],
   next_reference_target_entry: ["整条词条", "整條詞條", "Whole entry"],
-  next_reference_target_sense: [
+  next_reference_target_meaning: [
     "词义 {{label}}",
     "詞義 {{label}}",
-    "Sense {{label}}"
+    "Meaning {{label}}"
   ],
   next_reference_target_form: [
     "词形 {{label}}",

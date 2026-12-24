@@ -22,6 +22,8 @@ import {
   reviewDocument,
   undoDraft,
   getProgress,
+  encodeProgress,
+  progressSections,
   initialView,
   type Edits,
   type UndoStep,
@@ -136,7 +138,7 @@ export function useYuque(props: GenerationProps) {
         props.target,
         props.medium,
         props.draft.headword,
-        props.sections
+        progressSections(props.sections)
       ])
     : "";
   const [resume, setResume] = useState(() =>
@@ -146,7 +148,7 @@ export function useYuque(props: GenerationProps) {
     setView((prev) => ({
       ...prev,
       panel,
-      sense: undefined,
+      meaning: undefined,
       filter: "all",
       restrict: undefined,
       source: undefined
@@ -240,7 +242,7 @@ export function useYuque(props: GenerationProps) {
       if (controller.signal.aborted) return;
       const doc = parser.parseDocument(data);
       if (link.file) {
-        if (!doc.senses.length && !doc.forms.length)
+        if (!doc.meanings.length && !doc.forms.length)
           throw new Error("emptyEntry");
         if (!doc.headword) throw new Error("missingHead");
         doc.title = link.file.name;
@@ -265,7 +267,7 @@ export function useYuque(props: GenerationProps) {
       };
       if (
         sections.includes("examples") &&
-        doc.senses.some((s) => s.examples.some((item) => !item.level))
+        doc.meanings.some((s) => s.examples.some((item) => !item.level))
       )
         setPanel("examples");
       if (prior && prior.url === link.url && !!link.file === !!prior.fileName) {
@@ -300,7 +302,7 @@ export function useYuque(props: GenerationProps) {
         setView((prev) => ({
           ...prev,
           panel: "groups",
-          sense: undefined,
+          meaning: undefined,
           filter: "all",
           source: "group:0"
         }));
@@ -386,7 +388,7 @@ export function useYuque(props: GenerationProps) {
             full.rows.some((r) => panelOf(r) === p && r.status === "review")
           ) ?? available[0]);
     const selected = available.filter((p) => !excluded.includes(p));
-    const scoped = (keys: Panel[], sense?: string) =>
+    const scoped = (keys: Panel[], meaning?: string) =>
       selectImport(
         full,
         keys,
@@ -395,7 +397,7 @@ export function useYuque(props: GenerationProps) {
         destination,
         choices,
         mapped,
-        sense
+        meaning
       );
     const bulk = selected.length === available.length ? full : scoped(selected);
     const adding = additions(bulk);
@@ -421,8 +423,8 @@ export function useYuque(props: GenerationProps) {
       panel,
       selected,
       bulk,
-      single: view.sense
-        ? scoped(selected, view.sense)
+      single: view.meaning
+        ? scoped(selected, view.meaning)
         : panel && selected.includes(panel)
           ? scoped([panel])
           : undefined
@@ -438,7 +440,7 @@ export function useYuque(props: GenerationProps) {
     medium,
     choices,
     activePanel,
-    view.sense,
+    view.meaning,
     edits,
     excluded,
     mapped
@@ -478,13 +480,13 @@ export function useYuque(props: GenerationProps) {
     };
     setResume(progress);
     try {
-      sessionStorage.setItem(progressKey, JSON.stringify(progress));
+      sessionStorage.setItem(progressKey, encodeProgress(progress));
       setStorageError(false);
     } catch {
       try {
         sessionStorage.setItem(
           progressKey,
-          JSON.stringify({ ...progress, history: [] })
+          encodeProgress({ ...progress, history: [] })
         );
       } catch {
         /* keep in memory */

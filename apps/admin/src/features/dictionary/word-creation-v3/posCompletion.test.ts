@@ -72,7 +72,7 @@ describe("V3 basic POS completion counts", () => {
     const meanings = ensureV3MeaningsForForms(
       "entry-1",
       forms,
-      { sense_groups: [], pos: [] },
+      { meaning_groups: [], pos: [] },
       () => uuidFromInt(900 + ++nextId)
     );
     const pos = meanings.pos[0]!;
@@ -80,11 +80,11 @@ describe("V3 basic POS completion counts", () => {
     expect(countV3PosMeaningIncomplete(pos, meanings)).toBe(4);
 
     pos.grammar_structures[0]!.variants[0]!.content.text = "a noun";
-    pos.senses[0]!.sub_pos = "countable";
-    pos.senses[0]!.frequency = "not-a-server-valid-frequency";
-    const definition = pos.senses[0]!.definitions[0]!;
+    pos.meanings[0]!.sub_pos = "countable";
+    pos.meanings[0]!.frequency = "not-a-server-valid-frequency";
+    const definition = pos.meanings[0]!.definitions[0]!;
     if ("content_id" in definition) definition.content.text = "中心";
-    expect(pos.senses[0]!.sentences).toEqual([]);
+    expect(pos.meanings[0]!.sentences).toEqual([]);
 
     expect(countV3PosMeaningIncomplete(pos, meanings)).toBe(0);
   });
@@ -95,7 +95,7 @@ describe("V3 basic POS completion counts", () => {
     const meanings = ensureV3MeaningsForForms(
       "entry-1",
       forms,
-      { sense_groups: [], pos: [] },
+      { meaning_groups: [], pos: [] },
       () => uuidFromInt(950 + ++nextId)
     );
     const pos = meanings.pos[0]!;

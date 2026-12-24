@@ -21,7 +21,7 @@ import type {
   RichTextV2,
   SharedSentenceAnnotation
 } from "@tsz/types";
-import { SenseEmptyState } from "./SenseEmptyState";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 import { Alert, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
 import {
   Checkbox,
@@ -67,7 +67,7 @@ import {
 import { useAuthStore, usePermission } from "@/lib/auth";
 import { env } from "@/lib/env";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import {
   freedomCategory,
   sentenceStyles,
@@ -753,7 +753,7 @@ export function InlineSentenceExamples({
   const canCreate = usePermission("sentences.create");
   const [collapsed, setCollapsed] = useState(false);
   return (
-    <SenseSection
+    <MeaningSection
       label={t("next_sentence_section_title")}
       count={ids.length}
       unit={t("next_editor_content_unit")}
@@ -792,7 +792,7 @@ export function InlineSentenceExamples({
             )}
           </div>
           {disabled && canRead && !ids.length && (
-            <SenseEmptyState
+            <MeaningEmptyState
               icon={MessageSquareText}
               description={t("panel_no_linked_examples_yet")}
             />
@@ -824,6 +824,6 @@ export function InlineSentenceExamples({
           </div>
         </PronunciationPreviewProvider>
       </EntryDialectContext.Provider>
-    </SenseSection>
+    </MeaningSection>
   );
 }

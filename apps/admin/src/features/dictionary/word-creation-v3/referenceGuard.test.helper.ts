@@ -11,7 +11,7 @@ export function sharedSentenceReference(
     pos_id: string;
     form_id: string;
     variant_id: string;
-    sense_id: string;
+    meaning_id: string;
     base_form_id?: string;
   },
   overrides: Partial<InboundReferenceV3> & {
@@ -44,21 +44,21 @@ export function sharedSentenceReference(
 }
 
 export function draftRelationReference(
-  senseId: string,
+  meaningId: string,
   overrides: Partial<InboundReferenceV3> = {}
 ): InboundReferenceV3 {
   return {
     id: "draft_relation:relation-1",
     kind: "draft_relation",
-    target: { sense_id: senseId, pos_id: "pos-source" },
+    target: { meaning_id: meaningId, pos_id: "pos-source" },
     stale: false,
     source: {
       entry_id: "entry-source",
       entry_headword: "circle",
       entry_kind: "word",
       entry_status: "draft",
-      sense_id: "sense-source",
-      sense_gloss: "圆圈",
+      meaning_id: "meaning-source",
+      meaning_gloss: "圆圈",
       node_id: "relation-1",
       relation_type: "synonym"
     },
@@ -71,7 +71,7 @@ export function phraseComponentReference(
     pos_id: string;
     form_id: string;
     variant_id: string;
-    sense_id: string;
+    meaning_id: string;
   },
   overrides: Partial<InboundReferenceV3> = {}
 ): InboundReferenceV3 {
@@ -85,8 +85,8 @@ export function phraseComponentReference(
       entry_headword: "in orbit",
       entry_kind: "phrase",
       entry_status: "published",
-      sense_id: "sense-phrase",
-      sense_gloss: "在轨道上",
+      meaning_id: "meaning-phrase",
+      meaning_gloss: "在轨道上",
       node_id: "component-1"
     },
     ...overrides
@@ -106,8 +106,8 @@ export function inboundReferences(
           ? "pos"
           : nodeId === item.target.variant_id
             ? "variant"
-            : nodeId === item.target.sense_id
-              ? "sense"
+            : nodeId === item.target.meaning_id
+              ? "meaning"
               : "form";
       const node = nodes.get(nodeId) ?? {
         node_id: nodeId,

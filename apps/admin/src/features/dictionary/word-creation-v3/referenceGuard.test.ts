@@ -11,7 +11,7 @@ import {
   posReferenceCount,
   referenceLink,
   referencesForNodes,
-  senseReferenceCount,
+  meaningReferenceCount,
   spellingConflictReferences,
   spellingConflicts
 } from "./referenceGuard";
@@ -34,25 +34,25 @@ const target = {
   pos_id: pos.pos_id,
   form_id: base.id,
   variant_id: baseVariantId,
-  sense_id: "sense-1"
+  meaning_id: "meaning-1"
 };
 
 describe("referenceGuard 判定", () => {
   it("按节点建索引：计数来自 nodes，明细按目标节点分桶并去重", () => {
     const sentence = sharedSentenceReference(target);
-    const relation = draftRelationReference("sense-1");
+    const relation = draftRelationReference("meaning-1");
     const index = buildReferenceIndex(inboundReferences([sentence, relation]));
 
     expect(index.status).toBe("loaded");
     expect(nodesReferenceCount(index, [pos.pos_id])).toBe(1);
-    expect(senseReferenceCount(index, "sense-1")).toBe(2);
+    expect(meaningReferenceCount(index, "meaning-1")).toBe(2);
     // 原形既是 form_id 又是 base_form_id，只算一次。
     expect(formReferenceCount(index, base)).toBe(1);
     expect(referencesForNodes(index, [base.id, baseVariantId])).toEqual([
       sentence
     ]);
     // 词性下任一节点被引用即算词性被引用，跨节点也按引用去重。
-    expect(posReferenceCount(index, pos, ["sense-1"])).toBe(2);
+    expect(posReferenceCount(index, pos, ["meaning-1"])).toBe(2);
     expect(groupDeleteReferenceCount(index, pos, group)).toBe(1);
   });
 
@@ -92,8 +92,8 @@ describe("referenceGuard 判定", () => {
     );
     expect(nodesReferenceCount(onlyStale, [base.id, baseVariantId])).toBe(2);
     expect(formReferenceCount(onlyStale, base)).toBe(0);
-    expect(posReferenceCount(onlyStale, pos, ["sense-1"])).toBe(0);
-    expect(senseReferenceCount(onlyStale, "sense-1")).toBe(0);
+    expect(posReferenceCount(onlyStale, pos, ["meaning-1"])).toBe(0);
+    expect(meaningReferenceCount(onlyStale, "meaning-1")).toBe(0);
     expect(groupDeleteReferenceCount(onlyStale, pos, group)).toBe(0);
 
     const fresh = sharedSentenceReference(target, {
@@ -126,7 +126,7 @@ describe("referenceGuard 判定", () => {
           pos_id: pos.pos_id,
           form_id: "form-ukus",
           variant_id: "variant-uk",
-          sense_id: "sense-1"
+          meaning_id: "meaning-1"
         })
       ])
     );
@@ -166,7 +166,7 @@ describe("referenceGuard 判定", () => {
       pos_id: pos.pos_id,
       form_id: "form-drift",
       variant_id: "variant-gone",
-      sense_id: "sense-1"
+      meaning_id: "meaning-1"
     };
     // 片段与 us 侧一致：uk 格容忍（后端是「任一侧拼写匹配即成立」），不误报。
     const matchesOtherSide = buildReferenceIndex(
@@ -220,7 +220,7 @@ describe("referenceGuard 判定", () => {
   it("失效引用单独列出", () => {
     const stale = sharedSentenceReference(target, { stale: true });
     const index = buildReferenceIndex(
-      inboundReferences([stale, draftRelationReference("sense-1")])
+      inboundReferences([stale, draftRelationReference("meaning-1")])
     );
     expect(index.stale).toEqual([stale]);
   });
@@ -228,12 +228,12 @@ describe("referenceGuard 判定", () => {
   it("跳转去处：同词条例句就地打开并给例句库备用链接，来源词条新标签页定位节点", () => {
     expect(referenceLink(sharedSentenceReference(target))).toEqual({
       kind: "local_sentence",
-      senseId: "sense-1",
+      meaningId: "meaning-1",
       posId: pos.pos_id,
       sentenceId: "sentence-1",
       libraryHref: "/sentences/legacy?sentence=sentence-1"
     });
-    expect(referenceLink(draftRelationReference("sense-1"))).toEqual({
+    expect(referenceLink(draftRelationReference("meaning-1"))).toEqual({
       kind: "entry",
       entryId: "entry-source",
       href: "/words/entry-source/v3/wizard/meanings?focus_node=relation-1"
@@ -266,13 +266,13 @@ describe("referenceGuard 判定", () => {
       href: "/sentences/legacy?sentence=sentence-2"
     });
     expect(
-      referenceLink(draftRelationReference("sense-1", { source: {} }))
+      referenceLink(draftRelationReference("meaning-1", { source: {} }))
     ).toEqual({ kind: "none" });
   });
 
   it("词形组引用链接能切换到来源词性并展开定位具体组", () => {
-    const reference = draftRelationReference("sense-1", {
-      kind: "form_group_sense_binding",
+    const reference = draftRelationReference("meaning-1", {
+      kind: "form_group_meaning_binding",
       source: { entry_id: "entry-source", node_id: group.id }
     });
     const link = referenceLink(reference);
@@ -285,7 +285,7 @@ describe("referenceGuard 判定", () => {
         ...forms,
         pos: [{ ...pos, pos_id: "other-pos", forms: [], form_groups: [] }, pos]
       },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(locateV3Node(word, url.searchParams.get("focus_node")!)).toEqual({
       step: "forms",
@@ -301,14 +301,14 @@ describe("referenceGuard 判定", () => {
     const word: Pick<AdminWordV3, "forms" | "meanings"> = {
       forms,
       meanings: {
-        sense_groups: [],
+        meaning_groups: [],
         pos: [
           {
             pos_id: pos.pos_id,
             grammar_structures: [],
-            senses: [
+            meanings: [
               {
-                id: "sense-1",
+                id: "meaning-1",
                 sub_pos: "",
                 level: "A1",
                 depends_on_context: false,
@@ -320,7 +320,7 @@ describe("referenceGuard 判定", () => {
                     relation: "synonym",
                     score: "80.00",
                     target_word_id: "entry-2",
-                    target_sense_id: "sense-x"
+                    target_meaning_id: "meaning-x"
                   }
                 ]
               }
@@ -345,11 +345,11 @@ describe("referenceGuard 判定", () => {
     });
     expect(locateV3Node(word, "relation-1")).toEqual({
       step: "meanings",
-      node_id: "sense-1",
-      field: "sense",
+      node_id: "meaning-1",
+      field: "meaning",
       pos_id: pos.pos_id,
       ancestor_node_ids: [pos.pos_id]
     });
-    expect(locateV3Node(word, "sense-x")).toBeUndefined();
+    expect(locateV3Node(word, "meaning-x")).toBeUndefined();
   });
 });

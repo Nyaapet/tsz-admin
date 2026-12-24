@@ -34,7 +34,7 @@ async function clickOption(element: HTMLElement) {
 function candidate(
   entryId: string,
   headword: string,
-  senses: { id: string; gloss: string }[]
+  meanings: { id: string; gloss: string }[]
 ): PublishedSentenceTargetCandidateV3 {
   return {
     entry_id: entryId,
@@ -60,13 +60,13 @@ function candidate(
         base_form_ids: ["base"]
       }
     ],
-    senses: senses.map((sense) => ({
-      sense_id: sense.id,
+    meanings: meanings.map((meaning) => ({
+      meaning_id: meaning.id,
       publication_id: `pub-${entryId}`,
       pos_id: "noun",
       base_form_id: "base",
       level: "A1",
-      gloss: sense.gloss
+      gloss: meaning.gloss
     }))
   };
 }
@@ -80,10 +80,10 @@ function columnTexts(column: number): string[] {
 }
 
 const candidates = [
-  candidate("bank", "bank", [{ id: "bank-sense", gloss: "银行" }]),
+  candidate("bank", "bank", [{ id: "bank-meaning", gloss: "银行" }]),
   candidate("work", "work", [
-    { id: "work-sense-1", gloss: "工作" },
-    { id: "work-sense-2", gloss: "职业" }
+    { id: "work-meaning-1", gloss: "工作" },
+    { id: "work-meaning-2", gloss: "职业" }
   ])
 ];
 
@@ -97,7 +97,7 @@ it("把例句所处词条、词形和词义一起前移到候选首位", async (
         targets={[]}
         onReplace={vi.fn()}
         prioritizedEntryId="work"
-        prioritizedSenseId="work-sense-2"
+        prioritizedMeaningId="work-meaning-2"
       />
     );
   });
@@ -121,7 +121,7 @@ it("目标词条不在候选里时保持后端候选顺序", async () => {
       targets={[]}
       onReplace={vi.fn()}
       prioritizedEntryId="missing"
-      prioritizedSenseId="missing-sense"
+      prioritizedMeaningId="missing-meaning"
     />
   );
   await screen.findByText("bank");
@@ -180,14 +180,14 @@ function multiPosCandidates(): PublishedSentenceTargetCandidateV3[] {
       ...value,
       pos,
       pos_id: pos,
-      senses: value.senses.map((sense) => ({ ...sense, pos_id: pos })),
+      meanings: value.meanings.map((meaning) => ({ ...meaning, pos_id: pos })),
       forms: [1, 2].map((n) => ({
         ...value.forms[0]!,
         form_id: `${pos}-${n}`,
         variant_id: `${pos}-${n}-variant`,
         spelling: `some-${pos}-${n}`,
         // 当前词义只属于第 1 个词形，第 2 个仍须跟随整个词性一起置顶。
-        allowed_sense_ids:
+        allowed_meaning_ids:
           n === 1 ? [`${pos}-other`, `${pos}-current`] : [`${pos}-other`]
       }))
     };
@@ -207,7 +207,7 @@ it.each(["pronoun", "noun"])(
           targets={[]}
           onReplace={vi.fn()}
           prioritizedEntryId="some"
-          prioritizedSenseId={`${pos}-current`}
+          prioritizedMeaningId={`${pos}-current`}
           prioritizedPosId={pos}
           prioritizedForms={step2}
         />
@@ -243,7 +243,7 @@ it("当前词义未进入候选时仍能按当前词性置顶", async () => {
         targets={[]}
         onReplace={vi.fn()}
         prioritizedEntryId="some"
-        prioritizedSenseId="unpublished-sense"
+        prioritizedMeaningId="unpublished-meaning"
         prioritizedPosId="pronoun"
         prioritizedForms={step2}
       />

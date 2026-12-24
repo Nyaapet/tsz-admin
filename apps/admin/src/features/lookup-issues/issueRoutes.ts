@@ -4,10 +4,10 @@ export function issueSearchRoute(term: string): string {
 
 export function issueEntryRoute(
   entryId: string,
-  senseId?: string | null
+  meaningId?: string | null
 ): string {
   const path = `/lexicon-next/${encodeURIComponent(entryId)}`;
-  return senseId
-    ? `${path}?${new URLSearchParams({ published_sense: senseId })}`
+  return meaningId
+    ? `${path}?${new URLSearchParams({ published_meaning: meaningId })}`
     : path;
 }

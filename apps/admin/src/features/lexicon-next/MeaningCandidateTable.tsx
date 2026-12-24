@@ -25,7 +25,7 @@ export type MeaningCandidates = {
   proposals: NextAgentProposals;
   input: NextAgentInput;
   locale?: string;
-  senseLabel?: string;
+  meaningLabel?: string;
   definitionGrammar?: { text: string; action?: string };
   medium: string;
   sectionLabel: string;
@@ -43,7 +43,7 @@ export function MeaningCandidateTable({
   proposals,
   input,
   locale,
-  senseLabel,
+  meaningLabel,
   definitionGrammar,
   medium,
   sectionLabel,
@@ -52,37 +52,38 @@ export function MeaningCandidateTable({
   const { t } = useLexiconEditorTranslation();
   const { t: generationText } = useFormGenerationTranslation();
   const posLabel = usePartOfSpeechLabel();
-  const describeSense = (index: number) => {
-    const sense = input.senses[index];
-    const label = senseLabel ?? t("review_sense", { index: index + 1 });
-    return [label, sense?.gloss].filter(Boolean).join(" · ");
+  const describeMeaning = (index: number) => {
+    const meaning = input.meanings[index];
+    const label = meaningLabel ?? t("review_meaning", { index: index + 1 });
+    return [label, meaning?.gloss].filter(Boolean).join(" · ");
   };
   const dialectLabel = (usage: string) =>
     t(usage === "en-GB" ? "dialect_pair_gb" : "dialect_pair_us");
-  let contextTitle = t("sense");
+  let contextTitle = t("meaning");
   let rows: CandidateRow[];
 
   if (section === "equivalents") {
-    const wordsBySense = new Map<number, Map<string, NextAgentEquivalent>>();
+    const wordsByMeaning = new Map<number, Map<string, NextAgentEquivalent>>();
     for (const row of proposals.equivalents) {
       const words =
-        wordsBySense.get(row.sense) ?? new Map<string, NextAgentEquivalent>();
+        wordsByMeaning.get(row.meaning) ??
+        new Map<string, NextAgentEquivalent>();
       if (!words.has(row.word)) words.set(row.word, row);
-      wordsBySense.set(row.sense, words);
+      wordsByMeaning.set(row.meaning, words);
     }
-    if (!wordsBySense.size) {
+    if (!wordsByMeaning.size) {
       return (
         <Empty description={generationText("entry_ai_no_content_proposals")} />
       );
     }
     return (
       <div aria-labelledby={titleId} role="group">
-        {[...wordsBySense].map(([sense, words]) => {
-          const context = describeSense(sense);
+        {[...wordsByMeaning].map(([meaning, words]) => {
+          const context = describeMeaning(meaning);
           return (
             <section
               className="lexicon-meaning-group"
-              key={sense}
+              key={meaning}
               aria-label={context}
             >
               <h3>{context}</h3>
@@ -136,7 +137,7 @@ export function MeaningCandidateTable({
   if (section === "definitions") {
     const englishDefinition = isEnglishDefinition({ section, locale });
     let hasSuggestion = false;
-    const bySense = new Map<
+    const byMeaning = new Map<
       number,
       Map<
         string,
@@ -148,8 +149,8 @@ export function MeaningCandidateTable({
       >
     >();
     for (const row of proposals.definitions) {
-      const { sense, english, explanation } = row;
-      const definitions = bySense.get(sense) ?? new Map();
+      const { meaning, english, explanation } = row;
+      const definitions = byMeaning.get(meaning) ?? new Map();
       for (const [lang, text] of [
         [input.target, english],
         [medium, explanation]
@@ -166,9 +167,9 @@ export function MeaningCandidateTable({
           suggestion
         });
       }
-      if (definitions.size) bySense.set(sense, definitions);
+      if (definitions.size) byMeaning.set(meaning, definitions);
     }
-    if (!bySense.size) {
+    if (!byMeaning.size) {
       const message = generationText("entry_ai_no_content_proposals");
       return englishDefinition ? (
         <Empty
@@ -182,10 +183,10 @@ export function MeaningCandidateTable({
     }
     return (
       <div aria-labelledby={titleId} role="group">
-        {[...bySense].map(([sense, definitions]) => (
-          <section className="lexicon-meaning-group" key={sense}>
-            {(!englishDefinition || !senseLabel) && (
-              <h3>{describeSense(sense)}</h3>
+        {[...byMeaning].map(([meaning, definitions]) => (
+          <section className="lexicon-meaning-group" key={meaning}>
+            {(!englishDefinition || !meaningLabel) && (
+              <h3>{describeMeaning(meaning)}</h3>
             )}
             <ul className="lexicon-definition-candidates" role="list">
               {[...definitions].map(([key, { text, lang, suggestion }]) => (
@@ -261,7 +262,7 @@ export function MeaningCandidateTable({
             <h2 id={titleId}>{generationText("entry_ai_relation_empty")}</h2>
           }
         >
-          {!input.senses.some(({ gloss }) => gloss.trim()) && (
+          {!input.meanings.some(({ gloss }) => gloss.trim()) && (
             <div>{generationText("entry_ai_relation_empty_needs_gloss")}</div>
           )}
         </Empty>
@@ -285,10 +286,10 @@ export function MeaningCandidateTable({
             >
               <h3>{label}</h3>
               <ul className="lexicon-relation-candidates" role="list">
-                {candidates.map(({ sense, word, gloss, score, target }) => (
+                {candidates.map(({ meaning, word, gloss, score, target }) => (
                   <li
                     className="lexicon-relation-candidate"
-                    key={JSON.stringify([sense, word, gloss])}
+                    key={JSON.stringify([meaning, word, gloss])}
                   >
                     <div>
                       <div className="lexicon-relation-word">
@@ -298,9 +299,9 @@ export function MeaningCandidateTable({
                         </Tag>
                       </div>
                       <div lang={medium}>{gloss}</div>
-                      {!senseLabel && input.senses.length > 1 && (
+                      {!meaningLabel && input.meanings.length > 1 && (
                         <span className="lexicon-proposal-secondary">
-                          {describeSense(sense)}
+                          {describeMeaning(meaning)}
                         </span>
                       )}
                     </div>
@@ -319,29 +320,29 @@ export function MeaningCandidateTable({
   }
 
   switch (section) {
-    case "senses": {
-      const existingCount = input.senses.length;
-      rows = proposals.senses.map((sense, index) => {
+    case "meanings": {
+      const existingCount = input.meanings.length;
+      rows = proposals.meanings.map((meaning, index) => {
         const dialect = proposals.dialect.find(
-          (row) => row.sense === existingCount + index
+          (row) => row.meaning === existingCount + index
         );
         return {
           context: [
-            describeSense(existingCount + index),
-            posLabel(sense.pos)
+            describeMeaning(existingCount + index),
+            posLabel(meaning.pos)
           ].join(" · "),
-          text: sense.gloss,
+          text: meaning.gloss,
           lang: medium,
-          note: [sense.level, dialect && dialectLabel(dialect.usage)]
+          note: [meaning.level, dialect && dialectLabel(dialect.usage)]
             .filter(Boolean)
             .join(" · ")
         };
       });
       rows.push(
         ...proposals.dialect
-          .filter((row) => row.sense < existingCount)
+          .filter((row) => row.meaning < existingCount)
           .map((row) => ({
-            context: describeSense(row.sense),
+            context: describeMeaning(row.meaning),
             text: dialectLabel(row.usage),
             note: row.evidence
           }))
@@ -349,8 +350,8 @@ export function MeaningCandidateTable({
       break;
     }
     case "examples":
-      rows = proposals.examples.map(({ sense, text, level }) => ({
-        context: describeSense(sense),
+      rows = proposals.examples.map(({ meaning, text, level }) => ({
+        context: describeMeaning(meaning),
         text,
         lang: input.target,
         note: level

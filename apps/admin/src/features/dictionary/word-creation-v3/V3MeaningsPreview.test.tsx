@@ -40,14 +40,14 @@ describe("V3MeaningsPreview", () => {
     render(
       <V3MeaningsPreview
         word={word({
-          sense_groups: [],
+          meaning_groups: [],
           pos: [
             {
               pos_id: UUIDS.pos,
               grammar_structures: [],
-              senses: [
+              meanings: [
                 {
-                  id: "source-sense",
+                  id: "source-meaning",
                   sub_pos: "N-COUNT",
                   level: "A1",
                   depends_on_context: false,
@@ -58,7 +58,7 @@ describe("V3MeaningsPreview", () => {
                       id: "r1",
                       relation: "derivative",
                       target_word_id: "target",
-                      target_sense_id: "s1",
+                      target_meaning_id: "s1",
                       target_headword: "central",
                       target_gloss: "中心的",
                       score: "80"
@@ -67,7 +67,7 @@ describe("V3MeaningsPreview", () => {
                       id: "r2",
                       relation: "derivative",
                       target_word_id: "target",
-                      target_sense_id: "s2",
+                      target_meaning_id: "s2",
                       target_headword: "central",
                       target_gloss: "主要的",
                       score: "80"
@@ -91,7 +91,7 @@ describe("V3MeaningsPreview", () => {
     render(
       <V3MeaningsPreview
         word={word({
-          sense_groups: [
+          meaning_groups: [
             { id: "internal-group-id", name_zh: "空间位置", name_en: "Place" }
           ],
           pos: [
@@ -113,12 +113,12 @@ describe("V3MeaningsPreview", () => {
                   ]
                 }
               ],
-              senses: [
+              meanings: [
                 {
-                  id: "internal-sense-id",
+                  id: "internal-meaning-id",
                   sub_pos: "N-COUNT",
                   level: "B1",
-                  sense_group_id: "internal-group-id",
+                  meaning_group_id: "internal-group-id",
                   frequency: "high",
                   depends_on_context: true,
                   definitions: [
@@ -181,12 +181,12 @@ describe("V3MeaningsPreview", () => {
                       links: [
                         {
                           word_id: "internal-word-id",
-                          sense_id: "internal-sense-id",
+                          meaning_id: "internal-meaning-id",
                           role: "focus"
                         },
                         {
                           word_id: "internal-other-word-id",
-                          sense_id: "internal-other-sense-id",
+                          meaning_id: "internal-other-meaning-id",
                           role: "future-role"
                         }
                       ],
@@ -203,7 +203,7 @@ describe("V3MeaningsPreview", () => {
                             }
                           ],
                           target_word_id: "internal-target-word-id",
-                          target_sense_id: "internal-target-sense-id",
+                          target_meaning_id: "internal-target-meaning-id",
                           state: "linked",
                           target_component_usages: [],
                           origin: "manual",
@@ -293,7 +293,7 @@ describe("V3MeaningsPreview", () => {
   });
 
   it("空内容显示明确空状态", () => {
-    render(<V3MeaningsPreview word={word({ sense_groups: [], pos: [] })} />);
+    render(<V3MeaningsPreview word={word({ meaning_groups: [], pos: [] })} />);
     expect(screen.getByText("暂无词义与例句")).toBeVisible();
   });
 
@@ -301,7 +301,7 @@ describe("V3MeaningsPreview", () => {
     render(
       <V3MeaningsPreview
         word={word({
-          sense_groups: [
+          meaning_groups: [
             { id: "english-only", name_zh: "", name_en: "English only" },
             { id: "fallback-group", name_zh: "", name_en: "" }
           ],
@@ -309,17 +309,17 @@ describe("V3MeaningsPreview", () => {
             {
               pos_id: "orphan-pos",
               grammar_structures: [],
-              senses: []
+              meanings: []
             },
             {
               pos_id: UUIDS.pos,
               grammar_structures: [],
-              senses: [
+              meanings: [
                 {
-                  id: "fallback-sense",
+                  id: "fallback-meaning",
                   sub_pos: "",
                   level: "",
-                  sense_group_id: "fallback-group",
+                  meaning_group_id: "fallback-group",
                   depends_on_context: false,
                   definitions: [
                     {
@@ -370,7 +370,7 @@ describe("V3MeaningsPreview", () => {
                             }
                           ],
                           target_word_id: "target-word",
-                          target_sense_id: "target-sense",
+                          target_meaning_id: "target-meaning",
                           state: "linked",
                           target_component_usages: [],
                           origin: "manual",
@@ -392,7 +392,7 @@ describe("V3MeaningsPreview", () => {
                   ]
                 },
                 {
-                  id: "empty-sense",
+                  id: "empty-meaning",
                   sub_pos: "",
                   level: "",
                   depends_on_context: false,
@@ -426,7 +426,7 @@ describe("V3MeaningsPreview", () => {
 
 describe("V3MeaningsPreview 词形与发音绑定", () => {
   it("词义绑定专用组时显示组名，组已不存在时提示失效，未绑定不显示", () => {
-    const sense = (id: string, formGroupId?: string) => ({
+    const meaning = (id: string, formGroupId?: string) => ({
       id,
       sub_pos: "",
       level: "B1",
@@ -437,15 +437,15 @@ describe("V3MeaningsPreview 词形与发音绑定", () => {
       relations: []
     });
     const current = word({
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
         {
           pos_id: UUIDS.pos,
           grammar_structures: [],
-          senses: [
-            sense("job-sense", UUIDS.group_2),
-            sense("stale-sense", "missing-group"),
-            sense("general-sense")
+          meanings: [
+            meaning("job-meaning", UUIDS.group_2),
+            meaning("stale-meaning", "missing-group"),
+            meaning("general-meaning")
           ]
         }
       ]

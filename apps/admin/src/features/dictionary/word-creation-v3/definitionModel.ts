@@ -4,12 +4,12 @@ import type {
   RichTextV3,
   RichTextVariantV3,
   WordDefinitionV3,
-  WordSenseWritableV3
+  WordMeaningWritableV3
 } from "@tsz/types";
 import {
   boundFormGroupIds,
   DEFAULT_DEFINITION_PLAN,
-  DEFAULT_SENSE_LEVEL
+  DEFAULT_MEANING_LEVEL
 } from "./meaningsModel";
 
 export type DefinitionModeV3 = WordDefinitionV3["definition_mode"];
@@ -81,22 +81,22 @@ export function definitionsStillDefault(
 }
 
 /** 默认空白模板可直接移除；录入内容或调整过配置的词义需要确认。 */
-export function senseNeedsDeleteConfirmation(
-  sense: WordSenseWritableV3,
+export function meaningNeedsDeleteConfirmation(
+  meaning: WordMeaningWritableV3,
   inheritedGroupId?: string
 ): boolean {
   return Boolean(
-    sense.sense_group_id !== inheritedGroupId ||
-    sense.sub_pos.trim() ||
-    sense.level !== DEFAULT_SENSE_LEVEL ||
-    (sense.frequency && sense.frequency !== "0") ||
-    sense.depends_on_context ||
-    boundFormGroupIds(sense).length ||
-    sense.sentences.length ||
-    sense.relations.length ||
-    sense.component_usages?.length ||
-    !definitionsStillDefault(sense.definitions, DEFAULT_SENSE_LEVEL) ||
-    sense.definitions.some((definition) => {
+    meaning.meaning_group_id !== inheritedGroupId ||
+    meaning.sub_pos.trim() ||
+    meaning.level !== DEFAULT_MEANING_LEVEL ||
+    (meaning.frequency && meaning.frequency !== "0") ||
+    meaning.depends_on_context ||
+    boundFormGroupIds(meaning).length ||
+    meaning.sentences.length ||
+    meaning.relations.length ||
+    meaning.component_usages?.length ||
+    !definitionsStillDefault(meaning.definitions, DEFAULT_MEANING_LEVEL) ||
+    meaning.definitions.some((definition) => {
       if (definitionLanguageOf(definition.definition_mode) === "zh")
         return false;
       const english = definition.content as EnglishTextV3;

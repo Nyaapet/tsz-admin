@@ -37,7 +37,7 @@ export function linkedSentenceAnnotation(
       target_base_form_id: choice.target_base_form_id,
       target_form_id: choice.target_form_id,
       target_variant_id: choice.target_variant_id,
-      target_sense_id: choice.target_sense_id,
+      target_meaning_id: choice.target_meaning_id,
       ...(choice.target_dialect
         ? { target_dialect: choice.target_dialect }
         : {}),
@@ -122,20 +122,20 @@ export function currentSentenceCandidates(
   return result;
 }
 
-export function savedSenseTargets(
+export function savedMeaningTargets(
   word: AdminWordV3,
-  senseId: string,
+  meaningId: string,
   emptyGloss = "暂无释义"
 ) {
   const pos = word.meanings.pos.find((row) =>
-    row.senses.some((sense) => sense.id === senseId)
+    row.meanings.some((meaning) => meaning.id === meaningId)
   );
-  const sense = pos?.senses.find((item) => item.id === senseId);
+  const meaning = pos?.meanings.find((item) => item.id === meaningId);
   const forms = expandFormContents(word.forms).pos.find(
     (row) => row.pos_id === pos?.pos_id
   );
-  if (!sense || !forms) return [];
-  const definition = sense.definitions.find(
+  if (!meaning || !forms) return [];
+  const definition = meaning.definitions.find(
     (item) =>
       item.definition_mode === "zh_definition" ||
       item.definition_mode === "zh_sentence"
@@ -181,7 +181,7 @@ export function savedSenseTargets(
           target_form_id: form.id,
           target_variant_id: variant.id,
           target_dialect: variant.dialect,
-          target_sense_id: senseId
+          target_meaning_id: meaningId
         } satisfies Extract<SentenceTarget, { state: "linked" }>,
         gloss,
         surface: {
@@ -231,7 +231,7 @@ export function sameSentenceTarget(
     left.state === "linked" &&
     right.state === "linked" &&
     left.target_entry_id === right.target_entry_id &&
-    left.target_sense_id === right.target_sense_id &&
+    left.target_meaning_id === right.target_meaning_id &&
     left.target_pos_id === right.target_pos_id &&
     left.target_base_form_id === right.target_base_form_id &&
     left.target_form_id === right.target_form_id &&

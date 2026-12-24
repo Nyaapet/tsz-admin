@@ -350,7 +350,7 @@ export function SubPartOfSpeechPanel({
       dataIndex: "usage_count",
       width: 100,
       render: (count: number) =>
-        count > 0 ? t("senses", { count }) : t("no_links")
+        count > 0 ? t("meanings", { count }) : t("no_links")
     },
     {
       title: t("creator"),
@@ -384,7 +384,7 @@ export function SubPartOfSpeechPanel({
           <Tooltip
             title={
               item.usage_count > 0
-                ? t("linked_senses", { count: item.usage_count })
+                ? t("linked_meanings", { count: item.usage_count })
                 : undefined
             }
           >

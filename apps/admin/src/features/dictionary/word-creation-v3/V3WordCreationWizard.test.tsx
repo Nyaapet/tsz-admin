@@ -46,7 +46,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("../relatedSuggestions", () => ({
   useRelatedSuggestions: () => ({ words: [], isFetching: false }),
-  useRelatedWordSenses: () => ({ data: undefined, isFetching: false })
+  useRelatedWordMeanings: () => ({ data: undefined, isFetching: false })
 }));
 
 import type { V3WordRequests } from "./api";
@@ -86,8 +86,8 @@ function withoutSpeechService() {
 
 function canonicalMeanings(posId: string): AdminWordV3["meanings"] {
   return {
-    sense_groups: [
-      { id: "sense-group-canonical", name_zh: "核心", name_en: "Core" }
+    meaning_groups: [
+      { id: "meaning-group-canonical", name_zh: "核心", name_en: "Core" }
     ],
     pos: [
       {
@@ -104,12 +104,12 @@ function canonicalMeanings(posId: string): AdminWordV3["meanings"] {
             ]
           }
         ],
-        senses: [
+        meanings: [
           {
-            id: "sense-canonical",
+            id: "meaning-canonical",
             sub_pos: "countable",
             level: "A1",
-            sense_group_id: "sense-group-canonical",
+            meaning_group_id: "meaning-group-canonical",
             depends_on_context: false,
             definitions: [
               {
@@ -141,7 +141,7 @@ function canonicalMeanings(posId: string): AdminWordV3["meanings"] {
                 links: [
                   {
                     word_id: "word-1",
-                    sense_id: "sense-canonical",
+                    meaning_id: "meaning-canonical",
                     role: "focus"
                   }
                 ],
@@ -252,10 +252,10 @@ function editedDedicatedForms(context: V3WizardSlotContext) {
   return forms;
 }
 
-function bindFirstSense(content: DraftMeaningsStepContentWritableV3) {
+function bindFirstMeaning(content: DraftMeaningsStepContentWritableV3) {
   content.pos = toWritableMeanings(canonicalMeanings(UUIDS.pos)).pos;
-  content.pos[0]!.senses[0]!.sense_group_id = content.sense_groups[0]!.id;
-  content.pos[0]!.senses[0]!.form_group_ids = [
+  content.pos[0]!.meanings[0]!.meaning_group_id = content.meaning_groups[0]!.id;
+  content.pos[0]!.meanings[0]!.form_group_ids = [
     word().forms.pos[0]!.form_groups[0]!.id
   ];
   return content;
@@ -442,7 +442,7 @@ describe("V3WordCreationWizard", () => {
       node_location: {
         node_role: "meanings.definition",
         pos_id: UUIDS.pos,
-        ancestor_node_ids: [UUIDS.pos, "sense-canonical"]
+        ancestor_node_ids: [UUIDS.pos, "meaning-canonical"]
       }
     };
     const contentIssue = {
@@ -470,12 +470,12 @@ describe("V3WordCreationWizard", () => {
           <select
             aria-label="语法结构"
             value={
-              context.draftMeanings.pos[0]!.senses[0]!.definitions[0]!
+              context.draftMeanings.pos[0]!.meanings[0]!.definitions[0]!
                 .grammar_structure_id ?? ""
             }
             onChange={(event) => {
               const next = structuredClone(context.draftMeanings);
-              const definition = next.pos[0]!.senses[0]!.definitions[0]!;
+              const definition = next.pos[0]!.meanings[0]!.definitions[0]!;
               if (event.target.value) {
                 definition.grammar_structure_id = event.target.value;
               } else {
@@ -645,26 +645,26 @@ describe("V3WordCreationWizard", () => {
         formsFixture({ pos_id: "pos-2", pos: "verb" }).pos[0]!
       ]
     };
-    initial.meanings = { sense_groups: [], pos: [] };
+    initial.meanings = { meaning_groups: [], pos: [] };
     const source = requests();
     const renderStep = (context: V3WizardSlotContext) => {
       const nodeIds = [
-        ...context.draftMeanings.sense_groups.map((group) => group.id),
+        ...context.draftMeanings.meaning_groups.map((group) => group.id),
         ...context.draftMeanings.pos.flatMap((pos) => [
           ...pos.grammar_structures.flatMap((grammar) => [
             grammar.id,
             ...grammar.variants.map((variant) => variant.id)
           ]),
-          ...pos.senses.flatMap((sense) => [
-            sense.id,
-            ...sense.definitions.flatMap((definition) => [
+          ...pos.meanings.flatMap((meaning) => [
+            meaning.id,
+            ...meaning.definitions.flatMap((definition) => [
               definition.id,
               ...(definition.definition_mode === "zh_definition" ||
               definition.definition_mode === "zh_sentence"
                 ? [definition.content_id]
                 : [])
             ]),
-            ...sense.sentences.flatMap((sentence) => [
+            ...meaning.sentences.flatMap((sentence) => [
               sentence.id,
               sentence.en_text.mode === "unified"
                 ? sentence.en_text.common.id
@@ -678,21 +678,22 @@ describe("V3WordCreationWizard", () => {
         <div>
           <output data-testid="initialized-counts">
             {[
-              context.draftMeanings.sense_groups.length,
+              context.draftMeanings.meaning_groups.length,
               context.draftMeanings.pos.length,
               context.draftMeanings.pos.reduce(
                 (sum, pos) => sum + pos.grammar_structures.length,
                 0
               ),
               context.draftMeanings.pos.reduce(
-                (sum, pos) => sum + pos.senses.length,
+                (sum, pos) => sum + pos.meanings.length,
                 0
               ),
               context.draftMeanings.pos.reduce(
                 (sum, pos) =>
                   sum +
-                  pos.senses.reduce(
-                    (senseSum, sense) => senseSum + sense.sentences.length,
+                  pos.meanings.reduce(
+                    (meaningSum, meaning) =>
+                      meaningSum + meaning.sentences.length,
                     0
                   ),
                 0
@@ -753,7 +754,7 @@ describe("V3WordCreationWizard", () => {
 
   it("returns to a clean state when generated meanings are edited and fully restored", () => {
     const initial = word();
-    initial.meanings = { sense_groups: [], pos: [] };
+    initial.meanings = { meaning_groups: [], pos: [] };
     let generatedBaseline: DraftMeaningsStepContentWritableV3 | undefined;
 
     renderWizard(requests(), {
@@ -769,7 +770,7 @@ describe("V3WordCreationWizard", () => {
               onClick={() =>
                 context.setDraftMeanings({
                   ...context.draftMeanings,
-                  sense_groups: context.draftMeanings.sense_groups.map(
+                  meaning_groups: context.draftMeanings.meaning_groups.map(
                     (group, index) =>
                       index === 0 ? { ...group, name_zh: "临时修改" } : group
                   )
@@ -805,7 +806,7 @@ describe("V3WordCreationWizard", () => {
 
   it("adds one native meanings template for a newly added forms POS without rebuilding existing nodes", () => {
     const initial = word();
-    initial.meanings = { sense_groups: [], pos: [] };
+    initial.meanings = { meaning_groups: [], pos: [] };
     renderWizard(requests(), {
       initialWord: initial,
       renderStep: (context) => (
@@ -814,7 +815,7 @@ describe("V3WordCreationWizard", () => {
             {context.draftMeanings.pos
               .map(
                 (pos) =>
-                  `${pos.pos_id}:${pos.grammar_structures[0]?.id}:${pos.senses[0]?.id}:${pos.senses[0]?.sentences[0]?.id}`
+                  `${pos.pos_id}:${pos.grammar_structures[0]?.id}:${pos.meanings[0]?.id}:${pos.meanings[0]?.sentences[0]?.id}`
               )
               .join("|")}
           </output>
@@ -871,11 +872,11 @@ describe("V3WordCreationWizard", () => {
   it("initializes a newer empty canonical response once when the current meanings draft is clean", async () => {
     const initial = word();
     const newer = word(2, "newer canonical");
-    newer.meanings = { sense_groups: [], pos: [] };
+    newer.meanings = { meaning_groups: [], pos: [] };
     const source = requests();
     const renderStep = (context: V3WizardSlotContext) => (
       <output data-testid="newer-canonical-template">
-        {context.word.revision}/{context.draftMeanings.sense_groups.length}/
+        {context.word.revision}/{context.draftMeanings.meaning_groups.length}/
         {context.draftMeanings.pos.length}/{String(context.dirtySteps.meanings)}
       </output>
     );
@@ -986,9 +987,9 @@ describe("V3WordCreationWizard", () => {
   it("本地词义未保存时收到更新的服务端版本：保留本地修改后才以新版本为基线保存", async () => {
     const initial = word(1, "centre");
     const newer = word(2, "centre");
-    newer.meanings.sense_groups[0]!.name_zh = "对方改的区间";
+    newer.meanings.meaning_groups[0]!.name_zh = "对方改的区间";
     const localMeanings = toWritableMeanings(initial.meanings);
-    localMeanings.sense_groups[0]!.name_zh = "本地改的区间";
+    localMeanings.meaning_groups[0]!.name_zh = "本地改的区间";
     const source = requests({
       saveMeanings: vi.fn(async () => ({ word: { ...newer, revision: 3 } }))
     });
@@ -998,7 +999,7 @@ describe("V3WordCreationWizard", () => {
           {context.word.revision}
         </output>
         <output data-testid="stale-meanings-local">
-          {context.draftMeanings.sense_groups[0]?.name_zh}
+          {context.draftMeanings.meaning_groups[0]?.name_zh}
         </output>
         <button
           type="button"
@@ -1052,7 +1053,7 @@ describe("V3WordCreationWizard", () => {
     await waitFor(() => expect(source.saveMeanings).toHaveBeenCalledTimes(1));
     const [, input] = vi.mocked(source.saveMeanings).mock.calls[0]!;
     expect(input.base_revision).toBe(2);
-    expect(input.content.sense_groups[0]?.name_zh).toBe("本地改的区间");
+    expect(input.content.meaning_groups[0]?.name_zh).toBe("本地改的区间");
   });
 
   it("放弃本地修改后改用服务端最新版本，未保存标记一并清除", async () => {
@@ -1429,7 +1430,7 @@ describe("V3WordCreationWizard", () => {
     newer.completed_steps = ["basics", "forms"];
     newer.max_reachable_step = "meanings";
     const localMeanings = toWritableMeanings(initialWord.meanings);
-    localMeanings.sense_groups[0]!.name_zh = "本地改的区间";
+    localMeanings.meaning_groups[0]!.name_zh = "本地改的区间";
     let resolveGuard!: (value: boolean) => void;
     const guard = vi.fn(
       () =>
@@ -1491,7 +1492,7 @@ describe("V3WordCreationWizard", () => {
     const addedPos = formsFixture({ pos_id: "pos-added", pos: "verb" }).pos[0]!;
     newer.forms = { ...newer.forms, pos: [...newer.forms.pos, addedPos] };
     const localMeanings = toWritableMeanings(initial.meanings);
-    localMeanings.sense_groups[0]!.name_zh = "本地改的区间";
+    localMeanings.meaning_groups[0]!.name_zh = "本地改的区间";
     const source = requests();
     const renderStep = (context: V3WizardSlotContext) => (
       <>
@@ -1499,7 +1500,7 @@ describe("V3WordCreationWizard", () => {
           {context.draftMeanings.pos.map((pos) => pos.pos_id).join(",")}
         </output>
         <output data-testid="aligned-group">
-          {context.draftMeanings.sense_groups[0]?.name_zh}
+          {context.draftMeanings.meaning_groups[0]?.name_zh}
         </output>
         <button
           type="button"
@@ -1539,8 +1540,10 @@ describe("V3WordCreationWizard", () => {
   it("词义保存先补存词形期间收到别处的新版本：词形存完后不再发出词义保存", async () => {
     let resolveForms!: (value: AdminWordV3Envelope) => void;
     const initial = word(1, "centre");
-    const localMeanings = bindFirstSense(toWritableMeanings(initial.meanings));
-    localMeanings.sense_groups[0]!.name_zh = "本地改的区间";
+    const localMeanings = bindFirstMeaning(
+      toWritableMeanings(initial.meanings)
+    );
+    localMeanings.meaning_groups[0]!.name_zh = "本地改的区间";
     const source = requests({
       saveForms: vi.fn(
         () =>
@@ -1679,7 +1682,7 @@ describe("V3WordCreationWizard", () => {
 
   it("enters Step 3 with editable default content and none of the manual-start empty states", () => {
     const initial = word();
-    initial.meanings = { sense_groups: [], pos: [] };
+    initial.meanings = { meaning_groups: [], pos: [] };
     renderWizard(requests(), {
       initialWord: initial,
       initialStep: "meanings",
@@ -2003,13 +2006,13 @@ describe("V3WordCreationWizard", () => {
             {spellingOf(context)}
           </output>
           <output data-testid="impact-conflict-meaning">
-            {context.draftMeanings.sense_groups[0]?.name_zh}
+            {context.draftMeanings.meaning_groups[0]?.name_zh}
           </output>
           <button
             onClick={() => {
               context.setDraftForms(editedForms(context));
               const meanings = structuredClone(context.draftMeanings);
-              meanings.sense_groups[0]!.name_zh = "本地词义";
+              meanings.meaning_groups[0]!.name_zh = "本地词义";
               context.setDraftMeanings(meanings);
             }}
           >
@@ -2090,14 +2093,14 @@ describe("V3WordCreationWizard", () => {
 
   it("refreshes a meanings 409 after forms save without losing the writable meanings draft", async () => {
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "本地释义", name_en: "Local" }
       ],
       pos: []
     };
     const latest = word(4, "server latest");
     latest.meanings = {
-      sense_groups: [
+      meaning_groups: [
         { id: "server-group", name_zh: "服务端释义", name_en: "Server" }
       ],
       pos: []
@@ -2120,7 +2123,7 @@ describe("V3WordCreationWizard", () => {
             {context.word.revision}
           </output>
           <output data-testid="meanings-conflict-local">
-            {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+            {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
           </output>
           <output data-testid="meanings-conflict-forms">
             {spellingOf(context)}
@@ -2134,7 +2137,7 @@ describe("V3WordCreationWizard", () => {
           <button
             type="button"
             onClick={() =>
-              context.setDraftMeanings(bindFirstSense(localMeanings))
+              context.setDraftMeanings(bindFirstMeaning(localMeanings))
             }
           >
             编辑释义
@@ -2194,7 +2197,7 @@ describe("V3WordCreationWizard", () => {
           type="button"
           onClick={() => {
             const next = structuredClone(context.draftMeanings);
-            next.pos[0]!.senses[0]!.relations = [
+            next.pos[0]!.meanings[0]!.relations = [
               // 点了「添加派生词」还没填：库里存不下，发出去整次保存会 422
               { id: "blank", relation: "derivative", score: "0.00" },
               {
@@ -2217,13 +2220,13 @@ describe("V3WordCreationWizard", () => {
     await waitFor(() => expect(source.saveMeanings).toHaveBeenCalled());
     const sent = vi.mocked(source.saveMeanings).mock.calls[0]![1].content;
     expect(
-      sent.pos[0]!.senses[0]!.relations.map((relation) => relation.id)
+      sent.pos[0]!.meanings[0]!.relations.map((relation) => relation.id)
     ).toEqual(["text"]);
   });
 
   it("retries a failed meanings conflict refresh while preserving local input", async () => {
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "重试仍保留", name_en: "Retry" }
       ],
       pos: []
@@ -2246,7 +2249,7 @@ describe("V3WordCreationWizard", () => {
               {context.word.revision}
             </output>
             <output data-testid="meanings-retry-local">
-              {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+              {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
             </output>
             <button
               type="button"
@@ -2301,13 +2304,13 @@ describe("V3WordCreationWizard", () => {
         })
     );
     const firstDraft: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "first-group", name_zh: "第一次编辑", name_en: "First" }
       ],
       pos: []
     };
     const latestDraft: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "latest-group", name_zh: "刷新中再编辑", name_en: "Latest" }
       ],
       pos: []
@@ -2326,7 +2329,7 @@ describe("V3WordCreationWizard", () => {
               {context.word.revision}
             </output>
             <output data-testid="meanings-stale-local">
-              {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+              {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
             </output>
             <button
               type="button"
@@ -2571,13 +2574,13 @@ describe("V3WordCreationWizard", () => {
     const pos = initialWord.forms.pos[0]!;
     pos.form_groups[0]!.scope = "dedicated";
     const initialMeanings = toWritableMeanings(initialWord.meanings);
-    const sense = initialMeanings.pos[0]!.senses[0]!;
+    const meaning = initialMeanings.pos[0]!.meanings[0]!;
     const issue: V3DraftValidationIssue = {
       schema_version: 3,
       step: "meanings",
-      node_id: sense.id,
+      node_id: meaning.id,
       field: "form_group_id",
-      code: "sense_form_group_required",
+      code: "meaning_form_group_required",
       message: "需要选择变化组",
       // 与后端 meanings_issue 同形：词义问题不带 pos_id，也没有祖先节点。
       node_location: { node_role: "meanings", ancestor_node_ids: [] }
@@ -2614,7 +2617,7 @@ describe("V3WordCreationWizard", () => {
 
     await waitFor(() => {
       const anchor = container.querySelector<HTMLElement>(
-        `[data-v3-field="form_group_id"][data-v3-node-id="${sense.id}"]`
+        `[data-v3-field="form_group_id"][data-v3-node-id="${meaning.id}"]`
       );
       expect(anchor).not.toBeNull();
       expect(
@@ -2872,15 +2875,15 @@ describe("V3WordCreationWizard", () => {
       formsFixture({ pos_id: secondPosId, pos: "verb" }).pos[0]!
     );
     const initialMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
-        { pos_id: UUIDS.pos, grammar_structures: [], senses: [] },
+        { pos_id: UUIDS.pos, grammar_structures: [], meanings: [] },
         {
           pos_id: secondPosId,
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
-              id: "meaning-sense-1",
+              id: "meaning-meaning-1",
               sub_pos: "transitive",
               level: "A1",
               depends_on_context: false,
@@ -2889,7 +2892,7 @@ describe("V3WordCreationWizard", () => {
               relations: []
             },
             {
-              id: "meaning-sense-2",
+              id: "meaning-meaning-2",
               sub_pos: "transitive",
               level: "A1",
               depends_on_context: false,
@@ -2928,7 +2931,11 @@ describe("V3WordCreationWizard", () => {
       message: "第二词性的英文释义无效",
       node_location: {
         node_role: "text_variant",
-        ancestor_node_ids: [secondPosId, "meaning-sense-2", "definition-en-2"],
+        ancestor_node_ids: [
+          secondPosId,
+          "meaning-meaning-2",
+          "definition-en-2"
+        ],
         pos_id: secondPosId
       }
     };
@@ -2973,27 +2980,27 @@ describe("V3WordCreationWizard", () => {
       `[id="${secondTab!.getAttribute("aria-controls")}"]`
     );
     expect(secondPanel).not.toBeNull();
-    const secondSenseHeader = within(secondPanel!)
+    const secondMeaningHeader = within(secondPanel!)
       .getByText(/^2\./u)
       .closest<HTMLElement>('[role="button"]');
-    expect(secondSenseHeader).not.toBeNull();
-    fireEvent.click(secondSenseHeader!);
-    const secondSense = secondSenseHeader!.closest<HTMLElement>(
-      '[data-v3-node-id="meaning-sense-2"]'
+    expect(secondMeaningHeader).not.toBeNull();
+    fireEvent.click(secondMeaningHeader!);
+    const secondMeaning = secondMeaningHeader!.closest<HTMLElement>(
+      '[data-v3-node-id="meaning-meaning-2"]'
     );
-    expect(secondSense).not.toBeNull();
-    const definitionInput = within(secondSense!).getByLabelText(
+    expect(secondMeaning).not.toBeNull();
+    const definitionInput = within(secondMeaning!).getByLabelText(
       "定义 1 英美通用内容"
     );
     await changeVoiceText(definitionInput, {
       target: { value: "local unsaved" }
     });
-    const collapseDefinitions = secondSense?.querySelector<HTMLElement>(
+    const collapseDefinitions = secondMeaning?.querySelector<HTMLElement>(
       'button[aria-label="收起多维释义"]'
     );
     expect(collapseDefinitions).not.toBeNull();
     fireEvent.click(collapseDefinitions!);
-    fireEvent.click(secondSenseHeader!);
+    fireEvent.click(secondMeaningHeader!);
     const firstTab = container.querySelector<HTMLElement>(
       `.ui-tabs-tab[data-node-key="${UUIDS.pos}"] .ui-tabs-tab-btn`
     );
@@ -3006,10 +3013,10 @@ describe("V3WordCreationWizard", () => {
     expect(secondTab).toHaveAttribute("aria-selected", "true");
     expect(
       container.querySelector(
-        '[data-v3-field="sense"][data-v3-node-id="meaning-sense-1"] .ui-collapse-header'
+        '[data-v3-field="meaning"][data-v3-node-id="meaning-meaning-1"] .ui-collapse-header'
       )
     ).toHaveAttribute("aria-expanded", "false");
-    expect(secondSenseHeader).toHaveAttribute("aria-expanded", "true");
+    expect(secondMeaningHeader).toHaveAttribute("aria-expanded", "true");
     expect(definitionInput).toHaveValue("local unsaved");
   });
 
@@ -3046,7 +3053,7 @@ describe("V3WordCreationWizard", () => {
           revision: 3,
           meanings: {
             ...initialWord.meanings,
-            sense_groups: input.content.sense_groups
+            meaning_groups: input.content.meaning_groups
           },
           completed_steps: ["basics", "forms", "meanings"],
           max_reachable_step: "preview"
@@ -3078,7 +3085,7 @@ describe("V3WordCreationWizard", () => {
                 variants.common.spelling = "preview-boundary-form";
               }
               const meanings = structuredClone(context.draftMeanings);
-              meanings.sense_groups[0]!.name_zh = "预览边界词义";
+              meanings.meaning_groups[0]!.name_zh = "预览边界词义";
               context.setDraftForms(forms);
               context.setDraftMeanings(meanings);
             }}
@@ -3130,7 +3137,7 @@ describe("V3WordCreationWizard", () => {
     initialWord.meanings.pos.push({
       pos_id: secondPosId,
       grammar_structures: [],
-      senses: []
+      meanings: []
     });
     const savedFormsWord: AdminWordV3 = {
       ...initialWord,
@@ -3159,7 +3166,7 @@ describe("V3WordCreationWizard", () => {
             onClick={() =>
               context.setDraftMeanings({
                 ...context.draftMeanings,
-                sense_groups: context.draftMeanings.sense_groups.map(
+                meaning_groups: context.draftMeanings.meaning_groups.map(
                   (group, index) =>
                     index === 0 ? { ...group, name_zh: "本地编辑" } : group
                 )
@@ -3261,7 +3268,7 @@ describe("V3WordCreationWizard", () => {
             onClick={() => {
               context.setDraftForms(editedForms(context));
               const meanings = structuredClone(context.draftMeanings);
-              meanings.sense_groups[0]!.name_zh = "仍需保留";
+              meanings.meaning_groups[0]!.name_zh = "仍需保留";
               context.setDraftMeanings(meanings);
             }}
           >
@@ -3571,7 +3578,7 @@ describe("V3WordCreationWizard", () => {
             onClick={() => {
               context.setDraftForms(editedForms(context));
               const meanings = structuredClone(context.draftMeanings);
-              meanings.sense_groups[0]!.name_zh = "冲突本地词义";
+              meanings.meaning_groups[0]!.name_zh = "冲突本地词义";
               context.setDraftMeanings(meanings);
             }}
           >
@@ -3616,12 +3623,12 @@ describe("V3WordCreationWizard", () => {
     const meaningsIssue: V3DraftValidationIssue = {
       schema_version: 3,
       step: "meanings",
-      node_id: "sense-canonical",
+      node_id: "meaning-canonical",
       field: "level",
       code: "definition_invalid",
       message: "词义仍不完整",
       node_location: {
-        node_role: "sense",
+        node_role: "meaning",
         ancestor_node_ids: [UUIDS.pos],
         pos_id: UUIDS.pos
       }
@@ -3674,7 +3681,7 @@ describe("V3WordCreationWizard", () => {
             onClick={() => {
               context.setDraftForms(editedForms(context));
               const meanings = structuredClone(context.draftMeanings);
-              meanings.sense_groups[0]!.name_zh = "待修正词义";
+              meanings.meaning_groups[0]!.name_zh = "待修正词义";
               context.setDraftMeanings(meanings);
             }}
           >
@@ -3722,12 +3729,12 @@ describe("V3WordCreationWizard", () => {
     const meaningsIssue: V3DraftValidationIssue = {
       schema_version: 3,
       step: "meanings",
-      node_id: "sense-canonical",
+      node_id: "meaning-canonical",
       field: "level",
       code: "definition_invalid",
       message: "词义仍不完整",
       node_location: {
-        node_role: "sense",
+        node_role: "meaning",
         ancestor_node_ids: [UUIDS.pos],
         pos_id: UUIDS.pos
       }
@@ -5347,7 +5354,7 @@ describe("V3WordCreationWizard", () => {
         })
     );
     const content: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [],
+      meaning_groups: [],
       pos: []
     };
     renderWizard(requests({ saveMeanings }), {
@@ -5512,7 +5519,7 @@ describe("V3WordCreationWizard", () => {
   it("clears live dirty state when both drafts are restored to canonical content", async () => {
     const source = requests();
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "本地释义", name_en: "Local meaning" }
       ],
       pos: []
@@ -5568,19 +5575,21 @@ describe("V3WordCreationWizard", () => {
   it("syncs canonical meanings projected by a forms save when meanings are clean", async () => {
     const initialWord = word();
     initialWord.meanings = canonicalMeanings(initialWord.forms.pos[0]!.pos_id);
-    initialWord.meanings.sense_groups[0] = {
+    initialWord.meanings.meaning_groups[0] = {
       id: "initial-group",
       name_zh: "旧释义",
       name_en: "Old"
     };
-    initialWord.meanings.pos[0]!.senses[0]!.sense_group_id = "initial-group";
+    initialWord.meanings.pos[0]!.meanings[0]!.meaning_group_id =
+      "initial-group";
     const canonical = word(2, "forms normalized");
-    canonical.meanings.sense_groups[0] = {
+    canonical.meanings.meaning_groups[0] = {
       id: "projected-group",
       name_zh: "服务端投影释义",
       name_en: "Projected"
     };
-    canonical.meanings.pos[0]!.senses[0]!.sense_group_id = "projected-group";
+    canonical.meanings.pos[0]!.meanings[0]!.meaning_group_id =
+      "projected-group";
     renderWizard(
       requests({ saveForms: vi.fn(async () => ({ word: canonical })) }),
       {
@@ -5588,7 +5597,7 @@ describe("V3WordCreationWizard", () => {
         renderStep: (context) => (
           <>
             <output data-testid="forms-save-projected-meaning">
-              {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+              {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
             </output>
             <output data-testid="forms-save-projected-dirty">
               {String(context.dirtySteps.forms)}/
@@ -5632,18 +5641,19 @@ describe("V3WordCreationWizard", () => {
 
   it("syncs canonical forms projected by a meanings save when forms are clean", async () => {
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "待保存释义", name_en: "Local" }
       ],
       pos: []
     };
     const canonical = word(2, "服务端投影词形");
-    canonical.meanings.sense_groups[0] = {
+    canonical.meanings.meaning_groups[0] = {
       id: "normalized-group",
       name_zh: "服务端规范释义",
       name_en: "Normalized"
     };
-    canonical.meanings.pos[0]!.senses[0]!.sense_group_id = "normalized-group";
+    canonical.meanings.pos[0]!.meanings[0]!.meaning_group_id =
+      "normalized-group";
     renderWizard(
       requests({ saveMeanings: vi.fn(async () => ({ word: canonical })) }),
       {
@@ -5653,7 +5663,7 @@ describe("V3WordCreationWizard", () => {
               {spellingOf(context)}
             </output>
             <output data-testid="meanings-save-normalized-meaning">
-              {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+              {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
             </output>
             <output data-testid="meanings-save-projected-dirty">
               {String(context.dirtySteps.forms)}/
@@ -5702,14 +5712,15 @@ describe("V3WordCreationWizard", () => {
 
   it("clears only the successfully saved step while retaining the other live draft", async () => {
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "本地释义", name_en: "Local meaning" }
       ],
       pos: []
     };
     const savedMeanings = word(3, "forms saved");
-    savedMeanings.meanings.sense_groups = localMeanings.sense_groups;
-    savedMeanings.meanings.pos[0]!.senses[0]!.sense_group_id = "local-group";
+    savedMeanings.meanings.meaning_groups = localMeanings.meaning_groups;
+    savedMeanings.meanings.pos[0]!.meanings[0]!.meaning_group_id =
+      "local-group";
     const validate = vi.fn(async () => ({
       schema_version: 3 as const,
       validated_revision: 3,
@@ -5718,7 +5729,7 @@ describe("V3WordCreationWizard", () => {
     }));
     const savedForms = word(2, "forms saved");
     savedForms.meanings = {
-      sense_groups: [
+      meaning_groups: [
         {
           id: "projected-group",
           name_zh: "不应覆盖",
@@ -5740,7 +5751,7 @@ describe("V3WordCreationWizard", () => {
             {String(context.dirtySteps.meanings)}
           </output>
           <output data-testid="live-meaning-name">
-            {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+            {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
           </output>
           <output data-testid="mixed-save-revision">
             {context.word.revision}
@@ -5807,7 +5818,7 @@ describe("V3WordCreationWizard", () => {
   it("收尾提交在向导管线里丢掉没填的译文录入位", async () => {
     const empty = () => ({ version: 2 as const, text: "", annotations: [] });
     const localMeanings = toWritableMeanings(word().meanings);
-    const sentence = localMeanings.pos[0]!.senses[0]!.sentences[0]!;
+    const sentence = localMeanings.pos[0]!.meanings[0]!.sentences[0]!;
     // 初/中/高/高 四个录入位，只填了中阶那条。
     sentence.zh_translations = [
       { id: "translation-1", band: "word_for_word", content: empty() },
@@ -5859,7 +5870,7 @@ describe("V3WordCreationWizard", () => {
     // 出站 payload 只保留填过的那条；清洗必须发生在 wizard 这一层，
     // 挪回步骤组件里会让「确认影响并完成」那条旁路重新漏掉。
     expect(
-      saveMeanings.mock.calls[0]![1].content.pos[0]!.senses[0]!.sentences[0]!
+      saveMeanings.mock.calls[0]![1].content.pos[0]!.meanings[0]!.sentences[0]!
         .zh_translations
     ).toEqual([
       expect.objectContaining({ id: "translation-2", band: "balanced_fluency" })
@@ -5868,7 +5879,7 @@ describe("V3WordCreationWizard", () => {
 
   it("saves dirty forms before an ordinary meanings save and uses the accepted revision", async () => {
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "待规范释义", name_en: "Local" }
       ],
       pos: []
@@ -5891,12 +5902,13 @@ describe("V3WordCreationWizard", () => {
       }
     );
     const canonical = word(3, "已顺序保存两步");
-    canonical.meanings.sense_groups[0] = {
+    canonical.meanings.meaning_groups[0] = {
       id: "normalized-group",
       name_zh: "规范后释义",
       name_en: "Normalized"
     };
-    canonical.meanings.pos[0]!.senses[0]!.sense_group_id = "normalized-group";
+    canonical.meanings.pos[0]!.meanings[0]!.meaning_group_id =
+      "normalized-group";
     const saveMeanings = vi.fn(
       async (
         _wordId: string,
@@ -5913,7 +5925,7 @@ describe("V3WordCreationWizard", () => {
             {spellingOf(context)}
           </output>
           <output data-testid="normalized-meaning-after-save">
-            {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+            {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
           </output>
           <output data-testid="dirty-form-after-save-state">
             {String(context.dirtySteps.forms)}/
@@ -5926,7 +5938,7 @@ describe("V3WordCreationWizard", () => {
             type="button"
             onClick={() => {
               context.setDraftForms(editedDedicatedForms(context));
-              context.setDraftMeanings(bindFirstSense(localMeanings));
+              context.setDraftMeanings(bindFirstMeaning(localMeanings));
             }}
           >
             编辑词形和释义
@@ -5990,8 +6002,8 @@ describe("V3WordCreationWizard", () => {
             onClick={() => {
               context.setDraftForms(editedDedicatedForms(context));
               const meanings = structuredClone(context.draftMeanings);
-              meanings.sense_groups[0]!.name_zh = "普通保存仍需保留";
-              context.setDraftMeanings(bindFirstSense(meanings));
+              meanings.meaning_groups[0]!.name_zh = "普通保存仍需保留";
+              context.setDraftMeanings(bindFirstMeaning(meanings));
             }}
           >
             编辑普通保存草稿
@@ -6036,7 +6048,7 @@ describe("V3WordCreationWizard", () => {
     const published = word(2, "published canonical");
     published.status = "published";
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "late-group", name_zh: "发布中编辑", name_en: "Late edit" }
       ],
       pos: []
@@ -6051,7 +6063,7 @@ describe("V3WordCreationWizard", () => {
             {String(context.dirtySteps.meanings)}
           </output>
           <output data-testid="stale-publish-meaning">
-            {context.draftMeanings.sense_groups[0]?.name_zh ?? "none"}
+            {context.draftMeanings.meaning_groups[0]?.name_zh ?? "none"}
           </output>
           <button type="button" onClick={() => void context.actions.publish()}>
             延迟发布
@@ -6091,7 +6103,7 @@ describe("V3WordCreationWizard", () => {
         {
           id: "draft_relation:relation-1",
           kind: "draft_relation" as const,
-          target: { pos_id: "pos-1", sense_id: "sense-1" },
+          target: { pos_id: "pos-1", meaning_id: "meaning-1" },
           stale: true,
           source: { entry_id: "entry-source" }
         }
@@ -6229,7 +6241,7 @@ describe("V3WordCreationWizard", () => {
       ) => envelope(3, "forms saved later")
     );
     const localMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [
+      meaning_groups: [
         { id: "local-group", name_zh: "推进 revision", name_en: "Advance" }
       ],
       pos: []
@@ -7014,7 +7026,10 @@ it.each(["supersede", "unmount"] as const)(
         await actions!.navigateIssue({
           ...issue,
           step: "meanings",
-          node_location: { node_role: "meanings.sense", ancestor_node_ids: [] }
+          node_location: {
+            node_role: "meanings.meaning",
+            ancestor_node_ids: []
+          }
         });
       });
     await act(() => vi.runAllTimersAsync());
@@ -7079,7 +7094,7 @@ it("共享内容定位等待异步挂载的内容编辑按钮", async () => {
 
 it("正文关联校验失败定位到所属英文正文输入框", async () => {
   const initialWord = word();
-  const en = initialWord.meanings.pos[0]!.senses[0]!.sentences[0]!.en_text;
+  const en = initialWord.meanings.pos[0]!.meanings[0]!.sentences[0]!.en_text;
   if (en.mode !== "unified") throw new Error("fixture");
   const issue: V3DraftValidationIssue = {
     ...validationIssue(),
@@ -7129,7 +7144,7 @@ describe("新草稿默认录入位", () => {
       const initialWord: AdminWordV3 = word();
       initialWord.id = `initial-pos-${setter}`;
       initialWord.forms = { forms_format: "shared_v1", contents: [], pos: [] };
-      initialWord.meanings = { sense_groups: [], pos: [] };
+      initialWord.meanings = { meaning_groups: [], pos: [] };
       const key = snapshotKey("admin-1", `word-v3:${initialWord.id}`);
       onTestFinished(() => sessionStorage.removeItem(key));
       const { seen, renderStep } = capture();
@@ -7182,7 +7197,7 @@ describe("新草稿默认录入位", () => {
           revision: canonical.revision + 1,
           meanings: {
             ...canonical.meanings,
-            sense_groups: input.content.sense_groups
+            meaning_groups: input.content.meaning_groups
           }
         };
         return { word: canonical };
@@ -7204,13 +7219,13 @@ describe("新草稿默认录入位", () => {
     for (const name of ["第一版词义", "第二版词义"]) {
       act(() => {
         const content = structuredClone(seen.context!.draftMeanings);
-        content.sense_groups[0]!.name_zh = name;
+        content.meaning_groups[0]!.name_zh = name;
         seen.context!.setDraftMeanings(content);
       });
       await act(() =>
         seen.context!.actions.saveMeanings(seen.context!.draftMeanings, "save")
       );
-      expect(seen.context!.draftMeanings.sense_groups[0]!.name_zh).toBe(name);
+      expect(seen.context!.draftMeanings.meaning_groups[0]!.name_zh).toBe(name);
       expect(seen.context!.draftForms).toEqual(filledForms);
       expect(seen.context!.dirtySteps).toEqual({
         forms: true,
@@ -7230,9 +7245,9 @@ describe("新草稿默认录入位", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "恢复编辑" }));
     expect(reopened.seen.context!.draftForms).toEqual(filledForms);
-    expect(reopened.seen.context!.draftMeanings.sense_groups[0]!.name_zh).toBe(
-      "第二版词义"
-    );
+    expect(
+      reopened.seen.context!.draftMeanings.meaning_groups[0]!.name_zh
+    ).toBe("第二版词义");
   });
 
   it("刚创建时铺出词形模板并把语义区间摆够默认条数", async () => {
@@ -7244,7 +7259,7 @@ describe("新草稿默认录入位", () => {
     });
 
     await waitFor(() =>
-      expect(seen.context!.draftMeanings.sense_groups).toHaveLength(5)
+      expect(seen.context!.draftMeanings.meaning_groups).toHaveLength(5)
     );
     // 新建词条摆一次该词性名下的词形类型（禅道 TASK#7），挂在别的词性下的不摆；
     // 摆完就是普通草稿数据，删掉哪行就是哪行，再进草稿不会补回来。
@@ -7361,7 +7376,7 @@ describe("新草稿默认录入位", () => {
     expect(
       seen.context!.draftForms.pos[0]!.forms.map((form) => form.form_type)
     ).toEqual(["base"]);
-    expect(seen.context!.draftMeanings.sense_groups).toHaveLength(1);
+    expect(seen.context!.draftMeanings.meaning_groups).toHaveLength(1);
     expect(seen.context!.hasUnsavedChanges).toBe(false);
   });
 
@@ -7376,22 +7391,22 @@ describe("新草稿默认录入位", () => {
     expect(
       seen.context!.draftForms.pos[0]!.forms.map((form) => form.form_type)
     ).toEqual(["base"]);
-    expect(seen.context!.draftMeanings.sense_groups).toHaveLength(1);
+    expect(seen.context!.draftMeanings.meaning_groups).toHaveLength(1);
     expect(seen.context!.hasUnsavedChanges).toBe(false);
   });
 });
 
 it("词形页将专用状态与绑定一次保存；失败保留选择，成功后清除绑定脏状态", async () => {
   const initial = word();
-  initial.capabilities.atomic_form_sense_bindings = true;
+  initial.capabilities.atomic_form_meaning_bindings = true;
   const groupId = initial.forms.pos[0]!.form_groups[0]!.id;
-  const senseId = initial.meanings.pos[0]!.senses[0]!.id;
+  const meaningId = initial.meanings.pos[0]!.meanings[0]!.id;
   let server = structuredClone(initial);
   let attempt = 0;
   const source = requests({
     saveForms: vi.fn(async (_id, input) => {
-      expect(input.sense_bindings).toEqual([
-        { sense_id: senseId, form_group_id: groupId }
+      expect(input.meaning_bindings).toEqual([
+        { meaning_id: meaningId, form_group_id: groupId }
       ]);
       if (attempt++ === 0) throw new HttpError(500, "temporary failure");
       server = {
@@ -7400,7 +7415,7 @@ it("词形页将专用状态与绑定一次保存；失败保留选择，成功�
         forms: input.content,
         meanings: structuredClone(server.meanings)
       };
-      server.meanings.pos[0]!.senses[0]!.form_group_id = groupId;
+      server.meanings.pos[0]!.meanings[0]!.form_group_id = groupId;
       return { word: server };
     })
   });
@@ -7413,7 +7428,7 @@ it("词形页将专用状态与绑定一次保存；失败保留选择，成功�
             const forms = structuredClone(context.draftForms);
             forms.pos[0]!.form_groups[0]!.scope = "dedicated";
             const meanings = structuredClone(context.draftMeanings);
-            meanings.pos[0]!.senses[0]!.form_group_id = groupId;
+            meanings.pos[0]!.meanings[0]!.form_group_id = groupId;
             context.setDraftForms(forms);
             context.setDraftMeanings(meanings);
           }}
@@ -7428,7 +7443,7 @@ it("词形页将专用状态与绑定一次保存；失败保留选择，成功�
           {String(context.dirtySteps.meanings)}
         </output>
         <output data-testid="local-binding">
-          {context.draftMeanings.pos[0]!.senses[0]!.form_group_id}
+          {context.draftMeanings.pos[0]!.meanings[0]!.form_group_id}
         </output>
         <output data-testid="binding-revision">{context.word.revision}</output>
       </>
@@ -7452,7 +7467,7 @@ it("解除专用绑定后选回原词义不应留下假脏状态，实际释义�
   const initial = word();
   const groupId = initial.forms.pos[0]!.form_groups[0]!.id;
   initial.forms.pos[0]!.form_groups[0]!.scope = "dedicated";
-  initial.meanings.pos[0]!.senses[0]!.form_group_id = groupId;
+  initial.meanings.pos[0]!.meanings[0]!.form_group_id = groupId;
   const source = requests();
   renderWizard(source, {
     initialWord: initial,
@@ -7461,8 +7476,8 @@ it("解除专用绑定后选回原词义不应留下假脏状态，实际释义�
         const forms = structuredClone(context.draftForms);
         forms.pos[0]!.form_groups[0]!.scope = bound ? "dedicated" : "general";
         const meanings = structuredClone(context.draftMeanings);
-        delete meanings.pos[0]!.senses[0]!.form_group_id;
-        meanings.pos[0]!.senses[0]!.form_group_ids = bound ? [groupId] : [];
+        delete meanings.pos[0]!.meanings[0]!.form_group_id;
+        meanings.pos[0]!.meanings[0]!.form_group_ids = bound ? [groupId] : [];
         context.setDraftForms(forms);
         context.setDraftMeanings(meanings);
       };
@@ -7473,7 +7488,7 @@ it("解除专用绑定后选回原词义不应留下假脏状态，实际释义�
           <button
             onClick={() => {
               const meanings = structuredClone(context.draftMeanings);
-              const definition = meanings.pos[0]!.senses[0]!.definitions[0]!;
+              const definition = meanings.pos[0]!.meanings[0]!.definitions[0]!;
               if (definition.definition_mode === "zh_definition")
                 definition.content.text = "真正改过的释义";
               context.setDraftMeanings(meanings);

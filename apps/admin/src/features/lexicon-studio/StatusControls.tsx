@@ -154,7 +154,7 @@ export function EntryRow({
         {target ? <EntryLink entry={target} /> : <strong>{word}</strong>}
         {target && status.hasNamesake(target) && (
           <span
-            className="studio-entry-sense"
+            className="studio-entry-meaning"
             title={target.gloss ?? undefined}
           >
             {target.gloss ||

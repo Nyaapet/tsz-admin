@@ -104,11 +104,12 @@ function meaningPosOwnsIssue(
   ) {
     return true;
   }
-  return pos.senses.some((sense) => {
-    if (nodeIds.has(sense.id)) return true;
-    if (sense.sense_group_id && nodeIds.has(sense.sense_group_id)) return true;
+  return pos.meanings.some((meaning) => {
+    if (nodeIds.has(meaning.id)) return true;
+    if (meaning.meaning_group_id && nodeIds.has(meaning.meaning_group_id))
+      return true;
     if (
-      sense.definitions.some((definition) => {
+      meaning.definitions.some((definition) => {
         if (nodeIds.has(definition.id)) return true;
         if ("content_id" in definition && nodeIds.has(definition.content_id)) {
           return true;
@@ -127,7 +128,7 @@ function meaningPosOwnsIssue(
       return true;
     }
     if (
-      sense.sentences.some((sentence) => {
+      meaning.sentences.some((sentence) => {
         if (
           nodeIds.has(sentence.id) ||
           nodeIds.has(sentence.zh_text_id) ||
@@ -148,8 +149,8 @@ function meaningPosOwnsIssue(
       return true;
     }
     return (
-      sense.relations.some((relation) => nodeIds.has(relation.id)) ||
-      (sense.component_usages ?? []).some((usage) => nodeIds.has(usage.id))
+      meaning.relations.some((relation) => nodeIds.has(relation.id)) ||
+      (meaning.component_usages ?? []).some((usage) => nodeIds.has(usage.id))
     );
   });
 }

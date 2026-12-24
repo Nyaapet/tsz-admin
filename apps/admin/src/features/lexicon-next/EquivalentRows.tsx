@@ -3,15 +3,15 @@ import type {
   LexiconTaxonomy,
   NextEquivalent,
   NextEquivalentCatalog,
-  NextSense
+  NextMeaning
 } from "@tsz/types";
-import { SenseEmptyState } from "./SenseEmptyState";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 import { Alert, Button, Skeleton, Space, Tag } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { ChevronDown, Languages, Plus, Trash2 } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import {
   commonnessUnits,
   emptyEquivalentMetadata,
@@ -120,7 +120,7 @@ function TaxonomyPicker({
 }
 
 export function EquivalentRows({
-  sense,
+  meaning,
   locale,
   disabled,
   catalog,
@@ -130,7 +130,7 @@ export function EquivalentRows({
   onRetry,
   onChange
 }: {
-  sense: NextSense;
+  meaning: NextMeaning;
   locale: string;
   disabled: boolean;
   catalog?: NextEquivalentCatalog;
@@ -138,7 +138,7 @@ export function EquivalentRows({
   catalogError: boolean;
   remaining: number;
   onRetry: () => void;
-  onChange: (patch: Partial<NextSense>) => void;
+  onChange: (patch: Partial<NextMeaning>) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const [collapsed, setCollapsed] = useState(false);
@@ -148,8 +148,8 @@ export function EquivalentRows({
   const [editing, setEditing] = useState(false);
   const pinnedOrder = useRef<string[]>([]);
   const composing = useRef(false);
-  const visible = sense.equivalents.filter((row) => row.locale === locale);
-  const noEquivalents = sense.no_equivalents?.includes(locale) ?? false;
+  const visible = meaning.equivalents.filter((row) => row.locale === locale);
+  const noEquivalents = meaning.no_equivalents?.includes(locale) ?? false;
   const inputHint = t("eq_input_hint");
   const sorted = sortedEquivalents(visible, domain || undefined);
   const rows = editing
@@ -160,12 +160,14 @@ export function EquivalentRows({
     : sorted;
   const update = (row: NextEquivalent) =>
     onChange({
-      equivalents: sense.equivalents.map((item) =>
+      equivalents: meaning.equivalents.map((item) =>
         item.id === row.id ? row : item
       )
     });
   const remove = (id: string) =>
-    onChange({ equivalents: sense.equivalents.filter((row) => row.id !== id) });
+    onChange({
+      equivalents: meaning.equivalents.filter((row) => row.id !== id)
+    });
   const title = t("eq_title");
   const missing =
     catalog &&
@@ -184,7 +186,7 @@ export function EquivalentRows({
         )
     );
   function add(value = input) {
-    const batch = parseEquivalentBatch(value, sense.equivalents, locale);
+    const batch = parseEquivalentBatch(value, meaning.equivalents, locale);
     if (batch.error) {
       setInput(value);
       setError("text");
@@ -198,7 +200,7 @@ export function EquivalentRows({
     if (batch.words.length)
       onChange({
         equivalents: [
-          ...sense.equivalents,
+          ...meaning.equivalents,
           ...batch.words.map((text) => ({
             id: crypto.randomUUID(),
             locale,
@@ -206,7 +208,7 @@ export function EquivalentRows({
             metadata: emptyEquivalentMetadata()
           }))
         ],
-        no_equivalents: (sense.no_equivalents ?? []).filter(
+        no_equivalents: (meaning.no_equivalents ?? []).filter(
           (item) => item !== locale
         )
       });
@@ -218,7 +220,7 @@ export function EquivalentRows({
     setEditing(true);
   }
   return (
-    <SenseSection
+    <MeaningSection
       label={title}
       count={visible.length}
       unit={t("next_editor_content_unit")}
@@ -325,7 +327,7 @@ export function EquivalentRows({
           disabled &&
           !loading &&
           !catalogError && (
-            <SenseEmptyState
+            <MeaningEmptyState
               icon={Languages}
               description={t(noEquivalents ? "eq_no_suitable" : "eq_empty")}
             />
@@ -496,6 +498,6 @@ export function EquivalentRows({
           </div>
         )}
       </div>
-    </SenseSection>
+    </MeaningSection>
   );
 }

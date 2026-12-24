@@ -118,7 +118,7 @@ export function V3ProductProgressList({
                       row.details.map((detail, index) => (
                         <li key={detail.key} data-pending={detail.pending}>
                           <div className="v3-product-progress-detail">
-                            {row.key === "sense_groups" && (
+                            {row.key === "meaning_groups" && (
                               <span className="v3-product-progress-ordinal">
                                 {index + 1}.
                               </span>

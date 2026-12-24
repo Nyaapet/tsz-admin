@@ -58,7 +58,7 @@ function v3Word(): import("@tsz/shared").ExpandedAdminWordV3 {
         }
       ]
     },
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: ["basics", "forms"],
     max_reachable_step: "meanings",
     created_by: "admin",

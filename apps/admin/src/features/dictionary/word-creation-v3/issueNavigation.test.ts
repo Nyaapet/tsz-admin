@@ -44,7 +44,7 @@ describe("V3 issue navigation", () => {
         message: "invalid",
         node_location: {
           node_role: "text_variant",
-          ancestor_node_ids: ["pos-2", "sense-2", "definition-2"],
+          ancestor_node_ids: ["pos-2", "meaning-2", "definition-2"],
           pos_id: "pos-2"
         }
       })

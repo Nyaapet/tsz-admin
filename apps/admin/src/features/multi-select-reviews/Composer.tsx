@@ -76,7 +76,7 @@ function targets(rows: ReviewCandidate[]) {
     if (!row.structure_text || !row.structure_id) continue;
     const key = row.source.entry_id + ":" + row.structure_id;
     const group = groups.get(key) ?? [];
-    if (!group.some((o) => o.source.sense_id === row.source.sense_id))
+    if (!group.some((o) => o.source.meaning_id === row.source.meaning_id))
       group.push(row);
     groups.set(key, group);
   }

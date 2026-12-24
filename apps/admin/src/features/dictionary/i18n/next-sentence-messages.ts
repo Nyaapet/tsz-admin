@@ -1,6 +1,6 @@
 export const nextSentenceMessages = {
   lex_tags: ["标签", "標籤", "Tags"],
-  lex_sense_tags: ["词义标签", "詞義標籤", "Sense tags"],
+  lex_meaning_tags: ["词义标签", "詞義標籤", "Meaning tags"],
   lex_choose_tags: ["选择标签", "選擇標籤", "Select tags"],
   lex_all_tags: ["全选", "全選", "Select all"],
   next_sentence_reference_label: [

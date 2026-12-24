@@ -7,7 +7,7 @@ import {
   waitFor
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { LexiconTaxonomy, NextSense } from "@tsz/types";
+import type { LexiconTaxonomy, NextMeaning } from "@tsz/types";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   equivalentScore,
@@ -36,8 +36,8 @@ const catalog = {
   registers: [taxonomy("spoken", "口语"), taxonomy("formal", "正式")],
   domains: [taxonomy("business", "商业"), taxonomy("medicine", "医学")]
 };
-const initial: NextSense = {
-  id: "sense",
+const initial: NextMeaning = {
+  id: "meaning",
   part_of_speech: "noun",
   definitions: [],
   equivalents: []
@@ -49,17 +49,17 @@ function Editor({
   remaining = 500,
   retry = vi.fn()
 }: {
-  value?: NextSense;
+  value?: NextMeaning;
   disabled?: boolean;
   error?: boolean;
   remaining?: number;
   retry?: () => void;
 }) {
-  const [sense, setSense] = useState(value);
+  const [meaning, setMeaning] = useState(value);
   return (
     <>
       <EquivalentRows
-        sense={sense}
+        meaning={meaning}
         locale="zh-Hans"
         disabled={disabled}
         catalog={error ? undefined : catalog}
@@ -67,13 +67,15 @@ function Editor({
         catalogError={error}
         remaining={remaining}
         onRetry={retry}
-        onChange={(patch) => setSense((current) => ({ ...current, ...patch }))}
+        onChange={(patch) =>
+          setMeaning((current) => ({ ...current, ...patch }))
+        }
       />
-      <output data-testid="saved">{JSON.stringify(sense)}</output>
+      <output data-testid="saved">{JSON.stringify(meaning)}</output>
     </>
   );
 }
-const saved = (): NextSense =>
+const saved = (): NextMeaning =>
   JSON.parse(screen.getByTestId("saved").textContent!);
 const input = () => screen.getByRole("textbox", { name: "批量录入常见译词" });
 function add(text: string) {
@@ -213,13 +215,13 @@ describe("媒介语译词", () => {
       schema_version: 1 as const,
       headword: "job",
       forms: [],
-      senses: [saved()]
+      meanings: [saved()]
     };
     add("工作，职业");
     fireEvent.change(screen.getByRole("textbox", { name: "工作的常见度" }), {
       target: { value: "100.1" }
     });
-    expect(draftProblem({ ...draft, senses: [saved()] }, true)).toContain(
+    expect(draftProblem({ ...draft, meanings: [saved()] }, true)).toContain(
       "0.1–100"
     );
     fireEvent.change(screen.getByRole("textbox", { name: "工作的常见度" }), {
@@ -231,7 +233,7 @@ describe("媒介语译词", () => {
     expect(
       within(screen.getByRole("table")).getAllByRole("alert").length
     ).toBeGreaterThan(0);
-    expect(draftProblem({ ...draft, senses: [saved()] }, true)).toContain(
+    expect(draftProblem({ ...draft, meanings: [saved()] }, true)).toContain(
       "已有该译词"
     );
   });

@@ -43,7 +43,7 @@ function word(): import("@tsz/shared").ExpandedAdminWordV3 {
       pronunciation_normalization_version: "nfkc_trim_lower_v1"
     },
     forms,
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: ["basics", "forms", "meanings"],
     max_reachable_step: "preview",
     created_by: "admin-1",

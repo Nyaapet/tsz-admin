@@ -22,9 +22,9 @@ import type { AdminWordV3, SharedSentence } from "@tsz/types";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
 import { api, useAuthStore } from "@/lib/auth";
 import {
-  SenseSectionBody,
-  SenseSectionTitle
-} from "../dictionary/word-creation-v3/components/V3SenseSection";
+  MeaningSectionBody,
+  MeaningSectionTitle
+} from "../dictionary/word-creation-v3/components/V3MeaningSection";
 import { V3EnglishTextPreview } from "../dictionary/word-creation-v3/components/V3EnglishTextPreview";
 import { SentenceEditor } from "./SentenceEditor";
 import { V3RowIndex } from "../dictionary/word-creation-v3/components/V3RowIndex";
@@ -43,7 +43,7 @@ function translationBands(
 
 export function WordSentences({
   sourceWord,
-  senseId,
+  meaningId,
   editor,
   onOpen,
   onClose,
@@ -53,7 +53,7 @@ export function WordSentences({
   onFocusHandled
 }: {
   sourceWord: AdminWordV3;
-  senseId: string;
+  meaningId: string;
   editor?: SharedSentence | "new";
   onOpen: (editor: SharedSentence | "new") => void;
   onClose: () => void;
@@ -85,9 +85,9 @@ export function WordSentences({
       )
     );
   const entryId = sourceWord.id;
-  const savedSense = sourceWord.meanings.pos
-    .flatMap((pos) => pos.senses)
-    .find((sense) => sense.id === senseId);
+  const savedMeaning = sourceWord.meanings.pos
+    .flatMap((pos) => pos.meanings)
+    .find((meaning) => meaning.id === meaningId);
   const { message, modal } = App.useApp();
   const client = useQueryClient();
   const [collapsed, setCollapsed] = useState(false);
@@ -96,7 +96,7 @@ export function WordSentences({
     queryKey: [
       "shared-sentences",
       entryId,
-      senseId,
+      meaningId,
       sourceWord.revision,
       page,
       readOnly
@@ -105,11 +105,11 @@ export function WordSentences({
       api.sentences.list({
         view: readOnly ? "published" : "draft",
         entry_id: entryId,
-        sense_id: senseId,
+        meaning_id: meaningId,
         page,
         page_size: PAGE_SIZE
       }),
-    enabled: !!savedSense && canRead
+    enabled: !!savedMeaning && canRead
   });
   const rows = query.data?.items ?? [];
   const selectedIndex =
@@ -177,7 +177,7 @@ export function WordSentences({
           .setVisibility(entryId, item.id, {
             base_revision: sourceWord.revision,
             hidden: true,
-            sense_id: senseId
+            meaning_id: meaningId
           })
           .then(() => {
             setPage(1);
@@ -204,25 +204,25 @@ export function WordSentences({
     );
   return (
     <section
-      className={`word-sense-section${collapsed ? " is-collapsed" : ""}`}
+      className={`word-meaning-section${collapsed ? " is-collapsed" : ""}`}
       data-sentence-entry-id={entryId}
-      data-sentence-sense-id={senseId}
+      data-sentence-meaning-id={meaningId}
     >
-      <SenseSectionTitle
+      <MeaningSectionTitle
         label={t("panel_examples_2")}
         count={query.data?.total ?? 0}
         unit={t("row_count_unit", { count: query.data?.total ?? 0 })}
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
       />
-      <SenseSectionBody collapsed={collapsed}>
+      <MeaningSectionBody collapsed={collapsed}>
         {editor && (editor === "new" ? canCreate : canEditSentence(editor)) && (
           <SentenceEditor
             key={editor === "new" ? "new" : `${editor.id}:${editor.revision}`}
             sourceWord={sourceWord}
-            sourceSenseId={senseId}
+            sourceMeaningId={meaningId}
             rowIndex={editorIndex}
-            initialLevel={savedSense?.level}
+            initialLevel={savedMeaning?.level}
             registerLeaveGuard={registerLeaveGuard}
             sentence={editor === "new" ? undefined : editor}
             onClose={onClose}
@@ -234,7 +234,7 @@ export function WordSentences({
           />
         )}
         <Flex vertical gap="small">
-          {savedSense && (
+          {savedMeaning && (
             <Typography.Text type="secondary">
               {t(
                 "panel_saving_only_updates_the_example_draft_display_updates_after_publishing_the"
@@ -355,7 +355,7 @@ export function WordSentences({
           {canCreate && (
             <Tooltip
               title={
-                !savedSense
+                !savedMeaning
                   ? t("panel_save_the_meaning_before_adding_examples")
                   : undefined
               }
@@ -364,17 +364,17 @@ export function WordSentences({
               <span
                 style={{
                   display: "block",
-                  cursor: !savedSense ? "not-allowed" : undefined
+                  cursor: !savedMeaning ? "not-allowed" : undefined
                 }}
-                tabIndex={!savedSense ? 0 : undefined}
+                tabIndex={!savedMeaning ? 0 : undefined}
               >
                 <Button
                   block
                   type="dashed"
                   className="word-section-add-button"
                   icon={<PlusIcon aria-hidden />}
-                  disabled={!savedSense}
-                  style={!savedSense ? { pointerEvents: "none" } : undefined}
+                  disabled={!savedMeaning}
+                  style={!savedMeaning ? { pointerEvents: "none" } : undefined}
                   onClick={() => onOpen("new")}
                 >
                   {t("panel_add_example")}
@@ -383,7 +383,7 @@ export function WordSentences({
             </Tooltip>
           )}
         </Flex>
-      </SenseSectionBody>
+      </MeaningSectionBody>
     </section>
   );
 }

@@ -11,7 +11,7 @@ it("旧名单按编号保留前导零与引号，忽略旧报价、试音来源�
       source_id: "0001",
       entry_id: id(1),
       publication_id: id(2),
-      sense_id: id(3),
+      meaning_id: id(3),
       sentence_id: id(4),
       accent: "us",
       min_level: "A2",

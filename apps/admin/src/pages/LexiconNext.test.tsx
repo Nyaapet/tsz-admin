@@ -105,7 +105,7 @@ const entry: NextEntry = {
   kind: "word",
   revision: 1,
   updated_at: "2026-11-11T00:00:00Z",
-  draft: { schema_version: 1, headword: "centre", forms: [], senses: [] }
+  draft: { schema_version: 1, headword: "centre", forms: [], meanings: [] }
 };
 function requests() {
   return {
@@ -1090,9 +1090,9 @@ it("humor 旧稿缺少语法结构时可直接切换口音，编辑模板后才�
       ...entry.draft,
       headword: "humor",
       form_editor: applyFormsStructure(emptyFormEditor(), formsFixture()),
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [
             {
@@ -1256,9 +1256,9 @@ it("编辑中切换媒介语言保留编辑页，并按词条原媒介语言编�
     medium_locale: "zh-Hant",
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: null,
           definitions: [
             {
@@ -1297,7 +1297,7 @@ it("编辑中切换媒介语言保留编辑页，并按词条原媒介语言编�
   fireEvent.click(button("保存完整草稿"));
 
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
-  expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
+  expect(api.save.mock.calls[0]![1].draft.meanings[0].definitions).toEqual([
     expect.objectContaining({
       locale: "zh-Hant",
       text: "保存后的繁体内容"
@@ -2836,7 +2836,7 @@ describe("发布预检逐条确认", () => {
     node_id: "us-translation",
     field: "sentence_translation_review",
     message: "美式例句译文存疑，请核对并确认",
-    sense_id: "sense-review-two",
+    meaning_id: "meaning-review-two",
     sentence_id: "review-sentence",
     variant_id: "review-us",
     target_locale: "en-US" as const,
@@ -2907,13 +2907,15 @@ describe("发布预检逐条确认", () => {
       sentence_resources: [source],
       draft: {
         ...entry.draft,
-        senses: ["sense-review-one", reviewItem.sense_id].map((senseId) => ({
-          id: senseId,
-          part_of_speech: "noun",
-          definitions: [],
-          equivalents: [],
-          sentence_ids: [source.id]
-        }))
+        meanings: ["meaning-review-one", reviewItem.meaning_id].map(
+          (meaningId) => ({
+            id: meaningId,
+            part_of_speech: "noun",
+            definitions: [],
+            equivalents: [],
+            sentence_ids: [source.id]
+          })
+        )
       }
     };
     const api = {
@@ -3029,8 +3031,8 @@ describe("发布预检逐条确认", () => {
         )
       );
       expect(
-        document.activeElement?.closest('[data-v3-field="sense"]')
-      ).toHaveAttribute("data-v3-node-id", reviewItem.sense_id);
+        document.activeElement?.closest('[data-v3-field="meaning"]')
+      ).toHaveAttribute("data-v3-node-id", reviewItem.meaning_id);
       fireEvent.change(document.activeElement!, {
         target: { value: "我们在市中心见面。" }
       });
@@ -3293,10 +3295,10 @@ describe("发布预检逐条确认", () => {
 describe("新版词库手工闭环", () => {
   it("恢复本地方言配对草稿时保留编辑后的配对目标", async () => {
     const api = requests();
-    const senseId = "00000000-0000-4000-8000-000000000007";
+    const meaningId = "00000000-0000-4000-8000-000000000007";
     const peer = {
       entry_id: "peer-edited",
-      sense_id: "peer-sense-edited",
+      meaning_id: "peer-meaning-edited",
       revision: 4,
       headword: "colour",
       gloss: "颜色",
@@ -3304,9 +3306,9 @@ describe("新版词库手工闭环", () => {
     };
     const original = {
       ...entry,
-      dialect_senses: [
+      dialect_meanings: [
         {
-          sense_id: senseId,
+          meaning_id: meaningId,
           usage: "en-GB" as const,
           paired: true,
           no_equivalent: false,
@@ -3314,16 +3316,16 @@ describe("新版词库手工闭环", () => {
           target: {
             ...peer,
             entry_id: "peer-server",
-            sense_id: "peer-server-sense",
+            meaning_id: "peer-server-meaning",
             headword: "apartment"
           }
         }
       ],
       draft: {
         ...entry.draft,
-        senses: [
+        meanings: [
           {
-            id: senseId,
+            id: meaningId,
             part_of_speech: "noun",
             definitions: [],
             equivalents: []
@@ -3341,8 +3343,8 @@ describe("新版词库手工闭环", () => {
       draft_schema_version: 1,
       draft: structuredClone(original.draft),
       edited_pairs: {
-        [senseId]: {
-          sense_id: senseId,
+        [meaningId]: {
+          meaning_id: meaningId,
           usage: "en-GB",
           paired: true,
           no_equivalent: false,
@@ -3380,12 +3382,12 @@ describe("新版词库手工闭环", () => {
       relation: "synonym" as const,
       score: "100",
       target_word_id: crypto.randomUUID(),
-      target_sense_id: crypto.randomUUID()
+      target_meaning_id: crypto.randomUUID()
     };
     const edited = {
       ...entry.draft,
       headword: "central",
-      senses: [
+      meanings: [
         {
           id: crypto.randomUUID(),
           part_of_speech: "noun",
@@ -3427,25 +3429,25 @@ describe("新版词库手工闭环", () => {
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
     expect(api.save.mock.calls[0]![1].draft).toMatchObject({
       headword: "central",
-      senses: [{ id: edited.senses[0]!.id, relations: [synonym] }]
+      meanings: [{ id: edited.meanings[0]!.id, relations: [synonym] }]
     });
   });
 
   it("放弃方言配对本地草稿后清除快照并回到服务器配对目标", async () => {
     const api = requests();
-    const senseId = "00000000-0000-4000-8000-000000000007";
+    const meaningId = "00000000-0000-4000-8000-000000000007";
     const original = {
       ...entry,
-      dialect_senses: [
+      dialect_meanings: [
         {
-          sense_id: senseId,
+          meaning_id: meaningId,
           usage: "en-GB" as const,
           paired: true,
           no_equivalent: false,
           note: "",
           target: {
             entry_id: "peer-server",
-            sense_id: "peer-server-sense",
+            meaning_id: "peer-server-meaning",
             revision: 1,
             headword: "apartment",
             gloss: "公寓",
@@ -3455,9 +3457,9 @@ describe("新版词库手工闭环", () => {
       ],
       draft: {
         ...entry.draft,
-        senses: [
+        meanings: [
           {
-            id: senseId,
+            id: meaningId,
             part_of_speech: "noun",
             definitions: [],
             equivalents: []
@@ -3475,15 +3477,15 @@ describe("新版词库手工闭环", () => {
       draft_schema_version: 1,
       draft: structuredClone(original.draft),
       edited_pairs: {
-        [senseId]: {
-          sense_id: senseId,
+        [meaningId]: {
+          meaning_id: meaningId,
           usage: "en-GB",
           paired: true,
           no_equivalent: false,
           note: "",
           target: {
             entry_id: "peer-edited",
-            sense_id: "peer-edited-sense",
+            meaning_id: "peer-edited-meaning",
             revision: 4,
             headword: "colour",
             gloss: "颜色",
@@ -3559,19 +3561,19 @@ describe("新版词库手工闭环", () => {
       HTMLElement.prototype.scrollIntoView = scroll;
     });
     const api = requests(),
-      senseId = "00000000-0000-4000-8000-000000000007";
+      meaningId = "00000000-0000-4000-8000-000000000007";
     const original = {
       ...entry,
-      dialect_senses: [
+      dialect_meanings: [
         {
-          sense_id: senseId,
+          meaning_id: meaningId,
           usage: "en-GB",
           paired: true,
           no_equivalent: false,
           note: "",
           target: {
             entry_id: "other",
-            sense_id: "home",
+            meaning_id: "home",
             revision: 8,
             headword: "apartment",
             gloss: "公寓",
@@ -3582,9 +3584,9 @@ describe("新版词库手工闭环", () => {
       draft: {
         ...entry.draft,
         headword: "flat",
-        senses: [
+        meanings: [
           {
-            id: senseId,
+            id: meaningId,
             part_of_speech: "noun",
             definitions: [],
             equivalents: []
@@ -3599,13 +3601,13 @@ describe("新版词库手工闭环", () => {
       .mockResolvedValue({
         ...original,
         revision: 2,
-        dialect_senses: [
-          { ...original.dialect_senses[0], paired: false, target: null }
+        dialect_meanings: [
+          { ...original.dialect_meanings[0], paired: false, target: null }
         ]
       });
     mount(
       api,
-      `/lexicon-next/${id}?sense=${senseId}&target_locale=en-GB&medium_locale=zh-Hans`
+      `/lexicon-next/${id}?sense=${meaningId}&target_locale=en-GB&medium_locale=zh-Hans`
     );
     fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
     expect(api.save).not.toHaveBeenCalled();
@@ -3620,7 +3622,7 @@ describe("新版词库手工闭环", () => {
     const payload = api.save.mock.calls[0]![1];
     expect(payload.dialect_changes).toEqual([
       {
-        sense_id: senseId,
+        meaning_id: meaningId,
         usage: "en-GB",
         no_equivalent: false,
         note: "",
@@ -3633,7 +3635,7 @@ describe("新版词库手工闭环", () => {
 
   it("配对冲突后只重载方言字段，不丢当前词头的修改", async () => {
     const api = requests(),
-      sid = "sense-with-peer";
+      sid = "meaning-with-peer";
     const scroll = HTMLElement.prototype.scrollIntoView;
     HTMLElement.prototype.scrollIntoView = vi.fn();
     onTestFinished(() => {
@@ -3644,20 +3646,20 @@ describe("新版词库手工闭环", () => {
       ...entry,
       draft: {
         ...entry.draft,
-        senses: [
+        meanings: [
           { id: sid, part_of_speech: "noun", definitions: [], equivalents: [] }
         ]
       },
-      dialect_senses: [
+      dialect_meanings: [
         {
-          sense_id: sid,
+          meaning_id: sid,
           usage: "en-GB",
           paired: true,
           no_equivalent: false,
           note: "",
           target: {
             entry_id: "peer",
-            sense_id: "home",
+            meaning_id: "home",
             revision: 8,
             headword: "apartment",
             gloss: "公寓",
@@ -3679,7 +3681,7 @@ describe("新版词库手工闭环", () => {
     );
     mount(
       api,
-      `/lexicon-next/${id}?sense=${sid}&target_locale=en-GB&medium_locale=zh-Hans`
+      `/lexicon-next/${id}?meaning=${sid}&target_locale=en-GB&medium_locale=zh-Hans`
     );
     fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
     fireEvent.click(stepButton(/^预览/));
@@ -3790,13 +3792,13 @@ describe("新版词库手工闭环", () => {
       "centre",
       "center"
     ]);
-    expect(saved.draft.senses).toHaveLength(1);
+    expect(saved.draft.meanings).toHaveLength(1);
     expect(
-      saved.draft.senses[0].definitions.map(
+      saved.draft.meanings[0].definitions.map(
         (row: { locale: string }) => row.locale
       )
     ).toEqual(["en-GB", "zh-Hans", "en-US"]);
-    const senseId = saved.draft.senses[0].id;
+    const meaningId = saved.draft.meanings[0].id;
     await waitForEntryReady();
     fireEvent.click(stepButton(/^预览/));
     fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
@@ -3811,7 +3813,7 @@ describe("新版词库手工闭环", () => {
     expect(screen.getByDisplayValue("local unsaved")).toBeInTheDocument();
     fireEvent.click(button("保存完整草稿"));
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
-    expect(api.save.mock.calls[1]![1].draft.senses[0].id).toBe(senseId);
+    expect(api.save.mock.calls[1]![1].draft.meanings[0].id).toBe(meaningId);
   });
   it.each([403, 409])(
     "%s 保留本地草稿，409 比较不会覆盖；显式确认才重载",
@@ -4040,7 +4042,7 @@ describe("新版词库手工闭环", () => {
       ...entry,
       draft: {
         ...entry.draft,
-        senses: ["first", "second"].map((id) => ({
+        meanings: ["first", "second"].map((id) => ({
           id,
           part_of_speech: "noun",
           definitions: [],
@@ -4163,7 +4165,7 @@ describe("新版词库手工闭环", () => {
       draft: {
         ...entry.draft,
         form_editor: applyFormsStructure(emptyFormEditor(), formsFixture()),
-        senses: [
+        meanings: [
           {
             id: "named",
             part_of_speech: "noun",
@@ -4197,7 +4199,7 @@ describe("新版词库手工闭环", () => {
       kind: "phrase",
       draft: {
         ...entry.draft,
-        senses: ["first", "second"].map((id) => ({
+        meanings: ["first", "second"].map((id) => ({
           id,
           part_of_speech: "phrase_noun",
           definitions: [],
@@ -4279,7 +4281,9 @@ describe("新版词库手工闭环", () => {
         published_by_admin_id: "editor",
         published_at: entry.updated_at,
         sentence_texts: {
-          by_sense: [{ sense_id: "published-sense", example_indices: [0] }],
+          by_meaning: [
+            { meaning_id: "published-meaning", example_indices: [0] }
+          ],
           examples: [
             [
               {
@@ -4303,9 +4307,9 @@ describe("新版词库手工闭环", () => {
             form_question_eligibility: [
               { form_id: "published-verb", eligible: false }
             ],
-            senses: [
+            meanings: [
               {
-                id: "published-sense",
+                id: "published-meaning",
                 part_of_speech: "noun",
                 definitions: [],
                 equivalents: []
@@ -4317,7 +4321,7 @@ describe("新版词库手工闭环", () => {
         }
       }
     });
-    mount(api, `/lexicon-next/${id}?published_sense=published-sense`);
+    mount(api, `/lexicon-next/${id}?published_meaning=published-meaning`);
     const snapshot = await screen.findByRole("region", { name: "已发布版本" });
     expect(within(snapshot).getByText("published spelling")).toBeVisible();
     expect(within(snapshot).getByText("older spelling")).toBeVisible();
@@ -4403,9 +4407,9 @@ describe("新版词库手工闭环", () => {
           }
         ],
         forms: [{ id: "legacy-form", locale: "en", text: "centre" }],
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             part_of_speech: "noun",
             definitions: [
               {
@@ -4430,7 +4434,7 @@ describe("新版词库手工闭环", () => {
             equivalents: []
           },
           {
-            id: "second-sense",
+            id: "second-meaning",
             part_of_speech: "noun",
             definitions: ["first", "second"].map((id) => ({
               id,
@@ -6932,9 +6936,9 @@ it("保存移除最后一项媒介内容后，返回列表立即刷新统计与�
     ...entry,
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: null,
           definitions: [
             {
@@ -6975,7 +6979,7 @@ it("保存移除最后一项媒介内容后，返回列表立即刷新统计与�
   fireEvent.click(button("保存完整草稿"));
   // The revision renders before the save finally releases the navigation lock.
   await waitForEntryReady();
-  expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([]);
+  expect(api.save.mock.calls[0]![1].draft.meanings[0].definitions).toEqual([]);
   await act(() => router.navigate(-1));
   await screen.findByText("未找到符合条件的词条");
   await waitFor(() => {
@@ -7167,9 +7171,9 @@ it("保存后重开词条保留专用词形的词义选择", async () => {
     draft: {
       ...entry.draft,
       form_editor,
-      senses: [
+      meanings: [
         {
-          id: "sense-for-form",
+          id: "meaning-for-form",
           part_of_speech: form_editor.pos[0]!.pos,
           definitions: [
             {
@@ -7195,7 +7199,7 @@ it("保存后重开词条保留专用词形的词义选择", async () => {
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
   const draft: NextDraft = api.save.mock.calls[0]![1].draft;
   expect(draft.form_editor?.pos[0]?.form_groups[0]?.scope).toBe("dedicated");
-  expect(draft.senses[0]).toMatchObject({ form_group_ids: [group.id] });
+  expect(draft.meanings[0]).toMatchObject({ form_group_ids: [group.id] });
 
   await waitForEntryReady();
   api.get.mockResolvedValue({ ...initial, revision: 2, draft });
@@ -7211,7 +7215,7 @@ it("保存后重开词条保留专用词形的词义选择", async () => {
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
   const restored: NextDraft = api.save.mock.calls[1]![1].draft;
   expect(restored.form_editor?.pos[0]?.form_groups[0]?.scope).toBe("general");
-  expect(restored.senses[0]).toMatchObject({ form_group_ids: [] });
+  expect(restored.meanings[0]).toMatchObject({ form_group_ids: [] });
 });
 
 it("两个编辑步骤共享首个词性入口，跳过后仍可添加并回到词形编辑", async () => {
@@ -7580,7 +7584,7 @@ it("整词工作台采纳候选后保存重开，原有词形、出题设置与�
       { form_id: plural.id, eligible: false },
       { form_id: base.id, eligible: true }
     ],
-    senses: [
+    meanings: [
       {
         id: crypto.randomUUID(),
         part_of_speech: "noun",
@@ -7613,13 +7617,13 @@ it("整词工作台采纳候选后保存重开，原有词形、出题设置与�
       proposals: {
         definitions: [
           {
-            sense: 0,
+            meaning: 0,
             english: "a replacement",
             explanation: "物体或区域的中心位置"
           }
         ],
         forms: [],
-        senses: [],
+        meanings: [],
         groups: [],
         grammar: [],
         dialect: [],
@@ -7647,7 +7651,7 @@ it("整词工作台采纳候选后保存重开，原有词形、出题设置与�
     sections: expect.arrayContaining([
       "definitions",
       "forms",
-      "senses",
+      "meanings",
       "equivalents"
     ]),
     studio_instructions: expect.stringContaining("用简体中文说明位置。")
@@ -7667,8 +7671,8 @@ it("整词工作台采纳候选后保存重开，原有词形、出题设置与�
     original.form_question_eligibility
   );
   expect(saved.grammar_structures).toEqual(original.grammar_structures);
-  expect(saved.senses[0]!.definitions).toMatchObject([
-    original.senses[0]!.definitions[0]!,
+  expect(saved.meanings[0]!.definitions).toMatchObject([
+    original.meanings[0]!.definitions[0]!,
     { locale: "zh-Hans", text: "物体或区域的中心位置" }
   ]);
   mounted.unmount();
@@ -7693,7 +7697,7 @@ it("Step3 按 Step2 词性归类，切换词性与折叠不丢失多语言内容
   const original: NextDraft = {
     ...entry.draft,
     form_editor: formEditor,
-    senses: [
+    meanings: [
       {
         id: nounId,
         part_of_speech: "noun",
@@ -7753,15 +7757,15 @@ it("Step3 按 Step2 词性归类，切换词性与折叠不丢失多语言内容
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
   const result = api.save.mock.calls[0]![1].draft;
-  expect(result.senses[0]).toEqual({
-    ...original.senses[0],
+  expect(result.meanings[0]).toEqual({
+    ...original.meanings[0],
     definitions: [
-      { ...original.senses[0]!.definitions[0], text: "the middle" },
-      original.senses[0]!.definitions[1]
+      { ...original.meanings[0]!.definitions[0], text: "the middle" },
+      original.meanings[0]!.definitions[1]
     ]
   });
-  expect(result.senses[1]).toEqual(original.senses[1]);
-  expect(result.senses[2]).toMatchObject({
+  expect(result.meanings[1]).toEqual(original.meanings[1]);
+  expect(result.meanings[2]).toMatchObject({
     part_of_speech: "verb",
     equivalents: [{ locale: "zh-Hans", text: "集中于" }]
   });
@@ -7795,7 +7799,7 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
     medium_locale: "zh-Hant",
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
           id: crypto.randomUUID(),
           part_of_speech: "noun",
@@ -7853,7 +7857,7 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
   expect(api.save.mock.calls[0]![1].draft.headword).toBe("centre");
-  expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
+  expect(api.save.mock.calls[0]![1].draft.meanings[0].definitions).toEqual([
     definitions[0],
     definitions[1],
     { ...definitions[2], text: "the center" }
@@ -7869,7 +7873,7 @@ it("Step3 从标签添加基本词性、排序，Step2 和保存请求沿用同�
       emptyFormEditor(),
       formsFixture()
     ) as NonNullable<NextDraft["form_editor"]>,
-    senses: [
+    meanings: [
       {
         id: crypto.randomUUID(),
         part_of_speech: "noun",
@@ -7950,8 +7954,8 @@ it("Step3 从标签添加基本词性、排序，Step2 和保存请求沿用同�
     "verb",
     "noun"
   ]);
-  expect(saved.senses[0]).toEqual(original.senses[0]);
-  expect(saved.senses[1]).toMatchObject({
+  expect(saved.meanings[0]).toEqual(original.meanings[0]);
+  expect(saved.meanings[1]).toMatchObject({
     part_of_speech: "verb",
     equivalents: [{ locale: "zh-Hans", text: "集中于" }]
   });
@@ -7971,7 +7975,7 @@ it("Step3 保存后重新打开保留词性顺序和词义，只读时禁用标�
       form_editor: applyFormsStructure(emptyFormEditor(), forms) as NonNullable<
         NextDraft["form_editor"]
       >,
-      senses: [
+      meanings: [
         {
           id: crypto.randomUUID(),
           part_of_speech: "verb",
@@ -8071,7 +8075,7 @@ it.each(["词形与发音", "词义与例句"])(
       form_editor: applyFormsStructure(emptyFormEditor(), forms) as NonNullable<
         NextDraft["form_editor"]
       >,
-      senses: [
+      meanings: [
         {
           id: crypto.randomUUID(),
           part_of_speech: "noun",
@@ -8121,13 +8125,13 @@ it.each(["词形与发音", "词义与例句"])(
     const saved: NextDraft = api.save.mock.calls[0]![1].draft;
     expect(saved.form_editor!.pos).toEqual([original.form_editor!.pos[1]]);
     expect(saved.form_editor!.contents).toEqual([]);
-    expect(saved.senses).toEqual([original.senses[1]]);
+    expect(saved.meanings).toEqual([original.meanings[1]]);
   }
 );
 
 it("Step3 复用语义区间的名称、排序与归属，删除区间解除隐藏词性的归属并完整保存", async () => {
   const api = requests();
-  api.capabilities.mockResolvedValue({ ...caps, sense_groups: true });
+  api.capabilities.mockResolvedValue({ ...caps, meaning_groups: true });
   const group = {
     id: crypto.randomUUID(),
     name_zh: "位置",
@@ -8135,19 +8139,19 @@ it("Step3 复用语义区间的名称、排序与归属，删除区间解除隐�
   };
   const original: NextDraft = {
     ...entry.draft,
-    sense_groups: [group],
-    senses: [
+    meaning_groups: [group],
+    meanings: [
       {
         id: crypto.randomUUID(),
         part_of_speech: "noun",
-        sense_group_id: group.id,
+        meaning_group_id: group.id,
         definitions: [],
         equivalents: []
       },
       {
         id: crypto.randomUUID(),
         part_of_speech: "verb",
-        sense_group_id: group.id,
+        meaning_group_id: group.id,
         definitions: [
           {
             id: crypto.randomUUID(),
@@ -8195,26 +8199,28 @@ it("Step3 复用语义区间的名称、排序与归属，删除区间解除隐�
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
   const saved = api.save.mock.calls[0]![1].draft;
-  expect(saved.sense_groups).toEqual([
+  expect(saved.meaning_groups).toEqual([
     { id: expect.any(String), name_zh: "机构", name_en: "institution" }
   ]);
-  expect(saved.sense_groups![0]!.id).not.toBe(group.id);
-  expect(saved.senses[0]!.sense_group_id).toBe(saved.sense_groups![0]!.id);
-  const ungrouped = { ...original.senses[1]! };
-  delete ungrouped.sense_group_id;
-  expect(saved.senses[1]).toEqual(ungrouped);
+  expect(saved.meaning_groups![0]!.id).not.toBe(group.id);
+  expect(saved.meanings[0]!.meaning_group_id).toBe(
+    saved.meaning_groups![0]!.id
+  );
+  const ungrouped = { ...original.meanings[1]! };
+  delete ungrouped.meaning_group_id;
+  expect(saved.meanings[1]).toEqual(ungrouped);
   await waitForEntryReady();
 });
 
 it("语义区间在只读词条中不能新增、修改、删除或排序", async () => {
   const api = requests();
-  api.capabilities.mockResolvedValue({ ...caps, sense_groups: true });
+  api.capabilities.mockResolvedValue({ ...caps, meaning_groups: true });
   api.get.mockResolvedValue({
     ...entry,
     owner_id: "other",
     draft: {
       ...entry.draft,
-      sense_groups: [
+      meaning_groups: [
         { id: crypto.randomUUID(), name_zh: "位置", name_en: "position" },
         { id: crypto.randomUUID(), name_zh: "机构", name_en: "institution" }
       ]
@@ -8259,9 +8265,9 @@ it("语法结构排序后新增释义默认选首项，保存回读保留全部�
   const draft: NextDraft = {
     ...entry.draft,
     grammar_structures: [first, other, second],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         sub_pos: "N-COUNT",
         definitions: [
@@ -8292,8 +8298,8 @@ it("语法结构排序后新增释义默认选首项，保存回读保留全部�
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
   const saved: NextDraft = api.save.mock.calls[0]![1].draft;
   expect(saved.grammar_structures).toEqual([second, other, first]);
-  expect(saved.senses[0]?.definitions).toMatchObject([
-    draft.senses[0]!.definitions[0]!,
+  expect(saved.meanings[0]?.definitions).toMatchObject([
+    draft.meanings[0]!.definitions[0]!,
     { locale: "zh-Hans", text: "工作", grammar_structure_id: second.id }
   ]);
 
@@ -8330,7 +8336,7 @@ it("目录缓存更新后，停留在预览页也立即去除失效结构且不�
         }))
       }
     ],
-    senses: [
+    meanings: [
       {
         id: "s",
         part_of_speech: "noun",
@@ -8384,12 +8390,12 @@ it("词义总体数据复用 V1 控件并随完整草稿保存，切换英美不
   const api = requests();
   api.capabilities.mockResolvedValue({
     ...caps,
-    sense_metadata: true,
-    sense_groups: true,
+    meaning_metadata: true,
+    meaning_groups: true,
     grammar_structures: true
   });
-  const sense = {
-    id: "sense-metadata",
+  const meaning = {
+    id: "meaning-metadata",
     part_of_speech: null,
     sub_pos: "N-COUNT",
     level: "A1",
@@ -8400,7 +8406,7 @@ it("词义总体数据复用 V1 控件并随完整草稿保存，切换英美不
   };
   api.get.mockResolvedValue({
     ...entry,
-    draft: { ...entry.draft, senses: [sense] }
+    draft: { ...entry.draft, meanings: [meaning] }
   });
   mount(api);
   await waitForEntryReady();
@@ -8433,9 +8439,9 @@ it("词义总体数据复用 V1 控件并随完整草稿保存，切换英美不
   expect(api.save.mock.calls[0]![1]).toMatchObject({
     expected_revision: 1,
     draft: {
-      senses: [
+      meanings: [
         {
-          ...sense,
+          ...meaning,
           part_of_speech: "noun",
           level: "B2",
           frequency: "95.5",
@@ -8449,8 +8455,8 @@ it("词义总体数据复用 V1 控件并随完整草稿保存，切换英美不
   fireEvent.click(button("添加词义"));
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
-  expect(api.save.mock.calls[1]![1].draft.senses).toHaveLength(2);
-  expect(api.save.mock.calls[1]![1].draft.senses[1]).toMatchObject({
+  expect(api.save.mock.calls[1]![1].draft.meanings).toHaveLength(2);
+  expect(api.save.mock.calls[1]![1].draft.meanings[1]).toMatchObject({
     level: "A1",
     frequency: "0",
     depends_on_context: false
@@ -8473,8 +8479,13 @@ it.each([false, true])(
       ...entry,
       draft: {
         ...entry.draft,
-        senses: [
-          { id: "sense", part_of_speech: "noun", definitions: [], equivalents }
+        meanings: [
+          {
+            id: "meaning",
+            part_of_speech: "noun",
+            definitions: [],
+            equivalents
+          }
         ]
       }
     });
@@ -8499,7 +8510,7 @@ it.each([false, true])(
       expect(api.save).not.toHaveBeenCalled();
     } else {
       await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
-      expect(api.save.mock.calls[0]![1].draft.senses[0].equivalents).toEqual(
+      expect(api.save.mock.calls[0]![1].draft.meanings[0].equivalents).toEqual(
         equivalents
       );
       expect(api.save.mock.calls[0]![1].draft.headword).toBe("center");
@@ -8520,9 +8531,9 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
     ...entry.draft,
     forms: [{ id: "form", locale: "en-US", text: "center" }],
     grammar_structures: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         level: "B2",
         definitions: [
@@ -8570,7 +8581,7 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
   expect(screen.queryByRole("table", { name: "英文释义" })).toBeNull();
   expect(api.get).not.toHaveBeenCalled();
   await act(async () =>
-    ready({ ...caps, definition_details: true, sense_metadata: true })
+    ready({ ...caps, definition_details: true, meaning_metadata: true })
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
@@ -8600,21 +8611,21 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
     expected_revision: 7,
     draft: {
       ...original,
-      senses: [
+      meanings: [
         {
-          ...original.senses[0],
+          ...original.meanings[0],
           level: "B1",
           definitions: [
             {
-              ...original.senses[0]!.definitions[0],
+              ...original.meanings[0]!.definitions[0],
               locale: "en",
               level: "C1"
             },
-            { ...original.senses[0]!.definitions[1], text: "中央位置" },
-            { ...original.senses[0]!.definitions[2], locale: "en" }
+            { ...original.meanings[0]!.definitions[1], text: "中央位置" },
+            { ...original.meanings[0]!.definitions[2], locale: "en" }
           ]
         },
-        original.senses[1]
+        original.meanings[1]
       ]
     }
   });
@@ -8631,10 +8642,10 @@ it("通用词义使用当前方言设置，切换英美并保存共用释义只�
   };
   api.get.mockResolvedValue({
     ...entry,
-    dialect_senses: [],
+    dialect_meanings: [],
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
           id: "s1",
           part_of_speech: "noun",
@@ -8671,7 +8682,7 @@ it("通用词义使用当前方言设置，切换英美并保存共用释义只�
   );
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
-  expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
+  expect(api.save.mock.calls[0]![1].draft.meanings[0].definitions).toEqual([
     { ...definition, locale: "en", level: "C1" }
   ]);
 });
@@ -8689,9 +8700,9 @@ it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正�
     ...entry,
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [definition],
           equivalents: []
@@ -8723,7 +8734,7 @@ it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正�
   await waitFor(() => expect(button("保存完整草稿")).toBeEnabled());
   fireEvent.click(button("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
-  expect(api.save.mock.calls[0]![1].draft.senses[0].definitions).toEqual([
+  expect(api.save.mock.calls[0]![1].draft.meanings[0].definitions).toEqual([
     definition
   ]);
 });
@@ -8736,9 +8747,9 @@ it("已归档词条的新版释义表格保持只读", async () => {
     ...entry,
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [
             {
@@ -8789,9 +8800,9 @@ it("Step3下一步和当前草稿预览都读取当前目标语言例句", async
     ...entry,
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [],
           equivalents: [],
@@ -9152,16 +9163,16 @@ function unifiedSentenceRequests(
   const saved: NextEntry = {
     ...entry,
     ...(dialectPairs && {
-      dialect_senses: [
+      dialect_meanings: [
         {
-          sense_id: "sense",
+          meaning_id: "meaning",
           usage: "en-GB",
           paired: true,
           no_equivalent: false,
           note: "",
           target: {
             entry_id: "peer",
-            sense_id: "peer-sense",
+            meaning_id: "peer-meaning",
             revision: 8,
             headword: "apartment",
             gloss: "公寓",
@@ -9173,9 +9184,9 @@ function unifiedSentenceRequests(
     sentence_resources: [source],
     draft: {
       ...entry.draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [],
           equivalents: [],
@@ -9317,7 +9328,7 @@ it.each([
   fireEvent.click(textAction(copy.save));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
   const submission = api.save.mock.calls[0]![1];
-  expect(submission.draft.senses[0]?.sentence_ids).toEqual([
+  expect(submission.draft.meanings[0]?.sentence_ids).toEqual([
     source.id,
     linked.id
   ]);
@@ -9496,7 +9507,7 @@ it("例句弹窗编辑和草稿预览零写入，统一保存提交英美两侧�
   expect(api.sentence).not.toHaveBeenCalled();
   fireEvent.click(textAction("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
-  expect(api.save.mock.calls[0]![1].draft.senses[0].relations).toEqual([
+  expect(api.save.mock.calls[0]![1].draft.meanings[0].relations).toEqual([
     expect.objectContaining({ id: "retained-relation", score: "80" })
   ]);
   const changes: NextSentenceDraftChange[] =
@@ -9557,7 +9568,7 @@ it("例句默认保存文字，重开后才可主动生成配音并重试", asyn
   expect(generate).not.toHaveBeenCalled();
   const input = api.save.mock.calls[0]![1];
   expect(input.expected_revision).toBe(1);
-  expect(input.draft.senses[0].sentence_ids).toEqual(["shared"]);
+  expect(input.draft.meanings[0].sentence_ids).toEqual(["shared"]);
   expect(input.sentence_changes).toMatchObject([
     {
       expected_revision: 3,
@@ -9624,14 +9635,14 @@ it("例句默认保存文字，重开后才可主动生成配音并重试", asyn
 
 it("例句配音失败重试保留另一语言和同次转为共用的释义原声设置", async () => {
   const { api, source, saved } = unifiedSentenceRequests(true);
-  saved.dialect_senses = [];
+  saved.dialect_meanings = [];
   const voice = {
     voice_id: "sonia",
     locale: "en-GB" as const,
     enabled: true,
     rate_percent: -5
   };
-  saved.draft.senses[0]!.definitions = [
+  saved.draft.meanings[0]!.definitions = [
     {
       id: "original-uk",
       locale: "en-GB",
@@ -9695,9 +9706,9 @@ it("例句配音失败重试保留另一语言和同次转为共用的释义原�
     }
   ]);
   expect(input.sentence_changes[0].variant.voice_profile).toBeUndefined();
-  expect(input.draft.senses[0].definitions).toEqual([
+  expect(input.draft.meanings[0].definitions).toEqual([
     {
-      ...saved.draft.senses[0]!.definitions[0],
+      ...saved.draft.meanings[0]!.definitions[0],
       level: "C1",
       locale: "en",
       voice_profile: {
@@ -9859,7 +9870,7 @@ it.each([
     const remoteEntry = {
       ...saved,
       revision: reloadPairs ? saved.revision : 4,
-      dialect_senses: saved.dialect_senses?.map((pair) => ({
+      dialect_meanings: saved.dialect_meanings?.map((pair) => ({
         ...pair,
         target: pair.target && { ...pair.target, revision: 9 }
       })),
@@ -10193,7 +10204,7 @@ it.each([
     const baseDraft: NextDraft & { form_editor: typeof form_editor } = {
       ...entry.draft,
       form_editor,
-      senses: [
+      meanings: [
         {
           id: crypto.randomUUID(),
           part_of_speech: "noun",
@@ -10257,7 +10268,7 @@ it.each([
       created_at: "2026-12-04T00:00:00Z",
       is_default: true
     };
-    draft.senses[0]!.definitions.push({
+    draft.meanings[0]!.definitions.push({
       id: crypto.randomUUID(),
       locale: "en-GB",
       style: "definition",
@@ -10490,7 +10501,7 @@ it.each([false, true])(
       ...entry.draft,
       headword: "washroom",
       form_editor,
-      senses: [
+      meanings: [
         {
           id: crypto.randomUUID(),
           part_of_speech: "noun",
@@ -10743,7 +10754,7 @@ it("无关联权限不能级联删除带关联的词性或词义，但仍能删�
     form_editor: applyFormsStructure(emptyFormEditor(), forms) as NonNullable<
       NextDraft["form_editor"]
     >,
-    senses: [
+    meanings: [
       {
         id: crypto.randomUUID(),
         part_of_speech: "noun",
@@ -10813,9 +10824,9 @@ it.each([true, false])(
       ...entry,
       draft: {
         ...entry.draft,
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             part_of_speech: "noun",
             sub_pos: "N-COUNT",
             definitions: [],
@@ -10839,7 +10850,7 @@ it.each([true, false])(
     await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
     const saved: NextDraft = api.save.mock.calls[0]![1].draft;
     expect(saved.grammar_structures).toEqual([grammar]);
-    expect(saved.senses[0]?.definitions[0]?.grammar_structure_id).toBe("g");
+    expect(saved.meanings[0]?.definitions[0]?.grammar_structure_id).toBe("g");
   }
 );
 
@@ -10900,8 +10911,8 @@ it("短语的检查引用显示例句中的关联片段和目标词义", async (
         source_archived: false,
         source_text: "They dress up daily.",
         source_segments: [{ start: 5, end: 13, surface: "dress up" }],
-        target_sense_id: "sense-id",
-        target_sense_label: "装扮",
+        target_meaning_id: "meaning-id",
+        target_meaning_label: "装扮",
         in_draft: true,
         in_publication: false
       }

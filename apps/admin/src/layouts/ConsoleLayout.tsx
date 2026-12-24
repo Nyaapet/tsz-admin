@@ -42,8 +42,10 @@ export function ConsoleLayout() {
       "/" + ADMIN_PAGE_ROUTES.lookupIssues.path,
       "/" + ADMIN_PAGE_ROUTES.multiSelectReviews.path
     ].includes(path) &&
-    !params.get("published_sense") &&
+    !params.get("published_meaning") &&
+    !params.get("meaning") &&
     !params.get("sense") &&
+    !params.get("published_sense") &&
     !["meanings", "preview"].includes(params.get("step") ?? "");
   const themedLexicon =
     path === "/lexicon-next" ||

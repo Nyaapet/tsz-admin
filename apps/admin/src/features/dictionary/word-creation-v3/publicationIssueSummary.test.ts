@@ -37,12 +37,12 @@ function word(): ExpandedAdminWordV3 {
     },
     forms: { pos: [noun, adjective] },
     meanings: {
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
         {
           pos_id: noun.pos_id,
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
               id: uuidFromInt(1010),
               sub_pos: "",
@@ -168,7 +168,7 @@ describe("buildV3PublicationIssueSummary", () => {
       code: "frequency_invalid",
       message: "invalid frequency",
       node_location: {
-        node_role: "meanings.sense",
+        node_role: "meanings.meaning",
         ancestor_node_ids: [uuidFromInt(1001)]
       }
     });
@@ -184,9 +184,9 @@ describe("buildV3PublicationIssueSummary", () => {
     });
   });
 
-  it("resolves meanings ownership for sense-level component usage nodes", () => {
+  it("resolves meanings ownership for meaning-level component usage nodes", () => {
     const current = word();
-    current.meanings.pos[0]!.senses[0]!.component_usages = [
+    current.meanings.pos[0]!.meanings[0]!.component_usages = [
       { state: "unresolved", id: uuidFromInt(1011), literal: "give" }
     ];
     const componentIssue = issue(1400, {
@@ -196,7 +196,7 @@ describe("buildV3PublicationIssueSummary", () => {
       code: "frequency_invalid",
       message: "invalid component usage",
       node_location: {
-        node_role: "meanings.sense",
+        node_role: "meanings.meaning",
         ancestor_node_ids: []
       }
     });
@@ -279,12 +279,12 @@ describe("buildV3PublicationIssueSummary", () => {
     const definitionVariantId = uuidFromInt(1704);
     const sentenceVariantId = uuidFromInt(1707);
     current.meanings = {
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
         {
           pos_id: uuidFromInt(1001),
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
               id: uuidFromInt(1701),
               sub_pos: "countable",
@@ -377,8 +377,8 @@ describe("buildV3PublicationIssueSummary", () => {
   it.each([
     ["grammar", uuidFromInt(1601)],
     ["grammar variant", uuidFromInt(1602)],
-    ["sense", uuidFromInt(1603)],
-    ["sense group", uuidFromInt(1600)],
+    ["meaning", uuidFromInt(1603)],
+    ["meaning group", uuidFromInt(1600)],
     ["definition", uuidFromInt(1604)],
     ["definition content", uuidFromInt(1605)],
     ["sentence", uuidFromInt(1606)],
@@ -388,7 +388,7 @@ describe("buildV3PublicationIssueSummary", () => {
   ])("resolves meanings POS ownership from %s identity", (_label, nodeId) => {
     const current = word();
     current.meanings = {
-      sense_groups: [
+      meaning_groups: [
         { id: uuidFromInt(1600), name_zh: "核心", name_en: "Core" }
       ],
       pos: [
@@ -410,12 +410,12 @@ describe("buildV3PublicationIssueSummary", () => {
               ]
             }
           ],
-          senses: [
+          meanings: [
             {
               id: uuidFromInt(1603),
               sub_pos: "countable",
               level: "A1",
-              sense_group_id: uuidFromInt(1600),
+              meaning_group_id: uuidFromInt(1600),
               frequency: "50",
               depends_on_context: false,
               definitions: [

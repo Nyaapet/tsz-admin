@@ -54,7 +54,11 @@ export const formReviewMessages = {
     "候選內容未通過驗證",
     "Candidate validation failed"
   ],
-  review_missing_senses: ["缺少可用词义", "缺少可用詞義", "No usable senses"],
+  review_missing_meanings: [
+    "缺少可用词义",
+    "缺少可用詞義",
+    "No usable meanings"
+  ],
   review_missing_examples: [
     "缺少可用例句",
     "缺少可用例句",

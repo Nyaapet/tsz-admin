@@ -7,7 +7,7 @@ it("从本地草稿解析字段路径并保留词性与词形身份", () => {
   const result = assistantFieldTarget(
     "forms.pos[0].forms[0].regional_variants.common.spelling",
     forms,
-    { sense_groups: [], pos: [] }
+    { meaning_groups: [], pos: [] }
   );
   expect(result?.step).toBe("forms");
   expect(result?.pos_id).toBe(forms.pos[0]!.pos_id);
@@ -17,7 +17,7 @@ it("从本地草稿解析字段路径并保留词性与词形身份", () => {
     assistantFieldTarget(
       "forms.pos[0].forms[0].regional_variants.common.spelling_rich",
       forms,
-      { sense_groups: [], pos: [] }
+      { meaning_groups: [], pos: [] }
     )?.field
   ).toBe("spelling");
   expect(result?.variant_id).toBe(
@@ -26,14 +26,14 @@ it("从本地草稿解析字段路径并保留词性与词形身份", () => {
       : undefined
   );
   expect(
-    assistantFieldTarget("meanings.sense_groups", forms, {
-      sense_groups: [],
+    assistantFieldTarget("meanings.meaning_groups", forms, {
+      meaning_groups: [],
       pos: []
     })
-  ).toEqual({ step: "meanings", node_id: "", field: "sense_groups" });
+  ).toEqual({ step: "meanings", node_id: "", field: "meaning_groups" });
   expect(
     assistantFieldTarget("forms.pos[999].spelling", forms, {
-      sense_groups: [],
+      meaning_groups: [],
       pos: []
     })
   ).toBeUndefined();

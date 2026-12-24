@@ -18,7 +18,7 @@ const target = {
   pos_id: "pos-1",
   form_id: "form-1",
   variant_id: "variant-1",
-  sense_id: "sense-1"
+  meaning_id: "meaning-1"
 };
 
 function renderWithGuard(
@@ -32,7 +32,7 @@ function renderWithGuard(
           text: "A wonderful flower.",
           surface: "wonderful"
         }),
-        draftRelationReference("sense-1")
+        draftRelationReference("meaning-1")
       ])
     ),
     openReference: vi.fn(),
@@ -54,7 +54,7 @@ describe("V3ReferenceBadge", () => {
 
   it("按完整计数显示，点开列出引用、高亮片段并提供跳转", () => {
     const guard = renderWithGuard(
-      <V3ReferenceBadge label="词义" nodeIds={["sense-1"]} />
+      <V3ReferenceBadge label="词义" nodeIds={["meaning-1"]} />
     );
     const badge = screen.getByRole("button", { name: "查看 2 处关联" });
     expect(badge).toHaveAttribute("title", "存在 2 处关联，点击查看关联内容");
@@ -99,7 +99,7 @@ it("引用徽标语言与计数外壳同步更新，已打开浮层保留原引�
   const content = (locale: "zh-Hant" | "en-US") => (
     <InterfaceI18nProvider locale={locale}>
       <V3ReferenceGuardProvider value={guard}>
-        <V3ReferenceBadge nodeIds={["sense-1"]} />
+        <V3ReferenceBadge nodeIds={["meaning-1"]} />
       </V3ReferenceGuardProvider>
     </InterfaceI18nProvider>
   );

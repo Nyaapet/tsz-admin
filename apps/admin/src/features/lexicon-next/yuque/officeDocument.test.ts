@@ -41,7 +41,7 @@ it("Word 使用原文词头，保留合并列、纵向合并行和双语例句�
   const doc = parseDocument(await readOffice("test.DOCX", docx(content)));
   expect(doc.headword).toBe("we");
   expect(doc.groups[0]).toMatchObject({ zh: "我们", en: "We" });
-  expect(doc.senses[0]?.examples[0]).toMatchObject({
+  expect(doc.meanings[0]?.examples[0]).toMatchObject({
     text: "We & you.",
     translation: "我们与你。"
   });

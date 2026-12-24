@@ -58,7 +58,7 @@ vi.mock("@/features/dictionary/dataSource", async (importOriginal) => {
 
 const accountId = "00000000-0000-4000-8000-000000000002";
 const entryId = "00000000-0000-4000-8000-000000000001";
-const senseId = "00000000-0000-4000-8000-000000000007";
+const meaningId = "00000000-0000-4000-8000-000000000007";
 const peerId = "00000000-0000-4000-8000-000000000008";
 const dbName = "tsz-admin-drafts";
 const detachCaches: (() => void)[] = [];
@@ -88,16 +88,16 @@ const entry: NextEntry = {
   kind: "word",
   revision: 1,
   updated_at: "2026-11-11T00:00:00Z",
-  dialect_senses: [
+  dialect_meanings: [
     {
-      sense_id: senseId,
+      meaning_id: meaningId,
       usage: "en-GB",
       paired: true,
       no_equivalent: false,
       note: "",
       target: {
         entry_id: peerId,
-        sense_id: "00000000-0000-4000-8000-000000000009",
+        meaning_id: "00000000-0000-4000-8000-000000000009",
         revision: 1,
         headword: "apartment",
         gloss: "公寓",
@@ -109,9 +109,9 @@ const entry: NextEntry = {
     schema_version: 1,
     headword: "flat",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: senseId,
+        id: meaningId,
         part_of_speech: "noun",
         definitions: [],
         equivalents: []
@@ -592,7 +592,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     );
     await waitFor(async () => {
       const stored = await localDraftStore.readNextLocalDraft(key);
-      expect(stored?.draft.senses[0]?.definitions).toEqual([
+      expect(stored?.draft.meanings[0]?.definitions).toEqual([
         expect.objectContaining({ locale: "zh-Hans", text: "" })
       ]);
     });
@@ -602,7 +602,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     });
     await waitFor(async () => {
       const stored = await localDraftStore.readNextLocalDraft(key);
-      expect(stored?.draft.senses[0]?.definitions[0]?.text).toBe(text);
+      expect(stored?.draft.meanings[0]?.definitions[0]?.text).toBe(text);
     });
     first.unmount();
 
@@ -668,8 +668,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       ...entry,
       draft: {
         ...entry.draft,
-        senses: entry.draft.senses.map((sense) => ({
-          ...sense,
+        meanings: entry.draft.meanings.map((meaning) => ({
+          ...meaning,
           sentence_ids: [sentenceId]
         }))
       },
@@ -693,7 +693,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         target_locale: "en-GB",
         medium_locale: "zh-Hans"
       });
-      expect(stored?.draft.senses[0]?.definitions[0]?.text).toBe("只改释义");
+      expect(stored?.draft.meanings[0]?.definitions[0]?.text).toBe("只改释义");
       expect(stored?.sentence_resources[0]).toMatchObject({
         revision: 3,
         draft: { variants: [variant(oldText)] }
@@ -748,7 +748,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
     const input = api.save.mock.calls[0]![1];
     expect(input.expected_revision).toBe(1);
-    expect(input.draft.senses[0]?.definitions[0]?.text).toBe("只改释义");
+    expect(input.draft.meanings[0]?.definitions[0]?.text).toBe("只改释义");
     expect(input.sentence_changes).toBeUndefined();
     expect(storedSentence.draft.variants[0]?.content.text).toBe(newText);
   });
@@ -766,7 +766,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         target_locale: "en-GB",
         medium_locale: "zh-Hans"
       });
-      expect(stored?.edited_pairs[senseId]).toMatchObject({
+      expect(stored?.edited_pairs[meaningId]).toMatchObject({
         usage: "en-GB",
         paired: false,
         target: null
@@ -894,7 +894,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     fireEvent.click(a.getByRole("button", { name: "解除配对" }));
     const firstSnapshot = await waitFor(async () => {
       const snapshot = await localDraftStore.readNextLocalDraft(key);
-      expect(snapshot?.edited_pairs[senseId]?.paired).toBe(false);
+      expect(snapshot?.edited_pairs[meaningId]?.paired).toBe(false);
       return snapshot!;
     });
     fireEvent.click(b.getByRole("button", { name: "解除配对" }));
@@ -957,7 +957,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     };
     await waitFor(async () =>
       expect(
-        (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[senseId]
+        (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[meaningId]
           ?.paired
       ).toBe(false)
     );
@@ -975,7 +975,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     await screen.findByText("无法清除本地草稿，请重试。");
     expect(router.state.location.pathname).toBe(`/lexicon-next/${entryId}`);
     expect(
-      (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[senseId]
+      (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[meaningId]
         ?.paired
     ).toBe(false);
     fireEvent.click(discard);
@@ -1098,7 +1098,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         target_locale: "en-GB",
         medium_locale: "zh-Hans"
       });
-      expect(stored?.edited_pairs[senseId]?.paired).toBe(false);
+      expect(stored?.edited_pairs[meaningId]?.paired).toBe(false);
     });
 
     fireEvent.click(screen.getByRole("button", { name: "保存完整草稿" }));
@@ -1118,7 +1118,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       expect(api.save.mock.calls[1]![1].draft.headword).toBe("flat");
       expect(api.save.mock.calls[1]![1].dialect_changes).toEqual([
         {
-          sense_id: senseId,
+          meaning_id: meaningId,
           usage: "en-GB",
           no_equivalent: false,
           note: "",
@@ -1196,7 +1196,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       expect(api.save.mock.calls[1]![1]).toMatchObject({
         expected_revision: 1,
         dialect_changes: [
-          expect.objectContaining({ sense_id: senseId, target: null })
+          expect.objectContaining({ meaning_id: meaningId, target: null })
         ]
       });
       await screen.findByText("草稿已保存");
@@ -1229,8 +1229,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         draft_schema_version: 1,
         draft: { ...entry.draft, headword: "local-flat" },
         edited_pairs: {
-          [senseId]: {
-            sense_id: senseId,
+          [meaningId]: {
+            meaning_id: meaningId,
             usage: "en-GB",
             paired: false,
             no_equivalent: false,
@@ -1269,7 +1269,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
           expected_revision: 2,
           draft: expect.objectContaining({ headword: "local-flat" }),
           dialect_changes: [
-            expect.objectContaining({ sense_id: senseId, target: null })
+            expect.objectContaining({ meaning_id: meaningId, target: null })
           ]
         })
       );
@@ -1314,7 +1314,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       medium_locale: "zh-Hans"
     };
     expect(
-      (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[senseId]
+      (await localDraftStore.readNextLocalDraft(key))?.edited_pairs[meaningId]
     ).toMatchObject({ paired: false });
     mount(api, "en-US");
     fireEvent.click(
@@ -1331,7 +1331,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     expect(api.save.mock.calls[0]![1]).toMatchObject({
       expected_revision: 1,
       dialect_changes: [
-        expect.objectContaining({ sense_id: senseId, target: null })
+        expect.objectContaining({ meaning_id: meaningId, target: null })
       ]
     });
     for (const target_locale of ["en-GB", "en-US"]) {
@@ -1388,7 +1388,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     fireEvent.click(save);
     await screen.findByText("草稿已保存");
     expect(api.save.mock.calls[0]![1].dialect_changes).toMatchObject([
-      { sense_id: senseId, target: null }
+      { meaning_id: meaningId, target: null }
     ]);
     for (const target_locale of ["en-GB", "en-US"]) {
       await waitFor(async () =>

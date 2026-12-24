@@ -13,7 +13,7 @@ import type { ImportRow } from "./merge";
 
 const legacy = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const doc = parseDocument({ title, body_html: body });
-const ex = doc.senses[0]!.examples[0]!;
+const ex = doc.meanings[0]!.examples[0]!;
 const rows: ImportRow[] = [
   {
     key: "example:01:0",
@@ -36,7 +36,7 @@ const rows: ImportRow[] = [
     options: [{ label: "代词", value: "PRON" }]
   }
 ];
-const items = reviewItems(doc, rows, ["senses", "examples"]);
+const items = reviewItems(doc, rows, ["meanings", "examples"]);
 const suggestions = [
   { id: "e01_0", value: "A1", reason: "基础句式" },
   { id: "s01", value: "PRON", reason: "目录中的人称代词上位项" }

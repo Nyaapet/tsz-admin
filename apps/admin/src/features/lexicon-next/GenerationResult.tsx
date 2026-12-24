@@ -478,26 +478,26 @@ type GenerationResultProps = {
   | {
       section: "groups";
       groups: NextAgentGroup[];
-      senses: NextAgentInput["senses"];
+      meanings: NextAgentInput["meanings"];
     }
   | (MeaningCandidates & { hideCandidates?: boolean })
 );
 
 function GroupCandidateTable({
   groups,
-  senses,
+  meanings,
   titleId
 }: {
   groups: NextAgentGroup[];
-  senses: NextAgentInput["senses"];
+  meanings: NextAgentInput["meanings"];
   titleId: string;
 }) {
   const { t } = useLexiconEditorTranslation();
   const posLabel = usePartOfSpeechLabel();
-  const bySense = new Map<number, NextAgentGroup>();
+  const byMeaning = new Map<number, NextAgentGroup>();
   for (const group of groups) {
-    if (senses[group.sense] && !bySense.has(group.sense))
-      bySense.set(group.sense, group);
+    if (meanings[group.meaning] && !byMeaning.has(group.meaning))
+      byMeaning.set(group.meaning, group);
   }
 
   return (
@@ -507,18 +507,18 @@ function GroupCandidateTable({
     >
       <thead>
         <tr>
-          <th scope="col">{t("sense")}</th>
+          <th scope="col">{t("meaning")}</th>
           <th scope="col">{t("chinese")}</th>
           <th scope="col">{t("english")}</th>
         </tr>
       </thead>
       <tbody>
-        {[...bySense.values()].map(({ sense, name_zh, name_en }) => {
-          const { pos, gloss } = senses[sense]!;
+        {[...byMeaning.values()].map(({ meaning, name_zh, name_en }) => {
+          const { pos, gloss } = meanings[meaning]!;
           return (
-            <tr key={sense}>
+            <tr key={meaning}>
               <th scope="row">
-                {t("review_sense", { index: sense + 1 })} · {posLabel(pos)}
+                {t("review_meaning", { index: meaning + 1 })} · {posLabel(pos)}
                 {gloss && (
                   <div className="lexicon-proposal-secondary">{gloss}</div>
                 )}
@@ -614,7 +614,7 @@ export function GenerationResult(props: GenerationResultProps) {
         table = (
           <GroupCandidateTable
             groups={props.groups}
-            senses={props.senses}
+            meanings={props.meanings}
             titleId={titleId}
           />
         );

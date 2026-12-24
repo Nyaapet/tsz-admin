@@ -993,11 +993,11 @@
   }
 }
 
-.v3-group-sense-editor > .ui-flex:first-child {
+.v3-group-meaning-editor > .ui-flex:first-child {
   margin-bottom: var(--ui-space-2);
 }
 
-.v3-group-sense-editor-actions {
+.v3-group-meaning-editor-actions {
   padding-top: var(--ui-space-3);
   margin-top: var(--ui-space-4);
   border-top: 1px solid var(--ui-color-border-secondary);
@@ -1007,34 +1007,34 @@
   margin-inline-start: var(--ui-space-4);
 }
 
-.v3-group-sense-options {
+.v3-group-meaning-options {
   max-height: 360px;
   overflow-y: auto;
 }
 
-.v3-group-sense-options .ui-checkbox-wrapper {
+.v3-group-meaning-options .ui-checkbox-wrapper {
   align-items: flex-start;
   padding: var(--ui-space-3);
   border: 1px solid var(--ui-color-border-secondary);
   border-radius: 8px;
 }
 
-.v3-group-sense-options .ui-checkbox-wrapper-checked {
+.v3-group-meaning-options .ui-checkbox-wrapper-checked {
   border-color: var(--ui-color-primary-border);
   background: #f0f7ff;
 }
 
-.v3-group-sense-option {
+.v3-group-meaning-option {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
 }
 
-.v3-group-sense-editor {
+.v3-group-meaning-editor {
   width: min(420px, calc(100vw - 48px));
 }
 
-.v3-group-sense-options {
+.v3-group-meaning-options {
   max-height: 320px;
   overflow-y: auto;
 }

@@ -8,7 +8,7 @@ type Item = {
   key: string;
   input: {
     id: string;
-    sense: string;
+    meaning: string;
     text?: string;
     translation?: string;
     sub?: string;
@@ -27,9 +27,9 @@ export function reviewItems(
   const items: Item[] = [];
   for (const row of rows) {
     if (!row.number || row.status === "same" || row.status === "skip") continue;
-    const record = doc.senses.find((s) => s.number === row.number);
+    const record = doc.meanings.find((s) => s.number === row.number);
     if (!record) continue;
-    const sense = [doc.headword, record.pos, record.label].join(" · ");
+    const meaning = [doc.headword, record.pos, record.label].join(" · ");
     if (
       row.choice === "level" &&
       selected.includes("examples") &&
@@ -37,18 +37,22 @@ export function reviewItems(
     ) {
       const { text, translation } = row.content.value;
       const id = "e" + row.number + "_" + row.key.split(":").at(-1);
-      items.push({ id, key: row.key, input: { id, sense, text, translation } });
+      items.push({
+        id,
+        key: row.key,
+        input: { id, meaning, text, translation }
+      });
     }
     if (
       row.choice === "sub" &&
-      selected.includes("senses") &&
+      selected.includes("meanings") &&
       row.options?.length
     ) {
       const id = "s" + row.number;
       items.push({
         id,
         key: row.key,
-        input: { id, sense, sub: row.after, options: row.options }
+        input: { id, meaning, sub: row.after, options: row.options }
       });
     }
   }

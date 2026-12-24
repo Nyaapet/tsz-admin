@@ -33,9 +33,9 @@ export function WordlistEntryView({ entry }: { entry: WordlistEntry }) {
           <Typography.Text type="secondary">
             {pos.label ?? pos.pos}
           </Typography.Text>
-          {pos.senses.map((sense) => (
-            <div key={sense.id}>
-              {sense.definitions.map((def) => (
+          {pos.meanings.map((meaning) => (
+            <div key={meaning.id}>
+              {meaning.definitions.map((def) => (
                 <div key={def.id}>
                   {def.texts.map((text, i) => (
                     <RichTextReadOnly

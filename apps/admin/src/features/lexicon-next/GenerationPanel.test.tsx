@@ -42,10 +42,10 @@ function result(input: NextAgentInput): NextAgentResult {
     proposals: {
       dialect: [],
       forms: [],
-      senses: [],
+      meanings: [],
       groups: [],
       grammar: [],
-      definitions: [{ sense: 0, english: "Next day", explanation: "第二天" }],
+      definitions: [{ meaning: 0, english: "Next day", explanation: "第二天" }],
       examples: [],
       translations: [],
       equivalents: [],
@@ -57,7 +57,7 @@ const draft: NextDraft = {
   schema_version: 1,
   headword: "tomorrow",
   forms: [],
-  senses: []
+  meanings: []
 };
 afterEach(() => {
   for (const key of Object.keys(sessionStorage)) {
@@ -76,10 +76,10 @@ it("整词预览未经采纳不写入，失败时不提供局部重试", async (
       state: "failed",
       error: "provider_error"
     });
-    data.proposals.senses.push({ pos: "noun", gloss: "明天", level: "A1" });
-    data.steps.push({ section: "senses", state: "completed", error: "" });
+    data.proposals.meanings.push({ pos: "noun", gloss: "明天", level: "A1" });
+    data.steps.push({ section: "meanings", state: "completed", error: "" });
     data.proposals.examples.push({
-      sense: 0,
+      meaning: 0,
       text: "Not requested",
       level: "B1"
     });
@@ -93,7 +93,7 @@ it("整词预览未经采纳不写入，失败时不提供局部重试", async (
       draft={draft}
       medium="zh-Hans"
       target="en-GB"
-      sections={["senses", "definitions", "grammar"]}
+      sections={["meanings", "definitions", "grammar"]}
       contextVersion="1"
       examples={[]}
       disabled={false}
@@ -159,9 +159,9 @@ it.each(["重试成功", "草稿改变", "权限收回", "生成能力关闭后�
     vi.stubGlobal("crypto", webcrypto);
     const entry: NextDraft = {
       ...draft,
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [],
           equivalents: [{ id: "existing", locale: "zh-Hans", text: "次日" }]
@@ -173,7 +173,7 @@ it.each(["重试成功", "草稿改变", "权限收回", "生成能力关闭后�
       view.steps = [{ section: "equivalents", state: "completed", error: "" }];
       view.proposals.definitions = [];
       view.proposals.equivalents.push({
-        sense: 0,
+        meaning: 0,
         word: "明天",
         suggestion: { registers: [{ id: "spoken", name: "口语" }], domains: [] }
       });
@@ -243,7 +243,7 @@ it.each(["重试成功", "草稿改变", "权限收回", "生成能力关闭后�
         generate.mock.calls[0]![1].run_id
       );
       expect(
-        apply.mock.results[0]!.value.draft.senses[0]!.equivalents
+        apply.mock.results[0]!.value.draft.meanings[0]!.equivalents
       ).toMatchObject([{ id: "existing", text: "次日" }, { text: "明天" }]);
     } else if (scenario === "生成能力关闭后恢复" || scenario === "草稿改变") {
       expect(apply).not.toHaveBeenCalled();
@@ -453,19 +453,19 @@ it("常见译词预览按词义聚合并保留候选顺序", () => {
     sections: ["equivalents"],
     existing_pos: ["adjective", "adverb"],
     examples: [],
-    senses: [
+    meanings: [
       { pos: "adjective", gloss: "价格低" },
       { pos: "adverb", gloss: "以低价" }
     ]
   };
   const { proposals } = result(input);
   proposals.equivalents = [
-    { sense: 0, word: "便宜" },
-    { sense: 1, word: "低价" },
-    { sense: 0, word: "低价" },
-    { sense: 0, word: "便宜" },
+    { meaning: 0, word: "便宜" },
+    { meaning: 1, word: "低价" },
+    { meaning: 0, word: "低价" },
+    { meaning: 0, word: "便宜" },
     {
-      sense: 0,
+      meaning: 0,
       word: "廉价",
       suggestion: {
         commonness: 86.5,
@@ -667,7 +667,7 @@ function setupStudio(
     draft,
     medium: "zh-Hans",
     target: "en-GB",
-    sections: ["senses", "definitions", "examples", "translations"],
+    sections: ["meanings", "definitions", "examples", "translations"],
     contextVersion: "1",
     examples: [],
     disabled: false,
@@ -697,9 +697,9 @@ it("整词对话只提供建议，主动生成使用最新问答和全部允许�
     draft: {
       ...draft,
       forms: [{ id: "internal-form", locale: "en-GB", text: "tomorrows" }],
-      senses: [
+      meanings: [
         {
-          id: "private-sense",
+          id: "private-meaning",
           part_of_speech: "noun",
           definitions: [
             {
@@ -736,7 +736,7 @@ it("整词对话只提供建议，主动生成使用最新问答和全部允许�
   fireEvent.click(screen.getByRole("button", { name: "生成整个词条" }));
   await screen.findByRole("button", { name: "采纳并写入草稿" });
   expect(generate.mock.calls[0]![1]).toMatchObject({
-    sections: ["senses", "definitions", "examples", "translations"],
+    sections: ["meanings", "definitions", "examples", "translations"],
     studio_instructions: expect.stringContaining("建议用校园场景。")
   });
   expect(onFill).not.toHaveBeenCalled();
@@ -792,7 +792,7 @@ it("撤销例句权限后终止词典查询，迟到结果不得触发原对话"
     ],
     draft: {
       ...draft,
-      senses: [
+      meanings: [
         {
           id: "n",
           part_of_speech: "noun",
@@ -808,7 +808,7 @@ it("撤销例句权限后终止词典查询，迟到结果不得触发原对话"
   await waitFor(() => expect(refreshReference).toHaveBeenCalledOnce());
   update({
     configuredExamples: undefined,
-    sections: ["senses", "definitions"]
+    sections: ["meanings", "definitions"]
   });
   await act(async () =>
     release.resolve({
@@ -1074,7 +1074,7 @@ it("目录失败后返回对话，原预览可继续重试回填，无需重复�
     data.steps = [{ section: "equivalents", state: "completed", error: "" }];
     data.proposals.equivalents = [
       {
-        sense: 0,
+        meaning: 0,
         word: "明天",
         suggestion: { registers: [], domains: [{ id: "old", name: "旧目录" }] }
       }
@@ -1093,11 +1093,11 @@ it("目录失败后返回对话，原预览可继续重试回填，无需重复�
   expect(generate).toHaveBeenCalledOnce();
 });
 it("整词预览同名词义分别编号，与回填数量一致", async () => {
-  const { generate } = setupStudio({ sections: ["senses"] });
+  const { generate } = setupStudio({ sections: ["meanings"] });
   generate.mockImplementationOnce(async (_id, input) => {
     const data = result(input);
-    data.steps = [{ section: "senses", state: "completed", error: "" }];
-    data.proposals.senses = Array.from({ length: 2 }, () => ({
+    data.steps = [{ section: "meanings", state: "completed", error: "" }];
+    data.proposals.meanings = Array.from({ length: 2 }, () => ({
       pos: "noun",
       gloss: "明天",
       level: "A1"
@@ -1122,7 +1122,7 @@ function openYuque(
     available,
     sections: [
       "forms",
-      "senses",
+      "meanings",
       "groups",
       "grammar",
       "definitions",
@@ -1177,7 +1177,7 @@ it("粘贴语雀链接直接显示锚点原文和整词预览，生成不可用�
   fireEvent.click(accept);
   expect(apply).toHaveBeenCalledOnce();
   expect(
-    apply.mock.calls[0]![0].draft.senses[0].equivalents[0].metadata.commonness
+    apply.mock.calls[0]![0].draft.meanings[0].equivalents[0].metadata.commonness
   ).toEqual([{ score: "100.0" }]);
 });
 it("发送链接和问题自动解析，继续追问只使用文档和草稿，不查词典也不再读取", async () => {
@@ -1270,7 +1270,7 @@ it("模型探测的迟到成功不取消语雀读取，创建例句权限撤销�
   paste(yuqueUrl);
   update({ available: true });
   expect(read.mock.calls[0]![1]?.aborted).toBe(false);
-  update({ available: true, sections: ["definitions", "senses"] });
+  update({ available: true, sections: ["definitions", "meanings"] });
   expect(read.mock.calls[0]![1]?.aborted).toBe(true);
   await act(async () =>
     pending.resolve({ title: yuqueTitle, body_html: yuqueBody })
@@ -1308,9 +1308,9 @@ it("语雀逐块应用后保留词义映射，按所选板块继续写入，不�
   fireEvent.click(single);
   fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
   const first = apply.mock.calls[0]![0].draft;
-  expect(first.senses).toHaveLength(2);
-  expect(first.senses[0].definitions).toHaveLength(0);
-  expect(first.senses[0].equivalents).toHaveLength(0);
+  expect(first.meanings).toHaveLength(2);
+  expect(first.meanings[0].definitions).toHaveLength(0);
+  expect(first.meanings[0].equivalents).toHaveLength(0);
   expect(first.form_editor).toBeUndefined();
   update({ draft: first });
   fireEvent.click(screen.getByRole("button", { name: "释义与解释" }));
@@ -1318,11 +1318,11 @@ it("语雀逐块应用后保留词义映射，按所选板块继续写入，不�
   fireEvent.click(screen.getByRole("button", { name: "应用已选板块" }));
   fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
   const second = apply.mock.calls[1]![0].draft;
-  expect(second.senses.map((s: { id: string }) => s.id)).toEqual(
-    first.senses.map((s: { id: string }) => s.id)
+  expect(second.meanings.map((s: { id: string }) => s.id)).toEqual(
+    first.meanings.map((s: { id: string }) => s.id)
   );
-  expect(second.senses[0].definitions).toHaveLength(2);
-  expect(second.senses[0].equivalents).toHaveLength(0);
+  expect(second.meanings[0].definitions).toHaveLength(2);
+  expect(second.meanings[0].equivalents).toHaveLength(0);
   expect(second.form_editor).toBeDefined();
 });
 
@@ -1601,7 +1601,7 @@ it("候选分值改成与草稿相同后仍可编辑并还原原文", async () =
   fireEvent.click(screen.getByRole("button", { name: "应用当前板块" }));
   fireEvent.click(await screen.findByRole("button", { name: "确认应用" }));
   const existing = structuredClone(apply.mock.calls[0]![0].draft);
-  existing.senses[0].equivalents[0].metadata.commonness[0].score = "90.0";
+  existing.meanings[0].equivalents[0].metadata.commonness[0].score = "90.0";
   update({ draft: existing });
   fireEvent.click(screen.getByRole("button", { name: "重新比对" }));
   fireEvent.click(

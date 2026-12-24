@@ -753,10 +753,10 @@ export const creationResidualMessages = {
     "網路異常，請檢查連線後重試",
     "A network error occurred. Check the connection and try again."
   ],
-  creation_sense_group_not_entered: [
+  creation_meaning_group_not_entered: [
     "待填写语义区间",
     "待填寫語義區間",
-    "Sense group not entered"
+    "Meaning group not entered"
   ],
   creation_ungraded: ["未分级", "未分級", "Ungraded"],
   creation_language_identification: [
@@ -1307,7 +1307,7 @@ export const creationResidualMessages = {
     "{{headword}} · {{pos}}{{state}}"
   ],
   creation_draft_suffix: ["（草稿）", "（草稿）", " (draft)"],
-  creation_reading_sense: [
+  creation_reading_meaning: [
     "{{level}} · {{gloss}}",
     "{{level}} · {{gloss}}",
     "{{level}} · {{gloss}}"

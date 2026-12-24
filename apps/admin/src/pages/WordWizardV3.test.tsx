@@ -116,8 +116,8 @@ const WORD_ID = "019d2c55-1f9e-7f88-a189-a2b8a07153fb";
 
 function cleanMeanings(posId?: string): AdminWordV3["meanings"] {
   return {
-    sense_groups: [{ id: uuidFromInt(299), name_zh: "", name_en: "" }],
-    pos: posId ? [{ pos_id: posId, grammar_structures: [], senses: [] }] : []
+    meaning_groups: [{ id: uuidFromInt(299), name_zh: "", name_en: "" }],
+    pos: posId ? [{ pos_id: posId, grammar_structures: [], meanings: [] }] : []
   };
 }
 
@@ -125,12 +125,12 @@ function canonicalMeaningsFromWritable(
   content: DraftMeaningsStepContentWritableV3
 ): AdminWordV3["meanings"] {
   return {
-    sense_groups: content.sense_groups,
+    meaning_groups: content.meaning_groups,
     pos: content.pos.map((pos) => ({
       ...pos,
-      senses: pos.senses.map((sense) => ({
-        ...sense,
-        sentences: sense.sentences.map((sentence) => ({
+      meanings: pos.meanings.map((meaning) => ({
+        ...meaning,
+        sentences: meaning.sentences.map((sentence) => ({
           ...sentence,
           associations: [],
           associations_state: "unresolved"
@@ -320,7 +320,7 @@ async function editContentSpelling(value: string) {
 
 describe("WordWizardV3Page", () => {
   it("新建后直接输入词义可独立保存，不被自动补齐词形的同形确认拦截", async () => {
-    const current = word({ meanings: { sense_groups: [], pos: [] } });
+    const current = word({ meanings: { meaning_groups: [], pos: [] } });
     const endpoints = source({ word: current, retired_stable_nodes: [] });
     vi.mocked(endpoints.previewFormsImpactV3).mockResolvedValue({
       schema_version: 3,
@@ -901,14 +901,14 @@ describe("WordWizardV3Page", () => {
       },
       forms: formsFixture({ pos_id: uuidFromInt(502) }),
       meanings: {
-        sense_groups: [
+        meaning_groups: [
           { id: uuidFromInt(501), name_zh: "动作", name_en: "action" }
         ],
         pos: [
           {
             pos_id: uuidFromInt(502),
             grammar_structures: [{ id: uuidFromInt(503), variants: [] }],
-            senses: [
+            meanings: [
               {
                 id: uuidFromInt(504),
                 sub_pos: "",
@@ -1088,7 +1088,7 @@ describe("WordWizardV3Page", () => {
         {
           node_id: current.forms.pos[0]!.forms[0]!.id,
           node_type: "form",
-          reason: "referenced by an existing sense"
+          reason: "referenced by an existing meaning"
         }
       ],
       surface_match_page: firstPage
@@ -1159,7 +1159,7 @@ describe("WordWizardV3Page", () => {
         {
           node_id: UUIDS.form,
           node_type: "form",
-          reason: "referenced by an existing sense"
+          reason: "referenced by an existing meaning"
         }
       ],
       confirmation_token: "impact-only-token"
@@ -1258,7 +1258,7 @@ describe("WordWizardV3Page", () => {
         base_form_id: base.id,
         form_id: base.id,
         variant_id: variantId,
-        sense_id: "sense-1"
+        meaning_id: "meaning-1"
       },
       stale: false,
       source: {
@@ -1277,7 +1277,7 @@ describe("WordWizardV3Page", () => {
         { node_id: pos.pos_id, node_type: "pos", total: 1 },
         { node_id: base.id, node_type: "form", total: 1 },
         { node_id: variantId, node_type: "variant", total: 1 },
-        { node_id: "sense-1", node_type: "sense", total: 1 }
+        { node_id: "meaning-1", node_type: "meaning", total: 1 }
       ],
       items: [reference],
       truncated: false
@@ -1392,7 +1392,7 @@ describe("WordWizardV3Page", () => {
             base_form_id: base.id,
             form_id: base.id,
             variant_id: variantId,
-            sense_id: "sense-1"
+            meaning_id: "meaning-1"
           },
           // 片段已被改成 center，和草稿里的 centre 对不上：既是失效引用，也是拼写冲突。
           stale: true,
@@ -1459,7 +1459,7 @@ describe("WordWizardV3Page", () => {
   });
 
   it("不完整词形往返词义步骤保留未保存草稿且纯导航不发请求", async () => {
-    const current = word({ meanings: { sense_groups: [], pos: [] } });
+    const current = word({ meanings: { meaning_groups: [], pos: [] } });
     const endpoints = source({ word: current, retired_stable_nodes: [] });
     const router = renderPage(
       `/words/${WORD_ID}/v3/wizard/forms`,
@@ -1864,7 +1864,7 @@ describe("WordWizardV3Page", () => {
         base_revision: 1,
         intent: "save",
         content: expect.objectContaining({
-          sense_groups: [
+          meaning_groups: [
             expect.objectContaining({ name_zh: "从词形步骤保存的词义" })
           ]
         })
@@ -2844,7 +2844,7 @@ describe("WordWizardV3Page", () => {
   it("wires the real T5C editor to the wizard's single save flow", async () => {
     const current = word({
       status: "draft",
-      meanings: { sense_groups: [], pos: [] },
+      meanings: { meaning_groups: [], pos: [] },
       completed_steps: ["basics", "forms", "meanings"],
       max_reachable_step: "preview",
       capabilities: {
@@ -2886,7 +2886,7 @@ describe("WordWizardV3Page", () => {
         base_revision: 1,
         intent: "save",
         content: {
-          sense_groups: [
+          meaning_groups: [
             {
               id: expect.any(String),
               name_zh: "已保存释义组",
@@ -2907,11 +2907,11 @@ describe("WordWizardV3Page", () => {
                   ]
                 })
               ],
-              senses: [
+              meanings: [
                 expect.objectContaining({
                   id: expect.any(String),
                   level: "A1",
-                  sense_group_id: expect.any(String),
+                  meaning_group_id: expect.any(String),
                   // 自动播种的词义按 A1 计划铺四行释义位。
                   definitions: [
                     expect.objectContaining({
@@ -3142,10 +3142,10 @@ describe("WordWizardV3Page", () => {
       "词义与例句"
     );
     expect(
-      document.querySelector(".v3-meanings-v2 > .word-sense-groups-card")
+      document.querySelector(".v3-meanings-v2 > .word-meaning-groups-card")
     ).not.toBeNull();
     expect(
-      document.querySelector(".word-pos-editor .word-sense-groups-card")
+      document.querySelector(".word-pos-editor .word-meaning-groups-card")
     ).toBeNull();
     expect(screen.getByText("上一步").closest("button")).toBeVisible();
     expect(screen.getByText("保存草稿").closest("button")).toBeVisible();

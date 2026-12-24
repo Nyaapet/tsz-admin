@@ -72,7 +72,7 @@ function word(
       pronunciation_normalization_version: "nfkc_trim_lower_v1"
     },
     forms: peerForms(),
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: ["basics", "forms", "meanings"],
     max_reachable_step: "preview",
     created_by: "admin-1",
@@ -565,7 +565,7 @@ describe("V3PreviewAndPublishStep", () => {
       {
         pos_id: verbPosId,
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
             id: uuidFromInt(1302),
             sub_pos: "transitive",
@@ -586,7 +586,7 @@ describe("V3PreviewAndPublishStep", () => {
       code: "definition_required",
       message: "definition is required",
       node_location: {
-        node_role: "sense",
+        node_role: "meaning",
         ancestor_node_ids: []
       }
     };
@@ -618,7 +618,7 @@ describe("V3PreviewAndPublishStep", () => {
 
   it("shows every concrete impact item instead of only the affected count", () => {
     const affected: FormsImpactResponseV3["affected"] = [
-      { node_type: "sense", node_id: "sense-1", reason: "词义仍引用词形" },
+      { node_type: "meaning", node_id: "meaning-1", reason: "词义仍引用词形" },
       {
         node_type: "sentence",
         node_id: "sentence-1",

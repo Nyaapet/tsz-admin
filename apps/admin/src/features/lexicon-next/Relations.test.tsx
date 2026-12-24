@@ -47,9 +47,9 @@ it("发布提醒展开已折叠的派生词分组并定位到对应词义", asyn
     schema_version: 1,
     headword: "work",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],
@@ -63,7 +63,7 @@ it("发布提醒展开已折叠的派生词分组并定位到对应词义", asyn
       <Relations
         rows={rows}
         entryId="source"
-        senseId="sense"
+        meaningId="meaning"
         target="en-GB"
         medium="zh-Hans"
         requests={api.lexiconNext}
@@ -106,9 +106,9 @@ const targetEntry: NextEntry = {
     schema_version: 1,
     headword: "work",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "target-sense",
+        id: "target-meaning",
         part_of_speech: "noun",
         equivalents: [],
         definitions: [
@@ -129,7 +129,7 @@ it("只读及编辑转保存中时禁用目标词义和排序，保留现有关�
     id,
     relation: "synonym",
     target_word_id: id,
-    target_sense_id: "target-sense",
+    target_meaning_id: "target-meaning",
     score: "80"
   }));
   const before = structuredClone(rows);
@@ -145,7 +145,7 @@ it("只读及编辑转保存中时禁用目标词义和排序，保留现有关�
       <Relations
         rows={rows}
         entryId="source"
-        senseId="source-sense"
+        meaningId="source-meaning"
         target="en-GB"
         medium="zh-Hans"
         requests={{ ...api.lexiconNext, get }}
@@ -187,7 +187,7 @@ it("已关联目标读取失败显示重试，恢复后回显且不改写草稿"
       id: "relation",
       relation: "synonym",
       target_word_id: "target",
-      target_sense_id: "target-sense",
+      target_meaning_id: "target-meaning",
       score: "87.5"
     }
   ];
@@ -205,7 +205,7 @@ it("已关联目标读取失败显示重试，恢复后回显且不改写草稿"
       <Relations
         rows={rows}
         entryId="source"
-        senseId="source-sense"
+        meaningId="source-meaning"
         target="en-GB"
         medium="zh-Hans"
         requests={{ ...api.lexiconNext, get }}
@@ -229,15 +229,15 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
     schema_version: 1,
     headword: "job",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "source-sense",
+        id: "source-meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: []
       },
       {
-        id: "other-sense",
+        id: "other-meaning",
         part_of_speech: "verb",
         definitions: [],
         equivalents: []
@@ -330,20 +330,22 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
   expect(get).toHaveBeenCalledWith("target");
   expect(get).not.toHaveBeenCalledWith("source");
   fireEvent.click(option);
-  const senseSelect = screen.getByRole("combobox", { name: "近义词目标词义" });
-  fireEvent.mouseDown(senseSelect);
+  const meaningSelect = screen.getByRole("combobox", {
+    name: "近义词目标词义"
+  });
+  fireEvent.mouseDown(meaningSelect);
   fireEvent.click((await screen.findAllByText("工作")).at(-1)!);
   fireEvent.change(screen.getByRole("spinbutton", { name: "相似度" }), {
     target: { value: "87.5" }
   });
   await waitFor(() =>
     expect(
-      JSON.parse(screen.getByLabelText("当前草稿").textContent!).senses[0]
+      JSON.parse(screen.getByLabelText("当前草稿").textContent!).meanings[0]
         .relations[0]
     ).toMatchObject({
       relation: "synonym",
       target_word_id: "target",
-      target_sense_id: "target-sense",
+      target_meaning_id: "target-meaning",
       score: "87.5"
     })
   );
@@ -357,11 +359,11 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
     fireEvent.click((await screen.findAllByText("考试重点")).at(-1)!);
   }
   fireEvent.click(screen.getByRole("button", { name: "回读预览" }));
-  expect(saved!.senses[0]!.tag_ids).toEqual(["special"]);
-  expect(saved!.senses[0]!.relation_tags).toEqual([
-    { relation_id: saved!.senses[0]!.relations![0]!.id, tag_ids: ["special"] }
+  expect(saved!.meanings[0]!.tag_ids).toEqual(["special"]);
+  expect(saved!.meanings[0]!.relation_tags).toEqual([
+    { relation_id: saved!.meanings[0]!.relations![0]!.id, tag_ids: ["special"] }
   ]);
-  expect(saved!.senses[1]).toEqual(initial.senses[1]);
+  expect(saved!.meanings[1]).toEqual(initial.meanings[1]);
   const section = within(screen.getByRole("region", { name: "拓展词" }));
   expect(await section.findByText("work")).toBeVisible();
   expect(section.getByText(/工作.*87.5%/)).toBeVisible();
@@ -380,7 +382,7 @@ it.each([
       schema_version: 1,
       headword: "job",
       forms: [],
-      senses: [
+      meanings: [
         {
           id: "source",
           part_of_speech: "noun",
@@ -391,7 +393,7 @@ it.each([
               id: "relation",
               relation: "synonym",
               target_word_id: "target",
-              target_sense_id: "target-sense",
+              target_meaning_id: "target-meaning",
               score: "80"
             }
           ]
@@ -406,7 +408,7 @@ it.each([
           relationTargets={[
             {
               entry_id: "target",
-              sense_id: "target-sense",
+              meaning_id: "target-meaning",
               publication_id: "frozen",
               headword: "old spelling",
               forms: [
@@ -435,12 +437,12 @@ it("拖动整条近义词可以放在另一条的匹配词义输入框上", () =
   }));
   function Host() {
     const [items, setItems] =
-      useState<NonNullable<NextDraft["senses"][number]["relations"]>>(rows);
+      useState<NonNullable<NextDraft["meanings"][number]["relations"]>>(rows);
     return (
       <Relations
         rows={items}
         entryId="source"
-        senseId="s"
+        meaningId="s"
         target="en-GB"
         medium="zh-Hans"
         requests={api.lexiconNext}
@@ -481,7 +483,7 @@ it("同一派生词的标签框分别跟随各自的匹配词义", () => {
           score: "85"
         }))}
         entryId="source"
-        senseId="s"
+        meaningId="s"
         target="en-GB"
         medium="zh-Hans"
         requests={api.lexiconNext}

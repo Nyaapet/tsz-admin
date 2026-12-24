@@ -3,7 +3,7 @@ import { expandFormContents, isSharedForms } from "@tsz/shared";
 import type {
   SharedFormsStepContentV3,
   DraftMeaningsStepContentWritableV3,
-  NextSense,
+  NextMeaning,
   PhonemeLocaleV3,
   V3DraftValidationIssue
 } from "@tsz/types";
@@ -55,8 +55,8 @@ export function FormsStep({
   deletePosDisabledReason?: (code: string) => string | undefined;
   onSelectedPosChange?: (code: string) => void;
   bindings?: {
-    senses: readonly (NextSense & { form_group_ids?: string[] })[];
-    savedSenses: readonly NextSense[];
+    meanings: readonly (NextMeaning & { form_group_ids?: string[] })[];
+    savedMeanings: readonly NextMeaning[];
     onChange: (
       forms: SharedFormsStepContentV3,
       bindings: ReadonlyMap<string, string[] | undefined>
@@ -87,18 +87,18 @@ export function FormsStep({
     pronunciationIds.seed(value);
   }, [value, stableVariantIds, pronunciationIds]);
   const meanings: DraftMeaningsStepContentWritableV3 | undefined = bindings && {
-    sense_groups: [],
+    meaning_groups: [],
     pos: value.pos.map((pos) => ({
       pos_id: pos.pos_id,
       grammar_structures: [],
-      senses: bindings.senses
-        .filter((sense) => sense.part_of_speech === pos.pos)
-        .map((sense) => ({
-          id: sense.id,
-          sub_pos: sense.sub_pos ?? "",
-          level: sense.level ?? "",
-          form_group_ids: sense.form_group_ids,
-          depends_on_context: sense.depends_on_context ?? false,
+      meanings: bindings.meanings
+        .filter((meaning) => meaning.part_of_speech === pos.pos)
+        .map((meaning) => ({
+          id: meaning.id,
+          sub_pos: meaning.sub_pos ?? "",
+          level: meaning.level ?? "",
+          form_group_ids: meaning.form_group_ids,
+          depends_on_context: meaning.depends_on_context ?? false,
           definitions: [],
           sentences: [],
           relations: []
@@ -157,11 +157,11 @@ export function FormsStep({
             savedContentIds={new Set(saved?.contents.map((row) => row.id))}
             bindingEditingAvailable={!!bindings}
             meanings={meanings}
-            labelForBindingSense={
+            labelForBindingMeaning={
               bindings &&
-              ((sense, fallback) => {
-                const rows = bindings.senses.find(
-                  (row) => row.id === sense.id
+              ((meaning, fallback) => {
+                const rows = bindings.meanings.find(
+                  (row) => row.id === meaning.id
                 )?.definitions;
                 return (
                   rows?.find((row) => row.locale === locale && row.text.trim())
@@ -171,8 +171,9 @@ export function FormsStep({
                 );
               })
             }
-            savedSenseIds={
-              bindings && new Set(bindings.savedSenses.map((sense) => sense.id))
+            savedMeaningIds={
+              bindings &&
+              new Set(bindings.savedMeanings.map((meaning) => meaning.id))
             }
             onGoToMeanings={bindings?.onGoToMeanings}
             onFormGroupBindingsChange={
@@ -185,9 +186,9 @@ export function FormsStep({
                   updated,
                   new Map(
                     nextMeanings.pos.flatMap((pos) =>
-                      pos.senses.map((sense) => [
-                        sense.id,
-                        sense.form_group_ids
+                      pos.meanings.map((meaning) => [
+                        meaning.id,
+                        meaning.form_group_ids
                       ])
                     )
                   )

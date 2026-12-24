@@ -52,7 +52,7 @@ export function Candidate({ row }: { row: ImportRow }) {
         </>
       );
     }
-    case "senses": {
+    case "meanings": {
       const { label, number, pos, level, group, sub } = content.value;
       return (
         <>

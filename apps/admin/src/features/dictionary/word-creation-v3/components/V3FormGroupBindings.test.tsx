@@ -15,7 +15,7 @@ import type {
 import { commonFormFixture, formsFixture } from "../fixtures";
 import { partOfSpeechCatalogFixture } from "../../word-creation/partOfSpeech.test.helper";
 import { V3FormsAndPronunciationStep } from "./V3FormsAndPronunciationStep";
-import { V3FormGroupSenseEditor } from "./V3FormGroupSenseEditor";
+import { V3FormGroupMeaningEditor } from "./V3FormGroupMeaningEditor";
 
 vi.mock("../../dataSource", () => ({
   partOfSpeechDataSource: {
@@ -43,11 +43,11 @@ describe("词形组的专用词义交互", () => {
     });
     const posId = initial.pos[0]!.pos_id;
     const initialMeanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [],
+      meaning_groups: [],
       pos: [posId, "other-pos"].map((pos_id) => ({
         pos_id,
         grammar_structures: [],
-        senses: [1, 2].map((index) => ({
+        meanings: [1, 2].map((index) => ({
           id: `${pos_id}-${index}`,
           sub_pos: "",
           level: "A1",
@@ -156,14 +156,14 @@ describe("词形组的专用词义交互", () => {
       screen.getByTestId("binding-meanings").textContent!
     );
     expect(
-      stored.pos[0].senses.map(
-        (sense: { form_group_ids?: string[] }) => sense.form_group_ids
+      stored.pos[0].meanings.map(
+        (meaning: { form_group_ids?: string[] }) => meaning.form_group_ids
       )
     ).toEqual([
       [initial.pos[0]!.form_groups[0]!.id],
       [initial.pos[0]!.form_groups[0]!.id]
     ]);
-    expect(stored.pos[1].senses[0].form_group_id).toBeUndefined();
+    expect(stored.pos[1].meanings[0].form_group_id).toBeUndefined();
     await waitFor(() =>
       expect(
         screen.queryByLabelText("第 1 组适用词义编辑")
@@ -213,7 +213,7 @@ describe("词形组的专用词义交互", () => {
         <V3FormsAndPronunciationStep
           value={initial}
           onChange={change}
-          meanings={{ sense_groups: [], pos: [] }}
+          meanings={{ meaning_groups: [], pos: [] }}
           onMeaningsChange={vi.fn()}
           onGoToMeanings={go}
         />
@@ -235,7 +235,7 @@ describe("词形组的专用词义交互", () => {
 it("编辑专用组保留已绑定的空释义，未保存的新词义不能直接绑定", () => {
   const pos = formsFixture().pos[0]!;
   const group = { ...pos.form_groups[0]!, scope: "dedicated" as const };
-  const blank: DraftMeaningsStepContentWritableV3["pos"][number]["senses"][number] =
+  const blank: DraftMeaningsStepContentWritableV3["pos"][number]["meanings"][number] =
     {
       id: "saved-blank",
       form_group_id: group.id,
@@ -266,11 +266,11 @@ it("编辑专用组保留已绑定的空释义，未保存的新词义不能直�
   };
   const confirm = vi.fn();
   render(
-    <V3FormGroupSenseEditor
+    <V3FormGroupMeaningEditor
       pos={pos}
       group={group}
-      senses={[blank, unsaved]}
-      savedSenseIds={new Set([blank.id])}
+      meanings={[blank, unsaved]}
+      savedMeaningIds={new Set([blank.id])}
       onConfirm={confirm}
       onCancel={vi.fn()}
       onGoToMeanings={vi.fn()}
@@ -298,14 +298,14 @@ it("同一词义可在多个组的 Popover 勾选，恢复一组不移除其他�
     members: []
   });
   const meanings: DraftMeaningsStepContentWritableV3 = {
-    sense_groups: [],
+    meaning_groups: [],
     pos: [
       {
         pos_id: pos.pos_id,
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
-            id: "shared-sense",
+            id: "shared-meaning",
             form_group_ids: [first.id],
             sub_pos: "",
             level: "A1",
@@ -328,10 +328,10 @@ it("同一词义可在多个组的 Popover 勾选，恢复一组不移除其他�
           onChange={setValue}
           meanings={current}
           onMeaningsChange={setCurrent}
-          savedSenseIds={new Set(["shared-sense"])}
+          savedMeaningIds={new Set(["shared-meaning"])}
         />
         <output data-testid="multi-bindings">
-          {JSON.stringify(current.pos[0]!.senses[0]!.form_group_ids)}
+          {JSON.stringify(current.pos[0]!.meanings[0]!.form_group_ids)}
         </output>
       </FeedbackApp>
     );

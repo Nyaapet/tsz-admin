@@ -201,7 +201,7 @@ export function useSentenceDrafts(
       ),
     [allBase, resources]
   );
-  const refs = new Set(word.senses.flatMap((v) => v.sentence_ids ?? []));
+  const refs = new Set(word.meanings.flatMap((v) => v.sentence_ids ?? []));
   const changes = sentenceChanges(allBase, drafts, [...refs], medium);
   const pendingAudio = base.flatMap((source) => {
     if (!refs.has(source.id) || (target !== "en-GB" && target !== "en-US"))

@@ -247,7 +247,7 @@ export function SentencePublicationModal({
                   dataSource={impact.data.targets}
                   renderItem={(target) => (
                     <List.Item>
-                      {target.entry_id} / {target.sense_id}
+                      {target.entry_id} / {target.meaning_id}
                       {target.hidden ? t("panel_host_hidden") : ""}
                     </List.Item>
                   )}

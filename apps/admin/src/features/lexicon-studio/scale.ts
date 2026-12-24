@@ -11,6 +11,7 @@ import {
   decode,
   decodeThread,
   encodeThread,
+  stringifyStudioDocument,
   type Studio,
   type Thread
 } from "./model";
@@ -218,7 +219,7 @@ export function changesBetween(
   ) {
     changes.catalog = {
       revision: catalogRevision,
-      document: JSON.stringify({
+      document: stringifyStudioDocument({
         format: 2,
         templates: data.templates,
         library: data.library

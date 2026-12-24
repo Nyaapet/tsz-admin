@@ -1,21 +1,21 @@
 import { Relations } from "./Relations";
 import { PhraseComponentWords } from "./PhraseComponentWords";
-import { SenseSentenceExamples } from "./SenseSentenceExamples";
+import { MeaningSentenceExamples } from "./MeaningSentenceExamples";
 import "./sentences.css";
 import { EquivalentRows } from "./EquivalentRows";
 import {
   dialectHeadword,
   definitionSpelling,
-  senseSummary,
+  meaningSummary,
   draftNodeCount,
   remainingComponentUsages,
   ensureMeaningTemplates,
-  newSense,
+  newMeaning,
   defaultDefinitionGrammar,
   fillNewGrammarDefaults,
   grammarNumbers,
   grammarText,
-  grammarSelectMatchesSense,
+  grammarSelectMatchesMeaning,
   hasDefinitionLinks,
   replaceFormEditor,
   withDefaultDefinitionGrammar
@@ -32,12 +32,12 @@ import { useQuery } from "@tanstack/react-query";
 import { expandFormContents, isSharedForms } from "@tsz/shared";
 import { Button, Alert, Flex, Space, Typography } from "@tsz/ui/admin/display";
 import { AdminControls } from "@tsz/ui/admin/context";
-import { V3SenseGroupsCard } from "@/features/dictionary/word-creation-v3/components/V3SenseGroupsCard";
+import { V3MeaningGroupsCard } from "@/features/dictionary/word-creation-v3/components/V3MeaningGroupsCard";
 import {
-  SenseEditorShell,
+  MeaningEditorShell,
   SortableRows
-} from "@/features/dictionary/word-creation-v3/components/V3SenseEditorShell";
-import { V3SenseMetadataFields } from "@/features/dictionary/word-creation-v3/components/V3SenseMetadataFields";
+} from "@/features/dictionary/word-creation-v3/components/V3MeaningEditorShell";
+import { V3MeaningMetadataFields } from "@/features/dictionary/word-creation-v3/components/V3MeaningMetadataFields";
 import { Select } from "@tsz/ui/admin/forms";
 import { Plus } from "lucide-react";
 import type {
@@ -46,7 +46,7 @@ import type {
   NextGrammarStructure,
   NextPhraseComponentUsage,
   NextDraft,
-  NextSense,
+  NextMeaning,
   PartOfSpeechCatalogItem
 } from "@tsz/types";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
@@ -86,9 +86,9 @@ export function MeaningsStep({
   medium,
   partOfSpeechCodes,
   disabled,
-  senseGroupsAvailable = false,
-  senseGroupSubtitlesAvailable = false,
-  senseMetadataAvailable = false,
+  meaningGroupsAvailable = false,
+  meaningGroupSubtitlesAvailable = false,
+  meaningMetadataAvailable = false,
   equivalentMetadataAvailable = false,
   meaningLabels = false,
   requests,
@@ -108,7 +108,7 @@ export function MeaningsStep({
 }: {
   value: NextDraft;
   renderDialect?: (id: string) => React.ReactNode;
-  focusIssue?: { senseId?: string };
+  focusIssue?: { meaningId?: string };
   entryId?: string;
   relationsAvailable?: boolean;
   componentUsagesAvailable?: boolean;
@@ -119,9 +119,9 @@ export function MeaningsStep({
   medium: string;
   partOfSpeechCodes: string[];
   disabled: boolean;
-  senseGroupsAvailable?: boolean;
-  senseGroupSubtitlesAvailable?: boolean;
-  senseMetadataAvailable?: boolean;
+  meaningGroupsAvailable?: boolean;
+  meaningGroupSubtitlesAvailable?: boolean;
+  meaningMetadataAvailable?: boolean;
   equivalentMetadataAvailable?: boolean;
   meaningLabels?: boolean;
   requests?: LexiconNextRequests;
@@ -143,7 +143,8 @@ export function MeaningsStep({
   const catalog = useQuery({
     queryKey: partOfSpeechKeys.catalog(),
     queryFn: () => partOfSpeechDataSource.catalog(),
-    enabled: formEditorAvailable || grammarAvailable || senseMetadataAvailable,
+    enabled:
+      formEditorAvailable || grammarAvailable || meaningMetadataAvailable,
     staleTime: 5 * 60 * 1000
   });
   const equivalentCatalog = useQuery({
@@ -153,7 +154,7 @@ export function MeaningsStep({
       !!requests &&
       (equivalentMetadataAvailable ||
         relationsAvailable ||
-        senseMetadataAvailable),
+        meaningMetadataAvailable),
     staleTime: 5 * 60 * 1000,
     retry: false
   });
@@ -165,15 +166,15 @@ export function MeaningsStep({
     onChange((current) =>
       ensureMeaningTemplates(current, {
         grammarAvailable,
-        senseGroupsAvailable,
-        senseMetadataAvailable
+        meaningGroupsAvailable,
+        meaningMetadataAvailable
       })
     );
   }, [
     disabled,
     grammarAvailable,
-    senseGroupsAvailable,
-    senseMetadataAvailable,
+    meaningGroupsAvailable,
+    meaningMetadataAvailable,
     value.form_editor,
     onChange
   ]);
@@ -182,7 +183,7 @@ export function MeaningsStep({
     name_zh: "",
     name_en: ""
   }));
-  const groups = value.sense_groups ?? [emptyGroup];
+  const groups = value.meaning_groups ?? [emptyGroup];
   const groupOptions = groups.flatMap((group) => {
     const label = group.name_zh.trim() || group.name_en.trim();
     return label ? [{ value: group.id, label }] : [];
@@ -196,19 +197,21 @@ export function MeaningsStep({
   }
   const [expanded, setExpanded] = useState<Record<string, string | null>>({});
   useEffect(() => {
-    const sense = value.senses.find((row) => row.id === focusIssue?.senseId);
-    if (sense)
+    const meaning = value.meanings.find(
+      (row) => row.id === focusIssue?.meaningId
+    );
+    if (meaning)
       setExpanded((current) => ({
         ...current,
-        [sense.part_of_speech ?? ""]: sense.id
+        [meaning.part_of_speech ?? ""]: meaning.id
       }));
-  }, [focusIssue, value.senses]);
+  }, [focusIssue, value.meanings]);
   const numbers = grammarNumbers(value.grammar_structures);
   const codes = [
     ...new Set([
       ...(value.form_editor?.pos.map((pos) => pos.pos) ?? []),
       ...(!formEditorAvailable && selectedPos ? [selectedPos] : []),
-      ...value.senses.map((sense) => sense.part_of_speech ?? ""),
+      ...value.meanings.map((meaning) => meaning.part_of_speech ?? ""),
       ...(value.grammar_structures?.map((grammar) => grammar.part_of_speech) ??
         [])
     ])
@@ -294,18 +297,19 @@ export function MeaningsStep({
         )
       )
   });
-  function updateSense(
+  function updateMeaning(
     id: string,
-    changes: Partial<NextSense> | ((sense: NextSense) => Partial<NextSense>)
+    changes:
+      Partial<NextMeaning> | ((meaning: NextMeaning) => Partial<NextMeaning>)
   ) {
     onChange((current) => {
-      const sense = current.senses.find((row) => row.id === id);
-      if (!sense) return current;
-      const patch = typeof changes === "function" ? changes(sense) : changes;
-      const next = { ...sense, ...patch };
+      const meaning = current.meanings.find((row) => row.id === id);
+      if (!meaning) return current;
+      const patch = typeof changes === "function" ? changes(meaning) : changes;
+      const next = { ...meaning, ...patch };
       const scopeChanged =
-        next.part_of_speech !== sense.part_of_speech ||
-        (next.sub_pos ?? "") !== (sense.sub_pos ?? "");
+        next.part_of_speech !== meaning.part_of_speech ||
+        (next.sub_pos ?? "") !== (meaning.sub_pos ?? "");
       if (grammarAvailable && (scopeChanged || patch.definitions)) {
         const grammar = defaultDefinitionGrammar(
           current.grammar_structures,
@@ -313,7 +317,7 @@ export function MeaningsStep({
           catalog.data
         );
         if (grammar) {
-          const existing = new Set(sense.definitions.map((row) => row.id));
+          const existing = new Set(meaning.definitions.map((row) => row.id));
           next.definitions = next.definitions.map((row) =>
             scopeChanged || !existing.has(row.id)
               ? withDefaultDefinitionGrammar(row, grammar.id)
@@ -326,10 +330,10 @@ export function MeaningsStep({
         ...(grammarAvailable
           ? { grammar_structures: current.grammar_structures ?? [] }
           : {}),
-        ...(senseGroupsAvailable && patch.sense_group_id
-          ? { sense_groups: current.sense_groups ?? groups }
+        ...(meaningGroupsAvailable && patch.meaning_group_id
+          ? { meaning_groups: current.meaning_groups ?? groups }
           : {}),
-        senses: current.senses.map((row) => (row.id === id ? next : row))
+        meanings: current.meanings.map((row) => (row.id === id ? next : row))
       };
     });
   }
@@ -346,9 +350,9 @@ export function MeaningsStep({
       return {
         ...current,
         grammar_structures,
-        senses: current.senses.map((sense) => {
+        meanings: current.meanings.map((meaning) => {
           const filled = fillNewGrammarDefaults(
-            sense,
+            meaning,
             previous,
             grammar_structures,
             catalog.data
@@ -371,19 +375,19 @@ export function MeaningsStep({
       };
     });
   }
-  function updateSensePos(id: string, next: string | undefined) {
-    const change: Partial<NextSense> & { form_group_ids?: string[] } = {
+  function updateMeaningPos(id: string, next: string | undefined) {
+    const change: Partial<NextMeaning> & { form_group_ids?: string[] } = {
       part_of_speech: next ?? null
     };
-    const sense = value.senses.find((sense) => sense.id === id);
+    const meaning = value.meanings.find((meaning) => meaning.id === id);
     if (
-      sense &&
-      "form_group_ids" in sense &&
-      sense.part_of_speech !== change.part_of_speech
+      meaning &&
+      "form_group_ids" in meaning &&
+      meaning.part_of_speech !== change.part_of_speech
     ) {
       change.form_group_ids = [];
     }
-    updateSense(id, change);
+    updateMeaning(id, change);
     setSelectedPos(next ?? "");
     setExpanded((current) => ({ ...current, [next ?? ""]: id }));
   }
@@ -421,27 +425,27 @@ export function MeaningsStep({
         />
       )}
       {showEmptyAddButton && addControl}
-      {senseGroupsAvailable && (
+      {meaningGroupsAvailable && (
         <AdminControls componentDisabled={disabled}>
-          <V3SenseGroupsCard
+          <V3MeaningGroupsCard
             groups={groups}
-            subtitlesAvailable={senseGroupSubtitlesAvailable}
+            subtitlesAvailable={meaningGroupSubtitlesAvailable}
             idFactory={() => crypto.randomUUID()}
             change={(mutation) => {
               const next = structuredClone(value);
-              next.sense_groups ??= structuredClone(groups);
-              mutation(next.sense_groups);
+              next.meaning_groups ??= structuredClone(groups);
+              mutation(next.meaning_groups);
               onChange(next);
             }}
             onDelete={(id) => {
               if (groups.length <= 1) return;
               onChange({
                 ...value,
-                sense_groups: groups.filter((group) => group.id !== id),
-                senses: value.senses.map((sense) => {
-                  if (sense.sense_group_id !== id) return sense;
-                  const next = { ...sense };
-                  delete next.sense_group_id;
+                meaning_groups: groups.filter((group) => group.id !== id),
+                meanings: value.meanings.map((meaning) => {
+                  if (meaning.meaning_group_id !== id) return meaning;
+                  const next = { ...meaning };
+                  delete next.meaning_group_id;
                   return next;
                 })
               });
@@ -458,13 +462,14 @@ export function MeaningsStep({
         items={codes.map((code) => {
           const contentDisabled = disabled || !code;
           const formPos = forms.pos.find((pos) => pos.pos === code);
-          const senses = value.senses.filter(
-            (sense) => (sense.part_of_speech ?? "") === code
+          const meanings = value.meanings.filter(
+            (meaning) => (meaning.part_of_speech ?? "") === code
           );
           const lockedPos =
-            !definitionAssociationsAvailable && senses.some(hasDefinitionLinks);
+            !definitionAssociationsAvailable &&
+            meanings.some(hasDefinitionLinks);
           const expandedId =
-            expanded[code] === undefined ? senses[0]?.id : expanded[code];
+            expanded[code] === undefined ? meanings[0]?.id : expanded[code];
           return {
             key: code,
             label: label(code),
@@ -512,10 +517,10 @@ export function MeaningsStep({
                     medium={medium}
                     disabled={disabled || catalog.isPending || catalog.isError}
                     referenceCount={(id) =>
-                      value.senses.reduce(
-                        (count, sense) =>
+                      value.meanings.reduce(
+                        (count, meaning) =>
                           count +
-                          sense.definitions.filter(
+                          meaning.definitions.filter(
                             (d) => d.grammar_structure_id === id
                           ).length,
                         0
@@ -524,77 +529,78 @@ export function MeaningsStep({
                     onChange={updateGrammarStructures}
                   />
                 )}
-                <div className="word-sense-list">
+                <div className="word-meaning-list">
                   <div className="lexicon-next-section-caption">
                     <h3 className="lexicon-next-section-title">
-                      {t("entry_ai_senses")}
+                      {t("entry_ai_meanings")}
                     </h3>
                   </div>
                   <SortableRows
-                    items={disabled ? [] : senses}
-                    scopeId={`lexicon-next-senses-${code}`}
-                    dragType="application/x-tsz-v3-sense"
+                    items={disabled ? [] : meanings}
+                    scopeId={`lexicon-next-meanings-${code}`}
+                    dragType="application/x-tsz-v3-meaning"
                     onChange={(next) =>
                       onChange((current) => {
                         const order = new Map(
-                          next.map((sense, index) => [sense.id, index])
+                          next.map((meaning, index) => [meaning.id, index])
                         );
-                        const sorted = current.senses
-                          .filter((sense) => order.has(sense.id))
+                        const sorted = current.meanings
+                          .filter((meaning) => order.has(meaning.id))
                           .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
                         return {
                           ...current,
-                          senses: current.senses.map((sense) =>
-                            order.has(sense.id) ? sorted.shift()! : sense
+                          meanings: current.meanings.map((meaning) =>
+                            order.has(meaning.id) ? sorted.shift()! : meaning
                           )
                         };
                       })
                     }
                   >
-                    {(senseSorting) =>
-                      senses.map((sense, index) => {
+                    {(meaningSorting) =>
+                      meanings.map((meaning, index) => {
                         const definitionPlan =
                           DEFAULT_DEFINITION_PLAN[
-                            (sense.level ??
+                            (meaning.level ??
                               "A1") as keyof typeof DEFAULT_DEFINITION_PLAN
                           ] ?? [];
                         const spelling = definitionDetailsAvailable
-                          ? definitionSpelling(value, sense.id, target)
+                          ? definitionSpelling(value, meaning.id, target)
                           : undefined;
                         const summary =
-                          senseSummary(sense, target, medium, spelling) ||
+                          meaningSummary(meaning, target, medium, spelling) ||
                           t("dialect_pair_missing");
-                        const senseLabel = t("review_sense", {
+                        const meaningLabel = t("review_meaning", {
                           index: index + 1
                         });
                         const grammars = grammarAvailable
                           ? (value.grammar_structures ?? [])
                               .filter((g) =>
-                                grammarSelectMatchesSense(g, sense)
+                                grammarSelectMatchesMeaning(g, meaning)
                               )
                               .map((g) => ({
                                 value: g.id,
                                 label: `${numbers.get(g.id)}. ${grammarText(g, target) || t("next_editor_no_dialect_content")}`
                               }))
                           : undefined;
-                        const isExpanded = expandedId === sense.id;
-                        const lockedSense =
+                        const isExpanded = expandedId === meaning.id;
+                        const lockedMeaning =
                           !definitionAssociationsAvailable &&
-                          hasDefinitionLinks(sense);
+                          hasDefinitionLinks(meaning);
                         return (
-                          <section key={sense.id} aria-label={senseLabel}>
-                            <SenseEditorShell
+                          <section key={meaning.id} aria-label={meaningLabel}>
+                            <MeaningEditorShell
                               index={index}
-                              nodeId={sense.id}
-                              level={sense.level ?? ""}
+                              nodeId={meaning.id}
+                              level={meaning.level ?? ""}
                               summary={summary}
                               subPosLabel={(() => {
                                 const sub = catalog.data?.items
                                   .find(
-                                    (part) => part.code === sense.part_of_speech
+                                    (part) =>
+                                      part.code === meaning.part_of_speech
                                   )
                                   ?.sub_parts.find(
-                                    (part) => part.code === sense.sub_pos
+                                    (part) => part.code === meaning.sub_pos
                                   );
                                 return sub
                                   ? [sub.name_en, sub.name_zh]
@@ -602,31 +608,31 @@ export function MeaningsStep({
                                       .join(" ")
                                   : undefined;
                               })()}
-                              sorting={senseSorting}
+                              sorting={meaningSorting}
                               expanded={isExpanded}
                               onExpandedChange={(open) =>
                                 setExpanded((current) => ({
                                   ...current,
-                                  [code]: open ? sense.id : null
+                                  [code]: open ? meaning.id : null
                                 }))
                               }
                               deleteDisabledReason={
-                                lockedSense
+                                lockedMeaning
                                   ? t("definition_link_permission_required")
                                   : undefined
                               }
                               canDelete={
                                 !disabled &&
-                                !lockedSense &&
-                                ((!senseMetadataAvailable && !formPos) ||
-                                  senses.length > 1)
+                                !lockedMeaning &&
+                                ((!meaningMetadataAvailable && !formPos) ||
+                                  meanings.length > 1)
                               }
                               confirmDelete
                               onDelete={() =>
                                 onChange((current) => ({
                                   ...current,
-                                  senses: current.senses.filter(
-                                    (item) => item.id !== sense.id
+                                  meanings: current.meanings.filter(
+                                    (item) => item.id !== meaning.id
                                   )
                                 }))
                               }
@@ -637,14 +643,14 @@ export function MeaningsStep({
                                 aria-hidden={!isExpanded}
                                 inert={!isExpanded}
                               >
-                                {renderDialect?.(sense.id)}
+                                {renderDialect?.(meaning.id)}
                                 {equivalentCatalog.data?.tags && (
                                   <Space>
-                                    <span>{t("lex_sense_tags")}</span>
+                                    <span>{t("lex_meaning_tags")}</span>
                                     <Select
                                       mode="multiple"
                                       aria-label={
-                                        senseLabel + " " + t("lex_tags")
+                                        meaningLabel + " " + t("lex_tags")
                                       }
                                       placeholder={t("lex_choose_tags")}
                                       style={{ minWidth: 180 }}
@@ -652,7 +658,7 @@ export function MeaningsStep({
                                         contentDisabled ||
                                         !equivalentCatalog.data.tags.length
                                       }
-                                      value={sense.tag_ids ?? []}
+                                      value={meaning.tag_ids ?? []}
                                       options={equivalentCatalog.data.tags.map(
                                         (tag) => ({
                                           value: tag.id,
@@ -662,19 +668,19 @@ export function MeaningsStep({
                                         })
                                       )}
                                       onChange={(tag_ids: string[]) =>
-                                        updateSense(sense.id, { tag_ids })
+                                        updateMeaning(meaning.id, { tag_ids })
                                       }
                                     />
                                   </Space>
                                 )}
-                                {senseMetadataAvailable ? (
+                                {meaningMetadataAvailable ? (
                                   <AdminControls componentDisabled={disabled}>
-                                    {!sense.part_of_speech && (
+                                    {!meaning.part_of_speech && (
                                       <Space wrap>
                                         <span>{t("pos")}</span>
                                         <Select
                                           data-v3-field="part_of_speech"
-                                          aria-label={`${senseLabel} ${t("pos")}`}
+                                          aria-label={`${meaningLabel} ${t("pos")}`}
                                           placeholder={t(
                                             "next_editor_pos_unspecified"
                                           )}
@@ -685,24 +691,24 @@ export function MeaningsStep({
                                             })
                                           )}
                                           onChange={(next: string) =>
-                                            updateSensePos(sense.id, next)
+                                            updateMeaningPos(meaning.id, next)
                                           }
                                         />
                                       </Space>
                                     )}
-                                    <V3SenseMetadataFields
-                                      sense={sense}
+                                    <V3MeaningMetadataFields
+                                      meaning={meaning}
                                       index={index}
                                       meaningLabels={meaningLabels}
                                       catalogPos={catalog.data?.items.find(
                                         (part) =>
-                                          part.code === sense.part_of_speech
+                                          part.code === meaning.part_of_speech
                                       )}
                                       groupOptions={groupOptions}
-                                      groupsAvailable={senseGroupsAvailable}
+                                      groupsAvailable={meaningGroupsAvailable}
                                       subPosAvailable={grammarAvailable}
                                       onChange={(patch) =>
-                                        updateSense(sense.id, patch)
+                                        updateMeaning(meaning.id, patch)
                                       }
                                     />
                                   </AdminControls>
@@ -711,12 +717,14 @@ export function MeaningsStep({
                                     <span>{t("pos")}</span>
                                     <Select
                                       data-v3-field="part_of_speech"
-                                      aria-label={`${senseLabel} ${t("pos")}`}
+                                      aria-label={`${meaningLabel} ${t("pos")}`}
                                       placeholder={t(
                                         "next_editor_pos_unspecified"
                                       )}
                                       allowClear
-                                      value={sense.part_of_speech ?? undefined}
+                                      value={
+                                        meaning.part_of_speech ?? undefined
+                                      }
                                       disabled={disabled}
                                       options={partOfSpeechCodes.map(
                                         (value) => ({
@@ -725,25 +733,25 @@ export function MeaningsStep({
                                         })
                                       )}
                                       onChange={(next) => {
-                                        updateSensePos(sense.id, next);
+                                        updateMeaningPos(meaning.id, next);
                                       }}
                                     />
                                     {grammarAvailable && (
                                       <>
                                         <span>{t("sub_pos")}</span>
                                         <Select
-                                          aria-label={`${senseLabel} ${t("sub_pos")}`}
+                                          aria-label={`${meaningLabel} ${t("sub_pos")}`}
                                           disabled={disabled}
                                           placeholder={t(
                                             "next_editor_select_subpos"
                                           )}
-                                          value={sense.sub_pos || undefined}
+                                          value={meaning.sub_pos || undefined}
                                           options={(() => {
                                             const item =
                                               catalog.data?.items.find(
                                                 (part) =>
                                                   part.code ===
-                                                  sense.part_of_speech
+                                                  meaning.part_of_speech
                                               );
                                             const parts = item?.sub_parts ?? [];
                                             return [
@@ -757,14 +765,14 @@ export function MeaningsStep({
                                                     }
                                                   ]
                                                 : []),
-                                              ...(sense.sub_pos &&
+                                              ...(meaning.sub_pos &&
                                               !parts.some(
                                                 (part) =>
-                                                  part.code === sense.sub_pos
+                                                  part.code === meaning.sub_pos
                                               )
                                                 ? [
                                                     {
-                                                      value: sense.sub_pos,
+                                                      value: meaning.sub_pos,
                                                       label: t(
                                                         "next_editor_invalid_subpos"
                                                       ),
@@ -782,51 +790,56 @@ export function MeaningsStep({
                                             ];
                                           })()}
                                           onChange={(sub_pos: string) =>
-                                            updateSense(sense.id, { sub_pos })
+                                            updateMeaning(meaning.id, {
+                                              sub_pos
+                                            })
                                           }
                                         />
                                       </>
                                     )}
-                                    {senseGroupsAvailable && (
-                                      <span>{t("sense_groups")}</span>
+                                    {meaningGroupsAvailable && (
+                                      <span>{t("meaning_groups")}</span>
                                     )}
-                                    {senseGroupsAvailable && (
+                                    {meaningGroupsAvailable && (
                                       <Select
                                         aria-label={t(
                                           meaningLabels
                                             ? "meaning_group_label"
-                                            : "sense_group_label",
+                                            : "legacy_meaning_group_label",
                                           { index: index + 1 }
                                         )}
                                         disabled={disabled}
                                         placeholder={t("select_group")}
                                         value={
-                                          sense.sense_group_id &&
+                                          meaning.meaning_group_id &&
                                           !groupOptions.some(
                                             (group) =>
                                               group.value ===
-                                              sense.sense_group_id
+                                              meaning.meaning_group_id
                                           )
                                             ? undefined
-                                            : (sense.sense_group_id ?? "")
+                                            : (meaning.meaning_group_id ?? "")
                                         }
                                         options={[
                                           {
                                             value: "",
-                                            label: t("no_sense_group")
+                                            label: t("no_meaning_group")
                                           },
                                           ...groupOptions
                                         ]}
                                         onChange={(id) => {
-                                          const next = { ...sense };
-                                          if (id) next.sense_group_id = id;
-                                          else delete next.sense_group_id;
+                                          const next = { ...meaning };
+                                          if (id) next.meaning_group_id = id;
+                                          else delete next.meaning_group_id;
                                           onChange({
                                             ...value,
-                                            sense_groups:
-                                              value.sense_groups ?? groups,
-                                            senses: value.senses.map((row) =>
-                                              row.id === sense.id ? next : row
+                                            meaning_groups:
+                                              value.meaning_groups ?? groups,
+                                            meanings: value.meanings.map(
+                                              (row) =>
+                                                row.id === meaning.id
+                                                  ? next
+                                                  : row
                                             )
                                           });
                                         }}
@@ -850,8 +863,8 @@ export function MeaningsStep({
                                             : undefined
                                         }
                                         key={locale}
-                                        scopeId={`${sense.id}:${locale}`}
-                                        rows={sense.definitions}
+                                        scopeId={`${meaning.id}:${locale}`}
+                                        rows={meaning.definitions}
                                         locale={locale}
                                         label={t(
                                           locale === target
@@ -866,7 +879,7 @@ export function MeaningsStep({
                                         }
                                         registerLeaveGuard={registerLeaveGuard}
                                         onChange={(update) =>
-                                          updateSense(sense.id, (row) => ({
+                                          updateMeaning(meaning.id, (row) => ({
                                             definitions: update(row.definitions)
                                           }))
                                         }
@@ -877,7 +890,7 @@ export function MeaningsStep({
                                   <>
                                     <ContentRows
                                       grouped
-                                      rows={sense.definitions}
+                                      rows={meaning.definitions}
                                       locale={target}
                                       label={t("snapshot_definition_en")}
                                       definition
@@ -888,7 +901,7 @@ export function MeaningsStep({
                                       textClassName="lexicon-next-sentence-text is-reading-size"
                                       disabled={contentDisabled}
                                       onChange={(definitions) =>
-                                        updateSense(sense.id, {
+                                        updateMeaning(meaning.id, {
                                           definitions:
                                             definitions as NextDefinition[]
                                         })
@@ -896,7 +909,7 @@ export function MeaningsStep({
                                     />
                                     <ContentRows
                                       grouped
-                                      rows={sense.definitions}
+                                      rows={meaning.definitions}
                                       locale={medium}
                                       label={t("snapshot_definition_zh")}
                                       definition
@@ -906,7 +919,7 @@ export function MeaningsStep({
                                       grammars={grammars}
                                       disabled={contentDisabled}
                                       onChange={(definitions) =>
-                                        updateSense(sense.id, {
+                                        updateMeaning(meaning.id, {
                                           definitions:
                                             definitions as NextDefinition[]
                                         })
@@ -919,15 +932,15 @@ export function MeaningsStep({
                                     <PhraseComponentWords
                                       spelling={dialectHeadword(
                                         value,
-                                        sense.id,
+                                        meaning.id,
                                         target,
                                         "group-members"
                                       )}
-                                      rows={sense.component_usages ?? []}
+                                      rows={meaning.component_usages ?? []}
                                       canAdd={
                                         remainingComponentUsages(
                                           remainingNodes,
-                                          sense
+                                          meaning
                                         ) > 0
                                       }
                                       entryId={entryId}
@@ -939,51 +952,59 @@ export function MeaningsStep({
                                         const newId = crypto.randomUUID();
                                         onChange((current) => ({
                                           ...current,
-                                          senses: current.senses.map((row) => {
-                                            if (row.id !== sense.id) return row;
-                                            const component_usages = [
-                                              ...(row.component_usages ?? [])
-                                            ];
-                                            const index =
-                                              component_usages.findIndex(
-                                                ({ usage }) =>
-                                                  usage.literal === literal
-                                              );
-                                            if (
-                                              index < 0 &&
-                                              (!choice ||
-                                                remainingComponentUsages(
-                                                  500 - draftNodeCount(current),
-                                                  row
-                                                ) <= 0)
-                                            )
-                                              return row;
-                                            const next: NextPhraseComponentUsage[] =
-                                              choice
-                                                ? [
-                                                    {
-                                                      target_source:
-                                                        "lexicon_next",
-                                                      usage: {
-                                                        ...choice,
-                                                        id:
-                                                          component_usages[
-                                                            index
-                                                          ]?.usage.id ?? newId,
-                                                        literal
+                                          meanings: current.meanings.map(
+                                            (row) => {
+                                              if (row.id !== meaning.id)
+                                                return row;
+                                              const component_usages = [
+                                                ...(row.component_usages ?? [])
+                                              ];
+                                              const index =
+                                                component_usages.findIndex(
+                                                  ({ usage }) =>
+                                                    usage.literal === literal
+                                                );
+                                              if (
+                                                index < 0 &&
+                                                (!choice ||
+                                                  remainingComponentUsages(
+                                                    500 -
+                                                      draftNodeCount(current),
+                                                    row
+                                                  ) <= 0)
+                                              )
+                                                return row;
+                                              const next: NextPhraseComponentUsage[] =
+                                                choice
+                                                  ? [
+                                                      {
+                                                        target_source:
+                                                          "lexicon_next",
+                                                        usage: {
+                                                          ...choice,
+                                                          id:
+                                                            component_usages[
+                                                              index
+                                                            ]?.usage.id ??
+                                                            newId,
+                                                          literal
+                                                        }
                                                       }
-                                                    }
-                                                  ]
-                                                : [];
-                                            component_usages.splice(
-                                              index < 0
-                                                ? component_usages.length
-                                                : index,
-                                              index < 0 ? 0 : 1,
-                                              ...next
-                                            );
-                                            return { ...row, component_usages };
-                                          })
+                                                    ]
+                                                  : [];
+                                              component_usages.splice(
+                                                index < 0
+                                                  ? component_usages.length
+                                                  : index,
+                                                index < 0 ? 0 : 1,
+                                                ...next
+                                              );
+                                              return {
+                                                ...row,
+                                                component_usages
+                                              };
+                                            }
+                                          )
                                         }));
                                       }}
                                     />
@@ -991,7 +1012,7 @@ export function MeaningsStep({
                                 {equivalentMetadataAvailable ? (
                                   <EquivalentRows
                                     key={medium}
-                                    sense={sense}
+                                    meaning={meaning}
                                     locale={medium}
                                     disabled={contentDisabled}
                                     catalog={equivalentCatalog.data}
@@ -1002,48 +1023,52 @@ export function MeaningsStep({
                                       void equivalentCatalog.refetch();
                                     }}
                                     onChange={(patch) =>
-                                      updateSense(sense.id, patch)
+                                      updateMeaning(meaning.id, patch)
                                     }
                                   />
                                 ) : (
                                   <ContentRows
                                     grouped
-                                    rows={sense.equivalents}
+                                    rows={meaning.equivalents}
                                     locale={medium}
                                     label={t("eq_title")}
                                     disabled={contentDisabled}
                                     onChange={(equivalents) =>
-                                      updateSense(sense.id, { equivalents })
+                                      updateMeaning(meaning.id, { equivalents })
                                     }
                                   />
                                 )}
                                 {sentencesAvailable && requests && (
-                                  <SenseSentenceExamples
+                                  <MeaningSentenceExamples
                                     detailsAvailable={sentenceDetailsAvailable}
                                     associationsAvailable={
                                       sentenceAssociationsAvailable
                                     }
-                                    ids={sense.sentence_ids}
+                                    ids={meaning.sentence_ids}
                                     target={target}
                                     medium={medium}
                                     disabled={contentDisabled}
                                     requests={requests}
                                     registerLeaveGuard={registerLeaveGuard}
                                     onChange={(sentence_ids) =>
-                                      updateSense(sense.id, { sentence_ids })
+                                      updateMeaning(meaning.id, {
+                                        sentence_ids
+                                      })
                                     }
                                   />
                                 )}
                                 {relationsAvailable && requests && entryId && (
                                   <Relations
-                                    rows={sense.relations ?? []}
+                                    rows={meaning.relations ?? []}
                                     tags={equivalentCatalog.data?.tags}
-                                    assignments={sense.relation_tags}
+                                    assignments={meaning.relation_tags}
                                     onTagsChange={(relation_tags) =>
-                                      updateSense(sense.id, { relation_tags })
+                                      updateMeaning(meaning.id, {
+                                        relation_tags
+                                      })
                                     }
                                     entryId={entryId}
-                                    senseId={sense.id}
+                                    meaningId={meaning.id}
                                     target={target}
                                     medium={medium}
                                     requests={requests}
@@ -1051,8 +1076,8 @@ export function MeaningsStep({
                                     onChange={(update) =>
                                       onChange((current) => ({
                                         ...current,
-                                        senses: current.senses.map((row) =>
-                                          row.id === sense.id
+                                        meanings: current.meanings.map((row) =>
+                                          row.id === meaning.id
                                             ? withRelations(
                                                 row,
                                                 update(row.relations ?? [])
@@ -1064,7 +1089,7 @@ export function MeaningsStep({
                                   />
                                 )}
                               </Flex>
-                            </SenseEditorShell>
+                            </MeaningEditorShell>
                           </section>
                         );
                       })
@@ -1080,21 +1105,21 @@ export function MeaningsStep({
                     onClick={() => {
                       const id = crypto.randomUUID();
                       const inheritedGroup =
-                        [...senses]
+                        [...meanings]
                           .reverse()
-                          .find((sense) => sense.sense_group_id)
-                          ?.sense_group_id ?? groups[0]?.id;
+                          .find((meaning) => meaning.meaning_group_id)
+                          ?.meaning_group_id ?? groups[0]?.id;
                       onChange({
                         ...value,
-                        ...(senseGroupsAvailable
-                          ? { sense_groups: value.sense_groups ?? groups }
+                        ...(meaningGroupsAvailable
+                          ? { meaning_groups: value.meaning_groups ?? groups }
                           : {}),
-                        senses: [
-                          ...value.senses,
-                          newSense(
+                        meanings: [
+                          ...value.meanings,
+                          newMeaning(
                             code,
-                            senseGroupsAvailable ? inheritedGroup : undefined,
-                            senseMetadataAvailable,
+                            meaningGroupsAvailable ? inheritedGroup : undefined,
+                            meaningMetadataAvailable,
                             () => id
                           )
                         ]
@@ -1102,7 +1127,7 @@ export function MeaningsStep({
                       setExpanded((current) => ({ ...current, [code]: id }));
                     }}
                   >
-                    {t("add_sense")}
+                    {t("add_meaning")}
                   </Button>
                 </div>
               </Flex>
@@ -1115,9 +1140,9 @@ export function MeaningsStep({
 }
 
 function withRelations(
-  row: NextSense,
-  relations: NonNullable<NextSense["relations"]>
-): NextSense {
+  row: NextMeaning,
+  relations: NonNullable<NextMeaning["relations"]>
+): NextMeaning {
   const ids = new Set(relations.map((r) => r.id));
   return {
     ...row,

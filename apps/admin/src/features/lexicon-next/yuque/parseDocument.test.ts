@@ -33,8 +33,8 @@ it("跨章按编号匹配，跨行单元格展开，排除项、搭配、图片�
     { style: "strong", ipa: "wiː" },
     { style: "weak", ipa: "wi", actual: "wɪ" }
   ]);
-  expect(d.senses.map((s) => s.number)).toEqual(["01", "02"]);
-  const s = d.senses[0]!;
+  expect(d.meanings.map((s) => s.number)).toEqual(["01", "02"]);
+  const s = d.meanings[0]!;
   expect(s.definitions.map((row) => row.lang)).toEqual(["en", "en"]);
   expect(s.equivalents.map((row) => row.word)).toEqual(["我们", "咱们"]);
   expect(s.examples).toMatchObject([
@@ -49,7 +49,7 @@ it("跨章按编号匹配，跨行单元格展开，排除项、搭配、图片�
   expect(d.blocks.filter((b) => b.kind === "unknown")).toHaveLength(1);
   expect(d.blocks.some((b) => b.kind === "image")).toBe(true);
   expect(JSON.stringify(d)).not.toMatch(/never/);
-  expect(d.senses[1]?.definitions[0]?.text).toBe("带领听者继续。");
+  expect(d.meanings[1]?.definitions[0]?.text).toBe("带领听者继续。");
   const excerpts = documentReferences(
     d,
     "groups",

@@ -91,7 +91,7 @@ export function V3TextAssociationPicker({
             ...(chosen.target_dialect
               ? { target_dialect: chosen.target_dialect }
               : {}),
-            target_sense_id: chosen.target_sense_id,
+            target_meaning_id: chosen.target_meaning_id,
             target_headword: chosen.target_headword,
             target_gloss: chosen.target_gloss
           });

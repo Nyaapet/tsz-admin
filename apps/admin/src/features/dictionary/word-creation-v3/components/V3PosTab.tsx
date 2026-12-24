@@ -105,10 +105,10 @@ export interface V3PosTabProps {
   stableVariantIds?: V3StableVariantIdFactory;
   /** 变化组 id → 词义步里绑定它的词义数。 */
   formGroupBindingCounts?: ReadonlyMap<string, number>;
-  renderGroupSenses?: (group: WordFormGroupV3) => ReactNode;
-  onEditGroupSenses?: (groupId: string) => void;
+  renderGroupMeanings?: (group: WordFormGroupV3) => ReactNode;
+  onEditGroupMeanings?: (groupId: string) => void;
   editingGroupId?: string;
-  onCloseGroupSenses?: () => void;
+  onCloseGroupMeanings?: () => void;
 }
 
 export function V3PosTab({
@@ -123,10 +123,10 @@ export function V3PosTab({
   formTypes,
   stableVariantIds,
   formGroupBindingCounts,
-  renderGroupSenses,
-  onEditGroupSenses,
+  renderGroupMeanings,
+  onEditGroupMeanings,
   editingGroupId,
-  onCloseGroupSenses
+  onCloseGroupMeanings
 }: V3PosTabProps) {
   const [pendingGroupDeletion, setPendingGroupDeletion] = useState<{
     groupId: string;
@@ -548,7 +548,7 @@ export function V3PosTab({
         >
           {visibleGroups.map((group, index) => (
             <V3FormGroupCard
-              boundSenseCount={formGroupBindingCounts?.get(group.id) ?? 0}
+              boundMeaningCount={formGroupBindingCounts?.get(group.id) ?? 0}
               content={content}
               deleteBlockedByReferences={groupDeleteReferenceCount(
                 referenceGuard.index,
@@ -569,14 +569,14 @@ export function V3PosTab({
               onChange={onChange}
               onDelete={() => deleteGroup(group.id)}
               onMove={(offset) => moveGroup(index, offset)}
-              senseScope={renderGroupSenses?.(group)}
-              onEditSenses={
-                onEditGroupSenses
-                  ? () => onEditGroupSenses(group.id)
+              meaningScope={renderGroupMeanings?.(group)}
+              onEditMeanings={
+                onEditGroupMeanings
+                  ? () => onEditGroupMeanings(group.id)
                   : undefined
               }
-              onCloseSenses={onCloseGroupSenses}
-              editingSenses={editingGroupId === group.id}
+              onCloseMeanings={onCloseGroupMeanings}
+              editingMeanings={editingGroupId === group.id}
               pos={pos}
               posCatalog={posCatalog}
               formTypes={formTypes}

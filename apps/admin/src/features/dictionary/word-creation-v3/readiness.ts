@@ -21,9 +21,9 @@ export type V3ProductProgressKey =
   | "dialect"
   | "parts_of_speech"
   | "forms"
-  | "sense_groups"
+  | "meaning_groups"
   | "grammar_structures"
-  | "senses"
+  | "meanings"
   | "sentences";
 
 export interface V3ProductProgressDetail {
@@ -142,11 +142,11 @@ export function buildV3ProductProgress(
   const grammarEntries = meanings.pos.flatMap((pos) =>
     pos.grammar_structures.map((grammar) => ({ pos, grammar }))
   );
-  const senseEntries = meanings.pos.flatMap((pos) =>
-    pos.senses.map((sense) => ({ pos, sense }))
+  const meaningEntries = meanings.pos.flatMap((pos) =>
+    pos.meanings.map((meaning) => ({ pos, meaning }))
   );
-  const sentenceEntries = senseEntries.flatMap(({ pos, sense }) =>
-    sense.sentences.map((sentence) => ({ pos, sense, sentence }))
+  const sentenceEntries = meaningEntries.flatMap(({ pos, meaning }) =>
+    meaning.sentences.map((sentence) => ({ pos, meaning, sentence }))
   );
 
   const languageInfo = languageSummary(language, t, interfaceLocale);
@@ -224,15 +224,15 @@ export function buildV3ProductProgress(
         label: pos.label,
         count: formCounts.get(pos.key) ?? 0
       })),
-    sense_groups: meanings.sense_groups.map((group) => ({
+    meaning_groups: meanings.meaning_groups.map((group) => ({
       key: group.id,
       label:
         group.name_zh.trim() ||
         group.name_en.trim() ||
-        t("creation_sense_group_not_entered"),
+        t("creation_meaning_group_not_entered"),
       pending: !group.name_zh.trim() && !group.name_en.trim(),
-      count: senseEntries.filter(
-        ({ sense }) => sense.sense_group_id === group.id
+      count: meaningEntries.filter(
+        ({ meaning }) => meaning.meaning_group_id === group.id
       ).length
     })),
     grammar_structures: positions.map((pos) => ({
@@ -240,15 +240,15 @@ export function buildV3ProductProgress(
       label: pos.label,
       count: pos.meanings?.grammar_structures.length ?? 0
     })),
-    senses: positions.map((pos) => ({
+    meanings: positions.map((pos) => ({
       key: pos.key,
       label: pos.label,
-      count: pos.meanings?.senses.length ?? 0,
-      items: (pos.meanings?.senses ?? []).map((sense) => ({
-        key: sense.id,
-        label: definitionSummary(sense, t("empty_definition")),
+      count: pos.meanings?.meanings.length ?? 0,
+      items: (pos.meanings?.meanings ?? []).map((meaning) => ({
+        key: meaning.id,
+        label: definitionSummary(meaning, t("empty_definition")),
         pending:
-          definitionSummary(sense, t("empty_definition")) ===
+          definitionSummary(meaning, t("empty_definition")) ===
           t("panel_definition_not_entered")
       }))
     })),
@@ -296,11 +296,11 @@ export function buildV3ProductProgress(
       )
     },
     {
-      key: "sense_groups",
+      key: "meaning_groups",
       index: 4,
-      label: t("panel_sense_group_2"),
+      label: t("panel_meaning_group_2"),
       completed: completed.has("meanings"),
-      count: meanings.sense_groups.length
+      count: meanings.meaning_groups.length
     },
     {
       key: "grammar_structures",
@@ -310,11 +310,11 @@ export function buildV3ProductProgress(
       count: grammarEntries.length
     },
     {
-      key: "senses",
+      key: "meanings",
       index: 6,
       label: t("creation_meanings"),
       completed: completed.has("meanings"),
-      count: senseEntries.length
+      count: meaningEntries.length
     },
     {
       key: "sentences",

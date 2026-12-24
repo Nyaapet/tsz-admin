@@ -40,7 +40,7 @@ const option = (spelling: string, definition: string) => ({
   definition,
   source: { definition_id: definition, publication_id: spelling },
   level: "A1",
-  dictionary_sense: { source_key: spelling, index: 0 },
+  dictionary_meaning: { source_key: spelling, index: 0 },
   glosses: [spelling],
   translations: [definition],
   dataset_version: "v1",

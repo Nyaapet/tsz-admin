@@ -11,7 +11,7 @@ import {
   definitionStyleOf,
   definitionsStillDefault,
   definitionModeRemovesEnglishSettings,
-  senseNeedsDeleteConfirmation,
+  meaningNeedsDeleteConfirmation,
   withDefinitionMode,
   type DefinitionLanguageV3,
   type DefinitionModeV3,
@@ -54,7 +54,7 @@ import type {
   V3DraftValidationIssue,
   WordDefinitionV3,
   WordEntryKindV3,
-  WordSenseWritableV3
+  WordMeaningWritableV3
 } from "@tsz/types";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -63,7 +63,7 @@ import { CEFR_OPTIONS } from "../labels";
 import { newWordNodeId } from "../word-model/primitives";
 import { addPartOfSpeech, deletePartOfSpeech } from "./operations";
 import {
-  DEFAULT_SENSE_LEVEL,
+  DEFAULT_MEANING_LEVEL,
   defaultDefinitions,
   grammarMergeRequiresChoice,
   mergeGrammarVariants,
@@ -83,11 +83,11 @@ import {
 } from "./sortableRows";
 import { SortableDragHandle } from "./components/SortableDragHandle";
 import {
-  SenseEditorShell,
+  MeaningEditorShell,
   SortableRows
-} from "./components/V3SenseEditorShell";
-import { V3SenseMetadataFields } from "./components/V3SenseMetadataFields";
-import { V3SenseGroupsCard } from "./components/V3SenseGroupsCard";
+} from "./components/V3MeaningEditorShell";
+import { V3MeaningMetadataFields } from "./components/V3MeaningMetadataFields";
+import { V3MeaningGroupsCard } from "./components/V3MeaningGroupsCard";
 import { V3RowIndex } from "./components/V3RowIndex";
 import { V3StepActions } from "./components/V3StepActions";
 import { V3EditorTitle } from "./components/V3EditorTitle";
@@ -107,13 +107,13 @@ import {
 import { V3ReferenceBadge } from "./components/V3ReferenceBadge";
 import { V3RelationsGrid } from "./components/V3RelationsGrid";
 import {
-  SenseSectionBody,
-  SenseSectionTitle
-} from "./components/V3SenseSection";
+  MeaningSectionBody,
+  MeaningSectionTitle
+} from "./components/V3MeaningSection";
 import {
   nodesBlockingReferenceCount,
   posNodeIds,
-  senseReferenceCount
+  meaningReferenceCount
 } from "./referenceGuard";
 import {
   referenceBlockedHint,
@@ -128,7 +128,7 @@ export interface V3MeaningsAndExamplesStepProps {
     intent: StepSaveIntent
   ) => Promise<void>;
   onPrevious?: () => void;
-  renderSentenceSection?: (senseId: string) => ReactNode;
+  renderSentenceSection?: (meaningId: string) => ReactNode;
   saving?: boolean;
   canSave?: boolean;
   draftStatus?: string;
@@ -144,7 +144,7 @@ export interface V3MeaningsAndExamplesStepProps {
   entryKind?: WordEntryKindV3;
   idFactory?: () => string;
   relationDisplaySnapshots?: RelationDisplaySnapshots;
-  /** 后端释义级成分用词能力（capabilities.sense_component_usages）；关闭时成分区块只读、不发送。 */
+  /** 后端释义级成分用词能力（capabilities.meaning_component_usages）；关闭时成分区块只读、不发送。 */
   componentUsagesEnabled?: boolean;
   textLinksEnabled?: boolean;
 }
@@ -186,7 +186,7 @@ function definitionContentIssue(
 }
 
 type DraftMutation = (draft: DraftMeaningsStepContentWritableV3) => void;
-type SenseSectionKind =
+type MeaningSectionKind =
   "definitions" | "component_usages" | "sentences" | "relations";
 
 const GRAMMAR_DRAG_TYPE = "application/x-tsz-v3-grammar-structure";
@@ -194,7 +194,7 @@ const DEFINITION_DRAG_TYPE = "application/x-tsz-v3-definition";
 // const POS_DRAG_TYPE = "application/x-tsz-v3-pos";
 /** 拖影取整行而不是把手上那颗小图标；与提取前硬编码的选择器一致。 */
 const SORTABLE_ROW_SELECTOR =
-  ".word-sense-group-item, .word-grammar-row, .word-definition-row, .word-sentence-row";
+  ".word-meaning-group-item, .word-grammar-row, .word-definition-row, .word-sentence-row";
 
 const GRAMMAR_PLACEHOLDER: Record<
   Dialect,
@@ -246,8 +246,8 @@ function GrammarStructuresCard({
       );
       if (index < 0) return;
       target.grammar_structures.splice(index, 1);
-      for (const sense of target.senses) {
-        for (const definition of sense.definitions) {
+      for (const meaning of target.meanings) {
+        for (const definition of meaning.definitions) {
           if (definition.grammar_structure_id === structureId) {
             delete definition.grammar_structure_id;
           }
@@ -574,17 +574,17 @@ function GrammarStructuresCard({
   );
 }
 
-function newSense(
+function newMeaning(
   idFactory: () => string,
-  senseGroupId?: string
-): WordSenseWritableV3 {
+  meaningGroupId?: string
+): WordMeaningWritableV3 {
   // 新词义先按默认等级铺好该等级的释义语句行；之后改等级，只要这些行还都空着就跟着换。
-  const level = DEFAULT_SENSE_LEVEL;
+  const level = DEFAULT_MEANING_LEVEL;
   return {
     id: idFactory(),
     sub_pos: "",
     level,
-    ...(senseGroupId ? { sense_group_id: senseGroupId } : {}),
+    ...(meaningGroupId ? { meaning_group_id: meaningGroupId } : {}),
     frequency: "0",
     depends_on_context: false,
     definitions: defaultDefinitions(level, idFactory),
@@ -779,17 +779,17 @@ function V3MeaningsAndExamplesStepContent({
   const { t, i18n } = useLexiconEditorTranslation();
   const { modal } = App.useApp();
   // 仅本次新增词义的自动继承值可视为空白；已保存的归属保守地要求确认。
-  const inheritedSenseGroups = useRef(new Map<string, string | undefined>());
-  const [expandedSenseByPos, setExpandedSenseByPos] = useState<
+  const inheritedMeaningGroups = useRef(new Map<string, string | undefined>());
+  const [expandedMeaningByPos, setExpandedMeaningByPos] = useState<
     Record<string, string | null>
   >(() =>
     Object.fromEntries(
       value.pos
-        .filter((pos) => pos.senses.length > 0)
-        .map((pos) => [pos.pos_id, pos.senses[0]!.id])
+        .filter((pos) => pos.meanings.length > 0)
+        .map((pos) => [pos.pos_id, pos.meanings[0]!.id])
     )
   );
-  const [collapsedSenseSections, setCollapsedSenseSections] = useState<
+  const [collapsedMeaningSections, setCollapsedMeaningSections] = useState<
     Record<string, boolean>
   >({});
   // 语法结构下拉里「同时套用到后面每条」的按钮要自己收起面板：它拦掉了选项的点击，
@@ -810,14 +810,14 @@ function V3MeaningsAndExamplesStepContent({
   }
   // 取反用的是当前**生效**的折叠态而不是 `current[key]`：成分区块在能力关闭时默认
   // 折叠，键尚未写入时 `!current[key]` 恒为 true，第一次点击会是无反馈的空操作。
-  const toggleSenseSection = (
-    senseId: string,
-    section: SenseSectionKind,
+  const toggleMeaningSection = (
+    meaningId: string,
+    section: MeaningSectionKind,
     collapsed: boolean
   ) => {
-    setCollapsedSenseSections((current) => ({
+    setCollapsedMeaningSections((current) => ({
       ...current,
-      [`${senseId}:${section}`]: !collapsed
+      [`${meaningId}:${section}`]: !collapsed
     }));
   };
   const change = (mutation: DraftMutation) => {
@@ -827,7 +827,7 @@ function V3MeaningsAndExamplesStepContent({
     onChange(next);
   };
 
-  const senseGroupOptions = value.sense_groups.flatMap((group) => {
+  const meaningGroupOptions = value.meaning_groups.flatMap((group) => {
     const label = group.name_zh.trim() || group.name_en.trim();
     return label ? [{ label, value: group.id }] : [];
   });
@@ -909,13 +909,13 @@ function V3MeaningsAndExamplesStepContent({
   const referenceGuard = useV3ReferenceGuard();
   const posReferenceCount = (posId: string) => {
     const formPos = forms?.pos.find((pos) => pos.pos_id === posId);
-    const senseIds =
+    const meaningIds =
       value.pos
         .find((pos) => pos.pos_id === posId)
-        ?.senses.map((sense) => sense.id) ?? [];
+        ?.meanings.map((meaning) => meaning.id) ?? [];
     return nodesBlockingReferenceCount(
       referenceGuard.index,
-      formPos ? posNodeIds(formPos, senseIds) : [posId, ...senseIds]
+      formPos ? posNodeIds(formPos, meaningIds) : [posId, ...meaningIds]
     );
   };
   const deleteBasicPos = (posId: string) => {
@@ -954,20 +954,21 @@ function V3MeaningsAndExamplesStepContent({
         <Alert showIcon title={t("catalog_unavailable")} type="error" />
       ) : null}
 
-      <V3SenseGroupsCard
-        change={(mutation) => change((draft) => mutation(draft.sense_groups))}
+      <V3MeaningGroupsCard
+        change={(mutation) => change((draft) => mutation(draft.meaning_groups))}
         idFactory={idFactory}
-        groups={value.sense_groups}
+        groups={value.meaning_groups}
         wordId={wordId}
         onDelete={(id) =>
           change((draft) => {
-            if (draft.sense_groups.length <= 1) return;
-            draft.sense_groups = draft.sense_groups.filter(
+            if (draft.meaning_groups.length <= 1) return;
+            draft.meaning_groups = draft.meaning_groups.filter(
               (group) => group.id !== id
             );
             for (const pos of draft.pos)
-              for (const sense of pos.senses) {
-                if (sense.sense_group_id === id) delete sense.sense_group_id;
+              for (const meaning of pos.meanings) {
+                if (meaning.meaning_group_id === id)
+                  delete meaning.meaning_group_id;
               }
           })
         }
@@ -1095,7 +1096,7 @@ function V3MeaningsAndExamplesStepContent({
               children: pos ? (
                 <div
                   className="word-pos-editor"
-                  data-v3-field="senses"
+                  data-v3-field="meanings"
                   data-v3-node-id={pos.pos_id}
                   tabIndex={-1}
                 >
@@ -1112,38 +1113,38 @@ function V3MeaningsAndExamplesStepContent({
                     />
 
                     <div
-                      className="word-sense-list"
-                      data-v3-field="senses"
+                      className="word-meaning-list"
+                      data-v3-field="meanings"
                       data-v3-node-id={pos.pos_id}
                     >
                       <SortableRows
-                        items={pos.senses}
+                        items={pos.meanings}
                         scopeId={pos.pos_id}
-                        dragType="application/x-tsz-v3-sense"
+                        dragType="application/x-tsz-v3-meaning"
                         onChange={(next) =>
                           change((draft) => {
-                            draft.pos[posIndex]!.senses = next;
+                            draft.pos[posIndex]!.meanings = next;
                           })
                         }
                       >
-                        {(senseSorting) =>
-                          pos.senses.map((sense, senseIndex) => {
-                            const senseIssues = issues.filter(
-                              (issue) => issue.node_id === sense.id
+                        {(meaningSorting) =>
+                          pos.meanings.map((meaning, meaningIndex) => {
+                            const meaningIssues = issues.filter(
+                              (issue) => issue.node_id === meaning.id
                             );
                             const subPosIssue = fieldIssue(
-                              senseIssues,
-                              sense.id,
+                              meaningIssues,
+                              meaning.id,
                               "sub_pos"
                             );
                             const frequencyIssue = fieldIssue(
-                              senseIssues,
-                              sense.id,
+                              meaningIssues,
+                              meaning.id,
                               "frequency"
                             );
                             const formGroupIssue = fieldIssue(
-                              senseIssues,
-                              sense.id,
+                              meaningIssues,
+                              meaning.id,
                               "form_group_id"
                             );
                             const catalogPos = catalogByCode.get(
@@ -1152,64 +1153,71 @@ function V3MeaningsAndExamplesStepContent({
                             const configuredSubParts =
                               catalogPos?.sub_parts ?? [];
                             const selectedSubPos = configuredSubParts.find(
-                              (item) => item.code === sense.sub_pos
+                              (item) => item.code === meaning.sub_pos
                             );
                             const visibleSubPos = selectedSubPos?.name_zh;
                             const definitionsCollapsed = Boolean(
-                              collapsedSenseSections[`${sense.id}:definitions`]
+                              collapsedMeaningSections[
+                                `${meaning.id}:definitions`
+                              ]
                             );
                             const relationsCollapsed = Boolean(
-                              collapsedSenseSections[`${sense.id}:relations`]
+                              collapsedMeaningSections[
+                                `${meaning.id}:relations`
+                              ]
                             );
                             // 后端未声明能力时区块整体不可编辑，默认折叠：每条释义都摊开
                             // 一条同样的只读提示加一排点不动的按钮，只会把多维例句挤下去。
                             const componentUsagesCollapsed =
-                              collapsedSenseSections[
-                                `${sense.id}:component_usages`
+                              collapsedMeaningSections[
+                                `${meaning.id}:component_usages`
                               ] ?? !componentUsagesEnabled;
-                            const senseComponentUsages =
-                              sense.component_usages ?? [];
+                            const meaningComponentUsages =
+                              meaning.component_usages ?? [];
                             const componentSpelling = baseSpellingForPos(
                               forms,
                               pos.pos_id
                             );
                             return (
-                              <SenseEditorShell
-                                index={senseIndex}
-                                key={sense.id}
-                                sorting={senseSorting}
+                              <MeaningEditorShell
+                                index={meaningIndex}
+                                key={meaning.id}
+                                sorting={meaningSorting}
                                 expanded={
-                                  (expandedSenseByPos[pos.pos_id] === undefined
-                                    ? pos.senses[0]?.id
-                                    : expandedSenseByPos[pos.pos_id]) ===
-                                  sense.id
+                                  (expandedMeaningByPos[pos.pos_id] ===
+                                  undefined
+                                    ? pos.meanings[0]?.id
+                                    : expandedMeaningByPos[pos.pos_id]) ===
+                                  meaning.id
                                 }
                                 onExpandedChange={(expanded) =>
-                                  setExpandedSenseByPos((current) => ({
+                                  setExpandedMeaningByPos((current) => ({
                                     ...current,
-                                    [pos.pos_id]: expanded ? sense.id : null
+                                    [pos.pos_id]: expanded ? meaning.id : null
                                   }))
                                 }
-                                level={sense.level}
-                                nodeId={sense.id}
-                                canDelete={pos.senses.length > 1}
-                                confirmDelete={senseNeedsDeleteConfirmation(
-                                  sense,
-                                  inheritedSenseGroups.current.get(sense.id)
+                                level={meaning.level}
+                                nodeId={meaning.id}
+                                canDelete={pos.meanings.length > 1}
+                                confirmDelete={meaningNeedsDeleteConfirmation(
+                                  meaning,
+                                  inheritedMeaningGroups.current.get(meaning.id)
                                 )}
                                 referenceCount={Math.max(
-                                  senseReferenceCount(
+                                  meaningReferenceCount(
                                     referenceGuard.index,
-                                    sense.id
+                                    meaning.id
                                   ),
-                                  boundFormGroupIds(sense).length
+                                  boundFormGroupIds(meaning).length
                                 )}
                                 onDelete={() =>
                                   change((draft) => {
-                                    if (draft.pos[posIndex]!.senses.length <= 1)
+                                    if (
+                                      draft.pos[posIndex]!.meanings.length <= 1
+                                    )
                                       return;
-                                    draft.pos[posIndex]!.senses.splice(
-                                      senseIndex,
+                                    draft.pos[posIndex]!.meanings.splice(
+                                      meaningIndex,
                                       1
                                     );
                                   })
@@ -1222,23 +1230,23 @@ function V3MeaningsAndExamplesStepContent({
                                     : undefined
                                 }
                                 summary={definitionSummary(
-                                  sense,
+                                  meaning,
                                   t("empty_definition")
                                 )}
                               >
                                 <Flex vertical gap="small">
-                                  <V3SenseMetadataFields
-                                    sense={sense}
-                                    index={senseIndex}
+                                  <V3MeaningMetadataFields
+                                    meaning={meaning}
+                                    index={meaningIndex}
                                     catalogPos={catalogPos}
-                                    groupOptions={senseGroupOptions}
+                                    groupOptions={meaningGroupOptions}
                                     subPosIssue={subPosIssue}
                                     frequencyIssue={frequencyIssue}
                                     onChange={(patch) =>
                                       change((draft) => {
                                         const target =
-                                          draft.pos[posIndex]!.senses[
-                                            senseIndex
+                                          draft.pos[posIndex]!.meanings[
+                                            meaningIndex
                                           ]!;
                                         if (
                                           patch.level !== undefined &&
@@ -1260,61 +1268,61 @@ function V3MeaningsAndExamplesStepContent({
                                         )
                                           delete target.frequency;
                                         if (
-                                          "sense_group_id" in patch &&
-                                          patch.sense_group_id === undefined
+                                          "meaning_group_id" in patch &&
+                                          patch.meaning_group_id === undefined
                                         )
-                                          delete target.sense_group_id;
+                                          delete target.meaning_group_id;
                                       })
                                     }
                                   >
                                     {formGroupIssue ? (
                                       <div
-                                        className="word-sense-field word-sense-field-form-group"
+                                        className="word-meaning-field word-meaning-field-form-group"
                                         data-v3-field="form_group_id"
-                                        data-v3-node-id={sense.id}
+                                        data-v3-node-id={meaning.id}
                                         tabIndex={-1}
                                       >
                                         <Typography.Text type="secondary">
-                                          {t("dedicated_sense_help")}
+                                          {t("dedicated_meaning_help")}
                                         </Typography.Text>
                                         <FieldIssueHelp
                                           issue={formGroupIssue}
                                         />
                                       </div>
                                     ) : null}
-                                  </V3SenseMetadataFields>
+                                  </V3MeaningMetadataFields>
 
                                   <section
-                                    className={`word-sense-section${definitionsCollapsed ? " is-collapsed" : ""}`}
+                                    className={`word-meaning-section${definitionsCollapsed ? " is-collapsed" : ""}`}
                                     data-v3-field="definitions"
-                                    data-v3-node-id={sense.id}
+                                    data-v3-node-id={meaning.id}
                                   >
-                                    <SenseSectionTitle
+                                    <MeaningSectionTitle
                                       collapsed={definitionsCollapsed}
-                                      count={sense.definitions.length}
+                                      count={meaning.definitions.length}
                                       extra={
                                         <V3ReferenceBadge
                                           label={t("bind")}
-                                          nodeIds={[sense.id]}
+                                          nodeIds={[meaning.id]}
                                         />
                                       }
                                       label={t("definitions")}
                                       onToggle={() =>
-                                        toggleSenseSection(
-                                          sense.id,
+                                        toggleMeaningSection(
+                                          meaning.id,
                                           "definitions",
                                           definitionsCollapsed
                                         )
                                       }
                                       unit={t("definition_count_unit", {
-                                        count: sense.definitions.length
+                                        count: meaning.definitions.length
                                       })}
                                     />
-                                    <SenseSectionBody
+                                    <MeaningSectionBody
                                       collapsed={definitionsCollapsed}
                                     >
                                       <>
-                                        {sense.definitions.length > 0 ? (
+                                        {meaning.definitions.length > 0 ? (
                                           <div className="word-list-header word-definition-list-header">
                                             <span aria-hidden="true" />
                                             <span>
@@ -1326,18 +1334,18 @@ function V3MeaningsAndExamplesStepContent({
                                         ) : null}
                                         <SortableRows
                                           dragType={DEFINITION_DRAG_TYPE}
-                                          items={sense.definitions}
+                                          items={meaning.definitions}
                                           onChange={(next) =>
                                             change((draft) => {
-                                              draft.pos[posIndex]!.senses[
-                                                senseIndex
+                                              draft.pos[posIndex]!.meanings[
+                                                meaningIndex
                                               ]!.definitions = next;
                                             })
                                           }
-                                          scopeId={sense.id}
+                                          scopeId={meaning.id}
                                         >
                                           {(definitionSorting) =>
-                                            sense.definitions.map(
+                                            meaning.definitions.map(
                                               (definition, definitionIndex) => (
                                                 <div
                                                   className={sortableRowClass(
@@ -1412,8 +1420,8 @@ function V3MeaningsAndExamplesStepContent({
                                                           change((draft) => {
                                                             draft.pos[
                                                               posIndex
-                                                            ]!.senses[
-                                                              senseIndex
+                                                            ]!.meanings[
+                                                              meaningIndex
                                                             ]!.definitions[
                                                               definitionIndex
                                                             ]!.level = level;
@@ -1460,8 +1468,8 @@ function V3MeaningsAndExamplesStepContent({
                                                                 (draft) => {
                                                                   draft.pos[
                                                                     posIndex
-                                                                  ]!.senses[
-                                                                    senseIndex
+                                                                  ]!.meanings[
+                                                                    meaningIndex
                                                                   ]!.definitions[
                                                                     definitionIndex
                                                                   ] = next;
@@ -1511,8 +1519,8 @@ function V3MeaningsAndExamplesStepContent({
                                                                 (draft) => {
                                                                   draft.pos[
                                                                     posIndex
-                                                                  ]!.senses[
-                                                                    senseIndex
+                                                                  ]!.meanings[
+                                                                    meaningIndex
                                                                   ]!.definitions[
                                                                     definitionIndex
                                                                   ] = next;
@@ -1571,8 +1579,8 @@ function V3MeaningsAndExamplesStepContent({
                                                             const target =
                                                               draft.pos[
                                                                 posIndex
-                                                              ]!.senses[
-                                                                senseIndex
+                                                              ]!.meanings[
+                                                                meaningIndex
                                                               ]!.definitions[
                                                                 definitionIndex
                                                               ]!;
@@ -1654,8 +1662,8 @@ function V3MeaningsAndExamplesStepContent({
                                                             const target =
                                                               draft.pos[
                                                                 posIndex
-                                                              ]!.senses[
-                                                                senseIndex
+                                                              ]!.meanings[
+                                                                meaningIndex
                                                               ]!.definitions[
                                                                 definitionIndex
                                                               ]!;
@@ -1704,8 +1712,8 @@ function V3MeaningsAndExamplesStepContent({
                                                         change((draft) => {
                                                           const target =
                                                             draft.pos[posIndex]!
-                                                              .senses[
-                                                              senseIndex
+                                                              .meanings[
+                                                              meaningIndex
                                                             ]!.definitions[
                                                               definitionIndex
                                                             ]!;
@@ -1797,7 +1805,8 @@ function V3MeaningsAndExamplesStepContent({
                                                             </span>
                                                             {known &&
                                                             definitionIndex <
-                                                              sense.definitions
+                                                              meaning
+                                                                .definitions
                                                                 .length -
                                                                 1 ? (
                                                               <Popover
@@ -1862,8 +1871,8 @@ function V3MeaningsAndExamplesStepContent({
                                                                             .pos[
                                                                             posIndex
                                                                           ]!
-                                                                            .senses[
-                                                                            senseIndex
+                                                                            .meanings[
+                                                                            meaningIndex
                                                                           ]!
                                                                             .definitions;
                                                                         for (
@@ -1939,8 +1948,8 @@ function V3MeaningsAndExamplesStepContent({
                                                         change((draft) => {
                                                           draft.pos[
                                                             posIndex
-                                                          ]!.senses[
-                                                            senseIndex
+                                                          ]!.meanings[
+                                                            meaningIndex
                                                           ]!.definitions.splice(
                                                             definitionIndex,
                                                             1
@@ -1962,8 +1971,8 @@ function V3MeaningsAndExamplesStepContent({
                                           icon={<PlusIcon aria-hidden />}
                                           onClick={() =>
                                             change((draft) => {
-                                              draft.pos[posIndex]!.senses[
-                                                senseIndex
+                                              draft.pos[posIndex]!.meanings[
+                                                meaningIndex
                                               ]!.definitions.push(
                                                 newDefinition(idFactory)
                                               );
@@ -1974,25 +1983,25 @@ function V3MeaningsAndExamplesStepContent({
                                           {t("add_definition")}
                                         </Button>
                                       </>
-                                    </SenseSectionBody>
+                                    </MeaningSectionBody>
                                   </section>
 
                                   {entryKind === "phrase" ? (
                                     <section
-                                      className={`word-sense-section${componentUsagesCollapsed ? " is-collapsed" : ""}`}
+                                      className={`word-meaning-section${componentUsagesCollapsed ? " is-collapsed" : ""}`}
                                       data-v3-field="component_usages"
-                                      data-v3-node-id={sense.id}
+                                      data-v3-node-id={meaning.id}
                                     >
-                                      <SenseSectionTitle
+                                      <MeaningSectionTitle
                                         collapsed={componentUsagesCollapsed}
                                         count={reachableUsageCount(
                                           componentSpelling,
-                                          senseComponentUsages
+                                          meaningComponentUsages
                                         )}
                                         label={t("component_words")}
                                         onToggle={() =>
-                                          toggleSenseSection(
-                                            sense.id,
+                                          toggleMeaningSection(
+                                            meaning.id,
                                             "component_usages",
                                             componentUsagesCollapsed
                                           )
@@ -2000,57 +2009,57 @@ function V3MeaningsAndExamplesStepContent({
                                         unit={t("definition_count_unit", {
                                           count: reachableUsageCount(
                                             componentSpelling,
-                                            senseComponentUsages
+                                            meaningComponentUsages
                                           )
                                         })}
                                       />
-                                      <SenseSectionBody
+                                      <MeaningSectionBody
                                         collapsed={componentUsagesCollapsed}
                                       >
                                         <V3PhraseComponentUsagesCard
                                           idFactory={idFactory}
                                           onUsagesChange={(next) =>
                                             change((draft) => {
-                                              draft.pos[posIndex]!.senses[
-                                                senseIndex
+                                              draft.pos[posIndex]!.meanings[
+                                                meaningIndex
                                               ]!.component_usages = next;
                                             })
                                           }
-                                          senseComponentUsagesEnabled={
+                                          meaningComponentUsagesEnabled={
                                             componentUsagesEnabled
                                           }
                                           spelling={componentSpelling}
-                                          usages={senseComponentUsages}
+                                          usages={meaningComponentUsages}
                                           wordId={wordId}
                                         />
-                                      </SenseSectionBody>
+                                      </MeaningSectionBody>
                                     </section>
                                   ) : null}
 
-                                  {renderSentenceSection?.(sense.id)}
+                                  {renderSentenceSection?.(meaning.id)}
 
                                   <section
-                                    className={`word-sense-section${relationsCollapsed ? " is-collapsed" : ""}`}
+                                    className={`word-meaning-section${relationsCollapsed ? " is-collapsed" : ""}`}
                                   >
-                                    <SenseSectionTitle
+                                    <MeaningSectionTitle
                                       collapsed={relationsCollapsed}
                                       count={
-                                        groupRelations(sense.relations).length
+                                        groupRelations(meaning.relations).length
                                       }
                                       label={t("related_words")}
                                       onToggle={() =>
-                                        toggleSenseSection(
-                                          sense.id,
+                                        toggleMeaningSection(
+                                          meaning.id,
                                           "relations",
                                           relationsCollapsed
                                         )
                                       }
                                       unit={t("item_count_unit", {
-                                        count: groupRelations(sense.relations)
+                                        count: groupRelations(meaning.relations)
                                           .length
                                       })}
                                     />
-                                    <SenseSectionBody
+                                    <MeaningSectionBody
                                       collapsed={relationsCollapsed}
                                     >
                                       <V3RelationsGrid
@@ -2058,16 +2067,16 @@ function V3MeaningsAndExamplesStepContent({
                                         currentWordId={wordId}
                                         idFactory={idFactory}
                                         posIndex={posIndex}
-                                        sense={sense}
-                                        senseIndex={senseIndex}
+                                        meaning={meaning}
+                                        meaningIndex={meaningIndex}
                                         relationDisplaySnapshots={
                                           relationDisplaySnapshots
                                         }
                                       />
-                                    </SenseSectionBody>
+                                    </MeaningSectionBody>
                                   </section>
                                 </Flex>
-                              </SenseEditorShell>
+                              </MeaningEditorShell>
                             );
                           })
                         }
@@ -2080,25 +2089,26 @@ function V3MeaningsAndExamplesStepContent({
                           change((draft) => {
                             const posDraft = draft.pos[posIndex]!;
                             const inheritedGroupId =
-                              [...posDraft.senses]
+                              [...posDraft.meanings]
                                 .reverse()
-                                .find((sense) => sense.sense_group_id)
-                                ?.sense_group_id ?? draft.sense_groups[0]?.id;
-                            const addedSense = newSense(
+                                .find((meaning) => meaning.meaning_group_id)
+                                ?.meaning_group_id ??
+                              draft.meaning_groups[0]?.id;
+                            const addedMeaning = newMeaning(
                               idFactory,
                               inheritedGroupId
                             );
-                            inheritedSenseGroups.current.set(
-                              addedSense.id,
+                            inheritedMeaningGroups.current.set(
+                              addedMeaning.id,
                               inheritedGroupId
                             );
-                            posDraft.senses.push(addedSense);
+                            posDraft.meanings.push(addedMeaning);
                           })
                         }
                         size="large"
                         type="dashed"
                       >
-                        {t("add_sense")}
+                        {t("add_meaning")}
                       </Button>
                     </div>
                   </Flex>

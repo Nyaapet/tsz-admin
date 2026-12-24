@@ -600,9 +600,9 @@ it.each([
       draft: {
         headword: literal,
         form_editor,
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             part_of_speech: form_editor.pos[0]!.pos,
             definitions: [{ locale: "zh-Hant", text: gloss }]
           }
@@ -730,7 +730,7 @@ it.each([
           state: "linked",
           target_source: "lexicon_next",
           target_entry_id: "target",
-          target_sense_id: "sense"
+          target_meaning_id: "meaning"
         })
       })
     ]);

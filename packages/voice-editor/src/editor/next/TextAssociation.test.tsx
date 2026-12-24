@@ -24,7 +24,7 @@ const target: TextLinkV3 = {
   target_base_form_id: "base",
   target_form_id: "form",
   target_variant_id: "variant",
-  target_sense_id: "sense"
+  target_meaning_id: "meaning"
 };
 
 describe("正文关联编辑器", () => {

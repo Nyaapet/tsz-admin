@@ -1,4 +1,5 @@
-import type { NextDialectSense, NextDraft, NextSentence } from "@tsz/types";
+import { decodeLocalFields, encodeLocalFields } from "./localMeaningFields";
+import type { NextDialectMeaning, NextDraft, NextSentence } from "@tsz/types";
 import { validateRuntimeSchema } from "@tsz/api-client";
 
 export const NEXT_LOCAL_DRAFT_SCHEMA_VERSION = 1;
@@ -13,7 +14,7 @@ export interface NextLocalDraftSnapshot {
   base_revision: number;
   draft_schema_version: 1;
   draft: NextDraft;
-  edited_pairs: Record<string, NextDialectSense>;
+  edited_pairs: Record<string, NextDialectMeaning>;
   sentence_resources: NextSentence[];
   updated_at: string;
 }
@@ -34,34 +35,42 @@ export function withoutRetiredContrasts<T>(draft: T): T {
   if (
     !draft ||
     typeof draft !== "object" ||
-    !("senses" in draft) ||
-    !Array.isArray(draft.senses)
+    !("meanings" in draft) ||
+    !Array.isArray(draft.meanings)
   )
     return draft;
   let changed = false;
-  const senses = draft.senses.map((sense: unknown) => {
+  const meanings = draft.meanings.map((meaning: unknown) => {
     if (
-      !sense ||
-      typeof sense !== "object" ||
-      !("relations" in sense) ||
-      !Array.isArray(sense.relations)
+      !meaning ||
+      typeof meaning !== "object" ||
+      !("relations" in meaning) ||
+      !Array.isArray(meaning.relations)
     )
-      return sense;
-    const relations = sense.relations.filter(
+      return meaning;
+    const relations = meaning.relations.filter(
       (relation: unknown) =>
         !relation ||
         typeof relation !== "object" ||
         !("relation" in relation) ||
         relation.relation !== "contrast"
     );
-    if (relations.length === sense.relations.length) return sense;
+    if (relations.length === meaning.relations.length) return meaning;
     changed = true;
-    return { ...sense, relations };
+    return { ...meaning, relations };
   });
-  return changed ? { ...draft, senses } : draft;
+  return changed ? { ...draft, meanings } : draft;
 }
 
-function normalizeStoredSnapshot<T>(value: T): T {
+function toStorage(snapshot: NextLocalDraftSnapshot) {
+  return encodeLocalFields({
+    ...snapshot,
+    draft: withoutRetiredContrasts(snapshot.draft)
+  });
+}
+
+function normalizeStoredSnapshot(value: unknown) {
+  value = decodeLocalFields(value);
   if (!value || typeof value !== "object" || !("draft" in value)) return value;
   const draft = withoutRetiredContrasts(value.draft);
   return draft === value.draft ? value : { ...value, draft };
@@ -107,7 +116,7 @@ function isValidSnapshot(
     !snapshot.sentence_resources.every(isValidSentenceResource) ||
     !snapshot.edited_pairs ||
     typeof snapshot.edited_pairs !== "object" ||
-    !Object.values(snapshot.edited_pairs).every(isValidDialectSense)
+    !Object.values(snapshot.edited_pairs).every(isValidDialectMeaning)
   )
     return false;
   return validateRuntimeSchema("NextEntry", {
@@ -121,22 +130,22 @@ function isValidSnapshot(
   }).valid;
 }
 
-function isValidDialectSense(value: unknown): value is NextDialectSense {
+function isValidDialectMeaning(value: unknown): value is NextDialectMeaning {
   if (!value || typeof value !== "object") return false;
-  const sense = value as Partial<NextDialectSense>;
-  const target = sense.target;
+  const meaning = value as Partial<NextDialectMeaning>;
+  const target = meaning.target;
   return (
-    typeof sense.sense_id === "string" &&
-    (sense.usage === "general" ||
-      sense.usage === "en-GB" ||
-      sense.usage === "en-US") &&
-    typeof sense.no_equivalent === "boolean" &&
-    typeof sense.note === "string" &&
-    typeof sense.paired === "boolean" &&
+    typeof meaning.meaning_id === "string" &&
+    (meaning.usage === "general" ||
+      meaning.usage === "en-GB" ||
+      meaning.usage === "en-US") &&
+    typeof meaning.no_equivalent === "boolean" &&
+    typeof meaning.note === "string" &&
+    typeof meaning.paired === "boolean" &&
     (target === null ||
       (!!target &&
         typeof target.entry_id === "string" &&
-        typeof target.sense_id === "string" &&
+        typeof target.meaning_id === "string" &&
         typeof target.revision === "number" &&
         Number.isInteger(target.revision) &&
         typeof target.headword === "string" &&
@@ -259,7 +268,14 @@ export async function writeNextLocalDraft(
         current.onerror = () =>
           reject(current.error ?? new Error("indexedDB request failed"));
         current.onsuccess = () => {
-          const existing = normalizeStoredSnapshot(current.result);
+          let existing: unknown;
+          try {
+            existing = normalizeStoredSnapshot(current.result);
+          } catch (error) {
+            transaction.abort();
+            reject(error);
+            return;
+          }
           if (
             isValidSnapshot(key, existing) &&
             existing.updated_at > snapshot.updated_at
@@ -267,10 +283,7 @@ export async function writeNextLocalDraft(
             resolve();
             return;
           }
-          const request = store.put(
-            normalizeStoredSnapshot(snapshot),
-            storageKey(key)
-          );
+          const request = store.put(toStorage(snapshot), storageKey(key));
           request.onerror = () =>
             reject(request.error ?? new Error("indexedDB request failed"));
           request.onsuccess = () => resolve();
@@ -294,15 +307,18 @@ export async function clearNextLocalDraft(key: NextLocalDraftKey) {
 }
 
 function ownsSnapshot(
-  current: NextLocalDraftSnapshot | undefined,
+  current: unknown,
   writerId: string,
   restored: NextLocalDraftSnapshot | undefined
 ) {
   return (
-    current?.writer_id === writerId ||
-    (restored &&
-      current?.updated_at === restored.updated_at &&
-      JSON.stringify(current) === JSON.stringify(restored))
+    !!current &&
+    typeof current === "object" &&
+    (("writer_id" in current && current.writer_id === writerId) ||
+      (restored &&
+        "updated_at" in current &&
+        current.updated_at === restored.updated_at &&
+        JSON.stringify(current) === JSON.stringify(restored)))
   );
 }
 
@@ -335,13 +351,10 @@ export async function switchLocalDraftTarget(
         }
       } else if (readDestination.result !== undefined) {
         if (!owned) store.transaction.abort();
-        else store.put(normalizeStoredSnapshot(snapshot), source);
+        else store.put(toStorage(snapshot), source);
         return;
       }
-      store.put(
-        normalizeStoredSnapshot({ ...snapshot, target_locale: target }),
-        destination
-      );
+      store.put(toStorage({ ...snapshot, target_locale: target }), destination);
       if (owned) store.delete(source);
     };
     return readDestination;
@@ -358,8 +371,7 @@ export async function discardEditedLocalDraft(
   await withStore("readwrite", (store) => {
     const request = store.get(id);
     request.onsuccess = () => {
-      const current: NextLocalDraftSnapshot | undefined =
-        normalizeStoredSnapshot(request.result);
+      const current = normalizeStoredSnapshot(request.result);
       if (ownsSnapshot(current, writerId, restored)) {
         store.delete(id);
       }

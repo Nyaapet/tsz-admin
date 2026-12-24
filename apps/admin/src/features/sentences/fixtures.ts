@@ -54,14 +54,14 @@ export function sentenceWord(
       ]
     },
     meanings: {
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
         {
           pos_id: "pos",
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
-              id: "sense",
+              id: "meaning",
               sub_pos: "",
               level: "B1",
               depends_on_context: false,
@@ -104,7 +104,7 @@ export function sentenceTarget(
     target_form_id: "base",
     target_variant_id: "variant",
     target_dialect: dialect,
-    target_sense_id: "sense"
+    target_meaning_id: "meaning"
   };
 }
 export function sentenceCandidate(
@@ -140,9 +140,9 @@ export function sentenceCandidate(
         match_kind: spelling.includes(" ") ? "contiguous_phrase" : "word"
       }
     ],
-    senses: [
+    meanings: [
       {
-        sense_id: "sense",
+        meaning_id: "meaning",
         pos_id: "pos",
         base_form_id: "base",
         level: "B1",

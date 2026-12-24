@@ -28,7 +28,7 @@ import { Input } from "@tsz/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { MessageSquareText, Plus, Trash2 } from "lucide-react";
-import { SenseEmptyState } from "./SenseEmptyState";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 import { AdminTable } from "@/components/AdminTable";
 import { useAuthStore, usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
@@ -38,9 +38,9 @@ import {
 } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import {
-  SenseSectionBody,
-  SenseSectionTitle
-} from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+  MeaningSectionBody,
+  MeaningSectionTitle
+} from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import { NextSentenceEditor } from "./NextSentenceEditor";
 import "./sentences.css";
 function SentenceResource({
@@ -179,7 +179,7 @@ function SentenceResource({
 }
 export function SentenceExamplesPreview({
   detailsAvailable = false,
-  senseLevel,
+  meaningLevel,
   resources,
   ids,
   target,
@@ -188,7 +188,7 @@ export function SentenceExamplesPreview({
   onEditLevel
 }: {
   detailsAvailable?: boolean;
-  senseLevel?: string;
+  meaningLevel?: string;
   resources?: Record<string, NextSentence>;
   ids?: string[];
   target: string;
@@ -204,7 +204,7 @@ export function SentenceExamplesPreview({
         resources={resources}
         target={target}
         medium={medium}
-        senseLevel={senseLevel}
+        meaningLevel={meaningLevel}
         requests={requests}
         onEditLevel={onEditLevel}
       />
@@ -367,7 +367,7 @@ function SentencePicker({
     </LexiconEditorModal>
   );
 }
-export function SenseSentenceExamples({
+export function MeaningSentenceExamples({
   detailsAvailable = false,
   ids = [],
   target,
@@ -432,7 +432,7 @@ export function SenseSentenceExamples({
     );
   return (
     <>
-      <SenseSectionTitle
+      <MeaningSectionTitle
         label={t("next_sentence_section_title")}
         count={ids.length}
         unit={t("next_editor_content_unit")}
@@ -440,7 +440,7 @@ export function SenseSentenceExamples({
         onToggle={() => setCollapsed((v) => !v)}
       />
       {!collapsed && (
-        <SenseSectionBody collapsed={false}>
+        <MeaningSectionBody collapsed={false}>
           <Flex vertical gap={16}>
             <EntryDialectContext.Provider
               value={target === "en-GB" ? "en-GB" : "en-US"}
@@ -490,7 +490,7 @@ export function SenseSentenceExamples({
               <Alert type="warning" title={t("next_sentence_no_read")} />
             )}
             {canRead && !ids.length && (
-              <SenseEmptyState
+              <MeaningEmptyState
                 icon={MessageSquareText}
                 description={t("panel_no_linked_examples_yet")}
               />
@@ -511,7 +511,7 @@ export function SenseSentenceExamples({
               </Button>
             </Space>
           </Flex>
-        </SenseSectionBody>
+        </MeaningSectionBody>
       )}
       {editing && validTarget && (
         <NextSentenceEditor

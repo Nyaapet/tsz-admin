@@ -80,9 +80,9 @@ function Source({
         <div>{option.translations.join("、")}</div>
         <div>
           {option.dataset_version} ·{" "}
-          {t("reading", { n: option.dictionary_sense.index + 1 })}
+          {t("reading", { n: option.dictionary_meaning.index + 1 })}
         </div>
-        <div>{option.dictionary_sense.source_key}</div>
+        <div>{option.dictionary_meaning.source_key}</div>
         <div>{option.source_locator}</div>
         {option.synset && (
           <div>

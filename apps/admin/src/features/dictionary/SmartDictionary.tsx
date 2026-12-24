@@ -115,7 +115,7 @@ const ENTRY_REFERENCE_KIND_LABEL: Record<EntryReferenceKind, LexiconListKey> = {
   relation: "reference_relation",
   relation_prebound: "reference_prebound",
   sentence_link: "reference_sentence",
-  publication_sense_ref: "reference_publication",
+  publication_meaning_ref: "reference_publication",
   sentence_association: "reference_association",
   phrase_component: "reference_component"
 };

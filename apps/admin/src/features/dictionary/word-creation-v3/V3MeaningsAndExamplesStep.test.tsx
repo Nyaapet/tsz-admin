@@ -34,7 +34,7 @@ import {
   ensureV3MeaningsForForms,
   toWritableMeanings
 } from "./meaningsModel";
-import { senseNeedsDeleteConfirmation } from "./definitionModel";
+import { meaningNeedsDeleteConfirmation } from "./definitionModel";
 import { V3MeaningsAndExamplesStep } from "./V3MeaningsAndExamplesStep";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import {
@@ -95,8 +95,8 @@ const relatedSearch = vi.hoisted(() =>
                   dialects: ["common" as const],
                   headword_variants: [],
                   pos_labels: ["名词"],
-                  senses: [
-                    { sense_id: "external-sense-1", gloss: "外部词义一" }
+                  meanings: [
+                    { meaning_id: "external-meaning-1", gloss: "外部词义一" }
                   ]
                 }
               ],
@@ -126,8 +126,8 @@ const relatedSearch = vi.hoisted(() =>
                     strategy_version: "surface_summary_v1"
                   },
                   matches: [],
-                  senses: [
-                    { sense_id: "external-sense-2", gloss: "外部词义二" }
+                  meanings: [
+                    { meaning_id: "external-meaning-2", gloss: "外部词义二" }
                   ]
                 }
               ],
@@ -170,11 +170,11 @@ function relationFixtureWords(
             ? (item.presentation.matched_surfaces[0] ?? headword)
             : headword,
         status,
-        senses: item.senses.map((sense) => ({ ...sense, status }))
+        meanings: item.meanings.map((meaning) => ({ ...meaning, status }))
       };
     });
 }
-const senseRead = vi.hoisted(() => vi.fn());
+const meaningRead = vi.hoisted(() => vi.fn());
 vi.mock("../relatedSuggestions", () => ({
   useRelatedSuggestions: (q: string, open: boolean) => {
     const result = relatedSearch(q, q.includes(" ") ? "phrase" : "word", open);
@@ -189,8 +189,8 @@ vi.mock("../relatedSuggestions", () => ({
         ])
     };
   },
-  useRelatedWordSenses: (id?: string) => {
-    senseRead(id);
+  useRelatedWordMeanings: (id?: string) => {
+    meaningRead(id);
     const words = relationFixtureWords(
       relatedSearch.getMockImplementation()!("", undefined, false)
     );
@@ -199,7 +199,7 @@ vi.mock("../relatedSuggestions", () => ({
         ? {
             entry_id: id,
             publication_id: "publication",
-            senses: words.find((word) => word.word_id === id)?.senses ?? []
+            meanings: words.find((word) => word.word_id === id)?.meanings ?? []
           }
         : undefined,
       isFetching: false,
@@ -212,7 +212,7 @@ const defaultRelatedSearchImplementation =
   relatedSearch.getMockImplementation()!;
 
 const meaningsFixture: DraftMeaningsStepContentWritableV3 = {
-  sense_groups: [{ id: "sense-group-1", name_zh: "核心", name_en: "Core" }],
+  meaning_groups: [{ id: "meaning-group-1", name_zh: "核心", name_en: "Core" }],
   pos: [
     {
       pos_id: "pos-1",
@@ -228,12 +228,12 @@ const meaningsFixture: DraftMeaningsStepContentWritableV3 = {
           ]
         }
       ],
-      senses: [
+      meanings: [
         {
-          id: "sense-1",
+          id: "meaning-1",
           sub_pos: "countable",
           level: "A1",
-          sense_group_id: "sense-group-1",
+          meaning_group_id: "meaning-group-1",
           frequency: "50",
           depends_on_context: false,
           definitions: [
@@ -275,7 +275,9 @@ const meaningsFixture: DraftMeaningsStepContentWritableV3 = {
                   }
                 }
               ],
-              links: [{ word_id: "entry-1", sense_id: "sense-1", role: "head" }]
+              links: [
+                { word_id: "entry-1", meaning_id: "meaning-1", role: "head" }
+              ]
             }
           ],
           relations: [
@@ -283,7 +285,7 @@ const meaningsFixture: DraftMeaningsStepContentWritableV3 = {
               id: "relation-1",
               relation: "synonym",
               target_word_id: "target-entry",
-              target_sense_id: "target-sense",
+              target_meaning_id: "target-meaning",
               score: "0.8"
             }
           ]
@@ -394,7 +396,7 @@ it("切换语言不改变语义区间、定义与节点 ID，保存仍提交原�
   const original = structuredClone(value());
   view.rerender(content("en-US"));
   expect(
-    screen.getByRole("textbox", { name: "Sense group 1 Chinese" })
+    screen.getByRole("textbox", { name: "Meaning group 1 Chinese" })
   ).toHaveValue("原文 中文区间");
   expect(value()).toEqual(original);
   expect(onSave).not.toHaveBeenCalled();
@@ -443,7 +445,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           }
         ]
       });
-      pos.senses[0]!.definitions.push({
+      pos.meanings[0]!.definitions.push({
         id: "definition-2",
         level: "A1",
         definition_mode: "zh_definition",
@@ -485,17 +487,17 @@ describe("V3MeaningsAndExamplesStep", () => {
           before.pos[0]!.grammar_structures[1]
         ])
       );
-      expect(value().pos[0]!.senses[0]!.definitions[0]).not.toHaveProperty(
+      expect(value().pos[0]!.meanings[0]!.definitions[0]).not.toHaveProperty(
         "grammar_structure_id"
       );
-      expect(value().pos[0]!.senses[0]!.definitions[1]).toEqual(
-        before.pos[0]!.senses[0]!.definitions[1]
+      expect(value().pos[0]!.meanings[0]!.definitions[1]).toEqual(
+        before.pos[0]!.meanings[0]!.definitions[1]
       );
-      expect(value().pos[0]!.senses[0]!.relations).toEqual(
-        before.pos[0]!.senses[0]!.relations
+      expect(value().pos[0]!.meanings[0]!.relations).toEqual(
+        before.pos[0]!.meanings[0]!.relations
       );
-      expect(value().pos[0]!.senses[0]!.sentences).toEqual(
-        before.pos[0]!.senses[0]!.sentences
+      expect(value().pos[0]!.meanings[0]!.sentences).toEqual(
+        before.pos[0]!.meanings[0]!.sentences
       );
       expect(
         container.querySelector('button[aria-label="删除语法结构 1"]')
@@ -508,7 +510,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(screen.getByText("添加词义"));
     const before = value();
     const expanded = document.querySelector(
-      ".word-sense-editor .ui-collapse-item"
+      ".word-meaning-editor .ui-collapse-item"
     )?.className;
     fireEvent.click(screen.getByLabelText("删除词义 1"));
     expect(screen.getByText("确定删除该词义吗？")).toBeInTheDocument();
@@ -520,7 +522,8 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(dialog).toHaveTextContent("中心");
     expect(value()).toEqual(before);
     expect(
-      document.querySelector(".word-sense-editor .ui-collapse-item")?.className
+      document.querySelector(".word-meaning-editor .ui-collapse-item")
+        ?.className
     ).toBe(expanded);
     fireEvent.click(
       screen.getByText(/取\s*消/u, { selector: ".ui-modal button span" })
@@ -530,8 +533,10 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(
       screen.getByText("确认删除", { selector: ".ui-modal button span" })
     );
-    expect(value().pos[0]!.senses).toHaveLength(1);
-    expect(value().pos[0]!.senses[0]!.id).toBe(before.pos[0]!.senses[1]!.id);
+    expect(value().pos[0]!.meanings).toHaveLength(1);
+    expect(value().pos[0]!.meanings[0]!.id).toBe(
+      before.pos[0]!.meanings[1]!.id
+    );
     expect(screen.getByLabelText("删除词义 1")).toBeDisabled();
   });
 
@@ -543,9 +548,9 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(value()).toEqual(before);
     expect(screen.queryByText("确定删除该词义吗？")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("添加词义"));
-    expect(value().pos[0]!.senses).toHaveLength(2);
+    expect(value().pos[0]!.meanings).toHaveLength(2);
     fireEvent.click(screen.getByLabelText("删除词义 2"));
-    expect(value().pos[0]!.senses).toHaveLength(1);
+    expect(value().pos[0]!.meanings).toHaveLength(1);
     expect(screen.getByLabelText("删除词义 1")).toBeDisabled();
     expect(screen.queryByText("确定删除该词义吗？")).not.toBeInTheDocument();
   });
@@ -553,12 +558,14 @@ describe("V3MeaningsAndExamplesStep", () => {
   it("新增空白词义调整继承的语义区间后，取消删除保留归属", () => {
     render(<Harness />);
     fireEvent.click(screen.getByText("添加词义"));
-    const added = value().pos[0]!.senses[1]!;
-    expect(added.sense_group_id).toBeTruthy();
-    expect(senseNeedsDeleteConfirmation(added, added.sense_group_id)).toBe(
+    const added = value().pos[0]!.meanings[1]!;
+    expect(added.meaning_group_id).toBeTruthy();
+    expect(meaningNeedsDeleteConfirmation(added, added.meaning_group_id)).toBe(
       false
     );
-    fireEvent.click(document.querySelectorAll(".word-sense-header-label")[1]!);
+    fireEvent.click(
+      document.querySelectorAll(".word-meaning-header-label")[1]!
+    );
     fireEvent.mouseDown(screen.getByLabelText("释义 2 所属语义区间"));
     fireEvent.click(
       document.querySelector(
@@ -566,7 +573,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       )!
     );
     const before = value();
-    expect(before.pos[0]!.senses[1]!.sense_group_id).toBeUndefined();
+    expect(before.pos[0]!.meanings[1]!.meaning_group_id).toBeUndefined();
     fireEvent.click(screen.getByLabelText("删除词义 2"));
     expect(screen.getByText("确定删除该词义吗？")).toBeInTheDocument();
     fireEvent.click(
@@ -577,8 +584,8 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("仅配置英文释义发音也需要确认，取消后保留配置", () => {
     const initial = structuredClone(meaningsFixture);
-    const sense = initial.pos[0]!.senses[0]!;
-    Object.assign(sense, {
+    const meaning = initial.pos[0]!.meanings[0]!;
+    Object.assign(meaning, {
       sub_pos: "",
       level: "A1",
       frequency: "0",
@@ -587,16 +594,16 @@ describe("V3MeaningsAndExamplesStep", () => {
       sentences: [],
       relations: []
     });
-    delete sense.sense_group_id;
-    const english = sense.definitions.find(
+    delete meaning.meaning_group_id;
+    const english = meaning.definitions.find(
       (item) => item.definition_mode === "en_definition"
     )!.content as EnglishTextV3;
     if (english.mode !== "unified") throw new Error("expected unified default");
-    expect(senseNeedsDeleteConfirmation(sense)).toBe(false);
+    expect(meaningNeedsDeleteConfirmation(meaning)).toBe(false);
     english.common.voice_profile = {
       voices: [{ voice_id: "sonia", enabled: true, rate_percent: 20 }]
     };
-    expect(senseNeedsDeleteConfirmation(sense)).toBe(true);
+    expect(meaningNeedsDeleteConfirmation(meaning)).toBe(true);
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加词义"));
     const before = value();
@@ -619,23 +626,23 @@ describe("V3MeaningsAndExamplesStep", () => {
       sentences: [],
       relations: []
     };
-    expect(senseNeedsDeleteConfirmation(blank)).toBe(false);
+    expect(meaningNeedsDeleteConfirmation(blank)).toBe(false);
     for (const patch of [
-      { sense_group_id: "chosen-group" },
+      { meaning_group_id: "chosen-group" },
       { sub_pos: "countable" },
       { level: "B1" },
       { frequency: "50" },
       { depends_on_context: true },
       { definitions: [] },
-      { sentences: meaningsFixture.pos[0]!.senses[0]!.sentences },
-      { relations: meaningsFixture.pos[0]!.senses[0]!.relations }
+      { sentences: meaningsFixture.pos[0]!.meanings[0]!.sentences },
+      { relations: meaningsFixture.pos[0]!.meanings[0]!.relations }
     ]) {
-      expect(senseNeedsDeleteConfirmation({ ...blank, ...patch })).toBe(true);
+      expect(meaningNeedsDeleteConfirmation({ ...blank, ...patch })).toBe(true);
     }
   });
   it("基本词性徽标按本地词义草稿实时递减且不产生字段错误", () => {
     const initial = structuredClone(meaningsFixture);
-    delete initial.pos[0]!.senses[0]!.frequency;
+    delete initial.pos[0]!.meanings[0]!.frequency;
     render(<Harness initial={initial} issues={[]} />);
 
     expect(screen.getByTitle("该词性未填项")).toHaveTextContent("1");
@@ -679,7 +686,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       ]
     };
     const value = structuredClone(meaningsFixture);
-    value.pos[0]!.senses[0]!.component_usages = [
+    value.pos[0]!.meanings[0]!.component_usages = [
       {
         state: "resolved",
         id: "usage-1",
@@ -688,7 +695,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         target_publication_id: "pub-give",
         target_pos_id: "pos-give",
         target_base_form_id: "base-give",
-        target_sense_id: "sense-give-1",
+        target_meaning_id: "meaning-give-1",
         target_form_id: "form-give",
         target_variant_id: "variant-give",
         target_dialect: "common",
@@ -718,7 +725,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     );
     // 位置：多维释义 → 成分用词 → 拓展词
     const sectionTitles = Array.from(
-      container.querySelectorAll(".word-sense-section-title")
+      container.querySelectorAll(".word-meaning-section-title")
     ).map((node) => node.textContent?.replace(/\s+/g, "") ?? "");
     expect(sectionTitles.join("|")).toMatch(/多维释义.*\|成分用词.*\|拓展词/);
     const section = container.querySelector(
@@ -727,13 +734,12 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(section).not.toBeNull();
     expect(section).toHaveAttribute(
       "data-v3-node-id",
-      value.pos[0]!.senses[0]!.id
+      value.pos[0]!.meanings[0]!.id
     );
     // 能力开启时与其他区块一致：默认展开
-    expect(section!.querySelector(".word-sense-section-title")).toHaveAttribute(
-      "aria-expanded",
-      "true"
-    );
+    expect(
+      section!.querySelector(".word-meaning-section-title")
+    ).toHaveAttribute("aria-expanded", "true");
     // 计数只算当前拼写里点得到的成分（孤儿 "away" 不计）；已关联的单词回显为按下态
     expect(section!.textContent).toContain("1 条");
     expect(section!.textContent).not.toContain("2 条");
@@ -796,17 +802,17 @@ describe("V3MeaningsAndExamplesStep", () => {
     const section = container.querySelector(
       '[data-v3-field="component_usages"]'
     )!;
-    const title = section.querySelector(".word-sense-section-title")!;
+    const title = section.querySelector(".word-meaning-section-title")!;
     // 整块不可编辑时默认折叠：每条释义都摊开一条同样的只读提示只会挤占版面
     expect(title).toHaveAttribute("aria-expanded", "false");
-    expect(section.querySelector(".word-sense-section-body")).toHaveAttribute(
+    expect(section.querySelector(".word-meaning-section-body")).toHaveAttribute(
       "aria-hidden",
       "true"
     );
     // 折叠是默认值而非已写入的状态，第一次点击必须就能展开（不能是空操作）
     fireEvent.click(title);
     expect(title).toHaveAttribute("aria-expanded", "true");
-    expect(section.querySelector(".word-sense-section-body")).toHaveAttribute(
+    expect(section.querySelector(".word-meaning-section-body")).toHaveAttribute(
       "aria-hidden",
       "false"
     );
@@ -943,24 +949,24 @@ describe("V3MeaningsAndExamplesStep", () => {
       ]
     };
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     const verb = structuredClone(initial.pos[0]!);
     verb.pos_id = "pos-2";
     verb.grammar_structures[0]!.id = "grammar-2";
     verb.grammar_structures[0]!.variants[0]!.id = "grammar-variant-2";
-    verb.senses[0]!.id = "sense-2";
-    verb.senses[0]!.sense_group_id = "sense-group-2";
-    verb.senses[0]!.relations = [
+    verb.meanings[0]!.id = "meaning-2";
+    verb.meanings[0]!.meaning_group_id = "meaning-group-2";
+    verb.meanings[0]!.relations = [
       {
-        id: "relation-to-removed-sense",
+        id: "relation-to-removed-meaning",
         relation: "synonym",
         target_word_id: "entry-1",
-        target_sense_id: "sense-1",
+        target_meaning_id: "meaning-1",
         score: "0.8"
       }
     ];
-    initial.sense_groups.push({
-      id: "sense-group-2",
+    initial.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "动作",
       name_en: "Action"
     });
@@ -984,14 +990,16 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     expect(formsValue().pos.map((pos) => pos.pos_id)).toEqual(["pos-2"]);
     expect(value().pos.map((pos) => pos.pos_id)).toEqual(["pos-2"]);
-    expect(value().sense_groups.map((group) => group.id)).toEqual([
-      "sense-group-1",
-      "sense-group-2"
+    expect(value().meaning_groups.map((group) => group.id)).toEqual([
+      "meaning-group-1",
+      "meaning-group-2"
     ]);
-    expect(value().pos[0]!.senses[0]!.relations).toEqual([]);
+    expect(value().pos[0]!.meanings[0]!.relations).toEqual([]);
     expect(
-      value().pos[0]!.senses[0]!.sentences.flatMap((sentence) => sentence.links)
-    ).not.toContainEqual(expect.objectContaining({ sense_id: "sense-1" }));
+      value().pos[0]!.meanings[0]!.sentences.flatMap(
+        (sentence) => sentence.links
+      )
+    ).not.toContainEqual(expect.objectContaining({ meaning_id: "meaning-1" }));
   });
 
   it("词义步骤仅有一个基本词性时不提供删除入口", () => {
@@ -1024,7 +1032,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     const initial = ensureV3MeaningsForForms(
       "entry-new",
       forms,
-      { sense_groups: [], pos: [] },
+      { meaning_groups: [], pos: [] },
       () => `initial-${++initialId}`
     );
     const ids = [
@@ -1033,9 +1041,9 @@ describe("V3MeaningsAndExamplesStep", () => {
       "definition-new",
       "definition-content-new",
       "relation-new",
-      "sense-new",
+      "meaning-new",
       // 新词义按 A1 计划铺四行释义位：中文行各 2 个 id、英文行各 2 个，共 8 个。
-      ...Array.from({ length: 8 }, (_, index) => `sense-definition-${index}`)
+      ...Array.from({ length: 8 }, (_, index) => `meaning-definition-${index}`)
     ];
     render(
       <Harness
@@ -1051,12 +1059,12 @@ describe("V3MeaningsAndExamplesStep", () => {
       expect(button).not.toBeNull();
       fireEvent.click(button!);
     };
-    expect(value().sense_groups).toHaveLength(1);
+    expect(value().meaning_groups).toHaveLength(1);
     expect(value().pos[0]!.grammar_structures).toHaveLength(1);
     // 自动播种的词义按 A1 计划铺好四行释义位；主线已不再播种例句。
-    expect(value().pos[0]!.senses[0]!.definitions).toHaveLength(4);
-    expect(value().pos[0]!.senses[0]!.sentences).toHaveLength(0);
-    expect(value().pos[0]!.senses[0]!.relations).toEqual([]);
+    expect(value().pos[0]!.meanings[0]!.definitions).toHaveLength(4);
+    expect(value().pos[0]!.meanings[0]!.sentences).toHaveLength(0);
+    expect(value().pos[0]!.meanings[0]!.relations).toEqual([]);
     expect(screen.queryByText(/暂无语义区间/u)).toBeNull();
     expect(screen.queryByText("当前词性还没有词义内容")).toBeNull();
     expect(screen.queryByText("开始录入词义")).toBeNull();
@@ -1064,7 +1072,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       screen.getByText(/每个词义都需填写本语言释义，每条例句都需关联单词/u)
     ).toBeVisible();
     expect(
-      document.querySelector(".word-sense-editor .lucide-chevron-up")
+      document.querySelector(".word-meaning-editor .lucide-chevron-up")
     ).not.toBeNull();
 
     clickButton("添加语法结构");
@@ -1077,21 +1085,24 @@ describe("V3MeaningsAndExamplesStep", () => {
       id: "grammar-new",
       variants: [{ id: "grammar-variant-new", dialect: "common" }]
     });
-    expect(result.senses[0]!.definitions[4]).toMatchObject({
+    expect(result.meanings[0]!.definitions[4]).toMatchObject({
       id: "definition-new",
       content_id: "definition-content-new"
     });
-    expect(result.senses[0]!.relations).toEqual([
+    expect(result.meanings[0]!.relations).toEqual([
       expect.objectContaining({ id: "relation-new" })
     ]);
-    expect(result.senses[1]).toMatchObject({ id: "sense-new", relations: [] });
+    expect(result.meanings[1]).toMatchObject({
+      id: "meaning-new",
+      relations: []
+    });
   });
 
   it("新增词义按默认等级铺好该等级的释义语句行", () => {
     render(<Harness initial={structuredClone(meaningsFixture)} />);
     fireEvent.click(screen.getByText("添加词义"));
 
-    const created = value().pos[0]!.senses[1]!;
+    const created = value().pos[0]!.meanings[1]!;
     expect(created.level).toBe("A1");
     // A1 词义的默认释义取自「词义难度 × 释义难度」矩阵：中文本级起，英文高一级。
     expect(
@@ -1125,8 +1136,8 @@ describe("V3MeaningsAndExamplesStep", () => {
         }
       ]
     });
-    const sense = pos.senses[0]!;
-    sense.definitions.push(
+    const meaning = pos.meanings[0]!;
+    meaning.definitions.push(
       {
         id: "definition-2",
         level: "A2",
@@ -1143,8 +1154,8 @@ describe("V3MeaningsAndExamplesStep", () => {
         content: { version: 2, text: "末段", annotations: [] }
       }
     );
-    pos.senses.push({
-      id: "sense-2",
+    pos.meanings.push({
+      id: "meaning-2",
       sub_pos: "countable",
       level: "A1",
       depends_on_context: false,
@@ -1164,7 +1175,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     render(<Harness initial={initial} />);
 
     const structureIds = () =>
-      value().pos[0]!.senses.map((item) =>
+      value().pos[0]!.meanings.map((item) =>
         item.definitions.map((definition) => definition.grammar_structure_id)
       );
 
@@ -1214,7 +1225,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       blankZh("definition-c", "A2"),
       blankEn("definition-d", "B1")
     ];
-    const chooseSenseLevel = (level: string) => {
+    const chooseMeaningLevel = (level: string) => {
       fireEvent.mouseDown(screen.getByLabelText("释义 1 等级"));
       const choice = [
         ...document.querySelectorAll<HTMLElement>(
@@ -1224,7 +1235,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       fireEvent.click(choice!);
     };
     const languages = () =>
-      value().pos[0]!.senses[0]!.definitions.map((definition) => [
+      value().pos[0]!.meanings[0]!.definitions.map((definition) => [
         definition.definition_mode,
         definition.level
       ]);
@@ -1232,21 +1243,21 @@ describe("V3MeaningsAndExamplesStep", () => {
     // 保留连续切换链路，另两种独立草稿场景各自挂载/清理，不共用一次超时预算。
     it("默认铺排随 A1 → C1 → C2 → A1 连续切换", () => {
       const untouched = structuredClone(meaningsFixture);
-      untouched.pos[0]!.senses[0]!.definitions = defaultA1();
+      untouched.pos[0]!.meanings[0]!.definitions = defaultA1();
       render(<Harness initial={untouched} />);
-      chooseSenseLevel("C1");
+      chooseMeaningLevel("C1");
       expect(languages()).toEqual([
         ["zh_definition", "C1"],
         ["en_sentence", "C1"],
         ["zh_sentence", "C2"]
       ]);
-      chooseSenseLevel("C2");
+      chooseMeaningLevel("C2");
       expect(languages()).toEqual([
         ["zh_definition", "C1"],
         ["zh_sentence", "C2"],
         ["en_sentence", "C2"]
       ]);
-      chooseSenseLevel("A1");
+      chooseMeaningLevel("A1");
       expect(languages()).toEqual([
         ["zh_definition", "A1"],
         ["en_definition", "A2"],
@@ -1257,10 +1268,13 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     it("只改过一行语言、正文仍空时不覆盖已有铺排", () => {
       const edited = structuredClone(meaningsFixture);
-      edited.pos[0]!.senses[0]!.definitions = defaultA1();
-      edited.pos[0]!.senses[0]!.definitions[1] = blankZh("definition-b", "A2");
+      edited.pos[0]!.meanings[0]!.definitions = defaultA1();
+      edited.pos[0]!.meanings[0]!.definitions[1] = blankZh(
+        "definition-b",
+        "A2"
+      );
       render(<Harness initial={edited} />);
-      chooseSenseLevel("C1");
+      chooseMeaningLevel("C1");
       expect(languages()).toEqual([
         ["zh_definition", "A1"],
         ["zh_definition", "A2"],
@@ -1271,16 +1285,16 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     it("释义被删光的草稿不因改等级重新长出默认行", () => {
       const emptied = structuredClone(meaningsFixture);
-      emptied.pos[0]!.senses[0]!.definitions = [];
+      emptied.pos[0]!.meanings[0]!.definitions = [];
       render(<Harness initial={emptied} />);
-      chooseSenseLevel("C1");
-      expect(value().pos[0]!.senses[0]!.definitions).toEqual([]);
+      chooseMeaningLevel("C1");
+      expect(value().pos[0]!.meanings[0]!.definitions).toEqual([]);
     });
   });
 
   it("语义区间英文使用普通输入，保存重开保持文本且不残留旧标注", async () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups[0]!.name_en_rich = {
+    initial.meaning_groups[0]!.name_en_rich = {
       version: 2,
       text: "Core",
       annotations: [{ type: "emphasis", start: 0, end: 4, level: "core" }]
@@ -1294,7 +1308,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(screen.queryByLabelText("打开语义区间 1 英文编辑器")).toBeNull();
     fireEvent.change(input, { target: { value: "Work and career" } });
     const saved = value();
-    expect(saved.sense_groups[0]).toMatchObject({
+    expect(saved.meaning_groups[0]).toMatchObject({
       name_en: "Work and career",
       name_en_rich: { version: 2, text: "Work and career", annotations: [] }
     });
@@ -1349,7 +1363,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     });
     try {
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.definitions[0] = {
+      initial.pos[0]!.meanings[0]!.definitions[0] = {
         id: "definition-1",
         level: "A1",
         grammar_structure_id: "grammar-1",
@@ -1516,7 +1530,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     try {
       const initial = structuredClone(meaningsFixture);
       // 此用例只验证语法音频回写，避免无关释义/例句扩大 DOM 和可及名查询成本。
-      initial.pos[0]!.senses = [];
+      initial.pos[0]!.meanings = [];
       initial.pos[0]!.grammar_structures[0]!.variants[0]!.audio_assets = [
         {
           id: "asset-1",
@@ -1863,8 +1877,8 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("语义区间下拉只显示至少一个有效名称的区间，保留不归入选项", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups = [
-      { id: "sense-group-1", name_zh: "", name_en: "" },
+    initial.meaning_groups = [
+      { id: "meaning-group-1", name_zh: "", name_en: "" },
       { id: "blank", name_zh: "  ", name_en: "\t" },
       { id: "zh", name_zh: " 中文 ", name_en: "" },
       { id: "en", name_zh: "  ", name_en: " English " },
@@ -1875,7 +1889,9 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(select.closest(".ui-select")?.textContent?.trim()).toBe(
       "请选择语义区间"
     );
-    expect(select.closest(".ui-select")).not.toHaveTextContent("sense-group-1");
+    expect(select.closest(".ui-select")).not.toHaveTextContent(
+      "meaning-group-1"
+    );
     fireEvent.mouseDown(select);
     const options = Array.from(
       document.querySelectorAll(
@@ -1890,7 +1906,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     ]);
     expect(value()).toEqual(initial);
     fireEvent.click(options[2]!);
-    expect(value().pos[0]!.senses[0]!.sense_group_id).toBe("en");
+    expect(value().pos[0]!.meanings[0]!.meaning_group_id).toBe("en");
     expect(select.closest(".ui-select")).toHaveTextContent("English");
     fireEvent.change(screen.getByLabelText("语义区间 4 英文"), {
       target: { value: "  " }
@@ -1898,15 +1914,15 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(select.closest(".ui-select")?.textContent?.trim()).toBe(
       "请选择语义区间"
     );
-    expect(value().pos[0]!.senses[0]!.sense_group_id).toBe("en");
+    expect(value().pos[0]!.meanings[0]!.meaning_group_id).toBe("en");
     fireEvent.mouseDown(select);
     fireEvent.click(
       document.querySelector(
         ".ui-select-dropdown:not(.ui-select-dropdown-hidden) .ui-select-item-option-content"
       )!
     );
-    expect(value().pos[0]!.senses[0]!.sense_group_id).toBeUndefined();
-    expect(value().sense_groups).toHaveLength(5);
+    expect(value().pos[0]!.meanings[0]!.meaning_group_id).toBeUndefined();
+    expect(value().meaning_groups).toHaveLength(5);
   });
 
   it("没写内容的语法结构不进下拉，未被选中时下拉为空并说明去哪填", () => {
@@ -1926,7 +1942,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     // 新建词性默认带的空结构：没被选中就不该出现在下拉里
     const blank = structuredClone(meaningsFixture);
     blank.pos[0]!.grammar_structures[0]!.variants[0]!.content.text = "   ";
-    delete blank.pos[0]!.senses[0]!.definitions[0]!.grammar_structure_id;
+    delete blank.pos[0]!.meanings[0]!.definitions[0]!.grammar_structure_id;
     render(<Harness initial={blank} />);
     fireEvent.mouseDown(screen.getByLabelText("定义 1 语法结构"));
     expect(dropdownOptions()).toEqual([]);
@@ -2053,7 +2069,7 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("语法结构保持必填，但仅在发布校验返回对应 issue 后显示红色", () => {
     const initial = structuredClone(meaningsFixture);
-    delete initial.pos[0]!.senses[0]!.definitions[0]!.grammar_structure_id;
+    delete initial.pos[0]!.meanings[0]!.definitions[0]!.grammar_structure_id;
     const issue: V3DraftValidationIssue = {
       schema_version: 3,
       step: "meanings",
@@ -2063,7 +2079,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       message: "请选择语法结构",
       node_location: {
         node_role: "meanings.definition",
-        ancestor_node_ids: ["pos-1", "sense-1"],
+        ancestor_node_ids: ["pos-1", "meaning-1"],
         pos_id: "pos-1"
       }
     };
@@ -2110,7 +2126,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(screen.getByText("请完整填写释义并选择语法结构")).toBeVisible();
     expect(actions).toHaveClass("word-sort-actions", "ui-space-horizontal");
     expect(v3LayoutCss).toMatch(
-      /\.v3-meanings-v2 \.word-sense-section\s*\{[^}]*--word-ops-col:\s*56px;/u
+      /\.v3-meanings-v2 \.word-meaning-section\s*\{[^}]*--word-ops-col:\s*56px;/u
     );
     expect(v3LayoutCss).toMatch(
       /\.v3-meanings-v2 \.word-definition-row > \.word-sort-actions,\s*\.v3-meanings-v2 \.word-sentence-row > \.word-sort-actions\s*\{[^}]*min-height:\s*32px;/u
@@ -2148,7 +2164,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       )
     ].find((item) => item.textContent === "B2")!;
     fireEvent.click(option);
-    expect(value().pos[0]!.senses[0]!.definitions[0]!.level).toBe("B2");
+    expect(value().pos[0]!.meanings[0]!.definitions[0]!.level).toBe("B2");
     await waitFor(() =>
       expect(level).toHaveAttribute("aria-expanded", "false")
     );
@@ -2175,12 +2191,12 @@ describe("V3MeaningsAndExamplesStep", () => {
       {
         schema_version: 3,
         step: "meanings",
-        node_id: "sense-1",
+        node_id: "meaning-1",
         field: "sub_pos",
         code: "sub_pos_required",
         message: "请选择细分词性",
         node_location: {
-          node_role: "meanings.sense",
+          node_role: "meanings.meaning",
           ancestor_node_ids: ["pos-1"],
           pos_id: "pos-1"
         }
@@ -2188,12 +2204,12 @@ describe("V3MeaningsAndExamplesStep", () => {
       {
         schema_version: 3,
         step: "meanings",
-        node_id: "sense-1",
+        node_id: "meaning-1",
         field: "frequency",
         code: "frequency_invalid",
         message: "词义词频必须是 0–100 且最多两位小数",
         node_location: {
-          node_role: "meanings.sense",
+          node_role: "meanings.meaning",
           ancestor_node_ids: ["pos-1"],
           pos_id: "pos-1"
         }
@@ -2247,7 +2263,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     const sectionTitle = (section: HTMLElement, label: string) =>
       within(section).getByRole("button", { name: `切换${label}` });
     const sectionBody = (section: HTMLElement) =>
-      section.querySelector<HTMLElement>(".word-sense-section-body")!;
+      section.querySelector<HTMLElement>(".word-meaning-section-body")!;
 
     const definitionsTitle = sectionTitle(definitions, "多维释义");
     expect(definitionsTitle).toHaveClass("is-interactive");
@@ -2288,10 +2304,10 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(relations).not.toHaveClass("is-collapsed");
     expect(within(definitions).getByLabelText("定义 1 内容")).toBeVisible();
     expect(meaningsCss).toContain(
-      ".word-sense-section-title.is-interactive:hover"
+      ".word-meaning-section-title.is-interactive:hover"
     );
     expect(meaningsCss).toContain(
-      ".word-sense-section-title.is-interactive:focus-visible"
+      ".word-meaning-section-title.is-interactive:focus-visible"
     );
     expect(meaningsCss).toContain("grid-template-rows 220ms ease");
     expect(value()).toEqual(initial);
@@ -2299,16 +2315,16 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("释义卡片最多展开一张，切换和全部收起不丢失输入", () => {
     const initial = structuredClone(meaningsFixture);
-    const first = initial.pos[0]!.senses[0]!;
-    initial.pos[0]!.senses.push({
+    const first = initial.pos[0]!.meanings[0]!;
+    initial.pos[0]!.meanings.push({
       ...structuredClone(first),
-      id: "sense-second",
+      id: "meaning-second",
       definitions: [],
       sentences: [],
       relations: []
     });
     const { container } = render(<Harness initial={initial} />);
-    const cards = [...container.querySelectorAll('[data-v3-field="sense"]')];
+    const cards = [...container.querySelectorAll('[data-v3-field="meaning"]')];
     const headers = cards.map((card) =>
       card.querySelector<HTMLElement>(".ui-collapse-header")!
     );
@@ -2332,7 +2348,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(
       headers.map((header) => header.getAttribute("aria-expanded"))
     ).toEqual(["false", "false"]);
-    expect(value().pos[0]!.senses[1]!.frequency).toBe("25");
+    expect(value().pos[0]!.meanings[1]!.frequency).toBe("25");
   });
 
   it("关联词卡片整个头部可展开收起，按钮只切换一次且不修改内容", () => {
@@ -2365,7 +2381,7 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("关联词三类卡片在新增前后保持固定顺序", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     const { container } = render(<Harness initial={initial} />);
     const grid = container.querySelector(".word-relations-grid") as HTMLElement;
     const titles = () =>
@@ -2395,7 +2411,7 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("关联词完整搜索、显式匹配词义、纯文本与折叠交互", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     const { container } = render(<Harness initial={initial} />);
     const grid = container.querySelector(".word-relations-grid") as HTMLElement;
     const synonymCard = grid.querySelector(
@@ -2414,12 +2430,12 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     const target = within(synonymCard).getByLabelText("近义词目标词条");
     fireEvent.change(target, { target: { value: "outside" } });
-    const relationId = value().pos[0]!.senses[0]!.relations[0]!.id;
+    const relationId = value().pos[0]!.meanings[0]!.relations[0]!.id;
     expect(within(synonymCard).queryByLabelText("近义词预定义词义")).toBeNull();
     expect(
       within(synonymCard).getByLabelText("近义词待关联词义")
     ).toBeEnabled();
-    expect(value().pos[0]!.senses[0]!.relations[0]).toEqual({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toEqual({
       id: relationId,
       relation: "synonym",
       score: "0",
@@ -2430,22 +2446,22 @@ describe("V3MeaningsAndExamplesStep", () => {
       screen.queryByRole("switch", { name: "显示关联词草稿候选" })
     ).toBeNull();
     fireEvent.click(screen.getAllByText("outside").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       target_word_id: "external-word-1"
     });
-    expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+    expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
       "pending_target_headword"
     );
-    expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+    expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
       "pending_target_gloss"
     );
-    expect(value().pos[0]!.senses[0]!.relations[0]!.id).toBe(relationId);
+    expect(value().pos[0]!.meanings[0]!.relations[0]!.id).toBe(relationId);
 
     fireEvent.mouseDown(within(synonymCard).getByLabelText("近义词目标词义"));
     fireEvent.click(screen.getAllByText("外部词义一").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       target_word_id: "external-word-1",
-      target_sense_id: "external-sense-1"
+      target_meaning_id: "external-meaning-1"
     });
 
     fireEvent.click(
@@ -2455,7 +2471,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       within(synonymCard).getAllByLabelText("近义词目标词条").at(-1)!,
       { target: { value: "freshword" } }
     );
-    expect(value().pos[0]!.senses[0]!.relations[1]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[1]).toMatchObject({
       pending_target_headword: "freshword"
     });
     fireEvent.click(
@@ -2465,7 +2481,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       within(synonymCard).getAllByLabelText("近义词目标词条").at(-1)!,
       { target: { value: "newword" } }
     );
-    expect(value().pos[0]!.senses[0]!.relations[2]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[2]).toMatchObject({
       pending_target_headword: "newword"
     });
     expect(within(synonymCard).queryByLabelText("近义词待建条提示")).toBeNull();
@@ -2479,13 +2495,13 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.change(pendingTarget, { target: { value: "苹果" } });
     expect(within(synonymCard).getByText(/仅支持英文词条/u)).toBeVisible();
     expect(relatedSearch).not.toHaveBeenCalledWith("苹果", "word", true);
-    expect(value().pos[0]!.senses[0]!.relations[2]).not.toHaveProperty(
+    expect(value().pos[0]!.meanings[0]!.relations[2]).not.toHaveProperty(
       "pending_target_headword"
     );
 
     fireEvent.change(pendingTarget, { target: { value: "  give   up  " } });
     expect(relatedSearch).toHaveBeenCalledWith("give up", "phrase", true);
-    expect(value().pos[0]!.senses[0]!.relations[2]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[2]).toMatchObject({
       pending_target_headword: "give up"
     });
 
@@ -2526,7 +2542,7 @@ describe("V3MeaningsAndExamplesStep", () => {
                           strategy_version: "surface_summary_v1"
                         },
                         matches: [],
-                        senses: []
+                        meanings: []
                       }
                     ],
                     total: 1,
@@ -2551,7 +2567,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           }) as never
       );
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.relations = [];
+      initial.pos[0]!.meanings[0]!.relations = [];
       const onSave = vi.fn().mockResolvedValue(undefined);
       render(<Harness initial={initial} onSave={onSave} />);
       fireEvent.click(screen.getByText(`添加${label}`).closest("button")!);
@@ -2576,7 +2592,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           .closest(".ui-input-affix-wrapper")
       ).toContainElement(screen.getByLabelText(`待关联的${label}`));
       fireEvent.click(screen.getAllByText("reliability").at(-1)!);
-      const relation = value().pos[0]!.senses[0]!.relations[0]!;
+      const relation = value().pos[0]!.meanings[0]!.relations[0]!;
       expect(relation).toMatchObject({
         pending_target_headword: "reliability"
       });
@@ -2607,7 +2623,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           .closest(".ui-input-affix-wrapper")
       ).not.toContainElement(screen.getByLabelText(`待关联的${label}`));
       fireEvent.change(glossInput, { target: { value: "可靠性" } });
-      expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+      expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
         pending_target_headword: "reliability",
         pending_target_gloss: "可靠性"
       });
@@ -2643,7 +2659,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       fireEvent.change(targetInput, { target: { value: " " } });
       expect(targetInput.closest(".ui-input-status-warning")).toBeNull();
       expect(screen.queryByLabelText(`待关联的${label}`)).toBeNull();
-      expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+      expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
         "pending_target_gloss"
       );
       relatedSearch.mockImplementation(defaultRelatedSearchImplementation);
@@ -2665,15 +2681,15 @@ describe("V3MeaningsAndExamplesStep", () => {
           .closest(".ui-input-affix-wrapper")
           ?.querySelector(".lucide-volume-2")
       ).not.toHaveAttribute("aria-disabled");
-      expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+      expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
         "pending_target_gloss"
       );
-      expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+      expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
         "pending_target_headword"
       );
       expect(targetInput.closest(".ui-input-status-warning")).toBeNull();
       expect(screen.queryByLabelText(`待关联的${label}`)).toBeNull();
-      expect(value().pos[0]!.senses[0]!.relations[0]).toHaveProperty(
+      expect(value().pos[0]!.meanings[0]!.relations[0]).toHaveProperty(
         "target_word_id",
         "external-word-1"
       );
@@ -2685,7 +2701,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     ["antonym", "反义词"]
   ])("%s 没有添加词义入口，同词面的两条也各成一行", (type, label) => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "manual-1",
         relation: type,
@@ -2725,7 +2741,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     "手动 %s 支持多个词义、序号与分割线，保存重开后可删除",
     async (relationType, label) => {
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.relations = [
+      initial.pos[0]!.meanings[0]!.relations = [
         {
           id: "manual-derivative",
           relation: relationType,
@@ -2750,7 +2766,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       expect(screen.getByLabelText(`${label}待关联词义 2`)).toHaveValue(
         "词义二"
       );
-      expect(value().pos[0]!.senses[0]!.relations).toHaveLength(2);
+      expect(value().pos[0]!.meanings[0]!.relations).toHaveLength(2);
       fireEvent.change(screen.getByLabelText(`${label}目标词条`), {
         target: { value: "outsider" }
       });
@@ -2764,7 +2780,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       ).toHaveLength(0);
       const saved = value();
       expect(
-        saved.pos[0]!.senses[0]!.relations.map((item) => [
+        saved.pos[0]!.meanings[0]!.relations.map((item) => [
           item.pending_target_headword,
           item.pending_target_gloss
         ])
@@ -2790,8 +2806,8 @@ describe("V3MeaningsAndExamplesStep", () => {
           (item) => item.textContent
         )
       ).toEqual(["1"]);
-      expect(value().pos[0]!.senses[0]!.relations).toEqual([
-        saved.pos[0]!.senses[0]!.relations[1]
+      expect(value().pos[0]!.meanings[0]!.relations).toEqual([
+        saved.pos[0]!.meanings[0]!.relations[1]
       ]);
     }
   );
@@ -2800,7 +2816,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     "%s 的序号与分割线按词条显示，多词义不重复编号",
     (type, label) => {
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.relations = [
+      initial.pos[0]!.meanings[0]!.relations = [
         {
           id: "r1",
           relation: type,
@@ -2834,7 +2850,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       ).toHaveLength(1);
       expect(
         container.querySelectorAll(
-          ".word-relation-row .word-relation-sense > .word-relation-glosses-connected"
+          ".word-relation-row .word-relation-meaning > .word-relation-glosses-connected"
         )
       ).toHaveLength(type === "derivative" ? 1 : 0);
       if (type === "derivative") {
@@ -2869,7 +2885,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         pending_target_gloss: "其他",
         score: "30"
       };
-      initial.pos[0]!.senses[0]!.relations = [
+      initial.pos[0]!.meanings[0]!.relations = [
         {
           id: "r1",
           relation: type,
@@ -2905,7 +2921,9 @@ describe("V3MeaningsAndExamplesStep", () => {
       });
       expect(
         value()
-          .pos[0]!.senses[0]!.relations.filter((item) => item.relation === type)
+          .pos[0]!.meanings[0]!.relations.filter(
+            (item) => item.relation === type
+          )
           .map((item) => item.id)
       ).toEqual(["r2", "r1", "r3"]);
       const first = screen.getByLabelText(`拖动${label} 1`);
@@ -2930,12 +2948,12 @@ describe("V3MeaningsAndExamplesStep", () => {
       fireEvent.drop(second, { dataTransfer });
       const saved = value();
       expect(
-        saved.pos[0]!.senses[0]!.relations.filter(
+        saved.pos[0]!.meanings[0]!.relations.filter(
           (item) => item.relation === type
         ).map((item) => item.id)
       ).toEqual(["r3", "r2", "r1"]);
       expect(
-        saved.pos[0]!.senses[0]!.relations.find((item) => item.id === "other")
+        saved.pos[0]!.meanings[0]!.relations.find((item) => item.id === "other")
       ).toEqual(other);
       fireEvent.click(screen.getByText("保存草稿").closest("button")!);
       await waitFor(() => expect(onSave).toHaveBeenCalledWith(saved, "save"));
@@ -2955,7 +2973,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     "%s 改词面、排序或删除后继续添加词义仍在同一条目",
     (type, label) => {
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.relations = [
+      initial.pos[0]!.meanings[0]!.relations = [
         {
           id: "r1",
           relation: type,
@@ -2988,21 +3006,21 @@ describe("V3MeaningsAndExamplesStep", () => {
       fireEvent.click(screen.getByLabelText(`添加${label}词义`));
       expect(screen.getAllByLabelText(`${label}目标词条`)).toHaveLength(1);
       expect(screen.getByLabelText(`${label}待关联词义 4`)).toBeInTheDocument();
-      expect(value().pos[0]!.senses[0]!.relations).toHaveLength(4);
+      expect(value().pos[0]!.meanings[0]!.relations).toHaveLength(4);
     }
   );
 
   it("派生词的多条词义纵向逐条排，可拖动排序也可单条删除", () => {
     relatedSearch.mockImplementation((...args) => {
       const result = defaultRelatedSearchImplementation(...args);
-      result.exact.data.pages[0]!.results[0]!.senses = [
-        { sense_id: "external-sense-1", gloss: "外部词义一" },
-        { sense_id: "external-sense-2", gloss: "外部词义二" }
+      result.exact.data.pages[0]!.results[0]!.meanings = [
+        { meaning_id: "external-meaning-1", gloss: "外部词义一" },
+        { meaning_id: "external-meaning-2", gloss: "外部词义二" }
       ];
       return result;
     });
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     const { container } = render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加派生词").closest("button")!);
     fireEvent.change(screen.getByLabelText("派生词目标词条"), {
@@ -3029,16 +3047,20 @@ describe("V3MeaningsAndExamplesStep", () => {
     });
     expect(glosses()).toEqual(["外部词义二", "外部词义一"]);
     expect(
-      value().pos[0]!.senses[0]!.relations.map((item) => item.target_sense_id)
-    ).toEqual(["external-sense-2", "external-sense-1"]);
+      value().pos[0]!.meanings[0]!.relations.map(
+        (item) => item.target_meaning_id
+      )
+    ).toEqual(["external-meaning-2", "external-meaning-1"]);
 
     // 每条词义能单独删掉，选择器的计数跟着走。
     deleteRelationItem("派生词词义 1");
     expect(glosses()).toEqual(["外部词义一"]);
     expect(screen.getByTitle("已选 1 条词义")).toBeInTheDocument();
     expect(
-      value().pos[0]!.senses[0]!.relations.map((item) => item.target_sense_id)
-    ).toEqual(["external-sense-1"]);
+      value().pos[0]!.meanings[0]!.relations.map(
+        (item) => item.target_meaning_id
+      )
+    ).toEqual(["external-meaning-1"]);
   });
 
   it.each([
@@ -3046,7 +3068,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     ["antonym", "反义词"]
   ])("%s 收成一词面一词义后，词条行本身仍可排序", (type, label) => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "row-1",
         relation: type,
@@ -3075,7 +3097,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     });
     expect(headwords()).toEqual(["beta", "alpha"]);
     expect(
-      value().pos[0]!.senses[0]!.relations.map(
+      value().pos[0]!.meanings[0]!.relations.map(
         (item) => item.pending_target_headword
       )
     ).toEqual(["beta", "alpha"]);
@@ -3084,13 +3106,13 @@ describe("V3MeaningsAndExamplesStep", () => {
   it("清空派生词的词义会删掉整条关联，不留半绑定形状", () => {
     relatedSearch.mockImplementation((...args) => {
       const result = defaultRelatedSearchImplementation(...args);
-      result.exact.data.pages[0]!.results[0]!.senses = [
-        { sense_id: "external-sense-1", gloss: "外部词义一" }
+      result.exact.data.pages[0]!.results[0]!.meanings = [
+        { meaning_id: "external-meaning-1", gloss: "外部词义一" }
       ];
       return result;
     });
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加派生词").closest("button")!);
     fireEvent.change(screen.getByLabelText("派生词目标词条"), {
@@ -3099,17 +3121,17 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(screen.getAllByText("outside").at(-1)!);
     fireEvent.mouseDown(screen.getByLabelText("派生词目标词义"));
     fireEvent.click(screen.getAllByText("外部词义一").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       target_word_id: "external-word-1",
-      target_sense_id: "external-sense-1"
+      target_meaning_id: "external-meaning-1"
     });
 
     // 再点一次取消勾选，词义清空。
     fireEvent.click(screen.getAllByText("外部词义一").at(-1)!);
-    // 一条词义都不剩的关联没有意义，整条删掉。只删 target_sense_id 会留下
+    // 一条词义都不剩的关联没有意义，整条删掉。只删 target_meaning_id 会留下
     // 「有词条没词义」的半绑定，那个形状存不进库、后端兜底成 500；退回待关联文本
     // 也不可行，这一层只拿得到展示用的拼接词面（英美双拼写会是「color / colour」）。
-    expect(value().pos[0]!.senses[0]!.relations).toHaveLength(0);
+    expect(value().pos[0]!.meanings[0]!.relations).toHaveLength(0);
   });
 
   it("置灰文案按优先级排：禁用理由先于选中后会发生什么", () => {
@@ -3118,14 +3140,14 @@ describe("V3MeaningsAndExamplesStep", () => {
       // 0 词义的草稿：本身可选，选中只记文本。
       Object.assign(result.contains.data.pages[0]!.results[0]!, {
         status: "draft",
-        senses: []
+        meanings: []
       });
       // 0 词义的已发布词条：无从绑定词义，这本身就是禁用理由。
-      result.exact.data.pages[0]!.results[0]!.senses = [];
+      result.exact.data.pages[0]!.results[0]!.meanings = [];
       return result;
     });
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "text-1",
         relation: "synonym",
@@ -3168,12 +3190,12 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("已被同类型另一行关联的词条，置灰时要说明原因", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "bound-1",
         relation: "derivative",
         target_word_id: "external-word-1",
-        target_sense_id: "external-sense-1",
+        target_meaning_id: "external-meaning-1",
         score: "60"
       }
     ];
@@ -3202,12 +3224,12 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("改选目标后词义文案跟着新目标走，不留上一次保存的快照", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "bound-1",
         relation: "derivative",
         target_word_id: "external-word-1",
-        target_sense_id: "external-sense-1",
+        target_meaning_id: "external-meaning-1",
         score: "60"
       }
     ];
@@ -3229,37 +3251,37 @@ describe("V3MeaningsAndExamplesStep", () => {
     // 断言钉的是优先级，真正在生产里承重的是下面"改选后不留旧快照"那半段。
     expect(glosses()).toEqual(["外部词义一"]);
 
-    // 改选到另一个词条的另一条词义。快照按 relation.id 存且不带 sense_id，
-    // 而 selectDerivativeSenses 会复用原 id，所以快照若优先就会残留在新绑定上。
+    // 改选到另一个词条的另一条词义。快照按 relation.id 存且不带 meaning_id，
+    // 而 selectDerivativeMeanings 会复用原 id，所以快照若优先就会残留在新绑定上。
     fireEvent.change(screen.getByLabelText("派生词目标词条"), {
       target: { value: "beyond" }
     });
     fireEvent.click(screen.getAllByText("beyond").at(-1)!);
     fireEvent.mouseDown(screen.getByLabelText("派生词目标词义"));
     fireEvent.click(screen.getAllByText("外部词义二").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       id: "bound-1",
       target_word_id: "external-word-2",
-      target_sense_id: "external-sense-2"
+      target_meaning_id: "external-meaning-2"
     });
     expect(glosses()).toEqual(["外部词义二"]);
   });
 
   it("已保存草稿重开后，词义排序不重建整行，方向键能连按", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "bound-1",
         relation: "derivative",
         target_word_id: "external-word-1",
-        target_sense_id: "external-sense-1",
+        target_meaning_id: "external-meaning-1",
         score: "60"
       },
       {
         id: "bound-2",
         relation: "derivative",
         target_word_id: "external-word-1",
-        target_sense_id: "external-sense-9",
+        target_meaning_id: "external-meaning-9",
         score: "60"
       }
     ];
@@ -3276,21 +3298,23 @@ describe("V3MeaningsAndExamplesStep", () => {
       container.querySelector(
         '.word-relation-card[data-relation-type="derivative"] .word-relation-row'
       );
-    const senses = () =>
-      value().pos[0]!.senses[0]!.relations.map((item) => item.target_sense_id);
+    const meanings = () =>
+      value().pos[0]!.meanings[0]!.relations.map(
+        (item) => item.target_meaning_id
+      );
     const glosses = () =>
       [...container.querySelectorAll(".word-relation-bound-gloss")].map(
         (item) => item.textContent
       );
     const before = row();
 
-    // external-sense-9 不在搜索结果里，这一条走的是快照兜底。
+    // external-meaning-9 不在搜索结果里，这一条走的是快照兜底。
     expect(glosses()).toEqual(["外部词义一", "词义乙"]);
 
     fireEvent.keyDown(screen.getByLabelText("拖动派生词词义 1"), {
       key: "ArrowDown"
     });
-    expect(senses()).toEqual(["external-sense-9", "external-sense-1"]);
+    expect(meanings()).toEqual(["external-meaning-9", "external-meaning-1"]);
     expect(glosses()).toEqual(["词义乙", "外部词义一"]);
     // 行的 React key 取自组首那条关系的 rowKey。排序换了组首却不同步 rowKey，
     // 整行就会卸载重建，真实浏览器里焦点随之丢到 body，第二次方向键便失效。
@@ -3299,22 +3323,22 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.keyDown(screen.getByLabelText("拖动派生词词义 1"), {
       key: "ArrowDown"
     });
-    expect(senses()).toEqual(["external-sense-1", "external-sense-9"]);
+    expect(meanings()).toEqual(["external-meaning-1", "external-meaning-9"]);
     expect(row()).toBe(before);
   });
 
   it("派生词多选保存后合为一行，重开可取消和新增词义，改选清理整组", () => {
     relatedSearch.mockImplementation((...args) => {
       const result = defaultRelatedSearchImplementation(...args);
-      result.exact.data.pages[0]!.results[0]!.senses = [
-        { sense_id: "external-sense-1", gloss: "外部词义一" },
-        { sense_id: "external-sense-2", gloss: "外部词义二" },
-        { sense_id: "external-sense-3", gloss: "外部词义三" }
+      result.exact.data.pages[0]!.results[0]!.meanings = [
+        { meaning_id: "external-meaning-1", gloss: "外部词义一" },
+        { meaning_id: "external-meaning-2", gloss: "外部词义二" },
+        { meaning_id: "external-meaning-3", gloss: "外部词义三" }
       ];
       return result;
     });
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     const onSave = vi.fn();
     const mounted = render(<Harness initial={initial} onSave={onSave} />);
     fireEvent.click(screen.getByText("添加派生词").closest("button")!);
@@ -3327,10 +3351,10 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(screen.getAllByText("外部词义二").at(-1)!);
     expect(screen.getAllByLabelText("派生词目标词条")).toHaveLength(1);
     const selected = structuredClone(value());
-    const relations = selected.pos[0]!.senses[0]!.relations;
-    expect(relations.map((item) => item.target_sense_id)).toEqual([
-      "external-sense-1",
-      "external-sense-2"
+    const relations = selected.pos[0]!.meanings[0]!.relations;
+    expect(relations.map((item) => item.target_meaning_id)).toEqual([
+      "external-meaning-1",
+      "external-meaning-2"
     ]);
     expect(new Set(relations.map((item) => item.id)).size).toBe(2);
     fireEvent.click(screen.getByText("保存草稿"));
@@ -3355,11 +3379,13 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(screen.getByText("外部词义二")).toBeVisible();
     fireEvent.mouseDown(screen.getByLabelText("派生词目标词义"));
     fireEvent.click(screen.getAllByText("外部词义一").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations).toEqual([relations[1]]);
+    expect(value().pos[0]!.meanings[0]!.relations).toEqual([relations[1]]);
     fireEvent.click(screen.getAllByText("外部词义三").at(-1)!);
     expect(
-      value().pos[0]!.senses[0]!.relations.map((item) => item.target_sense_id)
-    ).toEqual(["external-sense-2", "external-sense-3"]);
+      value().pos[0]!.meanings[0]!.relations.map(
+        (item) => item.target_meaning_id
+      )
+    ).toEqual(["external-meaning-2", "external-meaning-3"]);
     fireEvent.keyDown(screen.getByLabelText("派生词目标词义"), {
       key: "Escape",
       code: "Escape"
@@ -3370,17 +3396,17 @@ describe("V3MeaningsAndExamplesStep", () => {
       target: { value: "45" }
     });
     expect(
-      value().pos[0]!.senses[0]!.relations.map((item) => item.score)
+      value().pos[0]!.meanings[0]!.relations.map((item) => item.score)
     ).toEqual(["45", "45"]);
     fireEvent.change(screen.getByLabelText("派生词目标词条"), {
       target: { value: "beyond" }
     });
-    expect(value().pos[0]!.senses[0]!.relations).toHaveLength(1);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations).toHaveLength(1);
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       pending_target_headword: "beyond"
     });
-    expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
-      "target_sense_id"
+    expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
+      "target_meaning_id"
     );
   });
 
@@ -3388,7 +3414,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     "%s关联在同分类其他行置灰，删除后恢复可选",
     (mode) => {
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.relations = [
+      initial.pos[0]!.meanings[0]!.relations = [
         {
           id: "already-selected",
           relation: "synonym",
@@ -3396,7 +3422,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           ...(mode === "bound"
             ? {
                 target_word_id: "external-word-1",
-                target_sense_id: "external-sense-1"
+                target_meaning_id: "external-meaning-1"
               }
             : {
                 pending_target_headword: "outside",
@@ -3417,7 +3443,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         screen.getAllByText("outside").at(-1)!.closest(".ui-select-item-option")
       ).not.toHaveClass("ui-select-item-option-disabled");
       fireEvent.click(screen.getAllByText("outside").at(-1)!);
-      expect(value().pos[0]!.senses[0]!.relations[0]).toHaveProperty(
+      expect(value().pos[0]!.meanings[0]!.relations[0]).toHaveProperty(
         "target_word_id",
         "external-word-1"
       );
@@ -3431,7 +3457,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           "ui-select-item-option-disabled"
         );
         fireEvent.click(option);
-        expect(value().pos[0]!.senses[0]!.relations.at(-1)).toHaveProperty(
+        expect(value().pos[0]!.meanings[0]!.relations.at(-1)).toHaveProperty(
           "target_word_id",
           "external-word-1"
         );
@@ -3453,7 +3479,9 @@ describe("V3MeaningsAndExamplesStep", () => {
           strategy_version: "surface_summary_v1"
         },
         matches: [],
-        senses: [{ sense_id: `${entryId}-sense`, gloss: `${headword} 的词义` }]
+        meanings: [
+          { meaning_id: `${entryId}-meaning`, gloss: `${headword} 的词义` }
+        ]
       });
       relatedSearch.mockImplementation(
         () =>
@@ -3489,7 +3517,7 @@ describe("V3MeaningsAndExamplesStep", () => {
           }) as never
       );
       const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.relations = [];
+      initial.pos[0]!.meanings[0]!.relations = [];
       render(<Harness initial={initial} wordId="entry-1" />);
       fireEvent.click(screen.getByText(`添加${label}`).closest("button")!);
       fireEvent.change(screen.getByLabelText(`${label}目标词条`), {
@@ -3517,7 +3545,9 @@ describe("V3MeaningsAndExamplesStep", () => {
             {
               ...published,
               status: "draft",
-              senses: [{ sense_id: "new-draft-sense", gloss: "新增草稿义" }]
+              meanings: [
+                { meaning_id: "new-draft-meaning", gloss: "新增草稿义" }
+              ]
             } as never
           ],
           total: 2,
@@ -3527,7 +3557,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       return result;
     });
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加近义词").closest("button")!);
     fireEvent.change(screen.getByLabelText("近义词目标词条"), {
@@ -3542,21 +3572,21 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(screen.queryByText("新增草稿义")).toBeNull();
     expect(screen.queryByText("未发布词义")).toBeNull();
     fireEvent.click(screen.getAllByText("外部词义二").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       target_word_id: "external-word-2",
-      target_sense_id: "external-sense-2"
+      target_meaning_id: "external-meaning-2"
     });
   });
 
   it("刷新后无需展开草稿也显示已保存关联的未发布词义状态", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [
+    initial.pos[0]!.meanings[0]!.relations = [
       {
         id: "saved-draft-relation",
         relation: "synonym",
         score: "80",
-        target_word_id: "published-word-with-new-sense",
-        target_sense_id: "new-sense"
+        target_word_id: "published-word-with-new-meaning",
+        target_meaning_id: "new-meaning"
       }
     ];
     render(
@@ -3587,7 +3617,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       return result;
     });
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加近义词").closest("button")!);
     fireEvent.change(screen.getByLabelText("近义词目标词条"), {
@@ -3596,18 +3626,18 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(screen.getAllByText("beyond").at(-1)!);
     fireEvent.mouseDown(screen.getByLabelText("近义词目标词义"));
     fireEvent.click(screen.getAllByText("外部词义二").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.relations[0]).toMatchObject({
       target_word_id: "external-word-2",
-      target_sense_id: "external-sense-2"
+      target_meaning_id: "external-meaning-2"
     });
-    expect(value().pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+    expect(value().pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
       "pending_target_headword"
     );
   });
 
   it("关联词联想不再提供分页加载入口", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加近义词").closest("button")!);
     fireEvent.change(screen.getByLabelText("近义词目标词条"), {
@@ -3615,7 +3645,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     });
     expect(screen.queryByLabelText("加载更多关联词结果")).toBeNull();
     fireEvent.click(screen.getAllByText("outside").at(-1)!);
-    expect(value().pos[0]!.senses[0]!.relations[0]?.target_word_id).toBe(
+    expect(value().pos[0]!.meanings[0]!.relations[0]?.target_word_id).toBe(
       "external-word-1"
     );
   });
@@ -3645,7 +3675,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         : defaultRelatedSearchImplementation(query, kind, open)
     );
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加近义词").closest("button")!);
     fireEvent.change(screen.getByLabelText("近义词目标词条"), {
@@ -3685,7 +3715,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         : defaultRelatedSearchImplementation(query, kind, open)
     );
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.relations = [];
+    initial.pos[0]!.meanings[0]!.relations = [];
     render(<Harness initial={initial} />);
     fireEvent.click(screen.getByText("添加近义词").closest("button")!);
     fireEvent.change(screen.getByLabelText("近义词目标词条"), {
@@ -3703,7 +3733,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     const canonical = structuredClone(
       meaningsFixture
     ) as unknown as import("@tsz/types").DraftMeaningsStepContentV3;
-    const relation = canonical.pos[0]!.senses[0]!.relations[0]!;
+    const relation = canonical.pos[0]!.meanings[0]!.relations[0]!;
     relation.target_headword = "outside";
     relation.target_gloss = "外部词义一";
     const writable = toWritableMeanings(canonical);
@@ -3721,18 +3751,18 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     expect(screen.getByLabelText("近义词目标词条")).toHaveValue("outside");
     expect(screen.getByText("外部词义一")).toBeVisible();
-    expect(writable.pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+    expect(writable.pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
       "target_headword"
     );
-    expect(writable.pos[0]!.senses[0]!.relations[0]).not.toHaveProperty(
+    expect(writable.pos[0]!.meanings[0]!.relations[0]).not.toHaveProperty(
       "target_gloss"
     );
   });
 
-  it("各 meanings 列表可重排并删除，删除释义组会解除 sense 引用", () => {
+  it("各 meanings 列表可重排并删除，删除释义组会解除 meaning 引用", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups.push({
-      id: "sense-group-2",
+    initial.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "次要",
       name_en: "Secondary"
     });
@@ -3747,8 +3777,8 @@ describe("V3MeaningsAndExamplesStep", () => {
         }
       ]
     });
-    const sense = pos.senses[0]!;
-    const definition = structuredClone(sense.definitions[0]!);
+    const meaning = pos.meanings[0]!;
+    const definition = structuredClone(meaning.definitions[0]!);
     definition.id = "definition-2";
     if (
       definition.definition_mode === "zh_definition" ||
@@ -3756,21 +3786,21 @@ describe("V3MeaningsAndExamplesStep", () => {
     ) {
       definition.content_id = "definition-content-2";
     }
-    sense.definitions.push(definition);
-    const sentence = structuredClone(sense.sentences[0]!);
+    meaning.definitions.push(definition);
+    const sentence = structuredClone(meaning.sentences[0]!);
     sentence.id = "sentence-2";
     sentence.zh_text_id = "sentence-zh-2";
     if (sentence.en_text.mode === "unified") {
       sentence.en_text.common.id = "sentence-en-2";
     }
-    sense.sentences.push(sentence);
-    sense.relations.push({
+    meaning.sentences.push(sentence);
+    meaning.relations.push({
       id: "relation-2",
       relation: "antonym",
       score: "0.5"
     });
-    pos.senses.push({
-      id: "sense-2",
+    pos.meanings.push({
+      id: "meaning-2",
       sub_pos: "uncountable",
       level: "A2",
       depends_on_context: false,
@@ -3801,21 +3831,21 @@ describe("V3MeaningsAndExamplesStep", () => {
       key: "ArrowDown"
     });
     expect(value()).toMatchObject({
-      sense_groups: [{ id: "sense-group-2" }, { id: "sense-group-1" }],
+      meaning_groups: [{ id: "meaning-group-2" }, { id: "meaning-group-1" }],
       pos: [
         {
           grammar_structures: [{ id: "grammar-2" }, { id: "grammar-1" }],
-          senses: [{ id: "sense-2" }, { id: "sense-1" }]
+          meanings: [{ id: "meaning-2" }, { id: "meaning-1" }]
         }
       ]
     });
-    const movedSense = value().pos[0]!.senses[1]!;
-    expect(movedSense.definitions.map((item) => item.id)).toEqual([
+    const movedMeaning = value().pos[0]!.meanings[1]!;
+    expect(movedMeaning.definitions.map((item) => item.id)).toEqual([
       "definition-2",
       "definition-1"
     ]);
-    expect(movedSense.sentences).toEqual(sense.sentences);
-    expect(movedSense.relations.map((item) => item.id)).toEqual([
+    expect(movedMeaning.sentences).toEqual(meaning.sentences);
+    expect(movedMeaning.relations.map((item) => item.id)).toEqual([
       "relation-1",
       "relation-2"
     ]);
@@ -3824,38 +3854,40 @@ describe("V3MeaningsAndExamplesStep", () => {
       clickAction(name);
     }
     deleteRelationItem("近义词");
-    const reducedSense = value().pos[0]!.senses[1]!;
-    expect(reducedSense.definitions.map((item) => item.id)).toEqual([
+    const reducedMeaning = value().pos[0]!.meanings[1]!;
+    expect(reducedMeaning.definitions.map((item) => item.id)).toEqual([
       "definition-2"
     ]);
-    expect(reducedSense.sentences).toEqual(sense.sentences);
-    expect(reducedSense.relations.map((item) => item.id)).toEqual([
+    expect(reducedMeaning.sentences).toEqual(meaning.sentences);
+    expect(reducedMeaning.relations.map((item) => item.id)).toEqual([
       "relation-2"
     ]);
 
     clickAction("删除语义区间 2");
-    expect(value().pos[0]!.senses[1]).not.toHaveProperty("sense_group_id");
+    expect(value().pos[0]!.meanings[1]).not.toHaveProperty("meaning_group_id");
     clickAction("删除语法结构 2");
-    expect(value().pos[0]!.senses[1]!.definitions[0]).not.toHaveProperty(
+    expect(value().pos[0]!.meanings[1]!.definitions[0]).not.toHaveProperty(
       "grammar_structure_id"
     );
     fireEvent.click(screen.getByLabelText("删除词义 2"));
     fireEvent.click(
       screen.getByText("确认删除", { selector: ".ui-modal button span" })
     );
-    expect(value().sense_groups.map((item) => item.id)).toEqual([
-      "sense-group-2"
+    expect(value().meaning_groups.map((item) => item.id)).toEqual([
+      "meaning-group-2"
     ]);
     expect(value().pos[0]!.grammar_structures.map((item) => item.id)).toEqual([
       "grammar-2"
     ]);
-    expect(value().pos[0]!.senses.map((item) => item.id)).toEqual(["sense-2"]);
+    expect(value().pos[0]!.meanings.map((item) => item.id)).toEqual([
+      "meaning-2"
+    ]);
   }, 15_000);
 
   it("语义区间和语法结构恢复可访问拖拽并保持全部 V3 身份与引用", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups.push({
-      id: "sense-group-2",
+    initial.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "次要",
       name_en: "Secondary"
     });
@@ -3872,15 +3904,15 @@ describe("V3MeaningsAndExamplesStep", () => {
     render(<Harness initial={initial} wordId="entry-drag" />);
 
     const originalIds = {
-      groups: initial.sense_groups.map((group) => group.id).sort(),
+      groups: initial.meaning_groups.map((group) => group.id).sort(),
       grammars: initial.pos[0]!.grammar_structures.map(
         (grammar) => grammar.id
       ).sort(),
       variants: initial.pos[0]!.grammar_structures.flatMap((grammar) =>
         grammar.variants.map((variant) => variant.id)
       ).sort(),
-      sense: initial.pos[0]!.senses[0]!.id,
-      definition: initial.pos[0]!.senses[0]!.definitions[0]!.id
+      meaning: initial.pos[0]!.meanings[0]!.id,
+      definition: initial.pos[0]!.meanings[0]!.definitions[0]!.id
     };
 
     expect(
@@ -3904,14 +3936,14 @@ describe("V3MeaningsAndExamplesStep", () => {
     });
 
     const reordered = value();
-    expect(reordered.sense_groups.map((group) => group.id)).toEqual([
-      "sense-group-2",
-      "sense-group-1"
+    expect(reordered.meaning_groups.map((group) => group.id)).toEqual([
+      "meaning-group-2",
+      "meaning-group-1"
     ]);
     expect(
       reordered.pos[0]!.grammar_structures.map((grammar) => grammar.id)
     ).toEqual(["grammar-2", "grammar-1"]);
-    expect(reordered.sense_groups.map((group) => group.id).sort()).toEqual(
+    expect(reordered.meaning_groups.map((group) => group.id).sort()).toEqual(
       originalIds.groups
     );
     expect(
@@ -3922,9 +3954,9 @@ describe("V3MeaningsAndExamplesStep", () => {
         grammar.variants.map((variant) => variant.id)
       ).sort()
     ).toEqual(originalIds.variants);
-    expect(reordered.pos[0]!.senses[0]).toMatchObject({
-      id: originalIds.sense,
-      sense_group_id: "sense-group-1",
+    expect(reordered.pos[0]!.meanings[0]).toMatchObject({
+      id: originalIds.meaning,
+      meaning_group_id: "meaning-group-1",
       definitions: [
         expect.objectContaining({
           id: originalIds.definition,
@@ -3936,15 +3968,15 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("语义区间卡片位于步骤顶部、词性 Tabs 之外，并展示全部区间", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups.push({
-      id: "sense-group-2",
+    initial.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "动作区间",
       name_en: "Action range"
     });
     const verb = structuredClone(initial.pos[0]!);
     verb.pos_id = "pos-2";
-    verb.senses[0]!.id = "sense-2";
-    verb.senses[0]!.sense_group_id = "sense-group-2";
+    verb.meanings[0]!.id = "meaning-2";
+    verb.meanings[0]!.meaning_group_id = "meaning-group-2";
     initial.pos.push(verb);
     const forms: DraftFormsStepContentV3 = {
       pos: [
@@ -3967,7 +3999,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     );
 
     const globalCard = container.querySelector<HTMLElement>(
-      ".v3-meanings-v2 > .word-sense-groups-card"
+      ".v3-meanings-v2 > .word-meaning-groups-card"
     );
     expect(globalCard).not.toBeNull();
     const tabs = container.querySelector(".word-pos-tabs")!;
@@ -3975,7 +4007,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       globalCard!.compareDocumentPosition(tabs) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).not.toBe(0);
-    expect(tabs.querySelector(".word-sense-groups-card")).toBeNull();
+    expect(tabs.querySelector(".word-meaning-groups-card")).toBeNull();
     expect(within(globalCard!).getByLabelText("语义区间 1 中文")).toHaveValue(
       "核心"
     );
@@ -3985,29 +4017,31 @@ describe("V3MeaningsAndExamplesStep", () => {
   });
 
   it("新增语义区间只追加词条级区间，不改动任何词义归属", () => {
-    const ids = ["sense-group-new"];
+    const ids = ["meaning-group-new"];
     const { container } = render(
       <Harness idFactory={() => ids.shift()!} wordId="entry-add-group" />
     );
     // 覆盖率环境里全页角色查询会遍历大量编辑器按钮；只在所属卡片内查找添加入口。
     const groupCard = container.querySelector<HTMLElement>(
-      ".word-sense-groups-card"
+      ".word-meaning-groups-card"
     )!;
     fireEvent.click(
       within(groupCard).getByRole("button", { name: "添加语义区间" })
     );
-    expect(value().sense_groups.map((group) => group.id)).toEqual([
-      "sense-group-1",
-      "sense-group-new"
+    expect(value().meaning_groups.map((group) => group.id)).toEqual([
+      "meaning-group-1",
+      "meaning-group-new"
     ]);
-    expect(value().pos[0]!.senses).toHaveLength(1);
-    expect(value().pos[0]!.senses[0]!.sense_group_id).toBe("sense-group-1");
+    expect(value().pos[0]!.meanings).toHaveLength(1);
+    expect(value().pos[0]!.meanings[0]!.meaning_group_id).toBe(
+      "meaning-group-1"
+    );
   }, 15_000);
 
   it("原生拖放隔离语义区间、语法结构和 POS scope，并清理拖动态", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups.push({
-      id: "sense-group-2",
+    initial.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "次要",
       name_en: "Secondary"
     });
@@ -4039,21 +4073,23 @@ describe("V3MeaningsAndExamplesStep", () => {
     const source = screen.getByLabelText("拖动语义区间 2");
     const target = screen
       .getByLabelText("拖动语义区间 1")
-      .closest(".word-sense-group-item")!;
+      .closest(".word-meaning-group-item")!;
 
     fireEvent.dragStart(source, { dataTransfer });
-    expect(source.closest(".word-sense-group-item")).toHaveClass("is-dragging");
+    expect(source.closest(".word-meaning-group-item")).toHaveClass(
+      "is-dragging"
+    );
     fireEvent.dragOver(target, { dataTransfer });
     expect(target).toHaveClass("is-drag-over");
     expect(target).toHaveClass("is-drag-over-before");
     fireEvent.drop(target, { dataTransfer });
-    expect(value().sense_groups.map((group) => group.id)).toEqual([
-      "sense-group-2",
-      "sense-group-1"
+    expect(value().meaning_groups.map((group) => group.id)).toEqual([
+      "meaning-group-2",
+      "meaning-group-1"
     ]);
     expect(target).not.toHaveClass("is-drag-over");
 
-    const senseType = "application/x-tsz-v3-sense-group";
+    const meaningType = "application/x-tsz-v3-meaning-group";
     for (const raw of [
       "",
       "not-json",
@@ -4066,15 +4102,15 @@ describe("V3MeaningsAndExamplesStep", () => {
         dataTransfer: {
           effectAllowed: "none",
           dropEffect: "none",
-          types: [senseType],
+          types: [meaningType],
           setData: vi.fn(),
           getData: vi.fn(() => raw)
         }
       });
     }
-    expect(value().sense_groups.map((group) => group.id)).toEqual([
-      "sense-group-2",
-      "sense-group-1"
+    expect(value().meaning_groups.map((group) => group.id)).toEqual([
+      "meaning-group-2",
+      "meaning-group-1"
     ]);
 
     const grammarTarget = screen
@@ -4104,12 +4140,14 @@ describe("V3MeaningsAndExamplesStep", () => {
     const singleGroupHandle = screen.getByLabelText("拖动语义区间 1");
     expect(singleGroupHandle).toBeDisabled();
     expect(screen.getByLabelText("拖动语法结构 1")).toBeDisabled();
-    const singleGroupRow = singleGroupHandle.closest(".word-sense-group-item")!;
+    const singleGroupRow = singleGroupHandle.closest(
+      ".word-meaning-group-item"
+    )!;
     fireEvent.dragOver(singleGroupRow, {
       dataTransfer: {
         effectAllowed: "none",
         dropEffect: "none",
-        types: ["application/x-tsz-v3-sense-group"],
+        types: ["application/x-tsz-v3-meaning-group"],
         setData: vi.fn(),
         getData: vi.fn()
       }
@@ -4119,7 +4157,7 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("多维释义复用统一抓手、插入反馈并保持定义身份与引用", () => {
     const initial = structuredClone(meaningsFixture);
-    const first = initial.pos[0]!.senses[0]!.definitions[0]!;
+    const first = initial.pos[0]!.meanings[0]!.definitions[0]!;
     const second = structuredClone(first);
     if (
       second.definition_mode !== "zh_definition" &&
@@ -4130,7 +4168,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     second.id = "definition-2";
     second.content_id = "definition-content-2";
     second.content = { version: 2, text: "次要释义", annotations: [] };
-    initial.pos[0]!.senses[0]!.definitions.push(second);
+    initial.pos[0]!.meanings[0]!.definitions.push(second);
     render(<Harness initial={initial} wordId="entry-definition-drag" />);
 
     const handles = [
@@ -4159,7 +4197,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(target).toHaveClass("is-drag-over-before");
     fireEvent.drop(target, { dataTransfer });
 
-    const definitions = value().pos[0]!.senses[0]!.definitions;
+    const definitions = value().pos[0]!.meanings[0]!.definitions;
     expect(definitions.map((definition) => definition.id)).toEqual([
       "definition-2",
       "definition-1"
@@ -4190,12 +4228,12 @@ describe("V3MeaningsAndExamplesStep", () => {
       fireEvent.click(addDefinition());
     });
 
-    expect(value().pos[0]!.senses[0]!.definitions).toHaveLength(3);
+    expect(value().pos[0]!.meanings[0]!.definitions).toHaveLength(3);
   });
 
   it("使用后端 node/field 规范暴露 rich-text 与 grammar locators", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.definitions.push({
+    initial.pos[0]!.meanings[0]!.definitions.push({
       id: "definition-en-1",
       level: "A1",
       definition_mode: "en_definition",
@@ -4237,13 +4275,13 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     const draft = value();
     const pos = draft.pos[0]!;
-    const sense = pos.senses[0]!;
+    const meaning = pos.meanings[0]!;
     expect(pos.grammar_structures[0]!.variants[0]).toMatchObject({
       id: "grammar-variant-1",
       content: { text: "updated grammar" }
     });
-    expect(sense).toMatchObject({
-      id: "sense-1",
+    expect(meaning).toMatchObject({
+      id: "meaning-1",
       frequency: "42.5",
       definitions: [{ id: "definition-1", content: { text: "更新后的中心" } }],
       sentences: [
@@ -4268,13 +4306,13 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(frequency).toHaveAttribute("role", "spinbutton");
     expect(frequency.closest(".ui-input-number")).toHaveTextContent("%");
     expect(meaningsCss).toMatch(
-      /\.word-sense-field-frequency\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/su
+      /\.word-meaning-field-frequency\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/su
     );
 
     fireEvent.change(frequency, { target: { value: "99.99" } });
-    expect(value().pos[0]!.senses[0]!.frequency).toBe("99.99");
+    expect(value().pos[0]!.meanings[0]!.frequency).toBe("99.99");
     fireEvent.change(frequency, { target: { value: "" } });
-    expect(value().pos[0]!.senses[0]).not.toHaveProperty("frequency");
+    expect(value().pos[0]!.meanings[0]).not.toHaveProperty("frequency");
   });
 
   it("切换释义语言或方式时更新释义和正文节点 ID，保留正文", () => {
@@ -4308,7 +4346,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       "英文"
     ]);
     fireEvent.click(optionsIn("英文")[1]!);
-    expect(value().pos[0]!.senses[0]!.definitions[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.definitions[0]).toMatchObject({
       id: "en-definition",
       definition_mode: "en_definition",
       content: {
@@ -4327,7 +4365,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     ]);
     fireEvent.click(optionsIn("整句释义")[1]!);
     // 方式改变也会更换节点角色，正文随新的父节点一起换 ID。
-    expect(value().pos[0]!.senses[0]!.definitions[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.definitions[0]).toMatchObject({
       id: "en-sentence",
       definition_mode: "en_sentence",
       content: {
@@ -4341,7 +4379,7 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     fireEvent.mouseDown(screen.getByLabelText("定义 1 语言"));
     fireEvent.click(optionsIn("英文")[0]!);
-    expect(value().pos[0]!.senses[0]!.definitions[0]).toMatchObject({
+    expect(value().pos[0]!.meanings[0]!.definitions[0]).toMatchObject({
       id: "zh-sentence",
       definition_mode: "zh_sentence",
       content_id: "chinese-content",
@@ -4359,12 +4397,12 @@ describe("V3MeaningsAndExamplesStep", () => {
 
       fireEvent.keyDown(contextSwitch, { key });
 
-      expect(value().pos[0]!.senses[0]!.depends_on_context).toBe(true);
-      expect(value().pos[0]!.senses[0]!.id).toBe("sense-1");
+      expect(value().pos[0]!.meanings[0]!.depends_on_context).toBe(true);
+      expect(value().pos[0]!.meanings[0]!.id).toBe("meaning-1");
     }
   );
 
-  it("enables Pre-A1 in the sense editor after capability negotiation", () => {
+  it("enables Pre-A1 in the meaning editor after capability negotiation", () => {
     render(
       <PreA1Context.Provider value={{ pre_a1_editing: true }}>
         <Harness initial={structuredClone(meaningsFixture)} wordId="entry-1" />
@@ -4374,14 +4412,14 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(
       screen.getByText("Pre-A1", { selector: ".ui-select-item-option-content" })
     );
-    expect(value().pos[0]!.senses[0]!.level).toBe("Pre-A1");
+    expect(value().pos[0]!.meanings[0]!.level).toBe("Pre-A1");
   });
 
   it("#179-#180 restores fixed CEFR Selects and reads back existing levels", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.level = "A2";
-    initial.pos[0]!.senses[0]!.definitions[0]!.level = "B1";
-    initial.pos[0]!.senses[0]!.sentences[0]!.level = "C1";
+    initial.pos[0]!.meanings[0]!.level = "A2";
+    initial.pos[0]!.meanings[0]!.definitions[0]!.level = "B1";
+    initial.pos[0]!.meanings[0]!.sentences[0]!.level = "C1";
     render(<Harness initial={initial} wordId="entry-1" />);
 
     const fields = [
@@ -4419,14 +4457,14 @@ describe("V3MeaningsAndExamplesStep", () => {
       label: "释义 1 等级",
       nextLevel: "B2",
       update: (draft: DraftMeaningsStepContentWritableV3) => {
-        draft.pos[0]!.senses[0]!.level = "B2";
+        draft.pos[0]!.meanings[0]!.level = "B2";
       }
     },
     {
       label: "定义 1 等级",
       nextLevel: "C1",
       update: (draft: DraftMeaningsStepContentWritableV3) => {
-        draft.pos[0]!.senses[0]!.definitions[0]!.level = "C1";
+        draft.pos[0]!.meanings[0]!.definitions[0]!.level = "C1";
       }
     }
   ])(
@@ -4452,14 +4490,14 @@ describe("V3MeaningsAndExamplesStep", () => {
 
   it("#182 preserves unknown historical CEFR strings until a valid option is selected", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.level = "legacy-sense";
-    initial.pos[0]!.senses[0]!.definitions[0]!.level = "legacy-definition";
-    initial.pos[0]!.senses[0]!.sentences[0]!.level = "legacy-sentence";
+    initial.pos[0]!.meanings[0]!.level = "legacy-meaning";
+    initial.pos[0]!.meanings[0]!.definitions[0]!.level = "legacy-definition";
+    initial.pos[0]!.meanings[0]!.sentences[0]!.level = "legacy-sentence";
     render(<Harness initial={initial} wordId="entry-1" />);
 
     expect(value()).toEqual(initial);
     for (const [label, historicalLevel] of [
-      ["释义 1 等级", "legacy-sense"],
+      ["释义 1 等级", "legacy-meaning"],
       ["定义 1 等级", "legacy-definition"]
     ] as const) {
       const control = screen.getByLabelText(label);
@@ -4478,14 +4516,14 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.click(screen.getAllByText("B2").at(-1)!);
 
     const expected = structuredClone(initial);
-    expected.pos[0]!.senses[0]!.level = "B2";
+    expected.pos[0]!.meanings[0]!.level = "B2";
     expect(value()).toEqual(expected);
   });
 
   it("可选字段可清空再恢复，语法结构保持必选并维护基础字段", () => {
     const initial = structuredClone(meaningsFixture);
-    initial.sense_groups.push({
-      id: "sense-group-2",
+    initial.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "次要",
       name_en: "Secondary"
     });
@@ -4499,8 +4537,8 @@ describe("V3MeaningsAndExamplesStep", () => {
         }
       ]
     });
-    initial.pos[0]!.senses.push({
-      id: "sense-2",
+    initial.pos[0]!.meanings.push({
+      id: "meaning-2",
       sub_pos: "countable",
       level: "A2",
       depends_on_context: false,
@@ -4508,8 +4546,8 @@ describe("V3MeaningsAndExamplesStep", () => {
       sentences: [],
       relations: []
     });
-    initial.pos[0]!.senses.push({
-      id: "sense-3",
+    initial.pos[0]!.meanings.push({
+      id: "meaning-3",
       sub_pos: "countable",
       level: "B1",
       depends_on_context: false,
@@ -4534,8 +4572,8 @@ describe("V3MeaningsAndExamplesStep", () => {
 
     select("释义 1 所属语义区间", "不归入语义区间");
     change("释义 1 频率", "");
-    expect(value().pos[0]!.senses[0]).not.toHaveProperty("sense_group_id");
-    expect(value().pos[0]!.senses[0]).not.toHaveProperty("frequency");
+    expect(value().pos[0]!.meanings[0]).not.toHaveProperty("meaning_group_id");
+    expect(value().pos[0]!.meanings[0]).not.toHaveProperty("frequency");
     expect(screen.getByLabelText("近义词目标词条")).toHaveValue("已选择关联词");
 
     select("释义 1 所属语义区间", "次要");
@@ -4547,11 +4585,11 @@ describe("V3MeaningsAndExamplesStep", () => {
       screen.getByRole("switch", { name: "释义 1 是否依赖语境" })
     );
 
-    const sense = value().pos[0]!.senses[0]!;
-    expect(sense).toMatchObject({
+    const meaning = value().pos[0]!.meanings[0]!;
+    expect(meaning).toMatchObject({
       sub_pos: "countable",
       level: "B1",
-      sense_group_id: "sense-group-2",
+      meaning_group_id: "meaning-group-2",
       frequency: "37.25",
       depends_on_context: true,
       definitions: [
@@ -4563,13 +4601,13 @@ describe("V3MeaningsAndExamplesStep", () => {
       sentences: [
         expect.objectContaining({
           level: "A1",
-          links: initial.pos[0]!.senses[0]!.sentences[0]!.links
+          links: initial.pos[0]!.meanings[0]!.sentences[0]!.links
         })
       ],
       relations: [expect.objectContaining({ relation: "synonym" })]
     });
-    expect(value().pos[0]!.senses[0]!.sentences[0]!.links).toEqual(
-      initial.pos[0]!.senses[0]!.sentences[0]!.links
+    expect(value().pos[0]!.meanings[0]!.sentences[0]!.links).toEqual(
+      initial.pos[0]!.meanings[0]!.sentences[0]!.links
     );
   });
 
@@ -4629,7 +4667,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       screen.getByLabelText("定义 1 语法结构").closest(".ui-select")
     ).toHaveTextContent("① used as a noun");
     expect(editor).not.toHaveTextContent("pos-1");
-    expect(editor).not.toHaveTextContent("sense-group-1");
+    expect(editor).not.toHaveTextContent("meaning-group-1");
     expect(editor).not.toHaveTextContent("grammar-1");
     expect(editor).not.toHaveTextContent("countable");
   });
@@ -4685,21 +4723,21 @@ describe("V3MeaningsAndExamplesStep", () => {
     const readonly = editor?.querySelector('[data-v3-field="sub_pos"]');
     expect(readonly).not.toBeNull();
     expect(readonly).toHaveTextContent("可数名词");
-    expect(readonly).toHaveAttribute("data-v3-node-id", "sense-1");
+    expect(readonly).toHaveAttribute("data-v3-node-id", "meaning-1");
     expect(editor).not.toHaveTextContent("countable");
   });
 
   it("zh_sentence 与 distinguish EnglishText 暴露各自 locator 并保持方言 UUID", async () => {
     withoutSpeechService();
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.definitions[0] = {
+    initial.pos[0]!.meanings[0]!.definitions[0] = {
       id: "definition-zh-sentence",
       level: "A2",
       definition_mode: "zh_sentence",
       content_id: "definition-zh-content",
       content: { version: 2, text: "中文句意", annotations: [] }
     };
-    initial.pos[0]!.senses[0]!.definitions.push({
+    initial.pos[0]!.meanings[0]!.definitions.push({
       id: "definition-en-sentence",
       level: "B1",
       definition_mode: "en_sentence",
@@ -4717,7 +4755,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         us: { state: "missing" }
       }
     });
-    initial.pos[0]!.senses[0]!.sentences[0]!.en_text = {
+    initial.pos[0]!.meanings[0]!.sentences[0]!.en_text = {
       mode: "distinguish",
       source_dialect: "us",
       uk: { state: "missing" },
@@ -4743,8 +4781,8 @@ describe("V3MeaningsAndExamplesStep", () => {
     fireEvent.change(zh!, { target: { value: "更新中文句意" } });
     await changeVoiceText(uk!, { target: { value: "Updated UK meaning" } });
 
-    const sense = value().pos[0]!.senses[0]!;
-    expect(sense.definitions).toEqual([
+    const meaning = value().pos[0]!.meanings[0]!;
+    expect(meaning.definitions).toEqual([
       expect.objectContaining({
         id: "definition-zh-sentence",
         content: expect.objectContaining({ text: "更新中文句意" })
@@ -4802,7 +4840,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       <FeedbackApp>
         <V3MeaningsAndExamplesStep
           onChange={() => undefined}
-          value={{ sense_groups: [], pos: [] }}
+          value={{ meaning_groups: [], pos: [] }}
         />
       </FeedbackApp>
     );
@@ -4813,27 +4851,30 @@ describe("V3MeaningsAndExamplesStep", () => {
     ).toBe(false);
   });
 
-  it("无语义区间时新增 sense 不产生缺失引用；词性 Tab 仍由 forms 驱动", () => {
+  it("无语义区间时新增 meaning 不产生缺失引用；词性 Tab 仍由 forms 驱动", () => {
     const emptyNested: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [],
-      pos: [{ pos_id: "pos-1", grammar_structures: [], senses: [] }]
+      meaning_groups: [],
+      pos: [{ pos_id: "pos-1", grammar_structures: [], meanings: [] }]
     };
     const { container } = render(
-      <Harness idFactory={() => "sense-without-group"} initial={emptyNested} />
+      <Harness
+        idFactory={() => "meaning-without-group"}
+        initial={emptyNested}
+      />
     );
     fireEvent.click(screen.getByText("添加词义"));
-    expect(value().pos[0]!.senses[0]).toMatchObject({
-      id: "sense-without-group",
+    expect(value().pos[0]!.meanings[0]).toMatchObject({
+      id: "meaning-without-group",
       sentences: [],
       relations: []
     });
-    expect(value().pos[0]!.senses[0]).not.toHaveProperty("sense_group_id");
+    expect(value().pos[0]!.meanings[0]).not.toHaveProperty("meaning_group_id");
     expect(container.querySelector('[aria-label^="上移定义"]')).toBeNull();
     expect(container.querySelector('[aria-label^="上移例句"]')).toBeNull();
     expect(container.querySelector('[aria-label^="上移关联"]')).toBeNull();
 
     const twoPos = structuredClone(meaningsFixture);
-    twoPos.pos.push({ pos_id: "pos-2", grammar_structures: [], senses: [] });
+    twoPos.pos.push({ pos_id: "pos-2", grammar_structures: [], meanings: [] });
     const onActivePosChange = vi.fn();
     const { container: twoPosContainer } = render(
       <FeedbackApp>
@@ -4868,7 +4909,7 @@ describe("V3MeaningsAndExamplesStep", () => {
         expect.objectContaining({
           pos: [
             expect.objectContaining({
-              senses: [expect.objectContaining({ frequency: "12.5" })]
+              meanings: [expect.objectContaining({ frequency: "12.5" })]
             })
           ]
         }),
@@ -4888,7 +4929,7 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(screen.getByLabelText("释义 1 频率")).toHaveValue("12.50");
 
     const canonical = structuredClone(initial);
-    canonical.pos[0]!.senses[0]!.frequency = "64.25";
+    canonical.pos[0]!.meanings[0]!.frequency = "64.25";
     rerender(
       <FeedbackApp>
         <V3MeaningsAndExamplesStep
@@ -4905,8 +4946,8 @@ describe("V3MeaningsAndExamplesStep", () => {
     const base = structuredClone(meaningsFixture);
     const second = structuredClone(base.pos[0]!);
     second.pos_id = "pos-2";
-    second.senses[0]!.id = "sense-2";
-    second.senses[0]!.definitions[0]!.id = "definition-2";
+    second.meanings[0]!.id = "meaning-2";
+    second.meanings[0]!.definitions[0]!.id = "definition-2";
     const content = { ...base, pos: [base.pos[0]!, second] };
     const issue: V3DraftValidationIssue = {
       schema_version: 3,
@@ -4917,7 +4958,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       message: "第二词性的释义无效",
       node_location: {
         node_role: "meanings.definition",
-        ancestor_node_ids: ["pos-2", "sense-2"],
+        ancestor_node_ids: ["pos-2", "meaning-2"],
         pos_id: "pos-2"
       }
     };
@@ -5007,11 +5048,11 @@ describe("V3MeaningsAndExamplesStep", () => {
       "STEP 03"
     );
     expect(screen.getByText("词义与例句")).toBeVisible();
-    expect(container.querySelector(".word-sense-groups-card")).not.toBeNull();
+    expect(container.querySelector(".word-meaning-groups-card")).not.toBeNull();
     expect(screen.getAllByText("语义区间")).toHaveLength(2);
     expect(screen.getByText("添加语义区间").closest("button")).toBeVisible();
     expect(container.querySelector(".word-grammar-card")).not.toBeNull();
-    expect(container.querySelector(".word-sense-editor-a1")).not.toBeNull();
+    expect(container.querySelector(".word-meaning-editor-a1")).not.toBeNull();
     expect(screen.getByText("多维释义")).toBeVisible();
     expect(screen.queryByText("多维例句")).toBeNull();
     expect(screen.getByText("拓展词")).toBeVisible();
@@ -5024,12 +5065,12 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(screen.queryByText("添加例句")).toBeNull();
     expect(screen.getByText("完成并进入预览").closest("button")).toBeVisible();
     expect(screen.queryByText("删除当前词性释义")).toBeNull();
-    const senseEditor = container.querySelector<HTMLElement>(
-      '[data-v3-field="sense"]'
+    const meaningEditor = container.querySelector<HTMLElement>(
+      '[data-v3-field="meaning"]'
     )!;
-    senseEditor.focus();
-    expect(senseEditor).toHaveFocus();
-    expect(editor).not.toHaveTextContent("sense-group-1");
+    meaningEditor.focus();
+    expect(meaningEditor).toHaveFocus();
+    expect(editor).not.toHaveTextContent("meaning-group-1");
     expect(editor).not.toHaveTextContent("definition-content-1");
   });
 
@@ -5067,7 +5108,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       ]
     };
     const initial = structuredClone(meaningsFixture);
-    initial.pos[0]!.senses[0]!.sub_pos = "";
+    initial.pos[0]!.meanings[0]!.sub_pos = "";
 
     // 自建词性：释义选填细分词性，空 sub_pos 不算未填。
     const { unmount } = render(
@@ -5219,8 +5260,8 @@ it.each([false, true])(
   "切换中文前确认移除英文关联，确认=%s",
   async (confirm) => {
     const initial = structuredClone(meaningsFixture);
-    const definition = initial.pos[0]!.senses[0]!.definitions[0]!;
-    initial.pos[0]!.senses[0]!.definitions[0] = {
+    const definition = initial.pos[0]!.meanings[0]!.definitions[0]!;
+    initial.pos[0]!.meanings[0]!.definitions[0] = {
       id: definition.id,
       level: definition.level,
       definition_mode: "en_sentence",
@@ -5243,7 +5284,7 @@ it.each([false, true])(
               target_base_form_id: "b",
               target_form_id: "f",
               target_variant_id: "v",
-              target_sense_id: "s"
+              target_meaning_id: "s"
             }
           ]
         }
@@ -5265,15 +5306,15 @@ it.each([false, true])(
         document.querySelector(".ui-modal-confirm-btns .ui-btn-primary")!
       );
       await waitFor(() =>
-        expect(value().pos[0]!.senses[0]!.definitions[0]).toMatchObject({
+        expect(value().pos[0]!.meanings[0]!.definitions[0]).toMatchObject({
           definition_mode: "zh_sentence",
           content: { text: "mother" }
         })
       );
     } else {
       fireEvent.click(screen.getByText(/^取\s*消$/u));
-      expect(value().pos[0]!.senses[0]!.definitions[0]).toEqual(
-        initial.pos[0]!.senses[0]!.definitions[0]
+      expect(value().pos[0]!.meanings[0]!.definitions[0]).toEqual(
+        initial.pos[0]!.meanings[0]!.definitions[0]
       );
     }
   }
@@ -5307,21 +5348,21 @@ describe("V3MeaningsAndExamplesStep 词形组设置归属", () => {
     "Step 3 不提供词形与发音选择器，编辑词义仍保留已有 %s",
     (field) => {
       const initial = structuredClone(meaningsFixture);
-      const sense = initial.pos[0]!.senses[0]!;
-      if (field === "form_group_id") sense.form_group_id = dedicatedGroupId;
-      else sense.form_group_ids = [uuidFromInt(9_011), dedicatedGroupId];
+      const meaning = initial.pos[0]!.meanings[0]!;
+      if (field === "form_group_id") meaning.form_group_id = dedicatedGroupId;
+      else meaning.form_group_ids = [uuidFromInt(9_011), dedicatedGroupId];
       const forms = dedicatedForms();
       if (field === "form_group_ids") {
         forms.pos[0]!.form_groups[0]!.scope = "dedicated";
       }
       const { container } = render(<Harness initial={initial} forms={forms} />);
-      const before = value().pos[0]!.senses[0]!;
+      const before = value().pos[0]!.meanings[0]!;
       expect(screen.queryByLabelText("释义 1 词形与发音")).toBeNull();
       expect(
-        container.querySelector(".word-sense-field-form-group .ui-select")
+        container.querySelector(".word-meaning-field-form-group .ui-select")
       ).toBeNull();
       fireEvent.click(screen.getByLabelText("释义 1 是否依赖语境"));
-      const after = value().pos[0]!.senses[0]!;
+      const after = value().pos[0]!.meanings[0]!;
       expect(after.depends_on_context).toBe(true);
       expect(after.form_group_id).toEqual(before.form_group_id);
       expect(after.form_group_ids).toEqual(before.form_group_ids);
@@ -5329,38 +5370,38 @@ describe("V3MeaningsAndExamplesStep 词形组设置归属", () => {
     }
   );
 
-  it.each(["sense_form_group_required", "sense_form_group_invalid"] as const)(
-    "Step 3 的 %s 问题仅保留定位提示并引导返回第 2 步",
-    (code) => {
-      const initial = structuredClone(meaningsFixture);
-      initial.pos[0]!.senses[0]!.form_group_id = "deleted-group";
-      const senseId = initial.pos[0]!.senses[0]!.id;
-      const issue: V3DraftValidationIssue = {
-        schema_version: 3,
-        step: "meanings",
-        node_id: senseId,
-        field: "form_group_id",
-        code,
-        message: "form group invalid",
-        node_location: {
-          node_role: "sense",
-          ancestor_node_ids: ["pos-1"],
-          pos_id: "pos-1"
-        }
-      };
-      const { container } = render(
-        <Harness forms={dedicatedForms()} initial={initial} issues={[issue]} />
-      );
-      expect(screen.queryByLabelText("释义 1 词形与发音")).toBeNull();
-      expect(
-        container.querySelector(
-          `[data-v3-field="form_group_id"][data-v3-node-id="${senseId}"]`
-        )
-      ).not.toBeNull();
-      expect(
-        screen.getByText("请在第 2 步「词形与发音」调整专用词义设置。")
-      ).toBeInTheDocument();
-      expect(value().pos[0]!.senses[0]!.form_group_id).toBe("deleted-group");
-    }
-  );
+  it.each([
+    "meaning_form_group_required",
+    "meaning_form_group_invalid"
+  ] as const)("Step 3 的 %s 问题仅保留定位提示并引导返回第 2 步", (code) => {
+    const initial = structuredClone(meaningsFixture);
+    initial.pos[0]!.meanings[0]!.form_group_id = "deleted-group";
+    const meaningId = initial.pos[0]!.meanings[0]!.id;
+    const issue: V3DraftValidationIssue = {
+      schema_version: 3,
+      step: "meanings",
+      node_id: meaningId,
+      field: "form_group_id",
+      code,
+      message: "form group invalid",
+      node_location: {
+        node_role: "meaning",
+        ancestor_node_ids: ["pos-1"],
+        pos_id: "pos-1"
+      }
+    };
+    const { container } = render(
+      <Harness forms={dedicatedForms()} initial={initial} issues={[issue]} />
+    );
+    expect(screen.queryByLabelText("释义 1 词形与发音")).toBeNull();
+    expect(
+      container.querySelector(
+        `[data-v3-field="form_group_id"][data-v3-node-id="${meaningId}"]`
+      )
+    ).not.toBeNull();
+    expect(
+      screen.getByText("请在第 2 步「词形与发音」调整专用词义设置。")
+    ).toBeInTheDocument();
+    expect(value().pos[0]!.meanings[0]!.form_group_id).toBe("deleted-group");
+  });
 });

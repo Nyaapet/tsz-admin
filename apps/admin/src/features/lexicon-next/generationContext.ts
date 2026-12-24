@@ -2,7 +2,7 @@ import { createContext } from "react";
 import type { NextAgentSection, NextDraft } from "@tsz/types";
 
 const meaningGenerationSections = [
-  "senses",
+  "meanings",
   "definitions",
   "examples",
   "translations",
@@ -23,12 +23,12 @@ export interface GenerationTarget {
   /** 只在编辑确认回填时指定，生成请求仍使用当前地区。 */
   shareDefinition?: boolean;
   pos?: string;
-  senseId?: string;
+  meaningId?: string;
   equivalentBatch?: number;
   sentenceId?: string;
   locale?: string;
   label?: string;
-  senseLabel?: string;
+  meaningLabel?: string;
 }
 
 export function isEnglishDefinition({
@@ -64,11 +64,11 @@ export const equivalentBatchSize = 24;
 
 export function equivalentRows(
   draft: NextDraft,
-  senseId: string,
+  meaningId: string,
   medium: string
 ) {
   return (
-    draft.senses.find(({ id }) => id === senseId)?.equivalents ?? []
+    draft.meanings.find(({ id }) => id === meaningId)?.equivalents ?? []
   ).filter(
     ({ locale, text }) =>
       locale === medium &&
@@ -80,10 +80,12 @@ export function equivalentRows(
 
 export function equivalentWords(
   draft: NextDraft,
-  senseId: string,
+  meaningId: string,
   medium: string
 ) {
-  return equivalentRows(draft, senseId, medium).map(({ text }) => text.trim());
+  return equivalentRows(draft, meaningId, medium).map(({ text }) =>
+    text.trim()
+  );
 }
 
 export function equivalentBatch<T>(words: T[], batch = 0) {

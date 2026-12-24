@@ -82,13 +82,13 @@ function canEdit(row: ImportRow, reader: YuqueController) {
 function Row({
   row,
   reader,
-  sense,
+  meaning,
   edit,
   advance
 }: {
   row: ImportRow;
   reader: YuqueController;
-  sense?: ImportRow;
+  meaning?: ImportRow;
   edit?: (row: ImportRow) => void;
   advance?: (row: ImportRow) => void;
 }) {
@@ -96,7 +96,7 @@ function Row({
   const { t } = useFormGenerationTranslation();
   const { t: editor } = useLexiconEditorTranslation();
   const { choices, decide } = reader;
-  const candidate = sense ?? row;
+  const candidate = meaning ?? row;
   const ai = reader.ai;
   const suggestion = ai.suggestion(row.key);
   const accept = ai.picks[row.key];
@@ -149,7 +149,7 @@ function Row({
         )}
       </div>
       <div className="yuque-value">
-        {!sense && !row.content && (
+        {!meaning && !row.content && (
           <span className="yuque-secondary">{label}</span>
         )}
         {row.before && row.before !== row.after && row.status !== "same" && (
@@ -221,7 +221,7 @@ function Row({
                         : "y_review"
                   )
                 },
-                ...(row.choice === "sense"
+                ...(row.choice === "meaning"
                   ? [{ value: "new", label: t("y_new") }]
                   : []),
                 ...options,
@@ -331,7 +331,7 @@ export function ImportView({
   const { t: editor } = useLexiconEditorTranslation();
   const [outline, setOutline] = useState(false);
   const { view, setView, choices } = reader;
-  const { filter, sense, restrict } = view;
+  const { filter, meaning, restrict } = view;
   const [editing, edit] = useState<ImportRow>();
   const [batch, setBatch] = useState<ImportRow[]>([]);
   const [grade, setGrade] = useState("");
@@ -360,13 +360,13 @@ export function ImportView({
       )
     : [];
   const tableCount = blocks.filter((b) => b.rows).length;
-  const scores = doc.senses
+  const scores = doc.meanings
     .flatMap((s) => s.equivalents)
     .filter((r) => Number(r.score) === 100).length;
   const allRows = plan?.rows ?? [];
   const rows = allRows.filter((row) =>
-    sense
-      ? row.number === sense
+    meaning
+      ? row.number === meaning
       : panelOf(row) === panel && (!restrict || row.number === restrict)
   );
   const isModified = (r: ImportRow) =>
@@ -388,7 +388,7 @@ export function ImportView({
       setView((prev) => ({
         ...prev,
         panel: key,
-        sense: prev.sense ? r.number : undefined,
+        meaning: prev.meaning ? r.number : undefined,
         restrict: undefined,
         filter: "pending",
         source: prev.source ? r.key : undefined
@@ -421,20 +421,20 @@ export function ImportView({
   }
   const warnings = allRows.filter((row) => row.field === "warning");
   const pending = rows.filter(review);
-  // A subcategory selector belongs on its sense unless the sense itself needs a decision.
-  const pairedSenses = new Map<string, ImportRow>();
-  if (sense || panel === "senses") {
+  // A subcategory selector belongs on its meaning unless the meaning itself needs a decision.
+  const pairedMeanings = new Map<string, ImportRow>();
+  if (meaning || panel === "meanings") {
     const subNumbers = new Set(
       visible.filter((r) => r.choice === "sub").map((r) => r.number)
     );
     for (const row of rows) {
       if (
-        row.field === "senses" &&
+        row.field === "meanings" &&
         row.number &&
         !row.choice &&
         subNumbers.has(row.number)
       )
-        pairedSenses.set(row.number, row);
+        pairedMeanings.set(row.number, row);
     }
   }
   const missing = visible.filter(
@@ -447,15 +447,15 @@ export function ImportView({
   ]
     .filter(Boolean)
     .join(" · ");
-  const groups = sense
+  const groups = meaning
     ? (plans?.available ?? []).map((key) => ({
         key,
         label: editor(`entry_ai_${key}`),
         items: visible.filter((r) => panelOf(r) === key)
       }))
-    : panel === "senses" || panel === "forms" || panel === "groups"
+    : panel === "meanings" || panel === "forms" || panel === "groups"
       ? [{ key: panel, label: "", items: visible }]
-      : doc.senses.map((s) => ({
+      : doc.meanings.map((s) => ({
           key: s.number,
           label: s.number + " · " + s.label,
           items: visible.filter((r) => r.number === s.number)
@@ -463,7 +463,7 @@ export function ImportView({
   const selectedRow = allRows.find((r) => r.key === view.source);
   const sourceItem =
     selectedRow?.choice === "sub"
-      ? (pairedSenses.get(selectedRow.number ?? "") ?? selectedRow)
+      ? (pairedMeanings.get(selectedRow.number ?? "") ?? selectedRow)
       : selectedRow;
   const startBatch = (list: ImportRow[]) => {
     setBatch(list);
@@ -472,7 +472,7 @@ export function ImportView({
   const changeView = (number?: string) => {
     setView((prev) => ({
       ...prev,
-      sense: number,
+      meaning: number,
       restrict: undefined,
       filter: "all",
       source: undefined
@@ -613,7 +613,7 @@ export function ImportView({
       {plan && (!plan.blocked || plan.blocked === "limit") && (
         <>
           {tagError && <Alert type="warning" title={t("y_tags")} />}
-          {!examples && doc.senses.some((s) => s.examples.length > 0) && (
+          {!examples && doc.meanings.some((s) => s.examples.length > 0) && (
             <Alert type="info" title={t("y_noExamples")} />
           )}
           {warnings.length > 0 && (
@@ -630,17 +630,17 @@ export function ImportView({
           )}
           <div className="yuque-workspace" data-compare={!!sourceItem}>
             <nav aria-label={t("y_sections")}>
-              {!!doc.senses.length && (
+              {!!doc.meanings.length && (
                 <Segmented
-                  value={sense ? "sense" : "panel"}
+                  value={meaning ? "meaning" : "panel"}
                   options={[
                     { value: "panel", label: t("y_panelView") },
-                    { value: "sense", label: t("y_senseView") }
+                    { value: "meaning", label: t("y_meaningView") }
                   ]}
                   onChange={(v) =>
                     changeView(
-                      v === "sense"
-                        ? (restrict ?? doc.senses[0]?.number)
+                      v === "meaning"
+                        ? (restrict ?? doc.meanings[0]?.number)
                         : undefined
                     )
                   }
@@ -662,17 +662,17 @@ export function ImportView({
                   </Checkbox>
                 </div>
               )}
-              {sense
-                ? doc.senses.map((s) => (
+              {meaning
+                ? doc.meanings.map((s) => (
                     <div
                       key={s.number}
                       className="yuque-nav-item"
-                      data-active={s.number === sense}
+                      data-active={s.number === meaning}
                     >
                       <Button
                         type="text"
                         onClick={() => changeView(s.number)}
-                        aria-pressed={s.number === sense}
+                        aria-pressed={s.number === meaning}
                       >
                         {s.number + " · " + s.label}
                       </Button>
@@ -683,7 +683,7 @@ export function ImportView({
                     const items = allRows.filter((row) => panelOf(row) === key);
                     const count = items.filter(review).length;
                     const total =
-                      key === "senses" ? doc.senses.length : items.length;
+                      key === "meanings" ? doc.meanings.length : items.length;
                     return (
                       <div
                         key={key}
@@ -734,7 +734,7 @@ export function ImportView({
                 </Button>
               )}
             </nav>
-            <div className="yuque-content" key={sense ?? panel}>
+            <div className="yuque-content" key={meaning ?? panel}>
               <div className="yuque-toolbar">
                 <Segmented
                   options={[
@@ -755,13 +755,13 @@ export function ImportView({
                     }))
                   }
                 />
-                {!sense && panel !== "groups" && panel !== "forms" && (
+                {!meaning && panel !== "groups" && panel !== "forms" && (
                   <Select
-                    aria-label={t("y_allSenses")}
+                    aria-label={t("y_allMeanings")}
                     value={restrict ?? ""}
                     options={[
-                      { value: "", label: t("y_allSenses") },
-                      ...doc.senses.map((s) => ({
+                      { value: "", label: t("y_allMeanings") },
+                      ...doc.meanings.map((s) => ({
                         value: s.number,
                         label: s.number + " · " + s.label
                       }))
@@ -787,8 +787,8 @@ export function ImportView({
               <div className="yuque-toolbar">
                 <div>
                   <h2>
-                    {sense
-                      ? doc.senses.find((s) => s.number === sense)?.label
+                    {meaning
+                      ? doc.meanings.find((s) => s.number === meaning)?.label
                       : panel && editor(`entry_ai_${panel}`)}
                   </h2>
                   <span className="yuque-secondary">
@@ -801,11 +801,11 @@ export function ImportView({
                     }
                   </span>
                 </div>
-                {!sense && panel === "equivalents" && scores > 0 && (
+                {!meaning && panel === "equivalents" && scores > 0 && (
                   <Tag>{t("y_scores", { count: scores })}</Tag>
                 )}
               </div>
-              {linked > 0 && !sense && (
+              {linked > 0 && !meaning && (
                 <Alert type="info" title={t("y_linked", { count: linked })} />
               )}
               {plans?.single?.reason && (
@@ -837,7 +837,7 @@ export function ImportView({
                 </div>
               )}
               {!visible.length && (
-                <Button onClick={() => changeView(sense)}>
+                <Button onClick={() => changeView(meaning)}>
                   {t("y_clear")}
                 </Button>
               )}
@@ -845,9 +845,9 @@ export function ImportView({
                 const items = group.items.filter(
                   (r) =>
                     !(
-                      r.field === "senses" &&
+                      r.field === "meanings" &&
                       r.number &&
-                      pairedSenses.has(r.number)
+                      pairedMeanings.has(r.number)
                     )
                 );
                 if (!items.length) return null;
@@ -914,9 +914,9 @@ export function ImportView({
                           row={row}
                           edit={edit}
                           advance={advance}
-                          sense={
+                          meaning={
                             row.choice === "sub" && row.number
-                              ? pairedSenses.get(row.number)
+                              ? pairedMeanings.get(row.number)
                               : undefined
                           }
                         />

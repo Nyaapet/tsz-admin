@@ -93,7 +93,7 @@ export const qualityMessages = {
   graded: [
     "每义六档英文释义并校验",
     "每義六檔英文釋義並檢查",
-    "Validate six CEFR definitions per sense"
+    "Validate six CEFR definitions per meaning"
   ],
   checking: [
     "正在生成分级词条，已接收 {{count}} 字",
@@ -101,9 +101,9 @@ export const qualityMessages = {
     "Generating graded definitions ({{count}} characters)"
   ],
   counts: [
-    "{{groups}} 个区间 · {{senses}} 个词义 · {{definitions}} 条释义 · {{examples}} 组例句",
-    "{{groups}} 個區間 · {{senses}} 個詞義 · {{definitions}} 條釋義 · {{examples}} 組例句",
-    "{{groups}} groups · {{senses}} senses · {{definitions}} definitions · {{examples}} examples"
+    "{{groups}} 个区间 · {{meanings}} 个词义 · {{definitions}} 条释义 · {{examples}} 组例句",
+    "{{groups}} 個區間 · {{meanings}} 個詞義 · {{definitions}} 條釋義 · {{examples}} 組例句",
+    "{{groups}} groups · {{meanings}} meanings · {{definitions}} definitions · {{examples}} examples"
   ],
   checked: [
     "结构与用词检查通过",
@@ -113,7 +113,7 @@ export const qualityMessages = {
   manual: [
     "词义归属、六档语义一致性和实际难度仍需人工审核。",
     "詞義歸屬、六檔語義一致性與實際難度仍需人工審核。",
-    "Review sense alignment, meaning and difficulty manually."
+    "Check each definition against its meaning and difficulty level."
   ],
   issues: ["程序检查发现问题", "程式檢查發現問題", "Validation issues"],
   badFormat: [
@@ -127,11 +127,11 @@ export const qualityMessages = {
     "缺少指定詞性",
     "Missing requested part of speech"
   ],
-  missingCore: ["缺少核心义", "缺少核心義", "Missing core sense"],
+  missingCore: ["缺少核心义", "缺少核心義", "Missing core meaning"],
   missingRating: [
     "缺少独立的词义或例句等级",
     "缺少獨立的詞義或例句等級",
-    "Missing sense or example level"
+    "Missing meaning or example level"
   ],
   missingLevel: ["缺少分级释义", "缺少分級釋義", "Missing definition"],
   repeatLevel: ["跨级释义重复", "跨級釋義重複", "Duplicate level definition"],
@@ -145,13 +145,13 @@ export const qualityMessages = {
   badRef: [
     "引用与所在词义不一致",
     "參照與所在詞義不一致",
-    "Incorrect sense reference"
+    "Incorrect meaning reference"
   ],
   duplicateExample: ["英文例句重复", "英文例句重複", "Duplicate example"],
-  duplicateSense: [
+  duplicateMeaning: [
     "同词性下中文释义重复",
     "同詞性下中文釋義重複",
-    "Duplicate sense for this part of speech"
+    "Duplicate meaning for this part of speech"
   ],
   noTarget: [
     "例句未匹配目标词或已知词形",

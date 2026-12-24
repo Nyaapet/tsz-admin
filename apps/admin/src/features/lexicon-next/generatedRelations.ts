@@ -12,7 +12,7 @@ type RelationCandidate = NextAgentRelation & { kind: RelationType };
 export function generatedRelationCandidates(
   draft: NextDraft,
   rows: NextAgentRelation[],
-  senseCount: number
+  meaningCount: number
 ): RelationCandidate[] {
   if (!rows.length) return [];
 
@@ -41,9 +41,9 @@ export function generatedRelationCandidates(
     const gloss = row.gloss.trim();
     if (
       !kind ||
-      !Number.isInteger(row.sense) ||
-      row.sense < 0 ||
-      row.sense >= senseCount ||
+      !Number.isInteger(row.meaning) ||
+      row.meaning < 0 ||
+      row.meaning >= meaningCount ||
       issue ||
       !gloss ||
       [...gloss].length > 5000 ||
@@ -56,7 +56,7 @@ export function generatedRelationCandidates(
 
     const key = normalizeSentenceSurface(word);
     if (entryForms.has(key)) continue;
-    const target = JSON.stringify([row.sense, kind, key]);
+    const target = JSON.stringify([row.meaning, kind, key]);
     const first = targets.get(target);
     const identity = JSON.stringify([
       target,

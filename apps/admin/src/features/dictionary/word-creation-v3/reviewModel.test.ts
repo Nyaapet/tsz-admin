@@ -27,17 +27,17 @@ function modelInput(overrides: Partial<AdminWordV3> = {}): AdminWordV3 {
     },
     forms: formsFixture(),
     meanings: {
-      sense_groups: [{ id: "group-1", name_zh: "核心", name_en: "Core" }],
+      meaning_groups: [{ id: "group-1", name_zh: "核心", name_en: "Core" }],
       pos: [
         {
           pos_id: "pos-1",
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
-              id: "sense-1",
+              id: "meaning-1",
               sub_pos: "N-COUNT",
               level: "A1" as const,
-              sense_group_id: "group-1",
+              meaning_group_id: "group-1",
               depends_on_context: false,
               definitions: [],
               sentences: [
@@ -72,7 +72,7 @@ function modelInput(overrides: Partial<AdminWordV3> = {}): AdminWordV3 {
                   id: "relation-1",
                   relation: "synonym" as const,
                   target_word_id: "target-1",
-                  target_sense_id: "target-sense-1",
+                  target_meaning_id: "target-meaning-1",
                   score: "0.8",
                   target_headword: "middle",
                   target_gloss: "中部"
@@ -111,7 +111,7 @@ describe("buildV3ReviewModel", () => {
         baseCount: 1,
         formCount: 1,
         pronunciationCount: 1,
-        senseCount: 1,
+        meaningCount: 1,
         sentenceCount: 1,
         relationCount: 1
       }

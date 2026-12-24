@@ -8,7 +8,7 @@ const emptyDraft: NextDraft = {
   schema_version: 1,
   headword: "centre",
   forms: [],
-  senses: []
+  meanings: []
 };
 
 describe("seedRecommendedPartOfSpeech", () => {

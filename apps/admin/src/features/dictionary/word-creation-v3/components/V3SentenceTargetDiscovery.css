@@ -190,7 +190,7 @@
   gap: 5px;
 }
 
-.v3-sentence-target-discovery-senses,
+.v3-sentence-target-discovery-meanings,
 .v3-sentence-target-discovery-draft-gloss {
   display: flex;
   flex-direction: column;
@@ -221,7 +221,7 @@
 
 /* 成分用词级联（单选）：词条层与词形层只用来展开，选择只发生在词义叶子上（单选
    Cascader 默认只在叶子提交，父级不可选）。词义叶子前用一个 radio 圆点回显选中态。 */
-.v3-component-usage-sense {
+.v3-component-usage-meaning {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-2);

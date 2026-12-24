@@ -52,27 +52,27 @@ export function entryReference(
         pattern: v.content.text
       }))
     })),
-    ...(draft.sense_groups ?? []).map(({ name_en, name_zh }) => ({
+    ...(draft.meaning_groups ?? []).map(({ name_en, name_zh }) => ({
       group: [name_en, name_zh]
     })),
-    ...draft.senses.map((sense, index) => ({
-      sense: index + 1,
-      pos: sense.part_of_speech,
-      level: sense.level,
-      definitions: sense.definitions.map(({ locale, text }) => ({
+    ...draft.meanings.map((meaning, index) => ({
+      meaning: index + 1,
+      pos: meaning.part_of_speech,
+      level: meaning.level,
+      definitions: meaning.definitions.map(({ locale, text }) => ({
         locale,
         text
       })),
-      equivalents: sense.equivalents.map(({ locale, text }) => ({
+      equivalents: meaning.equivalents.map(({ locale, text }) => ({
         locale,
         text
       })),
-      relations: sense.relations?.map((r) => ({
+      relations: meaning.relations?.map((r) => ({
         kind: r.relation,
         word: r.pending_target_headword,
         gloss: r.pending_target_gloss
       })),
-      examples: sense.sentence_ids?.flatMap((id) => sentences.get(id) ?? [])
+      examples: meaning.sentence_ids?.flatMap((id) => sentences.get(id) ?? [])
     }))
   ];
   const text = lines.map((row) => JSON.stringify(row)).join("\n");

@@ -10,7 +10,7 @@ import type {
   EnglishTextV3,
   SentenceTranslationBandV3,
   WordDefinitionV3,
-  WordSenseV3,
+  WordMeaningV3,
   WordPosFormsV3
 } from "@tsz/types";
 import {
@@ -37,11 +37,11 @@ import {
   useSubPartOfSpeechLabel
 } from "../part-of-speech/PartOfSpeechLabels";
 
-export function reviewSenseTitle(
-  sense: WordSenseV3,
+export function reviewMeaningTitle(
+  meaning: WordMeaningV3,
   t: LexiconEditorTranslation = defaultLexiconEditorTranslation
 ): string {
-  for (const definition of sense.definitions) {
+  for (const definition of meaning.definitions) {
     if (
       (definition.definition_mode === "zh_definition" ||
         definition.definition_mode === "zh_sentence") &&
@@ -104,7 +104,7 @@ export function V3MeaningsPreview({
 }: {
   word: AdminWordV3;
   embedded?: boolean;
-  renderSentences?: (senseId: string) => ReactNode;
+  renderSentences?: (meaningId: string) => ReactNode;
   onEdit?: (nodeId: string) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -118,26 +118,26 @@ export function V3MeaningsPreview({
   const formsPosById = new Map(
     expandFormContents(word.forms).pos.map((pos) => [pos.pos_id, pos] as const)
   );
-  const senseGroupById = new Map(
-    word.meanings.sense_groups.map((group, index) => [
+  const meaningGroupById = new Map(
+    word.meanings.meaning_groups.map((group, index) => [
       group.id,
       {
         index: index + 1,
         label:
           group.name_zh ||
           group.name_en ||
-          t("panel_sense_group", { p0: index + 1 })
+          t("panel_meaning_group", { p0: index + 1 })
       }
     ])
   );
 
   const content = (
     <Flex vertical gap="middle">
-      {word.meanings.sense_groups.length > 0 ? (
+      {word.meanings.meaning_groups.length > 0 ? (
         <Flex gap="small" wrap>
-          {word.meanings.sense_groups.map((group, index) => (
+          {word.meanings.meaning_groups.map((group, index) => (
             <Tag key={group.id}>
-              {t("panel_sense_group_2")} {index + 1}：
+              {t("panel_meaning_group_2")} {index + 1}：
               {[group.name_zh, group.name_en].filter(Boolean).join(" / ")}
             </Tag>
           ))}
@@ -155,7 +155,7 @@ export function V3MeaningsPreview({
             <header className="v3-dictionary-pos-heading">
               <h2>{partOfSpeechLabel(posCodeById.get(pos.pos_id) ?? "")}</h2>
               <span>
-                {t("preview_meaning_count", { count: pos.senses.length })}
+                {t("preview_meaning_count", { count: pos.meanings.length })}
               </span>
             </header>
             <Flex vertical gap="middle">
@@ -185,32 +185,32 @@ export function V3MeaningsPreview({
                   ))}
                 </Flex>
               ) : null}
-              {pos.senses.length === 0 ? (
+              {pos.meanings.length === 0 ? (
                 <Typography.Text type="secondary">
                   {t("panel_no_definitions_yet")}
                 </Typography.Text>
               ) : (
-                pos.senses.map((sense, senseIndex) => {
-                  const group = sense.sense_group_id
-                    ? senseGroupById.get(sense.sense_group_id)
+                pos.meanings.map((meaning, meaningIndex) => {
+                  const group = meaning.meaning_group_id
+                    ? meaningGroupById.get(meaning.meaning_group_id)
                     : undefined;
                   return (
                     <article
-                      className="v3-dictionary-sense"
-                      key={sense.id}
-                      id={`review-sense-${sense.id}`}
+                      className="v3-dictionary-meaning"
+                      key={meaning.id}
+                      id={`review-meaning-${meaning.id}`}
                     >
-                      <header className="v3-dictionary-sense-heading">
+                      <header className="v3-dictionary-meaning-heading">
                         <span className="v3-dictionary-number">
-                          {String(senseIndex + 1).padStart(2, "0")}
+                          {String(meaningIndex + 1).padStart(2, "0")}
                         </span>
-                        <h3>{reviewSenseTitle(sense, t)}</h3>
+                        <h3>{reviewMeaningTitle(meaning, t)}</h3>
                         {onEdit && (
                           <Button
                             type="link"
-                            onClick={() => onEdit(sense.id)}
+                            onClick={() => onEdit(meaning.id)}
                             aria-label={t("panel_edit_meaning", {
-                              p0: senseIndex + 1
+                              p0: meaningIndex + 1
                             })}
                           >
                             {t("panel_edit")}
@@ -219,26 +219,26 @@ export function V3MeaningsPreview({
                       </header>
                       <Flex vertical gap="small">
                         <Space wrap>
-                          {sense.sub_pos ? (
+                          {meaning.sub_pos ? (
                             <Tag color="blue">
-                              {subPartOfSpeechLabel(sense.sub_pos)}
+                              {subPartOfSpeechLabel(meaning.sub_pos)}
                             </Tag>
                           ) : null}
-                          {sense.level ? (
-                            <Tag color="blue">{sense.level}</Tag>
+                          {meaning.level ? (
+                            <Tag color="blue">{meaning.level}</Tag>
                           ) : null}
-                          {sense.frequency !== undefined && (
+                          {meaning.frequency !== undefined && (
                             <Tag>
-                              {t("panel_frequency")} {sense.frequency}%
+                              {t("panel_frequency")} {meaning.frequency}%
                             </Tag>
                           )}
                           {group ? (
                             <Tag color="purple">
-                              {t("panel_sense_group_2")} {group.index}：
+                              {t("panel_meaning_group_2")} {group.index}：
                               {group.label}
                             </Tag>
                           ) : null}
-                          {boundFormGroupIds(sense).map((groupId) => (
+                          {boundFormGroupIds(meaning).map((groupId) => (
                             <Tag
                               key={groupId}
                               className="tsz-words"
@@ -252,7 +252,7 @@ export function V3MeaningsPreview({
                               )}
                             </Tag>
                           ))}
-                          {sense.depends_on_context ? (
+                          {meaning.depends_on_context ? (
                             <Tag color="gold">
                               {t("panel_context_dependent")}
                             </Tag>
@@ -262,7 +262,7 @@ export function V3MeaningsPreview({
                           className="v3-dictionary-definitions"
                           aria-label={t("panel_definitions")}
                         >
-                          {sense.definitions.map((definition, index) => {
+                          {meaning.definitions.map((definition, index) => {
                             const grammar = pos.grammar_structures.find(
                               (g) => g.id === definition.grammar_structure_id
                             );
@@ -323,8 +323,8 @@ export function V3MeaningsPreview({
                             );
                           })}
                         </div>
-                        {renderSentences?.(sense.id)}
-                        {sense.sentences.map((sentence, index) => (
+                        {renderSentences?.(meaning.id)}
+                        {meaning.sentences.map((sentence, index) => (
                           <Card
                             key={sentence.id}
                             size="small"
@@ -392,57 +392,59 @@ export function V3MeaningsPreview({
                         ))}
                         <div className="v3-dictionary-relations">
                           <h4>{t("panel_related_entries")}</h4>
-                          {sense.relations.length > 0 ? (
+                          {meaning.relations.length > 0 ? (
                             <Flex vertical gap={4}>
-                              {groupRelations(sense.relations).map((group) => {
-                                const relation = group[0]!;
-                                const gloss = group
-                                  .map(
-                                    (item) =>
-                                      item.target_gloss ??
-                                      item.pending_target_gloss
-                                  )
-                                  .filter(Boolean)
-                                  .join("；");
-                                return (
-                                  <Typography.Text
-                                    className="tsz-entry-en"
-                                    key={relation.id}
-                                  >
-                                    <Tag>
-                                      {relationLabel(relation.relation, t)}
-                                    </Tag>
-                                    <Tag
-                                      color={
-                                        relation.target_word_id
-                                          ? "green"
-                                          : "orange"
-                                      }
+                              {groupRelations(meaning.relations).map(
+                                (group) => {
+                                  const relation = group[0]!;
+                                  const gloss = group
+                                    .map(
+                                      (item) =>
+                                        item.target_gloss ??
+                                        item.pending_target_gloss
+                                    )
+                                    .filter(Boolean)
+                                    .join("；");
+                                  return (
+                                    <Typography.Text
+                                      className="tsz-entry-en"
+                                      key={relation.id}
                                     >
-                                      {relation.target_word_id
-                                        ? t("panel_linked")
-                                        : t("panel_pending_link")}
-                                    </Tag>
-                                    <span className="v3-relation-score">
-                                      {group
-                                        .map((item) => `${item.score}%`)
-                                        .join(" / ")}
-                                    </span>
-                                    <span className="tsz-words">
-                                      {relation.target_headword ??
-                                        relation.pending_target_headword ??
-                                        t("panel_target_entry_needed")}
-                                    </span>
-                                    {gloss ? ` · ${gloss}` : ""}
-                                  </Typography.Text>
-                                );
-                              })}
+                                      <Tag>
+                                        {relationLabel(relation.relation, t)}
+                                      </Tag>
+                                      <Tag
+                                        color={
+                                          relation.target_word_id
+                                            ? "green"
+                                            : "orange"
+                                        }
+                                      >
+                                        {relation.target_word_id
+                                          ? t("panel_linked")
+                                          : t("panel_pending_link")}
+                                      </Tag>
+                                      <span className="v3-relation-score">
+                                        {group
+                                          .map((item) => `${item.score}%`)
+                                          .join(" / ")}
+                                      </span>
+                                      <span className="tsz-words">
+                                        {relation.target_headword ??
+                                          relation.pending_target_headword ??
+                                          t("panel_target_entry_needed")}
+                                      </span>
+                                      {gloss ? ` · ${gloss}` : ""}
+                                    </Typography.Text>
+                                  );
+                                }
+                              )}
                             </Flex>
                           ) : null}
                           {["derivative", "synonym", "antonym"]
                             .filter(
                               (type) =>
-                                !sense.relations.some(
+                                !meaning.relations.some(
                                   (relation) =>
                                     relation.relation === type ||
                                     (type === "derivative" &&

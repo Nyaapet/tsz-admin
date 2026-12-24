@@ -80,7 +80,7 @@ export function EditCandidate({
           optional: key.startsWith("sub")
         });
       break;
-    case "senses":
+    case "meanings":
       fields.push(level(c.value.level));
       if (reader.loaded.doc.groups.length)
         fields.push({
@@ -88,7 +88,7 @@ export function EditCandidate({
           label: t("y_group"),
           value:
             reader.edits[id]?.group ??
-            reader.loaded.doc.senses.find((v) => v.number === row.number)
+            reader.loaded.doc.meanings.find((v) => v.number === row.number)
               ?.group ??
             "",
           options: reader.loaded.doc.groups.map((g, i) => ({

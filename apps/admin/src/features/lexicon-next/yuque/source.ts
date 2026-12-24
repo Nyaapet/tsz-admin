@@ -59,7 +59,7 @@ export function documentReferences(
       )
     ]
       .map((m) => String(Number(m[1])).padStart(2, "0"))
-      .filter((n) => doc.senses.some((s) => s.number === n))
+      .filter((n) => doc.meanings.some((s) => s.number === n))
   );
   const words = [
     "释义",

@@ -168,9 +168,9 @@ it("新引用的既有资源保留原版本，修改不能误认为新建或无�
     schema_version: 1 as const,
     headword: "centre",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],
@@ -273,9 +273,9 @@ it("未保存的正文和配音变更不预览旧录音，原草稿绑定保留�
     schema_version: 1 as const,
     headword: "centre",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],
@@ -328,9 +328,9 @@ it("按回读的已保存例句、当前方言和引用计算待补配音", () =
     schema_version: 1,
     headword: "centre",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],

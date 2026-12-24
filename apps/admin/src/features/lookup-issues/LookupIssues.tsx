@@ -26,7 +26,7 @@ import "./lookup-issues.css";
 
 const categories: LookupIssueCategory[] = [
   "missing_word",
-  "missing_sense",
+  "missing_meaning",
   "definition",
   "example",
   "audio"

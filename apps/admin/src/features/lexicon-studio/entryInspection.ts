@@ -52,7 +52,7 @@ export type Inspection = {
   items: Finding[];
   draft?: number;
   published?: number;
-  senses?: number;
+  meanings?: number;
   definitions?: number;
   examples?: number;
 };
@@ -256,8 +256,8 @@ function variants(d: NextDraft) {
 function counts(entry: NextEntry) {
   return {
     draft: entry.revision,
-    senses: entry.draft.senses.length,
-    definitions: entry.draft.senses.reduce(
+    meanings: entry.draft.meanings.length,
+    definitions: entry.draft.meanings.reduce(
       (n, s) => n + s.definitions.length,
       0
     ),
@@ -279,11 +279,11 @@ function inspectDraft(
   const d = entry.draft;
   const items: Finding[] = [];
   const positions = d.form_editor?.pos ?? [];
-  const groups = d.sense_groups ?? [];
+  const groups = d.meaning_groups ?? [];
   const resources = new Map(
     entry.sentence_resources?.map((row) => [row.id, row])
   );
-  if (!d.senses.length) items.push({ key: "needSense" });
+  if (!d.meanings.length) items.push({ key: "needFirstMeaning" });
   if (kind === "diagnose") {
     if (!positions.length) items.push({ key: "needForms" });
     for (const p of positions)
@@ -308,7 +308,7 @@ function inspectDraft(
     }
   }
   if (!entry.sentence_resources) items.push({ key: "hiddenExamples" });
-  d.senses.forEach((s, i) => {
+  d.meanings.forEach((s, i) => {
     const index = i + 1;
     if (kind === "diagnose") {
       if (
@@ -317,7 +317,7 @@ function inspectDraft(
       )
         items.push({ key: "needPart", index });
       if (!s.level) items.push({ key: "needLevel", index });
-      if (!groups.some((g) => g.id === s.sense_group_id))
+      if (!groups.some((g) => g.id === s.meaning_group_id))
         items.push({ key: "needGroup", index });
       if (s.definitions.some((v) => !v.level))
         items.push({ key: "needDefinitionLevel", index });
@@ -389,7 +389,7 @@ function inspectDraft(
 export function reviewText(
   entry: NextEntry,
   labels = {
-    sense: "词义",
+    meaning: "词义",
     definition: "释义",
     equivalent: "译词",
     example: "例句",
@@ -401,10 +401,10 @@ export function reviewText(
   const lines = [entry.draft.headword];
   if (!entry.sentence_resources) lines.push(labels.unavailable);
   let length = 0;
-  for (const [i, s] of entry.draft.senses.entries()) {
+  for (const [i, s] of entry.draft.meanings.entries()) {
     lines.push(
       "",
-      [labels.sense + " " + (i + 1), s.part_of_speech, s.level]
+      [labels.meaning + " " + (i + 1), s.part_of_speech, s.level]
         .filter(Boolean)
         .join(" · ")
     );
@@ -467,7 +467,7 @@ function fields(d: NextDraft, examples: NextSentence[] | undefined) {
         pron.style
       ]);
   }
-  for (const g of d.sense_groups ?? [])
+  for (const g of d.meaning_groups ?? [])
     add("diffGroup", g.id, [
       g.name_zh,
       g.name_en,
@@ -481,39 +481,41 @@ function fields(d: NextDraft, examples: NextSentence[] | undefined) {
         v.locale,
         v.content.text
       ]);
-  d.senses.forEach((sense, i) => {
-    const group = d.sense_groups?.find((g) => g.id === sense.sense_group_id);
+  d.meanings.forEach((meaning, i) => {
+    const group = d.meaning_groups?.find(
+      (g) => g.id === meaning.meaning_group_id
+    );
     const num = i + 1;
     add(
-      "diffSense",
-      sense.id,
+      "diffMeaning",
+      meaning.id,
       [
-        sense.part_of_speech,
-        sense.sub_pos,
-        sense.level,
+        meaning.part_of_speech,
+        meaning.sub_pos,
+        meaning.level,
         group?.name_zh,
         group?.name_en,
-        sense.frequency,
-        ...(sense.no_equivalents ?? [])
+        meaning.frequency,
+        ...(meaning.no_equivalents ?? [])
       ],
       num
     );
-    for (const def of sense.definitions)
+    for (const def of meaning.definitions)
       add(
         "diffDefinition",
-        sense.id + def.id,
+        meaning.id + def.id,
         [def.locale, def.level, def.text],
         num
       );
-    for (const eq of sense.equivalents)
-      add("diffEquivalent", sense.id + eq.id, [eq.locale, eq.text], num);
+    for (const eq of meaning.equivalents)
+      add("diffEquivalent", meaning.id + eq.id, [eq.locale, eq.text], num);
     if (examples)
-      for (const id of sense.sentence_ids ?? []) {
+      for (const id of meaning.sentence_ids ?? []) {
         const row = resources.get(id);
         if (row)
           add(
             "diffExampleLink",
-            sense.id + id,
+            meaning.id + id,
             [row.draft.variants[0]?.content.text],
             num
           );
@@ -549,7 +551,7 @@ function comparison(
   for (const id of new Set([...before.keys(), ...after.keys()])) {
     const a = before.get(id),
       b = after.get(id);
-    if (a && b && a.key === "diffSense" && a.index !== b.index) {
+    if (a && b && a.key === "diffMeaning" && a.index !== b.index) {
       items.push({
         key: "diffOrder",
         index: b.index,
@@ -638,7 +640,7 @@ export async function inspectEntry(
     )
       throw new InspectionChanged();
     const indexes = new Map<string, number>();
-    entry.draft.senses.forEach((s, i) => {
+    entry.draft.meanings.forEach((s, i) => {
       for (const item of [s, ...s.definitions, ...s.equivalents])
         indexes.set(item.id, i + 1);
     });
@@ -650,7 +652,7 @@ export async function inspectEntry(
       for (const issue of issues)
         items.push({
           key,
-          index: indexes.get(issue.sense_id ?? issue.node_id),
+          index: indexes.get(issue.meaning_id ?? issue.node_id),
           detail: clipStudioText(issue.message, 600)
         });
     }

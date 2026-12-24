@@ -282,7 +282,7 @@ it("通用英语不能吞掉缺失的美式语法变体", async () => {
         grammar_structures: [
           { id: "grammar", part_of_speech: "noun", variants: rows }
         ],
-        senses: []
+        meanings: []
       },
       partOfSpeechCatalogFixture
     ).some((issue) => issue.field === "variants")

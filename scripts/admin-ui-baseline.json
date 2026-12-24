@@ -73,7 +73,7 @@
   "apps/admin/src/features/dictionary/word-creation-v3/components/V3EnglishTextPreview.css": {
     "raw-radius": 1
   },
-  "apps/admin/src/features/dictionary/word-creation-v3/components/V3FormGroupSenseEditor.tsx": {
+  "apps/admin/src/features/dictionary/word-creation-v3/components/V3FormGroupMeaningEditor.tsx": {
     "inline-visual-style": 1
   },
   "apps/admin/src/features/dictionary/word-creation-v3/components/V3FormsAndPronunciationStep.tsx": {

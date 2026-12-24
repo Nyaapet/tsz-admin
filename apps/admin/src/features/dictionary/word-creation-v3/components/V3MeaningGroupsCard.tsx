@@ -1,5 +1,5 @@
 import { useAdminDisabled } from "@tsz/ui/admin/context";
-import type { NextSenseGroup, SenseGroupV3 } from "@tsz/types";
+import type { NextMeaningGroup, MeaningGroupV3 } from "@tsz/types";
 import { Button, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { PlusIcon, Trash2Icon } from "lucide-react";
@@ -8,22 +8,23 @@ import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { sortableRowClass, useSortableRows } from "../sortableRows";
 import { V3SortableRowIndex } from "./V3SortableRowIndex";
 
-const SENSE_GROUP_DRAG_TYPE = "application/x-tsz-v3-sense-group";
+const MEANING_GROUP_DRAG_TYPE = "application/x-tsz-v3-meaning-group";
 const SORTABLE_ROW_SELECTOR =
-  ".word-sense-group-item, .word-grammar-row, .word-definition-row, .word-sentence-row";
+  ".word-meaning-group-item, .word-grammar-row, .word-definition-row, .word-sentence-row";
 // 与 word-creation.css 的窄屏布局同步，让按钮的 Tab 顺序与视觉顺序一致。
-const NARROW_SENSE_GROUP_QUERY = "(max-width: 900px)";
+const NARROW_MEANING_GROUP_QUERY = "(max-width: 900px)";
 
-function subscribeToSenseGroupLayout(notify: () => void) {
-  const media = window.matchMedia(NARROW_SENSE_GROUP_QUERY);
+function subscribeToMeaningGroupLayout(notify: () => void) {
+  const media = window.matchMedia(NARROW_MEANING_GROUP_QUERY);
   media.addEventListener("change", notify);
   return () => media.removeEventListener("change", notify);
 }
 
 type SubtitleField = "subtitle_zh" | "subtitle_en";
-type EditableSenseGroup = SenseGroupV3 & Pick<NextSenseGroup, SubtitleField>;
+type EditableMeaningGroup = MeaningGroupV3 &
+  Pick<NextMeaningGroup, SubtitleField>;
 
-function SenseGroupFieldLabel({
+function MeaningGroupFieldLabel({
   context,
   text
 }: {
@@ -31,21 +32,21 @@ function SenseGroupFieldLabel({
   text: string;
 }) {
   return (
-    <span className="word-sense-group-label">
+    <span className="word-meaning-group-label">
       <span className="sr-only">{context}：</span>
       {text}
     </span>
   );
 }
 
-function SenseGroupSubtitle({
+function MeaningGroupSubtitle({
   group,
   groupIndex,
   field,
   narrow,
   onChange
 }: {
-  group: EditableSenseGroup;
+  group: EditableMeaningGroup;
   groupIndex: number;
   field: SubtitleField;
   narrow: boolean;
@@ -62,7 +63,7 @@ function SenseGroupSubtitle({
     return (
       <Button
         aria-label={`${action} · ${context}`}
-        className="word-sense-group-add-subtitle"
+        className="word-meaning-group-add-subtitle"
         icon={<PlusIcon aria-hidden />}
         onClick={() => setEditing(true)}
         size="small"
@@ -73,9 +74,9 @@ function SenseGroupSubtitle({
     );
   }
   return (
-    <label className="word-sense-group-control word-sense-group-subtitle">
+    <label className="word-meaning-group-control word-meaning-group-subtitle">
       {narrow ? (
-        <SenseGroupFieldLabel
+        <MeaningGroupFieldLabel
           context={context}
           text={t("group_subtitle_label")}
         />
@@ -103,7 +104,7 @@ function SenseGroupSubtitle({
   );
 }
 
-export function V3SenseGroupsCard({
+export function V3MeaningGroupsCard({
   groups,
   subtitlesAvailable = false,
   wordId,
@@ -112,25 +113,25 @@ export function V3SenseGroupsCard({
   idFactory,
   onDelete
 }: {
-  groups: EditableSenseGroup[];
+  groups: EditableMeaningGroup[];
   subtitlesAvailable?: boolean;
   wordId?: string;
   headerAction?: React.ReactNode;
-  change: (mutation: (groups: EditableSenseGroup[]) => void) => void;
+  change: (mutation: (groups: EditableMeaningGroup[]) => void) => void;
   onDelete: (id: string) => void;
   idFactory: () => string;
 }) {
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
   const narrow = useSyncExternalStore(
-    subscribeToSenseGroupLayout,
-    () => window.matchMedia(NARROW_SENSE_GROUP_QUERY).matches,
+    subscribeToMeaningGroupLayout,
+    () => window.matchMedia(NARROW_MEANING_GROUP_QUERY).matches,
     () => false
   );
   const sorting = useSortableRows({
     items: disabled ? [] : groups,
     scopeId: wordId ?? "current-entry",
-    dragType: SENSE_GROUP_DRAG_TYPE,
+    dragType: MEANING_GROUP_DRAG_TYPE,
     onChange: (next) =>
       change((draft) => {
         // 按拖拽结果重排 draft 里已有的区间；draft 中晚于本次渲染快照新增的
@@ -168,12 +169,12 @@ export function V3SenseGroupsCard({
   }
 
   function subtitleInput(
-    group: EditableSenseGroup,
+    group: EditableMeaningGroup,
     groupIndex: number,
     field: SubtitleField
   ) {
     return (
-      <SenseGroupSubtitle
+      <MeaningGroupSubtitle
         group={group}
         groupIndex={groupIndex}
         field={field}
@@ -192,22 +193,22 @@ export function V3SenseGroupsCard({
 
   return (
     <Card
-      className="word-sense-groups-card"
-      data-v3-field="sense_groups"
+      className="word-meaning-groups-card"
+      data-v3-field="meaning_groups"
       data-v3-node-id={wordId ?? "current-entry"}
       size="small"
       title={
         <Flex align="center" gap="small">
-          <span>{t("sense_groups")}</span>
+          <span>{t("meaning_groups")}</span>
           {headerAction}
         </Flex>
       }
     >
-      <div className="word-sense-group-list">
+      <div className="word-meaning-group-list">
         {/* 列名只出一次：每行都重复「中文 / 英文」会把下一行的输入框推远，
             行与行之间的留白就跟着不对称了。 */}
         {groups.length > 0 && (
-          <div className="word-sense-group-heads">
+          <div className="word-meaning-group-heads">
             <span />
             <span>{t("chinese")}</span>
             <span>{t("english")}</span>
@@ -217,7 +218,7 @@ export function V3SenseGroupsCard({
         {groups.map((group, groupIndex) => (
           <div
             className={sortableRowClass(
-              "word-sense-group-item word-sortable-row",
+              "word-meaning-group-item word-sortable-row",
               sorting,
               groupIndex
             )}
@@ -242,16 +243,16 @@ export function V3SenseGroupsCard({
             />
             {narrow ? deleteAction(group.id, groupIndex) : null}
             <div
-              className="word-sense-group-field"
+              className="word-meaning-group-field"
               role={narrow ? "group" : undefined}
               aria-label={narrow ? t("chinese") : undefined}
             >
               {narrow ? (
-                <h3 className="word-sense-group-language">{t("chinese")}</h3>
+                <h3 className="word-meaning-group-language">{t("chinese")}</h3>
               ) : null}
-              <label className="word-sense-group-control word-sense-group-name">
+              <label className="word-meaning-group-control word-meaning-group-name">
                 {narrow ? (
-                  <SenseGroupFieldLabel
+                  <MeaningGroupFieldLabel
                     context={t("group_chinese", { index: groupIndex + 1 })}
                     text={t("group_name_label")}
                   />
@@ -280,16 +281,16 @@ export function V3SenseGroupsCard({
                 subtitleInput(group, groupIndex, "subtitle_zh")}
             </div>
             <div
-              className="word-sense-group-field"
+              className="word-meaning-group-field"
               role={narrow ? "group" : undefined}
               aria-label={narrow ? t("english") : undefined}
             >
               {narrow ? (
-                <h3 className="word-sense-group-language">{t("english")}</h3>
+                <h3 className="word-meaning-group-language">{t("english")}</h3>
               ) : null}
-              <label className="word-sense-group-control word-sense-group-name">
+              <label className="word-meaning-group-control word-meaning-group-name">
                 {narrow ? (
-                  <SenseGroupFieldLabel
+                  <MeaningGroupFieldLabel
                     context={t("group_english", { index: groupIndex + 1 })}
                     text={t("group_name_label")}
                   />
@@ -346,7 +347,7 @@ export function V3SenseGroupsCard({
         }
         type="dashed"
       >
-        {t("add_sense_group")}
+        {t("add_meaning_group")}
       </Button>
     </Card>
   );

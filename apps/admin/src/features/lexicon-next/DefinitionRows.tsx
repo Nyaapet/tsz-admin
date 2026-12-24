@@ -3,10 +3,10 @@ import { useState } from "react";
 import type { NextDefinition } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
 
-import { SenseEmptyState } from "./SenseEmptyState";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import { V3RowIndex } from "@/features/dictionary/word-creation-v3/components/V3RowIndex";
 import { DEFINITION_TEXT_SELECT_PROPS } from "@/features/dictionary/word-creation-v3/definitionTextSelect";
 import { SortableDragHandle } from "@/features/dictionary/word-creation-v3/components/SortableDragHandle";
@@ -72,7 +72,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
     changeRows((current) => [...current, row]);
   };
   const content = (
-    <SenseSection
+    <MeaningSection
       definitionLocale={locale}
       label={label}
       count={visible.length}
@@ -84,7 +84,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
         <DefinitionTable {...props} rows={visible} onChange={changeRows} />
       )}
       {!visible.length && (disabled || remaining <= 0) && (
-        <SenseEmptyState
+        <MeaningEmptyState
           icon={BookOpen}
           description={
             !disabled && remaining <= 0
@@ -109,7 +109,7 @@ export function DefinitionRows(props: DefinitionRowsProps) {
           {t("definition_share_permission_required")}
         </span>
       )}
-    </SenseSection>
+    </MeaningSection>
   );
   return english ? (
     <EntryDialectContext.Provider

@@ -8,7 +8,7 @@ export interface NextTargetChoice {
   target_base_form_id: string;
   target_form_id: string;
   target_variant_id: string;
-  target_sense_id: string;
+  target_meaning_id: string;
   target_dialect: Dialect;
   headword: string;
   gloss: string;
@@ -28,8 +28,8 @@ export function nextTargetChoices(
   const wanted = normalizeSentenceSurface(literal);
   const result: NextTargetChoice[] = [];
   for (const pos of expandFormContents(editor).pos) {
-    const senses = entry.draft.senses.filter(
-      (sense) => sense.part_of_speech === pos.pos
+    const meanings = entry.draft.meanings.filter(
+      (meaning) => meaning.part_of_speech === pos.pos
     );
     const groupsByForm = new Map(
       pos.form_groups.flatMap((group) =>
@@ -61,18 +61,20 @@ export function nextTargetChoices(
               variant.dialect === (targetLocale === "en-GB" ? "uk" : "us")
             : true) && normalizeSentenceSurface(variant.spelling) === wanted
       );
-      const allowedSenses = dedicated
-        ? senses.filter((sense) => sense.form_group_ids?.includes(group.id))
-        : senses;
+      const allowedMeanings = dedicated
+        ? meanings.filter((meaning) =>
+            meaning.form_group_ids?.includes(group.id)
+          )
+        : meanings;
       for (const variant of matched) {
-        for (const sense of allowedSenses) {
+        for (const meaning of allowedMeanings) {
           const definition = (locale: string) =>
-            sense.definitions.find(
+            meaning.definitions.find(
               (row) => row.locale === locale && row.text.trim()
             )?.text;
           const mediumGloss =
             definition(mediumLocale) ??
-            sense.equivalents.find(
+            meaning.equivalents.find(
               (row) => row.locale === mediumLocale && row.text.trim()
             )?.text;
           if (componentWords && !mediumGloss) continue;
@@ -90,7 +92,7 @@ export function nextTargetChoices(
             target_base_form_id: base.id,
             target_form_id: form.id,
             target_variant_id: variant.id,
-            target_sense_id: sense.id,
+            target_meaning_id: meaning.id,
             target_dialect: variant.dialect,
             headword: variant.spelling,
             gloss,

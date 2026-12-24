@@ -146,3 +146,14 @@ it("长会话超过原来的 2 MiB、八轮和单条 8000 字仍完整可读", a
   expect(history(restored)[1]?.content.endsWith("末尾0")).toBe(true);
   expect(memoryOverflow(requirements(restored))).toBe(false);
 });
+
+it("preserves old studio documents while exposing the meaning section", () => {
+  const thread = { ...freshThread(), section: "senses", title: "senses" };
+  const raw = { format: 2, threads: [thread], templates: [], library: [] };
+  const current = decode(JSON.stringify(raw));
+  expect(current.threads[0]).toMatchObject({
+    section: "meanings",
+    title: "senses"
+  });
+  expect(JSON.parse(encode(current))).toEqual(raw);
+});

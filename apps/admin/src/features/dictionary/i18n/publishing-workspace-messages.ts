@@ -12,7 +12,7 @@ export const publishingWorkspaceMessages = {
   ],
   snapshot_meanings: ["释义", "釋義", "Definitions"],
   snapshot_no_meanings: ["无释义快照", "無釋義快照", "No definition snapshot"],
-  snapshot_sense_groups: ["释义组", "釋義組", "Sense groups"],
+  snapshot_meaning_groups: ["释义组", "釋義組", "Meaning groups"],
   snapshot_grammar: ["语法结构", "語法結構", "Grammar structures"],
   snapshot_sentences: ["例句", "例句", "Sentences"],
   snapshot_no_sentences: ["无例句快照", "無例句快照", "No sentence snapshot"],
@@ -454,7 +454,7 @@ export const publishingWorkspaceMessages = {
   snapshot_group: [
     "释义组 {{index}}：{{label}}",
     "釋義組 {{index}}：{{label}}",
-    "Sense group {{index}}: {{label}}"
+    "Meaning group {{index}}: {{label}}"
   ],
   snapshot_association: [
     "上下文关联：{{target}}",
@@ -552,12 +552,12 @@ export const publishingWorkspaceMessages = {
   assistant_starter_7: [
     "词义划分和 CEFR 合理吗？",
     "詞義劃分和 CEFR 合理嗎？",
-    "Are the senses and CEFR levels appropriate?"
+    "Are the meanings and CEFR levels appropriate?"
   ],
   assistant_starter_8: [
     "结合内置词典看看漏了哪些词义",
     "結合內建詞典看看遺漏了哪些詞義",
-    "Check the built-in dictionary for missing senses"
+    "Check the built-in dictionary for missing meanings"
   ],
   assistant_starter_9: [
     "发布前还差什么？",

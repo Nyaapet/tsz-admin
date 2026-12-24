@@ -72,7 +72,7 @@ function setup(
     <QueryClientProvider client={client}>
       <SentenceReadingPreview
         ids={["low", "high"]}
-        senseLevel="B1"
+        meaningLevel="B1"
         target="en-GB"
         medium="zh-Hans"
         requests={requests}

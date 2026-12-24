@@ -13,7 +13,7 @@ export function useEditableLevels() {
 
 export function hasPreA1(entry: NextEntry) {
   return (
-    entry.draft.senses.some(
+    entry.draft.meanings.some(
       (s) =>
         s.level === "Pre-A1" || s.definitions.some((d) => d.level === "Pre-A1")
     ) ||

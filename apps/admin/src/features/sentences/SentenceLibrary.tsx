@@ -72,11 +72,11 @@ function entryLink(
       {entry.headword || entry.id}{" "}
       <span className="sentence-library-entry-gloss">
         ·{" "}
-        {entry.senses.length
-          ? entry.senses
-              .map((sense) => sense.gloss || t("no_definition"))
+        {entry.meanings.length
+          ? entry.meanings
+              .map((meaning) => meaning.gloss || t("no_definition"))
               .join(" / ")
-          : t("select_sense")}
+          : t("select_meaning")}
       </span>
     </Link>
   );
@@ -153,7 +153,7 @@ function SentenceDetailContent({ detail }: { detail: SharedSentence }) {
                             (entry) => entry.id === target.target_entry_id
                           )?.headword ?? target.target_entry_id)
                         : target.state === "entry_only"
-                          ? t("select_sense")
+                          ? t("select_meaning")
                           : t("pending_target", {
                               headword: target.headword,
                               gloss: target.gloss ?? ""

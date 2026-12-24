@@ -35,8 +35,8 @@ function candidate(glosses: string[]): PublishedSentenceTargetCandidateV3 {
         base_form_ids: ["base"]
       }
     ],
-    senses: glosses.map((gloss, i) => ({
-      sense_id: `sense-${i}`,
+    meanings: glosses.map((gloss, i) => ({
+      meaning_id: `meaning-${i}`,
       pos_id: "adverb",
       base_form_id: "base",
       level: "A1",
@@ -66,13 +66,13 @@ it("新选时隐藏空字符串和纯空白词义，正常词义仍可选择", a
   await renderUnselected(onReplace);
   fireEvent.click(screen.getByText("some"));
   fireEvent.click(await screen.findByText("原形 some"));
-  expect(document.querySelectorAll(".v3-component-usage-sense")).toHaveLength(
+  expect(document.querySelectorAll(".v3-component-usage-meaning")).toHaveLength(
     1
   );
   expect(screen.queryByText("词义未填写")).not.toBeInTheDocument();
   fireEvent.click(screen.getByText("一些"));
   expect(onReplace).toHaveBeenCalledWith(
-    [expect.objectContaining({ target_sense_id: "sense-0" })],
+    [expect.objectContaining({ target_meaning_id: "meaning-0" })],
     undefined
   );
 });
@@ -96,7 +96,7 @@ it.each([false, true])(
           target_pos_id: "adverb",
           target_form_id: "base",
           target_variant_id: "common",
-          target_sense_id: "sense-1"
+          target_meaning_id: "meaning-1"
         }}
       />
     );
@@ -105,9 +105,9 @@ it.each([false, true])(
     expect(label.closest("li")).toHaveClass("ui-cascader-menu-item-disabled");
     fireEvent.click(label);
     expect(onReplace).not.toHaveBeenCalled();
-    expect(document.querySelectorAll(".v3-component-usage-sense")).toHaveLength(
-      2
-    );
+    expect(
+      document.querySelectorAll(".v3-component-usage-meaning")
+    ).toHaveLength(2);
     expect(screen.queryByText("暂无释义")).not.toBeInTheDocument();
   }
 );
@@ -124,7 +124,7 @@ it("全部词义为空时禁用词形，不产生可选空白叶子", async () =
   expect(form.closest("li")).toHaveClass("ui-cascader-menu-item-disabled");
   fireEvent.click(form);
   expect(onReplace).not.toHaveBeenCalled();
-  expect(document.querySelectorAll(".v3-component-usage-sense")).toHaveLength(
+  expect(document.querySelectorAll(".v3-component-usage-meaning")).toHaveLength(
     0
   );
 });

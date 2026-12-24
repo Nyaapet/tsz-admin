@@ -21,12 +21,12 @@ import { Tooltip } from "@tsz/ui/admin/overlays";
 import type {
   DraftMeaningsStepContentWritableV3,
   WordRelationWritableV3,
-  WordSenseWritableV3
+  WordMeaningWritableV3
 } from "@tsz/types";
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   useRelatedSuggestions,
-  useRelatedWordSenses,
+  useRelatedWordMeanings,
   type RelatedSuggestionsSource,
   type RelatedWordChoice
 } from "../../relatedSuggestions";
@@ -41,12 +41,12 @@ import {
 import {
   groupRelations,
   replaceRelationGroup,
-  selectDerivativeSenses
+  selectDerivativeMeanings
 } from "../relationGroups";
 import { sortableRowClass, type SortableRowsController } from "../sortableRows";
 import { SortableDragHandle } from "./SortableDragHandle";
 import { RelationSortScope, RelationDeleteButton } from "./V3RelationSorting";
-import { SenseSectionBody } from "./V3SenseSection";
+import { MeaningSectionBody } from "./V3MeaningSection";
 
 type DraftMutation = (draft: DraftMeaningsStepContentWritableV3) => void;
 
@@ -99,9 +99,9 @@ function glossDropHandlers(
 }
 
 export function V3RelationsGrid({
-  sense,
+  meaning,
   posIndex,
-  senseIndex,
+  meaningIndex,
   change,
   idFactory,
   currentWordId,
@@ -111,9 +111,9 @@ export function V3RelationsGrid({
   renderTags,
   renderEmpty
 }: {
-  sense: WordSenseWritableV3;
+  meaning: WordMeaningWritableV3;
   posIndex: number;
-  senseIndex: number;
+  meaningIndex: number;
   change: (mutation: DraftMutation) => void;
   idFactory: () => string;
   /** 当前词条自身；关联词不能指向自己，候选里要排除掉。新建词条时为 undefined。 */
@@ -121,7 +121,10 @@ export function V3RelationsGrid({
   relationDisplaySnapshots?: RelationDisplaySnapshots;
   relatedSource?: RelatedSuggestionsSource;
   compactEmpty?: boolean;
-  renderTags?: (row: WordRelationWritableV3, senseNumber?: number) => ReactNode;
+  renderTags?: (
+    row: WordRelationWritableV3,
+    meaningNumber?: number
+  ) => ReactNode;
   renderEmpty?: (type: RelationType) => ReactNode;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -144,7 +147,7 @@ export function V3RelationsGrid({
       (word) => word.word_id === relation.target_word_id
     );
   const relationRowKeys = useRef(new Map<string, string>());
-  const [senseSearch, setSenseSearch] = useState<{
+  const [meaningSearch, setMeaningSearch] = useState<{
     wordId: string;
     publicationId?: string;
   }>();
@@ -158,14 +161,15 @@ export function V3RelationsGrid({
   const searchWords = relatedSearch.words.filter(
     (word) => word.word_id !== currentWordId
   );
-  const relatedSenses = useRelatedWordSenses(
-    senseSearch?.wordId,
-    senseSearch?.publicationId,
+  const relatedMeanings = useRelatedWordMeanings(
+    meaningSearch?.wordId,
+    meaningSearch?.publicationId,
     relatedSource
   );
-  const activeSenses =
-    relatedSenses.data && relatedSenses.data.entry_id === senseSearch?.wordId
-      ? relatedSenses.data.senses.map((item) => ({
+  const activeMeanings =
+    relatedMeanings.data &&
+    relatedMeanings.data.entry_id === meaningSearch?.wordId
+      ? relatedMeanings.data.meanings.map((item) => ({
           ...item,
           status: "published" as const
         }))
@@ -187,10 +191,10 @@ export function V3RelationsGrid({
     if (relation.relation === "derivative") return undefined;
     // 存下来的是归一化词面（内部空白已折叠），只 trim 会让「look  up」漏报。
     const key = prepared.normalized.toLowerCase();
-    const position = sense.relations.findIndex(
+    const position = meaning.relations.findIndex(
       (item) => item.id === relation.id
     );
-    const duplicated = sense.relations.some(
+    const duplicated = meaning.relations.some(
       (other, index) =>
         index < position &&
         other.relation === relation.relation &&
@@ -211,17 +215,17 @@ export function V3RelationsGrid({
 
   const isSelectedEmptyDraft = (relation: WordRelationWritableV3) =>
     knownWords[relation.id]?.status === "draft" &&
-    knownWords[relation.id]?.senses.length === 0;
+    knownWords[relation.id]?.meanings.length === 0;
 
   /**
    * 已绑定词义的展示文案。顺序与 relationDisplayHeadword 一致：活数据优先、
-   * 服务端快照兜底。快照只按 relation.id 存、不带 sense_id，改选目标或词义后
+   * 服务端快照兜底。快照只按 relation.id 存、不带 meaning_id，改选目标或词义后
    * 仍是上一次保存的值，放在前面会把旧词义显示到新绑定上。
    */
   const boundGlossText = (relation: WordRelationWritableV3) =>
     [...Object.values(knownWords), ...searchWords]
       .find((word) => word.word_id === relation.target_word_id)
-      ?.senses.find((item) => item.sense_id === relation.target_sense_id)
+      ?.meanings.find((item) => item.meaning_id === relation.target_meaning_id)
       ?.gloss ||
     relationDisplaySnapshots?.[relation.id]?.gloss ||
     t("panel_matched_meaning");
@@ -231,7 +235,7 @@ export function V3RelationsGrid({
       {RELATION_TYPES.map((relationType) => {
         const metric = relationMetricLabel(relationType, t);
         const relations = groupRelations(
-          sense.relations,
+          meaning.relations,
           relationRowKeys.current
         )
           .filter((group) => group[0]!.relation === relationType)
@@ -245,7 +249,7 @@ export function V3RelationsGrid({
             onClick={() => {
               const relation = newRelation(idFactory, relationType);
               change((draft) => {
-                draft.pos[posIndex]!.senses[senseIndex]!.relations.push(
+                draft.pos[posIndex]!.meanings[meaningIndex]!.relations.push(
                   relation
                 );
               });
@@ -310,15 +314,16 @@ export function V3RelationsGrid({
             size="small"
             title={relationLabel(relationType, t)}
           >
-            <SenseSectionBody collapsed={Boolean(collapsed[relationType])}>
+            <MeaningSectionBody collapsed={Boolean(collapsed[relationType])}>
               <div style={{ padding: 10 }}>
                 {relations.length > 0 && (
                   <RelationSortScope
                     items={disabled ? [] : relations}
-                    scopeId={`${sense.id}:${relationType}`}
+                    scopeId={`${meaning.id}:${relationType}`}
                     onChange={(next) =>
                       change((draft) => {
-                        const target = draft.pos[posIndex]!.senses[senseIndex]!;
+                        const target =
+                          draft.pos[posIndex]!.meanings[meaningIndex]!;
                         const ordered = next.flatMap((entry) => entry.group);
                         let index = 0;
                         target.relations = target.relations.map((item) =>
@@ -407,7 +412,7 @@ export function V3RelationsGrid({
                               onChange={(score) =>
                                 change((draft) => {
                                   for (const item of draft.pos[posIndex]!
-                                    .senses[senseIndex]!.relations) {
+                                    .meanings[meaningIndex]!.relations) {
                                     if (
                                       group.some(
                                         (member) => member.id === item.id
@@ -442,7 +447,7 @@ export function V3RelationsGrid({
                                         : null
                                 }
                                 onFocus={() => {
-                                  setSenseSearch(undefined);
+                                  setMeaningSearch(undefined);
                                   if (searching?.relationId === relation.id)
                                     return;
                                   setSearching({
@@ -456,7 +461,7 @@ export function V3RelationsGrid({
                                 }}
                                 onSearch={(query) => {
                                   const prepared = validateEntryInput(query);
-                                  setSenseSearch(undefined);
+                                  setMeaningSearch(undefined);
                                   setSearching({
                                     relationId: relation.id,
                                     query
@@ -469,8 +474,10 @@ export function V3RelationsGrid({
                                     return next;
                                   });
                                   change((draft) => {
-                                    const draftSense =
-                                      draft.pos[posIndex]!.senses[senseIndex]!;
+                                    const draftMeaning =
+                                      draft.pos[posIndex]!.meanings[
+                                        meaningIndex
+                                      ]!;
                                     const keepManualGroup =
                                       !relation.target_word_id &&
                                       group.length > 1;
@@ -485,22 +492,23 @@ export function V3RelationsGrid({
                                           rowKey
                                         );
                                     }
-                                    const targets = draftSense.relations.filter(
-                                      (item) =>
+                                    const targets =
+                                      draftMeaning.relations.filter((item) =>
                                         keepManualGroup
                                           ? group.some(
                                               (member) => member.id === item.id
                                             )
                                           : item.id === relation.id
-                                    );
-                                    draftSense.relations = replaceRelationGroup(
-                                      draftSense.relations,
-                                      group,
-                                      targets
-                                    );
+                                      );
+                                    draftMeaning.relations =
+                                      replaceRelationGroup(
+                                        draftMeaning.relations,
+                                        group,
+                                        targets
+                                      );
                                     for (const target of targets) {
                                       delete target.target_word_id;
-                                      delete target.target_sense_id;
+                                      delete target.target_meaning_id;
                                       if (keepManualGroup)
                                         target.pending_target_headword =
                                           prepared.normalized ?? query.trim();
@@ -523,8 +531,8 @@ export function V3RelationsGrid({
                                   );
                                   if (!word) return;
                                   if (
-                                    (word.senseCount ?? word.senses.length) ===
-                                    0
+                                    (word.meaningCount ??
+                                      word.meanings.length) === 0
                                   ) {
                                     if (word.status !== "draft") return;
                                     setKnownWords((current) => ({
@@ -533,27 +541,27 @@ export function V3RelationsGrid({
                                     }));
                                     setSearching(undefined);
                                     change((draft) => {
-                                      const draftSense =
-                                        draft.pos[posIndex]!.senses[
-                                          senseIndex
+                                      const draftMeaning =
+                                        draft.pos[posIndex]!.meanings[
+                                          meaningIndex
                                         ]!;
-                                      draftSense.relations =
+                                      draftMeaning.relations =
                                         replaceRelationGroup(
-                                          draftSense.relations,
+                                          draftMeaning.relations,
                                           group,
                                           [
-                                            draftSense.relations.find(
+                                            draftMeaning.relations.find(
                                               (item) => item.id === relation.id
                                             )!
                                           ]
                                         );
                                       const target = draft.pos[
                                         posIndex
-                                      ]!.senses[senseIndex]!.relations.find(
+                                      ]!.meanings[meaningIndex]!.relations.find(
                                         (item) => item.id === relation.id
                                       )!;
                                       delete target.target_word_id;
-                                      delete target.target_sense_id;
+                                      delete target.target_meaning_id;
                                       target.pending_target_headword =
                                         word.matchedHeadword;
                                     });
@@ -565,24 +573,27 @@ export function V3RelationsGrid({
                                   }));
                                   setSearching(undefined);
                                   change((draft) => {
-                                    const draftSense =
-                                      draft.pos[posIndex]!.senses[senseIndex]!;
-                                    draftSense.relations = replaceRelationGroup(
-                                      draftSense.relations,
-                                      group,
-                                      [
-                                        draftSense.relations.find(
-                                          (item) => item.id === relation.id
-                                        )!
-                                      ]
-                                    );
-                                    const target = draft.pos[posIndex]!.senses[
-                                      senseIndex
-                                    ]!.relations.find(
+                                    const draftMeaning =
+                                      draft.pos[posIndex]!.meanings[
+                                        meaningIndex
+                                      ]!;
+                                    draftMeaning.relations =
+                                      replaceRelationGroup(
+                                        draftMeaning.relations,
+                                        group,
+                                        [
+                                          draftMeaning.relations.find(
+                                            (item) => item.id === relation.id
+                                          )!
+                                        ]
+                                      );
+                                    const target = draft.pos[
+                                      posIndex
+                                    ]!.meanings[meaningIndex]!.relations.find(
                                       (item) => item.id === relation.id
                                     )!;
                                     target.target_word_id = word.word_id;
-                                    delete target.target_sense_id;
+                                    delete target.target_meaning_id;
                                     delete target.pending_target_headword;
                                     delete target.pending_target_gloss;
                                   });
@@ -591,7 +602,7 @@ export function V3RelationsGrid({
                                   searching?.relationId === relation.id
                                     ? searchWords.map((word) => {
                                         const alreadyLinked =
-                                          sense.relations.some(
+                                          meaning.relations.some(
                                             (other) =>
                                               !group.some(
                                                 (member) =>
@@ -639,8 +650,8 @@ export function V3RelationsGrid({
                                                 「已发布且无词义」本身就是禁用理由，最该先说；
                                                 「选中仅记文本」不是禁用理由，不能盖住已被关联，
                                                 否则灰着的选项还在邀请一个点不动的操作。 */}
-                                              {(word.senseCount ??
-                                                word.senses.length) === 0 &&
+                                              {(word.meaningCount ??
+                                                word.meanings.length) === 0 &&
                                               word.status !== "draft" ? (
                                                 <Typography.Text type="secondary">
                                                   {t(
@@ -653,8 +664,9 @@ export function V3RelationsGrid({
                                                     "panel_already_linked_by_another_row_of_the_same_type"
                                                   )}
                                                 </Typography.Text>
-                                              ) : (word.senseCount ??
-                                                  word.senses.length) === 0 ? (
+                                              ) : (word.meaningCount ??
+                                                  word.meanings.length) ===
+                                                0 ? (
                                                 <Typography.Text type="secondary">
                                                   {t(
                                                     "panel_no_meanings_yet_selection_stores_text_only"
@@ -665,8 +677,8 @@ export function V3RelationsGrid({
                                           ),
                                           value: word.word_id,
                                           disabled:
-                                            ((word.senseCount ??
-                                              word.senses.length) === 0 &&
+                                            ((word.meaningCount ??
+                                              word.meanings.length) === 0 &&
                                               word.status !== "draft") ||
                                             alreadyLinked
                                         };
@@ -761,13 +773,13 @@ export function V3RelationsGrid({
                             {isUnlinkedText(relation) ||
                             (!relation.target_word_id && group.length > 1) ? (
                               <Flex
-                                className="word-relation-sense"
+                                className="word-relation-meaning"
                                 vertical
                                 gap={6}
                               >
                                 <RelationSortScope
                                   items={disabled ? [] : group}
-                                  scopeId={`${sense.id}:${relation.id}:glosses`}
+                                  scopeId={`${meaning.id}:${relation.id}:glosses`}
                                   onChange={(next) => {
                                     const key =
                                       relationRowKeys.current.get(
@@ -777,8 +789,8 @@ export function V3RelationsGrid({
                                       relationRowKeys.current.set(item.id, key);
                                     change((draft) => {
                                       const target =
-                                        draft.pos[posIndex]!.senses[
-                                          senseIndex
+                                        draft.pos[posIndex]!.meanings[
+                                          meaningIndex
                                         ]!;
                                       target.relations = replaceRelationGroup(
                                         target.relations,
@@ -850,7 +862,7 @@ export function V3RelationsGrid({
                                                     : ""
                                               }
                                             )}
-                                            className="word-relation-sense"
+                                            className="word-relation-meaning"
                                             data-v3-field="pending_target_gloss"
                                             data-v3-node-id={member.id}
                                             maxLength={5000}
@@ -858,8 +870,8 @@ export function V3RelationsGrid({
                                               change((draft) => {
                                                 const target = draft.pos[
                                                   posIndex
-                                                ]!.senses[
-                                                  senseIndex
+                                                ]!.meanings[
+                                                  meaningIndex
                                                 ]!.relations.find(
                                                   (item) =>
                                                     item.id === member.id
@@ -932,9 +944,8 @@ export function V3RelationsGrid({
                                                   );
                                                 change((draft) => {
                                                   const target =
-                                                    draft.pos[posIndex]!.senses[
-                                                      senseIndex
-                                                    ]!;
+                                                    draft.pos[posIndex]!
+                                                      .meanings[meaningIndex]!;
                                                   target.relations =
                                                     replaceRelationGroup(
                                                       target.relations,
@@ -966,8 +977,8 @@ export function V3RelationsGrid({
                                     onClick={() =>
                                       change((draft) => {
                                         const target =
-                                          draft.pos[posIndex]!.senses[
-                                            senseIndex
+                                          draft.pos[posIndex]!.meanings[
+                                            meaningIndex
                                           ]!;
                                         const added = {
                                           ...relation,
@@ -997,7 +1008,7 @@ export function V3RelationsGrid({
                               </Flex>
                             ) : (
                               <Flex
-                                className="word-relation-sense"
+                                className="word-relation-meaning"
                                 vertical
                                 gap={6}
                               >
@@ -1005,7 +1016,7 @@ export function V3RelationsGrid({
                                   aria-label={t("panel_target_meaning", {
                                     p0: relationLabel(relationType, t)
                                   })}
-                                  className="word-relation-sense"
+                                  className="word-relation-meaning"
                                   disabled={
                                     disabled || !relation.target_word_id
                                   }
@@ -1043,11 +1054,11 @@ export function V3RelationsGrid({
                                         discovered?.matchedHeadword ?? "",
                                       status: discovered?.status ?? "published",
                                       publicationId:
-                                        relatedSenses.data?.publication_id ??
+                                        relatedMeanings.data?.publication_id ??
                                         discovered?.publicationId,
-                                      senses: activeSenses.length
-                                        ? activeSenses
-                                        : (discovered?.senses ?? [])
+                                      meanings: activeMeanings.length
+                                        ? activeMeanings
+                                        : (discovered?.meanings ?? [])
                                     };
                                     setKnownWords((current) => ({
                                       ...current,
@@ -1055,7 +1066,7 @@ export function V3RelationsGrid({
                                     }));
                                     const replacement =
                                       relationType === "derivative"
-                                        ? selectDerivativeSenses(
+                                        ? selectDerivativeMeanings(
                                             group,
                                             selection as string[],
                                             idFactory
@@ -1073,14 +1084,14 @@ export function V3RelationsGrid({
                                         );
                                     }
                                     change((draft) => {
-                                      const draftSense =
-                                        draft.pos[posIndex]!.senses[
-                                          senseIndex
+                                      const draftMeaning =
+                                        draft.pos[posIndex]!.meanings[
+                                          meaningIndex
                                         ]!;
                                       if (replacement) {
-                                        draftSense.relations =
+                                        draftMeaning.relations =
                                           replaceRelationGroup(
-                                            draftSense.relations,
+                                            draftMeaning.relations,
                                             group,
                                             replacement
                                           );
@@ -1088,16 +1099,16 @@ export function V3RelationsGrid({
                                         // 单选路径没有空值兜底：写空会造出「有词条没词义」
                                         // 的半绑定，那个形状存不进库。今天不可达只因为这个
                                         // Select 没开 allowClear，谁开了就要在这里先接住。
-                                        draftSense.relations.find(
+                                        draftMeaning.relations.find(
                                           (item) => item.id === relation.id
-                                        )!.target_sense_id =
+                                        )!.target_meaning_id =
                                           selection as string;
                                       }
                                     });
                                   }}
                                   onOpenChange={(open) => {
                                     setSearching(undefined);
-                                    setSenseSearch(
+                                    setMeaningSearch(
                                       open
                                         ? {
                                             wordId: relation.target_word_id!,
@@ -1109,21 +1120,21 @@ export function V3RelationsGrid({
                                     );
                                   }}
                                   loading={
-                                    senseSearch?.wordId ===
+                                    meaningSearch?.wordId ===
                                       relation.target_word_id &&
-                                    relatedSenses.isFetching
+                                    relatedMeanings.isFetching
                                   }
                                   popupRender={(menu) => (
                                     <>
                                       {menu}
-                                      {senseSearch?.wordId ===
+                                      {meaningSearch?.wordId ===
                                         relation.target_word_id &&
-                                        relatedSenses.isError && (
+                                        relatedMeanings.isError && (
                                           <Button
                                             size="small"
                                             type="link"
                                             onClick={() =>
-                                              void relatedSenses.refetch()
+                                              void relatedMeanings.refetch()
                                             }
                                           >
                                             {t(
@@ -1138,10 +1149,10 @@ export function V3RelationsGrid({
                                       [
                                         ...group
                                           .filter(
-                                            (item) => item.target_sense_id
+                                            (item) => item.target_meaning_id
                                           )
                                           .map((item) => ({
-                                            sense_id: item.target_sense_id!,
+                                            meaning_id: item.target_meaning_id!,
                                             status:
                                               relationDisplaySnapshots?.[
                                                 item.id
@@ -1156,13 +1167,13 @@ export function V3RelationsGrid({
                                           (word) =>
                                             word.word_id ===
                                             relation.target_word_id
-                                        )?.senses ?? []),
-                                        ...(senseSearch?.wordId ===
+                                        )?.meanings ?? []),
+                                        ...(meaningSearch?.wordId ===
                                         relation.target_word_id
-                                          ? activeSenses
+                                          ? activeMeanings
                                           : [])
                                       ].map((item) => [
-                                        item.sense_id,
+                                        item.meaning_id,
                                         {
                                           label: (
                                             <span>
@@ -1178,7 +1189,7 @@ export function V3RelationsGrid({
                                                 )}
                                             </span>
                                           ),
-                                          value: item.sense_id
+                                          value: item.meaning_id
                                         }
                                       ])
                                     ).values()
@@ -1188,18 +1199,18 @@ export function V3RelationsGrid({
                                   value={
                                     relationType === "derivative"
                                       ? group.flatMap((item) =>
-                                          item.target_sense_id
-                                            ? [item.target_sense_id]
+                                          item.target_meaning_id
+                                            ? [item.target_meaning_id]
                                             : []
                                         )
-                                      : relation.target_sense_id
+                                      : relation.target_meaning_id
                                   }
                                 />
                                 {relationType === "derivative" &&
-                                group.some((item) => item.target_sense_id) ? (
+                                group.some((item) => item.target_meaning_id) ? (
                                   <RelationSortScope
                                     items={disabled ? [] : group}
-                                    scopeId={`${sense.id}:${relation.id}:bound-glosses`}
+                                    scopeId={`${meaning.id}:${relation.id}:bound-glosses`}
                                     onChange={(next) => {
                                       const rowKey =
                                         relationRowKeys.current.get(
@@ -1212,8 +1223,8 @@ export function V3RelationsGrid({
                                         );
                                       change((draft) => {
                                         const target =
-                                          draft.pos[posIndex]!.senses[
-                                            senseIndex
+                                          draft.pos[posIndex]!.meanings[
+                                            meaningIndex
                                           ]!;
                                         target.relations = replaceRelationGroup(
                                           target.relations,
@@ -1234,8 +1245,8 @@ export function V3RelationsGrid({
                                         }
                                       >
                                         {/* 不再二次过滤，让排序 items 与 glossIndex 同源。
-                                            组内不会出现「部分带 sense_id」的混合形状：
-                                            selectDerivativeSenses 只产出全绑定或单条无词义，
+                                            组内不会出现「部分带 meaning_id」的混合形状：
+                                            selectDerivativeMeanings 只产出全绑定或单条无词义，
                                             ensureV3MeaningsForForms 删关系是整条删，
                                             混合形状则会被 toWritableMeanings 拦在加载期。 */}
                                         {group.map((member, glossIndex) => (
@@ -1279,7 +1290,7 @@ export function V3RelationsGrid({
                                                 十轮重试，等于挂了个跳不过去的假锚点。 */}
                                             <Typography.Text
                                               className="word-relation-bound-gloss"
-                                              data-v3-field="target_sense_id"
+                                              data-v3-field="target_meaning_id"
                                               data-v3-node-id={member.id}
                                               tabIndex={-1}
                                               ellipsis={{
@@ -1320,7 +1331,9 @@ export function V3RelationsGrid({
                                                   change((draft) => {
                                                     const target =
                                                       draft.pos[posIndex]!
-                                                        .senses[senseIndex]!;
+                                                        .meanings[
+                                                        meaningIndex
+                                                      ]!;
                                                     target.relations =
                                                       replaceRelationGroup(
                                                         target.relations,
@@ -1357,10 +1370,12 @@ export function V3RelationsGrid({
                               label={relationLabel(relationType, t)}
                               onDelete={() =>
                                 change((draft) => {
-                                  const draftSense =
-                                    draft.pos[posIndex]!.senses[senseIndex]!;
-                                  draftSense.relations = replaceRelationGroup(
-                                    draftSense.relations,
+                                  const draftMeaning =
+                                    draft.pos[posIndex]!.meanings[
+                                      meaningIndex
+                                    ]!;
+                                  draftMeaning.relations = replaceRelationGroup(
+                                    draftMeaning.relations,
                                     group,
                                     []
                                   );
@@ -1385,7 +1400,7 @@ export function V3RelationsGrid({
                   {addButton}
                 </EmptyState>
               </div>
-            </SenseSectionBody>
+            </MeaningSectionBody>
           </Card>
         );
       })}

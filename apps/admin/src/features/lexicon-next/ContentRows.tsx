@@ -2,10 +2,10 @@ import { Button, Space } from "@tsz/ui/admin/display";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Languages, Trash2, Plus } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { SenseEmptyState } from "./SenseEmptyState";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 import type { NextDefinition, NextEquivalent } from "@tsz/types";
 import { useState } from "react";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import { V3RowIndex } from "@/features/dictionary/word-creation-v3/components/V3RowIndex";
 
 type Row = NextEquivalent | NextDefinition;
@@ -246,7 +246,7 @@ export function ContentRows({
     </>
   );
   return grouped ? (
-    <SenseSection
+    <MeaningSection
       definitionLocale={definition ? locale : undefined}
       label={label}
       count={visible.length}
@@ -255,13 +255,13 @@ export function ContentRows({
       onToggle={() => setCollapsed(!collapsed)}
     >
       {!visible.length && disabled && (
-        <SenseEmptyState
+        <MeaningEmptyState
           icon={definition ? BookOpen : Languages}
           description={t("panel_no_yet", { p0: label })}
         />
       )}
       {content}
-    </SenseSection>
+    </MeaningSection>
   ) : (
     <section className="lexicon-next-rows" aria-label={label}>
       <h4>{label}</h4>

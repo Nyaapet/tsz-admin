@@ -12,7 +12,7 @@ import { expandFormContents } from "@tsz/shared";
 import { UNSAFE_DataRouterContext, useBlocker } from "react-router-dom";
 import {
   currentSentenceCandidates,
-  savedSenseTargets,
+  savedMeaningTargets,
   sameSentenceTarget,
   matchesSentenceTarget
 } from "./associationModel";
@@ -62,7 +62,7 @@ const LEVELS = CEFR_LEVELS.map((value) => ({
 export function SentenceEditor({
   sentence,
   sourceWord,
-  sourceSenseId,
+  sourceMeaningId,
   rowIndex,
   initialLevel,
   registerLeaveGuard,
@@ -71,7 +71,7 @@ export function SentenceEditor({
 }: {
   sentence?: SharedSentence;
   sourceWord?: AdminWordV3;
-  sourceSenseId?: string;
+  sourceMeaningId?: string;
   rowIndex?: number;
   initialLevel?: SharedSentence["content"]["sentence"]["level"];
   registerLeaveGuard?: (guard?: () => Promise<boolean>) => void;
@@ -116,10 +116,10 @@ export function SentenceEditor({
   const { modal } = App.useApp();
   const sourceEntryId = sourceWord?.id;
   const currentTargets =
-    sourceWord && sourceSenseId
-      ? savedSenseTargets(
+    sourceWord && sourceMeaningId
+      ? savedMeaningTargets(
           sourceWord,
-          sourceSenseId,
+          sourceMeaningId,
           t("panel_no_definitions_yet")
         )
       : [];
@@ -142,9 +142,9 @@ export function SentenceEditor({
   >(() =>
     Object.fromEntries(
       (sentence?.entries ?? []).flatMap((entry) =>
-        entry.senses.map((sense) => [
-          `${entry.id}:${sense.id}`,
-          { headword: entry.headword, gloss: sense.gloss }
+        entry.meanings.map((meaning) => [
+          `${entry.id}:${meaning.id}`,
+          { headword: entry.headword, gloss: meaning.gloss }
         ])
       )
     )
@@ -183,7 +183,7 @@ export function SentenceEditor({
   const [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<SharedSentence>();
   const recovery = useDraftRecovery({
-    entity: `sentence:${sentence?.id ?? `new:${sourceEntryId}:${sourceSenseId}`}`,
+    entity: `sentence:${sentence?.id ?? `new:${sourceEntryId}:${sourceMeaningId}`}`,
     revision: baseRevision,
     value: content,
     dirty,
@@ -277,15 +277,18 @@ export function SentenceEditor({
           ...(sourceEntryId
             ? {
                 context_entry_id: sourceEntryId,
-                context_sense_id: sourceSenseId
+                context_meaning_id: sourceMeaningId
               }
             : {}),
           content: next
         });
       else {
         const createInput = {
-          ...(sourceEntryId && sourceSenseId
-            ? { source_entry_id: sourceEntryId, source_sense_id: sourceSenseId }
+          ...(sourceEntryId && sourceMeaningId
+            ? {
+                source_entry_id: sourceEntryId,
+                source_meaning_id: sourceMeaningId
+              }
             : {}),
           content: next
         };
@@ -368,7 +371,7 @@ export function SentenceEditor({
                 ...(sourceEntryId
                   ? {
                       context_entry_id: sourceEntryId,
-                      context_sense_id: sourceSenseId
+                      context_meaning_id: sourceMeaningId
                     }
                   : {}),
                 content: next
@@ -610,7 +613,7 @@ export function SentenceEditor({
                     }),
                     meanings: t("preview_meaning_count", {
                       count: sentence.entries.reduce(
-                        (count, entry) => count + entry.senses.length,
+                        (count, entry) => count + entry.meanings.length,
                         0
                       )
                     })
@@ -771,7 +774,7 @@ export function SentenceEditor({
                   onClick={() => {
                     setTargetLabels((labels) => ({
                       ...labels,
-                      [`${sourceEntryId}:${sourceSenseId}`]: {
+                      [`${sourceEntryId}:${sourceMeaningId}`]: {
                         headword: surface.headword,
                         gloss
                       }
@@ -911,10 +914,12 @@ export function SentenceEditor({
                   dialect={row.dialect}
                   labels={targetLabels}
                   sourceEntryId={sourceEntryId}
-                  sourceSenseId={sourceSenseId}
+                  sourceMeaningId={sourceMeaningId}
                   sourcePosId={
                     sourceWord?.meanings.pos.find((pos) =>
-                      pos.senses.some((sense) => sense.id === sourceSenseId)
+                      pos.meanings.some(
+                        (meaning) => meaning.id === sourceMeaningId
+                      )
                     )?.pos_id
                   }
                   sourceForms={sourceWord?.forms}

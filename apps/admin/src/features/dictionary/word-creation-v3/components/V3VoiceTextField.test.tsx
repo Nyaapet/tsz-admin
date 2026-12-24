@@ -1379,7 +1379,7 @@ it("降级文本框在插入文本后平移原标注和关联", () => {
           target_base_form_id: "b",
           target_form_id: "f",
           target_variant_id: "v",
-          target_sense_id: "s"
+          target_meaning_id: "s"
         }
       ]}
     />
@@ -1414,7 +1414,7 @@ it("页面只读、弹窗编辑；多行正文、关联和设置往返不丢失"
         target_base_form_id: "b",
         target_form_id: "f",
         target_variant_id: "v",
-        target_sense_id: "s"
+        target_meaning_id: "s"
       }
     ]);
     return (
@@ -1578,7 +1578,7 @@ it("外部改字移除关联后，撤销和重做同时恢复正文、标注与�
       target_base_form_id: "b",
       target_form_id: "f",
       target_variant_id: "v",
-      target_sense_id: "s"
+      target_meaning_id: "s"
     }
   ];
   const observe = vi.fn();
@@ -2446,7 +2446,7 @@ it("弹窗新增关联后生成使用当前草稿关联，不读取打开前的�
               target_base_form_id: "b",
               target_form_id: "f",
               target_variant_id: "v",
-              target_sense_id: "s"
+              target_meaning_id: "s"
             })
           }
         >
@@ -2500,7 +2500,7 @@ it("仅关联保存通过独立回调保留原正文 wire 格式", async () => {
               target_base_form_id: "b",
               target_form_id: "f",
               target_variant_id: "v",
-              target_sense_id: "s"
+              target_meaning_id: "s"
             })
           }
         >

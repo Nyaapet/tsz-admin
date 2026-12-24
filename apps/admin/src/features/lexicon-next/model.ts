@@ -14,9 +14,9 @@ import { commonnessUnits, equivalentKey } from "./equivalents";
 import type {
   NextDefinition,
   NextDraft,
-  NextDialectSense,
+  NextDialectMeaning,
   NextGrammarStructure,
-  NextSense,
+  NextMeaning,
   NextGrammarIssue,
   PartOfSpeechCatalogResponse,
   FormContentV3,
@@ -34,8 +34,8 @@ export const localeLabels: Record<string, string> = {
   "zh-Hant": "繁体中文"
 };
 
-export function hasDefinitionLinks(sense: NextSense) {
-  return sense.definitions.some((row) => !!row.associations?.length);
+export function hasDefinitionLinks(meaning: NextMeaning) {
+  return meaning.definitions.some((row) => !!row.associations?.length);
 }
 
 export function newGrammarStructure(
@@ -150,16 +150,16 @@ export function repairReadingSpellingDraft(draft: NextDraft): NextDraft {
   return changed ? { ...draft, form_editor: { ...editor, contents } } : draft;
 }
 
-export function newSense(
+export function newMeaning(
   pos: string,
   groupId: string | undefined,
   metadataAvailable: boolean,
   idFactory: () => string = () => crypto.randomUUID()
-): NextSense {
+): NextMeaning {
   return {
     id: idFactory(),
     part_of_speech: pos || null,
-    ...(groupId ? { sense_group_id: groupId } : {}),
+    ...(groupId ? { meaning_group_id: groupId } : {}),
     ...(metadataAvailable
       ? { level: "A1", frequency: "0", depends_on_context: false }
       : {}),
@@ -172,14 +172,14 @@ export function ensureMeaningTemplates(
   draft: NextDraft,
   capabilities: {
     grammarAvailable: boolean;
-    senseGroupsAvailable: boolean;
-    senseMetadataAvailable: boolean;
+    meaningGroupsAvailable: boolean;
+    meaningMetadataAvailable: boolean;
   },
   idFactory: () => string = () => crypto.randomUUID()
 ): NextDraft {
   const codes = draft.form_editor?.pos.map((pos) => pos.pos) ?? [];
-  const missingSenses = codes.filter(
-    (code) => !draft.senses.some((sense) => sense.part_of_speech === code)
+  const missingMeanings = codes.filter(
+    (code) => !draft.meanings.some((meaning) => meaning.part_of_speech === code)
   );
   const missingGrammars = capabilities.grammarAvailable
     ? codes.filter(
@@ -187,23 +187,23 @@ export function ensureMeaningTemplates(
           !draft.grammar_structures?.some((row) => row.part_of_speech === code)
       )
     : [];
-  if (!missingSenses.length && !missingGrammars.length) return draft;
+  if (!missingMeanings.length && !missingGrammars.length) return draft;
   const groups =
-    capabilities.senseGroupsAvailable && missingSenses.length
-      ? draft.sense_groups?.length
-        ? draft.sense_groups
+    capabilities.meaningGroupsAvailable && missingMeanings.length
+      ? draft.meaning_groups?.length
+        ? draft.meaning_groups
         : [{ id: idFactory(), name_zh: "", name_en: "" }]
       : undefined;
   return {
     ...draft,
-    ...(groups ? { sense_groups: groups } : {}),
-    senses: [
-      ...draft.senses,
-      ...missingSenses.map((code) =>
-        newSense(
+    ...(groups ? { meaning_groups: groups } : {}),
+    meanings: [
+      ...draft.meanings,
+      ...missingMeanings.map((code) =>
+        newMeaning(
           code,
           groups?.[0]?.id,
-          capabilities.senseMetadataAvailable,
+          capabilities.meaningMetadataAvailable,
           idFactory
         )
       )
@@ -305,21 +305,21 @@ export function replaceFormEditor(
             )
           }
         : {}),
-      senses: draft.senses
-        .filter((sense) => !removed.has(sense.part_of_speech ?? ""))
-        .map((sense: NextSense & { form_group_ids?: string[] }) => {
-          if (!sense.form_group_ids?.length) return sense;
+      meanings: draft.meanings
+        .filter((meaning) => !removed.has(meaning.part_of_speech ?? ""))
+        .map((meaning: NextMeaning & { form_group_ids?: string[] }) => {
+          if (!meaning.form_group_ids?.length) return meaning;
           const pos = form_editor.pos.find(
-            (pos) => pos.pos === sense.part_of_speech
+            (pos) => pos.pos === meaning.part_of_speech
           );
-          const form_group_ids = sense.form_group_ids.filter((id) =>
+          const form_group_ids = meaning.form_group_ids.filter((id) =>
             pos?.form_groups.some(
               (group) => group.id === id && group.scope === "dedicated"
             )
           );
-          return form_group_ids.length === sense.form_group_ids.length
-            ? sense
-            : { ...sense, form_group_ids };
+          return form_group_ids.length === meaning.form_group_ids.length
+            ? meaning
+            : { ...meaning, form_group_ids };
         })
     },
     types
@@ -351,7 +351,7 @@ export function draftForms(draft: NextDraft): NextForm[] {
 /** Local preview only; never replaces the complete editable draft. */
 export function dialectHeadword(
   draft: NextDraft,
-  senseId: string,
+  meaningId: string,
   locale: string,
   order: "forms" | "group-members" = "forms"
 ) {
@@ -362,7 +362,7 @@ export function dialectHeadword(
       draft.forms.find((f) => f.locale === "en")?.text ||
       draft.headword
     );
-  const code = draft.senses.find((s) => s.id === senseId)?.part_of_speech;
+  const code = draft.meanings.find((s) => s.id === meaningId)?.part_of_speech;
   const pos = editor.pos.find((p) => p.pos === code);
   if (!pos) return draft.headword;
   let forms = pos.forms;
@@ -406,7 +406,7 @@ export function preferredLocaleRows<T extends { locale: string }>(
 
 export function definitionSpelling(
   draft: NextDraft,
-  senseId: string,
+  meaningId: string,
   target: string
 ) {
   if (target !== "en-GB" && target !== "en-US") return;
@@ -418,8 +418,8 @@ export function definitionSpelling(
     )
   )
     return;
-  const from = dialectHeadword(draft, senseId, other).trim();
-  const to = dialectHeadword(draft, senseId, target).trim();
+  const from = dialectHeadword(draft, meaningId, other).trim();
+  const to = dialectHeadword(draft, meaningId, target).trim();
   if (!from || !to || from === to) return;
   return { from, to };
 }
@@ -435,20 +435,20 @@ export function definitionRowsForLocale(
   );
 }
 
-export function senseSummary(
-  sense: NextSense,
+export function meaningSummary(
+  meaning: NextMeaning,
   target: string,
   medium: string,
   spelling?: DefinitionSpelling
 ) {
   const translation =
-    sense.equivalents.find((row) => row.locale === medium && row.text.trim())
+    meaning.equivalents.find((row) => row.locale === medium && row.text.trim())
       ?.text ||
-    sense.definitions.find((row) => row.locale === medium && row.text.trim())
+    meaning.definitions.find((row) => row.locale === medium && row.text.trim())
       ?.text;
   if (translation) return translation;
-  const text = definitionRowsForLocale(sense.definitions, target).find((row) =>
-    row.text.trim()
+  const text = definitionRowsForLocale(meaning.definitions, target).find(
+    (row) => row.text.trim()
   )?.text;
   return text && spelling
     ? displayDefinition({ version: 2, text, annotations: [] }, spelling).text
@@ -457,11 +457,11 @@ export function senseSummary(
 
 function previewSharedDefinitions(
   draft: NextDraft,
-  sense: NextSense,
+  meaning: NextMeaning,
   target: string
 ) {
-  const spelling = definitionSpelling(draft, sense.id, target);
-  const rows = definitionRowsForLocale(sense.definitions, target);
+  const spelling = definitionSpelling(draft, meaning.id, target);
+  const rows = definitionRowsForLocale(meaning.definitions, target);
   if (!spelling) return rows;
   return rows.map((row) => {
     const content = displayDefinition(
@@ -483,8 +483,8 @@ export function previewDraft(
 ): NextEntryView {
   const forms = preferredLocaleRows(draftForms(draft), target);
   return {
-    ...(draft.sense_groups !== undefined
-      ? { sense_groups: draft.sense_groups }
+    ...(draft.meaning_groups !== undefined
+      ? { meaning_groups: draft.meaning_groups }
       : {}),
     ...(draft.grammar_structures !== undefined
       ? {
@@ -503,45 +503,45 @@ export function previewDraft(
     medium_locale: medium,
     forms,
     missing_forms: !forms.length,
-    senses: draft.senses.map((sense) => {
+    meanings: draft.meanings.map((meaning) => {
       const target_definitions = sharedDefinitions
-        ? previewSharedDefinitions(draft, sense, target)
-        : preferredLocaleRows(sense.definitions, target);
-      const medium_definitions = sense.definitions.filter(
+        ? previewSharedDefinitions(draft, meaning, target)
+        : preferredLocaleRows(meaning.definitions, target);
+      const medium_definitions = meaning.definitions.filter(
         (row) => row.locale === medium
       );
-      const equivalents = sense.equivalents.filter(
+      const equivalents = meaning.equivalents.filter(
         (row) => row.locale === medium
       );
       return {
-        ...(sense.component_usages !== undefined
-          ? { component_usages: sense.component_usages }
+        ...(meaning.component_usages !== undefined
+          ? { component_usages: meaning.component_usages }
           : {}),
-        ...(sense.relations !== undefined
-          ? { relations: sense.relations }
+        ...(meaning.relations !== undefined
+          ? { relations: meaning.relations }
           : {}),
-        id: sense.id,
-        ...(sense.level !== undefined ? { level: sense.level } : {}),
-        ...(sense.frequency !== undefined
-          ? { frequency: sense.frequency }
+        id: meaning.id,
+        ...(meaning.level !== undefined ? { level: meaning.level } : {}),
+        ...(meaning.frequency !== undefined
+          ? { frequency: meaning.frequency }
           : {}),
-        ...(sense.depends_on_context !== undefined
-          ? { depends_on_context: sense.depends_on_context }
+        ...(meaning.depends_on_context !== undefined
+          ? { depends_on_context: meaning.depends_on_context }
           : {}),
-        ...(sense.sense_group_id
-          ? { sense_group_id: sense.sense_group_id }
+        ...(meaning.meaning_group_id
+          ? { meaning_group_id: meaning.meaning_group_id }
           : {}),
-        ...(sense.sentence_ids !== undefined
-          ? { sentence_ids: sense.sentence_ids }
+        ...(meaning.sentence_ids !== undefined
+          ? { sentence_ids: meaning.sentence_ids }
           : {}),
         target_definitions,
         medium_definitions,
         equivalents,
-        no_equivalents: sense.no_equivalents?.includes(medium) ?? false,
+        no_equivalents: meaning.no_equivalents?.includes(medium) ?? false,
         missing_target_definitions: !target_definitions.length,
         missing_medium_definitions: !medium_definitions.length,
         missing_equivalents:
-          !equivalents.length && !sense.no_equivalents?.includes(medium)
+          !equivalents.length && !meaning.no_equivalents?.includes(medium)
       };
     })
   };
@@ -553,16 +553,16 @@ export function draftNodeCount(draft: NextDraft) {
       (count, row) => count + 1 + row.variants.length,
       0
     ) ?? 0) +
-    (draft.sense_groups?.length ?? 0) +
+    (draft.meaning_groups?.length ?? 0) +
     draft.forms.length +
-    draft.senses.length +
-    draft.senses.reduce(
-      (count, sense) =>
+    draft.meanings.length +
+    draft.meanings.reduce(
+      (count, meaning) =>
         count +
-        sense.definitions.length +
-        sense.equivalents.length +
-        (sense.relations?.length ?? 0) +
-        (sense.component_usages?.length ?? 0),
+        meaning.definitions.length +
+        meaning.equivalents.length +
+        (meaning.relations?.length ?? 0) +
+        (meaning.component_usages?.length ?? 0),
       0
     )
   );
@@ -570,9 +570,12 @@ export function draftNodeCount(draft: NextDraft) {
 
 export function remainingComponentUsages(
   remainingNodes: number,
-  sense: NextSense
+  meaning: NextMeaning
 ) {
-  return Math.min(remainingNodes, 100 - (sense.component_usages?.length ?? 0));
+  return Math.min(
+    remainingNodes,
+    100 - (meaning.component_usages?.length ?? 0)
+  );
 }
 
 export function draftProblem(
@@ -582,9 +585,9 @@ export function draftProblem(
 ): string | null {
   if (draftNodeCount(draft) > 500) return t("next_editor_draft_over_limit");
   if (equivalentMetadataAvailable) {
-    for (const sense of draft.senses) {
+    for (const meaning of draft.meanings) {
       const keys = new Set<string>();
-      for (const row of sense.equivalents) {
+      for (const row of meaning.equivalents) {
         const key = row.locale + ":" + equivalentKey(row.text);
         if (keys.has(key)) return t("next_editor_duplicate_equivalent");
         keys.add(key);
@@ -594,29 +597,29 @@ export function draftProblem(
           )
         )
           return t("next_editor_commonness_invalid");
-        if (sense.no_equivalents?.includes(row.locale))
+        if (meaning.no_equivalents?.includes(row.locale))
           return t("next_editor_no_equivalents_conflict");
       }
     }
   }
 
-  for (const [index, sense] of draft.senses.entries()) {
-    if (sense.level !== undefined && cefrRank(sense.level) === undefined)
+  for (const [index, meaning] of draft.meanings.entries()) {
+    if (meaning.level !== undefined && cefrRank(meaning.level) === undefined)
       return t("next_editor_invalid_meaning_level", { index: index + 1 });
     if (
-      sense.frequency !== undefined &&
-      (!/^\d+(?:\.\d{1,2})?$/u.test(sense.frequency) ||
-        Number(sense.frequency) > 100)
+      meaning.frequency !== undefined &&
+      (!/^\d+(?:\.\d{1,2})?$/u.test(meaning.frequency) ||
+        Number(meaning.frequency) > 100)
     )
       return t("next_editor_invalid_frequency", { index: index + 1 });
   }
-  for (const group of draft.sense_groups ?? []) {
+  for (const group of draft.meaning_groups ?? []) {
     if (
       [group.name_zh, group.name_en].some(
         (name) => [...name].length > 200 || /\p{Cc}/u.test(name)
       )
     )
-      return t("next_editor_sense_group_name_invalid");
+      return t("next_editor_meaning_group_name_invalid");
     if (
       [group.subtitle_zh, group.subtitle_en].some(
         (subtitle) =>
@@ -624,7 +627,7 @@ export function draftProblem(
           ([...subtitle].length > 200 || /\p{Cc}/u.test(subtitle))
       )
     )
-      return t("next_editor_sense_group_subtitle_invalid");
+      return t("next_editor_meaning_group_subtitle_invalid");
   }
   const texts: {
     text: string;
@@ -640,8 +643,8 @@ export function draftProblem(
       }),
       max: 200
     })),
-    ...draft.senses.flatMap((sense, index) => [
-      ...sense.definitions.map((row) => ({
+    ...draft.meanings.flatMap((meaning, index) => [
+      ...meaning.definitions.map((row) => ({
         ...row,
         label: t("next_editor_meaning_field", {
           index: index + 1,
@@ -652,7 +655,7 @@ export function draftProblem(
         max: 5000,
         multiline: true
       })),
-      ...sense.equivalents.map((row) => ({
+      ...meaning.equivalents.map((row) => ({
         ...row,
         label: t("next_editor_meaning_field", {
           index: index + 1,
@@ -683,7 +686,10 @@ export function draftProblem(
       { label: control.label }
     );
   if (
-    texts.length - 1 + draft.senses.length + (draft.sense_groups?.length ?? 0) >
+    texts.length -
+      1 +
+      draft.meanings.length +
+      (draft.meaning_groups?.length ?? 0) >
     500
   )
     return t("next_editor_node_limit");
@@ -753,25 +759,25 @@ export function grammarTagsValid(
     : grammarSubPosValid(grammar.part_of_speech, undefined, catalog);
 }
 
-export function grammarMatchesSense(
+export function grammarMatchesMeaning(
   grammar: NextGrammarStructure,
-  sense: NextSense,
+  meaning: NextMeaning,
   catalog?: PartOfSpeechCatalogResponse
 ): boolean {
   return (
-    grammarSelectMatchesSense(grammar, sense) &&
-    grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog)
+    grammarSelectMatchesMeaning(grammar, meaning) &&
+    grammarSubPosValid(meaning.part_of_speech, meaning.sub_pos, catalog)
   );
 }
 
 /** 编辑态下拉按草稿词性精确匹配；目录合法性留给发布校验。 */
-export function grammarSelectMatchesSense(
+export function grammarSelectMatchesMeaning(
   grammar: NextGrammarStructure,
-  sense: NextSense
+  meaning: NextMeaning
 ): boolean {
-  if (grammar.part_of_speech !== sense.part_of_speech) return false;
+  if (grammar.part_of_speech !== meaning.part_of_speech) return false;
   const codes = grammarSubPosCodes(grammar);
-  return sense.sub_pos ? codes.includes(sense.sub_pos) : !codes.length;
+  return meaning.sub_pos ? codes.includes(meaning.sub_pos) : !codes.length;
 }
 
 export function grammarNumbers(rows: NextGrammarStructure[] = []) {
@@ -808,18 +814,18 @@ function grammarContentComplete(grammar: NextGrammarStructure): boolean {
 
 export function defaultDefinitionGrammar(
   grammars: NextDraft["grammar_structures"],
-  sense: NextSense,
+  meaning: NextMeaning,
   catalog?: PartOfSpeechCatalogResponse
 ) {
   if (
-    !sense.sub_pos ||
+    !meaning.sub_pos ||
     (catalog &&
-      !grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog))
+      !grammarSubPosValid(meaning.part_of_speech, meaning.sub_pos, catalog))
   )
     return undefined;
   return grammars?.find(
     (grammar) =>
-      grammarSelectMatchesSense(grammar, sense) &&
+      grammarSelectMatchesMeaning(grammar, meaning) &&
       (!catalog || grammarTagsValid(grammar, catalog)) &&
       grammarContentComplete(grammar)
   );
@@ -837,19 +843,19 @@ export function withDefaultDefinitionGrammar(
 }
 
 export function fillNewGrammarDefaults(
-  sense: NextSense,
+  meaning: NextMeaning,
   previous: NextDraft["grammar_structures"],
   grammars: NextDraft["grammar_structures"],
   catalog?: PartOfSpeechCatalogResponse
-): NextSense {
-  if (!sense.definitions.length) return sense;
-  const grammar = defaultDefinitionGrammar(grammars, sense, catalog);
+): NextMeaning {
+  if (!meaning.definitions.length) return meaning;
+  const grammar = defaultDefinitionGrammar(grammars, meaning, catalog);
   // A new first choice after reordering must not refill a cleared selection.
-  if (!grammar || defaultDefinitionGrammar(previous, sense, catalog))
-    return sense;
+  if (!grammar || defaultDefinitionGrammar(previous, meaning, catalog))
+    return meaning;
   return {
-    ...sense,
-    definitions: sense.definitions.map((row) =>
+    ...meaning,
+    definitions: meaning.definitions.map((row) =>
       withDefaultDefinitionGrammar(row, grammar.id)
     )
   };
@@ -875,25 +881,25 @@ export function grammarBindingIssues(
         message: "请完整填写语法结构的英美内容"
       });
   }
-  for (const sense of draft.senses) {
+  for (const meaning of draft.meanings) {
     if (
       catalog &&
-      !grammarSubPosValid(sense.part_of_speech, sense.sub_pos, catalog)
+      !grammarSubPosValid(meaning.part_of_speech, meaning.sub_pos, catalog)
     )
       issues.push({
-        node_id: sense.id,
+        node_id: meaning.id,
         field: "sub_pos",
         message: "请选择词义的细分词性"
       });
-    for (const definition of sense.definitions) {
+    for (const definition of meaning.definitions) {
       if (definition.grammar_unbound) continue;
       const grammar = draft.grammar_structures.find(
         (row) => row.id === definition.grammar_structure_id
       );
       if (
         !grammar ||
-        !grammarSelectMatchesSense(grammar, sense) ||
-        (catalog && !grammarMatchesSense(grammar, sense, catalog))
+        !grammarSelectMatchesMeaning(grammar, meaning) ||
+        (catalog && !grammarMatchesMeaning(grammar, meaning, catalog))
       )
         issues.push({
           node_id: definition.id,
@@ -905,9 +911,9 @@ export function grammarBindingIssues(
   return issues;
 }
 
-export function generalSense(sense_id: string): NextDialectSense {
+export function generalMeaning(meaning_id: string): NextDialectMeaning {
   return {
-    sense_id,
+    meaning_id,
     usage: "general",
     no_equivalent: false,
     note: "",

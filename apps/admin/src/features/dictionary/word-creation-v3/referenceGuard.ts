@@ -37,11 +37,11 @@ export interface V3ReferenceIndex {
 export function referenceTargetNodeIds(
   reference: InboundReferenceV3
 ): string[] {
-  const { pos_id, base_form_id, form_id, variant_id, sense_id } =
+  const { pos_id, base_form_id, form_id, variant_id, meaning_id } =
     reference.target;
   return [
     ...new Set(
-      [pos_id, base_form_id, form_id, variant_id, sense_id].filter(
+      [pos_id, base_form_id, form_id, variant_id, meaning_id].filter(
         (id): id is string => typeof id === "string"
       )
     )
@@ -165,17 +165,17 @@ export function formReferenceCount(
 /** 词性下已保存的全部节点；词义 id 由词义步另传（词形步拿不到）。 */
 export function posNodeIds(
   pos: WordPosFormsV3,
-  senseIds: readonly string[] = []
+  meaningIds: readonly string[] = []
 ): string[] {
-  return [pos.pos_id, ...pos.forms.flatMap(formNodeIds), ...senseIds];
+  return [pos.pos_id, ...pos.forms.flatMap(formNodeIds), ...meaningIds];
 }
 
 export function posReferenceCount(
   index: V3ReferenceIndex,
   pos: WordPosFormsV3,
-  senseIds: readonly string[] = []
+  meaningIds: readonly string[] = []
 ): number {
-  return nodesBlockingReferenceCount(index, posNodeIds(pos, senseIds));
+  return nodesBlockingReferenceCount(index, posNodeIds(pos, meaningIds));
 }
 
 function groupForms(
@@ -200,11 +200,11 @@ export function groupDeleteReferenceCount(
   );
 }
 
-export function senseReferenceCount(
+export function meaningReferenceCount(
   index: V3ReferenceIndex,
-  senseId: string
+  meaningId: string
 ): number {
-  return nodesBlockingReferenceCount(index, [senseId]);
+  return nodesBlockingReferenceCount(index, [meaningId]);
 }
 
 export interface V3SpellingConflict {
@@ -298,7 +298,7 @@ export function spellingConflicts(
 export type V3ReferenceLink =
   | {
       kind: "local_sentence";
-      senseId: string;
+      meaningId: string;
       posId?: string;
       sentenceId: string;
       libraryHref: string;
@@ -313,11 +313,11 @@ export function referenceLink(reference: InboundReferenceV3): V3ReferenceLink {
   if (reference.kind === "shared_sentence") {
     if (!source.sentence_id) return { kind: "none" };
     const libraryHref = `/sentences/legacy?sentence=${encodeURIComponent(source.sentence_id)}`;
-    if (!target.sense_id)
+    if (!target.meaning_id)
       return { kind: "sentence_library", href: libraryHref };
     return {
       kind: "local_sentence",
-      senseId: target.sense_id,
+      meaningId: target.meaning_id,
       ...(target.pos_id ? { posId: target.pos_id } : {}),
       sentenceId: source.sentence_id,
       libraryHref
@@ -325,8 +325,8 @@ export function referenceLink(reference: InboundReferenceV3): V3ReferenceLink {
   }
   if (!source.entry_id) return { kind: "none" };
   const step =
-    reference.kind === "form_group_sense_binding" ||
-    (reference.kind === "phrase_component" && !source.sense_id)
+    reference.kind === "form_group_meaning_binding" ||
+    (reference.kind === "phrase_component" && !source.meaning_id)
       ? "forms"
       : "meanings";
   const params = new URLSearchParams();
@@ -417,12 +417,12 @@ export function locateV3Node(
     }
   }
   for (const pos of word.meanings.pos) {
-    for (const sense of pos.senses) {
-      if (sense.id === nodeId || containsNodeId(sense, nodeId)) {
+    for (const meaning of pos.meanings) {
+      if (meaning.id === nodeId || containsNodeId(meaning, nodeId)) {
         return {
           step: "meanings",
-          node_id: sense.id,
-          field: "sense",
+          node_id: meaning.id,
+          field: "meaning",
           pos_id: pos.pos_id,
           ancestor_node_ids: [pos.pos_id]
         };

@@ -5,7 +5,7 @@ import {
   currentSentenceCandidates,
   matchesSentenceTarget,
   sameSentenceTarget,
-  savedSenseTargets
+  savedMeaningTargets
 } from "./associationModel";
 const phrase = {
   id: "entry",
@@ -120,7 +120,7 @@ it("快捷关联按组与成员顺序去重，调序不改变候选身份且保�
       form_id
     }))
   }));
-  const before = savedSenseTargets(word, "sense");
+  const before = savedMeaningTargets(word, "meaning");
   expect(before.map((item) => item.target.target_form_id)).toEqual([
     "base",
     "past",
@@ -128,10 +128,10 @@ it("快捷关联按组与成员顺序去重，调序不改变候选身份且保�
     "historical-base"
   ]);
   pos.form_groups[0]!.members.reverse();
-  const after = savedSenseTargets(word, "sense");
+  const after = savedMeaningTargets(word, "meaning");
   expect(after).toEqual([before[1], before[0], before[2], before[3]]);
   pos.form_groups.reverse();
-  expect(savedSenseTargets(word, "sense")).toEqual([
+  expect(savedMeaningTargets(word, "meaning")).toEqual([
     before[0],
     before[2],
     before[1],
@@ -143,7 +143,7 @@ it("快捷关联按组与成员顺序去重，调序不改变候选身份且保�
     "second-only",
     "historical-base"
   ]);
-  expect(savedSenseTargets(word, "missing-sense")).toEqual([]);
+  expect(savedMeaningTargets(word, "missing-meaning")).toEqual([]);
 });
 
 type Linked = Extract<SentenceTarget, { state: "linked" }>;
@@ -156,7 +156,7 @@ function linkedTarget(overrides: Partial<Linked> = {}): Linked {
     target_base_form_id: "base",
     target_form_id: "form",
     target_variant_id: "variant",
-    target_sense_id: "sense",
+    target_meaning_id: "meaning",
     ...overrides
   };
 }
@@ -215,7 +215,10 @@ describe("sameSentenceTarget：结构漂移后的认领口径", () => {
       sameSentenceTarget(linkedTarget(), linkedTarget({ target_form_id: "x" }))
     ).toBe(false);
     expect(
-      sameSentenceTarget(linkedTarget(), linkedTarget({ target_sense_id: "x" }))
+      sameSentenceTarget(
+        linkedTarget(),
+        linkedTarget({ target_meaning_id: "x" })
+      )
     ).toBe(false);
     expect(
       sameSentenceTarget(

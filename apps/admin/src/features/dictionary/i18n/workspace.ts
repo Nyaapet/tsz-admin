@@ -226,9 +226,9 @@ export const workspaceMessages = {
   progress_dialect: ["语言识别", "語言識別", "Language"],
   progress_parts_of_speech: ["基本词性", "基本詞性", "Parts of speech"],
   progress_forms: ["词形变化", "詞形變化", "Inflections"],
-  progress_sense_groups: ["语义区间", "語義區間", "Sense groups"],
+  progress_meaning_groups: ["语义区间", "語義區間", "Meaning groups"],
   progress_grammar_structures: ["语法结构", "文法結構", "Grammar structures"],
-  progress_senses: ["多维词义", "多維詞義", "Definitions"],
+  progress_meanings: ["多维词义", "多維詞義", "Definitions"],
   progress_sentences: ["多维例句", "多維例句", "Examples"],
   progress_forms_count: [
     "包含原形；同类型、拼写和全部音标均相同的词形合并计数",

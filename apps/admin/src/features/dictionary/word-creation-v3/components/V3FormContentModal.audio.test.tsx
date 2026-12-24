@@ -247,7 +247,7 @@ it("发布检查定位到美式配音，手动保存默认音色不改动英式�
       schema_version: 1,
       headword: "centre",
       forms: [],
-      senses: [],
+      meanings: [],
       form_editor: forms
     },
     {

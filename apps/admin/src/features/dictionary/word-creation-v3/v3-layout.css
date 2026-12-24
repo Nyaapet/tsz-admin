@@ -64,7 +64,7 @@
 }
 
 /* 语义区间卡片挪到步骤顶层后，遗留的 14px margin 会与容器 gap 叠成 30px。 */
-.v3-meanings-v2 > .word-sense-groups-card {
+.v3-meanings-v2 > .word-meaning-groups-card {
   margin-bottom: 0;
 }
 
@@ -77,9 +77,9 @@
 }
 
 /* 字段标签和表头统一轻微内缩，落在输入框圆角起点略偏左的位置。 */
-.v3-meanings-v2 .word-sense-field > .ui-typography:first-child,
-.v3-meanings-v2 .word-sense-context-toggle > .ui-typography:first-child,
-.v3-meanings-v2 .word-sense-group-heads > span:not(:empty),
+.v3-meanings-v2 .word-meaning-field > .ui-typography:first-child,
+.v3-meanings-v2 .word-meaning-context-toggle > .ui-typography:first-child,
+.v3-meanings-v2 .word-meaning-group-heads > span:not(:empty),
 .v3-meanings-v2 .word-list-header > span:not(:empty),
 .v3-meanings-v2 .word-relation-column-heads > span:not(:empty) {
   display: block;
@@ -92,21 +92,21 @@
   line-height: 20px;
 }
 
-.v3-meanings-v2 .word-sense-meta-grid > .word-sense-field:first-child {
+.v3-meanings-v2 .word-meaning-meta-grid > .word-meaning-field:first-child {
   width: min(64px, 100%);
 }
 
-.v3-meanings-v2 .word-sense-field-frequency {
+.v3-meanings-v2 .word-meaning-field-frequency {
   width: min(112px, 100%);
 }
 
 /* 网格是固定列宽的一行，词形与发音放在最后另起一行，跨两列免得挤进 64px 的等级列。 */
-.v3-meanings-v2 .word-sense-field-form-group {
+.v3-meanings-v2 .word-meaning-field-form-group {
   grid-column: 1 / span 2;
 }
 
 @container (min-width: 981px) {
-  .v3-meanings-v2 .word-sense-meta-grid {
+  .v3-meanings-v2 .word-meaning-meta-grid {
     grid-template-columns:
       64px minmax(190px, 1.45fr) minmax(210px, 1.35fr)
       112px minmax(130px, 0.72fr);
@@ -124,7 +124,7 @@
   color: #6f7785;
 }
 
-.v3-meanings-v2 .word-sense-meta-grid :where(.ui-input, .ui-select) {
+.v3-meanings-v2 .word-meaning-meta-grid :where(.ui-input, .ui-select) {
   width: 100%;
   margin-top: 6px;
 }
@@ -153,7 +153,7 @@
 
 .v3-meanings-v2
   :is(
-    .word-sense-group-item,
+    .word-meaning-group-item,
     .word-definition-row,
     .word-definition-list-header
   ) {
@@ -161,18 +161,18 @@
 }
 
 .v3-meanings-v2
-  :is(.word-sense-group-item, .word-definition-row)
+  :is(.word-meaning-group-item, .word-definition-row)
   > .word-sort-actions {
   justify-self: end;
 }
 
-.v3-meanings-v2 .word-sense-group-item {
+.v3-meanings-v2 .word-meaning-group-item {
   padding-block: var(--word-row-padding);
 }
 
 @media (min-width: 901px) {
-  .v3-meanings-v2 .word-sense-group-heads,
-  .v3-meanings-v2 .word-sense-group-item {
+  .v3-meanings-v2 .word-meaning-group-heads,
+  .v3-meanings-v2 .word-meaning-group-item {
     grid-template-columns:
       var(--word-leading-width) minmax(0, 1fr) minmax(0, 1fr)
       24px;
@@ -250,12 +250,12 @@
 }
 
 .v3-meanings-v2 .word-table-row,
-.v3-meanings-v2 .word-sense-group-item {
+.v3-meanings-v2 .word-meaning-group-item {
   border-bottom: 1px solid #eceff3;
 }
 
 .v3-meanings-v2 .word-table-row:last-of-type,
-.v3-meanings-v2 .word-sense-group-item:last-of-type {
+.v3-meanings-v2 .word-meaning-group-item:last-of-type {
   border-bottom: 0;
 }
 
@@ -324,13 +324,13 @@
 }
 
 /* 词义区块默认保留双按钮操作列；释义行的拖动已前移，行级覆盖为单个删除按钮的宽度。 */
-.v3-meanings-v2 .word-sense-section {
+.v3-meanings-v2 .word-meaning-section {
   --word-ops-col: 56px;
 }
 
 /* 容器的 8px gap 同时管着「等级那排 → 第一个分组」和「分组之间」，两层读起来一样平。
    补一档给前者，让卡片直属内容与子分组分得开。 */
-.v3-meanings-v2 .word-sense-meta-grid + .word-sense-section {
+.v3-meanings-v2 .word-meaning-meta-grid + .word-meaning-section {
   margin-top: var(--ui-space-2);
 }
 

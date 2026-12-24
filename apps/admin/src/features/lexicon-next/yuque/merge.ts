@@ -2,15 +2,15 @@ import type {
   NextAgentSection,
   NextDraft,
   NextEquivalentCatalog,
-  NextSense,
+  NextMeaning,
   NextSentence,
   PartOfSpeechCatalogResponse
 } from "@tsz/types";
 import {
   draftProblem,
   ensureMeaningTemplates,
-  newSense,
-  senseSummary
+  newMeaning,
+  meaningSummary
 } from "../model";
 import {
   commonnessUnits,
@@ -23,7 +23,7 @@ import { exampleLevels } from "../sentenceModel";
 import { generatedRelationCandidates } from "../generatedRelations";
 import { importForms, matchesName, resolvePos } from "./importForms";
 import type {
-  ImportedSense,
+  ImportedMeaning,
   Source,
   YuqueDocument,
   Reading
@@ -49,7 +49,7 @@ export type ImportRow = {
   field:
     | "forms"
     | "groups"
-    | "senses"
+    | "meanings"
     | "definitions"
     | "examples"
     | "equivalents"
@@ -64,25 +64,25 @@ export type ImportRow = {
   content?:
     | { kind: "groups"; value: YuqueDocument["groups"][number] }
     | { kind: "forms"; value: Reading[] }
-    | { kind: "senses"; value: ImportedSense }
-    | { kind: "definitions"; value: ImportedSense["definitions"][number] }
-    | { kind: "examples"; value: ImportedSense["examples"][number] }
-    | { kind: "equivalents"; value: ImportedSense["equivalents"][number] }
-    | { kind: "relations"; value: ImportedSense["relations"][number] };
-  createsSense?: boolean;
+    | { kind: "meanings"; value: ImportedMeaning }
+    | { kind: "definitions"; value: ImportedMeaning["definitions"][number] }
+    | { kind: "examples"; value: ImportedMeaning["examples"][number] }
+    | { kind: "equivalents"; value: ImportedMeaning["equivalents"][number] }
+    | { kind: "relations"; value: ImportedMeaning["relations"][number] };
+  createsMeaning?: boolean;
 
   itemKey?: string;
   before?: string;
   append?: boolean;
   status: "add" | "same" | "conflict" | "review" | "skip";
   number?: string;
-  choice?: "use" | "level" | "sense" | "sub";
+  choice?: "use" | "level" | "meaning" | "sub";
   options?: { value: string; label: string }[];
 };
 export const panels = [
   "forms",
   "groups",
-  "senses",
+  "meanings",
   "definitions",
   "equivalents",
   "relations",
@@ -94,17 +94,17 @@ export function panelOf(row: ImportRow): Panel | "warning" {
     case "level":
     case "context":
     case "sub":
-      return "senses";
+      return "meanings";
     case "groups":
-      return row.number ? "senses" : "groups";
+      return row.number ? "meanings" : "groups";
     default:
       return row.field;
   }
 }
 
-type SenseBindings = Map<string, { id: string; created: boolean }>;
+type MeaningBindings = Map<string, { id: string; created: boolean }>;
 export type ImportPlan = {
-  bindings: SenseBindings;
+  bindings: MeaningBindings;
   draft: NextDraft;
   sentences: NextSentence[];
   rows: ImportRow[];
@@ -115,7 +115,7 @@ export type ImportPlan = {
 export type Decisions = Record<string, string>;
 const uid = () => crypto.randomUUID();
 const same = (a: string, b: string) => equivalentKey(a) === equivalentKey(b);
-const isPlaceholder = (s: NextSense) =>
+const isPlaceholder = (s: NextMeaning) =>
   !s.definitions.length &&
   !s.equivalents.length &&
   !s.sentence_ids?.length &&
@@ -127,7 +127,7 @@ const isPlaceholder = (s: NextSense) =>
   !s.depends_on_context &&
   (!s.level || s.level === "A1") &&
   (!s.frequency || /^0(?:\.0{1,2})?$/.test(s.frequency));
-function matches(s: NextSense, record: ImportedSense) {
+function matches(s: NextMeaning, record: ImportedMeaning) {
   return (
     s.definitions.some(
       (d) =>
@@ -155,8 +155,8 @@ function conflictKey(key: string, before: string | undefined, after: string) {
 }
 
 function planChildren(
-  record: ImportedSense,
-  s: NextSense,
+  record: ImportedMeaning,
+  s: NextMeaning,
   target: ImportTarget & {
     previewExamples?: ReadonlyMap<string, ImportRow["status"]>;
   },
@@ -169,7 +169,7 @@ function planChildren(
   const { medium, sections } = target;
   const number = record.number;
   const originals =
-    target.draft.senses.find((v) => v.id === s.id)?.definitions ?? [];
+    target.draft.meanings.find((v) => v.id === s.id)?.definitions ?? [];
   function add(
     field: ImportRow["field"],
     index: number,
@@ -192,7 +192,7 @@ function planChildren(
   function choose(row: ImportRow) {
     row.choice = "use";
     row.key +=
-      ":" + (target.draft.senses.some((v) => v.id === s.id) ? s.id : "new");
+      ":" + (target.draft.meanings.some((v) => v.id === s.id) ? s.id : "new");
     row.key = conflictKey(row.key, row.before, row.after);
     const apply = choices[row.key] === "use";
     row.status = apply ? "add" : "conflict";
@@ -214,7 +214,7 @@ function planChildren(
         (d.level && !level(d.level))
       )
         continue;
-      const match = (v: NextSense["definitions"][number]) =>
+      const match = (v: NextMeaning["definitions"][number]) =>
         v.locale === d.lang && same(v.text, d.text);
       const exact = s.definitions.find(
         (v) =>
@@ -342,7 +342,7 @@ function planChildren(
         continue;
       const [v] = generatedRelationCandidates(
         draft,
-        [{ ...r, sense: 0, score: Number(r.score) }],
+        [{ ...r, meaning: 0, score: Number(r.score) }],
         1
       );
       if (!v) continue;
@@ -389,7 +389,7 @@ function planChildren(
       row.content = { kind: "examples", value: r };
       if (row.status === "skip") continue;
       row.key = "example:" + number + ":" + i;
-      // An earlier sense may have introduced a conflicting translation or
+      // An earlier meaning may have introduced a conflicting translation or
       // level. Narrowing the preview cannot turn that review into approval.
       if (target.previewExamples) {
         const status = target.previewExamples.get(row.key);
@@ -489,12 +489,12 @@ export function buildImport(
   url: string,
   target: ImportTarget,
   choices: Decisions,
-  previous: SenseBindings = new Map(),
+  previous: MeaningBindings = new Map(),
   scope?: {
     panels: Panel[];
     numbers: Set<string>;
     newNumbers: Set<string>;
-    sense?: string;
+    meaning?: string;
     previewExamples: ReadonlyMap<string, ImportRow["status"]>;
   }
 ): ImportPlan {
@@ -522,14 +522,14 @@ export function buildImport(
     !["en-US", "en-GB"].includes(target.target)
   )
     return { ...plan, blocked: "language" };
-  if (!doc.senses.length && !doc.forms.length)
+  if (!doc.meanings.length && !doc.forms.length)
     return { ...plan, blocked: "structure" };
   const { catalog } = target;
   const included = (panel: Panel) => !scope || scope.panels.includes(panel);
-  const needsSenses = included("senses") || !!scope?.numbers.size;
+  const needsMeanings = included("meanings") || !!scope?.numbers.size;
   const sections = target.sections.filter((section) => {
-    if (section === "grammar" || section === "senses") return needsSenses;
-    if (section === "groups") return needsSenses || included("groups");
+    if (section === "grammar" || section === "meanings") return needsMeanings;
+    if (section === "groups") return needsMeanings || included("groups");
     return !scope || scope.panels.some((p) => p === section);
   });
   const scopedTarget = {
@@ -538,32 +538,35 @@ export function buildImport(
     previewExamples: scope?.previewExamples
   };
   const neededGroups = new Set(
-    doc.senses
-      .filter((s) => included("senses") || scope?.newNumbers.has(s.number))
+    doc.meanings
+      .filter((s) => included("meanings") || scope?.newNumbers.has(s.number))
       .map((s) => s.group)
   );
   const parts = catalog.items.filter((p) => p.kind === target.kind);
   const used = new Set<string>();
-  const placeholders = (target.draft.sense_groups ?? []).filter(
+  const placeholders = (target.draft.meaning_groups ?? []).filter(
     (g) =>
       ![g.name_en, g.name_zh, g.subtitle_zh, g.subtitle_en].some((v) =>
         v?.trim()
       )
   );
-  const empty = (s: NextSense) =>
+  const empty = (s: NextMeaning) =>
     isPlaceholder(s) &&
-    (!s.sense_group_id || placeholders.some((g) => g.id === s.sense_group_id));
+    (!s.meaning_group_id ||
+      placeholders.some((g) => g.id === s.meaning_group_id));
   const groups = new Map<string, string>();
   if (sections.includes("groups"))
     for (const [i, g] of doc.groups.entries()) {
       if (
-        scope?.sense &&
-        !doc.senses.some((s) => s.number === scope.sense && s.group === g.zh)
+        scope?.meaning &&
+        !doc.meanings.some(
+          (s) => s.number === scope.meaning && s.group === g.zh
+        )
       )
         continue;
       if (!included("groups") && !neededGroups.has(g.zh)) continue;
       const matches =
-        draft.sense_groups?.filter(
+        draft.meaning_groups?.filter(
           (v) => same(v.name_zh, g.zh) || same(v.name_en, g.en)
         ) ?? [];
       const found = matches[0];
@@ -627,7 +630,7 @@ export function buildImport(
         continue;
       }
       const id = uid();
-      (draft.sense_groups ??= []).push({
+      (draft.meaning_groups ??= []).push({
         id,
         name_zh: g.zh,
         name_en: g.en,
@@ -642,19 +645,19 @@ export function buildImport(
       row.status = "add";
     }
   // Resolve all matches against the original draft. Consuming a target in one
-  // row must never cause another row to become an implicit new sense.
+  // row must never cause another row to become an implicit new meaning.
   const assignedIds = new Set<string>();
   const createdIds = new Set<string>();
   for (const binding of previous.values()) {
     assignedIds.add(binding.id);
     if (binding.created) createdIds.add(binding.id);
   }
-  const identity = doc.senses.map((record) => {
+  const identity = doc.meanings.map((record) => {
     const pos = resolvePos(parts, record.pos, record.sub);
-    const pool = target.draft.senses.filter(
+    const pool = target.draft.meanings.filter(
       (s) => s.part_of_speech === pos?.code
     );
-    // A newly created sense may still lack definitions and equivalents.
+    // A newly created meaning may still lack definitions and equivalents.
     const mapped = previous.get(record.number);
     const hits = pool.filter((s) =>
       mapped ? s.id === mapped.id : !assignedIds.has(s.id) && matches(s, record)
@@ -669,19 +672,19 @@ export function buildImport(
       hits.length === 1 && claims.get(hits[0]!.id) === 1 ? [hits[0]!.id] : []
     )
   );
-  if (sections.includes("senses"))
+  if (sections.includes("meanings"))
     for (const { record: r, pos, pool, hits } of identity) {
       const { number, source } = r;
-      if (scope?.sense && number !== scope.sense) continue;
-      if (!included("senses") && !scope?.numbers.has(number)) continue;
+      if (scope?.meaning && number !== scope.meaning) continue;
+      if (!included("meanings") && !scope?.numbers.has(number)) continue;
       const row: ImportRow = {
-        field: "senses",
-        content: { kind: "senses", value: r },
+        field: "meanings",
+        content: { kind: "meanings", value: r },
         source,
         after: [r.label, r.pos, r.sub, r.level, r.group]
           .filter(Boolean)
           .join(" · "),
-        key: "sense:" + number,
+        key: "meaning:" + number,
         number,
         status: "review"
       };
@@ -694,7 +697,7 @@ export function buildImport(
           : undefined;
       let picked = automatic;
       if (!automatic && pool.some((s) => !empty(s) && !createdIds.has(s.id))) {
-        row.choice = "sense";
+        row.choice = "meaning";
         row.options = pool.flatMap((s, i) =>
           used.has(s.id) || reserved.has(s.id)
             ? []
@@ -703,7 +706,7 @@ export function buildImport(
                   value: s.id,
                   label: [
                     i + 1,
-                    senseSummary(s, target.target, target.medium) ??
+                    meaningSummary(s, target.target, target.medium) ??
                       pos.name_zh,
                     s.level
                   ]
@@ -725,38 +728,38 @@ export function buildImport(
         picked = pool.find(
           (s) => empty(s) && !used.has(s.id) && !reserved.has(s.id)
         );
-      const sense =
-        draft.senses.find((s) => s.id === picked?.id) ??
-        newSense(pos.code, undefined, false);
-      if (!picked) draft.senses.push(sense);
-      used.add(sense.id);
+      const meaning =
+        draft.meanings.find((s) => s.id === picked?.id) ??
+        newMeaning(pos.code, undefined, false);
+      if (!picked) draft.meanings.push(meaning);
+      used.add(meaning.id);
       const blank = !picked || (empty(picked) && !assignedIds.has(picked.id));
       plan.bindings.set(number, {
-        id: sense.id,
-        created: blank || createdIds.has(sense.id)
+        id: meaning.id,
+        created: blank || createdIds.has(meaning.id)
       });
-      row.createsSense = blank;
+      row.createsMeaning = blank;
       row.status = blank ? "add" : "same";
-      if (!included("senses") && !blank) {
-        planChildren(r, sense, scopedTarget, plan, choices, url, doc.title);
+      if (!included("meanings") && !blank) {
+        planChildren(r, meaning, scopedTarget, plan, choices, url, doc.title);
         continue;
       }
       if (picked)
-        row.before = senseSummary(picked, target.target, target.medium);
+        row.before = meaningSummary(picked, target.target, target.medium);
       function assign(
-        key: "level" | "depends_on_context" | "sense_group_id" | "sub_pos",
+        key: "level" | "depends_on_context" | "meaning_group_id" | "sub_pos",
         value: string | boolean | undefined
       ) {
-        if (value === undefined || sense[key] === value) return;
-        if (!blank && sense[key] !== undefined) {
+        if (value === undefined || meaning[key] === value) return;
+        if (!blank && meaning[key] !== undefined) {
           const describe = (v: string | boolean) =>
-            key === "sense_group_id"
-              ? (draft.sense_groups?.find((g) => g.id === v)?.name_zh ?? "—")
+            key === "meaning_group_id"
+              ? (draft.meaning_groups?.find((g) => g.id === v)?.name_zh ?? "—")
               : String(v);
-          const before = describe(sense[key]!);
+          const before = describe(meaning[key]!);
           const after = describe(value);
           const id = conflictKey(
-            key + ":" + number + ":" + sense.id,
+            key + ":" + number + ":" + meaning.id,
             before,
             after
           );
@@ -767,7 +770,7 @@ export function buildImport(
             field:
               key === "depends_on_context"
                 ? "context"
-                : key === "sense_group_id"
+                : key === "meaning_group_id"
                   ? "groups"
                   : key === "sub_pos"
                     ? "sub"
@@ -780,7 +783,7 @@ export function buildImport(
           });
           if (!accept) return;
         }
-        Object.assign(sense, { [key]: value });
+        Object.assign(meaning, { [key]: value });
         row.status = "add";
       }
       if (target.metadata) {
@@ -806,7 +809,7 @@ export function buildImport(
           after: r.group,
           status: "review"
         });
-      assign("sense_group_id", groupId);
+      assign("meaning_group_id", groupId);
       if (sections.includes("grammar") && r.sub) {
         const sub = pos.sub_parts.find((v) => matchesName(r.sub, v));
         if (sub) {
@@ -823,7 +826,7 @@ export function buildImport(
             number,
             after: r.sub,
             status: selected
-              ? sense.sub_pos === selected.code
+              ? meaning.sub_pos === selected.code
                 ? "same"
                 : "add"
               : choice === "skip"
@@ -841,30 +844,33 @@ export function buildImport(
           }
         }
       }
-      planChildren(r, sense, scopedTarget, plan, choices, url, doc.title);
+      planChildren(r, meaning, scopedTarget, plan, choices, url, doc.title);
     }
   // The editor seeds a blank group shared by all unfilled parts of speech.
   // Only reuse its identity when every old reference has moved to an import.
   for (const g of placeholders) {
     if (
-      !draft.sense_groups ||
-      draft.senses.some((s) => s.sense_group_id === g.id)
+      !draft.meaning_groups ||
+      draft.meanings.some((s) => s.meaning_group_id === g.id)
     )
       continue;
-    const moved = target.draft.senses.find(
-      (s) => s.sense_group_id === g.id && empty(s)
+    const moved = target.draft.meanings.find(
+      (s) => s.meaning_group_id === g.id && empty(s)
     );
     const assigned =
-      moved && draft.senses.find((s) => s.id === moved.id)?.sense_group_id;
-    if (!assigned || target.draft.sense_groups?.some((x) => x.id === assigned))
+      moved && draft.meanings.find((s) => s.id === moved.id)?.meaning_group_id;
+    if (
+      !assigned ||
+      target.draft.meaning_groups?.some((x) => x.id === assigned)
+    )
       continue;
-    const next = draft.sense_groups.find((x) => x.id === assigned);
+    const next = draft.meaning_groups.find((x) => x.id === assigned);
     if (!next) continue;
-    draft.sense_groups = draft.sense_groups
+    draft.meaning_groups = draft.meaning_groups
       .filter((x) => x.id !== assigned)
       .map((x) => (x.id === g.id ? { ...next, id: g.id } : x));
-    for (const s of draft.senses)
-      if (s.sense_group_id === assigned) s.sense_group_id = g.id;
+    for (const s of draft.meanings)
+      if (s.meaning_group_id === assigned) s.meaning_group_id = g.id;
   }
   try {
     draft = importForms(doc, scopedTarget, draft, rows) ?? draft;
@@ -873,8 +879,8 @@ export function buildImport(
     if (rows.some((row) => row.field === "forms" && row.status === "add")) {
       draft = ensureMeaningTemplates(draft, {
         grammarAvailable: target.sections.includes("grammar"),
-        senseGroupsAvailable: target.sections.includes("groups"),
-        senseMetadataAvailable: target.metadata
+        meaningGroupsAvailable: target.sections.includes("groups"),
+        meaningMetadataAvailable: target.metadata
       });
     }
   } catch {
@@ -906,8 +912,8 @@ export function selectImport(
   url: string,
   target: ImportTarget,
   choices: Decisions,
-  previous: SenseBindings,
-  sense?: string
+  previous: MeaningBindings,
+  meaning?: string
 ) {
   const numbers = new Set<string>();
   for (const row of full.rows) {
@@ -921,8 +927,8 @@ export function selectImport(
       numbers.add(row.number);
   }
   return buildImport(doc, url, target, choices, previous, {
-    panels: sense ? selected.filter((p) => p !== "forms") : selected,
-    sense,
+    panels: meaning ? selected.filter((p) => p !== "forms") : selected,
+    meaning,
     previewExamples: new Map(
       full.rows
         .filter((row) => row.field === "examples")
@@ -931,7 +937,7 @@ export function selectImport(
     numbers,
     newNumbers: new Set(
       full.rows.flatMap((row) =>
-        row.createsSense && row.number && numbers.has(row.number)
+        row.createsMeaning && row.number && numbers.has(row.number)
           ? [row.number]
           : []
       )

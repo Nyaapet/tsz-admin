@@ -116,7 +116,7 @@ function V3GrammarFormPickerLegacy({
   const [readingPending, setReadingPending] = useState(false);
   const [readingError, setReadingError] = useCreationMessageState();
   const [error, setError] = useCreationMessageState();
-  const [senses, setSenses] = useState<
+  const [meaningOptions, setMeaningOptions] = useState<
     Array<{ value: string; level: string; gloss: string }>
   >([]);
   const draftPending = !sameTarget(selected, initialSelected);
@@ -139,7 +139,7 @@ function V3GrammarFormPickerLegacy({
   useEffect(() => {
     let active = true;
     setReadings([]);
-    setSenses([]);
+    setMeaningOptions([]);
     setReadingError("");
     const selected = selectedRef.current;
     if (!selected) {
@@ -192,26 +192,26 @@ function V3GrammarFormPickerLegacy({
             (member) => member.form_id === target.target_form_id
           )
         );
-        setSenses(
+        setMeaningOptions(
           (
             targetMeanings?.pos.find(
               (pos) => pos.pos_id === target.target_pos_id
-            )?.senses ?? []
+            )?.meanings ?? []
           )
             .filter(
-              (sense) =>
+              (meaning) =>
                 group?.scope === "general" ||
                 (!!group &&
                   (
-                    sense.form_group_ids ??
-                    (sense.form_group_id ? [sense.form_group_id] : [])
+                    meaning.form_group_ids ??
+                    (meaning.form_group_id ? [meaning.form_group_id] : [])
                   ).includes(group.id))
             )
-            .map((sense) => ({
-              value: sense.id,
-              level: sense.level,
+            .map((meaning) => ({
+              value: meaning.id,
+              level: meaning.level,
               gloss:
-                sense.definitions.flatMap((definition) =>
+                meaning.definitions.flatMap((definition) =>
                   "text" in definition.content ? [definition.content.text] : []
                 )[0] ?? ""
             }))
@@ -588,22 +588,22 @@ function V3GrammarFormPickerLegacy({
             aria-label={t("creation_meaning_for_this_reading")}
             allowClear
             placeholder={t("creation_select_a_meaning_optional")}
-            options={senses.map((sense) => ({
-              value: sense.value,
-              label: t("creation_reading_sense", {
-                level: sense.level,
-                gloss: sense.gloss || t("creation_definition_not_entered")
+            options={meaningOptions.map((meaning) => ({
+              value: meaning.value,
+              label: t("creation_reading_meaning", {
+                level: meaning.level,
+                gloss: meaning.gloss || t("creation_definition_not_entered")
               })
             }))}
-            value={selected.reading_reference?.sense_id}
-            onChange={(sense_id) =>
+            value={selected.reading_reference?.meaning_id}
+            onChange={(meaning_id) =>
               setSelected(
                 (current) =>
                   current && {
                     ...current,
                     reading_reference: {
                       ...current.reading_reference,
-                      sense_id
+                      meaning_id
                     }
                   }
               )

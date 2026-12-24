@@ -30,7 +30,7 @@ const preview: NextPublicationPreview = {
   issues: [],
   warnings: [
     {
-      node_id: "sense",
+      node_id: "meaning",
       field: "audio_assets",
       message: "缺少音频，本次仅发布文本内容"
     }
@@ -44,7 +44,7 @@ const published: NextPublication = {
   published_by_admin_id: "actor",
   published_at: "2026-11-16T00:00:00Z",
   snapshot: {
-    draft: { schema_version: 1, headword: "centre", forms: [], senses: [] },
+    draft: { schema_version: 1, headword: "centre", forms: [], meanings: [] },
     sentence_resources: [],
     relation_targets: []
   }
@@ -143,7 +143,7 @@ describe("逐条确认例句", () => {
     node_id: "gb-variant",
     field: "sentence_usage_review",
     message: "请核对英式例句用法",
-    sense_id: "sense-1",
+    meaning_id: "meaning-1",
     sentence_id: "sentence-1",
     variant_id: "gb-variant",
     target_locale: "en-GB" as const,
@@ -522,7 +522,7 @@ describe("新版发布确认", () => {
   it("阻塞项禁止确认；版本冲突清除旧令牌并进入比较流程", async () => {
     const p = props();
     const equivalentIssue = {
-      node_id: "sense",
+      node_id: "meaning",
       field: "equivalents",
       message: "请填写所属媒介语言的解释或译词，或明确无对应译词"
     };
@@ -530,7 +530,7 @@ describe("新版发布确认", () => {
       ...preview,
       can_publish: false,
       issues: [
-        { node_id: "sense", field: "level", message: "请选择词义等级" },
+        { node_id: "meaning", field: "level", message: "请选择词义等级" },
         equivalentIssue
       ]
     });
@@ -544,7 +544,7 @@ describe("新版发布确认", () => {
       await screen.findByRole("button", { name: "请选择词义等级" })
     );
     expect(locate).toHaveBeenCalledWith({
-      node_id: "sense",
+      node_id: "meaning",
       field: "level",
       message: "请选择词义等级"
     });

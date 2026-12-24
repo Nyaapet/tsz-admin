@@ -201,7 +201,7 @@ function V3FormsSlot({ context }: { context: V3WizardSlotContext }) {
   const blockedReferences = context.impact?.blocked_references ?? [];
   const preparingRef = useRef(false);
   const bindingsDirty =
-    context.word.capabilities.atomic_form_sense_bindings === true &&
+    context.word.capabilities.atomic_form_meaning_bindings === true &&
     formGroupBindingsChanged(context.draftMeanings, context.word.meanings);
   const busy =
     context.isPending("impact") ||
@@ -268,13 +268,13 @@ function V3FormsSlot({ context }: { context: V3WizardSlotContext }) {
               context.draftMeanings
             )}
             bindingEditingAvailable={
-              context.word.capabilities.multi_group_sense_bindings === true
+              context.word.capabilities.multi_group_meaning_bindings === true
             }
             meanings={context.draftMeanings}
-            savedSenseIds={
+            savedMeaningIds={
               new Set(
                 context.word.meanings.pos.flatMap((pos) =>
-                  pos.senses.map((sense) => sense.id)
+                  pos.meanings.map((meaning) => meaning.id)
                 )
               )
             }
@@ -347,7 +347,7 @@ function V3BasicsSlot({ context }: { context: V3WizardSlotContext }) {
 }
 
 interface V3FocusSentence {
-  senseId: string;
+  meaningId: string;
   sentenceId: string;
 }
 
@@ -364,7 +364,7 @@ function V3MeaningsSlot({
   const permissions = useContentEditPermissions();
   const { message } = App.useApp();
   const [sentenceEditor, setSentenceEditor] = useState<{
-    senseId: string;
+    meaningId: string;
     value: SharedSentence | "new";
   }>();
   const blockedReferences = context.impact?.blocked_references ?? [];
@@ -495,28 +495,28 @@ function V3MeaningsSlot({
       ) : null}
       <AdminControls componentDisabled={!permissions.edit}>
         <V3MeaningsAndExamplesStep
-          renderSentenceSection={(senseId) => (
+          renderSentenceSection={(meaningId) => (
             <AdminControls componentDisabled={false}>
               <WordSentences
-                key={senseId}
+                key={meaningId}
                 sourceWord={context.word}
-                senseId={senseId}
+                meaningId={meaningId}
                 registerLeaveGuard={context.registerSentenceLeaveGuard}
                 editor={
-                  sentenceEditor?.senseId === senseId
+                  sentenceEditor?.meaningId === meaningId
                     ? sentenceEditor.value
                     : undefined
                 }
                 onOpen={(value) => {
                   void (async () => {
                     if (await leaveSentence())
-                      setSentenceEditor({ senseId, value });
+                      setSentenceEditor({ meaningId, value });
                   })();
                 }}
                 onClose={() => setSentenceEditor(undefined)}
                 readOnly={context.readOnly}
                 focusSentenceId={
-                  focusSentence?.senseId === senseId
+                  focusSentence?.meaningId === meaningId
                     ? focusSentence.sentenceId
                     : undefined
                 }
@@ -527,7 +527,7 @@ function V3MeaningsSlot({
           textLinksEnabled={context.word.capabilities.text_links === true}
           activePosId={context.activePosId}
           componentUsagesEnabled={
-            context.word.capabilities.sense_component_usages === true
+            context.word.capabilities.meaning_component_usages === true
           }
           entryKind={context.word.kind}
           forms={context.draftForms}
@@ -554,7 +554,9 @@ function V3MeaningsSlot({
             if (
               sentenceEditor &&
               !next.pos.some((pos) =>
-                pos.senses.some((sense) => sense.id === sentenceEditor.senseId)
+                pos.meanings.some(
+                  (meaning) => meaning.id === sentenceEditor.meaningId
+                )
               )
             ) {
               void (async () => {
@@ -566,13 +568,15 @@ function V3MeaningsSlot({
             if (!permissions.edit) return;
             // 词形一改，上一轮预览拿到的影响令牌就失效了，先把确认条收起来。
             setPendingIntent(undefined);
-            const activeSensePos = context.draftMeanings.pos.find((pos) =>
-              pos.senses.some((sense) => sense.id === sentenceEditor?.senseId)
+            const activeMeaningPos = context.draftMeanings.pos.find((pos) =>
+              pos.meanings.some(
+                (meaning) => meaning.id === sentenceEditor?.meaningId
+              )
             );
             if (
               sentenceEditor &&
-              activeSensePos &&
-              !next.pos.some((pos) => pos.pos_id === activeSensePos.pos_id)
+              activeMeaningPos &&
+              !next.pos.some((pos) => pos.pos_id === activeMeaningPos.pos_id)
             ) {
               void (async () => {
                 if (await leaveSentence()) context.setDraftForms(next);
@@ -635,8 +639,8 @@ function V3LiveReview({
       api.sentences.list({ view: "published", entry_id: word.id, page_size: 1 })
   });
   const legacyCount = word.meanings.pos
-    .flatMap((pos) => pos.senses)
-    .reduce((sum, sense) => sum + sense.sentences.length, 0);
+    .flatMap((pos) => pos.meanings)
+    .reduce((sum, meaning) => sum + meaning.sentences.length, 0);
   return (
     <PronunciationPreviewProvider>
       <V3ReviewContent
@@ -648,11 +652,11 @@ function V3LiveReview({
         sentenceCount={
           sentences.data ? sentences.data.total + legacyCount : null
         }
-        renderSentences={(senseId) => (
+        renderSentences={(meaningId) => (
           <V3ReviewSentences
-            key={`${word.id}:${senseId}`}
+            key={`${word.id}:${meaningId}`}
             entryId={word.id}
-            senseId={senseId}
+            meaningId={meaningId}
             revision={word.revision}
           />
         )}
@@ -763,11 +767,14 @@ function V3WizardSlots({
         window.open(href, "_blank", "noopener");
         return;
       }
-      setFocusSentence({ senseId: link.senseId, sentenceId: link.sentenceId });
+      setFocusSentence({
+        meaningId: link.meaningId,
+        sentenceId: link.sentenceId
+      });
       void navigateTarget({
         step: "meanings",
-        node_id: link.senseId,
-        field: "sense",
+        node_id: link.meaningId,
+        field: "meaning",
         ...(link.posId ? { pos_id: link.posId } : {}),
         ancestor_node_ids: link.posId ? [link.posId] : []
       });
@@ -1039,7 +1046,7 @@ export function WordWizardV3Page({
     word.capabilities.shared_form_contents === true &&
     isSharedForms(word.forms);
   const protectedDraft = word.meanings.pos.some((pos) =>
-    pos.senses.some(
+    pos.meanings.some(
       (s) =>
         s.level === "Pre-A1" ||
         s.definitions.some((d) => d.level === "Pre-A1") ||

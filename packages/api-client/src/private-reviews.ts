@@ -32,7 +32,7 @@ function validSource(source: ReviewSource) {
       source.entry_id,
       source.publication_id,
       source.pos_id,
-      source.sense_id,
+      source.meaning_id,
       source.definition_id,
       source.form_id
     ].every(text)
@@ -57,9 +57,9 @@ function validOption(o: ReviewOption) {
     text(o.definition) &&
     text(o.dataset_version) &&
     text(o.source_locator) &&
-    text(o.dictionary_sense?.source_key) &&
-    Number.isSafeInteger(o.dictionary_sense.index) &&
-    o.dictionary_sense.index >= 0 &&
+    text(o.dictionary_meaning?.source_key) &&
+    Number.isSafeInteger(o.dictionary_meaning.index) &&
+    o.dictionary_meaning.index >= 0 &&
     Array.isArray(o.glosses) &&
     o.glosses.every(text) &&
     Array.isArray(o.translations) &&

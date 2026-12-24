@@ -16,7 +16,7 @@ describe("智能补全回填", () => {
       schema_version: 1,
       headword: "tomorrow",
       forms: [],
-      senses: [
+      meanings: [
         {
           id: "noun-id",
           part_of_speech: "noun",
@@ -47,19 +47,19 @@ describe("智能补全回填", () => {
         grammar: [],
         dialect: [
           {
-            sense: 1,
+            meaning: 1,
             usage: "en-GB",
             source_locator: "fixture",
             evidence: "British"
           }
         ],
         relations: [],
-        senses: [{ pos: "adverb", gloss: "在明天", level: "A2" }],
+        meanings: [{ pos: "adverb", gloss: "在明天", level: "A2" }],
         definitions: [
-          { sense: 0, english: "Replacement", explanation: "明天这一天" }
+          { meaning: 0, english: "Replacement", explanation: "明天这一天" }
         ],
-        equivalents: [{ sense: 0, word: "明天" }],
-        examples: [{ sense: 1, text: "I will visit tomorrow.", level: "A2" }],
+        equivalents: [{ meaning: 0, word: "明天" }],
+        examples: [{ meaning: 1, text: "I will visit tomorrow.", level: "A2" }],
         translations: [{ example: 0, text: "我明天来。" }]
       }
     };
@@ -76,17 +76,17 @@ describe("智能补全回填", () => {
       undefined,
       "colleague-source-run"
     );
-    expect(dialect[draft.senses[1]!.id]).toMatchObject({
+    expect(dialect[draft.meanings[1]!.id]).toMatchObject({
       usage: "en-GB",
       target: null
     });
-    expect(original.senses).toHaveLength(1);
-    expect(draft.senses[0]?.definitions.map((d) => d.text)).toEqual([
+    expect(original.meanings).toHaveLength(1);
+    expect(draft.meanings[0]?.definitions.map((d) => d.text)).toEqual([
       "My own definition",
       "明天这一天"
     ]);
-    expect(draft.senses[0]?.equivalents).toEqual([]);
-    expect(draft.senses[0]?.no_equivalents).toEqual(["zh-Hans", "zh-Hant"]);
+    expect(draft.meanings[0]?.equivalents).toEqual([]);
+    expect(draft.meanings[0]?.no_equivalents).toEqual(["zh-Hans", "zh-Hant"]);
     const equivalentsOnly = fillGeneratedDraft(
       original,
       result,
@@ -97,16 +97,16 @@ describe("智能补全回填", () => {
       [],
       {},
       [],
-      { section: "equivalents", senseId: "noun-id" }
+      { section: "equivalents", meaningId: "noun-id" }
     );
-    expect(equivalentsOnly.draft.senses[0]?.equivalents).toMatchObject([
+    expect(equivalentsOnly.draft.meanings[0]?.equivalents).toMatchObject([
       { locale: "zh-Hans", text: "明天" }
     ]);
-    expect(equivalentsOnly.draft.senses[0]?.no_equivalents).toEqual([
+    expect(equivalentsOnly.draft.meanings[0]?.no_equivalents).toEqual([
       "zh-Hant"
     ]);
-    expect(draft.senses[1]?.sentence_ids).toEqual([resources[0]!.id]);
-    const senseOnly = fillGeneratedDraft(
+    expect(draft.meanings[1]?.sentence_ids).toEqual([resources[0]!.id]);
+    const meaningOnly = fillGeneratedDraft(
       original,
       result,
       partOfSpeechCatalogFixture,
@@ -116,16 +116,16 @@ describe("智能补全回填", () => {
       [],
       {},
       [],
-      { section: "senses" }
+      { section: "meanings" }
     );
-    expect(senseOnly.dialect[senseOnly.draft.senses[1]!.id]?.usage).toBe(
+    expect(meaningOnly.dialect[meaningOnly.draft.meanings[1]!.id]?.usage).toBe(
       "en-GB"
     );
-    expect(senseOnly.resources).toEqual([]);
+    expect(meaningOnly.resources).toEqual([]);
     const changes = sentenceChanges(
       [],
       Object.fromEntries(resources.map((s) => [s.id, s])),
-      draft.senses[1]!.sentence_ids!,
+      draft.meanings[1]!.sentence_ids!,
       "zh-Hans"
     );
     expect(changes).toHaveLength(1);
@@ -182,7 +182,7 @@ describe("智能补全回填", () => {
       dialect: [],
       grammar: [],
       relations: [],
-      senses: [],
+      meanings: [],
       definitions: [],
       equivalents: [],
       examples: [],
@@ -216,9 +216,9 @@ it("采纳常见译词建议时给已有译词补空字段并保留人工评分�
     schema_version: 1,
     headword: "cheap",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "adjective-sense",
+        id: "adjective-meaning",
         part_of_speech: "adjective",
         definitions: [
           {
@@ -264,13 +264,13 @@ it("采纳常见译词建议时给已有译词补空字段并保留人工评分�
       grammar: [],
       dialect: [],
       relations: [],
-      senses: [],
+      meanings: [],
       definitions: [],
       examples: [],
       translations: [],
       equivalents: [
-        { sense: 0, word: "便宜", suggestion },
-        { sense: 0, word: "低价", suggestion }
+        { meaning: 0, word: "便宜", suggestion },
+        { meaning: 0, word: "低价", suggestion }
       ]
     }
   };
@@ -285,7 +285,7 @@ it("采纳常见译词建议时给已有译词补空字段并保留人工评分�
     {},
     []
   );
-  expect(draft.senses[0]!.equivalents).toMatchObject([
+  expect(draft.meanings[0]!.equivalents).toMatchObject([
     {
       id: "existing-equivalent",
       text: "便宜",
@@ -311,7 +311,7 @@ it("按本次送出的词义顺序回填，并只修改点选语言的解释", (
     schema_version: 1,
     headword: "bank",
     forms: [],
-    senses: [
+    meanings: [
       {
         id: "first",
         part_of_speech: "noun",
@@ -344,7 +344,7 @@ it("按本次送出的词义顺序回填，并只修改点选语言的解释", (
     steps: [],
     proposals: {
       forms: [],
-      senses: [],
+      meanings: [],
       grammar: [],
       groups: [],
       relations: [],
@@ -352,9 +352,9 @@ it("按本次送出的词义顺序回填，并只修改点选语言的解释", (
       translations: [],
       dialect: [],
       definitions: [
-        { sense: 0, english: "Side of a river.", explanation: "河岸" }
+        { meaning: 0, english: "Side of a river.", explanation: "河岸" }
       ],
-      equivalents: [{ sense: 0, word: "其他板块的候选" }]
+      equivalents: [{ meaning: 0, word: "其他板块的候选" }]
     }
   };
   const { draft } = fillGeneratedDraft(
@@ -367,10 +367,10 @@ it("按本次送出的词义顺序回填，并只修改点选语言的解释", (
     [],
     {},
     [],
-    { section: "definitions", senseId: "second", locale: "zh-Hans" }
+    { section: "definitions", meaningId: "second", locale: "zh-Hans" }
   );
-  expect(draft.senses[0]).toEqual(original.senses[0]);
-  expect(draft.senses[1]?.definitions).toEqual([
+  expect(draft.meanings[0]).toEqual(original.meanings[0]);
+  expect(draft.meanings[1]?.definitions).toEqual([
     {
       id: expect.any(String),
       locale: "zh-Hans",
@@ -378,19 +378,19 @@ it("按本次送出的词义顺序回填，并只修改点选语言的解释", (
       style: "definition"
     }
   ]);
-  expect(draft.senses[1]?.equivalents).toEqual([]);
+  expect(draft.meanings[1]?.equivalents).toEqual([]);
 });
 
 it("英语释义回填建议等级和方式，但不覆盖手工设置或正文", () => {
   const candidate = {
-    sense: 0,
+    meaning: 0,
     english: "You say hello when you greet someone.",
     explanation: "与人打招呼",
     english_level: "A2",
     english_style: "sentence"
   } as const;
   const apply = (
-    definitions: NextDraft["senses"][number]["definitions"],
+    definitions: NextDraft["meanings"][number]["definitions"],
     shareDefinition = false
   ) =>
     fillGeneratedDraft(
@@ -398,7 +398,7 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
         schema_version: 1,
         headword: "hello",
         forms: [],
-        senses: [
+        meanings: [
           {
             id: "greeting",
             part_of_speech: "interjection",
@@ -418,7 +418,7 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
         proposals: {
           definitions: [candidate],
           forms: [],
-          senses: [],
+          meanings: [],
           groups: [],
           grammar: [],
           equivalents: [],
@@ -437,11 +437,11 @@ it("英语释义回填建议等级和方式，但不覆盖手工设置或正文"
       [],
       {
         section: "definitions",
-        senseId: "greeting",
+        meaningId: "greeting",
         locale: "en-US",
         shareDefinition
       }
-    ).draft.senses[0]?.definitions;
+    ).draft.meanings[0]?.definitions;
   const suggested = {
     id: expect.any(String),
     locale: "en-US",
@@ -498,10 +498,10 @@ it("采纳释义默认关联第一条完整匹配的结构，保留手工绑定�
     steps: [],
     proposals: {
       definitions: [
-        { sense: 0, english: "to need someone's help", explanation: "依赖" }
+        { meaning: 0, english: "to need someone's help", explanation: "依赖" }
       ],
       forms: [],
-      senses: [],
+      meanings: [],
       groups: [],
       grammar: [],
       equivalents: [],
@@ -513,7 +513,7 @@ it("采纳释义默认关联第一条完整匹配的结构，保留手工绑定�
   };
   const applyRows = (
     grammar_structures: NextDraft["grammar_structures"],
-    definitions: NextDraft["senses"][number]["definitions"] = [],
+    definitions: NextDraft["meanings"][number]["definitions"] = [],
     sub_pos: string = "V-I",
     locale = "en-US"
   ) =>
@@ -523,7 +523,7 @@ it("采纳释义默认关联第一条完整匹配的结构，保留手工绑定�
         headword: "rely",
         forms: [],
         grammar_structures,
-        senses: [
+        meanings: [
           {
             id: "rely",
             part_of_speech: "verb",
@@ -541,8 +541,8 @@ it("采纳释义默认关联第一条完整匹配的结构，保留手工绑定�
       [],
       {},
       [],
-      { section: "definitions", senseId: "rely", locale }
-    ).draft.senses[0]!.definitions;
+      { section: "definitions", meaningId: "rely", locale }
+    ).draft.meanings[0]!.definitions;
   const apply = (...args: Parameters<typeof applyRows>) =>
     applyRows(...args)[0];
 
@@ -609,7 +609,7 @@ describe("语法结构候选回填", () => {
     schema_version: 1,
     headword: "rely",
     forms: [],
-    senses: []
+    meanings: []
   };
   const apply = (
     draft: NextDraft,
@@ -628,7 +628,7 @@ describe("语法结构候选回填", () => {
         steps: [],
         proposals: {
           forms: [],
-          senses: [],
+          meanings: [],
           grammar,
           groups: [],
           relations: [],
@@ -782,9 +782,9 @@ describe("语法结构候选回填", () => {
       {
         ...original,
         grammar_structures: [grammar],
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             part_of_speech: "verb",
             sub_pos: "V-I",
             equivalents: [],
@@ -808,11 +808,11 @@ describe("语法结构候选回填", () => {
       },
       [{ pos: "verb", pattern: "rely on somebody", sub_pos: "V-I" }]
     );
-    expect(filled.senses[0]?.definitions).toMatchObject([
+    expect(filled.meanings[0]?.definitions).toMatchObject([
       { id: "english", grammar_structure_id: grammar.id },
       { id: "chinese", grammar_unbound: true }
     ]);
-    expect(filled.senses[0]?.definitions[1]).not.toHaveProperty(
+    expect(filled.meanings[0]?.definitions[1]).not.toHaveProperty(
       "grammar_structure_id"
     );
   });
@@ -833,11 +833,11 @@ describe("共享空白语义区间回填", () => {
         schema_version: 1,
         headword: "run",
         forms: [],
-        sense_groups: existing,
-        senses: ["one", "two"].map((id) => ({
+        meaning_groups: existing,
+        meanings: ["one", "two"].map((id) => ({
           id,
           part_of_speech: "verb",
-          sense_group_id: blank.id,
+          meaning_group_id: blank.id,
           equivalents: [],
           definitions: []
         }))
@@ -854,7 +854,7 @@ describe("共享空白语义区间回填", () => {
           groups,
           grammar: [],
           forms: [],
-          senses: [],
+          meanings: [],
           relations: [],
           examples: [],
           translations: [],
@@ -877,13 +877,13 @@ describe("共享空白语义区间回填", () => {
   it("两个词义同名时保留共享区间 ID，草稿没有多余的待命名区间", () => {
     const draft = apply(
       [
-        { sense: 0, ...movement },
-        { sense: 1, ...movement }
+        { meaning: 0, ...movement },
+        { meaning: 1, ...movement }
       ],
       [blank]
     );
-    expect(draft.sense_groups).toEqual([{ id: blank.id, ...movement }]);
-    expect(draft.senses.map((s) => s.sense_group_id)).toEqual([
+    expect(draft.meaning_groups).toEqual([{ id: blank.id, ...movement }]);
+    expect(draft.meanings.map((s) => s.meaning_group_id)).toEqual([
       blank.id,
       blank.id
     ]);
@@ -891,27 +891,27 @@ describe("共享空白语义区间回填", () => {
 
   it("部分推荐保留另一词义的空区间及未参与回填的手工占位", () => {
     const draft = apply([
-      { sense: 0, ...movement },
-      { sense: 1, ...movement, name_en: "" }
+      { meaning: 0, ...movement },
+      { meaning: 1, ...movement, name_en: "" }
     ]);
-    expect(draft.sense_groups).toEqual([
+    expect(draft.meaning_groups).toEqual([
       blank,
       manual,
-      { id: draft.senses[0]!.sense_group_id, ...movement }
+      { id: draft.meanings[0]!.meaning_group_id, ...movement }
     ]);
-    expect(draft.senses[1]!.sense_group_id).toBe(blank.id);
+    expect(draft.meanings[1]!.meaning_group_id).toBe(blank.id);
   });
 
   it("分到不同组时按草稿词义顺序复用原 ID", () => {
     const draft = apply([
-      { sense: 1, ...business },
-      { sense: 0, ...movement }
+      { meaning: 1, ...business },
+      { meaning: 0, ...movement }
     ]);
-    expect(draft.senses[0]!.sense_group_id).toBe(blank.id);
-    expect(draft.sense_groups).toEqual([
+    expect(draft.meanings[0]!.meaning_group_id).toBe(blank.id);
+    expect(draft.meaning_groups).toEqual([
       { id: blank.id, ...movement },
       manual,
-      { id: draft.senses[1]!.sense_group_id, ...business }
+      { id: draft.meanings[1]!.meaning_group_id, ...business }
     ]);
   });
 
@@ -920,13 +920,13 @@ describe("共享空白语义区间回填", () => {
     const named = { id: "named", ...movement };
     const draft = apply(
       [
-        { sense: 0, ...movement },
-        { sense: 1, ...movement }
+        { meaning: 0, ...movement },
+        { meaning: 1, ...movement }
       ],
       [withSubtitle, named]
     );
-    expect(draft.sense_groups).toEqual([withSubtitle, named]);
-    expect(draft.senses.map((sense) => sense.sense_group_id)).toEqual([
+    expect(draft.meaning_groups).toEqual([withSubtitle, named]);
+    expect(draft.meanings.map((meaning) => meaning.meaning_group_id)).toEqual([
       withSubtitle.id,
       withSubtitle.id
     ]);
@@ -936,13 +936,13 @@ describe("共享空白语义区间回填", () => {
     const named = { id: "named", ...movement };
     const draft = apply(
       [
-        { sense: 0, ...movement },
-        { sense: 1, ...movement }
+        { meaning: 0, ...movement },
+        { meaning: 1, ...movement }
       ],
       [blank, manual, named]
     );
-    expect(draft.sense_groups).toEqual([manual, named]);
-    expect(draft.senses.map((s) => s.sense_group_id)).toEqual([
+    expect(draft.meaning_groups).toEqual([manual, named]);
+    expect(draft.meanings.map((s) => s.meaning_group_id)).toEqual([
       named.id,
       named.id
     ]);

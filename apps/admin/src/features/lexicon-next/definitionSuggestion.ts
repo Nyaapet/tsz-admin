@@ -40,21 +40,21 @@ export function findDefinitionFillIndex(
 
 export function recommendDefinitionGrammar(
   draft: NextDraft,
-  senseId: string | undefined,
+  meaningId: string | undefined,
   locale: string,
   grammarLocale: string,
   catalog?: PartOfSpeechCatalogResponse
 ) {
-  const sense = draft.senses.find(({ id }) => id === senseId);
-  if (!sense) return undefined;
-  const index = findDefinitionFillIndex(sense.definitions, locale);
+  const meaning = draft.meanings.find(({ id }) => id === meaningId);
+  if (!meaning) return undefined;
+  const index = findDefinitionFillIndex(meaning.definitions, locale);
   if (index === null) return undefined;
-  const row = sense.definitions[index];
+  const row = meaning.definitions[index];
   if (row?.grammar_structure_id || row?.grammar_unbound) return undefined;
 
   const grammar = defaultDefinitionGrammar(
     draft.grammar_structures,
-    sense,
+    meaning,
     catalog
   );
   return grammar && grammarText(grammar, grammarLocale).trim();

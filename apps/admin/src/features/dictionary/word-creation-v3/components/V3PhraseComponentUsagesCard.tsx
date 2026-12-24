@@ -5,7 +5,7 @@ import { primaryRegionalVariant } from "@tsz/shared";
 // Popover 级联（词条 → 词形 → 词义）**单选（radio）**，点词义即关联、经「清除关联」解除；
 // 一个单词至多关联一条词义（多选语义后续再放开，届时把 Cascader.Panel 改回 multiple）；
 // 候选按词形**等值**匹配检索（含从未发布的草稿，带「草稿」标记），词形层按管理员方言偏好只给一侧。
-// 数据按释义归属：读写 sense.component_usages（数组，每单词 0/1 条），随词义步保存；
+// 数据按释义归属：读写 meaning.component_usages（数组，每单词 0/1 条），随词义步保存；
 // 短语拼写只用于切词展示（unified 取 common、distinguish 取 uk，英美拼写不同时以英式为准）。
 import { Alert, Empty, Flex } from "@tsz/ui/admin/display";
 import { Popover } from "@tsz/ui/admin/overlays";
@@ -59,7 +59,7 @@ function sameTarget(left: ResolvedTarget, right: ResolvedTarget): boolean {
     left.target_pos_id === right.target_pos_id &&
     left.target_form_id === right.target_form_id &&
     left.target_variant_id === right.target_variant_id &&
-    left.target_sense_id === right.target_sense_id
+    left.target_meaning_id === right.target_meaning_id
   );
 }
 
@@ -113,8 +113,8 @@ export interface V3PhraseComponentUsagesCardProps {
   onUsagesChange?: (next: PhraseComponentUsageV3[]) => void;
   /** 后端词义查询能力；关闭时不发请求、不可编辑。 */
   discoveryEnabled?: boolean;
-  /** 后端释义级成分用词能力；关闭时只读（旧后端不接受 sense.component_usages）。 */
-  senseComponentUsagesEnabled?: boolean;
+  /** 后端释义级成分用词能力；关闭时只读（旧后端不接受 meaning.component_usages）。 */
+  meaningComponentUsagesEnabled?: boolean;
   /** 正在编辑的词条，用于把自身从候选里排除。 */
   wordId?: string;
   idFactory?: () => string;
@@ -125,7 +125,7 @@ export function V3PhraseComponentUsagesCard({
   usages,
   onUsagesChange,
   discoveryEnabled = true,
-  senseComponentUsagesEnabled = true,
+  meaningComponentUsagesEnabled = true,
   wordId,
   idFactory = newWordNodeId
 }: V3PhraseComponentUsagesCardProps) {
@@ -151,7 +151,7 @@ export function V3PhraseComponentUsagesCard({
   const editable =
     onUsagesChange !== undefined &&
     discoveryEnabled &&
-    senseComponentUsagesEnabled;
+    meaningComponentUsagesEnabled;
 
   const replaceLiteral = (literal: string, selections: ResolvedTarget[]) => {
     if (!onUsagesChange) return;
@@ -165,14 +165,14 @@ export function V3PhraseComponentUsagesCard({
   }
   return (
     <Flex vertical gap="small">
-      {senseComponentUsagesEnabled ? null : (
+      {meaningComponentUsagesEnabled ? null : (
         <Alert
           showIcon
           title={t("phrase_components_unsupported")}
           type="info"
         />
       )}
-      {senseComponentUsagesEnabled && !discoveryEnabled ? (
+      {meaningComponentUsagesEnabled && !discoveryEnabled ? (
         <Alert showIcon title={t("phrase_discovery_unsupported")} type="info" />
       ) : null}
       <div

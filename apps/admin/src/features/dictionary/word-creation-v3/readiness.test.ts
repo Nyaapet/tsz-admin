@@ -44,7 +44,7 @@ function sentence(id: string): WordSentenceWritableV3 {
 
 function meaningsFixture(): DraftMeaningsStepContentWritableV3 {
   return {
-    sense_groups: [
+    meaning_groups: [
       { id: uuidFromInt(500), name_zh: "位置", name_en: "position" }
     ],
     pos: [
@@ -54,7 +54,7 @@ function meaningsFixture(): DraftMeaningsStepContentWritableV3 {
           { id: uuidFromInt(501), variants: [] },
           { id: uuidFromInt(502), variants: [] }
         ],
-        senses: [
+        meanings: [
           {
             id: uuidFromInt(503),
             sub_pos: "countable",
@@ -78,7 +78,7 @@ function meaningsFixture(): DraftMeaningsStepContentWritableV3 {
       {
         pos_id: UUIDS.pos_2,
         grammar_structures: [{ id: uuidFromInt(507), variants: [] }],
-        senses: [
+        meanings: [
           {
             id: uuidFromInt(508),
             sub_pos: "transitive",
@@ -121,7 +121,7 @@ describe("buildV3ProductProgress", () => {
             }).pos
           ]
         },
-        meanings: { sense_groups: [], pos: [] }
+        meanings: { meaning_groups: [], pos: [] }
       };
       expect(buildV3ProductProgress(input)[2]!.count).toBe(1);
       if (field === "actual_pron") second.actual_pron = "different";
@@ -164,7 +164,7 @@ describe("buildV3ProductProgress", () => {
           }).pos
         ]
       },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
       count: 1,
@@ -206,7 +206,7 @@ describe("buildV3ProductProgress", () => {
       wordId: "test",
       completedSteps: [] as const,
       forms: formsFixture({ forms: [first, second] }),
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(buildV3ProductProgress(input)[2]!.count).toBe(1);
     second.regional_variants.common.pronunciations[0]!.actual_pron = "x";
@@ -263,7 +263,7 @@ describe("buildV3ProductProgress", () => {
           }).pos
         ]
       },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
       count: 8,
@@ -299,7 +299,7 @@ describe("buildV3ProductProgress", () => {
           }).pos
         ]
       },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
       count: 2,
@@ -379,7 +379,7 @@ describe("buildV3ProductProgress", () => {
                 ]
               }
             : formsFixture({ pos: "verb", forms: [first, second] }),
-        meanings: { sense_groups: [], pos: [] }
+        meanings: { meaning_groups: [], pos: [] }
       };
       expect(buildV3ProductProgress(input)[2]).toMatchObject({
         count,
@@ -422,7 +422,7 @@ describe("buildV3ProductProgress", () => {
           }).pos
         ]
       },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
       count: 1,
@@ -445,7 +445,7 @@ describe("buildV3ProductProgress", () => {
       wordId: "test",
       completedSteps: [] as const,
       forms: formsFixture({ forms: [first, second] }),
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     first.regional_variants.uk.pronunciations.push({
       ...first.regional_variants.uk.pronunciations[0]!,
@@ -482,7 +482,7 @@ describe("buildV3ProductProgress", () => {
       wordId: "test",
       completedSteps: [] as const,
       forms: formsFixture({ forms: [first, second] }),
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
       count: 2,
@@ -509,7 +509,7 @@ describe("buildV3ProductProgress", () => {
       wordId: "word-1",
       completedSteps: ["forms"] as const,
       forms,
-      meanings: { sense_groups: [], pos: [] },
+      meanings: { meaning_groups: [], pos: [] },
       partOfSpeechCatalog: partOfSpeechCatalogFixture.items
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
@@ -536,7 +536,7 @@ describe("buildV3ProductProgress", () => {
       wordId: "word-1",
       completedSteps: ["forms"] as const,
       forms,
-      meanings: { sense_groups: [], pos: [] },
+      meanings: { meaning_groups: [], pos: [] },
       partOfSpeechCatalog: partOfSpeechCatalogFixture.items
     };
     expect(buildV3ProductProgress(input)[2]).toMatchObject({
@@ -552,16 +552,16 @@ describe("buildV3ProductProgress", () => {
       wordId: "word-1",
       completedSteps: ["basics"],
       forms: { pos: [] },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     });
 
     expect(rows.map(({ key, label }) => [key, label])).toEqual([
       ["dialect", "语言识别"],
       ["parts_of_speech", "基本词性"],
       ["forms", "词形变化"],
-      ["sense_groups", "语义区间"],
+      ["meaning_groups", "语义区间"],
       ["grammar_structures", "语法结构"],
-      ["senses", "多维词义"],
+      ["meanings", "多维词义"],
       ["sentences", "多维例句"]
     ]);
     expect(rows.map((row) => row.index)).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -609,7 +609,7 @@ describe("buildV3ProductProgress", () => {
       wordId: "word-1",
       completedSteps: ["basics", "forms"],
       forms: { pos: [...first.pos, second] },
-      meanings: { sense_groups: [], pos: [] }
+      meanings: { meaning_groups: [], pos: [] }
     });
 
     expect(rows[1]).toMatchObject({ count: 2, completed: true });
@@ -621,7 +621,7 @@ describe("buildV3ProductProgress", () => {
     expect(rows[2]!.details.map((item) => item.count)).toEqual([2, 2]);
   });
 
-  it("counts sense groups, grammar, sense, and nested sentence nodes across POS", () => {
+  it("counts meaning groups, grammar, meaning, and nested sentence nodes across POS", () => {
     const rows = buildV3ProductProgress({
       language: "en",
       wordId: "word-1",
@@ -639,7 +639,7 @@ describe("buildV3ProductProgress", () => {
       form_type: "plural"
     });
     const meanings = meaningsFixture();
-    meanings.pos[0]!.senses[0]!.definitions = [
+    meanings.pos[0]!.meanings[0]!.definitions = [
       {
         id: uuidFromInt(702),
         level: "A1",
@@ -654,7 +654,7 @@ describe("buildV3ProductProgress", () => {
         }
       }
     ];
-    meanings.pos[0]!.senses[0]!.sentences[0]!.en_text = {
+    meanings.pos[0]!.meanings[0]!.sentences[0]!.en_text = {
       mode: "distinguish",
       source_dialect: "uk",
       uk: {
@@ -692,10 +692,14 @@ describe("buildV3ProductProgress", () => {
 describe("实时摘要明细", () => {
   it("语义区间跨词性统计词义，归属调整和删除后重新计算，空区间为零", () => {
     const meanings = meaningsFixture();
-    const groupId = meanings.sense_groups[0]!.id;
-    meanings.sense_groups.push({ id: "empty", name_zh: "空区间", name_en: "" });
-    meanings.pos[0]!.senses[0]!.sense_group_id = groupId;
-    meanings.pos[1]!.senses[0]!.sense_group_id = groupId;
+    const groupId = meanings.meaning_groups[0]!.id;
+    meanings.meaning_groups.push({
+      id: "empty",
+      name_zh: "空区间",
+      name_en: ""
+    });
+    meanings.pos[0]!.meanings[0]!.meaning_group_id = groupId;
+    meanings.pos[1]!.meanings[0]!.meaning_group_id = groupId;
     const summary = () =>
       buildV3ProductProgress({
         wordId: "word",
@@ -706,11 +710,11 @@ describe("实时摘要明细", () => {
       })[3]!;
     expect(summary().count).toBe(2);
     expect(summary().details.map((item) => item.count)).toEqual([2, 0]);
-    meanings.pos[0]!.senses[1]!.sense_group_id = groupId;
+    meanings.pos[0]!.meanings[1]!.meaning_group_id = groupId;
     expect(summary().details.map((item) => item.count)).toEqual([3, 0]);
-    meanings.pos[1]!.senses[0]!.sense_group_id = "empty";
+    meanings.pos[1]!.meanings[0]!.meaning_group_id = "empty";
     expect(summary().details.map((item) => item.count)).toEqual([2, 1]);
-    meanings.pos[0]!.senses.pop();
+    meanings.pos[0]!.meanings.pop();
     expect(summary().details.map((item) => item.count)).toEqual([1, 1]);
   });
 
@@ -722,7 +726,7 @@ describe("实时摘要明细", () => {
       ]
     };
     const meanings = meaningsFixture();
-    meanings.sense_groups.push({
+    meanings.meaning_groups.push({
       id: "empty-group",
       name_zh: " ",
       name_en: " "
@@ -739,8 +743,8 @@ describe("实时摘要明细", () => {
         content: { version: 2, text: "a center", annotations: [] }
       }
     ];
-    const sense = meanings.pos[0]!.senses[0]!;
-    sense.definitions = [
+    const meaning = meanings.pos[0]!.meanings[0]!;
+    meaning.definitions = [
       {
         id: "definition",
         level: "A1",
@@ -749,9 +753,9 @@ describe("实时摘要明细", () => {
         content: { version: 2, text: "  真实释义  ", annotations: [] }
       }
     ];
-    sense.sentences[0]!.level = "C2";
-    sense.sentences[1]!.level = "";
-    sense.sentences[0]!.zh_translations.push({
+    meaning.sentences[0]!.level = "C2";
+    meaning.sentences[1]!.level = "";
+    meaning.sentences[0]!.zh_translations.push({
       id: "advanced",
       band: "word_for_word",
       content: { version: 2, text: "另一译文", annotations: [] }
@@ -792,8 +796,8 @@ describe("实时摘要明细", () => {
       rows[6]!.details.reduce((sum, item) => sum + (item.count ?? 0), 0)
     ).toBe(rows[6]!.count);
     expect({ forms, meanings }).toEqual(before);
-    meanings.sense_groups.reverse();
-    sense.definitions[0]!.content = {
+    meanings.meaning_groups.reverse();
+    meaning.definitions[0]!.content = {
       version: 2,
       text: "修改后的释义",
       annotations: []
@@ -844,7 +848,7 @@ describe("实时摘要明细", () => {
         language: "en",
         completedSteps: ["basics"] as const,
         forms: content,
-        meanings: { sense_groups: [], pos: [] }
+        meanings: { meaning_groups: [], pos: [] }
       })[0]!.details.map((item) => item.key);
     expect(dialectKeys(forms)).toEqual(["language", "uk", "us"]);
 
@@ -863,7 +867,7 @@ describe("实时摘要明细", () => {
       language: "en",
       completedSteps: ["basics", "forms"] as const,
       forms,
-      meanings: { sense_groups: [], pos: [] },
+      meanings: { meaning_groups: [], pos: [] },
       issues: []
     };
     expect(buildV3ProductProgress(input)[0]!.details).toEqual([

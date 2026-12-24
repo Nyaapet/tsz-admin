@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { NextDialectSense, NextDialectUsage, NextDraft } from "@tsz/types";
+import type {
+  NextDialectMeaning,
+  NextDialectUsage,
+  NextDraft
+} from "@tsz/types";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented, Select } from "@tsz/ui/admin/forms";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useAuthStore } from "@/lib/auth";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { dialectHeadword, generalSense } from "./model";
-import { entrySenseChoice } from "./entrySenseChoice";
+import { dialectHeadword, generalMeaning } from "./model";
+import { entryMeaningChoice } from "./entryMeaningChoice";
 
 const usageKeys = [
   { value: "general", label: "common" },
@@ -22,7 +26,7 @@ export function DialectPreview({
   published = false,
   editing = false
 }: {
-  row?: NextDialectSense;
+  row?: NextDialectMeaning;
   locale: string;
   medium: string;
   draft: NextDraft;
@@ -33,11 +37,11 @@ export function DialectPreview({
   if (!row || row.usage === "general") return null;
   const other = row.usage === "en-GB" ? "en-US" : "en-GB";
   const peer = row.target;
-  const headword = dialectHeadword(draft, row.sense_id, row.usage);
+  const headword = dialectHeadword(draft, row.meaning_id, row.usage);
   const params = new URLSearchParams({
     target_locale: other,
     medium_locale: medium,
-    [published ? "published_sense" : "sense"]: peer?.sense_id ?? ""
+    [published ? "published_meaning" : "meaning"]: peer?.meaning_id ?? ""
   });
   const href = peer ? `/lexicon-next/${peer.entry_id}?${params}` : undefined;
   if (editing) {
@@ -90,16 +94,16 @@ function PairPicker({
   localTargets: string[];
   entryId: string;
   medium: string;
-  row: NextDialectSense;
+  row: NextDialectMeaning;
   requests: LexiconNextRequests;
-  onPick: (r: NextDialectSense) => void;
+  onPick: (r: NextDialectMeaning) => void;
   onClose: () => void;
 }) {
   const { t } = useLexiconEditorTranslation();
   const actor = useAuthStore((s) => s.profile?.id);
   const [query, setQuery] = useState("");
   const [entry, setEntry] = useState<string>();
-  const [sense, setSense] = useState<string>();
+  const [meaning, setMeaning] = useState<string>();
   const [page, setPage] = useState(1);
   const results = useQuery({
     queryKey: ["admin-lexicon-next", "pair-search", actor, medium, query, page],
@@ -122,24 +126,25 @@ function PairPicker({
   });
   const opposite = row.usage === "en-GB" ? "en-US" : "en-GB";
   const choices =
-    candidate.data && entrySenseChoice(candidate.data, opposite, medium);
+    candidate.data && entryMeaningChoice(candidate.data, opposite, medium);
   const options =
-    choices?.senses
+    choices?.meanings
       .filter((s) =>
-        candidate.data?.dialect_senses?.some(
-          (d) => d.sense_id === s.sense_id && d.usage === opposite
+        candidate.data?.dialect_meanings?.some(
+          (d) => d.meaning_id === s.meaning_id && d.usage === opposite
         )
       )
       .map((s) => {
         const occupied =
-          localTargets.includes(s.sense_id) ||
-          candidate.data?.dialect_senses?.find((d) => d.sense_id === s.sense_id)
-            ?.paired;
-        const pos = candidate.data?.draft.senses.find(
-          (v) => v.id === s.sense_id
+          localTargets.includes(s.meaning_id) ||
+          candidate.data?.dialect_meanings?.find(
+            (d) => d.meaning_id === s.meaning_id
+          )?.paired;
+        const pos = candidate.data?.draft.meanings.find(
+          (v) => v.id === s.meaning_id
         )?.part_of_speech;
         return {
-          value: s.sense_id,
+          value: s.meaning_id,
           label: [
             pos,
             s.gloss || t("dialect_pair_missing"),
@@ -150,7 +155,7 @@ function PairPicker({
           disabled: occupied
         };
       }) ?? [];
-  const selected = options.find((o) => o.value === sense && !o.disabled);
+  const selected = options.find((o) => o.value === meaning && !o.disabled);
   return (
     <Space wrap>
       <Input
@@ -162,7 +167,7 @@ function PairPicker({
           setQuery(e.target.value);
           setPage(1);
           setEntry(undefined);
-          setSense(undefined);
+          setMeaning(undefined);
         }}
       />
       <Select
@@ -178,7 +183,7 @@ function PairPicker({
           }))}
         onChange={(id: string) => {
           setEntry(id);
-          setSense(undefined);
+          setMeaning(undefined);
         }}
       />
       {(results.data?.pagination.total_pages ?? 0) > 1 && (
@@ -196,12 +201,12 @@ function PairPicker({
       )}
       {entry && (
         <Select
-          aria-label={t("dialect_pair_sense")}
+          aria-label={t("dialect_pair_meaning")}
           placeholder={t("dialect_pair_opposite")}
-          value={sense}
+          value={meaning}
           loading={candidate.isFetching}
           options={options}
-          onChange={setSense}
+          onChange={setMeaning}
         />
       )}
       {candidate.data && !options.length && (
@@ -226,7 +231,7 @@ function PairPicker({
         disabled={!selected || !candidate.data || !choices}
         onClick={() => {
           if (!selected || !candidate.data || !choices) return;
-          const s = candidate.data.draft.senses.find(
+          const s = candidate.data.draft.meanings.find(
             (s) => s.id === selected.value
           )!;
           onPick({
@@ -236,12 +241,12 @@ function PairPicker({
             note: "",
             target: {
               entry_id: candidate.data.id,
-              sense_id: s.id,
+              meaning_id: s.id,
               revision: candidate.data.revision,
               headword: dialectHeadword(candidate.data.draft, s.id, opposite),
               part_of_speech: s.part_of_speech,
               gloss:
-                choices.senses.find((c) => c.sense_id === s.id)?.gloss ?? ""
+                choices.meanings.find((c) => c.meaning_id === s.id)?.gloss ?? ""
             }
           });
           onClose();
@@ -263,14 +268,14 @@ export function DialectEditor({
   requests,
   onChange
 }: {
-  row: NextDialectSense;
+  row: NextDialectMeaning;
   localTargets: string[];
   entryId: string;
   medium: string;
   draft: NextDraft;
   disabled: boolean;
   requests: LexiconNextRequests;
-  onChange: (r: NextDialectSense) => void;
+  onChange: (r: NextDialectMeaning) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
   const [choosing, setChoosing] = useState(false);
@@ -293,7 +298,7 @@ export function DialectEditor({
           onChange={(usage: NextDialectUsage) => {
             if (usage === row.usage) return;
             setChoosing(false);
-            onChange({ ...generalSense(row.sense_id), usage });
+            onChange({ ...generalMeaning(row.meaning_id), usage });
           }}
         />
       </div>

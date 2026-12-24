@@ -2,7 +2,7 @@ import type { NextEntry } from "@tsz/types";
 import type { RelatedWordChoice } from "@/features/dictionary/relatedSuggestions";
 import { draftForms } from "./model";
 
-export function entrySenseChoice(
+export function entryMeaningChoice(
   entry: NextEntry,
   target: string,
   medium: string
@@ -12,11 +12,11 @@ export function entrySenseChoice(
     forms.find((row) => row.locale === target)?.text ||
     forms.find((row) => row.locale === "en")?.text ||
     entry.draft.headword;
-  const senses = entry.draft.senses.map((sense) => ({
-    sense_id: sense.id,
+  const meanings = entry.draft.meanings.map((meaning) => ({
+    meaning_id: meaning.id,
     gloss:
-      sense.definitions.find((row) => row.locale === medium)?.text ||
-      sense.equivalents.find((row) => row.locale === medium)?.text ||
+      meaning.definitions.find((row) => row.locale === medium)?.text ||
+      meaning.equivalents.find((row) => row.locale === medium)?.text ||
       "",
     status: "draft" as const
   }));
@@ -25,10 +25,10 @@ export function entrySenseChoice(
     headword,
     matchedHeadword: headword,
     status: "draft",
-    senses,
-    senseCount: senses.length,
-    preview: senses
-      .map((sense) => sense.gloss)
+    meanings,
+    meaningCount: meanings.length,
+    preview: meanings
+      .map((meaning) => meaning.gloss)
       .filter(Boolean)
       .join("；")
   };
