@@ -3,6 +3,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
   type PointerEvent
 } from "react";
@@ -180,7 +181,7 @@ export function useMeaningDrag(
   }
   function track(e: PointerEvent<Grip>) {
     const g = grab.current;
-    if (!g || g.pointer !== e.pointerId) return;
+    if (!g || !ownsPointer(e)) return;
     g.x = e.clientX;
     g.y = e.clientY;
     if (!g.moving) {
@@ -215,6 +216,16 @@ export function useMeaningDrag(
     show(g, to, g.slots[to]!.top - g.slots[g.source]!.top);
     list.current?.children[to]?.scrollIntoView?.({ block: "nearest" });
   }
+  function ownsPointer(event: PointerEvent<Grip>) {
+    const active = grab.current;
+    return (
+      active?.handle === event.currentTarget &&
+      active.pointer === event.pointerId
+    );
+  }
+  function cancelPointer(event: PointerEvent<Grip>) {
+    if (ownsPointer(event)) finish();
+  }
   function grip(index: number) {
     return {
       onPointerDown: (e: PointerEvent<Grip>) => {
@@ -225,14 +236,17 @@ export function useMeaningDrag(
       },
       onPointerMove: track,
       onPointerUp: (e: PointerEvent<Grip>) => {
-        if (grab.current?.pointer === e.pointerId) {
+        if (ownsPointer(e)) {
           track(e);
           finish(true);
         }
       },
-      onPointerCancel: () => finish(),
-      onLostPointerCapture: () => finish(),
-      onBlur: () => finish(),
+      onPointerCancel: cancelPointer,
+      onLostPointerCapture: cancelPointer,
+      onBlur: (event: FocusEvent<Grip>) => {
+        // Pointerdown on the next handle can precede blur on the previous one.
+        if (grab.current?.handle === event.currentTarget) finish();
+      },
       onKeyDown: (e: KeyboardEvent<Grip>) => keyboard(e, index)
     };
   }

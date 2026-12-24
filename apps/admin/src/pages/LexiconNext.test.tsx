@@ -11157,3 +11157,60 @@ it("词形比较可识别纯标注修改及同名录音替换", async () => {
   expect(screen.getByText(/audio-first/)).toBeVisible();
   expect(screen.getByText(/audio-second/)).toBeVisible();
 });
+
+it("仅在语义区间详情编辑时也要保护刷新与返回，取消不改草稿", async () => {
+  const api = requests();
+  api.capabilities.mockResolvedValue({
+    ...caps,
+    meaning_groups: true,
+    meaning_group_subtitles: true
+  });
+  const group = {
+    id: crypto.randomUUID(),
+    name_zh: "位置",
+    name_en: "position"
+  };
+  api.get.mockResolvedValue({
+    ...entry,
+    draft: {
+      ...entry.draft,
+      meaning_groups: [group],
+      meanings: [
+        {
+          id: crypto.randomUUID(),
+          part_of_speech: "noun",
+          meaning_group_id: group.id,
+          definitions: [],
+          equivalents: []
+        }
+      ]
+    }
+  });
+  const { router } = mount(api);
+  await waitForEntryReady();
+  fireEvent.click(stepButton(/^词义与例句/));
+  const canReload = () =>
+    window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  fireEvent.click(button("语义区间"));
+  fireEvent.click(
+    await screen.findByRole("button", { name: /编辑语义区间.*位置/ })
+  );
+  const dialog = within(
+    (await screen.findByText("编辑语义区间")).closest<HTMLElement>(
+      '[role="dialog"]'
+    )!
+  );
+  expect(canReload()).toBe(true);
+  const input = dialog.getByDisplayValue("位置");
+  fireEvent.change(input, { target: { value: "位置和方向" } });
+  expect(canReload()).toBe(false);
+  await act(async () => router.navigate("/words"));
+  expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
+  fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
+  expect(input).toHaveValue("位置和方向");
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  expect(canReload()).toBe(true);
+  expect(screen.getByDisplayValue("位置")).toBeVisible();
+  expect(button("保存完整草稿")).toBeDisabled();
+  expect(api.save).not.toHaveBeenCalled();
+});

@@ -919,9 +919,9 @@ function EntryEditor({
   const [formContentOpen, setFormContentOpen] = useState(false);
   const [formContentBlocksNavigation, setFormContentBlocksNavigation] =
     useState(false);
-  const contentLeaveGuard = useRef<(() => Promise<boolean>) | undefined>(
-    undefined
-  );
+  const contentLeaveGuard = useRef<
+    ((discardConfirmed?: boolean) => Promise<boolean>) | undefined
+  >(undefined);
   const [emptyEditor] = useState(emptyFormEditor);
   const registerContentLeaveGuard = useCallback(
     (guard?: () => Promise<boolean>, blocksNavigation = true) => {
@@ -1570,7 +1570,10 @@ function EntryEditor({
       : undefined;
   async function confirmNavigation() {
     if (blocker.state !== "blocked" || busy || discarding) return;
-    if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
+    if (
+      contentLeaveGuard.current &&
+      !(await contentLeaveGuard.current(!switchTarget))
+    )
       return;
     if (
       dirty &&
@@ -3151,6 +3154,7 @@ function EntryEditor({
         </Modal>
         <Modal
           open={blocker.state === "blocked"}
+          zIndex={1500}
           title={busy ? t("next_editor_busy") : t("next_editor_unsaved")}
           closable={false}
           footer={

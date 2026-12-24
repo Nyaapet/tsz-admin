@@ -542,6 +542,7 @@ export function MeaningsStep({
           onClose={() => setPanel(undefined)}
         >
           <MeaningGroupEditor
+            registerLeaveGuard={registerLeaveGuard}
             groups={groups}
             meanings={value.meanings}
             subtitlesAvailable={meaningGroupSubtitlesAvailable}

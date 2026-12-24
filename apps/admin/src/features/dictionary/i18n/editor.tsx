@@ -116,6 +116,11 @@ export const lexiconEditorMessages = {
   ],
   meaning_properties: ["更多属性", "更多屬性", "More properties"],
   meaning_hide_properties: ["收起属性", "收合屬性", "Hide properties"],
+  meaning_discard_group: [
+    "放弃未应用的语义区间修改？",
+    "放棄尚未套用的語義區間修改？",
+    "Discard unapplied changes to this meaning group?"
+  ],
   meaning_edit_group: ["编辑语义区间", "編輯語意區間", "Edit meaning group"],
   meaning_shared: ["全部词性共用", "所有詞性共用", "All parts of speech"],
   meaning_links: ["关联词义", "關聯詞義", "Linked meanings"],

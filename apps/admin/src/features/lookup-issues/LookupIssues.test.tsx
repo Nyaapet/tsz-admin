@@ -397,3 +397,22 @@ it("补词可以按原词查找发布版，保留反馈的实际词面", async (
   );
   expect(dialog.getByText("colour")).toBeVisible();
 });
+
+it("旧缺义筛选收藏保留分类、状态、负责人和页码，只发送新版枚举", async () => {
+  requests.list.mockResolvedValue({
+    ...page,
+    pagination: { page: 2, page_size: 20, total: 28, total_pages: 2 }
+  });
+  show(
+    true,
+    "/lexicon-next/lookup-issues?category=missing_sense&status=verification&mine=1&page=2"
+  );
+  await screen.findByText("give up");
+  expect(requests.list).toHaveBeenCalledExactlyOnceWith({
+    page: 2,
+    page_size: 20,
+    status: "verification",
+    category: "missing_meaning",
+    assignee_id: "admin-1"
+  });
+});

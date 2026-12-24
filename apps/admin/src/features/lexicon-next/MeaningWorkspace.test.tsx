@@ -242,3 +242,35 @@ it("缺英文释义时仍显示等级，搜索和只读模式保留原序号", (
   expect(result).toHaveTextContent("B1");
   expect(directory().queryByRole("button", { name: /拖动词义/ })).toBeNull();
 });
+
+it("连续拖动不同词义，旧把手失焦不会取消下一次抓取", () => {
+  const { ids } = setup();
+  const list = directory().getByRole("list");
+  list.getBoundingClientRect = () => new DOMRect(0, 0, 240, 180);
+  function move(
+    handle: HTMLElement,
+    from: number,
+    to: number,
+    pointerId: number
+  ) {
+    Array.from(list.children).forEach((el, i) => {
+      el.getBoundingClientRect = () => new DOMRect(0, i * 60, 240, 60);
+    });
+    const props = {
+      button: 0,
+      isPrimary: true,
+      pointerId,
+      clientX: 18,
+      clientY: from * 60 + 30
+    };
+    fireEvent.pointerDown(handle, props);
+    fireEvent.mouseDown(handle);
+    handle.focus();
+    fireEvent.pointerMove(handle, { ...props, clientY: to * 60 + 30 });
+    fireEvent.pointerUp(handle, { ...props, clientY: to * 60 + 30 });
+  }
+  move(grip(1), 0, 2, 1);
+  expect(ids()).toEqual(["m1", "other", "m2", "m0"]);
+  move(grip(1), 0, 1, 2);
+  expect(ids()).toEqual(["m2", "other", "m1", "m0"]);
+});

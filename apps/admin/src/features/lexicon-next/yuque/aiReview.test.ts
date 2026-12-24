@@ -10,6 +10,7 @@ import {
 import { parseDocument } from "./parseDocument";
 import { title, body } from "./yuque.test.helper";
 import type { ImportRow } from "./merge";
+import { encodeProgress, getProgress } from "./review";
 
 const legacy = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const doc = parseDocument({ title, body_html: body });
@@ -120,4 +121,63 @@ it("审核只请求并接受当前可编辑的等级，恢复的启蒙建议也�
   expect(availablePicks(items, approved, {}, legacy)).toEqual({
     "sub:01:new": "PRON"
   });
+});
+
+it("旧导入进度恢复审核建议、区间选择和当前行，写回旧格式并保留证据原文", () => {
+  const key = "tsz:yuque:1:review-compat";
+  const choice = 'sense_group_id:01:id:["sense:old","meaning:new"]';
+  const current = 'meaning_group_id:01:id:["sense:old","meaning:new"]';
+  const saved = {
+    url: "",
+    digest: "d",
+    revision: 1,
+    anchor: "",
+    bindings: [],
+    history: [],
+    excluded: [],
+    edits: {},
+    choices: { [choice]: "use", "omit:sense:02": "skip" },
+    view: { filter: "all", auto: true, source: choice },
+    suggestions: Object.fromEntries(
+      items.map(({ id, input: { meaning, ...rest } }) => {
+        const { id: identifier, ...details } = rest;
+        return [
+          id,
+          {
+            value: id === "s01" ? "PRON" : "A1",
+            reason: "sense 与 meaning",
+            source: JSON.stringify({
+              id: identifier,
+              sense: meaning,
+              ...details
+            })
+          }
+        ];
+      })
+    ),
+    snapshot: JSON.stringify(["a", 1, { senses: [] }, "1", ["senses"]])
+  };
+  sessionStorage.setItem(key, JSON.stringify(saved));
+  try {
+    const progress = getProgress(key)!;
+    expect(
+      availablePicks(items, progress.suggestions!, progress.choices, legacy)
+    ).toEqual({ "example:01:0": "A1", "sub:01:new": "PRON" });
+    expect(progress.choices).toEqual({
+      [current]: "use",
+      "omit:meaning:02": "skip"
+    });
+    expect(progress.view.source).toBe(current);
+    expect(JSON.parse(encodeProgress(progress))).toEqual(saved);
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({
+        ...saved,
+        choices: { [choice]: "use", [current]: "skip" }
+      })
+    );
+    expect(getProgress(key)).toBeUndefined();
+  } finally {
+    sessionStorage.removeItem(key);
+  }
 });
