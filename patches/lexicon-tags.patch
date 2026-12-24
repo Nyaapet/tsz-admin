@@ -1,5 +1,5 @@
 diff --git a/dist/api-client/admin-word-v3.runtime-schema.json b/dist/api-client/admin-word-v3.runtime-schema.json
-index 0beb597..c128f31 100644
+index 0beb597..09dfad2 100644
 --- a/dist/api-client/admin-word-v3.runtime-schema.json
 +++ b/dist/api-client/admin-word-v3.runtime-schema.json
 @@ -1,6 +1,6 @@
@@ -8,7 +8,7 @@ index 0beb597..c128f31 100644
 -    "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
 -    "_source_sha256": "3f64abfc3b899958eaaca6b0e2ec18545aaa3991e0e8e6ab627188fe96fabc50",
 +    "_source": "../../../../backend/platform-meaning/docs/openapi.json",
-+    "_source_sha256": "50ab8d9f99fd17d4b4c6f18ae905bca00ecbe13a540da60503331402e3d5203c",
++    "_source_sha256": "5f40b469fc8c64f59bf0652959f085acda26f91b294cbde1839043226ed2a56e",
      "roots": [
          "DictationBatch",
 @@ -108,4 +108,6 @@
@@ -2160,7 +2160,7 @@ index 0779b0e..4f46540 100644
              .then((value) => decode("SourcePreview", value)),
          saveSources: (id, input) => http.put(classPath(id) + "/wordlists", input),
 diff --git a/dist/contracts/admin.contract.json b/dist/contracts/admin.contract.json
-index 6170f71..6e44d7c 100644
+index 6170f71..f4fd2c5 100644
 --- a/dist/contracts/admin.contract.json
 +++ b/dist/contracts/admin.contract.json
 @@ -105,22 +105,22 @@
@@ -2171,11 +2171,11 @@ index 6170f71..6e44d7c 100644
 -    "get /api/v1/admin/lexicon-next/capabilities": "9dd5a96f9f968e14687187ca2cff832a88afbb677df37798a3a70ea28acd1d07",
 +    "get /api/v1/admin/dictation-batches": "cf7e2896d8db1d0b30bcc67fd57545daf3bf9e22691945160a9572f284e01ebe",
 +    "get /api/v1/admin/dictation-batches/{id}": "45f07a1ad675a4eb4cca2958d8df125e90cd069b594bcbe94fb8d4ded6b1e6e5",
-+    "get /api/v1/admin/lexicon-next/capabilities": "c4dfad18ba61e4f832188fc23e800a32e01a52e1dac46462e873f81eedc3b740",
++    "get /api/v1/admin/lexicon-next/capabilities": "fb66a7d4322bb100b88ca526fe8537c4124d2b8940eff6a7ee9695e69349c5cd",
      "get /api/v1/admin/lexicon-next/draft-schema": "37fb470f05208ed201adb30d659d2dc7eceaf7059bdbb725d25d0e94eaecb573",
      "get /api/v1/admin/lexicon-next/entries": "2974bfffd7514012e75a6288a11e410c810e5fa3bc488930aa7ac63294742b45",
 -    "get /api/v1/admin/lexicon-next/entries/{id}": "62e823f6b22de64b48eda7bac04bad335835f0d8085191082f6ae4e135e4d25f",
-+    "get /api/v1/admin/lexicon-next/entries/{id}": "1be05de748dcddca54244dbd2146d748ef53403045a610a4400dab361bfa3414",
++    "get /api/v1/admin/lexicon-next/entries/{id}": "4a01e2e4faaa7361fd2468570e26b845e84e12f2ab90adbc31027fcdea2cf13c",
      "get /api/v1/admin/lexicon-next/entries/{id}/assessment": "6de743819bbb5d561f85a1482a6c84fd001c46bffd001698ef88f35a41838db4",
 -    "get /api/v1/admin/lexicon-next/entries/{id}/assistant-tasks/latest": "5931597a90867e168191a28104b9fbceccba5b2263fb3d7b55a8bfb193a62af9",
 -    "get /api/v1/admin/lexicon-next/entries/{id}/inbound-references": "c785ec491a6a25899b95a32822e9992fabbef1f645f709dfa8d54656bf98308a",
@@ -2375,7 +2375,7 @@ index 6170f71..6e44d7c 100644
      "put /api/v1/admin/ai-models/model": "bc1b261943f67a37bfe4e46c33fd1ec1f8c203aca31187db15f99bf9b0efad09",
      "put /api/v1/admin/chatgpt/account": "7577a00b18b8b52d223adb04f302281733275a3f45dd3910341e5057a1049788",
 -    "put /api/v1/admin/lexicon-next/entries/{id}": "9a60c92615fbd999be06ed41698a07a70f99da52139b0e9c34b410ef0c073246",
-+    "put /api/v1/admin/lexicon-next/entries/{id}": "c0a38400af96292ceb805ba0b1a8ccee1a396c64fc6cf0e5390480841e301d0c",
++    "put /api/v1/admin/lexicon-next/entries/{id}": "08f5454738df9764e4dc2cd5ee9a10c20367f93b62ac5db85e9f2ae5f4aed2e0",
      "put /api/v1/admin/lexicon-next/entries/{id}/assessment": "4a56c280e3969bb63b871c476de2727defd3ab42a6eb9395333f5a440e877150",
 -    "put /api/v1/admin/lexicon-next/sentences/{id}": "7f5b59605d160ce67e0c8d59f15ef6c4689e2ec5feb5d35a15c44360b61c9641",
 +    "put /api/v1/admin/lexicon-next/sentences/{id}": "f581dd9fa173a82156b567feb21041211202cd13c7eb81a4c79aa8049769c253",
@@ -2770,7 +2770,7 @@ index 6170f71..6e44d7c 100644
      "#/components/schemas/WordlistSort": "316de25e8cd9b100d6e7ee843d2bfc1db2188d5a473aea8c1e81d30de7c3ce63",
      "#/components/schemas/WordlistSourceLibrary": "08334b631e11abc97a08749183185060c6ab80db378d8566138aeb2e57fb2547",
 diff --git a/dist/contracts/openapi.snapshot.json b/dist/contracts/openapi.snapshot.json
-index 69e43ae..a1ed8e3 100644
+index 69e43ae..393b9b6 100644
 --- a/dist/contracts/openapi.snapshot.json
 +++ b/dist/contracts/openapi.snapshot.json
 @@ -1,6 +1,6 @@
@@ -2779,7 +2779,7 @@ index 69e43ae..a1ed8e3 100644
 -  "_source": "../../../../backend/learning-start-abc/docs/openapi.json",
 -  "_generatedAt": "2026-12-21T01:13:46.038Z",
 +  "_source": "../../../../backend/platform-meaning/docs/openapi.json",
-+  "_generatedAt": "2026-12-24T12:21:26.573Z",
++  "_generatedAt": "2026-12-24T15:22:13.273Z",
    "paths": {
      "/admin/admins": ["get", "post"],
 @@ -145,5 +145,5 @@
@@ -2893,10 +2893,23 @@ index 69e43ae..a1ed8e3 100644
 +        "name": "x-tsz-next-meaning-group-subtitles",
          "in": "header",
          "required": false,
-@@ -567,5 +648,11 @@
+@@ -567,5 +648,5 @@
        },
        {
 -        "name": "x-tsz-next-section-candidates",
++        "name": "x-tsz-next-meaning-groups",
+         "in": "header",
+         "required": false,
+@@ -573,5 +654,23 @@
+       },
+       {
+-        "name": "x-tsz-next-sense-group-subtitles",
++        "name": "x-tsz-next-meaning-metadata",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
 +        "name": "x-tsz-next-pre-a1",
 +        "in": "header",
 +        "required": false,
@@ -2904,16 +2917,15 @@ index 69e43ae..a1ed8e3 100644
 +      },
 +      {
 +        "name": "x-tsz-next-relations",
-         "in": "header",
-         "required": false,
-@@ -573,5 +660,5 @@
-       },
-       {
--        "name": "x-tsz-next-sense-group-subtitles",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
 +        "name": "x-tsz-next-section-candidates",
          "in": "header",
          "required": false,
-@@ -618,4 +705,10 @@
+@@ -618,4 +717,10 @@
          "schema": { "type": ["string", "null"], "format": "uuid" }
        },
 +      {
@@ -2924,7 +2936,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-creation-snapshot",
-@@ -686,4 +779,10 @@
+@@ -686,4 +791,10 @@
      ],
      "get /admin/lexicon-next/entries/{id}": [
 +      {
@@ -2935,7 +2947,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-component-usages",
-@@ -741,5 +840,11 @@
+@@ -741,5 +852,11 @@
        },
        {
 -        "name": "x-tsz-next-relations",
@@ -2945,17 +2957,29 @@ index 69e43ae..a1ed8e3 100644
 +        "schema": { "type": ["string", "null"] }
 +      },
 +      {
-+        "name": "x-tsz-next-pre-a1",
++        "name": "x-tsz-next-meaning-groups",
          "in": "header",
          "required": false,
-@@ -747,5 +852,5 @@
+@@ -747,5 +864,17 @@
        },
        {
 -        "name": "x-tsz-next-sense-group-subtitles",
++        "name": "x-tsz-next-meaning-metadata",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
++        "name": "x-tsz-next-pre-a1",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
 +        "name": "x-tsz-next-relations",
          "in": "header",
          "required": false,
-@@ -766,4 +871,10 @@
+@@ -766,4 +895,10 @@
      ],
      "put /admin/lexicon-next/entries/{id}": [
 +      {
@@ -2966,17 +2990,29 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-component-usages",
-@@ -821,5 +932,5 @@
+@@ -821,5 +956,5 @@
        },
        {
 -        "name": "x-tsz-next-relations",
 +        "name": "x-tsz-next-meaning-group-subtitles",
          "in": "header",
          "required": false,
-@@ -827,5 +938,11 @@
+@@ -827,5 +962,23 @@
        },
        {
 -        "name": "x-tsz-next-sense-group-subtitles",
++        "name": "x-tsz-next-meaning-groups",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
++        "name": "x-tsz-next-meaning-metadata",
++        "in": "header",
++        "required": false,
++        "schema": { "type": ["string", "null"] }
++      },
++      {
 +        "name": "x-tsz-next-pre-a1",
 +        "in": "header",
 +        "required": false,
@@ -2986,7 +3022,7 @@ index 69e43ae..a1ed8e3 100644
 +        "name": "x-tsz-next-relations",
          "in": "header",
          "required": false,
-@@ -852,4 +969,10 @@
+@@ -852,4 +1005,10 @@
      ],
      "post /admin/lexicon-next/entries/{id}/assistant-tasks": [
 +      {
@@ -2997,7 +3033,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Test-Run",
-@@ -860,4 +983,10 @@
+@@ -860,4 +1019,10 @@
      ],
      "get /admin/lexicon-next/entries/{id}/assistant-tasks/latest": [
 +      {
@@ -3008,7 +3044,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Test-Run",
-@@ -868,4 +997,10 @@
+@@ -868,4 +1033,10 @@
      ],
      "post /admin/lexicon-next/entries/{id}/assistant-tasks/{task_id}/retry": [
 +      {
@@ -3019,7 +3055,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Test-Run",
-@@ -876,4 +1011,10 @@
+@@ -876,4 +1047,10 @@
      ],
      "post /admin/lexicon-next/entries/{id}/generation": [
 +      {
@@ -3030,7 +3066,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-definition-suggestions",
-@@ -907,5 +1048,19 @@
+@@ -907,5 +1084,19 @@
        }
      ],
 +    "post /admin/lexicon-next/entries/{id}/generation/assistant": [
@@ -3050,7 +3086,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-definition-suggestions",
-@@ -940,4 +1095,10 @@
+@@ -940,4 +1131,10 @@
      ],
      "post /admin/lexicon-next/entries/{id}/generation/example-assistant": [
 +      {
@@ -3061,7 +3097,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-section-candidates",
-@@ -947,5 +1108,19 @@
+@@ -947,5 +1144,19 @@
        }
      ],
 +    "get /admin/lexicon-next/entries/{id}/inbound-references": [
@@ -3081,14 +3117,14 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-component-usages",
-@@ -997,5 +1172,5 @@
+@@ -997,5 +1208,5 @@
        },
        {
 -        "name": "x-tsz-next-published-sentence-texts",
 +        "name": "x-tsz-next-meaning-group-subtitles",
          "in": "header",
          "required": false,
-@@ -1003,5 +1178,11 @@
+@@ -1003,5 +1214,11 @@
        },
        {
 -        "name": "x-tsz-next-sense-group-subtitles",
@@ -3101,7 +3137,7 @@ index 69e43ae..a1ed8e3 100644
 +        "name": "x-tsz-next-published-sentence-texts",
          "in": "header",
          "required": false,
-@@ -1022,4 +1203,10 @@
+@@ -1022,4 +1239,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3112,7 +3148,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-grammar",
-@@ -1034,4 +1221,10 @@
+@@ -1034,4 +1257,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3123,7 +3159,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-sentence-review-items",
-@@ -1048,4 +1241,10 @@
+@@ -1048,4 +1277,10 @@
      ],
      "post /admin/lexicon-next/entries/{id}/publications": [
 +      {
@@ -3134,27 +3170,27 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-component-usages",
-@@ -1091,5 +1290,11 @@
+@@ -1091,5 +1326,5 @@
        },
        {
 -        "name": "x-tsz-next-published-sentence-texts",
 +        "name": "x-tsz-next-meaning-group-subtitles",
+         "in": "header",
+         "required": false,
+@@ -1097,5 +1332,11 @@
+       },
+       {
+-        "name": "x-tsz-next-sense-group-subtitles",
++        "name": "x-tsz-next-pre-a1",
 +        "in": "header",
 +        "required": false,
 +        "schema": { "type": ["string", "null"] }
 +      },
 +      {
-+        "name": "x-tsz-next-pre-a1",
-         "in": "header",
-         "required": false,
-@@ -1097,5 +1302,5 @@
-       },
-       {
--        "name": "x-tsz-next-sense-group-subtitles",
 +        "name": "x-tsz-next-published-sentence-texts",
          "in": "header",
          "required": false,
-@@ -1124,4 +1329,10 @@
+@@ -1124,4 +1365,10 @@
      ],
      "get /admin/lexicon-next/entries/{id}/view": [
 +      {
@@ -3165,48 +3201,48 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-component-usages",
-@@ -1179,5 +1390,5 @@
+@@ -1179,5 +1426,5 @@
        },
        {
 -        "name": "x-tsz-next-medium-ownership",
 +        "name": "x-tsz-next-meaning-group-subtitles",
          "in": "header",
          "required": false,
-@@ -1185,5 +1396,5 @@
+@@ -1185,5 +1432,11 @@
        },
        {
 -        "name": "x-tsz-next-relations",
 +        "name": "x-tsz-next-meaning-groups",
-         "in": "header",
-         "required": false,
-@@ -1191,5 +1402,11 @@
-       },
-       {
--        "name": "x-tsz-next-sense-group-subtitles",
-+        "name": "x-tsz-next-meaning-metadata",
 +        "in": "header",
 +        "required": false,
 +        "schema": { "type": ["string", "null"] }
 +      },
 +      {
++        "name": "x-tsz-next-meaning-metadata",
+         "in": "header",
+         "required": false,
+@@ -1191,5 +1444,5 @@
+       },
+       {
+-        "name": "x-tsz-next-sense-group-subtitles",
 +        "name": "x-tsz-next-medium-ownership",
          "in": "header",
          "required": false,
-@@ -1197,5 +1414,5 @@
+@@ -1197,5 +1450,5 @@
        },
        {
 -        "name": "x-tsz-next-sense-groups",
 +        "name": "x-tsz-next-pre-a1",
          "in": "header",
          "required": false,
-@@ -1203,5 +1420,5 @@
+@@ -1203,5 +1456,5 @@
        },
        {
 -        "name": "x-tsz-next-sense-metadata",
 +        "name": "x-tsz-next-relations",
          "in": "header",
          "required": false,
-@@ -1264,4 +1481,10 @@
+@@ -1264,4 +1517,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3217,7 +3253,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-publications",
-@@ -1271,5 +1494,33 @@
+@@ -1271,5 +1530,33 @@
        }
      ],
 +    "get /admin/lexicon-next/lookup-issues": [
@@ -3251,7 +3287,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-sentence-details",
-@@ -1286,4 +1537,16 @@
+@@ -1286,4 +1573,16 @@
      ],
      "get /admin/lexicon-next/sentences/{id}": [
 +      {
@@ -3268,7 +3304,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-sentence-details",
-@@ -1294,4 +1557,16 @@
+@@ -1294,4 +1593,16 @@
      ],
      "put /admin/lexicon-next/sentences/{id}": [
 +      {
@@ -3285,7 +3321,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-sentence-details",
-@@ -1307,5 +1582,27 @@
+@@ -1307,5 +1618,27 @@
        }
      ],
 +    "post /admin/lexicon-next/studio/chat": [
@@ -3313,7 +3349,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Test-Run",
-@@ -1324,4 +1621,10 @@
+@@ -1324,4 +1657,10 @@
      ],
      "post /admin/lexicon-next/test-resources/multi-select-reviews": [
 +      {
@@ -3324,7 +3360,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Test-Run",
-@@ -1360,4 +1663,10 @@
+@@ -1360,4 +1699,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3335,7 +3371,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-publications",
-@@ -1374,4 +1683,10 @@
+@@ -1374,4 +1719,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3346,7 +3382,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "x-tsz-next-publications",
-@@ -1381,4 +1696,20 @@
+@@ -1381,4 +1732,20 @@
        }
      ],
 +    "post /admin/lexicon/assistant": [
@@ -3367,7 +3403,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /admin/lexicon/audio-assets": [
        {
-@@ -1413,4 +1744,12 @@
+@@ -1413,4 +1780,12 @@
        }
      ],
 +    "get /admin/lexicon/entries": [
@@ -3380,7 +3416,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /admin/lexicon/entries/archive-batch": [
        {
-@@ -1432,4 +1771,10 @@
+@@ -1432,4 +1807,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3391,7 +3427,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1487,4 +1832,12 @@
+@@ -1487,4 +1868,12 @@
        }
      ],
 +    "post /admin/lexicon/entries/component-targets/search": [
@@ -3404,7 +3440,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /admin/lexicon/entries/delete-batch": [
        {
-@@ -1514,4 +1867,10 @@
+@@ -1514,4 +1903,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3415,7 +3451,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1569,4 +1928,20 @@
+@@ -1569,4 +1964,20 @@
        }
      ],
 +    "get /admin/lexicon/entries/related-search": [
@@ -3436,7 +3472,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /admin/lexicon/entries/restore-batch": [
        {
-@@ -1588,4 +1963,10 @@
+@@ -1588,4 +1999,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3447,7 +3483,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1643,4 +2024,12 @@
+@@ -1643,4 +2060,12 @@
        }
      ],
 +    "put /admin/lexicon/entries/{entry_id}/sentences/{sentence_id}/visibility": [
@@ -3460,7 +3496,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "get /admin/lexicon/entries/{id}": [
        {
-@@ -1656,4 +2045,10 @@
+@@ -1656,4 +2081,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3471,7 +3507,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1730,4 +2125,10 @@
+@@ -1730,4 +2161,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3482,7 +3518,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1798,4 +2199,10 @@
+@@ -1798,4 +2235,10 @@
          "schema": { "type": "string" }
        },
 +      {
@@ -3493,7 +3529,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1859,4 +2266,28 @@
+@@ -1859,4 +2302,28 @@
        }
      ],
 +    "get /admin/lexicon/entries/{id}/inbound-references": [
@@ -3522,7 +3558,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "get /admin/lexicon/entries/{id}/publications": [
        {
-@@ -1872,4 +2303,10 @@
+@@ -1872,4 +2339,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3533,7 +3569,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -1946,4 +2383,10 @@
+@@ -1946,4 +2419,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3544,7 +3580,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2014,4 +2457,10 @@
+@@ -2014,4 +2493,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3555,7 +3591,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2088,4 +2537,10 @@
+@@ -2088,4 +2573,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3566,7 +3602,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2094,4 +2549,10 @@
+@@ -2094,4 +2585,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3577,7 +3613,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Phoneme-Speech",
-@@ -2162,4 +2623,10 @@
+@@ -2162,4 +2659,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3588,7 +3624,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2217,4 +2684,12 @@
+@@ -2217,4 +2720,12 @@
        }
      ],
 +    "get /admin/lexicon/entries/{id}/relation-meanings": [
@@ -3601,7 +3637,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /admin/lexicon/entries/{id}/restore": [
        {
-@@ -2236,4 +2711,10 @@
+@@ -2236,4 +2747,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3612,7 +3648,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2304,4 +2785,10 @@
+@@ -2304,4 +2821,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3623,7 +3659,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2310,4 +2797,10 @@
+@@ -2310,4 +2833,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3634,7 +3670,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Phoneme-Speech",
-@@ -2372,4 +2865,10 @@
+@@ -2372,4 +2901,10 @@
          "schema": { "type": ["string", "null"] }
        },
 +      {
@@ -3645,7 +3681,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Multiple-Spellings",
-@@ -2383,9 +2882,21 @@
+@@ -2383,9 +2918,21 @@
          "name": "X-TSZ-Form-Content-Reassignment",
          "in": "header",
 -        "required": false,
@@ -3670,14 +3706,14 @@ index 69e43ae..a1ed8e3 100644
 +        "name": "X-TSZ-Multiple-Spellings",
          "in": "header",
          "required": false,
-@@ -2393,5 +2904,5 @@
+@@ -2393,5 +2940,5 @@
        },
        {
 -        "name": "X-TSZ-Multiple-Spellings",
 +        "name": "x-tsz-next-pre-a1",
          "in": "header",
          "required": false,
-@@ -2447,5 +2958,19 @@
+@@ -2447,5 +2994,19 @@
        }
      ],
 +    "post /admin/lexicon/entries/{id}/validate": [
@@ -3697,7 +3733,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2468,4 +2993,16 @@
+@@ -2468,4 +3029,16 @@
      ],
      "post /admin/lexicon/sentences": [
 +      {
@@ -3714,7 +3750,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2488,4 +3025,10 @@
+@@ -2488,4 +3061,10 @@
      ],
      "get /admin/lexicon/sentences/{id}": [
 +      {
@@ -3725,7 +3761,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2508,4 +3051,16 @@
+@@ -2508,4 +3087,16 @@
      ],
      "put /admin/lexicon/sentences/{id}": [
 +      {
@@ -3742,7 +3778,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2527,5 +3082,27 @@
+@@ -2527,5 +3118,27 @@
        }
      ],
 +    "post /admin/lexicon/sentences/{id}/publication-audio/check": [
@@ -3770,7 +3806,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2554,4 +3131,10 @@
+@@ -2554,4 +3167,10 @@
          "schema": { "type": "string", "format": "uuid" }
        },
 +      {
@@ -3781,7 +3817,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2574,4 +3157,10 @@
+@@ -2574,4 +3193,10 @@
      ],
      "get /admin/lexicon/sentences/{id}/publications/{publication_id}": [
 +      {
@@ -3792,7 +3828,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2600,4 +3189,16 @@
+@@ -2600,4 +3225,16 @@
          "schema": { "type": "string", "format": "uuid" }
        },
 +      {
@@ -3809,7 +3845,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2626,4 +3227,10 @@
+@@ -2626,4 +3263,10 @@
          "schema": { "type": "string", "format": "uuid" }
        },
 +      {
@@ -3820,7 +3856,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2652,4 +3259,10 @@
+@@ -2652,4 +3295,10 @@
          "schema": { "type": "string", "format": "uuid" }
        },
 +      {
@@ -3831,7 +3867,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2671,5 +3284,19 @@
+@@ -2671,5 +3320,19 @@
        }
      ],
 +    "get /admin/lexicon/sentences/{id}/withdrawal-impact": [
@@ -3851,7 +3887,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Test-Run",
-@@ -2797,4 +3424,20 @@
+@@ -2797,4 +3460,20 @@
        }
      ],
 +    "post /admin/speech/resolve": [
@@ -3872,7 +3908,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "get /admin/speech/voices": [
        {
-@@ -2812,4 +3455,10 @@
+@@ -2812,4 +3491,10 @@
      ],
      "get /admin/wordlists/{id}/items": [
 +      {
@@ -3883,7 +3919,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2832,4 +3481,10 @@
+@@ -2832,4 +3517,10 @@
      ],
      "get /admin/wordlists/{id}/review-requests/{request_id}/items": [
 +      {
@@ -3894,7 +3930,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -2866,4 +3521,10 @@
+@@ -2866,4 +3557,10 @@
      ],
      "get /dictionary": [
 +      {
@@ -3905,7 +3941,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Voice-Locales",
-@@ -2886,4 +3547,10 @@
+@@ -2886,4 +3583,10 @@
      ],
      "get /dictionary/entries/{id}": [
 +      {
@@ -3916,7 +3952,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Voice-Locales",
-@@ -2914,4 +3581,10 @@
+@@ -2914,4 +3617,10 @@
      ],
      "post /dictionary/feedback": [
 +      {
@@ -3927,7 +3963,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Voice-Models",
-@@ -2921,4 +3594,12 @@
+@@ -2921,4 +3630,12 @@
        }
      ],
 +    "post /dictionary/lookup": [
@@ -3940,7 +3976,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /me/avatar": [
        {
-@@ -2937,4 +3618,12 @@
+@@ -2937,4 +3654,12 @@
        }
      ],
 +    "get /me/classes/{class_id}/wordlists/{wordlist_id}/items": [
@@ -3953,7 +3989,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /me/learning-plans/{id}/runs": [
        {
-@@ -2992,4 +3681,10 @@
+@@ -2992,4 +3717,10 @@
      ],
      "get /me/wordlists/{id}/items": [
 +      {
@@ -3964,7 +4000,7 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -3047,4 +3742,20 @@
+@@ -3047,4 +3778,20 @@
        }
      ],
 +    "post /teacher/classes/{id}/wordlists/preview": [
@@ -3985,7 +4021,7 @@ index 69e43ae..a1ed8e3 100644
 +    ],
      "post /wordlists/import-matches": [
        {
-@@ -3072,4 +3783,10 @@
+@@ -3072,4 +3819,10 @@
      ],
      "get /wordlists/{id}/items": [
 +      {
@@ -3996,14 +4032,14 @@ index 69e43ae..a1ed8e3 100644
 +      },
        {
          "name": "X-TSZ-Sentence-Formatting",
-@@ -3898,5 +4615,5 @@
+@@ -3898,5 +4651,5 @@
        }
      ],
 -    "get /admin/lexicon/entries/{id}/relation-senses": [
 +    "get /admin/lexicon/entries/{id}/relation-meanings": [
        {
          "name": "publication_id",
-@@ -4880,5 +5597,6 @@
+@@ -4880,5 +5633,6 @@
          "401": { "$ref": "#/components/schemas/ProblemDetails" },
          "403": { "$ref": "#/components/schemas/ProblemDetails" },
 -        "404": { "$ref": "#/components/schemas/ProblemDetails" }
@@ -4011,7 +4047,7 @@ index 69e43ae..a1ed8e3 100644
 +        "422": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
-@@ -5096,5 +5814,6 @@
+@@ -5096,5 +5850,6 @@
          "401": { "$ref": "#/components/schemas/ProblemDetails" },
          "403": { "$ref": "#/components/schemas/ProblemDetails" },
 -        "404": { "$ref": "#/components/schemas/ProblemDetails" }
@@ -4019,7 +4055,7 @@ index 69e43ae..a1ed8e3 100644
 +        "422": { "$ref": "#/components/schemas/ProblemDetails" }
        }
      },
-@@ -5572,8 +6291,8 @@
+@@ -5572,8 +6327,8 @@
        }
      },
 -    "get /admin/lexicon/entries/{id}/relation-senses": {
@@ -4030,26 +4066,26 @@ index 69e43ae..a1ed8e3 100644
 +        "200": { "$ref": "#/components/schemas/RelatedEntryMeanings" },
          "400": { "$ref": "#/components/schemas/ProblemDetails" },
          "401": { "$ref": "#/components/schemas/ProblemDetails" },
-@@ -7313,4 +8032,5 @@
+@@ -7313,4 +8068,5 @@
        "properties": {
          "active_role": { "$ref": "#/components/schemas/UserRole" },
 +        "can_select_pre_a1": { "type": "boolean" },
          "learning_settings": {
            "oneOf": [
-@@ -7344,5 +8064,5 @@
+@@ -7344,5 +8100,5 @@
      "CefrLevel": {
        "type": "string",
 -      "enum": ["A1", "A2", "B1", "B2", "C1", "C2"]
 +      "enum": ["Pre-A1", "A1", "A2", "B1", "B2", "C1", "C2"]
      },
      "EnglishVariant": { "type": "string", "enum": ["BrE", "AmE"] },
-@@ -7597,4 +8317,5 @@
+@@ -7597,4 +8353,5 @@
          "annotation_conflict",
          "revision_conflict",
 +        "pre_a1_unavailable",
          "cefr_level_locked",
          "reference_conflict",
-@@ -8438,10 +9159,10 @@
+@@ -8438,10 +9195,10 @@
          "base_revision": { "type": "integer", "format": "int64", "minimum": 1 },
          "content": { "$ref": "#/components/schemas/FormsStepRepresentationV3" },
 -        "schema_version": { "type": "integer", "enum": [3] },
@@ -4064,7 +4100,7 @@ index 69e43ae..a1ed8e3 100644
 +        "schema_version": { "type": "integer", "enum": [3] }
        },
        "additionalProperties": false
-@@ -8456,10 +9177,10 @@
+@@ -8456,10 +9213,10 @@
          "content": { "$ref": "#/components/schemas/FormsStepRepresentationV3" },
          "intent": { "$ref": "#/components/schemas/StepSaveIntent" },
 -        "schema_version": { "type": "integer", "enum": [3] },
@@ -4079,7 +4115,7 @@ index 69e43ae..a1ed8e3 100644
 +        "schema_version": { "type": "integer", "enum": [3] }
        },
        "additionalProperties": false
-@@ -8556,7 +9277,7 @@
+@@ -8556,7 +9313,7 @@
          "duplicate_pronunciation",
          "content_limit_exceeded",
 -        "sense_group_required",
@@ -4090,7 +4126,7 @@ index 69e43ae..a1ed8e3 100644
 +        "meaning_group_name_too_long",
          "pos_not_found",
          "duplicate_pos_meanings",
-@@ -8564,10 +9285,10 @@
+@@ -8564,10 +9321,10 @@
          "grammar_variants_invalid",
          "grammar_form_link_invalid",
 -        "sense_required",
@@ -4103,14 +4139,14 @@ index 69e43ae..a1ed8e3 100644
 +        "meaning_group_not_found",
          "definition_required",
          "definition_level_invalid",
-@@ -8585,5 +9306,5 @@
+@@ -8585,5 +9342,5 @@
          "relation_self_target",
          "relation_target_archived",
 -        "relation_target_has_no_sense",
 +        "relation_target_has_no_meaning",
          "relation_target_unavailable",
          "relation_target_stale",
-@@ -8597,6 +9318,6 @@
+@@ -8597,6 +9354,6 @@
          "relation_prebound_target_not_found",
          "relation_prebound_target_archived",
 -        "relation_prebound_target_has_no_sense",
@@ -4119,14 +4155,14 @@ index 69e43ae..a1ed8e3 100644
 +        "relation_target_meaning_deleted",
          "node_id_reused",
          "node_binding_unknown",
-@@ -8604,5 +9325,5 @@
+@@ -8604,5 +9361,5 @@
          "meanings_storage_unsafe",
          "pos_meanings_required",
 -        "sense_has_inbound_publication_refs",
 +        "meaning_has_inbound_publication_refs",
          "phrase_component_not_allowed",
          "phrase_component_limit_exceeded",
-@@ -8615,15 +9336,15 @@
+@@ -8615,15 +9372,15 @@
          "voice_profile_invalid",
          "audio_asset_invalid",
 -        "sense_form_group_invalid",
@@ -4147,14 +4183,14 @@ index 69e43ae..a1ed8e3 100644
 +        "meaning_id": { "type": "string", "format": "uuid" }
        },
        "additionalProperties": false
-@@ -8637,5 +9358,5 @@
+@@ -8637,5 +9394,5 @@
          "presentation",
          "matches",
 -        "senses"
 +        "meanings"
        ],
        "properties": {
-@@ -8646,4 +9367,8 @@
+@@ -8646,4 +9403,8 @@
            "items": { "$ref": "#/components/schemas/RelatedWordMatchV3" }
          },
 +        "meanings": {
@@ -4163,7 +4199,7 @@ index 69e43ae..a1ed8e3 100644
 +        },
          "presentation": {
            "$ref": "#/components/schemas/EntryPresentationV3",
-@@ -8651,8 +9376,4 @@
+@@ -8651,8 +9412,4 @@
          },
          "schema_version": { "type": "integer", "enum": [3] },
 -        "senses": {
@@ -4172,7 +4208,7 @@ index 69e43ae..a1ed8e3 100644
 -        },
          "status": { "$ref": "#/components/schemas/RelatedWordStatusV3" }
        },
-@@ -8705,14 +9426,14 @@
+@@ -8705,14 +9462,14 @@
        "additionalProperties": false
      },
 -    "RelatedEntrySenses": {
@@ -4193,14 +4229,14 @@ index 69e43ae..a1ed8e3 100644
 +        "publication_id": { "type": "string", "format": "uuid" }
        },
        "additionalProperties": false
-@@ -8742,5 +9463,5 @@
+@@ -8742,5 +9499,5 @@
          "grammar_structure",
          "text_variant",
 -        "sense",
 +        "meaning",
          "definition",
          "sentence",
-@@ -8824,8 +9545,8 @@
+@@ -8824,8 +9581,8 @@
        "enum": [
          "shared_sentence",
 -        "publication_sense_ref",
@@ -4211,26 +4247,26 @@ index 69e43ae..a1ed8e3 100644
 +        "form_group_meaning_binding",
          "draft_text_link",
          "grammar_form_link"
-@@ -8834,5 +9555,5 @@
+@@ -8834,5 +9591,5 @@
      "InboundReferenceNodeTypeV3": {
        "type": "string",
 -      "enum": ["pos", "form", "variant", "sense"]
 +      "enum": ["pos", "form", "variant", "meaning"]
      },
      "InboundReferenceNodeV3": {
-@@ -8859,4 +9580,5 @@
+@@ -8859,4 +9616,5 @@
          "base_form_id": { "type": "string", "format": "uuid" },
          "form_id": { "type": "string", "format": "uuid" },
 +        "meaning_id": { "type": "string", "format": "uuid" },
          "pos_id": {
            "type": "string",
-@@ -8864,5 +9586,4 @@
+@@ -8864,5 +9622,4 @@
            "description": "词义类引用在当前草稿找不到该词义时省略。"
          },
 -        "sense_id": { "type": "string", "format": "uuid" },
          "variant_id": { "type": "string", "format": "uuid" }
        },
-@@ -8878,4 +9599,10 @@
+@@ -8878,4 +9635,10 @@
          "entry_status": { "$ref": "#/components/schemas/AdminWordStatus" },
          "form_group_label": { "type": "string" },
 +        "meaning_gloss": { "type": "string" },
@@ -4241,7 +4277,7 @@ index 69e43ae..a1ed8e3 100644
 +        },
          "node_id": {
            "type": "string",
-@@ -8897,10 +9624,4 @@
+@@ -8897,10 +9660,4 @@
            "description": "被标注片段，码点下标，与 `sentence_text` 对应。"
          },
 -        "sense_gloss": { "type": "string" },
@@ -4252,14 +4288,14 @@ index 69e43ae..a1ed8e3 100644
 -        },
          "sentence_id": { "type": "string", "format": "uuid" },
          "sentence_revision": { "type": "integer", "format": "int64" },
-@@ -9244,5 +9965,5 @@
+@@ -9244,5 +10001,5 @@
          "relation_prebound",
          "sentence_link",
 -        "publication_sense_ref",
 +        "publication_meaning_ref",
          "sentence_association",
          "phrase_component"
-@@ -9424,7 +10145,7 @@
+@@ -9424,7 +10181,7 @@
        "additionalProperties": false
      },
 -    "SentenceTargetSenseV3": {
@@ -4269,13 +4305,13 @@ index 69e43ae..a1ed8e3 100644
 +      "required": ["meaning_id", "pos_id", "base_form_id", "level", "gloss"],
        "properties": {
          "base_form_id": {
-@@ -9441,4 +10162,5 @@
+@@ -9441,4 +10198,5 @@
          "gloss": { "type": "string" },
          "level": { "type": "string" },
 +        "meaning_id": { "type": "string", "format": "uuid" },
          "pos_id": { "type": "string", "format": "uuid" },
          "publication_id": {
-@@ -9446,6 +10168,5 @@
+@@ -9446,6 +10204,5 @@
            "format": "uuid",
            "description": "与候选行同一个发布版本；草稿候选缺省。"
 -        },
@@ -4283,14 +4319,14 @@ index 69e43ae..a1ed8e3 100644
 +        }
        },
        "additionalProperties": false
-@@ -9466,5 +10187,5 @@
+@@ -9466,5 +10223,5 @@
          "forms",
          "matches",
 -        "senses"
 +        "meanings"
        ],
        "properties": {
-@@ -9506,4 +10227,8 @@
+@@ -9506,4 +10263,8 @@
            }
          },
 +        "meanings": {
@@ -4299,7 +4335,7 @@ index 69e43ae..a1ed8e3 100644
 +        },
          "pos": { "type": "string" },
          "pos_id": { "type": "string", "format": "uuid" },
-@@ -9512,8 +10237,4 @@
+@@ -9512,8 +10273,4 @@
            "format": "uuid",
            "description": "命中的发布版本；缺省仅兼容已有草稿引用。"
 -        },
@@ -4308,14 +4344,14 @@ index 69e43ae..a1ed8e3 100644
 -          "items": { "$ref": "#/components/schemas/SentenceTargetSenseV3" }
          }
        },
-@@ -10097,5 +10818,5 @@
+@@ -10097,5 +10854,5 @@
            "description": "Stable client-generated UUID makes retries safe."
          },
 -        "source_sense_id": { "type": "string", "format": "uuid" }
 +        "source_meaning_id": { "type": "string", "format": "uuid" }
        },
        "additionalProperties": false
-@@ -10186,14 +10907,14 @@
+@@ -10186,14 +10943,14 @@
      "DraftMeaningsStepContentWritableV3": {
        "type": "object",
 -      "required": ["sense_groups", "pos"],
@@ -4335,7 +4371,7 @@ index 69e43ae..a1ed8e3 100644
 +          "items": { "$ref": "#/components/schemas/WordPosMeaningsWritableV3" },
            "maxItems": 2000
          }
-@@ -10964,4 +11685,32 @@
+@@ -10964,4 +11721,32 @@
        "additionalProperties": false
      },
 +    "MeaningFormGroupBindingV3": {
@@ -4368,21 +4404,21 @@ index 69e43ae..a1ed8e3 100644
 +    },
      "NextAgentInput": {
        "type": "object",
-@@ -10975,5 +11724,5 @@
+@@ -10975,5 +11760,5 @@
          "existing_pos",
          "examples",
 -        "senses"
 +        "meanings"
        ],
        "properties": {
-@@ -10981,5 +11730,5 @@
+@@ -10981,5 +11766,5 @@
          "example_options": {
            "$ref": "#/components/schemas/NextExampleOptions",
 -          "description": "Only for a standalone examples section with one sense and no input examples."
 +          "description": "Only for a standalone examples section with one meaning and no input examples."
          },
          "examples": { "type": "array", "items": { "type": "string" } },
-@@ -10987,7 +11736,11 @@
+@@ -10987,7 +11772,11 @@
          "force_refresh": {
            "type": "boolean",
 -          "description": "Bypass cached candidates when generating forms or grammar independently.\nWith the x-tsz-next-section-candidates: v1 header, also supports a single groups,\nsenses, definitions, equivalents, relations, examples or translations section,\nor the ordered pair [senses, dialect]."
@@ -4395,7 +4431,7 @@ index 69e43ae..a1ed8e3 100644
 +        },
          "run_id": { "type": "string", "format": "uuid" },
          "sections": {
-@@ -10995,8 +11748,4 @@
+@@ -10995,8 +11784,4 @@
            "items": { "$ref": "#/components/schemas/NextAgentSection" }
          },
 -        "senses": {
@@ -4404,7 +4440,7 @@ index 69e43ae..a1ed8e3 100644
 -        },
          "snapshot_id": { "type": "string" },
          "studio_instructions": {
-@@ -11010,9 +11759,23 @@
+@@ -11010,9 +11795,23 @@
        "additionalProperties": false
      },
 +    "NextAgentMeaningContext": {
@@ -4429,7 +4465,7 @@ index 69e43ae..a1ed8e3 100644
 +        "meanings",
          "groups",
          "grammar",
-@@ -11025,18 +11788,4 @@
+@@ -11025,18 +11824,4 @@
        ]
      },
 -    "NextAgentSenseContext": {
@@ -4448,7 +4484,7 @@ index 69e43ae..a1ed8e3 100644
 -    },
      "NextAnnotationInput": {
        "type": "object",
-@@ -11076,6 +11825,6 @@
+@@ -11076,6 +11861,6 @@
          "level": {
            "type": "string",
 -          "description": "Independent assessment; omission means not assessed (never inherited from the sense).",
@@ -4457,7 +4493,7 @@ index 69e43ae..a1ed8e3 100644
 +          "pattern": "^(Pre-A1|A1|A2|B1|B2|C1|C2)$"
          },
          "locale": { "type": "string" },
-@@ -11118,6 +11867,7 @@
+@@ -11118,6 +11903,7 @@
      "NextDialectChange": {
        "type": "object",
 -      "required": ["sense_id", "usage"],
@@ -4466,13 +4502,13 @@ index 69e43ae..a1ed8e3 100644
 +        "meaning_id": { "type": "string", "format": "uuid" },
          "no_equivalent": { "type": "boolean" },
          "note": { "type": "string" },
-@@ -11126,5 +11876,4 @@
+@@ -11126,5 +11912,4 @@
            "format": "int64"
          },
 -        "sense_id": { "type": "string", "format": "uuid" },
          "target": {
            "oneOf": [
-@@ -11139,9 +11888,9 @@
+@@ -11139,9 +11924,9 @@
      "NextDialectTarget": {
        "type": "object",
 -      "required": ["entry_id", "sense_id", "revision"],
@@ -4485,14 +4521,14 @@ index 69e43ae..a1ed8e3 100644
 +        "revision": { "type": "integer", "format": "int64" }
        },
        "additionalProperties": false
-@@ -11220,5 +11969,5 @@
+@@ -11220,5 +12005,5 @@
      "NextDraft": {
        "type": "object",
 -      "required": ["schema_version", "headword", "forms", "senses"],
 +      "required": ["schema_version", "headword", "forms", "meanings"],
        "properties": {
          "form_editor": {
-@@ -11242,17 +11991,17 @@
+@@ -11242,17 +12027,17 @@
          },
          "headword": { "type": "string" },
 -        "schema_version": {
@@ -4520,14 +4556,14 @@ index 69e43ae..a1ed8e3 100644
 +          "minimum": 1
          }
        },
-@@ -11408,5 +12157,5 @@
+@@ -11408,5 +12193,5 @@
            "items": { "$ref": "#/components/schemas/CefrLevel" },
            "description": "Distinct CEFR levels. Leave empty for automatic selection.",
 -          "maxItems": 6
 +          "maxItems": 7
          },
          "requirements": { "type": "string", "maxLength": 500 },
-@@ -11570,54 +12319,5 @@
+@@ -11570,54 +12355,5 @@
        "additionalProperties": false
      },
 -    "NextPhraseComponentUsage": {
@@ -4583,13 +4619,13 @@ index 69e43ae..a1ed8e3 100644
 +    "NextMeaning": {
        "type": "object",
        "required": ["id", "part_of_speech", "definitions", "equivalents"],
-@@ -11647,4 +12347,5 @@
+@@ -11647,4 +12383,5 @@
          "id": { "type": "string", "format": "uuid" },
          "level": { "type": "string" },
 +        "meaning_group_id": { "type": "string", "format": "uuid" },
          "no_equivalents": {
            "type": "array",
-@@ -11656,18 +12357,26 @@
+@@ -11656,18 +12393,26 @@
            "description": "Language-specific code; null is an incomplete draft, not an inferred POS."
          },
 +        "relation_tags": {
@@ -4619,7 +4655,7 @@ index 69e43ae..a1ed8e3 100644
 +    "NextMeaningGroup": {
        "type": "object",
        "required": ["id", "name_zh", "name_en"],
-@@ -11681,4 +12390,66 @@
+@@ -11681,4 +12426,66 @@
        "additionalProperties": false
      },
 +    "NextPhraseComponentUsage": {
@@ -4686,7 +4722,7 @@ index 69e43ae..a1ed8e3 100644
 +    },
      "NextSentenceAnnotation": {
        "type": "object",
-@@ -11731,4 +12502,9 @@
+@@ -11731,4 +12538,9 @@
            "items": { "$ref": "#/components/schemas/NextSentenceSource" },
            "maxItems": 20
 +        },
@@ -4696,26 +4732,26 @@ index 69e43ae..a1ed8e3 100644
 +          "maxItems": 1000
          }
        },
-@@ -11764,5 +12540,5 @@
+@@ -11764,5 +12576,5 @@
              "target_form_id",
              "target_variant_id",
 -            "target_sense_id",
 +            "target_meaning_id",
              "state"
            ],
-@@ -11778,4 +12554,5 @@
+@@ -11778,4 +12590,5 @@
              "target_entry_id": { "type": "string", "format": "uuid" },
              "target_form_id": { "type": "string", "format": "uuid" },
 +            "target_meaning_id": { "type": "string", "format": "uuid" },
              "target_pos_id": { "type": "string", "format": "uuid" },
              "target_publication_id": {
-@@ -11783,5 +12560,4 @@
+@@ -11783,5 +12596,4 @@
                "format": "uuid"
              },
 -            "target_sense_id": { "type": "string", "format": "uuid" },
              "target_source": {
                "oneOf": [
-@@ -11873,5 +12649,8 @@
+@@ -11873,5 +12685,8 @@
          "content": { "$ref": "#/components/schemas/RichTextV3" },
          "id": { "type": "string", "format": "uuid" },
 -        "level": { "type": "string", "pattern": "^(A1|A2|B1|B2|C1|C2)$" },
@@ -4725,33 +4761,33 @@ index 69e43ae..a1ed8e3 100644
 +        },
          "locale": { "type": "string" },
          "metadata": { "$ref": "#/components/schemas/NextSentenceMetadata" },
-@@ -12113,5 +12892,5 @@
+@@ -12113,5 +12928,5 @@
              "target_pos_id",
              "target_base_form_id",
 -            "target_sense_id",
 +            "target_meaning_id",
              "target_form_id",
              "target_variant_id",
-@@ -12137,4 +12916,5 @@
+@@ -12137,4 +12952,5 @@
              "target_gloss": { "type": "string", "maxLength": 5000 },
              "target_headword": { "type": "string", "maxLength": 500 },
 +            "target_meaning_id": { "type": "string", "format": "uuid" },
              "target_pos_id": { "type": "string", "format": "uuid" },
              "target_publication_id": {
-@@ -12143,5 +12923,4 @@
+@@ -12143,5 +12959,4 @@
                "description": "缺省 = 目标单词还是从未发布的草稿，语义同 `TextLinkV3.target_publication_id`。"
              },
 -            "target_sense_id": { "type": "string", "format": "uuid" },
              "target_variant_id": { "type": "string", "format": "uuid" },
              "target_word_id": { "type": "string", "format": "uuid" }
-@@ -12317,5 +13096,5 @@
+@@ -12317,5 +13132,5 @@
        "type": "object",
        "properties": {
 -        "sense_id": { "type": ["string", "null"], "format": "uuid" },
 +        "meaning_id": { "type": ["string", "null"], "format": "uuid" },
          "uk": {
            "oneOf": [
-@@ -13243,32 +14022,4 @@
+@@ -13243,32 +14058,4 @@
        "additionalProperties": false
      },
 -    "SenseFormGroupBindingV3": {
@@ -4784,14 +4820,14 @@ index 69e43ae..a1ed8e3 100644
 -    },
      "SentenceBatchItem": {
        "type": "object",
-@@ -13319,5 +14070,5 @@
+@@ -13319,5 +14106,5 @@
              "target_form_id",
              "target_variant_id",
 -            "target_sense_id",
 +            "target_meaning_id",
              "state"
            ],
-@@ -13331,7 +14082,7 @@
+@@ -13331,7 +14118,7 @@
              "target_entry_id": { "type": "string", "format": "uuid" },
              "target_form_id": { "type": "string", "format": "uuid" },
 +            "target_meaning_id": { "type": "string", "format": "uuid" },
@@ -4800,7 +4836,7 @@ index 69e43ae..a1ed8e3 100644
 -            "target_sense_id": { "type": "string", "format": "uuid" },
              "target_variant_id": { "type": "string", "format": "uuid" }
            }
-@@ -13365,9 +14116,9 @@
+@@ -13365,9 +14152,9 @@
      "SentenceVisibilityInput": {
        "type": "object",
 -      "required": ["base_revision", "sense_id", "hidden"],
@@ -4812,26 +4848,26 @@ index 69e43ae..a1ed8e3 100644
 +        "meaning_id": { "type": "string", "format": "uuid" }
        },
        "additionalProperties": false
-@@ -13571,5 +14322,5 @@
+@@ -13571,5 +14358,5 @@
          "target_form_id",
          "target_variant_id",
 -        "target_sense_id"
 +        "target_meaning_id"
        ],
        "properties": {
-@@ -13589,4 +14340,5 @@
+@@ -13589,4 +14376,5 @@
          "target_gloss": { "type": "string", "readOnly": true },
          "target_headword": { "type": "string", "readOnly": true },
 +        "target_meaning_id": { "type": "string", "format": "uuid" },
          "target_pos_id": { "type": "string", "format": "uuid" },
          "target_publication_id": {
-@@ -13595,5 +14347,4 @@
+@@ -13595,5 +14383,4 @@
            "description": "缺省 = 目标是从未发布的草稿：保存 / 发布时按目标当前草稿内容校验，发布引用记 `draft` 范围；\n目标发布后，宿主下一次保存 / 发布由服务端补上当前发布版本。"
          },
 -        "target_sense_id": { "type": "string", "format": "uuid" },
          "target_variant_id": { "type": "string", "format": "uuid" },
          "target_word_id": { "type": "string", "format": "uuid" },
-@@ -13604,7 +14355,8 @@
+@@ -13604,7 +14391,8 @@
      "TextLinkViaPhraseV3": {
        "type": "object",
 -      "required": ["word_id", "sense_id", "component_id"],
@@ -4841,20 +4877,20 @@ index 69e43ae..a1ed8e3 100644
 +        "meaning_id": { "type": "string", "format": "uuid" },
          "publication_id": {
            "type": "string",
-@@ -13612,5 +14364,4 @@
+@@ -13612,5 +14400,4 @@
            "description": "缺省 = 该短语还是从未发布的草稿，按其当前草稿内容校验成分。"
          },
 -        "sense_id": { "type": "string", "format": "uuid" },
          "word_id": { "type": "string", "format": "uuid" }
        },
-@@ -13713,5 +14464,5 @@
+@@ -13713,5 +14500,5 @@
          "content": { "$ref": "#/components/schemas/SharedSentenceContent" },
          "context_entry_id": { "type": "string", "format": "uuid" },
 -        "context_sense_id": { "type": "string", "format": "uuid" }
 +        "context_meaning_id": { "type": "string", "format": "uuid" }
        },
        "additionalProperties": false
-@@ -14077,4 +14828,57 @@
+@@ -14077,4 +14864,57 @@
        "discriminator": { "propertyName": "mode" }
      },
 +    "WordMeaningWritableV3": {
@@ -4912,14 +4948,14 @@ index 69e43ae..a1ed8e3 100644
 +    },
      "WordPosFormsV3": {
        "type": "object",
-@@ -14098,5 +14902,5 @@
+@@ -14098,5 +14938,5 @@
      "WordPosMeaningsWritableV3": {
        "type": "object",
 -      "required": ["pos_id", "grammar_structures", "senses"],
 +      "required": ["pos_id", "grammar_structures", "meanings"],
        "properties": {
          "grammar_structures": {
-@@ -14105,10 +14909,10 @@
+@@ -14105,10 +14945,10 @@
            "maxItems": 2000
          },
 -        "pos_id": { "type": "string", "format": "uuid" },
@@ -4934,21 +4970,21 @@ index 69e43ae..a1ed8e3 100644
 +        "pos_id": { "type": "string", "format": "uuid" }
        },
        "additionalProperties": false
-@@ -14202,5 +15006,5 @@
+@@ -14202,5 +15042,5 @@
              "score",
              "target_word_id",
 -            "target_sense_id"
 +            "target_meaning_id"
            ],
            "properties": {
-@@ -14208,5 +15012,5 @@
+@@ -14208,5 +15048,5 @@
              "relation": { "type": "string" },
              "score": { "type": "string" },
 -            "target_sense_id": { "type": "string", "format": "uuid" },
 +            "target_meaning_id": { "type": "string", "format": "uuid" },
              "target_word_id": { "type": "string", "format": "uuid" }
            },
-@@ -14234,63 +15038,10 @@
+@@ -14234,63 +15074,10 @@
        ]
      },
 -    "WordSenseWritableV3": {
@@ -5014,14 +5050,14 @@ index 69e43ae..a1ed8e3 100644
 -        "sense_id": { "type": "string", "format": "uuid" },
          "word_id": { "type": "string", "format": "uuid" }
        },
-@@ -14532,5 +15283,5 @@
+@@ -14532,5 +15319,5 @@
        "type": "object",
        "required": [
 -        "target_sense_id",
 +        "target_meaning_id",
          "source_entry_id",
          "source_publication_id",
-@@ -14543,5 +15294,5 @@
+@@ -14543,5 +15330,5 @@
          "source_node_id": { "type": "string", "format": "uuid" },
          "source_publication_id": { "type": "string", "format": "uuid" },
 -        "target_sense_id": { "type": "string", "format": "uuid" }
