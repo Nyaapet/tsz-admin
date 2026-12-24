@@ -33,24 +33,6 @@ body[data-dashboard-theme="dark"]:has(.lexicon-next-forms) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.forms-status {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font-size: var(--ui-font-size-compact);
-  color: var(--ui-color-text-secondary);
-  white-space: nowrap;
-}
-.forms-status:before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ui-color-dashboard-idle);
-}
-.forms-status[data-status="published"]:before {
-  background: var(--ui-color-dashboard-progress);
-}
 .lexicon-next-editor.lexicon-next-forms .word-pos-tabs > .ui-tabs-nav {
   align-items: center;
   gap: var(--ui-space-5);

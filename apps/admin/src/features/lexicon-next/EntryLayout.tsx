@@ -7,6 +7,7 @@ import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/co
 import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import { PageHeader, Tag } from "@tsz/ui/admin/display";
+import { PublicationStatusTag } from "./PublicationStatusTag";
 import { entryOverviewRows, type EntryOverviewOptions } from "./entryOverview";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";
 import "./sentences.css";
@@ -49,15 +50,7 @@ export function EntryLayout({
     index: index + 1,
     label: workspaceT(`progress_${row.key}`)
   }));
-  const status = (
-    <Tag color={publicationStatus === "published" ? "success" : "default"}>
-      {publicationStatus === "published"
-        ? t("panel_published")
-        : publicationStatus === "archived"
-          ? t("next_editor_archived_status")
-          : t("panel_draft")}
-    </Tag>
-  );
+  const status = <PublicationStatusTag status={publicationStatus} />;
   const listPath = `/lexicon-next${languageSearch ? `?${languageSearch}` : ""}`;
   const title = exists ? t("next_editor_edit_entry") : t("summary_basics");
   return (

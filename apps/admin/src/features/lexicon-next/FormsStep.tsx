@@ -19,6 +19,7 @@ import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { SpeechSettingsProvider } from "@/features/dictionary/word-creation-v3/speechSettingsContext";
 import type { RegisterFormContentLeaveGuard } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
+import { PublicationStatusTag } from "./PublicationStatusTag";
 
 export const emptyFormEditor = (): SharedFormsStepContentV3 => ({
   forms_format: "shared_v1",
@@ -114,15 +115,7 @@ export function FormsStep({
                 <h2 className="tsz-words" title={headword}>
                   {headword}
                 </h2>
-                <span className="forms-status" data-status={status}>
-                  {t(
-                    status === "published"
-                      ? "panel_published"
-                      : status === "archived"
-                        ? "next_editor_archived_status"
-                        : "panel_draft"
-                  )}
-                </span>
+                <PublicationStatusTag status={status} />
               </div>
             }
             value={expandFormContents(value)}
