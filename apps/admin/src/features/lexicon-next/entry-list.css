@@ -417,10 +417,20 @@
   color: var(--ui-color-warning);
   font-size: var(--ui-font-size-compact);
 }
+
+/* 表头和操作栏固定，让表格数据行独占抽屉的可滚动区域。 */
+.lexicon-selection-body,
+.lexicon-selection-body :is(.ui-table-wrapper, .ui-table, .ui-table-container) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lexicon-selection-body .ui-table-header {
+  flex: none;
+}
 .lexicon-batch-footer {
   justify-content: space-between;
 }
-
 .lexicon-library .word-table-scroll {
   border-block: 0;
 }
@@ -713,12 +723,10 @@
   top: min(16vh, 144px);
   margin-bottom: min(16vh, 144px);
 }
-.lexicon-archive-mask.ui-modal-mask,
-.lexicon-selection-drawer .ui-drawer-mask {
+.lexicon-archive-mask.ui-modal-mask {
   background: var(--ui-color-dashboard-mask);
 }
-.lexicon-archive-modal .ui-modal-container,
-.lexicon-selection-drawer .ui-drawer-container {
+.lexicon-archive-modal .ui-modal-container {
   background: var(--ui-color-dashboard-panel);
   border: 0;
 }
@@ -726,8 +734,7 @@
   border-radius: var(--ui-border-radius-dashboard);
   padding: 0 var(--ui-space-6) var(--ui-space-6);
 }
-.lexicon-archive-modal .ui-modal-header,
-.lexicon-selection-drawer .ui-drawer-header {
+.lexicon-archive-modal .ui-modal-header {
   display: flex;
   align-items: center;
   padding-block: 21px 18px;
@@ -735,8 +742,7 @@
   box-sizing: border-box;
   margin: 0;
 }
-.lexicon-archive-modal .ui-modal-title,
-.lexicon-selection-drawer .ui-drawer-title {
+.lexicon-archive-modal .ui-modal-title {
   font-size: var(--ui-font-size-dashboard-dialog);
   letter-spacing: -0.015em;
   font-weight: var(--ui-font-weight-semibold);
@@ -746,29 +752,16 @@
   margin-top: var(--ui-space-6);
   gap: 10px;
 }
-.lexicon-selection-drawer .ui-drawer-header {
-  min-height: 72px;
-  padding-inline: var(--ui-space-6) 60px;
-}
-.lexicon-selection-drawer .ui-drawer-body {
-  padding-inline: var(--ui-space-6);
-}
-.lexicon-selection-drawer .ui-drawer-footer {
-  padding: var(--ui-space-4) var(--ui-space-6);
-}
-.lexicon-archive-modal .ui-modal-close,
-.lexicon-selection-drawer .ui-drawer-close {
+.lexicon-archive-modal .ui-modal-close {
   inset-block-start: 21px;
   inset-inline-end: var(--ui-space-6);
   background: var(--ui-color-fill-alter);
   border-radius: 50%;
 }
-.lexicon-archive-modal .ui-modal-close:hover,
-.lexicon-selection-drawer .ui-drawer-close:hover {
+.lexicon-archive-modal .ui-modal-close:hover {
   background: var(--ui-color-fill-secondary);
 }
-.lexicon-archive-modal .ui-modal-footer .ui-btn,
-.lexicon-batch-footer .ui-btn {
+.lexicon-archive-modal .ui-modal-footer .ui-btn {
   min-height: var(--ui-control-height-comfortable);
   font-weight: var(--ui-font-weight-medium);
   border-radius: var(--ui-border-radius-full);
@@ -778,9 +771,6 @@
   border: 0;
   color: var(--ui-color-text-light-solid);
   background: var(--ui-color-dashboard-danger-action);
-}
-.lexicon-batch-footer .ui-btn {
-  color: var(--ui-color-text-secondary);
 }
 .lexicon-archive-review .ui-table-thead .ui-table-cell {
   background: var(--ui-color-bg-layout);

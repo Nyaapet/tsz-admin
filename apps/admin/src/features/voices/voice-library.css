@@ -352,32 +352,18 @@
   margin-top: var(--ui-space-2);
 }
 
-.voice-library-settings .ui-drawer-header {
-  padding: var(--ui-space-4) var(--ui-space-6);
-}
-
 .voice-library-settings .ui-drawer-body {
-  padding: var(--ui-space-4) var(--ui-space-6);
   scrollbar-width: thin;
   scrollbar-color: var(--voice-border) transparent;
 }
-.voice-library-settings .ui-drawer-body > .ui-flex {
-  width: 1072px;
+.voice-library-settings .voice-configuration-layout {
+  width: 100%;
 }
 
-.voice-library-settings .ui-drawer-footer {
-  padding: var(--ui-space-4) var(--ui-space-6);
-}
-
-.voice-library-settings-title {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.voice-library-settings-title > span {
-  font-size: 18px;
-  line-height: 1.4;
+@media (max-width: 960px) {
+  .voice-library-settings .voice-configuration-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .voice-library-settings-voice {
@@ -467,11 +453,6 @@
 }
 
 @media (max-width: 480px) {
-  .voice-library-settings .ui-drawer-header,
-  .voice-library-settings .ui-drawer-footer {
-    padding: var(--ui-space-4);
-  }
-
   .voice-library-footer-actions {
     gap: var(--ui-space-2);
   }

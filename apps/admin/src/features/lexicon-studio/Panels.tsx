@@ -72,11 +72,8 @@ export function StudioPane({
         open={visible}
         title={kind === "nav" ? t("workspace") : name}
         placement={kind === "nav" ? "left" : "right"}
-        size={
-          kind === "nav"
-            ? "min(340px, calc(100vw - 32px))"
-            : "min(480px, calc(100vw - 32px))"
-        }
+        fillHeight
+        size={kind === "nav" ? 340 : 480}
         rootClassName="studio-drawer"
         destroyOnHidden
         onClose={close}

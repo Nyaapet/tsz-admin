@@ -1,0 +1,173 @@
+.meaning-editor-drawer .ui-drawer-body {
+  padding-block: 0;
+  scroll-padding-block: 52px 64px;
+  --word-leading-width: 48px;
+  --word-row-gap: var(--ui-space-3);
+  --word-row-padding: var(--ui-space-3);
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  :is(.word-meaning-groups-card, .lexicon-next-grammar) {
+  margin: 0;
+  overflow: visible;
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  :is(.word-meaning-groups-card, .lexicon-next-grammar)
+  > .ui-card-head {
+  display: none;
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  :is(.word-meaning-groups-card, .lexicon-next-grammar)
+  > .ui-card-body {
+  padding: 0;
+}
+.meaning-editor-drawer .ui-drawer-body .word-section-add-button.ui-btn {
+  display: flex;
+  color: var(--ui-color-link);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  gap: var(--ui-space-2);
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding-inline: 0;
+  border: 0;
+  border-top: 1px solid var(--word-line);
+  background: var(--ui-color-bg-container);
+  border-radius: 0;
+  outline-offset: -2px;
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-medium);
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  .word-section-add-button.ui-btn:disabled {
+  color: var(--ui-color-text-disabled);
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  .word-section-add-button.ui-btn:enabled:hover {
+  color: var(--ui-color-primary-hover);
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  :is(.word-meaning-group-heads, .lexicon-next-grammar-heading) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--ui-space-3) var(--ui-space-2);
+  background: var(--ui-color-bg-container);
+  border-bottom: 1px solid var(--word-line);
+}
+@media (min-width: 901px) {
+  .meaning-editor-drawer.v3-meanings-v2
+    :is(.word-meaning-group-heads, .word-meaning-group-item) {
+    grid-template-columns:
+      var(--word-leading-width) repeat(2, minmax(0, 1fr))
+      104px;
+    align-items: center;
+    column-gap: var(--word-row-gap);
+  }
+  .meaning-editor-drawer.v3-meanings-v2
+    :is(.word-meaning-group-heads, .word-meaning-group-item):lang(en) {
+    grid-template-columns:
+      var(--word-leading-width) repeat(2, minmax(0, 1fr))
+      120px;
+  }
+  .meaning-editor-drawer .word-meaning-group-field {
+    gap: var(--ui-space-2);
+  }
+}
+.meaning-editor-drawer .word-meaning-group-heads > span:not(:empty),
+.meaning-editor-drawer .lexicon-next-grammar-heading {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-medium);
+}
+.meaning-editor-drawer .word-meaning-group-item > .word-sort-actions {
+  width: max-content;
+  align-self: center;
+  justify-self: end;
+}
+.meaning-editor-drawer .word-sort-actions .ui-btn {
+  height: var(--ui-control-height);
+}
+.meaning-editor-drawer .word-meaning-group-details.ui-btn {
+  color: var(--ui-color-text-secondary);
+  gap: var(--ui-space-1);
+}
+.meaning-editor-drawer .word-meaning-group-details.ui-btn:hover {
+  color: var(--ui-color-link);
+  background: var(--ui-color-fill-alter);
+}
+.meaning-editor-drawer .word-meaning-group-control .ui-input {
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+.meaning-editor-drawer
+  .word-meaning-group-subtitle
+  .ui-input:not(:hover, :focus) {
+  background: var(--ui-color-fill-alter);
+  border-color: transparent;
+}
+.meaning-editor-drawer .ui-input:disabled,
+.meaning-editor-drawer .ui-select-disabled {
+  background: var(--ui-color-fill-alter);
+}
+.meaning-editor-drawer .lexicon-next-grammar-heading {
+  margin: 0;
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  :is(.lexicon-next-grammar-row, .word-meaning-group-item) {
+  margin-block: 0;
+  padding-block: var(--word-row-padding);
+  border-bottom: 1px solid var(--word-line);
+}
+.meaning-editor-drawer
+  .ui-drawer-body
+  :is(.lexicon-next-grammar-row, .word-meaning-group-item):last-of-type {
+  border-bottom: 0;
+}
+.meaning-group-editor {
+  padding-block: var(--ui-space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ui-space-5) var(--ui-space-3);
+}
+.meaning-group-editor > :last-child {
+  grid-column: 1 / -1;
+}
+.meaning-group-editor .meaning-group-language {
+  display: grid;
+  gap: var(--ui-space-2);
+  grid-template-columns: minmax(0, 1fr);
+}
+.meaning-group-editor .meaning-group-language label {
+  display: grid;
+  gap: var(--ui-space-1);
+  min-width: 0;
+  color: var(--ui-color-text-secondary);
+}
+.meaning-group-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.meaning-group-links li {
+  display: grid;
+  grid-template-columns: minmax(86px, auto) 1fr;
+  gap: var(--ui-space-3);
+  padding-block: var(--ui-space-2);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+  overflow-wrap: anywhere;
+}
+.meaning-group-links li:last-child {
+  border-bottom: 0;
+}
+.meaning-group-links li span:first-child {
+  color: var(--ui-color-text-secondary);
+}

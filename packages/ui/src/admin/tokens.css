@@ -81,6 +81,14 @@
     --ui-space-6: 24px;
     --ui-space-8: 32px;
     --ui-space-10: 40px;
+    --ui-color-drawer-mask: rgb(29 29 31 / 18%);
+    --ui-drawer-gutter: var(--ui-space-4);
+    --ui-drawer-viewport: 100vh;
+    --ui-drawer-top: clamp(
+      var(--ui-drawer-gutter),
+      var(--ui-drawer-viewport) - 640px,
+      76px
+    );
     --ui-shadow-xs: 0 1px 2px rgb(16 24 40 / 5%);
     --ui-shadow-sm: 0 1px 3px rgb(16 24 40 / 8%), 0 1px 2px rgb(16 24 40 / 4%);
     --ui-shadow-overlay: 0 12px 32px rgb(16 24 40 / 14%);
@@ -89,6 +97,12 @@
     /* 概览页入场与数据变化；工具页不使用。 */
     --ui-motion-duration-enter: 420ms;
     --ui-motion-easing-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Safari 15.2 能解析自定义属性中的任意单位，故须先判断 dvh 支持。 */
+  @supports (height: 100dvh) {
+    :root {
+      --ui-drawer-viewport: 100dvh;
+    }
   }
   /* 工作台的工具栏、内容和图表共享同一作用域，不覆盖其他后台路由。 */
   [data-dashboard-theme] {
@@ -154,6 +168,7 @@
     --ui-color-error-bg: #3a2223;
     --ui-color-error-border: #7b4545;
     --ui-color-dashboard-action: #0864df;
+    --ui-color-drawer-mask: rgb(21 21 23 / 60%);
     --ui-color-lexicon-match: #705427;
     --ui-color-lexicon-selection: #1c3554;
     --ui-color-dashboard-panel: #2b2b2f;

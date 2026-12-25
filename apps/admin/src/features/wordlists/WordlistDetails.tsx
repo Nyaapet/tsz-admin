@@ -181,7 +181,7 @@ export function WordlistDetails({
         aria-label={list.name}
         title={list.name}
         open
-        size={736}
+        size={800}
         footer={
           <>
             {tab === "reviews" &&

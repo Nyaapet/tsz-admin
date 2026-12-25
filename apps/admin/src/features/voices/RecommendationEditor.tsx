@@ -589,7 +589,7 @@ export function RecommendationEditor({
             })
           : t("new_side_recommendation", { side: sideName(side, t) })
       }
-      size={820}
+      size={800}
       onClose={onCancel}
       destroyOnHidden
       className="dubbing-editor-drawer"

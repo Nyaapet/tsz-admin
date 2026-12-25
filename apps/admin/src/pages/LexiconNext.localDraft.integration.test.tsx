@@ -217,6 +217,10 @@ function mount(
   return { ...view, router };
 }
 
+async function openProperties(scope: ReturnType<typeof within> = screen) {
+  fireEvent.click(await scope.findByRole("button", { name: "更多属性" }));
+}
+
 async function resetDraftStore() {
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(dbName);
@@ -756,7 +760,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   it("选择继续编辑后保留方言配对修改，意外离开后仍可恢复", async () => {
     const api = requests();
     const first = mount(api);
-    await screen.findByRole("button", { name: "解除配对" });
+    await openProperties();
 
     fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     await waitFor(async () => {
@@ -780,6 +784,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     const second = mount(api);
     await screen.findByText("发现未提交的本地草稿");
     fireEvent.click(screen.getByRole("button", { name: "恢复本地草稿" }));
+    await openProperties();
     await waitFor(() => {
       expect(
         screen.getByRole("button", { name: "选择对应词义" })
@@ -889,8 +894,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     const second = mount(api);
     const a = within(first.container);
     const b = within(second.container);
-    await a.findByRole("button", { name: "解除配对" });
-    await b.findByRole("button", { name: "解除配对" });
+    await openProperties(a);
+    await openProperties(b);
     fireEvent.click(a.getByRole("button", { name: "解除配对" }));
     const firstSnapshot = await waitFor(async () => {
       const snapshot = await localDraftStore.readNextLocalDraft(key);
@@ -948,7 +953,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   it("清除事务中止时留在编辑器，允许重试放弃", async () => {
     const api = requests();
     const { router } = mount(api);
-    fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+    await openProperties();
+    fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     const key = {
       account_id: accountId,
       entry_id: entryId,
@@ -992,6 +998,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     const api = requests();
     mount(api);
 
+    await openProperties();
     await expect(
       screen.findByRole("button", { name: "解除配对" })
     ).resolves.toBeTruthy();
@@ -1009,7 +1016,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     const api = requests();
     mount(api);
 
-    await screen.findByRole("button", { name: "解除配对" });
+    await openProperties();
     fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "选择对应词义" })).toBeEnabled()
@@ -1022,7 +1029,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
     api.save.mockRejectedValue(new HttpError(409, "revision conflict"));
     const view = mount(api);
     try {
-      fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+      await openProperties();
+      fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
       const save = screen.getByRole("button", { name: "保存完整草稿" });
       expect(save).toBeEnabled();
       act(() => {
@@ -1045,7 +1053,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   it("同一账号重登后打开未指定语言的链接，先等账号偏好再显示编辑器", async () => {
     const view = mount(requests());
     try {
-      await screen.findByRole("button", { name: "解除配对" });
+      await openProperties();
       const profile = useAuthStore.getState().profile!;
       let finishRead!: () => void;
       const pending = new Promise<typeof profile>((resolve) => {
@@ -1089,7 +1097,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       .mockResolvedValue({ ...remote, revision: 3 });
     mount(api);
 
-    await screen.findByRole("button", { name: "解除配对" });
+    await openProperties();
     fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     await waitFor(async () => {
       const stored = await localDraftStore.readNextLocalDraft({
@@ -1175,7 +1183,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         .mockResolvedValue({ ...entry, revision: 2 });
       mount(api);
 
-      fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+      await openProperties();
+      fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
       const save = screen.getByRole("button", { name: "保存完整草稿" });
       fireEvent.click(save);
 
@@ -1289,7 +1298,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   it("确认切换后立即刷新可恢复未保存修改，切换本身不保存到服务器", async () => {
     const api = requests();
     const first = mount(api);
-    fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+    await openProperties();
+    fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     await act(() =>
       first.router.navigate(
         `/lexicon-next/${entryId}?target_locale=en-US&medium_locale=zh-Hans&step=meanings`
@@ -1362,7 +1372,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       updated_at: "2026-11-18T00:00:00.000Z"
     });
     const { router } = mount(api);
-    fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
+    await openProperties();
+    fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     await act(() =>
       router.navigate(
         `/lexicon-next/${entryId}?target_locale=en-US&medium_locale=zh-Hans&step=meanings`
@@ -1500,7 +1511,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
   it("英式和美式页面使用不同的本地草稿范围", async () => {
     const api = requests();
     const first = mount(api);
-    await screen.findByRole("button", { name: "解除配对" });
+    await openProperties();
     fireEvent.click(screen.getByRole("button", { name: "解除配对" }));
     await waitFor(async () => {
       await expect(

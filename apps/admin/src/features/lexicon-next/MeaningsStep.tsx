@@ -32,15 +32,20 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { expandFormContents, isSharedForms } from "@tsz/shared";
-import { Button, Alert, Flex, Space } from "@tsz/ui/admin/display";
+import { Button, Alert, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { AdminControls } from "@tsz/ui/admin/context";
 import { MeaningGroupEditor } from "./MeaningGroupEditor";
+import { DialectEditor } from "./DialectPairs";
 import { MeaningDetail } from "./MeaningDetail";
 import { MeaningDirectory } from "./MeaningDirectory";
 import { Drawer } from "@tsz/ui/admin/overlays";
+import "./meaning-editor-drawer.css";
 import { PublicationStatusTag } from "./PublicationStatusTag";
 import "./entry-meanings.css";
-import { V3MeaningMetadataFields } from "@/features/dictionary/word-creation-v3/components/V3MeaningMetadataFields";
+import {
+  V3MeaningMetadataFields,
+  V3MeaningAdvancedFields
+} from "@/features/dictionary/word-creation-v3/components/V3MeaningMetadataFields";
 import { Select } from "@tsz/ui/admin/forms";
 import { CirclePlus, Layers3, ListTree } from "lucide-react";
 import type {
@@ -53,7 +58,10 @@ import type {
   PartOfSpeechCatalogItem
 } from "@tsz/types";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { GrammarStructures } from "./GrammarStructures";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { DefinitionRows } from "./DefinitionRows";
@@ -80,7 +88,7 @@ import {
 
 export function MeaningsStep({
   value,
-  renderDialect,
+  getDialectProps,
   active = true,
   revision,
   publicationStatus = "draft",
@@ -116,7 +124,7 @@ export function MeaningsStep({
   onChange
 }: {
   value: NextDraft;
-  renderDialect?: (id: string) => React.ReactNode;
+  getDialectProps?: (id: string) => React.ComponentProps<typeof DialectEditor>;
   focusIssue?: {
     meaningId?: string;
     focusNodeId?: string;
@@ -216,8 +224,23 @@ export function MeaningsStep({
     onSelectedPosChange?.(code);
   }
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const propertiesPrefix = useId();
   const [properties, setProperties] = useState<string>();
   const [panel, setPanel] = useState<"groups" | "grammar">();
+  const groupsTrigger = useRef<HTMLButtonElement>(null);
+  const grammarTrigger = useRef<HTMLButtonElement>(null);
+  const previousPanel = useRef(panel);
+  useEffect(() => {
+    // 等抽屉卸载并释放焦点锁后，再让键盘回到对应入口。
+    const previous = previousPanel.current;
+    previousPanel.current = panel;
+    if (!active || panel || !previous) return;
+    const trigger = previous === "groups" ? groupsTrigger : grammarTrigger;
+    trigger.current?.focus();
+  }, [active, panel]);
+  function closePanel() {
+    setPanel(undefined);
+  }
   const handled = useRef<typeof focusIssue>(undefined);
   useEffect(() => {
     if (!active) {
@@ -238,9 +261,12 @@ export function MeaningsStep({
         [meaning.part_of_speech ?? ""]: meaning.id
       }));
       if (
-        ["frequency", "depends_on_context", "tag_ids"].includes(
-          focusIssue.focusField ?? ""
-        )
+        [
+          "frequency",
+          "depends_on_context",
+          "tag_ids",
+          "dialect_pairs"
+        ].includes(focusIssue.focusField ?? "")
       )
         setProperties(meaning.id);
     }
@@ -490,6 +516,8 @@ export function MeaningsStep({
     <div className="meaning-tools">
       {meaningGroupsAvailable && (
         <Button
+          ref={groupsTrigger}
+          aria-haspopup="dialog"
           type="text"
           icon={<Layers3 />}
           aria-label={t("meaning_groups")}
@@ -500,6 +528,8 @@ export function MeaningsStep({
       )}
       {grammarAvailable && codes.length > 0 && (
         <Button
+          ref={grammarTrigger}
+          aria-haspopup="dialog"
           type="text"
           icon={<ListTree />}
           aria-label={t("next_editor_grammar_structure")}
@@ -531,38 +561,27 @@ export function MeaningsStep({
         />
       )}
       {active && panel === "groups" && meaningGroupsAvailable && (
-        <Drawer
-          title={t("meaning_groups")}
-          open
-          rootClassName="meaning-drawer lexicon-next-meanings v3-meanings-v2"
-          size={684}
-          footer={
-            <Button onClick={() => setPanel(undefined)}>{t("done")}</Button>
-          }
-          onClose={() => setPanel(undefined)}
-        >
-          <MeaningGroupEditor
-            registerLeaveGuard={registerLeaveGuard}
-            groups={groups}
-            meanings={value.meanings}
-            subtitlesAvailable={meaningGroupSubtitlesAvailable}
-            disabled={disabled}
-            onChange={onChange}
-            label={label}
-            summary={summaryFor}
-          />
-        </Drawer>
+        <MeaningGroupEditor
+          onClose={closePanel}
+          registerLeaveGuard={registerLeaveGuard}
+          groups={groups}
+          meanings={value.meanings}
+          subtitlesAvailable={meaningGroupSubtitlesAvailable}
+          disabled={disabled}
+          onChange={onChange}
+          label={label}
+          summary={summaryFor}
+        />
       )}
       {active && panel === "grammar" && grammarAvailable && (
         <Drawer
-          title={t("next_editor_grammar_structure") + " · " + label(activePos)}
           open
-          rootClassName="meaning-drawer lexicon-next-meanings v3-meanings-v2"
-          size={736}
-          footer={
-            <Button onClick={() => setPanel(undefined)}>{t("done")}</Button>
-          }
-          onClose={() => setPanel(undefined)}
+          rootClassName="meaning-drawer meaning-editor-drawer lexicon-next-meanings v3-meanings-v2"
+          closeText={t("done")}
+          title={t("next_editor_grammar_structure")}
+          titleNote={label(activePos) + " · " + lexiconLocaleLabel(target, t)}
+          size={800}
+          onClose={closePanel}
         >
           <GrammarStructures
             rows={value.grammar_structures ?? []}
@@ -768,7 +787,13 @@ export function MeaningsStep({
                             }))
                         : undefined;
                       const isExpanded = selectedId === meaning.id;
-                      const open = properties === meaning.id;
+                      const dialect = getDialectProps?.(meaning.id);
+                      const tags = equivalentCatalog.data?.tags;
+                      const propertiesId =
+                        dialect || meaningMetadataAvailable || tags?.length
+                          ? `${propertiesPrefix}-${meaning.id}`
+                          : undefined;
+                      const open = !!propertiesId && properties === meaning.id;
                       const lockedMeaning =
                         !definitionAssociationsAvailable &&
                         hasDefinitionLinks(meaning);
@@ -779,10 +804,8 @@ export function MeaningsStep({
                           index={index}
                           summary={summary}
                           active={isExpanded}
-                          hasProperties={
-                            meaningMetadataAvailable ||
-                            !!equivalentCatalog.data?.tags?.length
-                          }
+                          propertiesId={propertiesId}
+                          dialect={dialect?.row}
                           propertiesOpen={open}
                           onToggleProperties={() =>
                             setProperties(open ? undefined : meaning.id)
@@ -810,43 +833,7 @@ export function MeaningsStep({
                             }));
                           }}
                         >
-                          <div
-                            className={
-                              open
-                                ? "meaning-fields show-properties"
-                                : "meaning-fields"
-                            }
-                          >
-                            {renderDialect?.(meaning.id)}
-                            {open && !!equivalentCatalog.data?.tags?.length && (
-                              <Space>
-                                <span>{t("lex_meaning_tags")}</span>
-                                <Select
-                                  mode="multiple"
-                                  aria-label={
-                                    meaningLabel + " " + t("lex_tags")
-                                  }
-                                  placeholder={t("lex_choose_tags")}
-                                  style={{ minWidth: 180 }}
-                                  disabled={
-                                    contentDisabled ||
-                                    !equivalentCatalog.data.tags.length
-                                  }
-                                  value={meaning.tag_ids ?? []}
-                                  options={equivalentCatalog.data.tags.map(
-                                    (tag) => ({
-                                      value: tag.id,
-                                      label: i18n.language.startsWith("en")
-                                        ? tag.name_en
-                                        : tag.name_zh
-                                    })
-                                  )}
-                                  onChange={(tag_ids: string[]) =>
-                                    updateMeaning(meaning.id, { tag_ids })
-                                  }
-                                />
-                              </Space>
-                            )}
+                          <div className="meaning-fields">
                             {meaningMetadataAvailable ? (
                               <AdminControls componentDisabled={disabled}>
                                 {!meaning.part_of_speech && (
@@ -874,7 +861,7 @@ export function MeaningsStep({
                                   meaning={meaning}
                                   index={index}
                                   meaningLabels={meaningLabels}
-                                  showAdvanced={open}
+                                  showAdvanced={false}
                                   catalogPos={catalog.data?.items.find(
                                     (part) =>
                                       part.code === meaning.part_of_speech
@@ -1010,6 +997,70 @@ export function MeaningsStep({
                                   />
                                 )}
                               </Space>
+                            )}
+
+                            {propertiesId && (
+                              <Card
+                                id={propertiesId}
+                                role="group"
+                                aria-label={t("meaning_properties")}
+                                className="meaning-properties"
+                                size="small"
+                                hidden={!open}
+                              >
+                                {open &&
+                                  (meaningMetadataAvailable ||
+                                    !!tags?.length) && (
+                                    <div className="meaning-property-fields">
+                                      {!!tags?.length && (
+                                        <div className="meaning-property-tags">
+                                          <span>{t("lex_meaning_tags")}</span>
+                                          <Select
+                                            mode="multiple"
+                                            aria-label={
+                                              meaningLabel + " " + t("lex_tags")
+                                            }
+                                            data-v3-field="tag_ids"
+                                            data-v3-node-id={meaning.id}
+                                            placeholder={t("lex_choose_tags")}
+                                            disabled={contentDisabled}
+                                            value={meaning.tag_ids ?? []}
+                                            options={tags.map((tag) => ({
+                                              value: tag.id,
+                                              label: i18n.language.startsWith(
+                                                "en"
+                                              )
+                                                ? tag.name_en
+                                                : tag.name_zh
+                                            }))}
+                                            onChange={(tag_ids: string[]) =>
+                                              updateMeaning(meaning.id, {
+                                                tag_ids
+                                              })
+                                            }
+                                          />
+                                        </div>
+                                      )}
+                                      {meaningMetadataAvailable && (
+                                        <AdminControls
+                                          componentDisabled={disabled}
+                                        >
+                                          <V3MeaningAdvancedFields
+                                            meaning={meaning}
+                                            index={index}
+                                            meaningLabels={meaningLabels}
+                                            onChange={(patch) =>
+                                              updateMeaning(meaning.id, patch)
+                                            }
+                                          />
+                                        </AdminControls>
+                                      )}
+                                    </div>
+                                  )}
+                                {open && dialect && (
+                                  <DialectEditor {...dialect} />
+                                )}
+                              </Card>
                             )}
 
                             {definitionDetailsAvailable ? (

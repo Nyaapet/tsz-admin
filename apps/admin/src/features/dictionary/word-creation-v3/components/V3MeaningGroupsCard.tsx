@@ -2,7 +2,7 @@ import { useAdminDisabled } from "@tsz/ui/admin/context";
 import type { NextMeaningGroup, MeaningGroupV3 } from "@tsz/types";
 import { Button, Card, Flex, Space } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { sortableRowClass, useSortableRows } from "../sortableRows";
@@ -160,18 +160,24 @@ export function V3MeaningGroupsCard({
         {onEdit && (
           <Button
             aria-label={
+              t("meaning_group_details") +
+              " · " +
               t("meaning_edit_group") +
               " · " +
               (groups[groupIndex]?.name_zh ||
                 groups[groupIndex]?.name_en ||
                 groupIndex + 1)
             }
+            className="word-meaning-group-details"
             disabled={false}
-            icon={<PencilIcon />}
+            icon={<ChevronRightIcon />}
+            iconPlacement="end"
             onClick={() => onEdit(groupId)}
             size="small"
             type="text"
-          />
+          >
+            {t("meaning_group_details")}
+          </Button>
         )}
         <Button
           aria-label={t("delete_group", { index: groupIndex + 1 })}

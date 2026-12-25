@@ -113,6 +113,7 @@ function NextGrammarFormPicker({
 }
 
 function GrammarText({
+  autoFocus,
   variant,
   label,
   disabled,
@@ -124,6 +125,7 @@ function GrammarText({
   onChange,
   registerLeaveGuard
 }: {
+  autoFocus: boolean;
   variant: NextGrammarVariant;
   label: string;
   disabled: boolean;
@@ -236,6 +238,7 @@ function GrammarText({
         )}
         <Button
           className="lexicon-next-grammar-text"
+          autoFocus={autoFocus}
           block
           icon={<Pencil />}
           iconPlacement="end"
@@ -458,6 +461,7 @@ export function GrammarStructures({
   const { modal } = App.useApp();
   const { t } = useLexiconEditorTranslation();
   const headingId = useId();
+  const [addedId, setAddedId] = useState<string>();
   const visibleRows = rows.filter((row) => row.part_of_speech === pos);
   const sorting = useSortableRows({
     items: disabled || !pos ? [] : visibleRows,
@@ -496,6 +500,11 @@ export function GrammarStructures({
               (code) => !subParts.some((part) => part.code === code)
             );
         const multiple = multiSubPos || codes.length > 1;
+        const subPosDisabled =
+          disabled ||
+          (!multiSubPos && multiple) ||
+          (multiSubPos && !subParts.length && !codes.length);
+        const focusContent = addedId === row.id && !disabled && subPosDisabled;
         return (
           <div
             key={row.id}
@@ -518,15 +527,12 @@ export function GrammarStructures({
               sorting={sorting}
             />
             <Select
+              autoFocus={addedId === row.id && !subPosDisabled}
               aria-label={t("next_editor_grammar_subpos", { index: index + 1 })}
               data-v3-field="sub_pos"
               mode={multiple ? "multiple" : undefined}
               allowClear={multiSubPos}
-              disabled={
-                disabled ||
-                (!multiSubPos && multiple) ||
-                (multiSubPos && !subParts.length && !codes.length)
-              }
+              disabled={subPosDisabled}
               placeholder={t(
                 multiSubPos && catalog && !subParts.length
                   ? "next_editor_no_subpos"
@@ -564,6 +570,7 @@ export function GrammarStructures({
             <div className="meaning-grammar-content">
               {variant ? (
                 <GrammarText
+                  autoFocus={focusContent}
                   variant={variant}
                   audioAvailable={audioAvailable}
                   formLinksAvailable={formLinksAvailable}
@@ -593,6 +600,7 @@ export function GrammarStructures({
                 />
               ) : (
                 <Button
+                  autoFocus={focusContent}
                   aria-label={t("next_editor_edit_grammar_content", {
                     index: index + 1,
                     locale: lexiconLocaleLabel(target, t)
@@ -670,7 +678,11 @@ export function GrammarStructures({
         type="dashed"
         icon={<Plus aria-hidden />}
         disabled={disabled || !pos}
-        onClick={() => onChange((rows) => [...rows, newGrammarStructure(pos)])}
+        onClick={() => {
+          const row = newGrammarStructure(pos);
+          setAddedId(row.id);
+          onChange((rows) => [...rows, row]);
+        }}
       >
         {t("next_editor_add_grammar")}
       </Button>

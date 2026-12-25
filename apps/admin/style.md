@@ -157,9 +157,11 @@
 
 ### 5.2 弹窗与抽屉
 
-- 新增弹窗与抽屉宽度从尺度中选择：`480` / `640` / `800` / `960`，窄屏统一用 `min(<宽度>, calc(100vw - 32px))`。老页面的宽度改到时再收齐。
+- 弹窗和抽屉优先使用 `480`、`640`、`800`、`960` 四档宽度。抽屉使用 [公共 Drawer](../../packages/ui/src/admin/overlays/dialog.tsx)，`size` 传数值，左右各 16px 的安全间距由公共样式处理。导航、文档和音色工作区可按实际内容指定宽度。
+- 左右抽屉默认随内容增高，到达窗口可用高度后仅正文滚动。需要固定输入区或内部独立滚动的工作区使用 `fillHeight`，见 [权限配置](src/features/permissions/AdminPermissionEditor.tsx) 和 [词库助手](src/features/dictionary/assistant/LexiconAssistant.tsx)。`placement` 控制方向，`mask={false}` 保留背景操作。
+- `title` 标明任务，`titleNote` 可补充作用范围。默认使用圆形关闭按钮。直接写入草稿的编辑可用 `closeText` 展示「完成」，仍只触发 `onClose`。详情内有独立暂存时，用 `closable={false}` 和 `extra` 提供取消与应用，见 [语义区间](src/features/lexicon-next/MeaningGroupEditor.tsx)。
 - 取消、遮罩、Esc、关闭按钮、未保存内容和请求中的退出规则以业务状态为准，修改时核对所有退出入口。
-- 抽屉的操作放在 `footer`；只读详情可以没有操作。
+- 提交、审核、分页等操作放在 `footer`，只读详情可省略。页面仅定制业务内容，抽屉外框、遮罩、标题栏、关闭按钮、圆角和动效由 [公共样式](../../packages/ui/src/admin/overlays/overlays.css) 统一维护。
 - 隐藏面板用 `hidden` / `aria-hidden` / `inert`；浮层保持既有的焦点管理和焦点返回。
 
 ### 5.3 表单

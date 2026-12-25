@@ -143,7 +143,16 @@ it("同一草稿内已选的目标词义不能再选，解除后可重新选用"
     </QueryClientProvider>
   );
   const ui = render(editor([target]));
-  fireEvent.click(screen.getByRole("button", { name: "选择对应词义" }));
+  const choose = screen.getByRole("button", { name: "选择对应词义" });
+  fireEvent.click(choose);
+  expect(screen.getByRole("searchbox", { name: "搜索配对词条" })).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "配对词条" })).toBeDisabled();
+  expect(screen.getByRole("combobox", { name: "配对词义" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  expect(choose).toHaveFocus();
+  expect(choose).toHaveAttribute("aria-expanded", "false");
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.click(choose);
   fireEvent.change(screen.getByRole("searchbox", { name: "搜索配对词条" }), {
     target: { value: "apartment" }
   });

@@ -136,7 +136,7 @@ export function EntrySelectionTable({
       size="small"
       scroll={
         details
-          ? { x: 640, y: "calc(100dvh - 220px)" }
+          ? { x: 640, y: "var(--ui-drawer-viewport)" }
           : { y: "min(360px, 45vh)" }
       }
       columns={columns}
@@ -209,15 +209,15 @@ export function EntrySelectionBar({
       )}
       <Drawer
         open={open}
-        rootClassName="lexicon-selection-drawer"
         title={t("next_selection_title", { count: rows.length })}
-        size="min(800px, calc(100vw - 32px))"
+        size={800}
+        classNames={{ body: "lexicon-selection-body" }}
         onClose={() => setOpen(false)}
         destroyOnHidden
         footer={
           <div className="lexicon-batch-footer">
             <span role="status">{scope}</span>
-            <Button onClick={() => setOpen(false)}>
+            <Button type="primary" onClick={() => setOpen(false)}>
               {t("next_selection_done")}
             </Button>
           </div>

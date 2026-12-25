@@ -919,26 +919,24 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       <Drawer
         className="voice-library-settings"
         style={style}
-        title={
-          <div className="voice-library-settings-title">
-            <span>{t("adjust_voice_label")}</span>
-            {selected && (
-              <div className="voice-library-settings-voice">
-                <VoiceName voice={selected} />
-                <Tag
-                  color={
-                    voiceAccent(selected) === "us"
-                      ? "magenta"
-                      : voiceAccent(selected) === "gb"
-                        ? "blue"
-                        : "default"
-                  }
-                >
-                  {voiceLabel(accentNames[voiceAccent(selected)], t)}
-                </Tag>
-              </div>
-            )}
-          </div>
+        title={t("adjust_voice_label")}
+        titleNote={
+          selected && (
+            <span className="voice-library-settings-voice">
+              <VoiceName voice={selected} />
+              <Tag
+                color={
+                  voiceAccent(selected) === "us"
+                    ? "magenta"
+                    : voiceAccent(selected) === "gb"
+                      ? "blue"
+                      : "default"
+                }
+              >
+                {voiceLabel(accentNames[voiceAccent(selected)], t)}
+              </Tag>
+            </span>
+          )
         }
         open={!!selected}
         onClose={closeSettings}

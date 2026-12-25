@@ -234,7 +234,6 @@ export function ChatGPTConnection({ adminId }: { adminId: string }) {
         </div>
       </div>
       <Drawer
-        rootClassName="profile-settings-dialog"
         closable={{ "aria-label": t("close") }}
         title={t("chatgpt_account")}
         open={open}

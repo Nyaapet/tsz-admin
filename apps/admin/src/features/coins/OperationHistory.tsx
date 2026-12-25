@@ -311,7 +311,7 @@ export function OperationHistory({
         title={t("detail_title")}
         open={!!detail}
         onClose={() => setDetailId(undefined)}
-        size={560}
+        size={640}
         footer={
           detail &&
           !detail.reverses_operation_id &&
