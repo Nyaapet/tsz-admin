@@ -102,7 +102,6 @@ import {
   usePermission
 } from "@/lib/auth";
 import { ContentRows } from "@/features/lexicon-next/ContentRows";
-import { DialectEditor } from "@/features/lexicon-next/DialectPairs";
 import type { NextDialectMeaning } from "@tsz/types";
 import { MeaningsStep } from "@/features/lexicon-next/MeaningsStep";
 import { DraftSummary, Preview } from "@/features/lexicon-next/Preview";
@@ -2634,7 +2633,7 @@ function EntryEditor({
             active={step === "meanings"}
             publicationStatus={entryStatus}
             revision={saved.revision}
-            renderDialect={
+            getDialectProps={
               saved.dialect_meanings === undefined
                 ? undefined
                 : (id) => {
@@ -2642,30 +2641,25 @@ function EntryEditor({
                       saved.dialect_meanings?.find(
                         (s) => s.meaning_id === id
                       ) ?? generalMeaning(id);
-                    return (
-                      <DialectEditor
-                        row={editedPairs[id] ?? baseline}
-                        draft={draft}
-                        localTargets={dialectMeanings
-                          .filter((s) => s.meaning_id !== id && s.target)
-                          .map((s) => s.target!.meaning_id)}
-                        entryId={saved.id}
-                        requests={requests}
-                        medium={medium}
-                        disabled={disabled}
-                        onChange={(row) =>
-                          setEditedPairs((current) => {
-                            const next = { ...current };
-                            if (
-                              JSON.stringify(row) === JSON.stringify(baseline)
-                            )
-                              delete next[id];
-                            else next[id] = row;
-                            return next;
-                          })
-                        }
-                      />
-                    );
+                    return {
+                      row: editedPairs[id] ?? baseline,
+                      draft,
+                      localTargets: dialectMeanings
+                        .filter((s) => s.meaning_id !== id && s.target)
+                        .map((s) => s.target!.meaning_id),
+                      entryId: saved.id,
+                      requests,
+                      medium,
+                      disabled,
+                      onChange: (row) =>
+                        setEditedPairs((current) => {
+                          const next = { ...current };
+                          if (JSON.stringify(row) === JSON.stringify(baseline))
+                            delete next[id];
+                          else next[id] = row;
+                          return next;
+                        })
+                    };
                   }
             }
             focusIssue={issueFocus}
@@ -2710,7 +2704,7 @@ function EntryEditor({
                 title={t("next_editor_unsaved_preview")}
                 onClose={() => setMeaningPreviewOpen(false)}
                 destroyOnHidden
-                size={680}
+                size={640}
               >
                 {draftPreview}
               </Drawer>

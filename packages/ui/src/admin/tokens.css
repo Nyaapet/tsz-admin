@@ -81,6 +81,13 @@
     --ui-space-6: 24px;
     --ui-space-8: 32px;
     --ui-space-10: 40px;
+    --ui-color-drawer-mask: color-mix(
+      in srgb,
+      var(--ui-color-text) 18%,
+      transparent
+    );
+    --ui-drawer-gutter: var(--ui-space-4);
+    --ui-drawer-top: clamp(var(--ui-drawer-gutter), 100dvh - 640px, 76px);
     --ui-shadow-xs: 0 1px 2px rgb(16 24 40 / 5%);
     --ui-shadow-sm: 0 1px 3px rgb(16 24 40 / 8%), 0 1px 2px rgb(16 24 40 / 4%);
     --ui-shadow-overlay: 0 12px 32px rgb(16 24 40 / 14%);
@@ -154,6 +161,11 @@
     --ui-color-error-bg: #3a2223;
     --ui-color-error-border: #7b4545;
     --ui-color-dashboard-action: #0864df;
+    --ui-color-drawer-mask: color-mix(
+      in srgb,
+      var(--ui-color-bg-layout) 60%,
+      transparent
+    );
     --ui-color-lexicon-match: #705427;
     --ui-color-lexicon-selection: #1c3554;
     --ui-color-dashboard-panel: #2b2b2f;

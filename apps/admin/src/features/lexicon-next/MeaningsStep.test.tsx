@@ -137,6 +137,17 @@ async function chooseGrammarOption(label: string, option: string) {
 function showEditor(name: "语义区间" | "语法结构" | "更多属性" | "完成") {
   fireEvent.click(screen.getByRole("button", { name }));
 }
+it("在抽屉新增语法结构后聚焦新行的细分词性", async () => {
+  renderGrammarDraft([nounGrammar("first", "a job", "N-COUNT")]);
+  showEditor("语法结构");
+  const add = screen.getByRole("button", { name: "添加语法结构" });
+  await waitFor(() => expect(add).toBeEnabled());
+  fireEvent.click(add);
+  expect(
+    screen.getByRole("combobox", { name: "语法结构 2 细分词性" })
+  ).toHaveFocus();
+});
+
 it("词性目录加载期间新增释义也能使用草稿里已配置的结构", async () => {
   let resolveCatalog!: (value: typeof partOfSpeechCatalogFixture) => void;
   const catalogResponse = new Promise<typeof partOfSpeechCatalogFixture>(

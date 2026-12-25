@@ -153,16 +153,21 @@ type DrawerSlot =
   | "title"
   | "close"
   | "extra";
-interface DrawerProps {
+export interface DrawerProps {
   open?: boolean;
   onClose?: DialogProps["onClose"];
   afterOpenChange?: (open: boolean) => void;
   placement?: "left" | "right" | "bottom" | "top";
   size?: number | string;
+  /** 左右抽屉默认随内容增高。需要内部独立滚动的工作区可占满可用高度。 */
+  fillHeight?: boolean;
   destroyOnHidden?: boolean;
   closable?: DialogProps["closable"];
+  /** 用文字替代关闭图标，回调仍是 onClose，不隐式提交表单。 */
+  closeText?: string;
   mask?: Mask;
   title?: ReactNode;
+  titleNote?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
   extra?: ReactNode;
@@ -178,11 +183,14 @@ export function Drawer({
   onClose,
   afterOpenChange,
   placement = "right",
-  size = 378,
+  size = 480,
+  fillHeight = false,
   destroyOnHidden,
   closable = true,
+  closeText,
   mask = true,
   title,
+  titleNote,
   children,
   footer,
   extra,
@@ -198,8 +206,9 @@ export function Drawer({
   // Drawer 的表单可在关闭时保留挂载，但撤权或清除选择时仍须更新隐藏内容。
   const wasOpen = useRef(false);
   if (open) wasOpen.current = true;
-  const extent = size === "large" ? 736 : size === "default" ? 378 : size;
+  const extent = size === "large" ? 800 : size === "default" ? 480 : size;
   const horizontal = placement === "right" || placement === "left";
+  const heading = title ?? label;
   return (
     <OverlayLayer.Provider value={layer}>
       <RcDialog
@@ -218,13 +227,14 @@ export function Drawer({
           closable === false
             ? false
             : {
-                "aria-label": t("actions.close"),
-                closeIcon: <X size={16} aria-hidden="true" />,
+                "aria-label": closeText || t("actions.close"),
+                closeIcon: closeText || <X size={16} aria-hidden="true" />,
                 ...(typeof closable === "object" ? closable : {})
               }
         }
         rootClassName={[
           "ui-drawer-" + placement,
+          horizontal && fillHeight && "ui-drawer-fill",
           !mask && "ui-drawer-nonmodal",
           rootClassName,
           classNames?.root
@@ -236,26 +246,39 @@ export function Drawer({
           .join(" ")}
         style={{ ...styles?.wrapper, ...style }}
         width={horizontal ? extent : "100%"}
-        height={horizontal ? "100%" : extent}
+        height={horizontal ? undefined : extent}
         forceRender={!destroyOnHidden && wasOpen.current}
         destroyOnHidden={destroyOnHidden}
         rootStyle={styles?.root}
         classNames={{
           ...classNames,
+          close: [closeText && "ui-drawer-close-text", classNames?.close]
+            .filter(Boolean)
+            .join(" "),
           container: classNames?.section,
           wrapper: undefined
         }}
         styles={{ ...styles, wrapper: undefined, container: styles?.section }}
         title={
           <>
-            <span>{title ?? label}</span>
+            <div className="ui-drawer-heading">
+              <div
+                className="ui-drawer-heading-main"
+                title={typeof heading === "string" ? heading : undefined}
+              >
+                {heading}
+              </div>
+              {titleNote != null && (
+                <span className="ui-drawer-title-note">{titleNote}</span>
+              )}
+            </div>
             {extra && (
-              <span
+              <div
                 className={"ui-drawer-extra " + (classNames?.extra ?? "")}
                 style={styles?.extra}
               >
                 {extra}
-              </span>
+              </div>
             )}
           </>
         }

@@ -255,15 +255,9 @@
 .dubbing-scope-preview {
   margin-top: var(--ui-space-6);
 }
-.dubbing-editor-drawer .ui-drawer-body {
-  padding: var(--ui-space-5) var(--ui-space-6);
-}
 .dubbing-editor-drawer .voice-configuration-layout {
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
-}
-.dubbing-editor-drawer .ui-drawer-footer {
-  padding: var(--ui-space-4) var(--ui-space-6);
 }
 .voice-accent-uk {
   --voice-accent: var(--ui-color-primary);
@@ -385,10 +379,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 @media (max-width: 700px) {
-  .dubbing-editor-drawer .ui-drawer-body,
-  .dubbing-editor-drawer .ui-drawer-footer {
-    padding: var(--ui-space-4);
-  }
   .dubbing-editor-footer {
     flex-wrap: wrap;
     justify-content: flex-end;

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { SlidersHorizontal, Trash2 } from "lucide-react";
+import type { NextDialectMeaning } from "@tsz/types";
+import { ChevronDown, Trash2 } from "lucide-react";
 import { Button, Card } from "@tsz/ui/admin/display";
 import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
@@ -13,7 +14,8 @@ export function MeaningDetail({
   canDelete,
   deleteReason,
   onDelete,
-  hasProperties,
+  propertiesId,
+  dialect,
   propertiesOpen,
   onToggleProperties,
   children
@@ -25,7 +27,8 @@ export function MeaningDetail({
   canDelete: boolean;
   deleteReason?: string;
   onDelete: () => void;
-  hasProperties: boolean;
+  propertiesId?: string;
+  dialect?: NextDialectMeaning;
   propertiesOpen: boolean;
   onToggleProperties: () => void;
   children: ReactNode;
@@ -39,6 +42,17 @@ export function MeaningDetail({
     setVisited(true);
   }
   const label = t("review_meaning", { index: index + 1 });
+  const dialectStatus =
+    dialect && dialect.usage !== "general"
+      ? [
+          t(dialect.usage === "en-GB" ? "dialect_pair_gb" : "dialect_pair_us"),
+          dialect.paired
+            ? (dialect.target?.headword ?? t("dialect_pair_inactive"))
+            : !dialect.no_equivalent && t("dialect_pair_pending")
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : undefined;
   return (
     <section
       hidden={!active}
@@ -60,11 +74,19 @@ export function MeaningDetail({
         }
         extra={
           <>
-            {hasProperties && (
+            {!propertiesOpen && dialectStatus && (
+              <span className="meaning-dialect-status" title={dialectStatus}>
+                {dialectStatus}
+              </span>
+            )}
+            {propertiesId && (
               <Button
                 type="text"
                 size="small"
-                icon={<SlidersHorizontal />}
+                icon={<ChevronDown />}
+                iconPlacement="end"
+                className="meaning-properties-toggle"
+                aria-controls={propertiesId}
                 aria-expanded={propertiesOpen}
                 onClick={onToggleProperties}
               >

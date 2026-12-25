@@ -287,7 +287,7 @@ function ApplicationQueue() {
         title={t("materials")}
         open={!!selected}
         onClose={() => setSelected(undefined)}
-        size={820}
+        size={800}
         destroyOnHidden
       >
         {detail.isPending ? (

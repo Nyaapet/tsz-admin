@@ -166,7 +166,7 @@ export function EntryReferencesDrawer({
         if (!visible) onClose();
       }}
       destroyOnHidden
-      size="min(640px, calc(100vw - 32px))"
+      size={640}
     >
       <Flex vertical gap="middle">
         {result.isPending ? (

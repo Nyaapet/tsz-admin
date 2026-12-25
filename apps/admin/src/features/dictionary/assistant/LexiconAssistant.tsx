@@ -305,7 +305,8 @@ export function LexiconAssistant({
         }
         open={open}
         onClose={() => setOpen(false)}
-        size="min(440px, 100vw)"
+        size={480}
+        fillHeight
         mask={false}
         classNames={{ body: "lexicon-assistant-body" }}
         afterOpenChange={(visible) => {

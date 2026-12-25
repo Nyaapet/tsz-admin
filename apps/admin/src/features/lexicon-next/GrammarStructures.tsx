@@ -458,6 +458,7 @@ export function GrammarStructures({
   const { modal } = App.useApp();
   const { t } = useLexiconEditorTranslation();
   const headingId = useId();
+  const [addedId, setAddedId] = useState<string>();
   const visibleRows = rows.filter((row) => row.part_of_speech === pos);
   const sorting = useSortableRows({
     items: disabled || !pos ? [] : visibleRows,
@@ -518,6 +519,7 @@ export function GrammarStructures({
               sorting={sorting}
             />
             <Select
+              autoFocus={addedId === row.id}
               aria-label={t("next_editor_grammar_subpos", { index: index + 1 })}
               data-v3-field="sub_pos"
               mode={multiple ? "multiple" : undefined}
@@ -670,7 +672,11 @@ export function GrammarStructures({
         type="dashed"
         icon={<Plus aria-hidden />}
         disabled={disabled || !pos}
-        onClick={() => onChange((rows) => [...rows, newGrammarStructure(pos)])}
+        onClick={() => {
+          const row = newGrammarStructure(pos);
+          setAddedId(row.id);
+          onChange((rows) => [...rows, row]);
+        }}
       >
         {t("next_editor_add_grammar")}
       </Button>

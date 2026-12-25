@@ -157,7 +157,8 @@ function BatchTargets({
   return (
     <Drawer
       open
-      size={760}
+      fillHeight
+      size={800}
       title={
         action === "grant"
           ? t("grant_access_in_bulk_select_administrators")

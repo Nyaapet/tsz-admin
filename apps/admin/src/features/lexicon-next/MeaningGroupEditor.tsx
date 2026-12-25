@@ -2,18 +2,21 @@ import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   useLayoutEffect,
   useState,
+  useRef,
   type Dispatch,
   type SetStateAction
 } from "react";
 import type { NextDraft, NextMeaning, NextMeaningGroup } from "@tsz/types";
 import { Input } from "@tsz/ui/admin/forms";
 import { AdminControls } from "@tsz/ui/admin/context";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { Button } from "@tsz/ui/admin/display";
+import { App, Drawer } from "@tsz/ui/admin/overlays";
 import { V3MeaningGroupsCard } from "@/features/dictionary/word-creation-v3/components/V3MeaningGroupsCard";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 
 export function MeaningGroupEditor({
   groups,
+  onClose,
   meanings,
   subtitlesAvailable,
   registerLeaveGuard,
@@ -23,6 +26,7 @@ export function MeaningGroupEditor({
   summary
 }: {
   groups: NextMeaningGroup[];
+  onClose: () => void;
   meanings: NextMeaning[];
   subtitlesAvailable: boolean;
   registerLeaveGuard?: (
@@ -88,114 +92,163 @@ export function MeaningGroupEditor({
       return { ...current, meaning_groups: rows };
     });
   }
+  const list = useRef<HTMLDivElement>(null);
+  const previous = useRef({ length: groups.length, editing: draft?.id });
+  useLayoutEffect(() => {
+    const { length, editing } = previous.current;
+    previous.current = { length: groups.length, editing: draft?.id };
+    if (!list.current) return;
+    if (editing) {
+      const rows = list.current.querySelectorAll<HTMLElement>(
+        ".word-meaning-group-item"
+      );
+      const origin = Array.from(rows).find(
+        (row) => row.dataset.v3NodeId === editing
+      );
+      origin
+        ?.querySelector<HTMLButtonElement>(".word-meaning-group-details")
+        ?.focus();
+    } else if (groups.length > length) {
+      list.current
+        .querySelector<HTMLInputElement>(
+          '.word-meaning-group-item:last-child [data-v3-field="name_zh"]'
+        )
+        ?.focus();
+    }
+  }, [draft?.id, groups.length]);
+
+  function apply() {
+    if (!draft || disabled) return;
+    change((rows) => {
+      const row = rows.find((g) => g.id === draft.id);
+      if (!row) return;
+      row.name_zh = draft.name_zh;
+      row.name_en = draft.name_en;
+      if (subtitlesAvailable)
+        for (const key of ["subtitle_zh", "subtitle_en"] as const) {
+          if (draft[key]) row[key] = draft[key];
+          else delete row[key];
+        }
+    });
+    setDraft(undefined);
+  }
+  const editing = draft && original;
   return (
-    <>
-      <AdminControls componentDisabled={disabled}>
-        <V3MeaningGroupsCard
-          groups={groups}
-          subtitlesAvailable={subtitlesAvailable}
-          idFactory={() => crypto.randomUUID()}
-          change={change}
-          onEdit={(id) => setDraft(groups.find((g) => g.id === id))}
-          onDelete={(id) => {
-            if (disabled) return;
-            onChange((current) => {
-              const rows = current.meaning_groups ?? groups;
-              if (rows.length <= 1) return current;
-              return {
-                ...current,
-                meaning_groups: rows.filter((g) => g.id !== id),
-                meanings: current.meanings.map((m) => {
-                  if (m.meaning_group_id !== id) return m;
-                  const next = { ...m };
-                  delete next.meaning_group_id;
-                  return next;
-                })
-              };
-            });
-          }}
-        />
-      </AdminControls>
-      {draft && index >= 0 && (
-        <Modal
-          open
-          title={t("meaning_edit_group")}
-          maskClosable={false}
-          keyboard={!dirty}
-          width={620}
-          okText={t("apply_to_draft")}
-          cancelText={t("cancel")}
-          okButtonProps={{
-            disabled:
-              disabled || (!draft.name_zh.trim() && !draft.name_en.trim())
-          }}
-          onCancel={() => setDraft(undefined)}
-          onOk={() => {
-            change((rows) => {
-              const row = rows.find((g) => g.id === draft.id);
-              if (!row) return;
-              row.name_zh = draft.name_zh;
-              row.name_en = draft.name_en;
-              if (subtitlesAvailable)
-                for (const key of ["subtitle_zh", "subtitle_en"] as const) {
-                  if (draft[key]) row[key] = draft[key];
-                  else delete row[key];
-                }
-            });
-            setDraft(undefined);
-          }}
-        >
-          <div className="meaning-group-editor">
-            {(["zh", "en"] as const).map((locale) => {
-              const name = `name_${locale}` as const;
-              const subtitle = `subtitle_${locale}` as const;
-              return (
-                <div className="meaning-group-language" key={locale}>
+    <Drawer
+      open
+      rootClassName="meaning-drawer meaning-editor-drawer lexicon-next-meanings v3-meanings-v2"
+      closable={!editing}
+      mask={{ closable: !editing }}
+      closeText={t("done")}
+      title={t(editing ? "meaning_edit_group" : "meaning_groups")}
+      titleNote={
+        editing ? t("group_index", { index: index + 1 }) : t("meaning_shared")
+      }
+      size={640}
+      onClose={() => {
+        if (!editing) onClose();
+        else if (!dirty) setDraft(undefined);
+      }}
+      extra={
+        editing ? (
+          <>
+            <Button type="text" onClick={() => setDraft(undefined)}>
+              {t("cancel")}
+            </Button>
+            <Button
+              type="primary"
+              disabled={
+                disabled || (!draft.name_zh.trim() && !draft.name_en.trim())
+              }
+              onClick={apply}
+            >
+              {t("meaning_apply_group")}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      {editing ? (
+        <div className="meaning-group-editor">
+          {(["zh", "en"] as const).map((locale) => {
+            const name = `name_${locale}` as const;
+            const subtitle = `subtitle_${locale}` as const;
+            return (
+              <div className="meaning-group-language" key={locale}>
+                <label>
+                  {t(locale === "zh" ? "chinese" : "english")} ·{" "}
+                  {t("group_name_label")}
+                  <Input
+                    autoFocus={locale === "zh"}
+                    disabled={disabled}
+                    value={draft[name]}
+                    onChange={(event) =>
+                      setDraft({ ...draft, [name]: event.target.value })
+                    }
+                  />
+                </label>
+                {subtitlesAvailable && (
                   <label>
                     {t(locale === "zh" ? "chinese" : "english")} ·{" "}
-                    {t("group_name_label")}
+                    {t("group_subtitle_label")}
                     <Input
                       disabled={disabled}
-                      value={draft[name]}
+                      value={draft[subtitle] ?? ""}
                       onChange={(event) =>
-                        setDraft({ ...draft, [name]: event.target.value })
+                        setDraft({ ...draft, [subtitle]: event.target.value })
                       }
                     />
                   </label>
-                  {subtitlesAvailable && (
-                    <label>
-                      {t(locale === "zh" ? "chinese" : "english")} ·{" "}
-                      {t("group_subtitle_label")}
-                      <Input
-                        disabled={disabled}
-                        value={draft[subtitle] ?? ""}
-                        onChange={(event) =>
-                          setDraft({ ...draft, [subtitle]: event.target.value })
-                        }
-                      />
-                    </label>
-                  )}
-                </div>
-              );
-            })}
-            <div>
-              <strong>
-                {t("meaning_links")} · {links.length}
-              </strong>
-              <ul className="meaning-group-links">
-                {links.map(({ meaning, pos, number }) => (
-                  <li key={meaning.id}>
-                    <span>
-                      {label(pos)} · {number}
-                    </span>
-                    <span>{summary(meaning)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                )}
+              </div>
+            );
+          })}
+          <div>
+            <strong>
+              {t("meaning_links")} · {links.length}
+            </strong>
+            <ul className="meaning-group-links">
+              {links.map(({ meaning, pos, number }) => (
+                <li key={meaning.id}>
+                  <span>
+                    {label(pos)} · {number}
+                  </span>
+                  <span>{summary(meaning)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </Modal>
+        </div>
+      ) : (
+        <div ref={list}>
+          <AdminControls componentDisabled={disabled}>
+            <V3MeaningGroupsCard
+              groups={groups}
+              subtitlesAvailable={subtitlesAvailable}
+              idFactory={() => crypto.randomUUID()}
+              change={change}
+              onEdit={(id) => setDraft(groups.find((g) => g.id === id))}
+              onDelete={(id) => {
+                if (disabled) return;
+                onChange((current) => {
+                  const rows = current.meaning_groups ?? groups;
+                  if (rows.length <= 1) return current;
+                  return {
+                    ...current,
+                    meaning_groups: rows.filter((g) => g.id !== id),
+                    meanings: current.meanings.map((m) => {
+                      if (m.meaning_group_id !== id) return m;
+                      const next = { ...m };
+                      delete next.meaning_group_id;
+                      return next;
+                    })
+                  };
+                });
+              }}
+            />
+          </AdminControls>
+        </div>
       )}
-    </>
+    </Drawer>
   );
 }

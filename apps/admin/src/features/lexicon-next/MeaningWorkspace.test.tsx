@@ -149,13 +149,37 @@ it("只读时允许切换，不能拖动或添加", () => {
   expect(ids()).toEqual(original);
 });
 
-it("区间详情列出各词性下的关联词义，取消不回写，确认只改当前区间", async () => {
+it("Esc 关闭区间列表后回到入口按钮", async () => {
+  setup({ groups: true });
+  const trigger = screen.getByRole("button", { name: "语义区间" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  const done = await screen.findByRole("button", { name: "完成" });
+  done.focus();
+  fireEvent.keyDown(done, { key: "Escape", keyCode: 27 });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(trigger).toHaveFocus();
+});
+
+it("新增语义区间后直接聚焦新行，让键盘可以连续录入", async () => {
+  setup({ groups: true });
+  fireEvent.click(screen.getByRole("button", { name: "语义区间" }));
+  fireEvent.click(await screen.findByRole("button", { name: "添加语义区间" }));
+  expect(
+    screen.getByRole("textbox", { name: "语义区间 2 中文" })
+  ).toHaveFocus();
+});
+
+it("在同一个抽屉查看关联词义，取消返回原行，确认只改当前区间", async () => {
   const { state } = setup({ groups: true });
   fireEvent.click(screen.getByRole("button", { name: "语义区间" }));
   const edit = await screen.findByRole("button", {
     name: /编辑语义区间.*移动/
   });
+  const drawer = screen.getByRole("dialog");
   fireEvent.click(edit);
+  expect(screen.getAllByRole("dialog")).toEqual([drawer]);
+  expect(within(drawer).queryByRole("button", { name: "完成" })).toBeNull();
   const form = within(
     (await screen.findByText("编辑语义区间")).closest<HTMLElement>(
       '[role="dialog"]'
@@ -168,7 +192,9 @@ it("区间详情列出各词性下的关联词义，取消不回写，确认只�
   });
   fireEvent.click(form.getByRole("button", { name: "取消" }));
   expect(state().meaning_groups?.[0]?.name_zh).toBe("移动");
-  fireEvent.click(edit);
+  const back = screen.getByRole("button", { name: /编辑语义区间.*移动/ });
+  expect(back).toHaveFocus();
+  fireEvent.click(back);
   const next = within(
     (await screen.findByText("编辑语义区间")).closest<HTMLElement>(
       '[role="dialog"]'

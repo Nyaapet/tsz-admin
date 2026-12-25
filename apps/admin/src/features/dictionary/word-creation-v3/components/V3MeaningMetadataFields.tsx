@@ -47,18 +47,11 @@ export function V3MeaningMetadataFields({
   children?: ReactNode;
 }) {
   const { t } = useLexiconEditorTranslation();
-  const disabled = useAdminDisabled();
   const editableLevels = useEditableLevels();
   const parts = catalogPos?.sub_parts ?? [];
   const selected = parts.find((part) => part.code === meaning.sub_pos);
   const extensible = catalogPos?.sub_parts_extensible ?? true;
   const required = catalogPos?.sub_pos_required ?? true;
-  const issueHelp = (issue?: V3DraftValidationIssue) =>
-    issue ? (
-      <Typography.Text className="word-field-help" type="danger">
-        {v3IssueMessage(issue, t)}
-      </Typography.Text>
-    ) : null;
   return (
     <div className="word-meaning-meta-grid">
       <label className="word-meaning-field">
@@ -159,72 +152,104 @@ export function V3MeaningMetadataFields({
                 {selected?.name_zh ?? meaning.sub_pos}
               </Typography.Text>
             )}
-            {issueHelp(subPosIssue)}
+            {subPosIssue && (
+              <Typography.Text className="word-field-help" type="danger">
+                {v3IssueMessage(subPosIssue, t)}
+              </Typography.Text>
+            )}
           </label>
         )}
       {showAdvanced && (
-        <>
-          <label className="word-meaning-field word-meaning-field-frequency">
-            <Typography.Text type="secondary">{t("frequency")}</Typography.Text>
-            <InputNumber
-              aria-label={t(
-                meaningLabels
-                  ? "meaning_frequency_label"
-                  : "legacy_meaning_frequency_label",
-                { index: index + 1 }
-              )}
-              data-v3-field="frequency"
-              data-v3-node-id={meaning.id}
-              placeholder="0–100"
-              max={100}
-              min={0}
-              onChange={(value) =>
-                onChange({
-                  frequency: value === null ? undefined : String(value)
-                })
-              }
-              precision={2}
-              step={0.01}
-              suffix="%"
-              status={frequencyIssue ? "error" : undefined}
-              value={
-                meaning.frequency === undefined
-                  ? null
-                  : Number(meaning.frequency)
-              }
-            />
-            {issueHelp(frequencyIssue)}
-          </label>
-          <div className="word-meaning-context-toggle">
-            <Typography.Text type="secondary">
-              {t("context_dependent")}
-            </Typography.Text>
-            <div
-              className="word-meaning-context-control"
-              onKeyDown={(event) => {
-                if (disabled) return;
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                onChange({ depends_on_context: !meaning.depends_on_context });
-              }}
-            >
-              <Switch
-                aria-label={t(
-                  meaningLabels
-                    ? "meaning_context_label"
-                    : "legacy_meaning_context_label",
-                  { index: index + 1 }
-                )}
-                checked={meaning.depends_on_context ?? false}
-                onChange={(depends_on_context) =>
-                  onChange({ depends_on_context })
-                }
-              />
-            </div>
-          </div>
-        </>
+        <V3MeaningAdvancedFields
+          meaning={meaning}
+          index={index}
+          meaningLabels={meaningLabels}
+          frequencyIssue={frequencyIssue}
+          onChange={onChange}
+        />
       )}
       {children}
     </div>
+  );
+}
+
+export function V3MeaningAdvancedFields({
+  meaning,
+  index,
+  meaningLabels,
+  frequencyIssue,
+  onChange
+}: {
+  meaning: MeaningMetadata & { id: string };
+  index: number;
+  meaningLabels: boolean;
+  frequencyIssue?: V3DraftValidationIssue;
+  onChange: (patch: Partial<MeaningMetadata>) => void;
+}) {
+  const { t } = useLexiconEditorTranslation();
+  const disabled = useAdminDisabled();
+  return (
+    <>
+      <label className="word-meaning-field word-meaning-field-frequency">
+        <Typography.Text type="secondary">{t("frequency")}</Typography.Text>
+        <InputNumber
+          aria-label={t(
+            meaningLabels
+              ? "meaning_frequency_label"
+              : "legacy_meaning_frequency_label",
+            { index: index + 1 }
+          )}
+          data-v3-field="frequency"
+          data-v3-node-id={meaning.id}
+          placeholder="0–100"
+          max={100}
+          min={0}
+          onChange={(value) =>
+            onChange({
+              frequency: value === null ? undefined : String(value)
+            })
+          }
+          precision={2}
+          step={0.01}
+          suffix="%"
+          status={frequencyIssue ? "error" : undefined}
+          value={
+            meaning.frequency === undefined ? null : Number(meaning.frequency)
+          }
+        />
+        {frequencyIssue && (
+          <Typography.Text className="word-field-help" type="danger">
+            {v3IssueMessage(frequencyIssue, t)}
+          </Typography.Text>
+        )}
+      </label>
+      <div className="word-meaning-context-toggle">
+        <Typography.Text type="secondary">
+          {t("context_dependent")}
+        </Typography.Text>
+        <div
+          className="word-meaning-context-control"
+          onKeyDown={(event) => {
+            if (disabled) return;
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            onChange({ depends_on_context: !meaning.depends_on_context });
+          }}
+        >
+          <Switch
+            data-v3-field="depends_on_context"
+            data-v3-node-id={meaning.id}
+            aria-label={t(
+              meaningLabels
+                ? "meaning_context_label"
+                : "legacy_meaning_context_label",
+              { index: index + 1 }
+            )}
+            checked={meaning.depends_on_context ?? false}
+            onChange={(depends_on_context) => onChange({ depends_on_context })}
+          />
+        </div>
+      </div>
+    </>
   );
 }

@@ -3372,6 +3372,7 @@ describe("新版词库手工闭环", () => {
 
     await screen.findByText("发现未提交的本地草稿");
     fireEvent.click(button("恢复本地草稿"));
+    fireEvent.click(await screen.findByRole("button", { name: "更多属性" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "解除配对" })).toBeEnabled();
       expect(
@@ -3525,6 +3526,7 @@ describe("新版词库手工闭环", () => {
       target_locale: "en-GB",
       medium_locale: "zh-Hans"
     });
+    fireEvent.click(button("更多属性"));
     expect(screen.getByRole("link", { name: "打开对应词义" })).toHaveAttribute(
       "href",
       expect.stringContaining("peer-server")
@@ -8450,10 +8452,24 @@ it("词义总体数据复用 V1 控件并随完整草稿保存，切换英美不
     })
   );
   fireEvent.click(button("更多属性"));
-  fireEvent.change(screen.getByRole("spinbutton", { name: "词义 1 频率" }), {
-    target: { value: "95.5" }
-  });
-  fireEvent.click(screen.getByRole("switch", { name: "词义 1 是否依赖语境" }));
+  const properties = screen.getByRole("group", { name: "更多属性" });
+  expect(properties).not.toContainElement(level);
+  expect(screen.getByRole("combobox", { name: "词义 1 等级" })).toBe(level);
+  fireEvent.change(
+    within(properties).getByRole("spinbutton", { name: "词义 1 频率" }),
+    {
+      target: { value: "95.5" }
+    }
+  );
+  fireEvent.click(
+    within(properties).getByRole("switch", { name: "词义 1 是否依赖语境" })
+  );
+  fireEvent.click(button("收起属性"));
+  expect(screen.queryByRole("spinbutton", { name: "词义 1 频率" })).toBeNull();
+  fireEvent.click(button("更多属性"));
+  expect(
+    screen.getByRole("switch", { name: "词义 1 是否依赖语境" })
+  ).toBeChecked();
   await chooseLanguage("美式英语");
   expect(screen.getByRole("spinbutton", { name: "词义 1 频率" })).toHaveValue(
     "95.50"
@@ -8682,7 +8698,22 @@ it("通用词义使用当前方言设置，切换英美并保存共用释义只�
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  fireEvent.click(screen.getByRole("radio", { name: "英式专用" }));
+  expect(screen.queryByRole("radio", { name: "英式专用" })).toBeNull();
+  const more = screen.getByRole("button", { name: "更多属性" });
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(more);
+  const properties = screen.getByRole("group", { name: "更多属性" });
+  expect(more).toHaveAttribute("aria-controls", properties.id);
+  fireEvent.click(within(properties).getByRole("radio", { name: "英式专用" }));
+  fireEvent.click(screen.getByRole("button", { name: "收起属性" }));
+  expect(screen.queryByRole("radio", { name: "英式专用" })).toBeNull();
+  expect(
+    within(screen.getByRole("region", { name: "词义 1" })).getByText(
+      /英式专用.*待配对/
+    )
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "更多属性" }));
+  expect(screen.getByRole("radio", { name: "英式专用" })).toBeChecked();
   expect(screen.queryByRole("button", { name: "设为英美共用" })).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "英美通用" }));
   await chooseLanguage("美式英语");
@@ -9958,6 +9989,7 @@ it.each([
     });
     await editSentenceOriginal("英式英语", "Keep local example.");
     if (reloadPairs) {
+      fireEvent.click(button("更多属性"));
       fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
     }
     fireEvent.click(button("保存完整草稿"));

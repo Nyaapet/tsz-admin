@@ -147,7 +147,6 @@ export function UserDetailDrawer({ user, onClose }: Props) {
           <RevokeTeacherButton userId={user.id} onSuccess={onClose} />
         ) : undefined
       }
-      // antd v6 弃用 Drawer 的 width，改用 size（现接受 number）。
       size={480}
       title={
         <Space>

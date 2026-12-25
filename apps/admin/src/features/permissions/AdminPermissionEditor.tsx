@@ -519,7 +519,8 @@ export function AdminPermissionEditor({
   return (
     <Drawer
       open
-      size={720}
+      fillHeight
+      size={800}
       title={t("configure_permissions_2ee440")}
       onClose={onClose}
       styles={{ body: { overflow: "hidden" } }}

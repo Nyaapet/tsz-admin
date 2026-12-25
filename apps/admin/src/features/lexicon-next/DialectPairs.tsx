@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type {
   NextDialectMeaning,
   NextDialectUsage,
   NextDraft
 } from "@tsz/types";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
+import { Alert, Button } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented, Select } from "@tsz/ui/admin/forms";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useAuthStore } from "@/lib/auth";
@@ -156,24 +156,29 @@ function PairPicker({
         };
       }) ?? [];
   const selected = options.find((o) => o.value === meaning && !o.disabled);
+  function changePage(next: number) {
+    setPage(next);
+    setEntry(undefined);
+    setMeaning(undefined);
+  }
   return (
-    <Space wrap>
+    <div className="meaning-pair-picker">
       <Input
+        autoFocus
         type="search"
         aria-label={t("dialect_pair_search")}
         placeholder={t("dialect_pair_spelling")}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          setPage(1);
-          setEntry(undefined);
-          setMeaning(undefined);
+          changePage(1);
         }}
       />
       <Select
         aria-label={t("dialect_pair_entry")}
         placeholder={t("dialect_pair_choose_entry")}
         value={entry}
+        disabled={!query.trim()}
         loading={results.isFetching}
         options={(results.data?.items ?? [])
           .filter((e) => e.id !== entryId && e.status !== "archived")
@@ -186,29 +191,15 @@ function PairPicker({
           setMeaning(undefined);
         }}
       />
-      {(results.data?.pagination.total_pages ?? 0) > 1 && (
-        <>
-          <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
-            {t("dialect_pair_previous")}
-          </Button>
-          <Button
-            disabled={page >= results.data!.pagination.total_pages}
-            onClick={() => setPage(page + 1)}
-          >
-            {t("dialect_pair_next")}
-          </Button>
-        </>
-      )}
-      {entry && (
-        <Select
-          aria-label={t("dialect_pair_meaning")}
-          placeholder={t("dialect_pair_opposite")}
-          value={meaning}
-          loading={candidate.isFetching}
-          options={options}
-          onChange={setMeaning}
-        />
-      )}
+      <Select
+        disabled={!entry}
+        aria-label={t("dialect_pair_meaning")}
+        placeholder={t("dialect_pair_opposite")}
+        value={meaning}
+        loading={candidate.isFetching}
+        options={options}
+        onChange={setMeaning}
+      />
       {candidate.data && !options.length && (
         <span>{t("dialect_pair_mark")}</span>
       )}
@@ -227,35 +218,54 @@ function PairPicker({
           }
         />
       )}
-      <Button
-        disabled={!selected || !candidate.data || !choices}
-        onClick={() => {
-          if (!selected || !candidate.data || !choices) return;
-          const s = candidate.data.draft.meanings.find(
-            (s) => s.id === selected.value
-          )!;
-          onPick({
-            ...row,
-            paired: true,
-            no_equivalent: false,
-            note: "",
-            target: {
-              entry_id: candidate.data.id,
-              meaning_id: s.id,
-              revision: candidate.data.revision,
-              headword: dialectHeadword(candidate.data.draft, s.id, opposite),
-              part_of_speech: s.part_of_speech,
-              gloss:
-                choices.meanings.find((c) => c.meaning_id === s.id)?.gloss ?? ""
-            }
-          });
-          onClose();
-        }}
-      >
-        {t("dialect_pair_use")}
-      </Button>
-      <Button onClick={onClose}>{t("cancel")}</Button>
-    </Space>
+      <div className="meaning-pair-actions">
+        {(results.data?.pagination.total_pages ?? 0) > 1 && (
+          <>
+            <Button disabled={page === 1} onClick={() => changePage(page - 1)}>
+              {t("dialect_pair_previous")}
+            </Button>
+            <Button
+              className="meaning-pair-next"
+              disabled={page >= results.data!.pagination.total_pages}
+              onClick={() => changePage(page + 1)}
+            >
+              {t("dialect_pair_next")}
+            </Button>
+          </>
+        )}
+        <Button type="text" onClick={onClose}>
+          {t("cancel")}
+        </Button>
+        <Button
+          disabled={!selected || !candidate.data || !choices}
+          onClick={() => {
+            if (!selected || !candidate.data || !choices) return;
+            const s = candidate.data.draft.meanings.find(
+              (s) => s.id === selected.value
+            )!;
+            onPick({
+              ...row,
+              paired: true,
+              no_equivalent: false,
+              note: "",
+              target: {
+                entry_id: candidate.data.id,
+                meaning_id: s.id,
+                revision: candidate.data.revision,
+                headword: dialectHeadword(candidate.data.draft, s.id, opposite),
+                part_of_speech: s.part_of_speech,
+                gloss:
+                  choices.meanings.find((c) => c.meaning_id === s.id)?.gloss ??
+                  ""
+              }
+            });
+            onClose();
+          }}
+        >
+          {t("dialect_pair_use")}
+        </Button>
+      </div>
+    </div>
   );
 }
 export function DialectEditor({
@@ -278,6 +288,7 @@ export function DialectEditor({
   onChange: (r: NextDialectMeaning) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const chooseButton = useRef<HTMLButtonElement>(null);
   const [choosing, setChoosing] = useState(false);
   const equivalentLabel = t(
     row.usage === "en-GB"
@@ -319,11 +330,11 @@ export function DialectEditor({
             />
           )}
           <Button
-            size="small"
+            ref={chooseButton}
             disabled={disabled}
             aria-expanded={choosing}
             data-v3-field="dialect_pairs"
-            onClick={() => setChoosing(true)}
+            onClick={() => setChoosing(!choosing)}
           >
             {row.paired ? t("dialect_pair_replace") : t("dialect_pair_choose")}
           </Button>
@@ -377,7 +388,10 @@ export function DialectEditor({
           medium={medium}
           row={row}
           onPick={onChange}
-          onClose={() => setChoosing(false)}
+          onClose={() => {
+            setChoosing(false);
+            chooseButton.current?.focus();
+          }}
         />
       )}
     </div>

@@ -123,9 +123,8 @@ function StudioDrawer(
     <Drawer
       title={t("entry_ai_assistant")}
       open
-      size={
-        documentOpen ? "min(1500px, 100vw)" : "min(800px, calc(100vw - 32px))"
-      }
+      fillHeight
+      size={documentOpen ? 1500 : 800}
       classNames={{ body: "entry-studio-body" }}
       onClose={() => {
         if (!run.applying && !reader.saving) close();

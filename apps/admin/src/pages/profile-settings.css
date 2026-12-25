@@ -107,16 +107,8 @@
   flex-shrink: 0;
 }
 
-.profile-settings-dialog .ui-drawer-content-wrapper {
-  max-width: 100vw;
-}
-
 .settings-dialog-content > .ui-tag {
   align-self: flex-start;
-}
-
-.profile-settings-dialog .ui-drawer-body {
-  padding: var(--ui-space-6);
 }
 
 .settings-dialog-content {
@@ -261,12 +253,6 @@
   .settings-model-controls .ui-select {
     flex-basis: 100%;
     min-width: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .profile-settings-dialog .ui-drawer-content-wrapper {
-    transition: none;
   }
 }
 

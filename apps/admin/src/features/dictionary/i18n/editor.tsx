@@ -121,6 +121,8 @@ export const lexiconEditorMessages = {
     "放棄尚未套用的語義區間修改？",
     "Discard unapplied changes to this meaning group?"
   ],
+  meaning_apply_group: ["应用到草稿", "套用至草稿", "Apply to draft"],
+  meaning_group_details: ["详情", "詳情", "Details"],
   meaning_edit_group: ["编辑语义区间", "編輯語意區間", "Edit meaning group"],
   meaning_shared: ["全部词性共用", "所有詞性共用", "All parts of speech"],
   meaning_links: ["关联词义", "關聯詞義", "Linked meanings"],

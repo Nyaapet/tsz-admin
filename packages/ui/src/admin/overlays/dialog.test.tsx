@@ -2,6 +2,51 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Drawer, Modal } from "./dialog";
 
+it("抽屉在标题旁展示作用范围，完成与关闭共用一次退出回调", () => {
+  const close = vi.fn();
+  render(
+    <Drawer
+      open
+      title="语法结构"
+      titleNote="名词 · 英式英语"
+      closeText="完成"
+      onClose={close}
+    >
+      内容
+    </Drawer>
+  );
+  expect(
+    screen.getByRole("dialog", { name: "语法结构 名词 · 英式英语" })
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: "关闭" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "完成" }));
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it("自定义操作可接管抽屉退出，取消不会触发完成或底部保存", () => {
+  const close = vi.fn();
+  const cancel = vi.fn();
+  const save = vi.fn();
+  render(
+    <Drawer
+      open
+      title="编辑"
+      closable={false}
+      mask={{ closable: false }}
+      onClose={close}
+      extra={<button onClick={cancel}>取消</button>}
+      footer={<button onClick={save}>保存</button>}
+    >
+      <input aria-label="名称" />
+    </Drawer>
+  );
+  expect(screen.queryByRole("button", { name: "关闭" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(close).not.toHaveBeenCalled();
+  expect(save).not.toHaveBeenCalled();
+});
+
 it.each(["modal", "drawer"] as const)(
   "%s 默认使用中文关闭名称并触发回调",
   (kind) => {
