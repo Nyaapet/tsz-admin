@@ -41,7 +41,7 @@ function sentenceIssueLocation(
     return;
   if (
     review &&
-    (!issue.sense_id ||
+    (!issue.meaning_id ||
       !issue.sentence_id ||
       !issue.variant_id ||
       !issue.target_locale)
@@ -61,23 +61,23 @@ function sentenceIssueLocation(
     (issue.target_locale && issue.target_locale !== variant.locale)
   )
     return;
-  const sense = draft.senses.find(
+  const meaning = draft.meanings.find(
     (row) =>
       row.sentence_ids?.includes(sentence.id) &&
-      (!issue.sense_id || row.id === issue.sense_id)
+      (!issue.meaning_id || row.id === issue.meaning_id)
   );
-  if (!sense) return;
+  if (!meaning) return;
   const translation = variant.translations.find(
     (row) => row.id === issue.translation_id
   );
   if (issue.field === "sentence_translation_review" && !translation) return;
   if (review && issue.node_id !== (translation?.id ?? variant.id)) return;
-  const samePos = draft.senses.filter(
-    (row) => row.part_of_speech === sense.part_of_speech
+  const samePos = draft.meanings.filter(
+    (row) => row.part_of_speech === meaning.part_of_speech
   );
   const name = [
-    samePos.length !== draft.senses.length && sense.part_of_speech,
-    t("next_editor_issue_meaning", { index: samePos.indexOf(sense) + 1 })
+    samePos.length !== draft.meanings.length && meaning.part_of_speech,
+    t("next_editor_issue_meaning", { index: samePos.indexOf(meaning) + 1 })
   ]
     .filter(Boolean)
     .join(" · ");
@@ -90,12 +90,12 @@ function sentenceIssueLocation(
         : "";
   const exampleLabel = t("next_sentence_reference_label", {
     locale: lexiconLocaleLabel(variant.locale, t),
-    index: sense.sentence_ids!.indexOf(sentence.id) + 1
+    index: meaning.sentence_ids!.indexOf(sentence.id) + 1
   });
   const label = [name, exampleLabel, kind].filter(Boolean).join(" · ");
   const definition = (
-    sense.definitions.find((row) => row.locale === variant.locale) ??
-    sense.definitions.find((row) => row.locale === "en")
+    meaning.definitions.find((row) => row.locale === variant.locale) ??
+    meaning.definitions.find((row) => row.locale === "en")
   )?.text;
   const description: ReviewDescription | undefined = review
     ? {
@@ -118,8 +118,8 @@ function sentenceIssueLocation(
     warning: { label, canLocate },
     review: description,
     step: "meanings" as const,
-    pos: sense.part_of_speech ?? "",
-    senseId: sense.id,
+    pos: meaning.part_of_speech ?? "",
+    meaningId: meaning.id,
     formId: undefined,
     sentenceVariantId: variant.id,
     locale: variant.locale
@@ -148,13 +148,13 @@ export function publicationIssueLocation(
     t
   );
   if (example) return example;
-  const sense = draft.senses.find(
+  const meaning = draft.meanings.find(
     (s) =>
       s.id === issue.node_id ||
       s.definitions.some((d) => d.id === issue.node_id) ||
       s.relations?.some((r) => r.id === issue.node_id)
   );
-  const definition = sense?.definitions.find((d) => d.id === issue.node_id);
+  const definition = meaning?.definitions.find((d) => d.id === issue.node_id);
   const grammar = draft.grammar_structures?.find(
     (g) =>
       g.id === issue.node_id || g.variants.some((v) => v.id === issue.node_id)
@@ -247,22 +247,26 @@ export function publicationIssueLocation(
           )
         ? "en-US"
         : "en-GB");
-  const posSenses = sense
-    ? draft.senses.filter((row) => row.part_of_speech === sense.part_of_speech)
+  const posMeanings = meaning
+    ? draft.meanings.filter(
+        (row) => row.part_of_speech === meaning.part_of_speech
+      )
     : [];
-  const senseLabel =
-    sense &&
+  const meaningLabel =
+    meaning &&
     [
-      posSenses.length !== draft.senses.length &&
-        sense.part_of_speech &&
-        partOfSpeechLabel(sense.part_of_speech, t, sense.part_of_speech),
-      t("next_editor_issue_meaning", { index: posSenses.indexOf(sense) + 1 })
+      posMeanings.length !== draft.meanings.length &&
+        meaning.part_of_speech &&
+        partOfSpeechLabel(meaning.part_of_speech, t, meaning.part_of_speech),
+      t("next_editor_issue_meaning", {
+        index: posMeanings.indexOf(meaning) + 1
+      })
     ]
       .filter(Boolean)
       .join(" · ");
   const localized = (locale: string) => lexiconLocaleLabel(locale, t);
   const legacyForm = draft.forms.find((row) => row.id === issue.node_id);
-  const relation = sense?.relations?.find((row) => row.id === issue.node_id);
+  const relation = meaning?.relations?.find((row) => row.id === issue.node_id);
   let warningLabel: string | undefined;
   let canLocate = true;
   let definitionLocale = definition?.locale;
@@ -273,9 +277,9 @@ export function publicationIssueLocation(
         ? "synthesis.us.source"
         : "synthesis.uk.source";
   }
-  if (definition && sense) {
+  if (definition && meaning) {
     const number =
-      definitionRowsForLocale(sense.definitions, definition.locale).indexOf(
+      definitionRowsForLocale(meaning.definitions, definition.locale).indexOf(
         definition
       ) + 1;
     const rowLabel = t(
@@ -284,7 +288,7 @@ export function publicationIssueLocation(
         : "next_editor_definition_for_locale",
       { locale: localized(definition.locale) }
     );
-    warningLabel = `${senseLabel} · ${rowLabel} ${number}`;
+    warningLabel = `${meaningLabel} · ${rowLabel} ${number}`;
     if (issue.field === "associations") focusField = "audio_assets";
     if (definition.locale === "en") definitionLocale = target;
     canLocate = !!definitionLocale && editors?.definitions !== false;
@@ -319,10 +323,10 @@ export function publicationIssueLocation(
   } else if (issue.field === "relations" && relation) {
     const type = relationLabel(relation.relation, t);
     canLocate = editors?.relations !== false;
-    warningLabel = `${senseLabel} · ${type} · ${relation.pending_target_headword ?? t("related_words")}`;
-  } else if (issue.field === "dialect_pairs" && sense) {
-    warningLabel = `${senseLabel} · ${t("next_editor_issue_dialect_pair")}`;
-  } else if (sense?.id === issue.node_id) warningLabel = senseLabel;
+    warningLabel = `${meaningLabel} · ${type} · ${relation.pending_target_headword ?? t("related_words")}`;
+  } else if (issue.field === "dialect_pairs" && meaning) {
+    warningLabel = `${meaningLabel} · ${t("next_editor_issue_dialect_pair")}`;
+  } else if (meaning?.id === issue.node_id) warningLabel = meaningLabel;
   else if (formPos)
     warningLabel = partOfSpeechLabel(formPos.pos, t, formPos.pos);
   const nodeLocale =
@@ -339,10 +343,10 @@ export function publicationIssueLocation(
       : issue.field === "headword"
         ? "preview"
         : "meanings") as WordCreationStep,
-    pos: sense
-      ? (sense.part_of_speech ?? "")
+    pos: meaning
+      ? (meaning.part_of_speech ?? "")
       : (grammar?.part_of_speech ?? formPos?.pos),
-    senseId: sense?.id,
+    meaningId: meaning?.id,
     formId: form?.id,
     locale:
       issue.target_locale ??
@@ -371,8 +375,8 @@ export function focusPublicationIssue(
       if (node.dataset.v3NodeId !== location.focusNodeId) return false;
       if (!location.sentenceVariantId) return true;
       return (
-        node.closest<HTMLElement>('[data-v3-field="sense"]')?.dataset
-          .v3NodeId === location.senseId &&
+        node.closest<HTMLElement>('[data-v3-field="meaning"]')?.dataset
+          .v3NodeId === location.meaningId &&
         node.closest<HTMLElement>("[data-sentence-variant-id]")?.dataset
           .sentenceVariantId === location.sentenceVariantId
       );
@@ -382,7 +386,7 @@ export function focusPublicationIssue(
         node
           .closest('[role="region"]')
           ?.querySelector<HTMLElement>(
-            '.word-sense-section-title[aria-expanded="false"]'
+            '.word-meaning-section-title[aria-expanded="false"]'
           ),
         node
           .closest("[data-relation-type]")
@@ -423,7 +427,7 @@ export function focusPublicationIssue(
           ).find((node) => node.dataset.definitionLocale === location.locale)
         : undefined;
     const expandDefinition = region?.querySelector<HTMLElement>(
-      '.word-sense-section-title[aria-expanded="false"]'
+      '.word-meaning-section-title[aria-expanded="false"]'
     );
     if (expandDefinition && frame++ < 10) {
       expandDefinition.click();
@@ -448,7 +452,7 @@ export function focusPublicationIssue(
     const control =
       (field?.matches('[tabindex="-1"]')
         ? field
-        : field === scope && scope?.dataset.v3Field === "sense"
+        : field === scope && scope?.dataset.v3Field === "meaning"
           ? scope
           : field?.matches(controlSelector)
             ? field

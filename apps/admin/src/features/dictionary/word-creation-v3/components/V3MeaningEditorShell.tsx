@@ -36,7 +36,7 @@ export function SortableRows<T>({
   return children(sorting);
 }
 
-export function SenseEditorShell({
+export function MeaningEditorShell({
   children,
   index,
   level,
@@ -73,17 +73,17 @@ export function SenseEditorShell({
   const safeLevel = cefrRank(level) !== undefined ? level : "A1";
   return (
     <div
-      data-v3-field="sense"
+      data-v3-field="meaning"
       data-v3-node-id={nodeId}
       tabIndex={-1}
-      className={sortableRowClass("word-sense-sortable", sorting, index)}
+      className={sortableRowClass("word-meaning-sortable", sorting, index)}
       onDragOver={(event) => sorting.handleDragOver(event, index)}
       onDragLeave={sorting.handleDragLeave}
       onDrop={(event) => sorting.handleDrop(event, index)}
     >
       <Collapse
         activeKey={expanded ? [nodeId] : []}
-        className={`word-sense-editor word-sense-editor-v3 word-sense-editor-${safeLevel.toLowerCase()}`}
+        className={`word-meaning-editor word-meaning-editor-v3 word-meaning-editor-${safeLevel.toLowerCase()}`}
         onChange={(keys) =>
           onExpandedChange(
             (Array.isArray(keys) ? keys : [keys]).includes(nodeId)
@@ -94,8 +94,8 @@ export function SenseEditorShell({
             key: nodeId,
             showArrow: false,
             label: (
-              <div className="word-sense-header-label">
-                <div className="word-sense-header-content">
+              <div className="word-meaning-header-label">
+                <div className="word-meaning-header-content">
                   <span
                     className="word-sort-leading"
                     onClick={(event) => event.stopPropagation()}
@@ -104,23 +104,23 @@ export function SenseEditorShell({
                     <SortableDragHandle
                       sorting={sorting}
                       index={index}
-                      label={t("drag_sense", { index: index + 1 })}
-                      singleItemTitle={t("two_senses_required")}
-                      dragImageSelector=".word-sense-sortable"
+                      label={t("drag_meaning", { index: index + 1 })}
+                      singleItemTitle={t("two_meanings_required")}
+                      dragImageSelector=".word-meaning-sortable"
                     />
                   </span>
                   {level && (
-                    <Tag className="word-sense-level-badge">{level}</Tag>
+                    <Tag className="word-meaning-level-badge">{level}</Tag>
                   )}
-                  <Typography.Text className="word-sense-summary tsz-entry-en">
+                  <Typography.Text className="word-meaning-summary tsz-entry-en">
                     {index + 1}. {summary}
                   </Typography.Text>
                   {subPosLabel ? (
-                    <Tag className="word-sense-sub-pos-badge">
+                    <Tag className="word-meaning-sub-pos-badge">
                       {subPosLabel}
                     </Tag>
                   ) : null}
-                  <V3ReferenceBadge label={t("sense")} nodeIds={[nodeId]} />
+                  <V3ReferenceBadge label={t("meaning")} nodeIds={[nodeId]} />
                 </div>
                 <span className="word-form-card-toggle-state">
                   <span>{expanded ? t("collapse") : t("expand")}</span>
@@ -130,21 +130,21 @@ export function SenseEditorShell({
             ),
             extra: (
               <Space
-                className="word-sense-header-actions"
+                className="word-meaning-header-actions"
                 size={2}
                 onClick={(event) => event.stopPropagation()}
               >
                 <Tooltip
                   title={
                     !canDelete
-                      ? (deleteDisabledReason ?? t("one_sense_required"))
+                      ? (deleteDisabledReason ?? t("one_meaning_required"))
                       : referenceCount > 0
                         ? referenceBlockedHint(referenceCount, t)
                         : undefined
                   }
                 >
                   <Button
-                    aria-label={t("delete_sense", { index: index + 1 })}
+                    aria-label={t("delete_meaning", { index: index + 1 })}
                     icon={<Trash2Icon />}
                     disabled={!canDelete || undefined}
                     danger
@@ -164,7 +164,7 @@ export function SenseEditorShell({
         ]}
       />
       <Modal
-        title={t("delete_sense_title")}
+        title={t("delete_meaning_title")}
         open={deleteOpen}
         style={{ top: 48 }}
         maskClosable={false}

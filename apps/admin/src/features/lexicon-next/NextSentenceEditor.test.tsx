@@ -426,9 +426,9 @@ it("例句按短语查询并保存具体词义，用单词工具重开仍显示�
       draft: {
         headword: "dress up",
         form_editor,
-        senses: [
+        meanings: [
           {
-            id: "sense-id",
+            id: "meaning-id",
             part_of_speech: form_editor.pos[0]!.pos,
             definitions: [{ locale: "zh-Hans", text: "装扮" }]
           }
@@ -459,7 +459,7 @@ it("例句按短语查询并保存具体词义，用单词工具重开仍显示�
         state: "linked",
         target_source: "lexicon_next",
         target_entry_id: "phrase-id",
-        target_sense_id: "sense-id"
+        target_meaning_id: "meaning-id"
       }
     }
   ]);

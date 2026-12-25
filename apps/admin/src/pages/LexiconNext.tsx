@@ -50,7 +50,7 @@ import {
   Spin
 } from "@tsz/ui/admin/display";
 import { Input, Segmented } from "@tsz/ui/admin/forms";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal, Drawer } from "@tsz/ui/admin/overlays";
 import { AdminControls } from "@tsz/ui/admin/context";
 import { regionalVariants } from "@tsz/shared";
 import { clearVoiceAudio } from "@tsz/voice-editor/core";
@@ -63,7 +63,7 @@ import {
   type VoiceSaveOptions
 } from "@/features/dictionary/word-creation-v3/voiceSaveContext";
 import { V3StepActions } from "@/features/dictionary/word-creation-v3/components/V3StepActions";
-import { ArrowRight, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Save } from "lucide-react";
 import { EntryAssistantButton } from "@/features/lexicon-next/GenerationActions";
 import {
   canRetryEntryAssistantTask,
@@ -103,14 +103,14 @@ import {
 } from "@/lib/auth";
 import { ContentRows } from "@/features/lexicon-next/ContentRows";
 import { DialectEditor } from "@/features/lexicon-next/DialectPairs";
-import type { NextDialectSense } from "@tsz/types";
+import type { NextDialectMeaning } from "@tsz/types";
 import { MeaningsStep } from "@/features/lexicon-next/MeaningsStep";
 import { DraftSummary, Preview } from "@/features/lexicon-next/Preview";
 import {
   draftNodeCount,
   draftProblem,
   ensureMeaningTemplates,
-  generalSense,
+  generalMeaning,
   grammarDraftForSave,
   normalizeGrammarVariants,
   previewDraft,
@@ -371,7 +371,7 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
               publishingAvailable={capability.data?.publishing === true}
               relationsAvailable={capability.data?.relations === true}
               componentUsagesAvailable={
-                capability.data?.sense_component_usages === true
+                capability.data?.meaning_component_usages === true
               }
               formQuestionsAvailable={
                 capability.data?.form_question_eligibility === true
@@ -382,11 +382,13 @@ function LexiconNextWorkspace({ requests }: { requests: LexiconNextRequests }) {
                   ? capability.data.dedicated_forms === true
                   : false
               }
-              senseGroupsAvailable={capability.data?.sense_groups === true}
-              senseGroupSubtitlesAvailable={
-                capability.data?.sense_group_subtitles === true
+              meaningGroupsAvailable={capability.data?.meaning_groups === true}
+              meaningGroupSubtitlesAvailable={
+                capability.data?.meaning_group_subtitles === true
               }
-              senseMetadataAvailable={capability.data?.sense_metadata === true}
+              meaningMetadataAvailable={
+                capability.data?.meaning_metadata === true
+              }
               equivalentMetadataAvailable={
                 capability.data?.equivalent_metadata === true
               }
@@ -454,9 +456,9 @@ function EntryLoader({
   formEditorAvailable,
   dedicatedFormsAvailable,
   formQuestionsAvailable,
-  senseGroupsAvailable,
-  senseGroupSubtitlesAvailable,
-  senseMetadataAvailable,
+  meaningGroupsAvailable,
+  meaningGroupSubtitlesAvailable,
+  meaningMetadataAvailable,
   equivalentMetadataAvailable,
   equivalentSuggestionsAvailable,
   grammarAvailable,
@@ -476,9 +478,9 @@ function EntryLoader({
   formQuestionsAvailable: boolean;
   formEditorAvailable: boolean;
   dedicatedFormsAvailable: boolean;
-  senseGroupsAvailable: boolean;
-  senseGroupSubtitlesAvailable: boolean;
-  senseMetadataAvailable: boolean;
+  meaningGroupsAvailable: boolean;
+  meaningGroupSubtitlesAvailable: boolean;
+  meaningMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
   equivalentSuggestionsAvailable: boolean;
   grammarAvailable: boolean;
@@ -639,9 +641,9 @@ function EntryLoader({
       formEditorAvailable={formEditorAvailable}
       dedicatedFormsAvailable={dedicatedFormsAvailable}
       formQuestionsAvailable={formQuestionsAvailable}
-      senseGroupsAvailable={senseGroupsAvailable}
-      senseGroupSubtitlesAvailable={senseGroupSubtitlesAvailable}
-      senseMetadataAvailable={senseMetadataAvailable}
+      meaningGroupsAvailable={meaningGroupsAvailable}
+      meaningGroupSubtitlesAvailable={meaningGroupSubtitlesAvailable}
+      meaningMetadataAvailable={meaningMetadataAvailable}
       equivalentMetadataAvailable={equivalentMetadataAvailable}
       equivalentSuggestionsAvailable={equivalentSuggestionsAvailable}
       grammarAvailable={grammarAvailable}
@@ -672,9 +674,9 @@ function EntryEditor({
   formEditorAvailable,
   dedicatedFormsAvailable,
   formQuestionsAvailable,
-  senseGroupsAvailable,
-  senseGroupSubtitlesAvailable,
-  senseMetadataAvailable,
+  meaningGroupsAvailable,
+  meaningGroupSubtitlesAvailable,
+  meaningMetadataAvailable,
   equivalentMetadataAvailable,
   equivalentSuggestionsAvailable,
   grammarAvailable,
@@ -694,9 +696,9 @@ function EntryEditor({
   formQuestionsAvailable: boolean;
   formEditorAvailable: boolean;
   dedicatedFormsAvailable: boolean;
-  senseGroupsAvailable: boolean;
-  senseGroupSubtitlesAvailable: boolean;
-  senseMetadataAvailable: boolean;
+  meaningGroupsAvailable: boolean;
+  meaningGroupSubtitlesAvailable: boolean;
+  meaningMetadataAvailable: boolean;
   equivalentMetadataAvailable: boolean;
   equivalentSuggestionsAvailable: boolean;
   grammarAvailable: boolean;
@@ -730,31 +732,33 @@ function EntryEditor({
   const grammarCatalog = useQuery({
     queryKey: partOfSpeechKeys.catalog(),
     queryFn: () => partOfSpeechDataSource.catalog(),
-    enabled: formEditorAvailable || grammarAvailable || senseMetadataAvailable,
+    enabled:
+      formEditorAvailable || grammarAvailable || meaningMetadataAvailable,
     staleTime: 5 * 60 * 1000
   });
   const navigate = useNavigate();
   const routeLocation = useLocation();
   const [params] = useSearchParams();
-  const linked = params.get("sense");
-  const linkedIssue = initial.draft.senses.some((s) => s.id === linked)
+  const linked = params.get("meaning") ?? params.get("sense");
+  const linkedIssue = initial.draft.meanings.some((s) => s.id === linked)
     ? publicationIssueLocation(
         initial.draft,
         { node_id: linked!, field: "dialect_pairs", message: "" },
         params.get("target_locale") ?? "en-GB"
       )
     : undefined;
-  const publishedSense = params.get("published_sense");
+  const publishedMeaning =
+    params.get("published_meaning") ?? params.get("published_sense");
   const [selectedVersion, setReviewVersion] = useState<
     "draft" | "published" | undefined
-  >(publishedSense ? "published" : undefined);
+  >(publishedMeaning ? "published" : undefined);
   const reviewVersion = selectedVersion ?? "draft";
   const requestedStep = editorStepFromSearch(routeLocation.search);
   const [issueFocus, setIssueFocus] = useState<
     ReturnType<typeof publicationIssueLocation> | undefined
   >(linkedIssue);
   const [step, setStep] = useState<WordCreationStep>(
-    publishedSense ? "preview" : linkedIssue ? "meanings" : requestedStep
+    publishedMeaning ? "preview" : linkedIssue ? "meanings" : requestedStep
   );
   const [saved, setSaved] = useState(initial);
   const [assistantPreviewRequest, setAssistantPreviewRequest] = useState(0);
@@ -833,16 +837,16 @@ function EntryEditor({
       writable
         ? ensureMeaningTemplates(saved.draft, {
             grammarAvailable,
-            senseGroupsAvailable,
-            senseMetadataAvailable
+            meaningGroupsAvailable,
+            meaningMetadataAvailable
           })
         : saved.draft,
     [
       saved.draft,
       writable,
       grammarAvailable,
-      senseGroupsAvailable,
-      senseMetadataAvailable
+      meaningGroupsAvailable,
+      meaningMetadataAvailable
     ]
   );
   const [currentDraft, setCurrentDraft] = useState<NextDraft>(initial.draft);
@@ -866,38 +870,39 @@ function EntryEditor({
   const [basicsDetectionAttempt, setBasicsDetectionAttempt] = useState(0);
   const basicsDetectionRequest = useRef(0);
   const [editedPairs, setEditedPairs] = useState<
-    Record<string, NextDialectSense>
+    Record<string, NextDialectMeaning>
   >({});
-  const dialectSenses = draft.senses.flatMap((s) => {
+  const dialectMeanings = draft.meanings.flatMap((s) => {
     const row =
       editedPairs[s.id] ??
-      saved.dialect_senses?.find((v) => v.sense_id === s.id);
+      saved.dialect_meanings?.find((v) => v.meaning_id === s.id);
     return row ? [row] : [];
   });
   const dialectUsageFor =
-    definitionDetailsAvailable && saved.dialect_senses
+    definitionDetailsAvailable && saved.dialect_meanings
       ? (id: string) =>
-          dialectSenses.find((row) => row.sense_id === id)?.usage ?? "general"
+          dialectMeanings.find((row) => row.meaning_id === id)?.usage ??
+          "general"
       : undefined;
-  const pairChanges = dialectSenses
-    .filter((row) => editedPairs[row.sense_id])
+  const pairChanges = dialectMeanings
+    .filter((row) => editedPairs[row.meaning_id])
     .map((row) => {
       const peer = row.target;
       return {
-        sense_id: row.sense_id,
+        meaning_id: row.meaning_id,
         usage: row.usage,
         no_equivalent: row.no_equivalent,
         note: row.note,
         target: peer
           ? {
               entry_id: peer.entry_id,
-              sense_id: peer.sense_id,
+              meaning_id: peer.meaning_id,
               revision: peer.revision
             }
           : null,
         previous_target_revision:
-          saved.dialect_senses?.find((s) => s.sense_id === row.sense_id)?.target
-            ?.revision ?? null
+          saved.dialect_meanings?.find((s) => s.meaning_id === row.meaning_id)
+            ?.target?.revision ?? null
       };
     });
   const [selectedPos, setSelectedPos] = useState<string | undefined>(
@@ -914,9 +919,9 @@ function EntryEditor({
   const [formContentOpen, setFormContentOpen] = useState(false);
   const [formContentBlocksNavigation, setFormContentBlocksNavigation] =
     useState(false);
-  const contentLeaveGuard = useRef<(() => Promise<boolean>) | undefined>(
-    undefined
-  );
+  const contentLeaveGuard = useRef<
+    ((discardConfirmed?: boolean) => Promise<boolean>) | undefined
+  >(undefined);
   const [emptyEditor] = useState(emptyFormEditor);
   const registerContentLeaveGuard = useCallback(
     (guard?: () => Promise<boolean>, blocksNavigation = true) => {
@@ -1081,7 +1086,7 @@ function EntryEditor({
       initial.revision === 1 &&
       !initial.draft.form_editor?.pos.length &&
       initial.draft.forms.length === 0 &&
-      initial.draft.senses.length === 0;
+      initial.draft.meanings.length === 0;
     recommendedPosPrefilledRef.current = true;
     if (!emptyNewDraft) return;
     const seeded = seedRecommendedPartOfSpeech(
@@ -1116,7 +1121,7 @@ function EntryEditor({
     grammarCatalog.data,
     initial.draft.form_editor?.pos.length,
     initial.draft.forms.length,
-    initial.draft.senses.length,
+    initial.draft.meanings.length,
     initial.kind,
     initial.revision,
     localSnapshotChecked,
@@ -1132,7 +1137,7 @@ function EntryEditor({
   const canCreateSentence = usePermission("sentences.create");
   // Translate only local or singly referenced sentences this editor can modify.
   const referencedSentenceIds = new Set(
-    draft.senses.flatMap((s) => s.sentence_ids ?? [])
+    draft.meanings.flatMap((s) => s.sentence_ids ?? [])
   );
   const [overviewOpened, setOverviewOpened] = useState(false);
   const canViewExamples = sentencesAvailable && canAccessSentence;
@@ -1188,7 +1193,7 @@ function EntryEditor({
     !disabled &&
     !draft.form_editor?.pos.length &&
     (step === "forms" ||
-      (!draft.senses.length && !draft.grammar_structures?.length)) &&
+      (!draft.meanings.length && !draft.grammar_structures?.length)) &&
     grammarCatalog.isSuccess &&
     grammarCatalog.data.items.some((item) => item.kind === saved.kind);
   const dirty =
@@ -1565,7 +1570,10 @@ function EntryEditor({
       : undefined;
   async function confirmNavigation() {
     if (blocker.state !== "blocked" || busy || discarding) return;
-    if (contentLeaveGuard.current && !(await contentLeaveGuard.current()))
+    if (
+      contentLeaveGuard.current &&
+      !(await contentLeaveGuard.current(!switchTarget))
+    )
       return;
     if (
       dirty &&
@@ -1951,6 +1959,7 @@ function EntryEditor({
 
   function changeStep(next: WordCreationStep) {
     const nextStep = next;
+    setMeaningPreviewOpen(false);
     if (next === "preview") setReviewVersion("draft");
     if (nextStep === "basics") {
       setBasicsDetectionLoading(true);
@@ -1979,6 +1988,7 @@ function EntryEditor({
     );
     const nextStep =
       issueLocation.step === "basics" ? "forms" : issueLocation.step;
+    setMeaningPreviewOpen(false);
     setStep(nextStep);
     setSelectedPos(issueLocation.pos);
     setIssueFocus(issueLocation);
@@ -2157,6 +2167,7 @@ function EntryEditor({
     basicsDetection.matches.length > 1
       ? basicsDetection
       : undefined;
+  const [meaningPreviewOpen, setMeaningPreviewOpen] = useState(false);
   const draftPreview =
     step === "basics" || step === "meanings" ? (
       <Preview
@@ -2167,10 +2178,10 @@ function EntryEditor({
         sentenceDetailsAvailable={sentenceDetailsAvailable}
         onEditSentenceLevel={
           sentenceDraftsAvailable && !disabled && !formContentOpen
-            ? (senseId, variantId) =>
+            ? (meaningId, variantId) =>
                 locateIssue({
                   node_id: variantId,
-                  sense_id: senseId,
+                  meaning_id: meaningId,
                   field: "sentence_level",
                   message: ""
                 })
@@ -2181,7 +2192,7 @@ function EntryEditor({
             ? sentenceWorkspace.previewResources
             : undefined
         }
-        dialectSenses={dialectSenses}
+        dialectMeanings={dialectMeanings}
         dialectDraft={draft}
         view={previewDraft(draft, target, medium, grammarCatalog.data, {
           sharedDefinitions: definitionDetailsAvailable
@@ -2196,9 +2207,7 @@ function EntryEditor({
       entryKind={saved.kind}
       headerAction={
         writable && step !== "preview" ? (
-          <EntryAssistantButton
-            basics={step === "basics" || step === "forms"}
-          />
+          <EntryAssistantButton basics />
         ) : undefined
       }
       language={language.target_language}
@@ -2232,7 +2241,7 @@ function EntryEditor({
       <div
         data-testid="lexicon-next-editor"
         data-step={step}
-        className={`lexicon-next lexicon-next-editor${step === "forms" ? " lexicon-next-forms" : ""}`}
+        className={`lexicon-next lexicon-next-editor${step === "forms" ? " lexicon-next-forms" : step === "meanings" ? " lexicon-meaning-editor" : ""}`}
       >
         {!writable && readOnlyReason && (
           <Alert type="info" title={readOnlyReason} />
@@ -2314,7 +2323,7 @@ function EntryEditor({
                       // to identify locally edited sentence variants.
                       setSaved((previous) => ({
                         ...previous,
-                        dialect_senses: current.dialect_senses
+                        dialect_meanings: current.dialect_meanings
                       }));
                       setEditedPairs({});
                       await queryClient.invalidateQueries({
@@ -2490,10 +2499,10 @@ function EntryEditor({
                         status={entryStatus}
                         deletePosDisabledReason={(code) =>
                           !(definitionAssociationsAvailable && canAssociate) &&
-                          draft.senses.some(
-                            (sense) =>
-                              sense.part_of_speech === code &&
-                              hasDefinitionLinks(sense)
+                          draft.meanings.some(
+                            (meaning) =>
+                              meaning.part_of_speech === code &&
+                              hasDefinitionLinks(meaning)
                           )
                             ? t("definition_link_permission_required")
                             : undefined
@@ -2519,23 +2528,24 @@ function EntryEditor({
                         bindings={
                           dedicatedFormsAvailable && !disabled
                             ? {
-                                senses: draft.senses,
-                                savedSenses: saved.draft.senses,
+                                meanings: draft.meanings,
+                                savedMeanings: saved.draft.meanings,
                                 onGoToMeanings: () => changeStep("meanings"),
                                 onChange: (formEditor, bindings) =>
                                   setDraft((current) =>
                                     replaceFormEditor(
                                       {
                                         ...current,
-                                        senses: current.senses.map((sense) =>
-                                          bindings.has(sense.id)
-                                            ? {
-                                                ...sense,
-                                                form_group_ids: bindings.get(
-                                                  sense.id
-                                                )
-                                              }
-                                            : sense
+                                        meanings: current.meanings.map(
+                                          (meaning) =>
+                                            bindings.has(meaning.id)
+                                              ? {
+                                                  ...meaning,
+                                                  form_group_ids: bindings.get(
+                                                    meaning.id
+                                                  )
+                                                }
+                                              : meaning
                                         )
                                       },
                                       formEditor,
@@ -2621,20 +2631,24 @@ function EntryEditor({
         </div>
         <div hidden={step !== "meanings"} inert={step !== "meanings"}>
           <MeaningsStep
+            active={step === "meanings"}
+            publicationStatus={entryStatus}
+            revision={saved.revision}
             renderDialect={
-              saved.dialect_senses === undefined
+              saved.dialect_meanings === undefined
                 ? undefined
                 : (id) => {
                     const baseline =
-                      saved.dialect_senses?.find((s) => s.sense_id === id) ??
-                      generalSense(id);
+                      saved.dialect_meanings?.find(
+                        (s) => s.meaning_id === id
+                      ) ?? generalMeaning(id);
                     return (
                       <DialectEditor
                         row={editedPairs[id] ?? baseline}
                         draft={draft}
-                        localTargets={dialectSenses
-                          .filter((s) => s.sense_id !== id && s.target)
-                          .map((s) => s.target!.sense_id)}
+                        localTargets={dialectMeanings
+                          .filter((s) => s.meaning_id !== id && s.target)
+                          .map((s) => s.target!.meaning_id)}
                         entryId={saved.id}
                         requests={requests}
                         medium={medium}
@@ -2669,9 +2683,9 @@ function EntryEditor({
             target={target}
             medium={medium}
             partOfSpeechCodes={language.part_of_speech_codes}
-            senseGroupsAvailable={senseGroupsAvailable}
-            senseGroupSubtitlesAvailable={senseGroupSubtitlesAvailable}
-            senseMetadataAvailable={senseMetadataAvailable}
+            meaningGroupsAvailable={meaningGroupsAvailable}
+            meaningGroupSubtitlesAvailable={meaningGroupSubtitlesAvailable}
+            meaningMetadataAvailable={meaningMetadataAvailable}
             meaningLabels
             equivalentMetadataAvailable={equivalentMetadataAvailable}
             grammarAvailable={grammarAvailable}
@@ -2689,32 +2703,56 @@ function EntryEditor({
             onChange={setDraft}
           />
           {step === "meanings" && (
-            <V3StepActions className="lexicon-next-step-actions">
-              <Button
-                type="text"
-                disabled={busy}
-                onClick={() => changeStep("forms")}
+            <>
+              <Drawer
+                rootClassName="meaning-drawer meaning-preview-drawer"
+                open={meaningPreviewOpen}
+                title={t("next_editor_unsaved_preview")}
+                onClose={() => setMeaningPreviewOpen(false)}
+                destroyOnHidden
+                size={680}
               >
-                {t("previous")}
-              </Button>
-              <Button
-                loading={busy}
-                disabled={!writable || !dirty || conflict || formContentOpen}
-                onClick={saveDraft}
+                {draftPreview}
+              </Drawer>
+              <V3StepActions
+                inline
+                className="lexicon-next-step-actions lexicon-forms-actions meaning-actions"
               >
-                {t("next_editor_save_full")}
-              </Button>
-              <Button
-                type={addingFirstPos ? "default" : "primary"}
-                icon={<ArrowRight aria-hidden="true" />}
-                iconPlacement="end"
-                loading={busy}
-                disabled={busy}
-                onClick={() => changeStep("preview")}
-              >
-                {t("next_editor_next_preview")}
-              </Button>
-            </V3StepActions>
+                <Button
+                  type="text"
+                  icon={<ArrowLeft />}
+                  disabled={busy || formContentOpen}
+                  onClick={() => changeStep("forms")}
+                >
+                  {t("previous")}
+                </Button>
+                <Button
+                  type="text"
+                  aria-label={t("next_editor_unsaved_preview")}
+                  icon={<Eye />}
+                  onClick={() => setMeaningPreviewOpen(true)}
+                >
+                  {t("meaning_preview")}
+                </Button>
+                <Button
+                  loading={busy}
+                  disabled={!writable || !dirty || conflict || formContentOpen}
+                  onClick={saveDraft}
+                >
+                  {t("next_editor_save_full")}
+                </Button>
+                <Button
+                  type={addingFirstPos ? "default" : "primary"}
+                  icon={<ArrowRight aria-hidden="true" />}
+                  iconPlacement="end"
+                  loading={busy}
+                  disabled={busy || formContentOpen}
+                  onClick={() => changeStep("preview")}
+                >
+                  {t("next_editor_next_preview")}
+                </Button>
+              </V3StepActions>
+            </>
           )}
         </div>
         <div
@@ -2891,18 +2929,19 @@ function EntryEditor({
               }
               published={!!publishedVersion}
               formQuestionsAvailable={formQuestionsAvailable}
-              focusSense={
+              focusMeaning={
                 publishedVersion && step === "preview"
-                  ? publishedSense
+                  ? publishedMeaning
                   : undefined
               }
-              onEditSense={
+              onEditMeaning={
                 !publishedVersion && !disabled && !formContentOpen
                   ? (id) =>
                       locateIssue({
                         node_id: id,
-                        field: draft.senses.find((sense) => sense.id === id)
-                          ?.part_of_speech
+                        field: draft.meanings.find(
+                          (meaning) => meaning.id === id
+                        )?.part_of_speech
                           ? "definitions"
                           : "part_of_speech",
                         message: ""
@@ -2914,10 +2953,10 @@ function EntryEditor({
                 !publishedVersion &&
                 !disabled &&
                 !formContentOpen
-                  ? (senseId, variantId) =>
+                  ? (meaningId, variantId) =>
                       locateIssue({
                         node_id: variantId,
-                        sense_id: senseId,
+                        meaning_id: meaningId,
                         field: "sentence_level",
                         message: ""
                       })
@@ -2938,12 +2977,12 @@ function EntryEditor({
                     ? sentenceWorkspace.previewResources
                     : undefined
               }
-              dialectSenses={
+              dialectMeanings={
                 publishedVersion
-                  ? publication.data && "dialect_senses" in publication.data
-                    ? publication.data.dialect_senses
+                  ? publication.data && "dialect_meanings" in publication.data
+                    ? publication.data.dialect_meanings
                     : undefined
-                  : dialectSenses
+                  : dialectMeanings
               }
               dialectDraft={reviewDraft}
               view={previewDraft(
@@ -2959,7 +2998,7 @@ function EntryEditor({
             />
           )}
         </div>
-        {draftPreview && !readerDetection && (
+        {step === "basics" && draftPreview && !readerDetection && (
           <Collapse
             className="lexicon-next-draft-preview"
             items={[
@@ -3077,7 +3116,7 @@ function EntryEditor({
                   })}
                 </summary>
                 <DraftSummary
-                  dialectSenses={dialectSenses}
+                  dialectMeanings={dialectMeanings}
                   draft={draft}
                   sentenceResources={
                     sentenceDraftsAvailable
@@ -3096,7 +3135,7 @@ function EntryEditor({
                   })}
                 </summary>
                 <DraftSummary
-                  dialectSenses={remote.dialect_senses}
+                  dialectMeanings={remote.dialect_meanings}
                   draft={remote.draft}
                   sentenceResources={
                     remote.sentence_resources
@@ -3115,6 +3154,7 @@ function EntryEditor({
         </Modal>
         <Modal
           open={blocker.state === "blocked"}
+          zIndex={1500}
           title={busy ? t("next_editor_busy") : t("next_editor_unsaved")}
           closable={false}
           footer={
@@ -3177,12 +3217,12 @@ function EntryEditor({
         medium={medium}
         sections={[
           ...(formEditorAvailable ? ["forms" as const] : []),
-          "senses",
-          ...(senseGroupsAvailable ? ["groups" as const] : []),
+          "meanings",
+          ...(meaningGroupsAvailable ? ["groups" as const] : []),
           ...(grammarAvailable ? ["grammar" as const] : []),
           "definitions",
           "equivalents",
-          ...(saved.dialect_senses ? ["dialect" as const] : []),
+          ...(saved.dialect_meanings ? ["dialect" as const] : []),
           ...(relationsAvailable ? ["relations" as const] : []),
           ...(sentenceDraftsAvailable && canCreateSentence && canAccessSentence
             ? ["examples" as const, "translations" as const]
@@ -3241,8 +3281,8 @@ function EntryEditor({
             ? {
                 actor: profile.id,
                 kind: saved.kind,
-                metadata: senseMetadataAvailable,
-                subtitles: senseGroupSubtitlesAvailable,
+                metadata: meaningMetadataAvailable,
+                subtitles: meaningGroupSubtitlesAvailable,
                 details: definitionDetailsAvailable,
                 scores: equivalentMetadataAvailable,
                 formQuestions: formQuestionsAvailable,
@@ -3282,7 +3322,7 @@ function EntryEditor({
             profile!.id,
             existingExamples.filter((s) => exampleIds.includes(s.id)),
             sentenceWorkspace.resources,
-            dialectSenses,
+            dialectMeanings,
             undefined,
             result.run_id,
             undefined,

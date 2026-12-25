@@ -56,7 +56,7 @@ function word(): AdminWordV3 {
       pronunciation_normalization_version: "nfkc_trim_lower_v1"
     },
     forms: formsFixture(),
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: ["basics"],
     max_reachable_step: "forms",
     created_by: "admin-1",
@@ -275,13 +275,13 @@ describe("V3WordCreationLayout", () => {
           {
             id: "draft_relation:relation-1",
             kind: "draft_relation",
-            target: { sense_id: "sense-1" },
+            target: { meaning_id: "meaning-1" },
             stale: true,
             source: {
               entry_id: "entry-2",
               entry_headword: "circle",
               entry_status: "draft",
-              sense_gloss: "圆圈",
+              meaning_gloss: "圆圈",
               node_id: "relation-1",
               relation_type: "antonym"
             }
@@ -322,19 +322,19 @@ describe("V3WordCreationLayout", () => {
       ]
     });
     current.meanings = {
-      sense_groups: [
+      meaning_groups: [
         { id: uuidFromInt(909), name_zh: "位置", name_en: "Position" }
       ],
       pos: [
         {
           pos_id: current.forms.pos[0]!.pos_id,
           grammar_structures: [{ id: uuidFromInt(904), variants: [] }],
-          senses: [
+          meanings: [
             {
               id: uuidFromInt(905),
               sub_pos: "countable",
               level: "A1",
-              sense_group_id: uuidFromInt(909),
+              meaning_group_id: uuidFromInt(909),
               depends_on_context: false,
               definitions: [],
               sentences: [
@@ -719,7 +719,7 @@ describe("V3WordCreationLayout", () => {
       conflict: {
         step: "meanings",
         baseRevision: 1,
-        localMeanings: { sense_groups: [], pos: [] }
+        localMeanings: { meaning_groups: [], pos: [] }
       },
       onRefreshConflict
     });

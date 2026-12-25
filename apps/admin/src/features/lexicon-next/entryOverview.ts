@@ -27,7 +27,7 @@ import {
   grammarSubPosCodes,
   grammarText,
   preferredLocaleRows,
-  senseSummary
+  meaningSummary
 } from "./model";
 import { sentenceError } from "./sentenceModel";
 
@@ -38,7 +38,7 @@ export interface EntryOverviewOptions {
   catalog?: PartOfSpeechCatalogResponse;
   sentenceResources?: Readonly<Record<string, NextSentence>>;
   examplesLoading?: boolean;
-  dialectUsageFor?: (senseId: string) => NextDialectUsage;
+  dialectUsageFor?: (meaningId: string) => NextDialectUsage;
 }
 
 type ProgressItem = Omit<
@@ -98,8 +98,8 @@ export function entryOverviewRows(
   const positions = draft?.form_editor
     ? expandFormContents(draft.form_editor).pos
     : [];
-  const senses = draft?.senses ?? [];
-  const groups = draft?.sense_groups ?? [];
+  const meanings = draft?.meanings ?? [];
+  const groups = draft?.meaning_groups ?? [];
   const grammars = draft?.grammar_structures ?? [];
   const posCatalog = new Map(catalog?.items.map((item) => [item.code, item]));
   const labelFor = (code: string) => {
@@ -111,8 +111,8 @@ export function entryOverviewRows(
     ...new Set(
       draft?.form_editor
         ? positions.map((pos) => pos.pos)
-        : senses.flatMap((sense) =>
-            sense.part_of_speech ? [sense.part_of_speech] : []
+        : meanings.flatMap((meaning) =>
+            meaning.part_of_speech ? [meaning.part_of_speech] : []
           )
     )
   ];
@@ -120,7 +120,7 @@ export function entryOverviewRows(
     ...new Set([
       ...posCodes,
       ...grammars.map((grammar) => grammar.part_of_speech),
-      ...senses.map((sense) => sense.part_of_speech ?? "")
+      ...meanings.map((meaning) => meaning.part_of_speech ?? "")
     ])
   ];
   const groupByPos = (
@@ -194,66 +194,67 @@ export function entryOverviewRows(
       }
     };
   });
-  const senseDetails = senses.map((sense) => {
-    const summary = senseSummary(
-      sense,
+  const meaningDetails = meanings.map((meaning) => {
+    const summary = meaningSummary(
+      meaning,
       target,
       medium,
-      draft && definitionSpelling(draft, sense.id, target)
+      draft && definitionSpelling(draft, meaning.id, target)
     );
-    const usage = dialectUsageFor?.(sense.id) ?? "general";
+    const usage = dialectUsageFor?.(meaning.id) ?? "general";
     const locales = usage === "general" ? ["en-GB", "en-US"] : [usage];
     const englishFilled = locales.every((locale) =>
-      preferredLocaleRows(sense.definitions, locale).some((row) =>
+      preferredLocaleRows(meaning.definitions, locale).some((row) =>
         row.text.trim()
       )
     );
     const mediumFilled =
-      sense.no_equivalents?.includes(medium) ||
-      [...sense.definitions, ...sense.equivalents].some(
+      meaning.no_equivalents?.includes(medium) ||
+      [...meaning.definitions, ...meaning.equivalents].some(
         (row) => row.locale === medium && row.text.trim()
       );
     const complete = Boolean(
-      sense.part_of_speech &&
+      meaning.part_of_speech &&
       englishFilled &&
       mediumFilled &&
-      !grammarIssues.has(sense.id) &&
-      !sense.definitions.some(({ id }) => grammarIssues.has(id)) &&
-      (!draft?.sense_groups || namedGroups.has(sense.sense_group_id ?? ""))
+      !grammarIssues.has(meaning.id) &&
+      !meaning.definitions.some(({ id }) => grammarIssues.has(id)) &&
+      (!draft?.meaning_groups ||
+        namedGroups.has(meaning.meaning_group_id ?? ""))
     );
     return {
-      pos: sense.part_of_speech ?? "",
+      pos: meaning.part_of_speech ?? "",
       detail: {
-        key: sense.id,
+        key: meaning.id,
         label: summary || t("dialect_pair_missing"),
         pending: !complete
       }
     };
   });
   const exampleDetails = sentenceResources
-    ? [...new Set(senses.flatMap((sense) => sense.sentence_ids ?? []))].map(
-        (id) => {
-          const resource = sentenceResources[id];
-          const variant = resource?.draft.variants.find(
-            (row) => row.locale === target
-          );
-          const text = variant?.content.text.trim();
-          const label = resource
-            ? t("next_sentence_no_example_for_locale", {
-                locale: lexiconLocaleLabel(target, t)
-              })
-            : t(
-                examplesLoading
-                  ? "entry_overview_examples_loading"
-                  : "next_sentence_linked_not_loaded"
-              );
-          return {
-            key: id,
-            label: text || label,
-            pending: !text || !variant || Boolean(sentenceError(variant, t))
-          };
-        }
-      )
+    ? [
+        ...new Set(meanings.flatMap((meaning) => meaning.sentence_ids ?? []))
+      ].map((id) => {
+        const resource = sentenceResources[id];
+        const variant = resource?.draft.variants.find(
+          (row) => row.locale === target
+        );
+        const text = variant?.content.text.trim();
+        const label = resource
+          ? t("next_sentence_no_example_for_locale", {
+              locale: lexiconLocaleLabel(target, t)
+            })
+          : t(
+              examplesLoading
+                ? "entry_overview_examples_loading"
+                : "next_sentence_linked_not_loaded"
+            );
+        return {
+          key: id,
+          label: text || label,
+          pending: !text || !variant || Boolean(sentenceError(variant, t))
+        };
+      })
     : [];
 
   return [
@@ -283,7 +284,7 @@ export function entryOverviewRows(
       ]
     },
     {
-      key: "sense_groups",
+      key: "meaning_groups",
       value: groups.length,
       completed:
         groupDetails.length > 0 &&
@@ -299,12 +300,12 @@ export function entryOverviewRows(
       details: groupByPos(grammarDetails)
     },
     {
-      key: "senses",
-      value: senseDetails.length,
+      key: "meanings",
+      value: meaningDetails.length,
       completed:
-        senseDetails.length > 0 &&
-        senseDetails.every(({ detail }) => !detail.pending),
-      details: groupByPos(senseDetails)
+        meaningDetails.length > 0 &&
+        meaningDetails.every(({ detail }) => !detail.pending),
+      details: groupByPos(meaningDetails)
     },
     {
       key: "sentences",

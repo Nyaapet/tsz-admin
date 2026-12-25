@@ -5,7 +5,7 @@ const messages = {
   scan: ["题源扫描", "題源掃描", "Source scan"],
   word_count: ["词条", "詞條", "Entries"],
   unit_count: ["学习单元", "學習單元", "Learning units"],
-  available: ["可练词义", "可練詞義", "Eligible senses"],
+  available: ["可练词义", "可練詞義", "Eligible meanings"],
   automatic: ["自动组题", "自動組題", "Automatic questions"],
   reused: ["已审复用", "已審重用", "Reused questions"],
   in_progress: ["已有版本", "已有版本", "Existing versions"],
@@ -19,7 +19,7 @@ const messages = {
   insufficient_correct_options: [
     "独立词义不足",
     "獨立詞義不足",
-    "Too few distinct senses"
+    "Too few distinct meanings"
   ],
   overlapping_correct_options: [
     "正确项重叠",
@@ -167,12 +167,12 @@ const messages = {
   no_target: [
     "本批次暂无同一结构下具备两个合格词义的名词。",
     "本批次暫無同一結構下具備兩個合格詞義的名詞。",
-    "No noun has two eligible senses for the same structure."
+    "No noun has two eligible meanings for the same structure."
   ],
   no_match: [
     "该词条缺少可用的双义结构，请选择其他词条。",
     "此詞條缺少可用的雙義結構，請選擇其他詞條。",
-    "This entry has no eligible two-sense structure. Select another entry."
+    "This entry has no eligible two-meaning structure. Select another entry."
   ],
   distractor_n: ["干扰项 {{n}}", "干擾項 {{n}}", "Distractor {{n}}"],
   inspect: ["检查题源", "檢查題源", "Check sources"],

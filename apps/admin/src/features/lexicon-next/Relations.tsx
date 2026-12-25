@@ -1,12 +1,12 @@
 import { Select } from "@tsz/ui/admin/forms";
-import type { NextSense, LexiconTaxonomy } from "@tsz/types";
+import type { NextMeaning, LexiconTaxonomy } from "@tsz/types";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { BookOpen } from "lucide-react";
 import type {
   NextPublication,
   WordRelationWritableV3,
-  WordSenseWritableV3
+  WordMeaningWritableV3
 } from "@tsz/types";
 import { Alert, Button } from "@tsz/ui/admin/display";
 import { AdminControls } from "@tsz/ui/admin/context";
@@ -15,11 +15,11 @@ import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import type { RelatedSuggestionsSource } from "@/features/dictionary/relatedSuggestions";
 import { V3RelationsGrid } from "@/features/dictionary/word-creation-v3/components/V3RelationsGrid";
 import { groupRelations } from "@/features/dictionary/word-creation-v3/relationGroups";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { relationLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { entrySenseChoice } from "./entrySenseChoice";
-import { SenseEmptyState } from "./SenseEmptyState";
+import { entryMeaningChoice } from "./entryMeaningChoice";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 
 function useTargets(
   rows: WordRelationWritableV3[],
@@ -48,24 +48,26 @@ function useTargets(
 }
 
 export function Relations({
+  compact = false,
   tags,
   assignments = [],
   onTagsChange,
   rows,
   entryId,
-  senseId,
+  meaningId,
   target,
   medium,
   requests,
   disabled,
   onChange
 }: {
+  compact?: boolean;
   tags?: LexiconTaxonomy[];
-  assignments?: NextSense["relation_tags"];
-  onTagsChange?: (rows: NonNullable<NextSense["relation_tags"]>) => void;
+  assignments?: NextMeaning["relation_tags"];
+  onTagsChange?: (rows: NonNullable<NextMeaning["relation_tags"]>) => void;
   rows: WordRelationWritableV3[];
   entryId: string;
-  senseId: string;
+  meaningId: string;
   target: string;
   medium: string;
   requests: LexiconNextRequests;
@@ -75,7 +77,7 @@ export function Relations({
   ) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(compact);
   const actor = useAuthStore((state) => state.profile?.id);
   const targets = useTargets(rows, requests);
   const relatedSource: RelatedSuggestionsSource = {
@@ -92,13 +94,14 @@ export function Relations({
           .filter((entry) => entry.id !== exclude)
           .slice(0, 3)
           .map(async (entry) =>
-            entrySenseChoice(await requests.get(entry.id), target, medium)
+            entryMeaningChoice(await requests.get(entry.id), target, medium)
           )
       );
     },
-    senses: async (id) => ({
+    meanings: async (id) => ({
       entry_id: id,
-      senses: entrySenseChoice(await requests.get(id), target, medium).senses
+      meanings: entryMeaningChoice(await requests.get(id), target, medium)
+        .meanings
     })
   };
   const snapshots = Object.fromEntries(
@@ -107,23 +110,24 @@ export function Relations({
         (entry) => entry.id === row.target_word_id
       );
       if (!entry) return [];
-      const word = entrySenseChoice(entry, target, medium);
+      const word = entryMeaningChoice(entry, target, medium);
       return [
         [
           row.id,
           {
             headword: word.headword,
             gloss:
-              word.senses.find(
-                (sense) => sense.sense_id === row.target_sense_id
+              word.meanings.find(
+                (meaning) => meaning.meaning_id === row.target_meaning_id
               )?.gloss ?? ""
           }
         ]
       ];
     })
   );
-  const sense: WordSenseWritableV3 = {
-    id: senseId,
+  const count = groupRelations(rows).length;
+  const meaning: WordMeaningWritableV3 = {
+    id: meaningId,
     sub_pos: "",
     level: "A1",
     depends_on_context: false,
@@ -132,25 +136,25 @@ export function Relations({
     relations: rows
   };
   return (
-    <SenseSection
+    <MeaningSection
       label={t("related_words")}
-      count={groupRelations(rows).length}
-      unit="项"
-      collapsed={collapsed}
+      count={count}
+      unit={t(count === 1 ? "meaning_link_one" : "next_component_count_unit")}
+      collapsed={collapsed && !targets.failed}
       onToggle={() => setCollapsed(!collapsed)}
     >
       {targets.failed && (
         <Alert
           type="error"
-          title="关联词读取失败"
-          action={<Button onClick={targets.retry}>重试</Button>}
+          title={t("meaning_relations_failed")}
+          action={<Button onClick={targets.retry}>{t("retry")}</Button>}
         />
       )}
       <AdminControls componentDisabled={disabled}>
         <V3RelationsGrid
           renderTags={
             tags && onTagsChange
-              ? (row, senseNumber) => {
+              ? (row, meaningNumber) => {
                   const label =
                     relationLabel(row.relation, t) +
                     " " +
@@ -163,7 +167,7 @@ export function Relations({
                     <Select
                       mode="multiple"
                       aria-label={
-                        senseNumber ? label + " " + senseNumber : label
+                        meaningNumber ? label + " " + meaningNumber : label
                       }
                       placeholder={t("lex_choose_tags")}
                       size="small"
@@ -198,14 +202,14 @@ export function Relations({
           }
           compactEmpty
           key={`${target}:${medium}`}
-          sense={sense}
+          meaning={meaning}
           posIndex={0}
-          senseIndex={0}
+          meaningIndex={0}
           currentWordId={entryId}
           relatedSource={relatedSource}
           relationDisplaySnapshots={snapshots}
           renderEmpty={(type) => (
-            <SenseEmptyState
+            <MeaningEmptyState
               icon={BookOpen}
               description={t(`relations_empty_${type}`)}
             />
@@ -215,22 +219,24 @@ export function Relations({
             if (disabled) return;
             onChange((current) => {
               const draft = {
-                sense_groups: [],
+                meaning_groups: [],
                 pos: [
                   {
                     pos_id: "relations",
                     grammar_structures: [],
-                    senses: [{ ...sense, relations: structuredClone(current) }]
+                    meanings: [
+                      { ...meaning, relations: structuredClone(current) }
+                    ]
                   }
                 ]
               };
               mutation(draft);
-              return draft.pos[0]!.senses[0]!.relations;
+              return draft.pos[0]!.meanings[0]!.relations;
             });
           }}
         />
       </AdminControls>
-    </SenseSection>
+    </MeaningSection>
   );
 }
 
@@ -256,8 +262,8 @@ export function RelationsPreview({
       {targets.failed && (
         <Alert
           type="error"
-          title="关联词读取失败"
-          action={<Button onClick={targets.retry}>重试</Button>}
+          title={t("meaning_relations_failed")}
+          action={<Button onClick={targets.retry}>{t("retry")}</Button>}
         />
       )}
       {(["derivative", "synonym", "antonym"] as const).map((kind) => {
@@ -270,16 +276,16 @@ export function RelationsPreview({
                 const entry = targets.entries.find(
                   (entry) => entry.id === row.target_word_id
                 );
-                const word = entry && entrySenseChoice(entry, target, medium);
+                const word = entry && entryMeaningChoice(entry, target, medium);
                 const frozen = frozenTargets?.find(
                   (v) =>
                     v.entry_id === row.target_word_id &&
-                    v.sense_id === row.target_sense_id
+                    v.meaning_id === row.target_meaning_id
                 );
                 const gloss =
                   frozen?.gloss ??
-                  word?.senses.find(
-                    (sense) => sense.sense_id === row.target_sense_id
+                  word?.meanings.find(
+                    (meaning) => meaning.meaning_id === row.target_meaning_id
                   )?.gloss ??
                   row.pending_target_gloss;
                 return (

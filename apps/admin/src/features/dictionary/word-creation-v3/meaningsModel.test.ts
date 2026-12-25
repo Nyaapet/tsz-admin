@@ -3,7 +3,7 @@ import type {
   DraftFormsStepContentV3,
   DraftMeaningsStepContentV3,
   EnglishTextV3,
-  WordSenseV3
+  WordMeaningV3
 } from "@tsz/types";
 import { describe, expect, it, vi } from "vitest";
 import { newWordNodeId } from "../word-model/primitives";
@@ -30,13 +30,13 @@ import {
   ensureV3MeaningsForForms,
   grammarMergeRequiresChoice,
   mergeGrammarVariants,
-  fillDefaultSenseGroups,
-  DEFAULT_SENSE_GROUP_SLOTS,
+  fillDefaultMeaningGroups,
+  DEFAULT_MEANING_GROUP_SLOTS,
   relationDisplaySnapshots,
   sentenceTranslationsV3,
   replaceRichText,
   stripBlankRelations,
-  stripSenseComponentUsages,
+  stripMeaningComponentUsages,
   toWritableMeanings
 } from "./meaningsModel";
 
@@ -74,7 +74,7 @@ const audioAsset = (
 });
 
 const meaningsCanonicalFixture: DraftMeaningsStepContentV3 = {
-  sense_groups: [{ id: "sense-group-1", name_zh: "核心", name_en: "Core" }],
+  meaning_groups: [{ id: "meaning-group-1", name_zh: "核心", name_en: "Core" }],
   pos: [
     {
       pos_id: "pos-1",
@@ -90,12 +90,12 @@ const meaningsCanonicalFixture: DraftMeaningsStepContentV3 = {
           ]
         }
       ],
-      senses: [
+      meanings: [
         {
-          id: "sense-1",
+          id: "meaning-1",
           sub_pos: "countable",
           level: "A1",
-          sense_group_id: "sense-group-1",
+          meaning_group_id: "meaning-group-1",
           frequency: "high",
           depends_on_context: false,
           definitions: [
@@ -127,7 +127,7 @@ const meaningsCanonicalFixture: DraftMeaningsStepContentV3 = {
               zh_text_id: "sentence-zh-1",
               zh_text: { version: 2, text: "市中心很繁忙。", annotations: [] },
               links: [
-                { word_id: "entry-1", sense_id: "sense-1", role: "head" }
+                { word_id: "entry-1", meaning_id: "meaning-1", role: "head" }
               ],
               associations: [
                 {
@@ -136,7 +136,7 @@ const meaningsCanonicalFixture: DraftMeaningsStepContentV3 = {
                   source_dialect: "common",
                   source_segments: [{ start: 4, end: 10, surface: "center" }],
                   target_word_id: "target-entry",
-                  target_sense_id: "target-sense",
+                  target_meaning_id: "target-meaning",
                   target_form_slot_id: "legacy-slot",
                   state: "linked",
                   target_component_usages: [],
@@ -155,7 +155,7 @@ const meaningsCanonicalFixture: DraftMeaningsStepContentV3 = {
               id: "relation-1",
               relation: "synonym",
               target_word_id: "target-entry",
-              target_sense_id: "target-sense",
+              target_meaning_id: "target-meaning",
               target_headword: "middle",
               target_gloss: "中部",
               score: "0.8"
@@ -169,7 +169,7 @@ const meaningsCanonicalFixture: DraftMeaningsStepContentV3 = {
 
 it("英文释义和例句的精确读法在草稿转换中深拷贝保留", () => {
   const canonical = structuredClone(meaningsCanonicalFixture);
-  const variant = canonical.pos[0]!.senses[0]!.sentences[0]!.en_text;
+  const variant = canonical.pos[0]!.meanings[0]!.sentences[0]!.en_text;
   if (variant.mode !== "unified") throw new Error("expected common");
   variant.common.reading_links = [
     {
@@ -182,15 +182,15 @@ it("英文释义和例句的精确读法在草稿转换中深拷贝保留", () =
       target_dialect: "common"
     }
   ];
-  canonical.pos[0]!.senses[0]!.definitions.push({
+  canonical.pos[0]!.meanings[0]!.definitions.push({
     id: "english",
     level: "A1",
     definition_mode: "en_definition",
     content: variant
   });
   const writable = toWritableMeanings(canonical);
-  const sentence = writable.pos[0]!.senses[0]!.sentences[0]!.en_text;
-  const definition = writable.pos[0]!.senses[0]!.definitions.at(-1)!;
+  const sentence = writable.pos[0]!.meanings[0]!.sentences[0]!.en_text;
+  const definition = writable.pos[0]!.meanings[0]!.definitions.at(-1)!;
   if (
     sentence.mode !== "unified" ||
     definition.definition_mode !== "en_definition" ||
@@ -206,21 +206,21 @@ it("英文释义和例句的精确读法在草稿转换中深拷贝保留", () =
 
 it("语义区间英文富文本和发音配置在编辑转换中保留且不共享引用", () => {
   const canonical = structuredClone(meaningsCanonicalFixture);
-  canonical.sense_groups[0]!.name_en_rich = {
+  canonical.meaning_groups[0]!.name_en_rich = {
     version: 2,
     text: "Core",
     annotations: [{ type: "emphasis", start: 0, end: 4, level: "core" }]
   };
-  canonical.sense_groups[0]!.voice_profile = {
+  canonical.meaning_groups[0]!.voice_profile = {
     voices: [{ voice_id: "sonia", enabled: true, rate_percent: 10 }]
   };
   const writable = toWritableMeanings(canonical);
-  expect(writable.sense_groups[0]).toEqual(canonical.sense_groups[0]);
-  expect(writable.sense_groups[0]!.name_en_rich).not.toBe(
-    canonical.sense_groups[0]!.name_en_rich
+  expect(writable.meaning_groups[0]).toEqual(canonical.meaning_groups[0]);
+  expect(writable.meaning_groups[0]!.name_en_rich).not.toBe(
+    canonical.meaning_groups[0]!.name_en_rich
   );
-  expect(writable.sense_groups[0]!.voice_profile).not.toBe(
-    canonical.sense_groups[0]!.voice_profile
+  expect(writable.meaning_groups[0]!.voice_profile).not.toBe(
+    canonical.meaning_groups[0]!.voice_profile
   );
 });
 
@@ -230,7 +230,7 @@ describe("V3 meanings writable model", () => {
     const word = { id: "word-1", forms };
     const content = toWritableMeanings(meaningsCanonicalFixture);
     expect(meaningsRequireFormsSave(word, content, word.forms)).toBe(false);
-    content.pos[0]!.senses[0]!.form_group_ids = ["new-dedicated-group"];
+    content.pos[0]!.meanings[0]!.form_group_ids = ["new-dedicated-group"];
     expect(meaningsRequireFormsSave(word, content, word.forms)).toBe(true);
     forms.pos[0]!.form_groups.push({
       ...structuredClone(forms.pos[0]!.form_groups[0]!),
@@ -267,7 +267,7 @@ describe("V3 meanings writable model", () => {
     variant.form_links = [{ ...link, target_word_id: "another-word" }];
     expect(meaningsRequireFormsSave(word, content, draftForms)).toBe(false);
     variant.form_links = [];
-    const text = content.pos[0]!.senses[0]!.sentences[0]!.en_text;
+    const text = content.pos[0]!.meanings[0]!.sentences[0]!.en_text;
     if (text.mode !== "unified") throw new Error("fixture");
     text.common.reading_links = [link];
     expect(meaningsRequireFormsSave(word, content, draftForms)).toBe(true);
@@ -276,7 +276,7 @@ describe("V3 meanings writable model", () => {
       {
         ...link,
         target_base_form_id: form.id,
-        target_sense_id: "sense-1"
+        target_meaning_id: "meaning-1"
       }
     ];
     expect(meaningsRequireFormsSave(word, content, draftForms)).toBe(true);
@@ -294,7 +294,7 @@ describe("V3 meanings writable model", () => {
     expect(meaningsRequireFormsSave(word, content, reordered)).toBe(true);
   });
 
-  it("initializes native V3 POS templates sharing one word-level sense group", () => {
+  it("initializes native V3 POS templates sharing one word-level meaning group", () => {
     let nextId = 0;
     const idFactory = vi.fn(() => `new-node-${++nextId}`);
     const first = formsFixture({ pos_id: "pos-1" }).pos[0]!;
@@ -304,11 +304,11 @@ describe("V3 meanings writable model", () => {
     const result = ensureV3MeaningsForForms(
       "word-1",
       forms,
-      { sense_groups: [], pos: [] },
+      { meaning_groups: [], pos: [] },
       idFactory
     );
 
-    expect(result.sense_groups).toEqual([
+    expect(result.meaning_groups).toEqual([
       { id: "new-node-1", name_zh: "", name_en: "" }
     ]);
     expect(result.pos.map((pos) => pos.pos_id)).toEqual(["pos-1", "pos-2"]);
@@ -325,19 +325,19 @@ describe("V3 meanings writable model", () => {
           ]
         }
       ]);
-      expect(pos.senses).toHaveLength(1);
-      const sense = pos.senses[0]!;
-      expect(sense).toMatchObject({
+      expect(pos.meanings).toHaveLength(1);
+      const meaning = pos.meanings[0]!;
+      expect(meaning).toMatchObject({
         id: expect.any(String),
         sub_pos: "",
         level: "A1",
-        sense_group_id: result.sense_groups[0]!.id,
+        meaning_group_id: result.meaning_groups[0]!.id,
         depends_on_context: false,
         relations: []
       });
       // 自动播种的词义按 A1 的默认计划铺四行释义位。
       expect(
-        sense.definitions.map((definition) => [
+        meaning.definitions.map((definition) => [
           definition.definition_mode,
           definition.level
         ])
@@ -347,14 +347,14 @@ describe("V3 meanings writable model", () => {
         ["zh_definition", "A2"],
         ["en_definition", "B1"]
       ]);
-      expect(sense.definitions[0]).toEqual({
+      expect(meaning.definitions[0]).toEqual({
         id: expect.any(String),
         level: "A1",
         definition_mode: "zh_definition",
         content_id: expect.any(String),
         content: { version: 2, text: "", annotations: [] }
       });
-      expect(sense.sentences).toEqual([]);
+      expect(meaning.sentences).toEqual([]);
     }
     expect(
       new Set(idFactory.mock.results.map((entry) => entry.value)).size
@@ -382,17 +382,17 @@ describe("V3 meanings writable model", () => {
     );
 
     expect(result).not.toBe(existing);
-    expect(result.sense_groups).toBe(existing.sense_groups);
-    expect(result.sense_groups).toHaveLength(1);
+    expect(result.meaning_groups).toBe(existing.meaning_groups);
+    expect(result.meaning_groups).toHaveLength(1);
     expect(result.pos[0]).toBe(existingPos);
     expect(JSON.stringify(existing)).toBe(existingJson);
     expect(result.pos.map((pos) => pos.pos_id)).toEqual(["pos-1", "pos-2"]);
-    expect(result.pos[1]!.senses[0]!.sentences).toEqual([]);
-    expect(result.pos[1]!.senses[0]!.sense_group_id).toBe(
-      result.sense_groups[0]!.id
+    expect(result.pos[1]!.meanings[0]!.sentences).toEqual([]);
+    expect(result.pos[1]!.meanings[0]!.meaning_group_id).toBe(
+      result.meaning_groups[0]!.id
     );
-    expect(result.pos[1]!.senses[0]!.sense_group_id).toBe(
-      result.pos[0]!.senses[0]!.sense_group_id
+    expect(result.pos[1]!.meanings[0]!.meaning_group_id).toBe(
+      result.pos[0]!.meanings[0]!.meaning_group_id
     );
   });
 
@@ -403,7 +403,7 @@ describe("V3 meanings writable model", () => {
     const first = ensureV3MeaningsForForms(
       "word-1",
       forms,
-      { sense_groups: [], pos: [] },
+      { meaning_groups: [], pos: [] },
       idFactory
     );
     const callCount = idFactory.mock.calls.length;
@@ -418,7 +418,7 @@ describe("V3 meanings writable model", () => {
 
   it("restores a missing referenced group with the same UUID when every forms POS already has meanings", () => {
     const existing = toWritableMeanings(meaningsCanonicalFixture);
-    existing.sense_groups = [];
+    existing.meaning_groups = [];
     const existingPos = existing.pos;
     const idFactory = vi.fn(() => "new-default-group");
 
@@ -429,8 +429,8 @@ describe("V3 meanings writable model", () => {
       idFactory
     );
 
-    expect(result.sense_groups).toEqual([
-      { id: "sense-group-1", name_zh: "", name_en: "" }
+    expect(result.meaning_groups).toEqual([
+      { id: "meaning-group-1", name_zh: "", name_en: "" }
     ]);
     expect(result.pos).toBe(existingPos);
     expect(idFactory).not.toHaveBeenCalled();
@@ -440,9 +440,9 @@ describe("V3 meanings writable model", () => {
     const existing = toWritableMeanings(meaningsCanonicalFixture);
     const secondPos = structuredClone(existing.pos[0]!);
     secondPos.pos_id = "pos-2";
-    secondPos.senses[0]!.id = "sense-2";
-    secondPos.senses[0]!.definitions[0]!.id = "definition-2";
-    secondPos.senses[0]!.sentences[0]!.id = "sentence-2";
+    secondPos.meanings[0]!.id = "meaning-2";
+    secondPos.meanings[0]!.definitions[0]!.id = "definition-2";
+    secondPos.meanings[0]!.sentences[0]!.id = "sentence-2";
     existing.pos.push(secondPos);
     const before = structuredClone(existing);
     const idFactory = vi.fn(() => "never-used");
@@ -461,8 +461,12 @@ describe("V3 meanings writable model", () => {
     );
 
     expect(result).toBe(existing);
-    expect(result.pos[0]!.senses[0]!.sense_group_id).toBe("sense-group-1");
-    expect(result.pos[1]!.senses[0]!.sense_group_id).toBe("sense-group-1");
+    expect(result.pos[0]!.meanings[0]!.meaning_group_id).toBe(
+      "meaning-group-1"
+    );
+    expect(result.pos[1]!.meanings[0]!.meaning_group_id).toBe(
+      "meaning-group-1"
+    );
     expect(existing).toEqual(before);
     expect(idFactory).not.toHaveBeenCalled();
   });
@@ -532,7 +536,7 @@ describe("V3 meanings writable model", () => {
     const result = ensureV3MeaningsForForms(
       "word-1",
       forms,
-      { sense_groups: [], pos: [] },
+      { meaning_groups: [], pos: [] },
       idFactory
     );
 
@@ -787,28 +791,28 @@ describe("V3 meanings writable model", () => {
     expect(idFactory).not.toHaveBeenCalled();
   });
 
-  it("prunes a removed forms POS but keeps word-level sense groups", () => {
+  it("prunes a removed forms POS but keeps word-level meaning groups", () => {
     const existing = toWritableMeanings(meaningsCanonicalFixture);
     const secondPos = structuredClone(existing.pos[0]!);
     secondPos.pos_id = "pos-2";
-    secondPos.senses[0]!.id = "sense-2";
-    secondPos.senses[0]!.sense_group_id = "sense-group-2";
+    secondPos.meanings[0]!.id = "meaning-2";
+    secondPos.meanings[0]!.meaning_group_id = "meaning-group-2";
     existing.pos.push(secondPos);
-    existing.sense_groups.push({
-      id: "sense-group-2",
+    existing.meaning_groups.push({
+      id: "meaning-group-2",
       name_zh: "第二词性",
       name_en: "Second"
     });
-    existing.pos[0]!.senses[0]!.sentences[0]!.links.push({
+    existing.pos[0]!.meanings[0]!.sentences[0]!.links.push({
       word_id: "entry-1",
-      sense_id: "sense-2",
+      meaning_id: "meaning-2",
       role: "context"
     });
-    existing.pos[0]!.senses[0]!.relations.push({
-      id: "relation-to-removed-sense",
+    existing.pos[0]!.meanings[0]!.relations.push({
+      id: "relation-to-removed-meaning",
       relation: "synonym",
       target_word_id: "entry-1",
-      target_sense_id: "sense-2",
+      target_meaning_id: "meaning-2",
       score: "80"
     });
 
@@ -821,36 +825,36 @@ describe("V3 meanings writable model", () => {
 
     expect(result.pos).toHaveLength(1);
     expect(result.pos[0]!.pos_id).toBe("pos-1");
-    expect(result.sense_groups).toBe(existing.sense_groups);
-    expect(result.sense_groups.map((group) => group.id)).toEqual([
-      "sense-group-1",
-      "sense-group-2"
+    expect(result.meaning_groups).toBe(existing.meaning_groups);
+    expect(result.meaning_groups.map((group) => group.id)).toEqual([
+      "meaning-group-1",
+      "meaning-group-2"
     ]);
-    expect(result.pos[0]!.senses[0]!.sentences[0]!.links).not.toContainEqual(
-      expect.objectContaining({ sense_id: "sense-2" })
+    expect(result.pos[0]!.meanings[0]!.sentences[0]!.links).not.toContainEqual(
+      expect.objectContaining({ meaning_id: "meaning-2" })
     );
-    expect(result.pos[0]!.senses[0]!.relations).not.toContainEqual(
-      expect.objectContaining({ target_sense_id: "sense-2" })
+    expect(result.pos[0]!.meanings[0]!.relations).not.toContainEqual(
+      expect.objectContaining({ target_meaning_id: "meaning-2" })
     );
   });
 
   it("深投影排除只读 association/target snapshots，保留全部 writable UUID 与顺序", () => {
     const writable = toWritableMeanings(meaningsCanonicalFixture);
     const snapshots = relationDisplaySnapshots(meaningsCanonicalFixture);
-    const sense = writable.pos[0]!.senses[0]!;
+    const meaning = writable.pos[0]!.meanings[0]!;
 
-    expect(writable.sense_groups[0]!.id).toBe("sense-group-1");
+    expect(writable.meaning_groups[0]!.id).toBe("meaning-group-1");
     expect(writable.pos[0]!.pos_id).toBe("pos-1");
-    expect(sense.id).toBe("sense-1");
-    expect(sense.sentences[0]!.id).toBe("sentence-1");
-    expect(sense.sentences[0]).not.toHaveProperty("associations");
-    expect(sense.sentences[0]).not.toHaveProperty("associations_state");
-    expect(sense.relations[0]).not.toHaveProperty("target_headword");
-    expect(sense.relations[0]).not.toHaveProperty("target_gloss");
-    expect(sense.relations[0]).toMatchObject({
+    expect(meaning.id).toBe("meaning-1");
+    expect(meaning.sentences[0]!.id).toBe("sentence-1");
+    expect(meaning.sentences[0]).not.toHaveProperty("associations");
+    expect(meaning.sentences[0]).not.toHaveProperty("associations_state");
+    expect(meaning.relations[0]).not.toHaveProperty("target_headword");
+    expect(meaning.relations[0]).not.toHaveProperty("target_gloss");
+    expect(meaning.relations[0]).toMatchObject({
       id: "relation-1",
       target_word_id: "target-entry",
-      target_sense_id: "target-sense"
+      target_meaning_id: "target-meaning"
     });
     expect(snapshots["relation-1"]).toEqual({
       headword: "middle",
@@ -862,15 +866,15 @@ describe("V3 meanings writable model", () => {
     for (const malformed of [
       {},
       { target_word_id: "target-entry" },
-      { target_sense_id: "target-sense" },
+      { target_meaning_id: "target-meaning" },
       {
         target_word_id: "target-entry",
-        target_sense_id: "target-sense",
+        target_meaning_id: "target-meaning",
         pending_target_headword: "reliability"
       },
       {
         target_word_id: "target-entry",
-        target_sense_id: "target-sense",
+        target_meaning_id: "target-meaning",
         pending_target_gloss: "可靠性"
       },
       {
@@ -879,9 +883,9 @@ describe("V3 meanings writable model", () => {
       }
     ]) {
       const canonical = structuredClone(meaningsCanonicalFixture);
-      const relation = canonical.pos[0]!.senses[0]!.relations[0]!;
+      const relation = canonical.pos[0]!.meanings[0]!.relations[0]!;
       delete relation.target_word_id;
-      delete relation.target_sense_id;
+      delete relation.target_meaning_id;
       Object.assign(relation, malformed);
       expect(() => toWritableMeanings(canonical)).toThrow(
         `invalid relation target shape: ${relation.id}`
@@ -891,19 +895,19 @@ describe("V3 meanings writable model", () => {
 
   it("只读关系快照区分无展示值、仅词面与仅词义", () => {
     const canonical = structuredClone(meaningsCanonicalFixture);
-    canonical.pos[0]!.senses[0]!.relations = [
+    canonical.pos[0]!.meanings[0]!.relations = [
       {
         id: "relation-without-display",
         relation: "synonym",
         target_word_id: "target-1",
-        target_sense_id: "sense-1",
+        target_meaning_id: "meaning-1",
         score: "10"
       },
       {
         id: "relation-headword-only",
         relation: "antonym",
         target_word_id: "target-2",
-        target_sense_id: "sense-2",
+        target_meaning_id: "meaning-2",
         target_headword: "outside",
         score: "20"
       },
@@ -911,7 +915,7 @@ describe("V3 meanings writable model", () => {
         id: "relation-gloss-only",
         relation: "derivative",
         target_word_id: "target-3",
-        target_sense_id: "sense-3",
+        target_meaning_id: "meaning-3",
         target_gloss: "外部词义",
         score: "30"
       }
@@ -923,16 +927,16 @@ describe("V3 meanings writable model", () => {
     });
   });
 
-  it("sense 仅归属 POS，不产生 group/form/variant ownership 字段", () => {
+  it("meaning 仅归属 POS，不产生 group/form/variant ownership 字段", () => {
     const writable = toWritableMeanings(meaningsCanonicalFixture);
-    expect(Object.keys(writable.pos[0]!.senses[0]!).sort()).toEqual([
+    expect(Object.keys(writable.pos[0]!.meanings[0]!).sort()).toEqual([
       "definitions",
       "depends_on_context",
       "frequency",
       "id",
       "level",
+      "meaning_group_id",
       "relations",
-      "sense_group_id",
       "sentences",
       "sub_pos"
     ]);
@@ -960,7 +964,7 @@ describe("V3 meanings writable model", () => {
     });
 
     const english =
-      meaningsCanonicalFixture.pos[0]!.senses[0]!.sentences[0]!.en_text;
+      meaningsCanonicalFixture.pos[0]!.meanings[0]!.sentences[0]!.en_text;
     expect(editableEnglishText(english)).toEqual([
       expect.objectContaining({
         dialect: "common",
@@ -1116,10 +1120,10 @@ describe("V3 meanings writable model", () => {
       spans: [{ start: 0, end: 7, type: "bold" }],
       liaisons: [0]
     };
-    const sense = pos.senses[0]!;
-    delete sense.sense_group_id;
-    delete sense.frequency;
-    sense.definitions.push(
+    const meaning = pos.meanings[0]!;
+    delete meaning.meaning_group_id;
+    delete meaning.frequency;
+    meaning.definitions.push(
       {
         id: "definition-zh-sentence",
         level: "A2",
@@ -1146,7 +1150,7 @@ describe("V3 meanings writable model", () => {
         }
       }
     );
-    sense.sentences[0]!.en_text = {
+    meaning.sentences[0]!.en_text = {
       mode: "distinguish",
       source_dialect: "us",
       uk: { state: "missing" },
@@ -1159,7 +1163,7 @@ describe("V3 meanings writable model", () => {
         }
       }
     };
-    sense.relations = [
+    meaning.relations = [
       {
         id: "relation-pending",
         relation: "synonym",
@@ -1172,7 +1176,7 @@ describe("V3 meanings writable model", () => {
     ];
 
     const writable = toWritableMeanings(canonical);
-    const projectedSense = writable.pos[0]!.senses[0]!;
+    const projectedMeaning = writable.pos[0]!.meanings[0]!;
     expect(
       writable.pos[0]!.grammar_structures[0]!.variants[0]!.content
     ).toEqual({
@@ -1181,9 +1185,9 @@ describe("V3 meanings writable model", () => {
       spans: [{ start: 0, end: 7, type: "bold" }],
       liaisons: [0]
     });
-    expect(projectedSense).not.toHaveProperty("sense_group_id");
-    expect(projectedSense).not.toHaveProperty("frequency");
-    expect(projectedSense.definitions).toEqual(
+    expect(projectedMeaning).not.toHaveProperty("meaning_group_id");
+    expect(projectedMeaning).not.toHaveProperty("frequency");
+    expect(projectedMeaning.definitions).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: "definition-zh-sentence",
@@ -1202,19 +1206,19 @@ describe("V3 meanings writable model", () => {
         })
       ])
     );
-    expect(projectedSense.relations[0]).toEqual({
+    expect(projectedMeaning.relations[0]).toEqual({
       id: "relation-pending",
       relation: "synonym",
       pending_target_headword: "centre",
       pending_target_gloss: "中心点",
       score: "0"
     });
-    expect(projectedSense.sentences[0]!.zh_translations).toEqual([
+    expect(projectedMeaning.sentences[0]!.zh_translations).toEqual([
       {
-        id: projectedSense.sentences[0]!.zh_text_id,
+        id: projectedMeaning.sentences[0]!.zh_text_id,
         band: "balanced_fluency",
         language: "zh",
-        content: projectedSense.sentences[0]!.zh_text
+        content: projectedMeaning.sentences[0]!.zh_text
       }
     ]);
   });
@@ -1229,7 +1233,7 @@ describe("释义级成分用词在词义投影中的往返", () => {
     target_publication_id: "pub-give",
     target_pos_id: "pos-give",
     target_base_form_id: "base-give",
-    target_sense_id: "sense-give-1",
+    target_meaning_id: "meaning-give-1",
     target_form_id: "form-give",
     target_variant_id: "variant-give",
     target_dialect: "common" as const,
@@ -1238,17 +1242,17 @@ describe("释义级成分用词在词义投影中的往返", () => {
     target_gloss: "给；交给"
   };
 
-  it("toWritableMeanings 保留服务端返回的 sense.component_usages（深拷贝）", () => {
+  it("toWritableMeanings 保留服务端返回的 meaning.component_usages（深拷贝）", () => {
     const canonical = structuredClone(meaningsCanonicalFixture);
-    canonical.pos[0]!.senses[0]!.component_usages = [usage];
+    canonical.pos[0]!.meanings[0]!.component_usages = [usage];
     const writable = toWritableMeanings(canonical);
-    expect(writable.pos[0]!.senses[0]!.component_usages).toEqual([usage]);
-    expect(writable.pos[0]!.senses[0]!.component_usages![0]).not.toBe(usage);
+    expect(writable.pos[0]!.meanings[0]!.component_usages).toEqual([usage]);
+    expect(writable.pos[0]!.meanings[0]!.component_usages![0]).not.toBe(usage);
   });
 
   it("toWritableMeanings 在字段缺失时不凭空生成键（旧后端 deny_unknown_fields）", () => {
     const writable = toWritableMeanings(meaningsCanonicalFixture);
-    expect("component_usages" in writable.pos[0]!.senses[0]!).toBe(false);
+    expect("component_usages" in writable.pos[0]!.meanings[0]!).toBe(false);
     const variant = writable.pos[0]!.grammar_structures[0]!.variants[0]!;
     expect("voice_profile" in variant).toBe(false);
     expect("audio_assets" in variant).toBe(false);
@@ -1327,23 +1331,23 @@ describe("释义级成分用词在词义投影中的往返", () => {
     expect(merged[0]!.voice_profile).toEqual(common.voice_profile);
   });
 
-  it("stripSenseComponentUsages 整键剥除，其余内容与引用不变", () => {
+  it("stripMeaningComponentUsages 整键剥除，其余内容与引用不变", () => {
     const canonical = structuredClone(meaningsCanonicalFixture);
-    canonical.pos[0]!.senses[0]!.component_usages = [usage];
+    canonical.pos[0]!.meanings[0]!.component_usages = [usage];
     const writable = toWritableMeanings(canonical);
-    const stripped = stripSenseComponentUsages(writable);
-    expect("component_usages" in stripped.pos[0]!.senses[0]!).toBe(false);
-    expect(stripped.pos[0]!.senses[0]!.definitions).toBe(
-      writable.pos[0]!.senses[0]!.definitions
+    const stripped = stripMeaningComponentUsages(writable);
+    expect("component_usages" in stripped.pos[0]!.meanings[0]!).toBe(false);
+    expect(stripped.pos[0]!.meanings[0]!.definitions).toBe(
+      writable.pos[0]!.meanings[0]!.definitions
     );
     // 无字段时原样返回同一引用
     const plain = toWritableMeanings(meaningsCanonicalFixture);
-    expect(stripSenseComponentUsages(plain)).toBe(plain);
+    expect(stripMeaningComponentUsages(plain)).toBe(plain);
   });
 
   it("stripBlankRelations 只丢全空行，填了任一字段的都留下", () => {
     const writable = toWritableMeanings(meaningsCanonicalFixture);
-    writable.pos[0]!.senses[0]!.relations = [
+    writable.pos[0]!.meanings[0]!.relations = [
       // 点了「添加派生词」就走的行：库里存不下，发出去会让整次保存 422
       { id: "blank", relation: "derivative", score: "0.00" },
       // 词面只有空白，等同于没填
@@ -1358,7 +1362,7 @@ describe("释义级成分用词在词义投影中的往返", () => {
         relation: "synonym",
         score: "80.00",
         target_word_id: "word-1",
-        target_sense_id: "sense-1"
+        target_meaning_id: "meaning-1"
       },
       {
         id: "text",
@@ -1375,7 +1379,7 @@ describe("释义级成分用词在词义投影中的往返", () => {
       }
     ];
     expect(
-      stripBlankRelations(writable).pos[0]!.senses[0]!.relations.map(
+      stripBlankRelations(writable).pos[0]!.meanings[0]!.relations.map(
         (relation) => relation.id
       )
     ).toEqual(["bound", "text", "gloss-only"]);
@@ -1388,7 +1392,7 @@ describe("释义级成分用词在词义投影中的往返", () => {
 
 it("正文关联和语音克隆后独立保存；去除只读快照，旧后端不接收新字段", () => {
   const input = structuredClone(meaningsCanonicalFixture);
-  const sentence = input.pos[0]!.senses[0]!.sentences[0]!;
+  const sentence = input.pos[0]!.meanings[0]!.sentences[0]!;
   if (sentence.en_text.mode !== "unified") throw new Error("fixture");
   sentence.en_text.common.voice_profile = {
     voices: [{ voice_id: "en-GB-SoniaNeural", enabled: true, rate_percent: 25 }]
@@ -1403,12 +1407,12 @@ it("正文关联和语音克隆后独立保存；去除只读快照，旧后端�
       target_base_form_id: "b",
       target_form_id: "f",
       target_variant_id: "v",
-      target_sense_id: "s",
+      target_meaning_id: "s",
       target_headword: "center",
       target_gloss: "中心"
     }
   ];
-  input.pos[0]!.senses[0]!.definitions.push({
+  input.pos[0]!.meanings[0]!.definitions.push({
     id: "d",
     level: "B1",
     definition_mode: "en_sentence",
@@ -1423,24 +1427,24 @@ it("正文关联和语音克隆后独立保存；去除只读快照，旧后端�
     }
   });
   const cloned = toWritableMeanings(input);
-  expect(cloned.pos[0]!.senses[0]!.sentences[0]!.en_text).toEqual(
+  expect(cloned.pos[0]!.meanings[0]!.sentences[0]!.en_text).toEqual(
     sentence.en_text
   );
   const saved = prepareTextLinksForSave(cloned, true);
-  const en = saved.pos[0]!.senses[0]!.sentences[0]!.en_text;
+  const en = saved.pos[0]!.meanings[0]!.sentences[0]!.en_text;
   if (en.mode !== "unified") throw new Error("fixture");
   expect(en.common.voice_profile).toEqual(
     sentence.en_text.common.voice_profile
   );
   expect(en.common.text_links![0]).not.toHaveProperty("target_gloss");
-  const definition = saved.pos[0]!.senses[0]!.definitions[1]!;
+  const definition = saved.pos[0]!.meanings[0]!.definitions[1]!;
   expect(JSON.stringify(definition)).not.toContain("target_headword");
   expect(sentence.en_text.common.text_links[0]!.target_gloss).toBe("中心");
   expect(() => prepareTextLinksForSave(cloned, false)).toThrow(
     "当前后端不支持"
   );
   const empty = structuredClone(meaningsCanonicalFixture);
-  const emptyText = empty.pos[0]!.senses[0]!.sentences[0]!.en_text;
+  const emptyText = empty.pos[0]!.meanings[0]!.sentences[0]!.en_text;
   if (emptyText.mode !== "unified") throw new Error("fixture");
   emptyText.common.text_links = [];
   expect(
@@ -1451,7 +1455,7 @@ it("正文关联和语音克隆后独立保存；去除只读快照，旧后端�
 describe("例句译文的默认录入位与收尾清洗", () => {
   const withTranslations = (texts: readonly string[], aliasIndex: number) => {
     const writable = toWritableMeanings(meaningsCanonicalFixture);
-    const sentence = writable.pos[0]!.senses[0]!.sentences[0]!;
+    const sentence = writable.pos[0]!.meanings[0]!.sentences[0]!;
     const rows = texts.map((text, index) => ({
       id: `translation-${index + 1}`,
       band: newSentenceTranslations(() => "x")[index]!.band,
@@ -1482,7 +1486,7 @@ describe("例句译文的默认录入位与收尾清洗", () => {
 
     const cleaned = dropEmptySentenceTranslations(content);
 
-    const sentence = cleaned.pos[0]!.senses[0]!.sentences[0]!;
+    const sentence = cleaned.pos[0]!.meanings[0]!.sentences[0]!;
     expect(sentence.zh_translations!.map((row) => row.content.text)).toEqual([
       "深层重构译文"
     ]);
@@ -1494,7 +1498,7 @@ describe("例句译文的默认录入位与收尾清洗", () => {
     const content = withTranslations(["逐字直译", "语句通顺", "", ""], 1);
 
     const sentence =
-      dropEmptySentenceTranslations(content).pos[0]!.senses[0]!.sentences[0]!;
+      dropEmptySentenceTranslations(content).pos[0]!.meanings[0]!.sentences[0]!;
 
     expect(sentence.zh_translations).toHaveLength(2);
     expect(sentence.zh_text_id).toBe("translation-2");
@@ -1505,7 +1509,7 @@ describe("例句译文的默认录入位与收尾清洗", () => {
     const content = withTranslations(["", "", "", ""], 1);
 
     const sentence =
-      dropEmptySentenceTranslations(content).pos[0]!.senses[0]!.sentences[0]!;
+      dropEmptySentenceTranslations(content).pos[0]!.meanings[0]!.sentences[0]!;
 
     expect(sentence.zh_translations).toHaveLength(1);
     expect(sentence.zh_translations![0]!.band).toBe("word_for_word");
@@ -1561,9 +1565,9 @@ describe("译文语言", () => {
   });
 });
 
-describe("fillDefaultSenseGroups", () => {
+describe("fillDefaultMeaningGroups", () => {
   const meanings = (count: number) => ({
-    sense_groups: Array.from({ length: count }, (_, index) => ({
+    meaning_groups: Array.from({ length: count }, (_, index) => ({
       id: `group-${index + 1}`,
       name_zh: index === 0 ? "核心" : "",
       name_en: ""
@@ -1573,34 +1577,34 @@ describe("fillDefaultSenseGroups", () => {
 
   it("不够默认条数就补空区间，已填的保持原样", () => {
     let seq = 0;
-    const filled = fillDefaultSenseGroups(
+    const filled = fillDefaultMeaningGroups(
       meanings(1),
       () => `new-${(seq += 1)}`
     );
-    expect(filled.sense_groups).toHaveLength(DEFAULT_SENSE_GROUP_SLOTS);
-    expect(filled.sense_groups[0]).toEqual({
+    expect(filled.meaning_groups).toHaveLength(DEFAULT_MEANING_GROUP_SLOTS);
+    expect(filled.meaning_groups[0]).toEqual({
       id: "group-1",
       name_zh: "核心",
       name_en: ""
     });
-    expect(filled.sense_groups.slice(1).map((group) => group.id)).toEqual([
+    expect(filled.meaning_groups.slice(1).map((group) => group.id)).toEqual([
       "new-1",
       "new-2",
       "new-3",
       "new-4"
     ]);
     expect(
-      filled.sense_groups
+      filled.meaning_groups
         .slice(1)
         .every((group) => group.name_zh === "" && group.name_en === "")
     ).toBe(true);
   });
 
   it("已经够条数或更多时原样返回，不删多出来的", () => {
-    const exact = meanings(DEFAULT_SENSE_GROUP_SLOTS);
-    expect(fillDefaultSenseGroups(exact, newWordNodeId)).toBe(exact);
-    const more = meanings(DEFAULT_SENSE_GROUP_SLOTS + 2);
-    expect(fillDefaultSenseGroups(more, newWordNodeId)).toBe(more);
+    const exact = meanings(DEFAULT_MEANING_GROUP_SLOTS);
+    expect(fillDefaultMeaningGroups(exact, newWordNodeId)).toBe(exact);
+    const more = meanings(DEFAULT_MEANING_GROUP_SLOTS + 2);
+    expect(fillDefaultMeaningGroups(more, newWordNodeId)).toBe(more);
   });
 });
 
@@ -1664,7 +1668,7 @@ describe("词义绑定变化组", () => {
   });
 
   it("写入投影保留绑定，并统计每个变化组被多少词义绑定", () => {
-    const sense = (id: string, formGroupId?: string): WordSenseV3 => ({
+    const meaning = (id: string, formGroupId?: string): WordMeaningV3 => ({
       id,
       sub_pos: "",
       level: "B1",
@@ -1675,25 +1679,23 @@ describe("词义绑定变化组", () => {
       relations: []
     });
     const meanings = toWritableMeanings({
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
         {
           pos_id: UUIDS.pos,
           grammar_structures: [],
-          senses: [
-            sense("job-1", UUIDS.group_2),
-            sense("job-2", UUIDS.group_2),
-            sense("general")
+          meanings: [
+            meaning("job-1", UUIDS.group_2),
+            meaning("job-2", UUIDS.group_2),
+            meaning("general")
           ]
         }
       ]
     });
-    expect(meanings.pos[0]!.senses.map((item) => item.form_group_id)).toEqual([
-      UUIDS.group_2,
-      UUIDS.group_2,
-      undefined
-    ]);
-    expect(Object.keys(meanings.pos[0]!.senses[2]!)).not.toContain(
+    expect(meanings.pos[0]!.meanings.map((item) => item.form_group_id)).toEqual(
+      [UUIDS.group_2, UUIDS.group_2, undefined]
+    );
+    expect(Object.keys(meanings.pos[0]!.meanings[2]!)).not.toContain(
       "form_group_id"
     );
     expect(countFormGroupBindings(meanings)).toEqual(
@@ -1704,14 +1706,14 @@ describe("词义绑定变化组", () => {
 
 it("多组绑定投影与保存保留完整集合，空数组优先于旧单组且顺序不产生假修改", () => {
   const saved: DraftMeaningsStepContentV3 = {
-    sense_groups: [],
+    meaning_groups: [],
     pos: [
       {
         pos_id: UUIDS.pos,
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             sub_pos: "",
             level: "A1",
             depends_on_context: false,
@@ -1731,16 +1733,16 @@ it("多组绑定投影与保存保留完整集合，空数组优先于旧单组�
       [UUIDS.group_2, 1]
     ])
   );
-  const sense = local.pos[0]!.senses[0]!;
-  sense.form_group_ids!.reverse();
+  const meaning = local.pos[0]!.meanings[0]!;
+  meaning.form_group_ids!.reverse();
   expect(formGroupBindingsChanged(local, saved)).toBe(false);
   expect(formGroupBindingPatches(local, saved)).toEqual([]);
-  setFormGroupBindings(sense, [UUIDS.group_2]);
+  setFormGroupBindings(meaning, [UUIDS.group_2]);
   expect(formGroupBindingPatches(local, saved)).toEqual([
-    { sense_id: "sense", form_group_ids: [UUIDS.group_2] }
+    { meaning_id: "meaning", form_group_ids: [UUIDS.group_2] }
   ]);
   expect(
-    boundFormGroupIds(syncFormGroupBindings(local, saved).pos[0]!.senses[0]!)
+    boundFormGroupIds(syncFormGroupBindings(local, saved).pos[0]!.meanings[0]!)
   ).toEqual([UUIDS.group, UUIDS.group_2]);
   expect(
     boundFormGroupIds({ form_group_id: UUIDS.group, form_group_ids: [] })

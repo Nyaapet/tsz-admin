@@ -93,6 +93,13 @@ export function voiceEditorErrorMessage(
 ) {
   if (error instanceof RichTextValidationError)
     return richTextIssueMessage(error.issues[0]);
+  if (
+    error instanceof TypeError &&
+    /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?)$/i.test(
+      error.message
+    )
+  )
+    return createVoiceEditorMessage("voice_network_unavailable");
   return error instanceof VoiceEditorDisplayError
     ? error
     : error instanceof Error

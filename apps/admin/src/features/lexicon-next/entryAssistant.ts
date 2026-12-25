@@ -20,7 +20,7 @@ export interface EntryAssistantRetry {
   base_revision: number;
 }
 export type EntryAssistantIssue = NextPublicationIssue & {
-  sense_id?: string;
+  meaning_id?: string;
   sentence_id?: string;
   variant_id?: string;
   target_locale?: EntryAssistantLocale;

@@ -487,6 +487,7 @@ export function GrammarStructures({
       )}
       {visibleRows.map((row, index) => {
         const variant = row.variants.find((v) => v.locale === target);
+        const count = referenceCount(row.id);
         const subParts = catalog?.sub_parts ?? [];
         const codes = grammarSubPosCodes(row);
         const invalid = !catalog
@@ -560,81 +561,84 @@ export function GrammarStructures({
                 )
               }
             />
-            {variant ? (
-              <GrammarText
-                variant={variant}
-                audioAvailable={audioAvailable}
-                formLinksAvailable={formLinksAvailable}
-                requests={requests}
-                target={target}
-                medium={medium}
-                registerLeaveGuard={registerLeaveGuard}
-                label={t("next_editor_grammar_content_for_locale", {
-                  index: index + 1,
-                  locale: lexiconLocaleLabel(target, t)
-                })}
-                disabled={disabled}
-                onChange={(variant) =>
-                  onChange((rows) =>
-                    rows.map((item) =>
-                      item.id === row.id
-                        ? {
-                            ...item,
-                            variants: item.variants.map((v) =>
-                              v.id === variant.id ? variant : v
-                            )
-                          }
-                        : item
-                    )
-                  )
-                }
-              />
-            ) : (
-              <Button
-                aria-label={t("next_editor_edit_grammar_content", {
-                  index: index + 1,
-                  locale: lexiconLocaleLabel(target, t)
-                })}
-                disabled={disabled}
-                onClick={() =>
-                  onChange((rows) =>
-                    rows.map((item) =>
-                      item.id === row.id
-                        ? {
-                            ...item,
-                            variants: [
-                              ...(item.variants.some(
-                                (variant) =>
-                                  variant.locale === "en-GB" ||
-                                  variant.locale === "en-US"
+            <div className="meaning-grammar-content">
+              {variant ? (
+                <GrammarText
+                  variant={variant}
+                  audioAvailable={audioAvailable}
+                  formLinksAvailable={formLinksAvailable}
+                  requests={requests}
+                  target={target}
+                  medium={medium}
+                  registerLeaveGuard={registerLeaveGuard}
+                  label={t("next_editor_grammar_content_for_locale", {
+                    index: index + 1,
+                    locale: lexiconLocaleLabel(target, t)
+                  })}
+                  disabled={disabled}
+                  onChange={(variant) =>
+                    onChange((rows) =>
+                      rows.map((item) =>
+                        item.id === row.id
+                          ? {
+                              ...item,
+                              variants: item.variants.map((v) =>
+                                v.id === variant.id ? variant : v
                               )
-                                ? item.variants.filter(
-                                    (variant) => variant.locale !== "en"
-                                  )
-                                : item.variants),
-                              {
-                                id: crypto.randomUUID(),
-                                locale: target,
-                                content: item.variants.find(
-                                  (variant) => variant.locale === "en"
-                                )?.content ?? {
-                                  version: 2,
-                                  text: "",
-                                  annotations: []
-                                }
-                              }
-                            ]
-                          }
-                        : item
+                            }
+                          : item
+                      )
                     )
-                  )
-                }
-              >
-                {t("next_editor_add_locale_content", {
-                  locale: lexiconLocaleLabel(target, t)
-                })}
-              </Button>
-            )}
+                  }
+                />
+              ) : (
+                <Button
+                  aria-label={t("next_editor_edit_grammar_content", {
+                    index: index + 1,
+                    locale: lexiconLocaleLabel(target, t)
+                  })}
+                  disabled={disabled}
+                  onClick={() =>
+                    onChange((rows) =>
+                      rows.map((item) =>
+                        item.id === row.id
+                          ? {
+                              ...item,
+                              variants: [
+                                ...(item.variants.some(
+                                  (variant) =>
+                                    variant.locale === "en-GB" ||
+                                    variant.locale === "en-US"
+                                )
+                                  ? item.variants.filter(
+                                      (variant) => variant.locale !== "en"
+                                    )
+                                  : item.variants),
+                                {
+                                  id: crypto.randomUUID(),
+                                  locale: target,
+                                  content: item.variants.find(
+                                    (variant) => variant.locale === "en"
+                                  )?.content ?? {
+                                    version: 2,
+                                    text: "",
+                                    annotations: []
+                                  }
+                                }
+                              ]
+                            }
+                          : item
+                      )
+                    )
+                  }
+                >
+                  {t("next_editor_add_locale_content", {
+                    locale: lexiconLocaleLabel(target, t)
+                  })}
+                </Button>
+              )}
+              <span>{t("meaning_grammar_links", { count })}</span>
+            </div>
             <Button
               icon={<Trash2 />}
               type="text"
@@ -642,7 +646,6 @@ export function GrammarStructures({
               disabled={disabled || visibleRows.length <= 1}
               aria-label={t("next_editor_delete_grammar", { index: index + 1 })}
               onClick={() => {
-                const count = referenceCount(row.id);
                 const remove = () =>
                   onChange((rows) => rows.filter((item) => item.id !== row.id));
                 if (count)

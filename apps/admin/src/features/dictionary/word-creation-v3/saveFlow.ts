@@ -5,7 +5,7 @@ import type {
   FormsStepRepresentationV3,
   DraftMeaningsStepContentWritableV3,
   FormsImpactResponseV3,
-  SenseFormGroupBindingV3,
+  MeaningFormGroupBindingV3,
   SurfaceMatchPageV3,
   SurfacePolicyNameV2
 } from "@tsz/types";
@@ -22,7 +22,7 @@ export interface V3ConfirmationContext {
   policy_name?: SurfacePolicyNameV2;
   policy_epoch?: number;
   impact_content?: FormsStepRepresentationV3;
-  sense_bindings?: SenseFormGroupBindingV3[];
+  meaning_bindings?: MeaningFormGroupBindingV3[];
 }
 
 export interface V3ConfirmationTokens {
@@ -85,7 +85,7 @@ export interface V3SaveFlow {
   bindImpactConfirmation(
     impact: FormsImpactResponseV3,
     content: FormsStepRepresentationV3,
-    senseBindings?: SenseFormGroupBindingV3[]
+    meaningBindings?: MeaningFormGroupBindingV3[]
   ): boolean;
   bindImpactSurfaceConfirmation(page: SurfaceMatchPageV3): boolean;
   confirmations(context?: V3ConfirmationContext): V3ConfirmationTokens;
@@ -123,10 +123,10 @@ export function v3MeaningsContentFingerprint(
     ...value,
     pos: value.pos.map((pos) => ({
       ...pos,
-      senses: pos.senses.map((sense) => ({
-        ...sense,
+      meanings: pos.meanings.map((meaning) => ({
+        ...meaning,
         form_group_id: undefined,
-        form_group_ids: [...boundFormGroupIds(sense)].sort()
+        form_group_ids: [...boundFormGroupIds(meaning)].sort()
       }))
     }))
   });
@@ -135,13 +135,13 @@ export function v3MeaningsContentFingerprint(
 /** Stable local fingerprint of the exact forms body used for impact preview. */
 function formsContentFingerprint(
   content: FormsStepRepresentationV3,
-  bindings: SenseFormGroupBindingV3[] = []
+  bindings: MeaningFormGroupBindingV3[] = []
 ): string {
   return v3ContentFingerprint(
     bindings.length
       ? [
           content,
-          [...bindings].sort((a, b) => a.sense_id.localeCompare(b.sense_id))
+          [...bindings].sort((a, b) => a.meaning_id.localeCompare(b.meaning_id))
         ]
       : content
   );
@@ -149,7 +149,7 @@ function formsContentFingerprint(
 
 export function formsContentDigest(
   content: FormsStepRepresentationV3,
-  bindings: SenseFormGroupBindingV3[] = []
+  bindings: MeaningFormGroupBindingV3[] = []
 ): string {
   const serialized = formsContentFingerprint(content, bindings);
   let hash = 0x811c9dc5;
@@ -185,7 +185,7 @@ export function createV3SaveFlow(initialWord: AdminWordV3): V3SaveFlow {
 
   const exactContentBinding = (
     content: FormsStepRepresentationV3,
-    bindings: SenseFormGroupBindingV3[] = []
+    bindings: MeaningFormGroupBindingV3[] = []
   ) => ({
     base_revision: canonicalWord.revision,
     content_digest: formsContentDigest(content, bindings),
@@ -347,11 +347,14 @@ export function createV3SaveFlow(initialWord: AdminWordV3): V3SaveFlow {
         context?.base_revision === canonicalWord.revision &&
         context.impact_content !== undefined &&
         impactBinding.content_digest ===
-          formsContentDigest(context.impact_content, context.sense_bindings) &&
+          formsContentDigest(
+            context.impact_content,
+            context.meaning_bindings
+          ) &&
         impactBinding.content_fingerprint ===
           formsContentFingerprint(
             context.impact_content,
-            context.sense_bindings
+            context.meaning_bindings
           )
       ) {
         result.confirmed_impact_token = impactBinding.token;
@@ -363,11 +366,14 @@ export function createV3SaveFlow(initialWord: AdminWordV3): V3SaveFlow {
         context.base_revision === surfaceBinding.base_revision &&
         context.impact_content !== undefined &&
         surfaceBinding.content_digest ===
-          formsContentDigest(context.impact_content, context.sense_bindings) &&
+          formsContentDigest(
+            context.impact_content,
+            context.meaning_bindings
+          ) &&
         surfaceBinding.content_fingerprint ===
           formsContentFingerprint(
             context.impact_content,
-            context.sense_bindings
+            context.meaning_bindings
           ) &&
         context.snapshot_id === surfaceBinding.snapshot_id &&
         context.policy_name === surfaceBinding.policy_name &&

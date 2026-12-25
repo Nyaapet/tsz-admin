@@ -45,7 +45,7 @@ function v3Word(
       pronunciation_normalization_version: "nfkc_trim_lower_v1"
     },
     forms: formsFixture(),
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     completed_steps: ["basics", "forms", "meanings"],
     max_reachable_step: "preview",
     created_by: "admin-1",
@@ -128,14 +128,14 @@ function v2PublicationWithSnapshotBody(): AdminWordPublicationV3 {
     }
   ];
   word.meanings = {
-    sense_groups: [],
+    meaning_groups: [],
     pos: [
       {
         pos_id: word.forms.pos[0]!.pos_id,
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
-            id: "historical-v2-sense",
+            id: "historical-v2-meaning",
             sub_pos: "N-COUNT",
             level: "B1",
             frequency: "12.50",
@@ -186,14 +186,14 @@ function v3PublicationWithSnapshotBody(): ReturnType<typeof v3Publication> {
     }
   ];
   word.meanings = {
-    sense_groups: [],
+    meaning_groups: [],
     pos: [
       {
         pos_id: word.forms.pos[0]!.pos_id,
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
-            id: "historical-v3-sense",
+            id: "historical-v3-meaning",
             sub_pos: "N-COUNT",
             level: "B1",
             frequency: "12.50",
@@ -265,9 +265,9 @@ function complexV3Publication(): AdminWordPublicationV3 {
     }
   ];
   const meanings = publication.word.meanings;
-  meanings.sense_groups = [
+  meanings.meaning_groups = [
     {
-      id: "v3-sense-group-only",
+      id: "v3-meaning-group-only",
       name_zh: "V3 结构组",
       name_en: "V3 structure group"
     }
@@ -289,14 +289,14 @@ function complexV3Publication(): AdminWordPublicationV3 {
       ]
     }
   ];
-  const sense = pos.senses[0]!;
-  sense.sense_group_id = "v3-sense-group-only";
-  const definition = sense.definitions[0]!;
+  const meaning = pos.meanings[0]!;
+  meaning.meaning_group_id = "v3-meaning-group-only";
+  const definition = meaning.definitions[0]!;
   if (definition.definition_mode !== "zh_definition") {
     throw new Error("expected zh definition fixture");
   }
   definition.content.text = "shared-summary-meaning";
-  sense.sentences = [
+  meaning.sentences = [
     {
       id: "v3-sentence-only",
       level: "B1",
@@ -321,7 +321,7 @@ function complexV3Publication(): AdminWordPublicationV3 {
       links: [
         {
           word_id: publication.entry_id,
-          sense_id: sense.id,
+          meaning_id: meaning.id,
           role: "focus"
         }
       ],
@@ -332,7 +332,7 @@ function complexV3Publication(): AdminWordPublicationV3 {
           source_dialect: "common",
           source_segments: [{ start: 0, end: 2, surface: "V3" }],
           target_word_id: "v3-associated-word",
-          target_sense_id: "v3-associated-sense",
+          target_meaning_id: "v3-associated-meaning",
           state: "linked",
           target_component_usages: [],
           origin: "manual",
@@ -344,7 +344,7 @@ function complexV3Publication(): AdminWordPublicationV3 {
       associations_state: "resolved"
     }
   ];
-  sense.relations = [
+  meaning.relations = [
     {
       id: "v3-relation-only",
       relation: "synonym",
@@ -606,7 +606,7 @@ describe("V3PublicationHistory", () => {
           {
             id: "ref-1",
             kind: "draft_relation",
-            target: { sense_id: "sense-1" },
+            target: { meaning_id: "meaning-1" },
             stale: true,
             source: {
               entry_id: "source-entry",
@@ -855,12 +855,12 @@ describe("V3PublicationHistory", () => {
 
     const v3Pos = detailV3.word.meanings.pos[0]!;
     v3Pos.pos_id = "orphan-v3-pos";
-    v3Pos.senses[0]!.sentences[0]!.level = "";
-    const v3Association = v3Pos.senses[0]!.sentences[0]!.associations[0]!;
+    v3Pos.meanings[0]!.sentences[0]!.level = "";
+    const v3Association = v3Pos.meanings[0]!.sentences[0]!.associations[0]!;
     if (v3Association.state !== "linked")
       throw new Error("expected linked association");
     v3Association.target_gloss = "";
-    const v3Relation = v3Pos.senses[0]!.relations[0]!;
+    const v3Relation = v3Pos.meanings[0]!.relations[0]!;
     delete v3Relation.pending_target_headword;
     v3Relation.target_gloss = "V3 待补充释义";
 
@@ -912,7 +912,7 @@ describe("V3PublicationHistory", () => {
         }
       })
     );
-    detail.word.meanings.pos[0]!.senses[0]!.definitions.push(
+    detail.word.meanings.pos[0]!.meanings[0]!.definitions.push(
       {
         id: "historical-v3-en-unified-definition",
         level: "B1",
@@ -999,7 +999,7 @@ describe("V3PublicationHistory", () => {
           strategy_version: "surface_summary_v1"
         },
         forms: { pos: [] },
-        meanings: { sense_groups: [], pos: [] }
+        meanings: { meaning_groups: [], pos: [] }
       })
     });
     const emptyV3 = v3Publication({
@@ -1010,7 +1010,7 @@ describe("V3PublicationHistory", () => {
           strategy_version: "surface_summary_v1"
         },
         forms: { pos: [] },
-        meanings: { sense_groups: [], pos: [] }
+        meanings: { meaning_groups: [], pos: [] }
       })
     });
     api.listPublications.mockResolvedValue({
@@ -2452,8 +2452,8 @@ describe("V3PublicationHistory", () => {
 
 it("历史发布快照展示释义和例句的人工关联", async () => {
   const detail = complexV3Publication();
-  const sense = detail.word.meanings.pos[0]!.senses[0]!;
-  sense.sentences[0]!.zh_translations = (
+  const meaning = detail.word.meanings.pos[0]!.meanings[0]!;
+  meaning.sentences[0]!.zh_translations = (
     [
       "word_for_word",
       "word_for_word",
@@ -2467,7 +2467,7 @@ it("历史发布快照展示释义和例句的人工关联", async () => {
     band,
     content: { version: 2, text: `历史译文 ${index + 1}`, annotations: [] }
   }));
-  const english = sense.sentences[0]!.en_text;
+  const english = meaning.sentences[0]!.en_text;
   if (english.mode !== "unified") throw new Error("fixture");
   english.common.text_links = [
     {
@@ -2479,12 +2479,12 @@ it("历史发布快照展示释义和例句的人工关联", async () => {
       target_base_form_id: "base",
       target_form_id: "form",
       target_variant_id: "variant",
-      target_sense_id: "sense",
+      target_meaning_id: "meaning",
       target_headword: "sentence",
       target_gloss: "句子"
     }
   ];
-  sense.definitions.push({
+  meaning.definitions.push({
     id: "english-definition",
     level: "B1",
     definition_mode: "en_sentence",

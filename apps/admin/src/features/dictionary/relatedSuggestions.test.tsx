@@ -5,10 +5,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import {
   useRelatedSuggestions,
-  useRelatedWordSenses
+  useRelatedWordMeanings
 } from "./relatedSuggestions";
 vi.mock("./dataSource", () => ({
-  adminWordsDataSource: { relatedSuggestions: vi.fn(), relatedSenses: vi.fn() }
+  adminWordsDataSource: {
+    relatedSuggestions: vi.fn(),
+    relatedMeanings: vi.fn()
+  }
 }));
 import { adminWordsDataSource as api } from "./dataSource";
 const item = {
@@ -16,7 +19,7 @@ const item = {
   publication_id: "pub",
   label: "apple",
   glosses: ["苹果"],
-  sense_count: 2
+  meaning_count: 2
 };
 const wrapper = () => {
   const client = new QueryClient({
@@ -29,7 +32,7 @@ const wrapper = () => {
 beforeEach(() => {
   vi.resetAllMocks();
 });
-it("debounces, excludes the source entry and loads no senses while typing", async () => {
+it("debounces, excludes the source entry and loads no meanings while typing", async () => {
   vi.mocked(api.relatedSuggestions).mockResolvedValue({ items: [item] });
   const hook = renderHook(({ q }) => useRelatedSuggestions(q, true, "self"), {
     initialProps: { q: "" },
@@ -46,10 +49,10 @@ it("debounces, excludes the source entry and loads no senses while typing", asyn
   });
   expect(hook.result.current.words[0]).toMatchObject({
     word_id: "entry",
-    senseCount: 2,
-    senses: []
+    meaningCount: 2,
+    meanings: []
   });
-  expect(api.relatedSenses).not.toHaveBeenCalled();
+  expect(api.relatedMeanings).not.toHaveBeenCalled();
 });
 it("hides stale candidates immediately and cancels the superseded query", async () => {
   let complete: (result: { items: (typeof item)[] }) => void = () => {};
@@ -78,30 +81,30 @@ it("hides stale candidates immediately and cancels the superseded query", async 
   await act(async () => complete({ items: [item] }));
   expect(hook.result.current.words[0]?.word_id).toBe("banana");
 });
-it("reads senses by selected entry and publication only, and surfaces stale-publication failure", async () => {
-  vi.mocked(api.relatedSenses)
+it("reads meanings by selected entry and publication only, and surfaces stale-publication failure", async () => {
+  vi.mocked(api.relatedMeanings)
     .mockResolvedValueOnce({
       entry_id: "entry",
       publication_id: "pub",
-      senses: [{ sense_id: "sense", gloss: "苹果" }]
+      meanings: [{ meaning_id: "meaning", gloss: "苹果" }]
     })
     .mockRejectedValueOnce(new HttpError(409, "词条已更新"));
   const hook = renderHook(
     ({ id, pub }: { id?: string; pub?: string }) =>
-      useRelatedWordSenses(id, pub),
+      useRelatedWordMeanings(id, pub),
     { initialProps: {} as { id?: string; pub?: string }, wrapper: wrapper() }
   );
-  expect(api.relatedSenses).not.toHaveBeenCalled();
+  expect(api.relatedMeanings).not.toHaveBeenCalled();
   hook.rerender({ id: "entry", pub: "pub" });
   await waitFor(() =>
-    expect(hook.result.current.data?.senses[0]?.sense_id).toBe("sense")
+    expect(hook.result.current.data?.meanings[0]?.meaning_id).toBe("meaning")
   );
-  expect(api.relatedSenses).toHaveBeenCalledWith("entry", {
+  expect(api.relatedMeanings).toHaveBeenCalledWith("entry", {
     publication_id: "pub",
     signal: expect.any(AbortSignal)
   });
   hook.rerender({ id: "other", pub: "new" });
   expect(hook.result.current.data).toBeUndefined();
   await waitFor(() => expect(hook.result.current.isError).toBe(true));
-  expect(api.relatedSenses).toHaveBeenCalledTimes(2);
+  expect(api.relatedMeanings).toHaveBeenCalledTimes(2);
 });

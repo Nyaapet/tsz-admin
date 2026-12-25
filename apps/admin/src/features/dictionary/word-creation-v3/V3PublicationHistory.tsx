@@ -150,7 +150,7 @@ interface SnapshotRelationLine {
   gloss?: string;
 }
 
-interface SnapshotSenseGroupLine {
+interface SnapshotMeaningGroupLine {
   id: string;
   label: string;
 }
@@ -182,7 +182,7 @@ function v3EnglishRows(value: EnglishTextV3) {
 function snapshotBody(publication: AdminWordPublicationAny): {
   forms: SnapshotFormLine[];
   meanings: SnapshotMeaningLine[];
-  senseGroups: SnapshotSenseGroupLine[];
+  meaningGroups: SnapshotMeaningGroupLine[];
   grammar: SnapshotGrammarLine[];
   sentences: SnapshotSentenceLine[];
   relations: SnapshotRelationLine[];
@@ -213,8 +213,8 @@ function snapshotBody(publication: AdminWordPublicationAny): {
       })
     ),
     meanings: publication.word.meanings.pos.flatMap((pos) =>
-      pos.senses.flatMap((sense) =>
-        sense.definitions.map((definition) => ({
+      pos.meanings.flatMap((meaning) =>
+        meaning.definitions.map((definition) => ({
           id: definition.id,
           pos: posById.get(pos.pos_id) ?? pos.pos_id,
           mode: definition.definition_mode,
@@ -223,7 +223,7 @@ function snapshotBody(publication: AdminWordPublicationAny): {
         }))
       )
     ),
-    senseGroups: publication.word.meanings.sense_groups.map((group) => ({
+    meaningGroups: publication.word.meanings.meaning_groups.map((group) => ({
       id: group.id,
       label: [group.name_zh, group.name_en].filter(Boolean).join(" / ")
     })),
@@ -238,8 +238,8 @@ function snapshotBody(publication: AdminWordPublicationAny): {
       )
     ),
     sentences: publication.word.meanings.pos.flatMap((pos) =>
-      pos.senses.flatMap((sense) =>
-        sense.sentences.map((sentence) => ({
+      pos.meanings.flatMap((meaning) =>
+        meaning.sentences.map((sentence) => ({
           id: sentence.id,
           pos: posById.get(pos.pos_id) ?? pos.pos_id,
           level: sentence.level,
@@ -275,8 +275,8 @@ function snapshotBody(publication: AdminWordPublicationAny): {
       )
     ),
     relations: publication.word.meanings.pos.flatMap((pos) =>
-      pos.senses.flatMap((sense) =>
-        sense.relations.map((relation) => ({
+      pos.meanings.flatMap((meaning) =>
+        meaning.relations.map((relation) => ({
           id: relation.id,
           pos: posById.get(pos.pos_id) ?? pos.pos_id,
           relation: relation.relation,
@@ -386,13 +386,13 @@ function PublicationSnapshotBody({
             ))
           )}
         </Flex>
-        {snapshot.senseGroups.length > 0 ? (
+        {snapshot.meaningGroups.length > 0 ? (
           <Flex vertical gap="small">
             <Typography.Text strong>
-              {t("snapshot_sense_groups")}
+              {t("snapshot_meaning_groups")}
             </Typography.Text>
             <Flex gap="small" wrap>
-              {snapshot.senseGroups.map((group, index) => (
+              {snapshot.meaningGroups.map((group, index) => (
                 <Tag key={group.id}>
                   {t("snapshot_group", {
                     index: index + 1,

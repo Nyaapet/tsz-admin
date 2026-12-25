@@ -45,7 +45,7 @@ type TargetIdentity = Pick<
   | "target_pos_id"
   | "target_form_id"
   | "target_variant_id"
-  | "target_sense_id"
+  | "target_meaning_id"
 >;
 
 interface CandidateSearchState {
@@ -65,8 +65,8 @@ const initialSearchState: CandidateSearchState = {
   truncated: false
 };
 
-interface CandidateSense {
-  senseId: string;
+interface CandidateMeaning {
+  meaningId: string;
   gloss: string;
   // 展示合并不改变持久化身份：每个词义保留所有可用地区坐标。
   usages: ResolvedTarget[];
@@ -83,7 +83,7 @@ interface CandidateFormGroup {
   formLabel: string;
   posLabel: string;
   matched: boolean;
-  senses: CandidateSense[];
+  meanings: CandidateMeaning[];
 }
 
 interface CandidateEntryGroup {
@@ -104,7 +104,7 @@ interface PhraseComponentChoice {
 }
 
 function phraseComponentKey(via: TextLinkViaPhraseV3): string {
-  return `${via.word_id}:${via.publication_id ?? "draft"}:${via.sense_id}:${via.component_id}`;
+  return `${via.word_id}:${via.publication_id ?? "draft"}:${via.meaning_id}:${via.component_id}`;
 }
 
 interface CascaderOptionNode {
@@ -165,18 +165,18 @@ function cascaderOptionsFromGroups(
       ),
       children: group.formGroups.map((formGroup) => {
         // 空白词义不可新选；已有绑定保留回显，避免隐藏需要清理的关联。
-        const senses = formGroup.senses.filter(
-          (sense) =>
-            sense.gloss.trim().length > 0 ||
-            sense.usages.some(
+        const meanings = formGroup.meanings.filter(
+          (meaning) =>
+            meaning.gloss.trim().length > 0 ||
+            meaning.usages.some(
               (usage) =>
                 selectedTarget && leafKeyOf(usage) === leafKeyOf(selectedTarget)
             )
         );
         return {
           value: formGroup.formKey,
-          disabled: senses.length === 0,
-          isLeaf: senses.length === 0,
+          disabled: meanings.length === 0,
+          isLeaf: meanings.length === 0,
           label: (
             // 命中行只靠颜色区分，不再占一个「命中」标签的宽度。
             <span
@@ -190,32 +190,34 @@ function cascaderOptionsFromGroups(
               {posLabels.size > 1
                 ? `${formGroup.formLabel}（${formGroup.posLabel}）`
                 : formGroup.formLabel}
-              {senses.length === 0 ? t("panel_no_linkable_meanings_yet") : null}
+              {meanings.length === 0
+                ? t("panel_no_linkable_meanings_yet")
+                : null}
             </span>
           ),
-          children: senses.map((sense) => {
+          children: meanings.map((meaning) => {
             // 单选：词义叶子前挂一个 radio 圆点回显选中态；选择本身仍由级联叶子的点击驱动。
-            const selected = sense.usages.find(
+            const selected = meaning.usages.find(
               (usage) =>
                 selectedTarget && leafKeyOf(usage) === leafKeyOf(selectedTarget)
             );
-            const preferred = sense.usages.find(
+            const preferred = meaning.usages.find(
               (usage) =>
                 preferredTarget &&
                 leafKeyOf(usage) === leafKeyOf(preferredTarget)
             );
-            const target = selected ?? preferred ?? sense.usages[0];
+            const target = selected ?? preferred ?? meaning.usages[0];
             return {
-              value: sense.senseId,
+              value: meaning.meaningId,
               target,
-              disabled: readOnly || sense.gloss.trim().length === 0,
+              disabled: readOnly || meaning.gloss.trim().length === 0,
               label: (
-                <span className="v3-component-usage-sense">
+                <span className="v3-component-usage-meaning">
                   <span
                     aria-hidden
                     className={`v3-component-usage-radio${selected ? " is-checked" : ""}`}
                   />
-                  {sense.gloss.trim() || t("panel_meaning_not_entered")}
+                  {meaning.gloss.trim() || t("panel_meaning_not_entered")}
                   {target && !target.target_publication_id && (
                     <Tag className="v3-component-usage-draft">
                       {t("panel_unpublished_target")}
@@ -236,7 +238,7 @@ function formKeyOf(target: TargetIdentity): string {
 }
 
 function leafKeyOf(target: TargetIdentity): string {
-  return `${formKeyOf(target)}:${target.target_sense_id}`;
+  return `${formKeyOf(target)}:${target.target_meaning_id}`;
 }
 
 /** 候选 → 级联三层分组。 */
@@ -267,7 +269,7 @@ function groupsFromCandidates(
     entry.draft &&= candidate.publication_id === undefined;
     if (candidate.publication_id) entry.headword = candidate.headword;
     // 没有词义的候选无从关联；不造可勾选却写不出数据的空节点，只留一条禁用的词条行。
-    if (candidate.senses.length === 0) {
+    if (candidate.meanings.length === 0) {
       if (!byEntry.has(candidate.entry_id))
         byEntry.set(candidate.entry_id, entry);
       continue;
@@ -319,7 +321,7 @@ function groupsFromCandidates(
               : `${formTypeLabel(form.form_type)} ${form.spelling}（${dialectLabel(form.dialect, t)}）`,
           posLabel: posName,
           matched: false,
-          senses: []
+          meanings: []
         };
         entry.formGroups.push(formGroup);
       }
@@ -327,62 +329,62 @@ function groupsFromCandidates(
         hasEvidence &&
         form.form_id === candidate.matched_form_id &&
         form.variant_id === candidate.matched_variant_id;
-      for (const sense of candidate.senses) {
+      for (const meaning of candidate.meanings) {
         if (
-          form.allowed_sense_ids !== undefined &&
-          !form.allowed_sense_ids.includes(sense.sense_id)
+          form.allowed_meaning_ids !== undefined &&
+          !form.allowed_meaning_ids.includes(meaning.meaning_id)
         )
           continue;
-        let groupedSense = formGroup.senses.find(
-          (item) => item.senseId === sense.sense_id
+        let groupedMeaning = formGroup.meanings.find(
+          (item) => item.meaningId === meaning.meaning_id
         );
-        if (!groupedSense) {
-          groupedSense = {
-            senseId: sense.sense_id,
-            gloss: sense.gloss,
+        if (!groupedMeaning) {
+          groupedMeaning = {
+            meaningId: meaning.meaning_id,
+            gloss: meaning.gloss,
             usages: []
           };
-          formGroup.senses.push(groupedSense);
+          formGroup.meanings.push(groupedMeaning);
         }
-        if (sense.publication_id) groupedSense.gloss = sense.gloss;
-        const existingUsage = groupedSense.usages.findIndex(
+        if (meaning.publication_id) groupedMeaning.gloss = meaning.gloss;
+        const existingUsage = groupedMeaning.usages.findIndex(
           (usage) => usage.target_variant_id === form.variant_id
         );
         if (existingUsage !== -1) {
           // 同一具体节点优先发布快照，不依赖查询排序或分页到达顺序。
           if (
-            groupedSense.usages[existingUsage]!.target_publication_id ||
-            !sense.publication_id
+            groupedMeaning.usages[existingUsage]!.target_publication_id ||
+            !meaning.publication_id
           )
             continue;
-          groupedSense.usages.splice(existingUsage, 1);
+          groupedMeaning.usages.splice(existingUsage, 1);
         }
         const usage: ResolvedTarget = {
           state: "resolved",
           target_word_id: candidate.entry_id,
           // 发布/词性/原形以词义自带的为准：候选层的值只对命中词形成立。
           // 草稿候选没有发布版本，键也不写——后端按「缺省即草稿」判定。
-          ...(sense.publication_id
-            ? { target_publication_id: sense.publication_id }
+          ...(meaning.publication_id
+            ? { target_publication_id: meaning.publication_id }
             : {}),
-          target_pos_id: sense.pos_id,
+          target_pos_id: meaning.pos_id,
           // 后端要求所选词形与原形同组：候选词形自带可搭配的原形清单，
           // 词义自带的原形在清单内就沿用，否则取清单里的任意一个。
-          target_base_form_id: form.base_form_ids.includes(sense.base_form_id)
-            ? sense.base_form_id
+          target_base_form_id: form.base_form_ids.includes(meaning.base_form_id)
+            ? meaning.base_form_id
             : form.base_form_ids[0]!,
-          target_sense_id: sense.sense_id,
+          target_meaning_id: meaning.meaning_id,
           target_form_id: form.form_id,
           target_variant_id: form.variant_id,
           target_dialect: form.dialect,
           target_form_type: form.form_type,
           target_headword: candidate.headword,
-          target_gloss: sense.gloss
+          target_gloss: meaning.gloss
         };
         // 无旧关联时按偏好选真实变体，而不是依赖返回顺序；非偏好侧仍可回显。
         if (form.dialect === "common" || form.dialect === preference)
-          groupedSense.usages.unshift(usage);
-        else groupedSense.usages.push(usage);
+          groupedMeaning.usages.unshift(usage);
+        else groupedMeaning.usages.push(usage);
       }
     }
     if (entry.formGroups.length > 0) byEntry.set(candidate.entry_id, entry);
@@ -406,7 +408,7 @@ function moveToFront<T>(items: readonly T[], index: number): T[] {
 function prioritizeDefaultTarget(
   groups: CandidateEntryGroup[],
   entryId: string | undefined,
-  senseId: string | undefined,
+  meaningId: string | undefined,
   posId: string | undefined,
   forms: AdminWordV3["forms"] | undefined
 ): CandidateEntryGroup[] {
@@ -415,13 +417,13 @@ function prioritizeDefaultTarget(
   if (entryIndex === -1) return groups;
   const entry = groups[entryIndex]!;
   const formGroups = entry.formGroups.map((form) => {
-    const senseIndex =
-      senseId === undefined
+    const meaningIndex =
+      meaningId === undefined
         ? -1
-        : form.senses.findIndex((sense) => sense.senseId === senseId);
-    return senseIndex <= 0
+        : form.meanings.findIndex((meaning) => meaning.meaningId === meaningId);
+    return meaningIndex <= 0
       ? form
-      : { ...form, senses: moveToFront(form.senses, senseIndex) };
+      : { ...form, meanings: moveToFront(form.meanings, meaningIndex) };
   });
   // Step 2 按词性 → 变化组 → 成员顺序展示。同一词形跨组出现时取首次位置。
   const posOrder = new Map(forms?.pos.map((pos, index) => [pos.pos_id, index]));
@@ -443,7 +445,7 @@ function prioritizeDefaultTarget(
   const currentPosId =
     posId ??
     formGroups.find((form) =>
-      form.senses.some((sense) => sense.senseId === senseId)
+      form.meanings.some((meaning) => meaning.meaningId === meaningId)
     )?.posId;
   const rank = (order: ReadonlyMap<string, number> | undefined, id: string) =>
     order?.get(id) ?? Number.MAX_SAFE_INTEGER;
@@ -471,7 +473,7 @@ export function V3TargetCascader({
   onReplace,
   selfEntryId,
   prioritizedEntryId,
-  prioritizedSenseId,
+  prioritizedMeaningId,
   prioritizedPosId,
   prioritizedForms,
   targetKind,
@@ -496,7 +498,7 @@ export function V3TargetCascader({
   /** 例句所处词条：有值时把它（及其词义）排到候选首位，见 prioritizeDefaultTarget。 */
   prioritizedEntryId?: string;
   /** 例句所处词义：在各词形的词义列表中优先显示。 */
-  prioritizedSenseId?: string;
+  prioritizedMeaningId?: string;
   /** 当前词性全部置顶，其余按当前词条 Step 2 的词性、组、成员顺序。 */
   prioritizedPosId?: string;
   prioritizedForms?: AdminWordV3["forms"];
@@ -651,16 +653,16 @@ export function V3TargetCascader({
             ? expandFormContents(currentDraft.forms)
             : undefined
         )?.pos.find((item) => item.pos_id === candidate.pos_id);
-        const senses = currentDraft.meanings?.pos.find(
+        const meanings = currentDraft.meanings?.pos.find(
           (item) => item.pos_id === candidate.pos_id
-        )?.senses;
+        )?.meanings;
         return [
           {
             ...candidate,
-            senses: currentDraft.meanings
-              ? candidate.senses.flatMap((sense) => {
-                  const current = senses?.find(
-                    (item) => item.id === sense.sense_id
+            meanings: currentDraft.meanings
+              ? candidate.meanings.flatMap((meaning) => {
+                  const current = meanings?.find(
+                    (item) => item.id === meaning.meaning_id
                   );
                   if (!current) return [];
                   const definition = current.definitions.find(
@@ -670,7 +672,7 @@ export function V3TargetCascader({
                   );
                   return [
                     {
-                      ...sense,
+                      ...meaning,
                       gloss:
                         definition && "text" in definition.content
                           ? definition.content.text
@@ -678,7 +680,7 @@ export function V3TargetCascader({
                     }
                   ];
                 })
-              : candidate.senses,
+              : candidate.meanings,
             forms: currentDraft.forms
               ? candidate.forms.flatMap((form) => {
                   const current = pos?.forms.find(
@@ -710,17 +712,17 @@ export function V3TargetCascader({
                       ),
                       ...(currentDraft.meanings
                         ? {
-                            allowed_sense_ids:
-                              senses
+                            allowed_meaning_ids:
+                              meanings
                                 ?.filter(
-                                  (sense) =>
+                                  (meaning) =>
                                     group &&
                                     (group.scope === "general" ||
-                                      boundFormGroupIds(sense).includes(
+                                      boundFormGroupIds(meaning).includes(
                                         group.id
                                       ))
                                 )
-                                .map((sense) => sense.id) ?? []
+                                .map((meaning) => meaning.id) ?? []
                           }
                         : {})
                     }
@@ -781,7 +783,7 @@ export function V3TargetCascader({
           t
         ),
         prioritizedEntryId,
-        prioritizedSenseId,
+        prioritizedMeaningId,
         prioritizedPosId,
         prioritizedForms
       ),
@@ -795,7 +797,7 @@ export function V3TargetCascader({
       posLabelOf,
       t,
       prioritizedEntryId,
-      prioritizedSenseId,
+      prioritizedMeaningId,
       prioritizedPosId,
       prioritizedForms
     ]
@@ -814,13 +816,13 @@ export function V3TargetCascader({
           form.form_id === candidate.matched_form_id &&
           form.variant_id === candidate.matched_variant_id
       );
-      for (const sense of candidate.senses) {
+      for (const meaning of candidate.meanings) {
         if (
-          matchedForm?.allowed_sense_ids !== undefined &&
-          !matchedForm.allowed_sense_ids.includes(sense.sense_id)
+          matchedForm?.allowed_meaning_ids !== undefined &&
+          !matchedForm.allowed_meaning_ids.includes(meaning.meaning_id)
         )
           continue;
-        for (const usage of sense.component_usages ?? []) {
+        for (const usage of meaning.component_usages ?? []) {
           if (
             usage.state !== "resolved" ||
             usage.target_word_id === selfEntryId
@@ -829,10 +831,10 @@ export function V3TargetCascader({
           const { id, literal, ...target } = usage;
           const via: TextLinkViaPhraseV3 = {
             word_id: candidate.entry_id,
-            ...(sense.publication_id
-              ? { publication_id: sense.publication_id }
+            ...(meaning.publication_id
+              ? { publication_id: meaning.publication_id }
               : {}),
-            sense_id: sense.sense_id,
+            meaning_id: meaning.meaning_id,
             component_id: id
           };
           // 同一释义级成分会随英美/词形命中重复返回，按来源身份合并。
@@ -840,7 +842,7 @@ export function V3TargetCascader({
           components.set(key, {
             key,
             literal,
-            gloss: sense.gloss,
+            gloss: meaning.gloss,
             target,
             via
           });
@@ -961,8 +963,8 @@ export function V3TargetCascader({
               .flatMap((target) => target.children ?? [])
               .map((form) => ({
                 ...form,
-                children: form.children?.map((sense) => ({
-                  ...sense,
+                children: form.children?.map((meaning) => ({
+                  ...meaning,
                   viaPhrase: component.via
                 }))
               }));
@@ -1020,8 +1022,8 @@ export function V3TargetCascader({
     const form = groups
       .find((group) => group.entryId === displayedTarget.target_word_id)
       ?.formGroups.find((group) =>
-        group.senses.some((sense) =>
-          sense.usages.some(
+        group.meanings.some((meaning) =>
+          meaning.usages.some(
             (usage) => leafKeyOf(usage) === leafKeyOf(displayedTarget)
           )
         )
@@ -1029,14 +1031,14 @@ export function V3TargetCascader({
     return form?.formKey;
   }, [displayedTarget, includePhraseComponents, groups]);
   const selectedEntryId = displayedTarget?.target_word_id;
-  const selectedSenseId = displayedTarget?.target_sense_id;
+  const selectedMeaningId = displayedTarget?.target_meaning_id;
   // 追加候选不改变选中路径，保持数组引用以免级联自动滚回选中行。
   const value = useMemo(
     () =>
-      selectedEntryId && selectedFormKey && selectedSenseId
-        ? [selectedEntryId, selectedFormKey, selectedSenseId]
+      selectedEntryId && selectedFormKey && selectedMeaningId
+        ? [selectedEntryId, selectedFormKey, selectedMeaningId]
         : undefined,
-    [selectedEntryId, selectedFormKey, selectedSenseId]
+    [selectedEntryId, selectedFormKey, selectedMeaningId]
   );
 
   // 单选没有「反选」：已有关联的解除全靠这个入口，把该单词的关联整组清空。

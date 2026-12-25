@@ -8,16 +8,16 @@ import { useState } from "react";
 import type {
   WordFormGroupV3,
   WordPosFormsV3,
-  WordSenseWritableV3
+  WordMeaningWritableV3
 } from "@tsz/types";
 import { boundFormGroupIds, definitionSummary } from "../meaningsModel";
 
-export function V3FormGroupSenseEditor({
+export function V3FormGroupMeaningEditor({
   pos,
   group,
-  senses: allSenses,
-  savedSenseIds,
-  labelForSense = definitionSummary,
+  meanings: allMeanings,
+  savedMeaningIds,
+  labelForMeaning = definitionSummary,
   onConfirm,
   onCancel,
   onGoToMeanings,
@@ -25,37 +25,40 @@ export function V3FormGroupSenseEditor({
 }: {
   pos: WordPosFormsV3;
   group: WordFormGroupV3;
-  senses: readonly WordSenseWritableV3[];
-  savedSenseIds?: ReadonlySet<string>;
-  labelForSense?: (sense: WordSenseWritableV3, fallback: string) => string;
-  onConfirm: (senseIds: string[]) => void;
+  meanings: readonly WordMeaningWritableV3[];
+  savedMeaningIds?: ReadonlySet<string>;
+  labelForMeaning?: (
+    meaning: WordMeaningWritableV3,
+    fallback: string
+  ) => string;
+  onConfirm: (meaningIds: string[]) => void;
   onCancel: () => void;
   onGoToMeanings?: () => void;
   onRestoreGeneral?: () => void;
 }) {
   const { t } = useLexiconEditorTranslation();
-  const senses = allSenses.filter(
-    (sense) =>
-      savedSenseIds?.has(sense.id) ||
-      boundFormGroupIds(sense).length > 0 ||
-      labelForSense(sense, "待填写释义") !== "待填写释义"
+  const meanings = allMeanings.filter(
+    (meaning) =>
+      savedMeaningIds?.has(meaning.id) ||
+      boundFormGroupIds(meaning).length > 0 ||
+      labelForMeaning(meaning, "待填写释义") !== "待填写释义"
   );
   const [selected, setSelected] = useState(() =>
-    senses
-      .filter((sense) => boundFormGroupIds(sense).includes(group.id))
-      .map((sense) => sense.id)
+    meanings
+      .filter((meaning) => boundFormGroupIds(meaning).includes(group.id))
+      .map((meaning) => meaning.id)
   );
-  const available = senses.filter(
-    (sense) => !savedSenseIds || savedSenseIds.has(sense.id)
+  const available = meanings.filter(
+    (meaning) => !savedMeaningIds || savedMeaningIds.has(meaning.id)
   );
   const validIds = selected.filter((id) =>
-    available.some((sense) => sense.id === id)
+    available.some((meaning) => meaning.id === id)
   );
   const onlineDraft = useOnlineVoiceDraft();
   const editing = group.scope === "dedicated";
   return (
     <section
-      className="v3-group-sense-editor"
+      className="v3-group-meaning-editor"
       aria-label={t("dedicated_group_editor", {
         group: pos.form_groups.findIndex((item) => item.id === group.id) + 1
       })}
@@ -63,7 +66,7 @@ export function V3FormGroupSenseEditor({
       <Flex align="center" justify="space-between" gap="small" wrap>
         <Flex align="center" gap={4}>
           <Typography.Text strong>
-            {t(onlineDraft ? "forms_assign_meanings" : "dedicated_senses")}
+            {t(onlineDraft ? "forms_assign_meanings" : "dedicated_meanings")}
           </Typography.Text>
           <Popover
             trigger="click"
@@ -99,39 +102,41 @@ export function V3FormGroupSenseEditor({
         </Typography.Text>
       </Flex>
       <Flex vertical gap="middle">
-        {senses.length === 0 ? (
-          <Empty description={t("no_senses_yet")}>
+        {meanings.length === 0 ? (
+          <Empty description={t("no_meanings_yet")}>
             {onGoToMeanings ? (
               <Button type="primary" onClick={onGoToMeanings}>
-                {t("go_add_senses")}
+                {t("go_add_meanings")}
               </Button>
             ) : null}
           </Empty>
         ) : (
-          <Flex vertical gap="small" className="v3-group-sense-options">
-            {senses.map((sense, index) => {
-              const unsaved = savedSenseIds && !savedSenseIds.has(sense.id);
+          <Flex vertical gap="small" className="v3-group-meaning-options">
+            {meanings.map((meaning, index) => {
+              const unsaved =
+                savedMeaningIds && !savedMeaningIds.has(meaning.id);
               return (
                 <Checkbox
-                  key={sense.id}
-                  checked={validIds.includes(sense.id)}
+                  key={meaning.id}
+                  checked={validIds.includes(meaning.id)}
                   disabled={Boolean(unsaved)}
                   onChange={(event) =>
                     setSelected(
                       event.target.checked
-                        ? [...validIds, sense.id]
-                        : validIds.filter((id) => id !== sense.id)
+                        ? [...validIds, meaning.id]
+                        : validIds.filter((id) => id !== meaning.id)
                     )
                   }
                 >
-                  <span className="v3-group-sense-option">
+                  <span className="v3-group-meaning-option">
                     <span>
-                      <Tag>{sense.level}</Tag>
-                      {index + 1}. {labelForSense(sense, t("empty_definition"))}
+                      <Tag>{meaning.level}</Tag>
+                      {index + 1}.{" "}
+                      {labelForMeaning(meaning, t("empty_definition"))}
                     </span>
                     {unsaved ? (
                       <Typography.Text type="secondary">
-                        {t("save_senses_first")}
+                        {t("save_meanings_first")}
                       </Typography.Text>
                     ) : null}
                   </span>
@@ -140,11 +145,11 @@ export function V3FormGroupSenseEditor({
             })}
           </Flex>
         )}
-        {savedSenseIds &&
-        senses.some((sense) => !savedSenseIds.has(sense.id)) &&
+        {savedMeaningIds &&
+        meanings.some((meaning) => !savedMeaningIds.has(meaning.id)) &&
         onGoToMeanings ? (
           <Button type="link" onClick={onGoToMeanings}>
-            {t("go_save_senses")}
+            {t("go_save_meanings")}
           </Button>
         ) : null}
         {editing && validIds.length === 0 ? (
@@ -154,7 +159,7 @@ export function V3FormGroupSenseEditor({
         ) : null}
       </Flex>
       <Flex
-        className="v3-group-sense-editor-actions"
+        className="v3-group-meaning-editor-actions"
         align="center"
         justify="space-between"
         gap="small"
@@ -169,7 +174,7 @@ export function V3FormGroupSenseEditor({
         )}
         <Flex gap="small">
           <Button onClick={onCancel}>{t("cancel")}</Button>
-          {(!onlineDraft || senses.length > 0) && (
+          {(!onlineDraft || meanings.length > 0) && (
             <Button
               type="primary"
               disabled={validIds.length === 0}

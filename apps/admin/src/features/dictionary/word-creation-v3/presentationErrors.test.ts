@@ -106,8 +106,8 @@ describe("V3 product error presentation", () => {
   it("keeps the zh and en halves of one code apart", () => {
     expect(
       v3IssueMessages([
-        { ...issue("sense_group_name_required"), field: "name_zh" },
-        { ...issue("sense_group_name_required"), field: "name_en" }
+        { ...issue("meaning_group_name_required"), field: "name_zh" },
+        { ...issue("meaning_group_name_required"), field: "name_en" }
       ])
     ).toEqual(["请填写语义区间名称（中文）", "请填写语义区间名称（英文）"]);
   });

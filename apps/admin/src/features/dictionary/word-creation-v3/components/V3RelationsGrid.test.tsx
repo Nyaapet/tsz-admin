@@ -13,7 +13,7 @@ vi.mock("../../relatedSuggestions", () => ({
     isError: false,
     refetch: vi.fn()
   }),
-  useRelatedWordSenses: () => ({
+  useRelatedWordMeanings: () => ({
     data: undefined,
     isFetching: false,
     isError: false,
@@ -24,14 +24,14 @@ vi.mock("../../relatedSuggestions", () => ({
 it("关联动作完整翻译，切换语言保留待关联输入、关系类型和稳定 ID", () => {
   const observe = vi.fn();
   const initial: DraftMeaningsStepContentWritableV3 = {
-    sense_groups: [],
+    meaning_groups: [],
     pos: [
       {
         pos_id: "pos",
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             sub_pos: "",
             level: "A1",
             depends_on_context: false,
@@ -48,9 +48,9 @@ it("关联动作完整翻译，切换语言保留待关联输入、关系类型�
     return (
       <>
         <V3RelationsGrid
-          sense={draft.pos[0]!.senses[0]!}
+          meaning={draft.pos[0]!.meanings[0]!}
           posIndex={0}
-          senseIndex={0}
+          meaningIndex={0}
           idFactory={() => "stable-relation"}
           change={(mutation) => {
             const next = structuredClone(draft);
@@ -75,7 +75,7 @@ it("关联动作完整翻译，切换语言保留待关联输入、关系类型�
   const input = screen.getByPlaceholderText("Search related entries");
   fireEvent.change(input, { target: { value: "keep" } });
   const snapshot = screen.getByTestId("relations").textContent;
-  expect(JSON.parse(snapshot!).pos[0].senses[0].relations[0]).toMatchObject({
+  expect(JSON.parse(snapshot!).pos[0].meanings[0].relations[0]).toMatchObject({
     id: "stable-relation",
     relation: "synonym",
     pending_target_headword: "keep"

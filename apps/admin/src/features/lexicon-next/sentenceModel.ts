@@ -98,7 +98,7 @@ export function sortExamples(rows: NextSentenceVariant[]) {
 export function exampleLevelContext(
   rows: NextSentenceVariant[],
   reading: string,
-  sense?: string
+  meaning?: string
 ) {
   const ceiling = sentenceLevels.indexOf(reading);
   const available = sentenceLevels.filter((level) =>
@@ -123,7 +123,7 @@ export function exampleLevelContext(
     available,
     selectable,
     fallback: !readable.length && !!available.length,
-    preferred: nearest(selectable, sentenceLevels.indexOf(sense ?? reading))
+    preferred: nearest(selectable, sentenceLevels.indexOf(meaning ?? reading))
   };
 }
 export function randomTranslation(

@@ -69,7 +69,7 @@ describe("classifyV3Problem", () => {
     const reference = {
       id: "draft_relation:relation-1",
       kind: "draft_relation" as const,
-      target: { sense_id: "sense-1" },
+      target: { meaning_id: "meaning-1" },
       stale: true,
       source: { entry_id: "entry-2", node_id: "relation-1" }
     };

@@ -46,7 +46,7 @@ export const yuqueMessages = {
   y_officeEmpty: [
     "未识别出可导入的词条，请检查词形、词义目录与表格标题。",
     "未辨識可匯入的詞條，請檢查詞形、詞義目錄與表格標題。",
-    "No entry found. Check the headword, sense index and table headings."
+    "No entry found. Check the headword, meaning index and table headings."
   ],
   y_officeMissingHead: [
     "未识别词头，请在文档开头填写词条标题或补充原形表格。",
@@ -130,7 +130,7 @@ export const yuqueMessages = {
   y_readingHint: [
     "正在读取公开文档，读取后将匹配词义并检查已有内容。",
     "正在讀取公開文件，隨後將比對詞義與現有內容。",
-    "Reading public document, then matching senses and existing content."
+    "Reading public document, then matching meanings and existing content."
   ],
   y_sideOff: ["收起原文", "收起原文", "Hide source"],
   y_discard: [
@@ -181,9 +181,9 @@ export const yuqueMessages = {
   ],
   y_resume: ["继续审核", "繼續核對", "Resume review"],
   y_panelView: ["按板块", "按區塊", "Sections"],
-  y_senseView: ["按词义", "按詞義", "Senses"],
-  y_senseApply: ["应用当前词义", "套用目前詞義", "Apply this sense"],
-  y_allSenses: ["全部词义", "所有詞義", "All senses"],
+  y_meaningView: ["按词义", "按詞義", "Meanings"],
+  y_meaningApply: ["应用当前词义", "套用目前詞義", "Apply this meaning"],
+  y_allMeanings: ["全部词义", "所有詞義", "All meanings"],
   y_auto: ["自动下一项", "自動下一項", "Auto-advance"],
   y_jump: ["下一项待处理", "下一項待處理", "Next review"],
   y_readyOnly: ["可应用", "可套用", "Ready"],
@@ -287,7 +287,7 @@ export const yuqueMessages = {
   y_linked: [
     "应用当前板块将补入 {{count}} 项关联词义或语义区间",
     "套用目前區塊將補入 {{count}} 項關聯詞義或語義區間",
-    "Applying this section adds {{count}} required senses or groups"
+    "Applying this section adds {{count}} required meanings or groups"
   ],
   y_done: ["已写入当前草稿", "已寫入目前草稿", "Applied to this draft"],
   y_sections: ["导入板块", "匯入區塊", "Import sections"],
@@ -406,7 +406,7 @@ export const yuqueMessages = {
   y_structure: [
     "未识别到词形或词义目录，当前文档仅供对话参考。",
     "未識別到詞形或詞義目錄，目前文件僅供對話參考。",
-    "No form or sense index found. Available for discussion only."
+    "No form or meaning index found. Available for discussion only."
   ],
   y_limit: [
     "草稿超过限制，请减少内容。",
@@ -425,7 +425,7 @@ export const yuqueMessages = {
   y_review: ["待核对", "待核對", "Review"],
   y_conflict: ["保留原值", "保留原值", "Keep current"],
   y_use: ["采用文档值", "採用文件值", "Use source"],
-  y_new: ["新增词义", "新增詞義", "Add sense"],
+  y_new: ["新增词义", "新增詞義", "Add meaning"],
   y_nochange: [
     "没有可直接写入的变更。",
     "沒有可直接寫入的變更。",
@@ -437,7 +437,7 @@ export const yuqueMessages = {
     "{{count}} equivalents scored 100"
   ],
   y_sub: ["细分词性", "細分詞性", "Subcategory"],
-  y_level: ["词义等级", "詞義等級", "Sense level"],
+  y_level: ["词义等级", "詞義等級", "Meaning level"],
   y_context: ["依赖语境", "依賴語境", "Context dependent"],
   y_warning: ["请核对原文", "請核對原文", "Check source"],
   y_all: ["所有变更", "所有變更", "All changes"],

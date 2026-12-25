@@ -69,7 +69,7 @@ const entry: NextEntry = {
   kind: "word",
   revision: 1,
   updated_at: "2026-11-11T00:00:00Z",
-  draft: { schema_version: 1, headword: "fiction", forms: [], senses: [] }
+  draft: { schema_version: 1, headword: "fiction", forms: [], meanings: [] }
 };
 
 function requests() {

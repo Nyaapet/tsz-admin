@@ -10,11 +10,11 @@ import { sentenceTranslationsV3 } from "./meaningsModel";
 /** 独立例句库按词义分页读取；失败与未加载不伪装成空数据。 */
 export function V3ReviewSentences({
   entryId,
-  senseId,
+  meaningId,
   revision
 }: {
   entryId: string;
-  senseId: string;
+  meaningId: string;
   revision: number;
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -43,12 +43,19 @@ export function V3ReviewSentences({
   }, [visible]);
   const query = useQuery({
     enabled: visible && canRead,
-    queryKey: ["shared-sentences", "review", entryId, senseId, revision, page],
+    queryKey: [
+      "shared-sentences",
+      "review",
+      entryId,
+      meaningId,
+      revision,
+      page
+    ],
     queryFn: () =>
       api.sentences.list({
         view: "published",
         entry_id: entryId,
-        sense_id: senseId,
+        meaning_id: meaningId,
         page,
         page_size: 5
       })
@@ -123,10 +130,10 @@ export function V3ReviewSentences({
                         : item.entries.find(
                             (entry) => entry.id === target.target_entry_id
                           );
-                    const sense =
+                    const meaning =
                       target.state === "linked"
-                        ? entry?.senses.find(
-                            (sense) => sense.id === target.target_sense_id
+                        ? entry?.meanings.find(
+                            (meaning) => meaning.id === target.target_meaning_id
                           )
                         : undefined;
                     return (
@@ -145,7 +152,7 @@ export function V3ReviewSentences({
                         {target.state === "pending"
                           ? target.headword
                           : (entry?.headword ?? t("panel_entry"))}
-                        {sense ? ` · ${sense.gloss}` : ""}
+                        {meaning ? ` · ${meaning.gloss}` : ""}
                       </span>
                     );
                   })}

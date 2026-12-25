@@ -39,9 +39,9 @@ function candidate(): PublishedSentenceTargetCandidateV3 {
       spelling: "job",
       base_form_ids: ["base"]
     })),
-    senses: [
+    meanings: [
       {
-        sense_id: "sense",
+        meaning_id: "meaning",
         publication_id: "pub",
         pos_id: "noun",
         base_form_id: "base",
@@ -62,7 +62,7 @@ function target(dialect: "uk" | "us"): ResolvedTarget {
     target_variant_id: dialect,
     target_dialect: dialect,
     target_form_type: "base",
-    target_sense_id: "sense",
+    target_meaning_id: "meaning",
     target_headword: "job",
     target_gloss: "工作"
   };
@@ -125,11 +125,11 @@ it.each([false, true])(
     expect(labels).toEqual(expected);
     expect(onReplace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("原形 job"));
-    const sense = await screen.findByText("工作");
-    expect(sense.querySelector(".v3-component-usage-radio")).toHaveClass(
+    const meaning = await screen.findByText("工作");
+    expect(meaning.querySelector(".v3-component-usage-radio")).toHaveClass(
       "is-checked"
     );
-    fireEvent.click(sense);
+    fireEvent.click(meaning);
     expect(onReplace).toHaveBeenLastCalledWith([old], undefined);
   }
 );
@@ -169,11 +169,11 @@ it.each(["uk", "us"] as const)(
     await expandJob();
     expect(screen.getAllByText(/原形 job/)).toHaveLength(1);
     fireEvent.click(screen.getByText("原形 job"));
-    const sense = await screen.findByText("工作");
-    expect(sense.querySelector(".v3-component-usage-radio")).toHaveClass(
+    const meaning = await screen.findByText("工作");
+    expect(meaning.querySelector(".v3-component-usage-radio")).toHaveClass(
       "is-checked"
     );
-    fireEvent.click(sense);
+    fireEvent.click(meaning);
     expect(onReplace).toHaveBeenLastCalledWith([existing], undefined);
     fireEvent.click(screen.getByText("清除关联"));
     expect(onReplace).toHaveBeenLastCalledWith([]);
@@ -248,13 +248,13 @@ it("只读旧关联通过合并路径自动展开和回显，不允许更换", a
       sourceDialect="common"
     />
   );
-  const sense = await screen.findByText("工作");
+  const meaning = await screen.findByText("工作");
   expect(screen.getAllByText(/原形 job/)).toHaveLength(1);
-  expect(sense.querySelector(".v3-component-usage-radio")).toHaveClass(
+  expect(meaning.querySelector(".v3-component-usage-radio")).toHaveClass(
     "is-checked"
   );
-  expect(sense.closest("li")).toHaveClass("ui-cascader-menu-item-disabled");
-  fireEvent.click(sense);
+  expect(meaning.closest("li")).toHaveClass("ui-cascader-menu-item-disabled");
+  fireEvent.click(meaning);
   expect(onReplace).not.toHaveBeenCalled();
 });
 
@@ -302,11 +302,11 @@ it("不同拼写、大小写、词形和词性不能按显示文字误合并", a
   const verb = candidate();
   verb.pos = "verb";
   verb.pos_id = "verb";
-  verb.senses = [
+  verb.meanings = [
     {
-      ...verb.senses[0]!,
+      ...verb.meanings[0]!,
       pos_id: "verb",
-      sense_id: "verb-sense",
+      meaning_id: "verb-meaning",
       gloss: "做零工"
     }
   ];
@@ -329,11 +329,11 @@ it("不同拼写、大小写、词形和词性不能按显示文字误合并", a
 
 it("合并展示仍按每侧可关联词义构造合法坐标，不泄漏专用词义", async () => {
   const item = candidate();
-  item.forms[0]!.allowed_sense_ids = ["us-only"];
-  item.forms[1]!.allowed_sense_ids = ["sense"];
-  item.senses.push(
-    { ...item.senses[0]!, sense_id: "us-only", gloss: "美式专用" },
-    { ...item.senses[0]!, sense_id: "excluded", gloss: "不适用的词义" }
+  item.forms[0]!.allowed_meaning_ids = ["us-only"];
+  item.forms[1]!.allowed_meaning_ids = ["meaning"];
+  item.meanings.push(
+    { ...item.meanings[0]!, meaning_id: "us-only", gloss: "美式专用" },
+    { ...item.meanings[0]!, meaning_id: "excluded", gloss: "不适用的词义" }
   );
   search.mockResolvedValue({ matches: [item], truncated: false });
   const onReplace = vi.fn();
@@ -351,7 +351,13 @@ it("合并展示仍按每侧可关联词义构造合法坐标，不泄漏专用�
   fireEvent.click(screen.getByText("原形 job"));
   fireEvent.click(await screen.findByText("美式专用"));
   expect(onReplace).toHaveBeenLastCalledWith(
-    [{ ...target("us"), target_sense_id: "us-only", target_gloss: "美式专用" }],
+    [
+      {
+        ...target("us"),
+        target_meaning_id: "us-only",
+        target_gloss: "美式专用"
+      }
+    ],
     undefined
   );
   fireEvent.click(screen.getByText("工作"));
@@ -387,11 +393,11 @@ it("分页追加同词形另一侧不增加显示行或丢失选中态", async (
   fireEvent.click(screen.getByRole("button", { name: "加载更多" }));
   await screen.findByText("原形 job");
   expect(screen.getAllByText(/原形 job/)).toHaveLength(1);
-  const sense = screen.getByText("工作");
-  expect(sense.querySelector(".v3-component-usage-radio")).toHaveClass(
+  const meaning = screen.getByText("工作");
+  expect(meaning.querySelector(".v3-component-usage-radio")).toHaveClass(
     "is-checked"
   );
-  fireEvent.click(sense);
+  fireEvent.click(meaning);
   expect(onReplace).toHaveBeenLastCalledWith([target("us")], undefined);
 });
 

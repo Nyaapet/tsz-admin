@@ -611,7 +611,7 @@ export const nextEditorMessages = {
   next_editor_group_missing: [
     "待填写语义区间",
     "待填寫語義區間",
-    "Untitled sense group"
+    "Untitled meaning group"
   ],
   next_editor_derivative: ["派生词", "衍生詞", "Derivative"],
   next_editor_synonym: ["近义词", "近義詞", "Synonym"],
@@ -1126,15 +1126,15 @@ export const nextEditorMessages = {
     "詞義 {{index}} 詞頻必須介於 0–100，最多兩位小數。",
     "Frequency for meaning {{index}} must be 0–100 with at most two decimal places."
   ],
-  next_editor_sense_group_name_invalid: [
+  next_editor_meaning_group_name_invalid: [
     "语义区间名称最多 200 个字符，且不能包含换行或控制字符。",
     "語義區間名稱最多 200 個字元，且不得包含換行或控制字元。",
-    "Sense group names must contain at most 200 characters, with no line breaks or control characters."
+    "Meaning group names must contain at most 200 characters, with no line breaks or control characters."
   ],
-  next_editor_sense_group_subtitle_invalid: [
+  next_editor_meaning_group_subtitle_invalid: [
     "语义区间副标题最多 200 个字符，且不能包含换行或控制字符。",
     "語義區間副標題最多 200 個字元，且不得包含換行或控制字元。",
-    "Sense group subtitles must contain at most 200 characters, with no line breaks or control characters."
+    "Meaning group subtitles must contain at most 200 characters, with no line breaks or control characters."
   ],
   next_editor_meaning_field: [
     "词义 {{index}} · {{field}}",

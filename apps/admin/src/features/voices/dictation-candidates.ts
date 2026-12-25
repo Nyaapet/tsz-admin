@@ -84,7 +84,7 @@ export function parseCandidates(text: string): DictationCandidate[] {
       source_id,
       entry_id: get("词条ID"),
       publication_id: get("当前发布ID"),
-      sense_id: get("词义ID"),
+      meaning_id: get("词义ID"),
       sentence_id: get("例句ID"),
       accent,
       min_level: get("等级"),

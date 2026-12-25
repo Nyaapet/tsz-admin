@@ -269,12 +269,12 @@ export const lexiconEditorPanelMessages = {
   panel_w: ["初", "初", "W"],
   panel_b: ["中", "中", "B"],
   panel_a: ["高", "高", "A"],
-  panel_sense_group: [
+  panel_meaning_group: [
     "语义区间 {{p0}}",
     "語義區間 {{p0}}",
-    "Sense group {{p0}}"
+    "Meaning group {{p0}}"
   ],
-  panel_sense_group_2: ["语义区间", "語義區間", "Sense group"],
+  panel_meaning_group_2: ["语义区间", "語義區間", "Meaning group"],
   panel_no_meanings_or_examples_yet: [
     "暂无词义与例句",
     "暫無詞義與例句",
@@ -1524,7 +1524,7 @@ export const lexiconEditorPanelMessages = {
     "文字內容",
     "Text content"
   ],
-  presentation_impact_label_sense: ["词义", "詞義", "Meaning"],
+  presentation_impact_label_meaning: ["词义", "詞義", "Meaning"],
   presentation_impact_label_definition: ["释义", "釋義", "Definition"],
   presentation_impact_label_sentence: ["例句", "例句", "Example"],
   presentation_impact_label_relation: [
@@ -1670,20 +1670,20 @@ export const lexiconEditorPanelMessages = {
     "詞條內容數量超過上限，請精簡後重試",
     "The entry exceeds the content limit. Reduce it and try again."
   ],
-  validation_sense_group_required: [
+  validation_meaning_group_required: [
     "请至少添加一个语义区间",
     "請至少新增一個語義區間",
-    "Add at least one sense group"
+    "Add at least one meaning group"
   ],
-  validation_sense_group_name_required: [
+  validation_meaning_group_name_required: [
     "请填写语义区间名称",
     "請填寫語義區間名稱",
-    "Enter the sense-group name"
+    "Enter the meaning-group name"
   ],
-  validation_sense_group_name_too_long: [
+  validation_meaning_group_name_too_long: [
     "语义区间名称过长",
     "語義區間名稱過長",
-    "The sense-group name is too long"
+    "The meaning-group name is too long"
   ],
   validation_pos_not_found: [
     "词义关联的词性不存在，请刷新后重试",
@@ -1710,7 +1710,7 @@ export const lexiconEditorPanelMessages = {
     "詞形關聯無效，或第一個發音未配置，請檢查後重試",
     "The form link is invalid or its first pronunciation is not configured. Check and try again."
   ],
-  validation_sense_required: [
+  validation_meaning_required: [
     "请至少添加一条词义",
     "請至少新增一條詞義",
     "Add at least one meaning"
@@ -1735,12 +1735,12 @@ export const lexiconEditorPanelMessages = {
     "請填寫詞頻，取值 0–100 且最多兩位小數",
     "Enter frequency from 0 to 100 with at most two decimal places"
   ],
-  validation_sense_group_not_found: [
+  validation_meaning_group_not_found: [
     "词义关联的语义区间不存在",
     "詞義關聯的語義區間不存在",
-    "The meaning’s sense group does not exist"
+    "The selected meaning group does not exist"
   ],
-  validation_sense_form_group_invalid: [
+  validation_meaning_form_group_invalid: [
     "词义绑定的词形变化组无效，请重新选择本词性的专用组",
     "詞義繫結的詞形變化組無效，請重新選擇本詞性的專用組",
     "The bound form group is invalid. Select a dedicated group for this part of speech again."
@@ -1750,7 +1750,7 @@ export const lexiconEditorPanelMessages = {
     "專用變化組還沒有詞義使用，請在詞義中繫結或改為通用",
     "This dedicated group is unused. Bind it to a meaning or make it common."
   ],
-  validation_sense_form_group_required: [
+  validation_meaning_form_group_required: [
     "本词性没有通用变化组，请为该词义选择专用组或添加通用组",
     "本詞性沒有通用變化組，請為該詞義選擇專用組或新增通用組",
     "This part of speech has no common group. Select a dedicated group or add a common group."
@@ -1840,7 +1840,7 @@ export const lexiconEditorPanelMessages = {
     "關係詞目標在垃圾桶中，請重新選擇",
     "The related entry is in the bin. Select another target."
   ],
-  validation_relation_target_has_no_sense: [
+  validation_relation_target_has_no_meaning: [
     "关系词目标没有可用词义",
     "關係詞目標沒有可用詞義",
     "The related entry has no available meaning"
@@ -1900,12 +1900,12 @@ export const lexiconEditorPanelMessages = {
     "關聯詞目標已歸檔，請先恢復或重新選擇",
     "The related entry is archived. Restore it or select another target."
   ],
-  validation_relation_prebound_target_has_no_sense: [
+  validation_relation_prebound_target_has_no_meaning: [
     "关联词目标还没有词义，请先补充第一词义",
     "關聯詞目標還沒有詞義，請先補充第一詞義",
     "The related entry has no meanings yet. Add its first meaning."
   ],
-  validation_relation_target_sense_deleted: [
+  validation_relation_target_meaning_deleted: [
     "原关联词义已删除，请显式重选词义或删除关联",
     "原關聯詞義已刪除，請顯式重選詞義或刪除關聯",
     "The linked meaning was deleted. Explicitly select a meaning again or remove the link."
@@ -1935,7 +1935,7 @@ export const lexiconEditorPanelMessages = {
     "每個詞性都需要填寫詞義",
     "Every part of speech needs meanings"
   ],
-  validation_sense_has_inbound_publication_refs: [
+  validation_meaning_has_inbound_publication_refs: [
     "该词义仍与已发布内容有关联，解除关联后才能移除",
     "該詞義仍與已發布內容有關聯，解除關聯後才能移除",
     "This meaning is linked from published content. Remove those links before deleting it."

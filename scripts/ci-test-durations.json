@@ -102,7 +102,7 @@
     "apps/admin/src/features/dictionary/word-creation-v3/components/V3StepActions.test.tsx": 1481,
     "apps/admin/src/features/dictionary/word-creation-v3/components/V3SynthesisInputs.test.tsx": 56568,
     "apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.defaultTarget.test.tsx": 1663,
-    "apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.emptySense.test.tsx": 1548,
+    "apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.emptyMeaning.test.tsx": 1548,
     "apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.pagination.test.tsx": 2160,
     "apps/admin/src/features/dictionary/word-creation-v3/components/V3TargetCascader.spelling.test.tsx": 2071,
     "apps/admin/src/features/dictionary/word-creation-v3/components/V3TextAssociationPicker.test.tsx": 4550,

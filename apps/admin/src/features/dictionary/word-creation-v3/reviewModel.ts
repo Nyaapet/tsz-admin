@@ -25,7 +25,7 @@ export interface V3ReviewModel {
     baseCount: number;
     formCount: number;
     pronunciationCount: number;
-    senseCount: number;
+    meaningCount: number;
     sentenceCount: number;
     relationCount: number;
   };
@@ -68,7 +68,7 @@ export function buildV3ReviewModel(
       (row) => row.pronunciations
     )
   );
-  const senses = word.meanings.pos.flatMap((pos) => pos.senses);
+  const meanings = word.meanings.pos.flatMap((pos) => pos.meanings);
   const status: V3ReviewStatus =
     word.status === "archived"
       ? "archived"
@@ -113,13 +113,13 @@ export function buildV3ReviewModel(
       ).size,
       formCount: forms.length,
       pronunciationCount: pronunciations.length,
-      senseCount: senses.length,
-      sentenceCount: senses.reduce(
-        (total, sense) => total + sense.sentences.length,
+      meaningCount: meanings.length,
+      sentenceCount: meanings.reduce(
+        (total, meaning) => total + meaning.sentences.length,
         0
       ),
-      relationCount: senses.reduce(
-        (total, sense) => total + sense.relations.length,
+      relationCount: meanings.reduce(
+        (total, meaning) => total + meaning.relations.length,
         0
       )
     }

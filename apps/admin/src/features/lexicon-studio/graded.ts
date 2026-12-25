@@ -14,7 +14,7 @@ const example = z.strictObject({
   en: text,
   zh: text
 });
-const sense = z.strictObject({
+const meaning = z.strictObject({
   level: z.enum(levels).optional(),
   id: text,
   kind: z.enum(["core", "derived"]),
@@ -22,14 +22,27 @@ const sense = z.strictObject({
   definitions: z.partialRecord(z.enum(levels), z.string()),
   examples: z.array(example)
 });
-const group = z.strictObject({
-  id: text,
-  pos: text,
-  zh: text,
-  en: text,
-  pending: z.array(text).optional(),
-  senses: z.array(sense)
-});
+const group = z.preprocess(
+  (value) => {
+    if (
+      !value ||
+      typeof value !== "object" ||
+      !("senses" in value) ||
+      "meanings" in value
+    )
+      return value;
+    const { senses, ...rest } = value;
+    return { ...rest, meanings: senses };
+  },
+  z.strictObject({
+    id: text,
+    pos: text,
+    zh: text,
+    en: text,
+    pending: z.array(text).optional(),
+    meanings: z.array(meaning)
+  })
+);
 const entry = z.strictObject({
   word: text,
   groups: z.array(group).min(1),
@@ -50,7 +63,7 @@ type Issue = {
     | "missingExample"
     | "badRef"
     | "duplicateExample"
-    | "duplicateSense"
+    | "duplicateMeaning"
     | "noTarget";
   at: string;
 };
@@ -91,7 +104,7 @@ function targetWord(input: string) {
   return "";
 }
 // Word boundaries matter: a target such as "art" must not match "party".
-// Inflections are lexical checks only; sense and CEFR still need editorial review.
+// Inflections are lexical checks only; meaning and CEFR still need editorial review.
 function formsOf(word: string, parts: string[]) {
   const base = norm(word);
   const forms = new Set([base]);
@@ -166,7 +179,7 @@ export function auditPreview(raw: string, question: string) {
   const issues: Issue[] = [];
   const problem = (code: Issue["code"], at: string) =>
     issues.push({ code, at });
-  const counts = { groups: 0, senses: 0, definitions: 0, examples: 0 };
+  const counts = { groups: 0, meanings: 0, definitions: 0, examples: 0 };
   let json: unknown;
   try {
     json = JSON.parse(raw);
@@ -211,7 +224,7 @@ export function auditPreview(raw: string, question: string) {
     }
     const ids = new Set<string>(),
       examples = new Set<string>(),
-      senses = new Set<string>();
+      meanings = new Set<string>();
     function register(id: string) {
       if (ids.has(id)) problem("duplicateId", id);
       ids.add(id);
@@ -219,15 +232,15 @@ export function auditPreview(raw: string, question: string) {
     for (const g of data.groups) {
       counts.groups++;
       register(g.id);
-      if (!g.senses.some((s) => s.kind === "core"))
+      if (!g.meanings.some((s) => s.kind === "core"))
         problem("missingCore", g.id);
-      for (const s of g.senses) {
-        counts.senses++;
+      for (const s of g.meanings) {
+        counts.meanings++;
         if (!s.level) problem("missingRating", s.id);
         register(s.id);
-        const senseKey = norm(g.pos) + "|" + norm(s.zh);
-        if (senses.has(senseKey)) problem("duplicateSense", s.id);
-        senses.add(senseKey);
+        const meaningKey = norm(g.pos) + "|" + norm(s.zh);
+        if (meanings.has(meaningKey)) problem("duplicateMeaning", s.id);
+        meanings.add(meaningKey);
         const definitions = new Set<string>();
         for (const level of levels) {
           if (level === "Pre-A1" && s.definitions[level] === undefined)
@@ -267,7 +280,7 @@ export function previewText(raw: string, question: string) {
   const lines = [data.word];
   for (const group of data.groups) {
     lines.push([group.id, group.pos, group.zh, group.en].join(" · "));
-    for (const s of group.senses) {
+    for (const s of group.meanings) {
       lines.push([s.id, s.kind, s.zh, s.level ?? "—"].join(" · "));
       for (const level of levels)
         if (level !== "Pre-A1" || s.definitions[level])

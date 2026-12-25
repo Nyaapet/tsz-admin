@@ -1,7 +1,7 @@
 import { EmptyState } from "@tsz/ui/admin/display";
 import type { LucideIcon } from "lucide-react";
 
-export function SenseEmptyState({
+export function MeaningEmptyState({
   icon: Icon,
   description
 }: {
@@ -11,7 +11,7 @@ export function SenseEmptyState({
   return (
     <EmptyState
       description={
-        <span className="lexicon-next-sense-empty">
+        <span className="lexicon-next-meaning-empty">
           <Icon size={18} aria-hidden="true" />
           {description}
         </span>

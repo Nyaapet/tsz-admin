@@ -2632,3 +2632,62 @@ it("词形恢复继承期间不闪现空音色提示，结果返回后显示当�
   );
   expect(await screen.findByLabelText("英式池 b")).toBeVisible();
 });
+
+it.each([
+  ["grammar", "example", "example"],
+  ["association", "definition", "meaning"]
+] as const)(
+  "%s 正文工具栏与停顿共用历史，时长和目录互不清空",
+  async (mode, textRole, area) => {
+    const onChange = vi.fn();
+    render(
+      <VoiceDialog.Provider
+        value={{ history: null, actions: null, formSettings: true }}
+      >
+        <VoiceEditor
+          mode={mode}
+          textRole={textRole}
+          recommendationArea={area}
+          contextLabel="英文正文"
+          locale="en-GB"
+          voiceProfile={pool([])}
+          onVoiceProfileChange={vi.fn()}
+          previewAdapter={adapter()}
+          onChange={onChange}
+          loadRecommendations={async () => [recommendation("a", "自然朗读")]}
+          value={{ version: 2, text: "blue sky", annotations: [] }}
+        />
+      </VoiceDialog.Provider>
+    );
+    const tools = within(screen.getByRole("group", { name: "正文编辑工具" }));
+    const pause = screen.getByRole("button", { name: "停顿" });
+    if (textRole === "definition")
+      expect(screen.getByLabelText("停顿 0.5 秒")).toBeEnabled();
+    fireEvent.click(pause);
+    expect(tools.getByRole("button", { name: "编辑文本" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    expect(pause).toHaveAttribute("aria-pressed", "true");
+    const seconds = screen.getByLabelText("自定义停顿秒");
+    fireEvent.change(seconds, { target: { value: "0.65" } });
+    fireEvent.keyDown(seconds, { key: "Enter" });
+    fireEvent.mouseDown(screen.getByLabelText("第 1 处词缝"), { button: 0 });
+    const annotations = [{ type: "pause", at: 4, duration_ms: 650 }];
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0].annotations).toEqual(annotations)
+    );
+    fireEvent.click(await screen.findByRole("radio", { name: "完整音色目录" }));
+    expect(
+      await screen.findByRole("searchbox", { name: "搜索音色名称或 ID" })
+    ).toBeVisible();
+    fireEvent.click(tools.getByRole("button", { name: "上一步" }));
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0].annotations).toEqual([])
+    );
+    fireEvent.click(tools.getByRole("button", { name: "下一步" }));
+    await waitFor(() =>
+      expect(onChange.mock.lastCall?.[0].annotations).toEqual(annotations)
+    );
+  }
+);

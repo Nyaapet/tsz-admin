@@ -225,7 +225,7 @@ function ProgressCount({ value }: { value: DraftFormsStepContentV3 }) {
     language: "en",
     completedSteps: [],
     forms: value,
-    meanings: { sense_groups: [], pos: [] },
+    meanings: { meaning_groups: [], pos: [] },
     partOfSpeechCatalog: catalogState.data?.items
   });
   return (
@@ -415,7 +415,7 @@ describe("V3FormsAndPronunciationStep 被引用节点保护", () => {
         pos_id: pos.pos_id,
         form_id: base.id,
         variant_id: variantId,
-        sense_id: "sense-1"
+        meaning_id: "meaning-1"
       },
       { surface: "shared-base", text: "A shared-base example." }
     );
@@ -491,7 +491,7 @@ describe("V3FormsAndPronunciationStep 被引用节点保护", () => {
         pos_id: pos.pos_id,
         form_id: secondBase.id,
         variant_id: variantId,
-        sense_id: "sense-1"
+        meaning_id: "meaning-1"
       },
       { surface: "second-base", text: "A second-base example." }
     );
@@ -553,7 +553,7 @@ describe("V3FormsAndPronunciationStep 被引用节点保护", () => {
                 pos_id: pos.pos_id,
                 form_id: base.id,
                 variant_id: variantId,
-                sense_id: "sense-1"
+                meaning_id: "meaning-1"
               })
             ])
           )

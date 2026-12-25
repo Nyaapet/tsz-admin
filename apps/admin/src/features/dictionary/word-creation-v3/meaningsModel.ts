@@ -2,7 +2,7 @@ import { primaryRegionalVariant } from "@tsz/shared";
 import type {
   AdminWordV3,
   CefrLevel,
-  SenseFormGroupBindingV3,
+  MeaningFormGroupBindingV3,
   Dialect,
   DialectModeV3,
   DraftFormsStepContentV3,
@@ -70,9 +70,9 @@ export function meaningsRequireFormsSave(
       )
     )
       return true;
-    for (const sense of pos.senses) {
+    for (const meaning of pos.meanings) {
       if (
-        boundFormGroupIds(sense).some(
+        boundFormGroupIds(meaning).some(
           (id) =>
             !savedPos.form_groups.some(
               (group) => group.id === id && group.scope === "dedicated"
@@ -81,13 +81,13 @@ export function meaningsRequireFormsSave(
       )
         return true;
       const texts = [
-        ...sense.definitions.flatMap((definition) =>
+        ...meaning.definitions.flatMap((definition) =>
           definition.definition_mode === "en_definition" ||
           definition.definition_mode === "en_sentence"
             ? [definition.content]
             : []
         ),
-        ...sense.sentences.map((sentence) => sentence.en_text)
+        ...meaning.sentences.map((sentence) => sentence.en_text)
       ];
       for (const text of texts) {
         const variants =
@@ -111,12 +111,12 @@ export function meaningsRequireFormsSave(
 }
 
 export function definitionSummary(
-  sense: {
+  meaning: {
     definitions: readonly WordDefinitionV3[];
   },
   fallback = "待填写释义"
 ): string {
-  const definition = sense.definitions[0];
+  const definition = meaning.definitions[0];
   if (!definition) return fallback;
   if (
     definition.definition_mode === "zh_definition" ||
@@ -179,9 +179,9 @@ export function dropEmptySentenceTranslations(
     ...content,
     pos: content.pos.map((pos) => ({
       ...pos,
-      senses: pos.senses.map((sense) => ({
-        ...sense,
-        sentences: sense.sentences.map((sentence) => {
+      meanings: pos.meanings.map((meaning) => ({
+        ...meaning,
+        sentences: meaning.sentences.map((sentence) => {
           const rows = sentenceTranslationsV3(sentence);
           const filled = rows.filter((row) => row.content.text.trim() !== "");
           const kept = filled.length > 0 ? filled : rows.slice(0, 1);
@@ -232,8 +232,8 @@ export function relationDisplaySnapshots(
 ): RelationDisplaySnapshots {
   const snapshots: Record<string, RelationDisplaySnapshot> = {};
   for (const pos of canonical.pos) {
-    for (const sense of pos.senses) {
-      for (const relation of sense.relations) {
+    for (const meaning of pos.meanings) {
+      for (const relation of meaning.relations) {
         if (
           !relation.target_headword &&
           !relation.target_gloss &&
@@ -304,15 +304,15 @@ export function prepareTextLinksForSave(
 ): DraftMeaningsStepContentWritableV3 {
   const next = structuredClone(content);
   for (const pos of next.pos)
-    for (const sense of pos.senses) {
+    for (const meaning of pos.meanings) {
       const texts = [
-        ...sense.definitions.flatMap((definition) =>
+        ...meaning.definitions.flatMap((definition) =>
           definition.definition_mode === "en_definition" ||
           definition.definition_mode === "en_sentence"
             ? [definition.content]
             : []
         ),
-        ...sense.sentences.map((sentence) => sentence.en_text)
+        ...meaning.sentences.map((sentence) => sentence.en_text)
       ];
       for (const text of texts) {
         const variants =
@@ -415,7 +415,7 @@ export function toWritableMeanings(
   canonical: DraftMeaningsStepContentV3
 ): DraftMeaningsStepContentWritableV3 {
   return {
-    sense_groups: canonical.sense_groups.map((group) => ({
+    meaning_groups: canonical.meaning_groups.map((group) => ({
       id: group.id,
       name_zh: group.name_zh,
       name_en: group.name_en,
@@ -437,34 +437,34 @@ export function toWritableMeanings(
           ...variantSidecars(variant)
         }))
       })),
-      senses: pos.senses.map((sense) => ({
-        id: sense.id,
-        sub_pos: sense.sub_pos,
-        level: sense.level,
-        ...(sense.sense_group_id === undefined
+      meanings: pos.meanings.map((meaning) => ({
+        id: meaning.id,
+        sub_pos: meaning.sub_pos,
+        level: meaning.level,
+        ...(meaning.meaning_group_id === undefined
           ? {}
-          : { sense_group_id: sense.sense_group_id }),
-        ...(sense.form_group_ids === undefined
+          : { meaning_group_id: meaning.meaning_group_id }),
+        ...(meaning.form_group_ids === undefined
           ? {}
-          : { form_group_ids: [...sense.form_group_ids] }),
-        ...(sense.form_group_id === undefined
+          : { form_group_ids: [...meaning.form_group_ids] }),
+        ...(meaning.form_group_id === undefined
           ? {}
-          : { form_group_id: sense.form_group_id }),
-        ...(sense.frequency === undefined
+          : { form_group_id: meaning.form_group_id }),
+        ...(meaning.frequency === undefined
           ? {}
-          : { frequency: sense.frequency }),
-        depends_on_context: sense.depends_on_context,
+          : { frequency: meaning.frequency }),
+        depends_on_context: meaning.depends_on_context,
         // 释义级成分用词是后端 B1 起才返回的可选字段；逐字段重建时必须显式带上，
         // 否则草稿一进编辑器就丢、再保存一次就把后端清空。
-        ...(sense.component_usages === undefined
+        ...(meaning.component_usages === undefined
           ? {}
           : {
-              component_usages: sense.component_usages.map((usage) =>
+              component_usages: meaning.component_usages.map((usage) =>
                 structuredClone(usage)
               )
             }),
-        definitions: sense.definitions.map(cloneDefinition),
-        sentences: sense.sentences.map((sentence) => ({
+        definitions: meaning.definitions.map(cloneDefinition),
+        sentences: meaning.sentences.map((sentence) => ({
           id: sentence.id,
           level: sentence.level,
           en_text: cloneEnglishText(sentence.en_text),
@@ -473,18 +473,18 @@ export function toWritableMeanings(
           zh_translations: sentenceTranslationsV3(sentence),
           links: sentence.links.map((link) => ({
             word_id: link.word_id,
-            sense_id: link.sense_id,
+            meaning_id: link.meaning_id,
             role: link.role
           }))
         })),
-        relations: sense.relations.map((relation) => {
+        relations: meaning.relations.map((relation) => {
           const hasTargetWord = Boolean(relation.target_word_id);
-          const hasTargetSense = Boolean(relation.target_sense_id);
-          const bound = hasTargetWord && hasTargetSense;
+          const hasTargetMeaning = Boolean(relation.target_meaning_id);
+          const bound = hasTargetWord && hasTargetMeaning;
           const pendingHeadword = relation.pending_target_headword?.trim();
           const pendingGloss = relation.pending_target_gloss?.trim();
           if (
-            hasTargetWord !== hasTargetSense ||
+            hasTargetWord !== hasTargetMeaning ||
             (bound && (Boolean(pendingHeadword) || Boolean(pendingGloss))) ||
             (!bound && !pendingHeadword) ||
             (!bound && Boolean(relation.target_status))
@@ -497,7 +497,7 @@ export function toWritableMeanings(
             ...(bound
               ? {
                   target_word_id: relation.target_word_id,
-                  target_sense_id: relation.target_sense_id
+                  target_meaning_id: relation.target_meaning_id
                 }
               : {
                   ...(pendingHeadword
@@ -568,38 +568,39 @@ export function formGroupLabel(
   return format(index + 1, spelling);
 }
 
-export function boundFormGroupIds(sense: {
+export function boundFormGroupIds(meaning: {
   form_group_id?: string;
   form_group_ids?: readonly string[];
 }): readonly string[] {
   return (
-    sense.form_group_ids ?? (sense.form_group_id ? [sense.form_group_id] : [])
+    meaning.form_group_ids ??
+    (meaning.form_group_id ? [meaning.form_group_id] : [])
   );
 }
 
 export function setFormGroupBindings(
-  sense: { form_group_id?: string; form_group_ids?: string[] },
+  meaning: { form_group_id?: string; form_group_ids?: string[] },
   ids: readonly string[]
 ) {
-  delete sense.form_group_id;
-  sense.form_group_ids = [...new Set(ids)].sort();
+  delete meaning.form_group_id;
+  meaning.form_group_ids = [...new Set(ids)].sort();
 }
 
 export function formGroupBindingPatches(
   meanings: DraftMeaningsStepContentWritableV3,
   saved: DraftMeaningsStepContentV3
-): SenseFormGroupBindingV3[] {
+): MeaningFormGroupBindingV3[] {
   return saved.pos
     .flatMap((pos) => {
       const local = meanings.pos.find((item) => item.pos_id === pos.pos_id);
-      return pos.senses.flatMap((sense) => {
-        const next = local?.senses.find((item) => item.id === sense.id);
+      return pos.meanings.flatMap((meaning) => {
+        const next = local?.meanings.find((item) => item.id === meaning.id);
         return next &&
           JSON.stringify([...boundFormGroupIds(next)].sort()) !==
-            JSON.stringify([...boundFormGroupIds(sense)].sort())
+            JSON.stringify([...boundFormGroupIds(meaning)].sort())
           ? [
               {
-                sense_id: sense.id,
+                meaning_id: meaning.id,
                 ...(next.form_group_ids !== undefined
                   ? { form_group_ids: [...next.form_group_ids] }
                   : next.form_group_id
@@ -610,7 +611,7 @@ export function formGroupBindingPatches(
           : [];
       });
     })
-    .sort((a, b) => a.sense_id.localeCompare(b.sense_id));
+    .sort((a, b) => a.meaning_id.localeCompare(b.meaning_id));
 }
 
 export function syncFormGroupBindings(
@@ -620,14 +621,14 @@ export function syncFormGroupBindings(
   const next = structuredClone(meanings);
   for (const pos of next.pos) {
     const source = saved.pos.find((item) => item.pos_id === pos.pos_id);
-    for (const sense of pos.senses) {
-      const binding = source?.senses.find((item) => item.id === sense.id);
+    for (const meaning of pos.meanings) {
+      const binding = source?.meanings.find((item) => item.id === meaning.id);
       if (!binding) continue;
       if (binding.form_group_ids !== undefined)
-        sense.form_group_ids = [...binding.form_group_ids];
-      else delete sense.form_group_ids;
-      if (binding.form_group_id) sense.form_group_id = binding.form_group_id;
-      else delete sense.form_group_id;
+        meaning.form_group_ids = [...binding.form_group_ids];
+      else delete meaning.form_group_ids;
+      if (binding.form_group_id) meaning.form_group_id = binding.form_group_id;
+      else delete meaning.form_group_id;
     }
   }
   return next;
@@ -652,9 +653,9 @@ export function formGroupBindingsChanged(
   ) =>
     value.pos
       .flatMap((pos) =>
-        pos.senses.flatMap((sense) =>
-          boundFormGroupIds(sense).map(
-            (id) => `${pos.pos_id}:${sense.id}:${id}`
+        pos.meanings.flatMap((meaning) =>
+          boundFormGroupIds(meaning).map(
+            (id) => `${pos.pos_id}:${meaning.id}:${id}`
           )
         )
       )
@@ -668,8 +669,8 @@ export function countFormGroupBindings(
 ): Map<string, number> {
   const counts = new Map<string, number>();
   for (const pos of meanings.pos) {
-    for (const sense of pos.senses) {
-      for (const id of boundFormGroupIds(sense)) {
+    for (const meaning of pos.meanings) {
+      for (const id of boundFormGroupIds(meaning)) {
         counts.set(id, (counts.get(id) ?? 0) + 1);
       }
     }
@@ -693,23 +694,23 @@ export function newGrammarStructure(
 
 function createDefaultPosMeanings(
   posId: string,
-  senseGroupId: string,
+  meaningGroupId: string,
   spellingMode: DialectModeV3,
   idFactory: () => string
 ): WordPosMeaningsWritableV3 {
-  const senseId = idFactory();
+  const meaningId = idFactory();
   return {
     pos_id: posId,
     grammar_structures: [newGrammarStructure(idFactory, spellingMode)],
-    senses: [
+    meanings: [
       {
-        id: senseId,
+        id: meaningId,
         sub_pos: "",
-        level: DEFAULT_SENSE_LEVEL,
-        sense_group_id: senseGroupId,
+        level: DEFAULT_MEANING_LEVEL,
+        meaning_group_id: meaningGroupId,
         depends_on_context: false,
         // 自动播种的这条词义也按等级铺好默认释义行，和手动「添加词义」一致。
-        definitions: defaultDefinitions(DEFAULT_SENSE_LEVEL, idFactory),
+        definitions: defaultDefinitions(DEFAULT_MEANING_LEVEL, idFactory),
         sentences: [],
         relations: []
       }
@@ -808,31 +809,31 @@ export function defaultDefinitions(
 }
 
 /** 自动播种与手动新增的词义都从这个等级起步。 */
-export const DEFAULT_SENSE_LEVEL = "A1";
+export const DEFAULT_MEANING_LEVEL = "A1";
 
 /** 新草稿默认摆够的语义区间录入位数量。 */
-export const DEFAULT_SENSE_GROUP_SLOTS = 5;
+export const DEFAULT_MEANING_GROUP_SLOTS = 5;
 
 /**
  * 新建的草稿先把语义区间摆够默认条数，录入者不用一条条点「添加语义区间」。
  * 已有的区间一律保留，多于默认条数也不删；名称留空，后端草稿保存不校验空名。
  */
-export function fillDefaultSenseGroups(
+export function fillDefaultMeaningGroups(
   meanings: DraftMeaningsStepContentWritableV3,
   idFactory: () => string
 ): DraftMeaningsStepContentWritableV3 {
-  if (meanings.sense_groups.length >= DEFAULT_SENSE_GROUP_SLOTS) {
+  if (meanings.meaning_groups.length >= DEFAULT_MEANING_GROUP_SLOTS) {
     return meanings;
   }
-  const sense_groups = [...meanings.sense_groups];
-  while (sense_groups.length < DEFAULT_SENSE_GROUP_SLOTS) {
-    sense_groups.push({ id: idFactory(), name_zh: "", name_en: "" });
+  const meaning_groups = [...meanings.meaning_groups];
+  while (meaning_groups.length < DEFAULT_MEANING_GROUP_SLOTS) {
+    meaning_groups.push({ id: idFactory(), name_zh: "", name_en: "" });
   }
-  return { ...meanings, sense_groups };
+  return { ...meanings, meaning_groups };
 }
 
 /**
- * Adds the product defaults directly to a writable V3 draft. Sense groups are
+ * Adds the product defaults directly to a writable V3 draft. Meaning groups are
  * word-level and shared across POS: removing a POS never removes groups, and
  * a new POS reuses the first existing group instead of minting its own.
  */
@@ -846,63 +847,66 @@ export function ensureV3MeaningsForForms(
   const formPosIds = new Set(forms.pos.map((pos) => pos.pos_id));
   const remainingPos = meanings.pos.filter((pos) => formPosIds.has(pos.pos_id));
   const removedPos = meanings.pos.filter((pos) => !formPosIds.has(pos.pos_id));
-  const removedSenseIds = new Set(
-    removedPos.flatMap((pos) => pos.senses.map((sense) => sense.id))
+  const removedMeaningIds = new Set(
+    removedPos.flatMap((pos) => pos.meanings.map((meaning) => meaning.id))
   );
   let crossReferencesChanged = false;
   const keptPos = remainingPos.map((pos) => {
     let posChanged = false;
-    const senses = pos.senses.map((sense) => {
-      const relations = sense.relations.filter(
+    const meanings = pos.meanings.map((meaning) => {
+      const relations = meaning.relations.filter(
         (relation) =>
           !(
             relation.target_word_id === wordId &&
-            relation.target_sense_id &&
-            removedSenseIds.has(relation.target_sense_id)
+            relation.target_meaning_id &&
+            removedMeaningIds.has(relation.target_meaning_id)
           )
       );
-      const sentences = sense.sentences.map((sentence) => {
+      const sentences = meaning.sentences.map((sentence) => {
         const links = sentence.links.filter(
           (link) =>
-            !(link.word_id === wordId && removedSenseIds.has(link.sense_id))
+            !(link.word_id === wordId && removedMeaningIds.has(link.meaning_id))
         );
         if (links.length === sentence.links.length) return sentence;
         posChanged = true;
         return { ...sentence, links };
       });
       if (
-        relations.length === sense.relations.length &&
+        relations.length === meaning.relations.length &&
         sentences.every(
-          (sentence, index) => sentence === sense.sentences[index]
+          (sentence, index) => sentence === meaning.sentences[index]
         )
       ) {
-        return sense;
+        return meaning;
       }
       posChanged = true;
-      return { ...sense, relations, sentences };
+      return { ...meaning, relations, sentences };
     });
     if (!posChanged) return pos;
     crossReferencesChanged = true;
-    return { ...pos, senses };
+    return { ...pos, meanings };
   });
-  let nextGroups = meanings.sense_groups;
+  let nextGroups = meanings.meaning_groups;
   let nextPos =
     removedPos.length === 0 && !crossReferencesChanged ? meanings.pos : keptPos;
   let changed = nextPos !== meanings.pos;
   const groupById = new Map(nextGroups.map((group) => [group.id, group]));
   const appendGroup = (
-    group: DraftMeaningsStepContentWritableV3["sense_groups"][number]
+    group: DraftMeaningsStepContentWritableV3["meaning_groups"][number]
   ) => {
-    if (nextGroups === meanings.sense_groups) nextGroups = [...nextGroups];
+    if (nextGroups === meanings.meaning_groups) nextGroups = [...nextGroups];
     nextGroups.push(group);
     groupById.set(group.id, group);
     changed = true;
   };
 
   for (const pos of nextPos) {
-    for (const sense of pos.senses) {
-      if (sense.sense_group_id && !groupById.has(sense.sense_group_id)) {
-        appendGroup({ id: sense.sense_group_id, name_zh: "", name_en: "" });
+    for (const meaning of pos.meanings) {
+      if (
+        meaning.meaning_group_id &&
+        !groupById.has(meaning.meaning_group_id)
+      ) {
+        appendGroup({ id: meaning.meaning_group_id, name_zh: "", name_en: "" });
       }
     }
   }
@@ -918,14 +922,14 @@ export function ensureV3MeaningsForForms(
     missingPosIds.push(pos.pos_id);
   }
   for (const posId of missingPosIds) {
-    const templateGroups = missingPosTemplates?.sense_groups ?? [];
+    const templateGroups = missingPosTemplates?.meaning_groups ?? [];
     const template = missingPosTemplates?.pos.find(
       (candidate) => candidate.pos_id === posId
     );
     if (template) {
       const templateGroupIds = new Set(
-        template.senses.flatMap((sense) =>
-          sense.sense_group_id ? [sense.sense_group_id] : []
+        template.meanings.flatMap((meaning) =>
+          meaning.meaning_group_id ? [meaning.meaning_group_id] : []
         )
       );
       for (const group of templateGroups) {
@@ -938,17 +942,17 @@ export function ensureV3MeaningsForForms(
       changed = true;
       continue;
     }
-    let senseGroupId = nextGroups[0]?.id;
-    if (!senseGroupId) {
-      const senseGroup = { id: idFactory(), name_zh: "", name_en: "" };
-      appendGroup(senseGroup);
-      senseGroupId = senseGroup.id;
+    let meaningGroupId = nextGroups[0]?.id;
+    if (!meaningGroupId) {
+      const meaningGroup = { id: idFactory(), name_zh: "", name_en: "" };
+      appendGroup(meaningGroup);
+      meaningGroupId = meaningGroup.id;
     }
     if (nextPos === meanings.pos) nextPos = [...nextPos];
     nextPos.push(
       createDefaultPosMeanings(
         posId,
-        senseGroupId,
+        meaningGroupId,
         spellingModeByPos.get(posId) ?? "unified",
         idFactory
       )
@@ -994,7 +998,7 @@ export function ensureV3MeaningsForForms(
     }
   }
 
-  return changed ? { sense_groups: nextGroups, pos: nextPos } : meanings;
+  return changed ? { meaning_groups: nextGroups, pos: nextPos } : meanings;
 }
 
 function variantDialectsMatch(
@@ -1170,7 +1174,7 @@ export function editableEnglishText(
 }
 
 /**
- * 旧后端（capabilities.sense_component_usages 缺失）对 sense 上的未知字段会 400：
+ * 旧后端（capabilities.meaning_component_usages 缺失）对 meaning 上的未知字段会 400：
  * 发送前把释义级成分用词整段剥掉，其余内容原样。
  */
 /**
@@ -1191,7 +1195,7 @@ export function stripBlankRelations(
     !relation.pending_target_gloss?.trim();
   if (
     !content.pos.some((pos) =>
-      pos.senses.some((sense) => sense.relations.some(isBlank))
+      pos.meanings.some((meaning) => meaning.relations.some(isBlank))
     )
   ) {
     return content;
@@ -1200,20 +1204,20 @@ export function stripBlankRelations(
     ...content,
     pos: content.pos.map((pos) => ({
       ...pos,
-      senses: pos.senses.map((sense) => ({
-        ...sense,
-        relations: sense.relations.filter((relation) => !isBlank(relation))
+      meanings: pos.meanings.map((meaning) => ({
+        ...meaning,
+        relations: meaning.relations.filter((relation) => !isBlank(relation))
       }))
     }))
   };
 }
 
-export function stripSenseComponentUsages(
+export function stripMeaningComponentUsages(
   content: DraftMeaningsStepContentWritableV3
 ): DraftMeaningsStepContentWritableV3 {
   if (
     !content.pos.some((pos) =>
-      pos.senses.some((sense) => sense.component_usages !== undefined)
+      pos.meanings.some((meaning) => meaning.component_usages !== undefined)
     )
   ) {
     return content;
@@ -1222,8 +1226,8 @@ export function stripSenseComponentUsages(
     ...content,
     pos: content.pos.map((pos) => ({
       ...pos,
-      senses: pos.senses.map((sense) => {
-        const { component_usages: _dropped, ...rest } = sense;
+      meanings: pos.meanings.map((meaning) => {
+        const { component_usages: _dropped, ...rest } = meaning;
         return rest;
       })
     }))

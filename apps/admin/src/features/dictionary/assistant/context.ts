@@ -10,7 +10,7 @@ import {
   dropEmptySentenceTranslations,
   stripBlankRelations,
   prepareTextLinksForSave,
-  stripSenseComponentUsages
+  stripMeaningComponentUsages
 } from "../word-creation-v3/meaningsModel";
 
 export interface AssistantEditorContext {
@@ -81,9 +81,9 @@ export function assistantSnapshot(context: AssistantEditorContext) {
       meanings: prepareTextLinksForSave(
         stripBlankRelations(
           dropEmptySentenceTranslations(
-            word.capabilities.sense_component_usages === true
+            word.capabilities.meaning_component_usages === true
               ? meanings
-              : stripSenseComponentUsages(meanings)
+              : stripMeaningComponentUsages(meanings)
           )
         ),
         word.capabilities.text_links === true

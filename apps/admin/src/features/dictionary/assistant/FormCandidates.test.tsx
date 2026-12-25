@@ -25,7 +25,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 function context(): AssistantEditorContext {
   const forms = { forms_format: "shared_v1" as const, contents: [], pos: [] };
-  const meanings = { sense_groups: [], pos: [] };
+  const meanings = { meaning_groups: [], pos: [] };
   return {
     word: {
       schema_version: 3,

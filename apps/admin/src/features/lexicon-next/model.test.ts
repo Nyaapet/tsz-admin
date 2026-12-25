@@ -10,8 +10,8 @@ import {
   grammarBindingIssues,
   defaultDefinitionGrammar,
   grammarDraftForSave,
-  grammarMatchesSense,
-  grammarSelectMatchesSense,
+  grammarMatchesMeaning,
+  grammarSelectMatchesMeaning,
   normalizeGrammarVariants
 } from "./model";
 
@@ -30,9 +30,14 @@ it("只为缺失的已配置词性补模板，保留已有内容、共享区间�
         form_groups: []
       }))
     },
-    sense_groups: [{ id: "group", name_zh: "中心", name_en: "centre" }],
-    senses: [
-      { id: "sense", part_of_speech: "noun", definitions: [], equivalents: [] }
+    meaning_groups: [{ id: "group", name_zh: "中心", name_en: "centre" }],
+    meanings: [
+      {
+        id: "meaning",
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: []
+      }
     ],
     grammar_structures: [
       { id: "grammar", part_of_speech: "noun", variants: [] }
@@ -41,30 +46,30 @@ it("只为缺失的已配置词性补模板，保留已有内容、共享区间�
   const before = structuredClone(initial);
   const capabilities = {
     grammarAvailable: true,
-    senseGroupsAvailable: true,
-    senseMetadataAvailable: true
+    meaningGroupsAvailable: true,
+    meaningMetadataAvailable: true
   };
   const next = ensureMeaningTemplates(initial, capabilities);
   expect(initial).toEqual(before);
-  expect(next.senses).toHaveLength(2);
-  expect(next.senses[0]).toBe(initial.senses[0]);
-  expect(next.senses[1]).toMatchObject({
+  expect(next.meanings).toHaveLength(2);
+  expect(next.meanings[0]).toBe(initial.meanings[0]);
+  expect(next.meanings[1]).toMatchObject({
     part_of_speech: "verb",
-    sense_group_id: "group",
+    meaning_group_id: "group",
     level: "A1"
   });
   expect(next.grammar_structures).toHaveLength(2);
   expect(next.grammar_structures![0]).toBe(initial.grammar_structures![0]);
-  expect(next.sense_groups).toBe(initial.sense_groups);
+  expect(next.meaning_groups).toBe(initial.meaning_groups);
   expect(ensureMeaningTemplates(next, capabilities)).toBe(next);
   expect(draftProblem(next)).toBeNull();
   const legacy = ensureMeaningTemplates(initial, {
     grammarAvailable: false,
-    senseGroupsAvailable: false,
-    senseMetadataAvailable: false
+    meaningGroupsAvailable: false,
+    meaningMetadataAvailable: false
   });
   expect(legacy.grammar_structures).toBe(initial.grammar_structures);
-  expect(legacy.senses[1]).toEqual({
+  expect(legacy.meanings[1]).toEqual({
     id: expect.any(String),
     part_of_speech: "verb",
     definitions: [],
@@ -77,8 +82,13 @@ describe("本地草稿预览", () => {
       schema_version: 1,
       headword: "centre",
       forms: [{ id: "english", locale: "en", text: "center" }],
-      senses: [
-        { id: "sense", part_of_speech: null, definitions: [], equivalents: [] }
+      meanings: [
+        {
+          id: "meaning",
+          part_of_speech: null,
+          definitions: [],
+          equivalents: []
+        }
       ]
     };
     expect(previewDraft(draft, "fr-CA", "zh-Hans").missing_forms).toBe(true);
@@ -96,9 +106,9 @@ describe("本地草稿预览", () => {
         { id: "common", locale: "en", text: "shared" },
         { id: "us", locale: "en-US", text: "center" }
       ],
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: null,
           definitions: [
             { id: "def", locale: "en-US", text: "middle", style: "definition" }
@@ -110,8 +120,8 @@ describe("本地草稿预览", () => {
     const original = structuredClone(draft);
     const gb = previewDraft(draft, "en-GB", "zh-Hant");
     expect(gb.forms).toEqual([draft.forms[0]]);
-    expect(gb.senses[0]?.missing_target_definitions).toBe(true);
-    expect(gb.senses[0]?.missing_equivalents).toBe(true);
+    expect(gb.meanings[0]?.missing_target_definitions).toBe(true);
+    expect(gb.meanings[0]?.missing_equivalents).toBe(true);
     const us = previewDraft(
       draft,
       "en-US",
@@ -119,7 +129,7 @@ describe("本地草稿预览", () => {
       partOfSpeechCatalogFixture
     );
     expect(us.forms).toEqual([draft.forms[1]]);
-    expect(us.senses[0]?.equivalents).toEqual(draft.senses[0]?.equivalents);
+    expect(us.meanings[0]?.equivalents).toEqual(draft.meanings[0]?.equivalents);
     expect(draft).toEqual(original);
   });
   it("Unicode 码点限长与空行校验覆盖隐藏语言", () => {
@@ -127,7 +137,7 @@ describe("本地草稿预览", () => {
       schema_version: 1,
       headword: "𠮷".repeat(200),
       forms: [{ id: "hidden", locale: "en-US", text: " " }],
-      senses: []
+      meanings: []
     };
     expect(draftProblem(draft)).toContain("美式英语词形");
     draft.forms = [];
@@ -140,9 +150,9 @@ describe("本地草稿预览", () => {
       schema_version: 1,
       headword: "centre",
       forms: [{ id: "form", locale: "en-US", text: "center" }],
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: null,
           definitions: [
             {
@@ -159,14 +169,14 @@ describe("本地草稿预览", () => {
     expect(draftProblem(draft)).toBeNull();
     for (const control of ["\0", "\t", "\u007f", "\u0085"]) {
       const invalid = structuredClone(draft);
-      invalid.senses[0]!.definitions[0]!.text = `首行${control}次行`;
+      invalid.meanings[0]!.definitions[0]!.text = `首行${control}次行`;
       expect(draftProblem(invalid)).toContain("繁体中文释义");
     }
     for (const field of ["headword", "form", "equivalent"]) {
       const invalid = structuredClone(draft);
       if (field === "headword") invalid.headword = "cen\ntre";
       else if (field === "form") invalid.forms[0]!.text = "cen\nter";
-      else invalid.senses[0]!.equivalents[0]!.text = "中\r\n心";
+      else invalid.meanings[0]!.equivalents[0]!.text = "中\r\n心";
       expect(draftProblem(invalid)).not.toBeNull();
     }
   });
@@ -177,11 +187,11 @@ it("语义区间允许未填名称，限制 Unicode 名称长度，预览保留�
     schema_version: 1,
     headword: "centre",
     forms: [],
-    sense_groups: [{ id: "group", name_zh: "", name_en: "" }],
-    senses: [
+    meaning_groups: [{ id: "group", name_zh: "", name_en: "" }],
+    meanings: [
       {
-        id: "sense",
-        sense_group_id: "group",
+        id: "meaning",
+        meaning_group_id: "group",
         part_of_speech: null,
         definitions: [],
         equivalents: []
@@ -191,12 +201,12 @@ it("语义区间允许未填名称，限制 Unicode 名称长度，预览保留�
   expect(draftProblem(draft)).toBeNull();
   const before = structuredClone(draft);
   const view = previewDraft(draft, "en-US", "zh-Hant");
-  expect(view.sense_groups).toEqual(draft.sense_groups);
-  expect(view.senses[0]!.sense_group_id).toBe("group");
+  expect(view.meaning_groups).toEqual(draft.meaning_groups);
+  expect(view.meanings[0]!.meaning_group_id).toBe("group");
   expect(draft).toEqual(before);
-  draft.sense_groups![0]!.name_zh = "𠮷".repeat(200);
+  draft.meaning_groups![0]!.name_zh = "𠮷".repeat(200);
   expect(draftProblem(draft)).toBeNull();
-  draft.sense_groups![0]!.name_zh += "字";
+  draft.meaning_groups![0]!.name_zh += "字";
   expect(draftProblem(draft)).toContain("语义区间名称");
 });
 
@@ -224,7 +234,7 @@ it("新语法预览按当前方言显示，失效引用保留 ID 并提示问题
         ]
       }
     ],
-    senses: [
+    meanings: [
       {
         id: "s",
         part_of_speech: "noun",
@@ -247,7 +257,7 @@ it("新语法预览按当前方言显示，失效引用保留 ID 并提示问题
   expect(loading.grammar_structures![0]!.variants[0]!.content.text).toBe(
     "a role"
   );
-  expect(loading.senses[0]!.target_definitions[0]).toMatchObject({
+  expect(loading.meanings[0]!.target_definitions[0]).toMatchObject({
     grammar_structure_id: "g",
     text: "role"
   });
@@ -261,8 +271,10 @@ it("新语法预览按当前方言显示，失效引用保留 ID 并提示问题
   expect(
     good.grammar_structures![0]!.variants.map((v) => v.content.text)
   ).toEqual(["a role"]);
-  expect(good.senses[0]!.target_definitions[0]!.grammar_structure_id).toBe("g");
-  draft.senses[0]!.sub_pos = "N-UNCOUNT";
+  expect(good.meanings[0]!.target_definitions[0]!.grammar_structure_id).toBe(
+    "g"
+  );
+  draft.meanings[0]!.sub_pos = "N-UNCOUNT";
   const before = structuredClone(draft);
   const invalid = previewDraft(
     draft,
@@ -271,7 +283,7 @@ it("新语法预览按当前方言显示，失效引用保留 ID 并提示问题
     partOfSpeechCatalogFixture
   );
   expect(invalid.grammar_issues).toHaveLength(1);
-  expect(invalid.senses[0]!.target_definitions[0]!.grammar_structure_id).toBe(
+  expect(invalid.meanings[0]!.target_definitions[0]!.grammar_structure_id).toBe(
     "g"
   );
   expect(draft).toEqual(before);
@@ -294,7 +306,7 @@ it("当前目录改码后，同编码的结构与词义也不能作为有效语�
         }))
       }
     ],
-    senses: [
+    meanings: [
       {
         id: "s",
         part_of_speech: "noun",
@@ -318,7 +330,9 @@ it("当前目录改码后，同编码的结构与词义也不能作为有效语�
   const before = structuredClone(draft);
   const view = previewDraft(draft, "en-GB", "zh-Hans", catalog);
   expect(view.grammar_structures).toEqual([]);
-  expect(view.senses[0]!.target_definitions[0]!.grammar_structure_id).toBe("g");
+  expect(view.meanings[0]!.target_definitions[0]!.grammar_structure_id).toBe(
+    "g"
+  );
   expect(
     view
       .grammar_issues!.filter((issue) => issue.field === "sub_pos")
@@ -334,16 +348,16 @@ it("编辑态按草稿词性匹配语法结构，不因目录暂未同步而隐�
     sub_pos: "N-UNCOUNT-ABSTRACT",
     variants: []
   };
-  const sense = {
+  const meaning = {
     id: "s",
     part_of_speech: "noun",
     sub_pos: "N-UNCOUNT-ABSTRACT",
     definitions: [],
     equivalents: []
   };
-  expect(grammarSelectMatchesSense(grammar, sense)).toBe(true);
+  expect(grammarSelectMatchesMeaning(grammar, meaning)).toBe(true);
   expect(
-    grammarMatchesSense(grammar, sense, {
+    grammarMatchesMeaning(grammar, meaning, {
       ...partOfSpeechCatalogFixture,
       items: partOfSpeechCatalogFixture.items.map((item) =>
         item.code === "noun"
@@ -364,27 +378,32 @@ it("词义总体数据保留空白存量，预览共享元数据并按 V1 校验
     schema_version: 1,
     headword: "job",
     forms: [],
-    senses: [
-      { id: "sense", part_of_speech: "noun", definitions: [], equivalents: [] }
+    meanings: [
+      {
+        id: "meaning",
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: []
+      }
     ]
   };
   expect(draftProblem(draft)).toBeNull();
-  expect(previewDraft(draft, "en-GB", "zh-Hans").senses[0]).not.toHaveProperty(
-    "level"
-  );
-  Object.assign(draft.senses[0]!, {
+  expect(
+    previewDraft(draft, "en-GB", "zh-Hans").meanings[0]
+  ).not.toHaveProperty("level");
+  Object.assign(draft.meanings[0]!, {
     level: "B2",
     frequency: "100.00",
     depends_on_context: false
   });
   expect(draftProblem(draft)).toBeNull();
-  expect(previewDraft(draft, "en-US", "zh-Hans").senses[0]).toMatchObject({
+  expect(previewDraft(draft, "en-US", "zh-Hans").meanings[0]).toMatchObject({
     level: "B2",
     frequency: "100.00",
     depends_on_context: false
   });
   for (const frequency of ["-1", "100.01", "1.234", "1e1", ""]) {
-    draft.senses[0]!.frequency = frequency;
+    draft.meanings[0]!.frequency = frequency;
     expect(draftProblem(draft)).toContain("词频");
   }
 });
@@ -395,9 +414,9 @@ it("明确不绑定不产生缺少选择问题，未选与失效引用仍提示�
     headword: "job",
     forms: [],
     grammar_structures: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         sub_pos: "N-COUNT",
         definitions: [
@@ -438,9 +457,9 @@ it("明确不绑定不产生缺少选择问题，未选与失效引用仍提示�
     "unselected",
     "invalid"
   ]);
-  expect(view.senses[0]!.target_definitions).toEqual([
-    draft.senses[0]!.definitions[0],
-    draft.senses[0]!.definitions[2]
+  expect(view.meanings[0]!.target_definitions).toEqual([
+    draft.meanings[0]!.definitions[0],
+    draft.meanings[0]!.definitions[2]
   ]);
   expect(draft).toEqual(before);
 });
@@ -468,7 +487,7 @@ it("混用通用英语和单一地区变体时报告缺失的英美结构", () =
         ]
       }
     ],
-    senses: []
+    meanings: []
   };
   expect(grammarBindingIssues(draft, partOfSpeechCatalogFixture)).toEqual(
     expect.arrayContaining([
@@ -505,7 +524,7 @@ it("保存前清理已存在目标地区的通用英语混合变体", () => {
         ]
       }
     ],
-    senses: []
+    meanings: []
   };
   const normalized = normalizeGrammarVariants(draft);
   expect(
@@ -536,7 +555,7 @@ it("保存旧的通用加单地区草稿时复制缺失地区内容", () => {
         ]
       }
     ],
-    senses: []
+    meanings: []
   };
   const normalized =
     normalizeGrammarVariants(draft).grammar_structures![0]!.variants;
@@ -565,7 +584,7 @@ it("保存只有通用英语的旧草稿时复制英美两侧内容", () => {
         ]
       }
     ],
-    senses: []
+    meanings: []
   };
   const normalized =
     normalizeGrammarVariants(draft).grammar_structures![0]!.variants;
@@ -596,7 +615,7 @@ it("多标签结构只显示一次，移除后仅对应释义失效，恢复后�
     headword: "work",
     forms: [],
     grammar_structures: [grammar],
-    senses: ["N-COUNT", "N-UNCOUNT", "N-PROPER"].map((sub_pos, index) => ({
+    meanings: ["N-COUNT", "N-UNCOUNT", "N-PROPER"].map((sub_pos, index) => ({
       id: "s" + index,
       part_of_speech: "noun",
       sub_pos,
@@ -618,14 +637,14 @@ it("多标签结构只显示一次，移除后仅对应释义失效，恢复后�
     previewDraft(draft, "en-GB", "zh-Hans", partOfSpeechCatalogFixture);
   expect(preview().grammar_issues).toEqual([]);
   expect(preview().grammar_structures).toHaveLength(1);
-  expect(grammarSelectMatchesSense(grammar, draft.senses[2]!)).toBe(false);
+  expect(grammarSelectMatchesMeaning(grammar, draft.meanings[2]!)).toBe(false);
   grammar.sub_pos_codes = ["N-COUNT"];
   expect(preview().grammar_issues).toMatchObject([
     { node_id: "d1", field: "grammar_structure_id" }
   ]);
-  expect(preview().senses[1]!.target_definitions[0]?.grammar_structure_id).toBe(
-    "shared"
-  );
+  expect(
+    preview().meanings[1]!.target_definitions[0]?.grammar_structure_id
+  ).toBe("shared");
   grammar.sub_pos_codes = ["N-UNCOUNT", "N-COUNT"];
   expect(preview().grammar_issues).toEqual([]);
   grammar.sub_pos_codes = [];
@@ -635,9 +654,9 @@ it("多标签结构只显示一次，移除后仅对应释义失效，恢复后�
     "d1"
   ]);
   expect(
-    grammarMatchesSense(
+    grammarMatchesMeaning(
       { ...grammar, part_of_speech: "prep" },
-      { ...draft.senses[0]!, part_of_speech: "prep", sub_pos: "" },
+      { ...draft.meanings[0]!, part_of_speech: "prep", sub_pos: "" },
       {
         ...partOfSpeechCatalogFixture,
         items: [
@@ -663,7 +682,7 @@ it("旧服务不可用删除整行覆盖多标签，单标签按协商格式提�
     schema_version: 1,
     headword: "work",
     forms: [],
-    senses: [],
+    meanings: [],
     grammar_structures: []
   };
   expect(() =>
@@ -697,7 +716,7 @@ it("混合失效标签保留合法引用，排除整行预览和自动推荐", (
       }
     ]
   };
-  const sense = {
+  const meaning = {
     id: "s",
     part_of_speech: "noun",
     sub_pos: "N-COUNT",
@@ -717,7 +736,7 @@ it("混合失效标签保留合法引用，排除整行预览和自动推荐", (
     headword: "work",
     forms: [],
     grammar_structures: [grammar],
-    senses: [sense]
+    meanings: [meaning]
   };
   const view = previewDraft(
     draft,
@@ -729,10 +748,12 @@ it("混合失效标签保留合法引用，排除整行预览和自动推荐", (
     { node_id: "g", field: "sub_pos" }
   ]);
   expect(view.grammar_structures).toEqual([]);
-  expect(view.senses[0]?.medium_definitions[0]?.grammar_structure_id).toBe("g");
-  expect(grammarSelectMatchesSense(grammar, sense)).toBe(true);
+  expect(view.meanings[0]?.medium_definitions[0]?.grammar_structure_id).toBe(
+    "g"
+  );
+  expect(grammarSelectMatchesMeaning(grammar, meaning)).toBe(true);
   expect(
-    defaultDefinitionGrammar([grammar], sense, partOfSpeechCatalogFixture)
+    defaultDefinitionGrammar([grammar], meaning, partOfSpeechCatalogFixture)
   ).toBeUndefined();
   expect(
     recommendDefinitionGrammar(
@@ -763,7 +784,7 @@ it("详细草稿预览按同一组展示英文释义和词形，原稿及发布�
       { id: "uk", locale: "en-GB", text: "colour" },
       { id: "us", locale: "en-US", text: "color" }
     ],
-    senses: [
+    meanings: [
       {
         id: "s",
         part_of_speech: "noun",
@@ -796,7 +817,7 @@ it("详细草稿预览按同一组展示英文释义和词形，原稿及发布�
   const preview = previewDraft(draft, "en-US", "zh-Hans", undefined, {
     sharedDefinitions: true
   });
-  expect(preview.senses[0]?.target_definitions).toMatchObject([
+  expect(preview.meanings[0]?.target_definitions).toMatchObject([
     {
       id: "old",
       text: "a color",
@@ -805,19 +826,19 @@ it("详细草稿预览按同一组展示英文释义和词形，原稿及发布�
     { id: "shared", text: "another color" }
   ]);
   expect(
-    previewDraft(draft, "en-US", "zh-Hans").senses[0]?.target_definitions
-  ).toEqual([before.senses[0]!.definitions[1]]);
+    previewDraft(draft, "en-US", "zh-Hans").meanings[0]?.target_definitions
+  ).toEqual([before.meanings[0]!.definitions[1]]);
   expect(draft).toEqual(before);
 });
 
-it("accepts Pre-A1 in an edited sense but rejects an unknown level", () => {
+it("accepts Pre-A1 in an edited meaning but rejects an unknown level", () => {
   const draft: NextDraft = {
     schema_version: 1,
     headword: "cat",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         level: "Pre-A1",
         definitions: [],
@@ -826,6 +847,6 @@ it("accepts Pre-A1 in an edited sense but rejects an unknown level", () => {
     ]
   };
   expect(draftProblem(draft)).toBeNull();
-  Object.assign(draft.senses[0]!, { level: "A0" });
+  Object.assign(draft.meanings[0]!, { level: "A0" });
   expect(draftProblem(draft)).not.toBeNull();
 });

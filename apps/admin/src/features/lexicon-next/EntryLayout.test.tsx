@@ -31,7 +31,7 @@ const draft: NextDraft = {
   schema_version: 1,
   headword: "centre",
   forms: [{ id: "common", locale: "en", text: "centre" }],
-  sense_groups: [
+  meaning_groups: [
     { id: "position", name_zh: "位置", name_en: "Position" },
     { id: "unfinished", name_zh: "机构", name_en: " " }
   ],
@@ -45,11 +45,11 @@ const draft: NextDraft = {
       ]
     }
   ],
-  senses: [
+  meanings: [
     {
-      id: "sense1",
+      id: "meaning1",
       part_of_speech: "noun",
-      sense_group_id: "position",
+      meaning_group_id: "position",
       definitions: [
         {
           id: "en1",
@@ -77,9 +77,9 @@ const draft: NextDraft = {
       sentence_ids: ["linked"]
     },
     {
-      id: "sense2",
+      id: "meaning2",
       part_of_speech: "noun",
-      sense_group_id: "position",
+      meaning_group_id: "position",
       definitions: [],
       equivalents: [],
       sentence_ids: ["linked"]
@@ -165,11 +165,11 @@ it("按旧版顺序展示七项，释义和译词按所属词义计数", () => {
   expect(screen.getByText("4/7")).toBeVisible();
   expect(expand("语言识别").getByText(/English/)).toBeVisible();
   expect(expand("基本词性").getByText("名词")).toBeVisible();
-  const senses = expand("多维词义");
-  expect(senses.getByRole("button").parentElement).toHaveTextContent("2 项");
-  expect(senses.getByText("中心")).toBeVisible();
-  expect(senses.getByText("未填写释义")).toBeVisible();
-  expect(senses.getByRole("button")).toHaveAttribute(
+  const meanings = expand("多维词义");
+  expect(meanings.getByRole("button").parentElement).toHaveTextContent("2 项");
+  expect(meanings.getByText("中心")).toBeVisible();
+  expect(meanings.getByText("未填写释义")).toBeVisible();
+  expect(meanings.getByRole("button")).toHaveAttribute(
     "data-readiness-state",
     "incomplete"
   );
@@ -215,7 +215,7 @@ it("明细即时更新，保留空语义区间的待填状态并忽略空白词�
       {
         ...draft,
         forms: [{ id: "blank", locale: "en-US", text: " " }],
-        sense_groups: [
+        meaning_groups: [
           { id: "position", name_zh: "位置", name_en: "Position" },
           { id: "unfinished", name_zh: "机构", name_en: "Institution" }
         ]
@@ -263,7 +263,10 @@ it("多维例句按关联资源去重，随口音、解除关联和可见权限�
     editor(
       {
         ...draft,
-        senses: draft.senses.map((sense) => ({ ...sense, sentence_ids: [] }))
+        meanings: draft.meanings.map((meaning) => ({
+          ...meaning,
+          sentence_ids: []
+        }))
       },
       { sentenceResources }
     )
@@ -273,13 +276,13 @@ it("多维例句按关联资源去重，随口音、解除关联和可见权限�
 });
 
 it("已有无译词声明按所属媒介语言计入词义完成情况", () => {
-  const sense = draft.senses[0]!;
+  const meaning = draft.meanings[0]!;
   const saved: NextDraft = {
     ...draft,
-    senses: [
+    meanings: [
       {
-        ...sense,
-        definitions: sense.definitions.filter((row) => row.locale === "en"),
+        ...meaning,
+        definitions: meaning.definitions.filter((row) => row.locale === "en"),
         equivalents: [],
         no_equivalents: ["zh-Hans"]
       }
@@ -306,7 +309,7 @@ it.each([
     repair: { grammar_unbound: true as const }
   }
 ])("释义的$reason时，所属词义不计为完成", ({ selectedId, repair }) => {
-  const sense = draft.senses[0]!;
+  const meaning = draft.meanings[0]!;
   const withBinding = (
     binding: Pick<NextDefinition, "grammar_structure_id" | "grammar_unbound">
   ): NextDraft => ({
@@ -321,11 +324,11 @@ it.each([
         ]
       }
     ],
-    senses: [
+    meanings: [
       {
-        ...sense,
+        ...meaning,
         definitions: [
-          ...sense.definitions,
+          ...meaning.definitions,
           {
             id: "us-definition",
             locale: "en-US",
@@ -342,15 +345,15 @@ it.each([
     editor(withBinding({ grammar_structure_id: selectedId }))
   );
   fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
-  const senses = expand("多维词义");
-  expect(senses.getByText("中心").closest("li")).toHaveAttribute(
+  const meanings = expand("多维词义");
+  expect(meanings.getByText("中心").closest("li")).toHaveAttribute(
     "data-pending",
     "true"
   );
   expect(screen.getByText("4/7")).toBeVisible();
 
   rerender(editor(withBinding(repair)));
-  expect(senses.getByText("中心").closest("li")).toHaveAttribute(
+  expect(meanings.getByText("中心").closest("li")).toHaveAttribute(
     "data-pending",
     "false"
   );

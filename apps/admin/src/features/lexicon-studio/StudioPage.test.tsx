@@ -362,7 +362,7 @@ it("文档和图片混合拖入时只核对文档，刷新后按需重新引用�
     "ref.png",
     { type: "image/png" }
   );
-  const doc = new File(["each sense takes one example"], "guide.txt", {
+  const doc = new File(["each meaning takes one example"], "guide.txt", {
     type: "text/plain"
   });
   const mount = () =>
@@ -376,7 +376,7 @@ it("文档和图片混合拖入时只核对文档，刷新后按需重新引用�
   fireEvent.drop(prompt, { dataTransfer: { files: [image, doc] } });
   expect(
     await screen.findByRole("textbox", { name: "核对引用文字" })
-  ).toHaveValue("each sense takes one example");
+  ).toHaveValue("each meaning takes one example");
   fireEvent.click(screen.getByRole("button", { name: "确认" }));
   fireEvent.click(screen.getByRole("button", { name: "提炼规则" }));
   await waitFor(() =>
@@ -385,7 +385,9 @@ it("文档和图片混合拖入时只核对文档，刷新后按需重新引用�
       images: [
         { name: "ref.png", data_url: "data:image/png;base64," + sample }
       ],
-      references: [{ name: "guide.txt", text: "each sense takes one example" }]
+      references: [
+        { name: "guide.txt", text: "each meaning takes one example" }
+      ]
     })
   );
   await waitFor(() =>

@@ -47,7 +47,7 @@ import {
   reviewSynthesisLabel
 } from "./presentation";
 import { buildV3ReviewModel } from "./reviewModel";
-import { V3MeaningsPreview, reviewSenseTitle } from "./V3MeaningsPreview";
+import { V3MeaningsPreview, reviewMeaningTitle } from "./V3MeaningsPreview";
 import "./v3-preview.css";
 
 interface Props {
@@ -56,7 +56,7 @@ interface Props {
   readiness?: ReactNode;
   sentenceCount?: number | null;
   playback?: boolean;
-  renderSentences?: (senseId: string) => ReactNode;
+  renderSentences?: (meaningId: string) => ReactNode;
   onEdit?: (nodeId: string) => void;
 }
 
@@ -457,7 +457,7 @@ export function V3ReviewContent({
     );
     document
       .querySelectorAll(
-        ".v3-review [id^=review-sense-], .v3-review #review-forms"
+        ".v3-review [id^=review-meaning-], .v3-review #review-forms"
       )
       .forEach((node) => observer.observe(node));
     return () => observer.disconnect();
@@ -487,7 +487,7 @@ export function V3ReviewContent({
     [t("panel_base_forms"), model.summary.baseCount],
     [t("panel_all_forms"), model.summary.formCount],
     [t("panel_pronunciation"), model.summary.pronunciationCount],
-    [t("panel_meanings_2"), model.summary.senseCount],
+    [t("panel_meanings_2"), model.summary.meaningCount],
     [
       t("panel_examples"),
       sentenceCount === null
@@ -548,7 +548,7 @@ export function V3ReviewContent({
       <div className="v3-review-reading-layout">
         <nav className="v3-review-index" aria-label={t("panel_entry_contents")}>
           <div className="v3-review-index-title">
-            {t("panel_sense_group_2")}
+            {t("panel_meaning_group_2")}
           </div>
           <button
             type="button"
@@ -564,19 +564,19 @@ export function V3ReviewContent({
                   word.forms.pos.find((p) => p.pos_id === pos.pos_id)?.pos ?? ""
                 )}
               </strong>
-              {pos.senses.map((sense, index) => (
+              {pos.meanings.map((meaning, index) => (
                 <button
-                  key={sense.id}
+                  key={meaning.id}
                   type="button"
                   aria-current={
-                    activeId === `review-sense-${sense.id}`
+                    activeId === `review-meaning-${meaning.id}`
                       ? "location"
                       : undefined
                   }
-                  onClick={() => jump(`review-sense-${sense.id}`)}
+                  onClick={() => jump(`review-meaning-${meaning.id}`)}
                 >
                   <span>{String(index + 1).padStart(2, "0")}</span>
-                  {reviewSenseTitle(sense, t)}
+                  {reviewMeaningTitle(meaning, t)}
                 </button>
               ))}
             </div>

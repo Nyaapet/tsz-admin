@@ -32,7 +32,7 @@ export function SharedSentenceAssociationPicker({
   dialect,
   labels,
   sourceEntryId,
-  sourceSenseId,
+  sourceMeaningId,
   sourcePosId,
   sourceForms,
   onTargetLabel,
@@ -45,7 +45,7 @@ export function SharedSentenceAssociationPicker({
   matchByKind?: boolean;
   /** 例句所处词条／词义：候选排序时默认置顶（任务 #34）。 */
   sourceEntryId?: string;
-  sourceSenseId?: string;
+  sourceMeaningId?: string;
   sourcePosId?: string;
   sourceForms?: AdminWordV3["forms"];
   onTargetLabel?: (id: string, label: SentenceTargetLabel) => void;
@@ -99,7 +99,7 @@ export function SharedSentenceAssociationPicker({
     const target = selected.target;
     const label =
       target.state === "linked"
-        ? labels?.[`${target.target_entry_id}:${target.target_sense_id}`]
+        ? labels?.[`${target.target_entry_id}:${target.target_meaning_id}`]
         : target;
     return (
       <Flex vertical gap="small" style={{ maxWidth: "min(760px, 85vw)" }}>
@@ -134,7 +134,7 @@ export function SharedSentenceAssociationPicker({
           draftOnly
           sourceDialect={dialect}
           prioritizedEntryId={sourceEntryId}
-          prioritizedSenseId={sourceSenseId}
+          prioritizedMeaningId={sourceMeaningId}
           prioritizedPosId={sourcePosId}
           prioritizedForms={sourceForms}
           selectedTarget={
@@ -144,7 +144,7 @@ export function SharedSentenceAssociationPicker({
                   target_pos_id: target.target_pos_id,
                   target_form_id: target.target_form_id,
                   target_variant_id: target.target_variant_id,
-                  target_sense_id: target.target_sense_id
+                  target_meaning_id: target.target_meaning_id
                 }
               : undefined
           }
@@ -227,7 +227,7 @@ export function SharedSentenceAssociationPicker({
                 target_base_form_id: next.target_base_form_id,
                 target_form_id: next.target_form_id,
                 target_variant_id: next.target_variant_id,
-                target_sense_id: next.target_sense_id,
+                target_meaning_id: next.target_meaning_id,
                 target_dialect: next.target_dialect
               }
             })
@@ -241,7 +241,7 @@ export function SharedSentenceAssociationPicker({
           draftOnly
           sourceDialect={dialect}
           prioritizedEntryId={sourceEntryId}
-          prioritizedSenseId={sourceSenseId}
+          prioritizedMeaningId={sourceMeaningId}
           prioritizedPosId={sourcePosId}
           prioritizedForms={sourceForms}
           targets={choice ? [choice] : []}
@@ -282,7 +282,7 @@ export function SharedSentenceAssociationPicker({
             onClick={() => {
               if (mode === "linked" && choice)
                 onTargetLabel?.(
-                  `${choice.target_word_id}:${choice.target_sense_id}`,
+                  `${choice.target_word_id}:${choice.target_meaning_id}`,
                   {
                     headword: choice.target_headword,
                     gloss: choice.target_gloss

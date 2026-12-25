@@ -200,7 +200,11 @@ export function DialogTextPanel({
       {!inlineHistory &&
         (historyHost ? createPortal(history, historyHost) : history)}
       {toolbar && (
-        <div className="tsz-ve-dialog-tools">
+        <div
+          className="tsz-ve-dialog-tools"
+          role={inlineHistory ? "group" : undefined}
+          aria-label={inlineHistory ? t("text_editing_tools") : undefined}
+        >
           {toolbar}
           {inlineHistory && history}
         </div>

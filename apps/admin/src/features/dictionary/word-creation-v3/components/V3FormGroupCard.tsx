@@ -73,12 +73,12 @@ export interface V3FormGroupCardProps {
   posCatalog?: PartOfSpeechCatalogItem;
   formTypes?: readonly FormTypeCatalogItem[];
   dialectControl?: ReactNode;
-  senseScope?: ReactNode;
-  onEditSenses?: () => void;
-  editingSenses?: boolean;
-  onCloseSenses?: () => void;
+  meaningScope?: ReactNode;
+  onEditMeanings?: () => void;
+  editingMeanings?: boolean;
+  onCloseMeanings?: () => void;
   /** 词义步里绑定到本组的词义数；只做提示，不在本地清除绑定。 */
-  boundSenseCount?: number;
+  boundMeaningCount?: number;
 }
 
 interface V3DeleteFormButtonProps {
@@ -202,11 +202,11 @@ export function V3FormGroupCard({
   posCatalog,
   formTypes,
   dialectControl,
-  senseScope,
-  onEditSenses,
-  editingSenses = false,
-  onCloseSenses,
-  boundSenseCount = 0
+  meaningScope,
+  onEditMeanings,
+  editingMeanings = false,
+  onCloseMeanings,
+  boundMeaningCount = 0
 }: V3FormGroupCardProps) {
   const { t } = useLexiconEditorTranslation();
   const BASE_REQUIRED_HINT = t("first_base_required");
@@ -395,7 +395,7 @@ export function V3FormGroupCard({
     : undefined;
 
   const bodyId = `v3-form-group-${group.id}-body`;
-  const hasBoundSenses = group.scope === "dedicated" && boundSenseCount > 0;
+  const hasBoundMeanings = group.scope === "dedicated" && boundMeaningCount > 0;
   const isEmpty = group.members.length === 0;
   const isEmptyOverview = hasOverview && isEmpty;
 
@@ -464,29 +464,29 @@ export function V3FormGroupCard({
               {t("add_form")}
             </Button>
           </Dropdown>
-          {onEditSenses ? (
+          {onEditMeanings ? (
             <Popover
               trigger="click"
               placement="bottomRight"
-              open={editingSenses}
+              open={editingMeanings}
               onOpenChange={(open) =>
-                open ? onEditSenses() : onCloseSenses?.()
+                open ? onEditMeanings() : onCloseMeanings?.()
               }
               destroyOnHidden
               fresh
-              content={editingSenses ? senseScope : <span />}
+              content={editingMeanings ? meaningScope : <span />}
             >
               <Button
-                type={hasBoundSenses ? "primary" : "default"}
-                ghost={!hasBoundSenses}
+                type={hasBoundMeanings ? "primary" : "default"}
+                ghost={!hasBoundMeanings}
                 size="small"
                 aria-label={t("dedicated_group_label", {
                   group: groupIndex + 1
                 })}
-                aria-expanded={editingSenses}
+                aria-expanded={editingMeanings}
               >
-                {hasBoundSenses
-                  ? t("dedicated_count", { count: boundSenseCount })
+                {hasBoundMeanings
+                  ? t("dedicated_count", { count: boundMeaningCount })
                   : t(
                       onlineDraft ? "forms_assign_meanings" : "dedicated_forms"
                     )}

@@ -95,7 +95,7 @@ function v3Draft(wordId = WORD_ID): AdminWordDraftV3Envelope {
         pronunciation_normalization_version: "nfkc_trim_lower_v1"
       },
       forms: { pos: [] },
-      meanings: { sense_groups: [], pos: [] },
+      meanings: { meaning_groups: [], pos: [] },
       completed_steps: [],
       max_reachable_step: "basics",
       created_by: "019d2c55-1f9e-7f88-a189-a2b8a07153fc",
@@ -186,7 +186,7 @@ describe("createV3WordRequests", () => {
       schema_version: 3,
       base_revision: 5,
       intent: "complete",
-      content: { sense_groups: [], pos: [] }
+      content: { meaning_groups: [], pos: [] }
     };
     const publishInput: PublishAdminWordV3Input = {
       schema_version: 3,
@@ -415,7 +415,7 @@ describe("createV3WordRequests", () => {
       schema_version: 3,
       base_revision: 1,
       intent: "save",
-      content: { sense_groups: [], pos: [] }
+      content: { meaning_groups: [], pos: [] }
     };
     vi.mocked(endpoints.get).mockResolvedValue(v3Draft(OTHER_WORD_ID));
     vi.mocked(endpoints.saveFormsStepV3).mockResolvedValue(mismatched);
@@ -504,9 +504,9 @@ describe("createV3WordRequests", () => {
 
   it("keeps the V3 meanings write body free of response-only bridge projections", () => {
     type Sentence =
-      SaveMeaningsStepInputV3["content"]["pos"][number]["senses"][number]["sentences"][number];
+      SaveMeaningsStepInputV3["content"]["pos"][number]["meanings"][number]["sentences"][number];
     type Relation =
-      SaveMeaningsStepInputV3["content"]["pos"][number]["senses"][number]["relations"][number];
+      SaveMeaningsStepInputV3["content"]["pos"][number]["meanings"][number]["relations"][number];
 
     expectTypeOf<Sentence>().not.toHaveProperty("associations");
     expectTypeOf<Sentence>().not.toHaveProperty("associations_state");

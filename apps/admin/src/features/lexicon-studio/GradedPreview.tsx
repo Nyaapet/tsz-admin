@@ -63,17 +63,18 @@ export const GradedPreview = memo(function GradedPreview({
               {group.en} · {group.pos}
             </span>
           </h3>
-          {group.senses.map((sense, j) => (
+          {group.meanings.map((meaning, j) => (
             <div key={j}>
               <h4>
-                {sense.id} · {t(sense.kind)} · {sense.zh}
-                {sense.level && " · " + sense.level}
+                {meaning.id} · {t(meaning.kind)} · {meaning.zh}
+                {meaning.level && " · " + meaning.level}
               </h4>
               <table>
                 <tbody>
                   {levels
                     .filter(
-                      (level) => level !== "Pre-A1" || sense.definitions[level]
+                      (level) =>
+                        level !== "Pre-A1" || meaning.definitions[level]
                     )
                     .map((level) => (
                       <tr key={level}>
@@ -81,16 +82,16 @@ export const GradedPreview = memo(function GradedPreview({
                         <td
                           lang="en"
                           data-invalid={issues.some(
-                            (issue) => issue.at === sense.id + " · " + level
+                            (issue) => issue.at === meaning.id + " · " + level
                           )}
                         >
-                          {sense.definitions[level] || "—"}
+                          {meaning.definitions[level] || "—"}
                         </td>
                       </tr>
                     ))}
                 </tbody>
               </table>
-              {sense.examples.map((ex, k) => (
+              {meaning.examples.map((ex, k) => (
                 <div key={k} className="studio-example">
                   <small>
                     {ex.id} → {ex.ref} · {ex.scene}

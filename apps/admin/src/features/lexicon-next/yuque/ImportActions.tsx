@@ -81,7 +81,7 @@ export function ImportActions({
         disabled={disabled || !plans?.single?.changed || !!plans.single.blocked}
         onClick={() => setDialog("single")}
       >
-        {t(view.sense ? "y_senseApply" : "y_single")}
+        {t(view.meaning ? "y_meaningApply" : "y_single")}
       </Button>
       <Button
         type={importer?.dirty ? "default" : "primary"}

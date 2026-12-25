@@ -950,7 +950,7 @@ describe("当前词条关联与离开保护", () => {
       <SentenceEditor
         sentence={example()}
         sourceWord={sentenceWord("source", "make")}
-        sourceSenseId="sense"
+        sourceMeaningId="meaning"
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />
@@ -979,7 +979,7 @@ describe("当前词条关联与离开保护", () => {
       <SentenceEditor
         sentence={current}
         sourceWord={sentenceWord("source", "make")}
-        sourceSenseId="sense"
+        sourceMeaningId="meaning"
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />
@@ -1020,7 +1020,7 @@ describe("当前词条关联与离开保护", () => {
         <SentenceEditor
           sentence={example()}
           sourceWord={word}
-          sourceSenseId="sense"
+          sourceMeaningId="meaning"
           onClose={vi.fn()}
           onSaved={vi.fn()}
         />
@@ -1034,7 +1034,7 @@ describe("当前词条关联与离开保护", () => {
       expect(api.sentences.create).not.toHaveBeenCalled();
     }
   );
-  it.each(["homograph", "pending", "other-sense", "entry_only"])(
+  it.each(["homograph", "pending", "other-meaning", "entry_only"])(
     "%s 不能满足当前关联，但仍允许进入编辑器修复",
     async (state) => {
       const annotation: SharedSentenceAnnotation = {
@@ -1050,15 +1050,15 @@ describe("当前词条关联与离开保护", () => {
                   ...sentenceTarget(
                     state === "homograph" ? "other-make" : "source"
                   ),
-                  target_sense_id:
-                    state === "other-sense" ? "other-sense" : "sense"
+                  target_meaning_id:
+                    state === "other-meaning" ? "other-meaning" : "meaning"
                 }
       };
       show(
         <SentenceEditor
           sentence={example([annotation])}
           sourceWord={sentenceWord("source", "make")}
-          sourceSenseId="sense"
+          sourceMeaningId="meaning"
           onClose={vi.fn()}
           onSaved={vi.fn()}
         />
@@ -1086,7 +1086,7 @@ describe("当前词条关联与离开保护", () => {
       <SentenceEditor
         sentence={item}
         sourceWord={sentenceWord("source", "make")}
-        sourceSenseId="sense"
+        sourceMeaningId="meaning"
         onClose={vi.fn()}
         onSaved={vi.fn()}
       />
@@ -1112,7 +1112,7 @@ describe("当前词条关联与离开保护", () => {
     await waitFor(() => expect(api.sentences.update).toHaveBeenCalledOnce());
     expect(vi.mocked(api.sentences.update).mock.calls[0]![1]).toMatchObject({
       context_entry_id: "source",
-      context_sense_id: "sense",
+      context_meaning_id: "meaning",
       content: { annotations: [{ ...old, target: sentenceTarget("source") }] }
     });
   });
@@ -1221,7 +1221,7 @@ describe("当前词条关联与离开保护", () => {
             source_segments: [{ start: 0, end: 3, surface: "for" }],
             target: sentenceTarget("source")
           }}
-          labels={{ "source:sense": { headword: "for", gloss: "对于" } }}
+          labels={{ "source:meaning": { headword: "for", gloss: "对于" } }}
           onSelect={select}
           onTargetLabel={vi.fn()}
         />
@@ -1240,13 +1240,13 @@ describe("当前词条关联与离开保护", () => {
       expect.any(AbortSignal)
     );
     fireEvent.click(await screen.findByText(/原形 for/, {}, { timeout: 5000 }));
-    const sense = await screen.findByText("编造（故事、借口等）");
-    expect(sense.closest("li")).toHaveClass("ui-cascader-menu-item-disabled");
-    expect(sense.querySelector(".v3-component-usage-radio")).toHaveClass(
+    const meaning = await screen.findByText("编造（故事、借口等）");
+    expect(meaning.closest("li")).toHaveClass("ui-cascader-menu-item-disabled");
+    expect(meaning.querySelector(".v3-component-usage-radio")).toHaveClass(
       "is-checked"
     );
-    fireEvent.click(sense);
-    fireEvent.keyDown(sense.closest("li")!, { key: "Enter" });
+    fireEvent.click(meaning);
+    fireEvent.keyDown(meaning.closest("li")!, { key: "Enter" });
     expect(select).not.toHaveBeenCalled();
     expect(screen.queryByText("确认关联")).toBeNull();
     fireEvent.click(screen.getByText("清除关联"));

@@ -163,8 +163,8 @@ export function deferUnboundEntryDraftVoices(
   next: NextDraft
 ) {
   const previousDefinitions = new Map(
-    previous.senses.flatMap((sense) =>
-      sense.definitions.map((value) => [value.id, value] as const)
+    previous.meanings.flatMap((meaning) =>
+      meaning.definitions.map((value) => [value.id, value] as const)
     )
   );
   const previousGrammar = new Map(
@@ -178,9 +178,9 @@ export function deferUnboundEntryDraftVoices(
     changed ||= result !== value;
     return result;
   };
-  const senses = next.senses.map((sense) => ({
-    ...sense,
-    definitions: sense.definitions.map((value) => {
+  const meanings = next.meanings.map((meaning) => ({
+    ...meaning,
+    definitions: meaning.definitions.map((value) => {
       const saved = previousDefinitions.get(value.id);
       // 转为共用会调整空侧音色池。重试时按相同范围比较，保留原侧配音。
       const converted =
@@ -196,6 +196,6 @@ export function deferUnboundEntryDraftVoices(
     )
   }));
   return changed
-    ? { ...next, senses, ...(grammar ? { grammar_structures: grammar } : {}) }
+    ? { ...next, meanings, ...(grammar ? { grammar_structures: grammar } : {}) }
     : next;
 }

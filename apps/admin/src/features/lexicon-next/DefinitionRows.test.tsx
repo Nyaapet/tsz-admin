@@ -348,3 +348,57 @@ it.each([false, true])(
     ]);
   }
 );
+
+it("删除已填英文释义前预览正文，取消不改动，确认只删除选中行", async () => {
+  const draft = setup();
+  const remove = screen.getByRole("button", { name: "删除释义 1" });
+  fireEvent.click(remove);
+  expect(draft()).toEqual(initial);
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("centre");
+  expect(dialog).not.toHaveTextContent("middle");
+  fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+  expect(draft()).toEqual(initial);
+  fireEvent.click(remove);
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "删除释义"
+    })
+  );
+  expect(draft().map((r) => r.id)).toEqual(["zh", "gb2", "us", "hant"]);
+});
+it("只有语法设置的释义也要确认，纯空白行直接删除", async () => {
+  const draft = setup(false, [
+    { id: "empty", locale: "zh-Hans", text: "  ", style: "definition" },
+    {
+      id: "configured",
+      locale: "zh-Hans",
+      text: "",
+      style: "definition",
+      grammar_unbound: true
+    }
+  ]);
+  fireEvent.click(screen.getByRole("button", { name: "中文" }));
+  fireEvent.click(screen.getByRole("button", { name: "删除释义 1" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "删除释义 1" }));
+  expect(draft().map((row) => row.id)).toEqual(["configured"]);
+  const modal = await screen.findByRole("dialog");
+  expect(modal).toHaveTextContent("设置");
+  fireEvent.click(within(modal).getByRole("button", { name: "删除释义" }));
+  expect(draft()).toEqual([]);
+});
+it("旧版富文本的标注也需要确认", async () => {
+  const row: NextDefinition = {
+    id: "old-annotated",
+    locale: "zh-Hans",
+    text: "",
+    style: "definition",
+    content: { version: 1, text: "", spans: [], liaisons: [1] }
+  };
+  const draft = setup(false, [row]);
+  fireEvent.click(screen.getByRole("button", { name: "中文" }));
+  fireEvent.click(screen.getByRole("button", { name: "删除释义 1" }));
+  expect(draft()).toEqual([row]);
+  expect(await screen.findByRole("dialog")).toHaveTextContent("设置");
+});

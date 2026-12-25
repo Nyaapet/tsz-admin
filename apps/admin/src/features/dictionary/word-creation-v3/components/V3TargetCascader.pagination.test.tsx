@@ -49,9 +49,9 @@ function candidate(index: number): PublishedSentenceTargetCandidateV3 {
         base_form_ids: [`form-${index}`]
       }
     ],
-    senses: [
+    meanings: [
       {
-        sense_id: `sense-${index}`,
+        meaning_id: `meaning-${index}`,
         publication_id: `pub-${index}`,
         pos_id: `pos-${index}`,
         base_form_id: `form-${index}`,
@@ -124,7 +124,7 @@ it("首批50条后加载第51条并选中完整目标，加载期间阻止重复
         target_base_form_id: "form-50",
         target_form_id: "form-50",
         target_variant_id: "variant-50",
-        target_sense_id: "sense-50"
+        target_meaning_id: "meaning-50"
       })
     ],
     undefined
@@ -142,7 +142,7 @@ it("仅查询发布候选，不显示草稿开关，查询不改动已有引用"
     target_base_form_id: "draft-form",
     target_form_id: "draft-form",
     target_variant_id: "draft-variant",
-    target_sense_id: "draft-sense",
+    target_meaning_id: "draft-meaning",
     target_dialect: "common" as const,
     target_form_type: "base" as const,
     target_headword: "give",
@@ -172,11 +172,11 @@ it.each([true, false])(
     const published = candidate(0);
     const draft = structuredClone(published);
     delete draft.publication_id;
-    delete draft.senses[0]!.publication_id;
-    draft.senses[0]!.gloss = "已有词义草稿文案";
-    draft.senses.push({
-      ...draft.senses[0]!,
-      sense_id: "new-sense",
+    delete draft.meanings[0]!.publication_id;
+    draft.meanings[0]!.gloss = "已有词义草稿文案";
+    draft.meanings.push({
+      ...draft.meanings[0]!,
+      meaning_id: "new-meaning",
       gloss: "新增未发布词义"
     });
     const firstPage = pending<SearchComponentTargetsV3Response>();
@@ -199,14 +199,14 @@ it.each([true, false])(
       [
         expect.objectContaining({
           target_publication_id: "pub-0",
-          target_sense_id: "sense-0"
+          target_meaning_id: "meaning-0"
         })
       ],
       undefined
     );
     fireEvent.click(screen.getByText("新增未发布词义"));
     expect(onReplace.mock.lastCall![0][0]).toMatchObject({
-      target_sense_id: "new-sense"
+      target_meaning_id: "new-meaning"
     });
     expect(onReplace.mock.lastCall![0][0]).not.toHaveProperty(
       "target_publication_id"
@@ -218,9 +218,9 @@ it("跨页同词条合并词形和词义，不重复第一列或丢后页词义"
   const first = candidate(0);
   const second = {
     ...candidate(0),
-    senses: [
-      ...first.senses,
-      { ...first.senses[0]!, sense_id: "other-sense", gloss: "第二词义" }
+    meanings: [
+      ...first.meanings,
+      { ...first.meanings[0]!, meaning_id: "other-meaning", gloss: "第二词义" }
     ]
   };
   const firstPage = pending<SearchComponentTargetsV3Response>();
@@ -312,7 +312,7 @@ it("游标失效保留已有选择，重新加载不再发送旧游标", async (
     target_base_form_id: "form-0",
     target_form_id: "form-0",
     target_variant_id: "variant-0",
-    target_sense_id: "sense-0",
+    target_meaning_id: "meaning-0",
     target_dialect: "common" as const,
     target_form_type: "base",
     target_headword: "give 0",

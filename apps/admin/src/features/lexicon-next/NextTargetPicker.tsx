@@ -171,10 +171,10 @@ export function NextTargetPicker({
           selectedTarget?.target_entry_id === choice.target_word_id &&
           selectedTarget.target_form_id === choice.target_form_id &&
           selectedTarget.target_variant_id === choice.target_variant_id &&
-          selectedTarget.target_sense_id === choice.target_sense_id;
+          selectedTarget.target_meaning_id === choice.target_meaning_id;
         return (
           <Button
-            key={`${choice.target_base_form_id}:${choice.target_form_id}:${choice.target_variant_id}:${choice.target_sense_id}`}
+            key={`${choice.target_base_form_id}:${choice.target_form_id}:${choice.target_variant_id}:${choice.target_meaning_id}`}
             aria-pressed={associationKind ? current : undefined}
             onClick={() => onSelect(choice)}
           >

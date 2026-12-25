@@ -39,7 +39,7 @@ function resolvedUsage(overrides: Partial<ResolvedUsage> = {}): ResolvedUsage {
     target_publication_id: "pub-give",
     target_pos_id: "pos-give",
     target_base_form_id: "base-give",
-    target_sense_id: "sense-give-1",
+    target_meaning_id: "meaning-give-1",
     target_form_id: "form-give",
     target_variant_id: "variant-give",
     target_dialect: "common",
@@ -85,9 +85,9 @@ function giveEntryResponse() {
           }
         ],
         matches: [],
-        senses: [
+        meanings: [
           {
-            sense_id: "sense-give-1",
+            meaning_id: "meaning-give-1",
             publication_id: "pub-give",
             pos_id: "pos-give",
             base_form_id: "form-give",
@@ -138,9 +138,9 @@ function distinguishedColourResponse() {
           }
         ],
         matches: [],
-        senses: [
+        meanings: [
           {
-            sense_id: "sense-colour",
+            meaning_id: "meaning-colour",
             publication_id: "pub-colour",
             pos_id: "pos-colour",
             base_form_id: "form-colour-uk",
@@ -280,7 +280,7 @@ describe("rebuildUsages", () => {
   it("空存量勾选两条：生成 resolved 条目并带上 literal 与新 id", () => {
     const first = resolvedUsage();
     const second = resolvedUsage({
-      target_sense_id: "sense-give-2",
+      target_meaning_id: "meaning-give-2",
       target_gloss: "举办；提供"
     });
     const next = rebuildUsages([], tokens, "give", [
@@ -307,7 +307,7 @@ describe("rebuildUsages", () => {
       id: "usage-up",
       literal: "up",
       target_word_id: "entry-up",
-      target_sense_id: "sense-up-1"
+      target_meaning_id: "meaning-up-1"
     });
     const giveUsage = resolvedUsage();
     const next = rebuildUsages([upUsage], tokens, "give", [
@@ -414,7 +414,7 @@ describe("V3PhraseComponentUsagesCard", () => {
     render(
       <V3PhraseComponentUsagesCard
         onUsagesChange={vi.fn()}
-        senseComponentUsagesEnabled={false}
+        meaningComponentUsagesEnabled={false}
         spelling="give up"
         usages={[resolvedUsage()]}
       />
@@ -508,7 +508,7 @@ describe("V3PhraseComponentUsagesCard", () => {
             }
           ],
           matches: [],
-          senses: []
+          meanings: []
         }
       ]
     });
@@ -560,9 +560,9 @@ describe("V3PhraseComponentUsagesCard", () => {
             }
           ],
           matches: [],
-          senses: [
+          meanings: [
             {
-              sense_id: "sense-give-1",
+              meaning_id: "meaning-give-1",
               publication_id: "pub-give",
               pos_id: "pos-give",
               base_form_id: "form-give",
@@ -570,7 +570,7 @@ describe("V3PhraseComponentUsagesCard", () => {
               gloss: "给；交给"
             },
             {
-              sense_id: "sense-give-2",
+              meaning_id: "meaning-give-2",
               publication_id: "pub-give",
               pos_id: "pos-give",
               base_form_id: "form-give",
@@ -586,7 +586,7 @@ describe("V3PhraseComponentUsagesCard", () => {
       <V3PhraseComponentUsagesCard
         onUsagesChange={onUsagesChange}
         spelling="give up"
-        usages={[resolvedUsage({ target_sense_id: "sense-give-1" })]}
+        usages={[resolvedUsage({ target_meaning_id: "meaning-give-1" })]}
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "关联第 1 个词 give" }));
@@ -598,8 +598,8 @@ describe("V3PhraseComponentUsagesCard", () => {
     const formRow = await expandFirstEntry(baseElement, /原形 give/);
     fireEvent.click(formRow.closest(".ui-cascader-menu-item-content")!);
     // 改选另一条词义：单选下应替换掉原关联，而非并存
-    const otherSense = await screen.findByText("举办；提供");
-    fireEvent.click(otherSense.closest(".ui-cascader-menu-item-content")!);
+    const otherMeaning = await screen.findByText("举办；提供");
+    fireEvent.click(otherMeaning.closest(".ui-cascader-menu-item-content")!);
     await waitFor(() => expect(onUsagesChange).toHaveBeenCalled());
     const written = onUsagesChange.mock.calls.at(
       -1
@@ -608,7 +608,7 @@ describe("V3PhraseComponentUsagesCard", () => {
     expect(written[0]).toEqual(
       expect.objectContaining({
         literal: "give",
-        target_sense_id: "sense-give-2"
+        target_meaning_id: "meaning-give-2"
       })
     );
   });
@@ -669,9 +669,9 @@ describe("V3PhraseComponentUsagesCard", () => {
             }
           ],
           matches: [],
-          senses: [
+          meanings: [
             {
-              sense_id: "sense-give-1",
+              meaning_id: "meaning-give-1",
               publication_id: "pub-give",
               pos_id: "pos-give",
               base_form_id: "base-give",
@@ -679,7 +679,7 @@ describe("V3PhraseComponentUsagesCard", () => {
               gloss: "给；交给"
             },
             {
-              sense_id: "sense-give-2",
+              meaning_id: "meaning-give-2",
               publication_id: "pub-give",
               pos_id: "pos-give",
               base_form_id: "base-give",
@@ -712,8 +712,8 @@ describe("V3PhraseComponentUsagesCard", () => {
     );
     const formRow = await expandFirstEntry(baseElement, /原形 give/);
     fireEvent.click(formRow.closest(".ui-cascader-menu-item-content")!);
-    const senseRow = await screen.findByText("给；交给");
-    fireEvent.click(senseRow.closest(".ui-cascader-menu-item-content")!);
+    const meaningRow = await screen.findByText("给；交给");
+    fireEvent.click(meaningRow.closest(".ui-cascader-menu-item-content")!);
     await waitFor(() => expect(onUsagesChange).toHaveBeenCalled());
     const written = onUsagesChange.mock.calls.at(
       -1
@@ -725,7 +725,7 @@ describe("V3PhraseComponentUsagesCard", () => {
         state: "resolved",
         literal: "give",
         target_word_id: "entry-give",
-        target_sense_id: "sense-give-1",
+        target_meaning_id: "meaning-give-1",
         target_form_id: "form-give",
         target_variant_id: "variant-give",
         target_form_type: "base",
@@ -767,7 +767,7 @@ describe("V3PhraseComponentUsagesCard", () => {
               base_form_ids: []
             }
           ],
-          senses: [{ sense_id: "sense-give-1", gloss: "给；交给" }]
+          meanings: [{ meaning_id: "meaning-give-1", gloss: "给；交给" }]
         }
       ]
     });
@@ -825,9 +825,9 @@ describe("V3PhraseComponentUsagesCard", () => {
               match_kind: "word"
             }
           ],
-          senses: [
+          meanings: [
             {
-              sense_id: "sense-give-1",
+              meaning_id: "meaning-give-1",
               publication_id: "pub-give",
               pos_id: "pos-give",
               base_form_id: "base-give",
@@ -912,7 +912,7 @@ describe("V3PhraseComponentUsagesCard", () => {
             target_publication_id: "pub-colour",
             target_pos_id: "pos-colour",
             target_base_form_id: "form-colour-us",
-            target_sense_id: "sense-colour",
+            target_meaning_id: "meaning-colour",
             target_form_id: "form-colour-us",
             target_variant_id: "variant-colour-us",
             target_dialect: "us",
@@ -944,7 +944,7 @@ describe("V3PhraseComponentUsagesCard", () => {
       target_publication_id: "pub-colour",
       target_pos_id: "pos-colour",
       target_base_form_id: "form-colour-us",
-      target_sense_id: "sense-colour",
+      target_meaning_id: "meaning-colour",
       target_form_id: "form-colour-us",
       target_variant_id: "variant-colour-us",
       target_dialect: "us",
@@ -1036,9 +1036,9 @@ describe("V3PhraseComponentUsagesCard", () => {
     const formRow = await expandFirstEntry(baseElement, /原形 give/);
     fireEvent.click(formRow.closest(".ui-cascader-menu-item-content")!);
     // 单选模式下 radio 圆点是唯一的可视选中指示（antd 单选叶子只有背景高亮）
-    const senseRow = await screen.findByText("给；交给");
+    const meaningRow = await screen.findByText("给；交给");
     expect(
-      senseRow
+      meaningRow
         .closest(".ui-cascader-menu-item")!
         .querySelector(".v3-component-usage-radio")
     ).toHaveClass("is-checked");

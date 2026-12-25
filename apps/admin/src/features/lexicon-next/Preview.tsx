@@ -1,9 +1,9 @@
 import { DialectPreview } from "./DialectPairs";
-import type { NextDialectSense } from "@tsz/types";
+import type { NextDialectMeaning } from "@tsz/types";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { RelationsPreview } from "./Relations";
 import { PhraseComponentSummary } from "./PhraseComponentWords";
-import { SentenceExamplesPreview } from "./SenseSentenceExamples";
+import { SentenceExamplesPreview } from "./MeaningSentenceExamples";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { EquivalentPreview } from "./EquivalentPreview";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
@@ -36,7 +36,7 @@ import type {
   NextEntryView,
   NextGrammarIssue,
   PartOfSpeechCatalogResponse,
-  NextSense,
+  NextMeaning,
   NextPublication,
   NextSentence
 } from "@tsz/types";
@@ -75,18 +75,18 @@ function Lines({
 }
 function PublishedExamples({
   texts,
-  senseId,
+  meaningId,
   target,
   medium,
   heading
 }: {
   texts: NonNullable<NextPublication["sentence_texts"]>;
-  senseId: string;
+  meaningId: string;
   target: string;
   medium: string;
   heading: string;
 }) {
-  const group = texts.by_sense.find((item) => item.sense_id === senseId);
+  const group = texts.by_meaning.find((item) => item.meaning_id === meaningId);
   if (!group) return null;
   const variants = group.example_indices.flatMap(
     (index) => texts.examples[index]?.filter((v) => v.locale === target) ?? []
@@ -311,14 +311,14 @@ function Definitions({
     </p>
   );
 }
-function SenseGroups({ groups }: { groups: NextDraft["sense_groups"] }) {
+function MeaningGroups({ groups }: { groups: NextDraft["meaning_groups"] }) {
   const { t } = useLexiconEditorTranslation();
   return groups?.length ? (
-    <section aria-label={t("sense_groups")}>
-      <h4>{t("sense_groups")}</h4>
+    <section aria-label={t("meaning_groups")}>
+      <h4>{t("meaning_groups")}</h4>
       <ul>
         {groups.map((group) => (
-          <li key={group.id} className="lexicon-next-sense-group">
+          <li key={group.id} className="lexicon-next-meaning-group">
             <div>
               {group.name_zh || t("next_editor_blank_chinese")}
               {group.subtitle_zh?.trim() && (
@@ -337,9 +337,9 @@ function SenseGroups({ groups }: { groups: NextDraft["sense_groups"] }) {
     </section>
   ) : null;
 }
-function senseGroupName(
+function meaningGroupName(
   t: LexiconEditorTranslation,
-  groups: NextDraft["sense_groups"],
+  groups: NextDraft["meaning_groups"],
   id?: string
 ) {
   const group = groups?.find((row) => row.id === id);
@@ -347,43 +347,45 @@ function senseGroupName(
     ? ` · ${group.name_zh || group.name_en || t("next_editor_group_missing")}`
     : "";
 }
-function SenseMetadataSummary({
-  sense
+function MeaningMetadataSummary({
+  meaning
 }: {
-  sense: Pick<NextSense, "level" | "frequency" | "depends_on_context">;
+  meaning: Pick<NextMeaning, "level" | "frequency" | "depends_on_context">;
 }) {
   const { t } = useLexiconEditorTranslation();
   const items = [
-    sense.level && t("next_editor_meaning_level", { level: sense.level }),
-    sense.frequency !== undefined &&
-      t("next_editor_frequency", { frequency: sense.frequency }),
-    sense.depends_on_context !== undefined &&
+    meaning.level && t("next_editor_meaning_level", { level: meaning.level }),
+    meaning.frequency !== undefined &&
+      t("next_editor_frequency", { frequency: meaning.frequency }),
+    meaning.depends_on_context !== undefined &&
       t("next_editor_context", {
         answer: t(
-          sense.depends_on_context ? "next_editor_yes" : "next_editor_no"
+          meaning.depends_on_context ? "next_editor_yes" : "next_editor_no"
         )
       })
   ].filter(Boolean);
   return items.length ? <p>{items.join(" · ")}</p> : null;
 }
 /** 滚动只更新目录，避免重绘正文和播放器。 */
-function SenseIndex({
+function MeaningIndex({
   headingId,
-  senses,
-  posBySense,
-  focusSense
+  meanings,
+  posByMeaning,
+  focusMeaning
 }: {
   headingId: string;
-  senses: NextEntryView["senses"];
-  posBySense: ReadonlyMap<string, string | null | undefined>;
-  focusSense?: string | null;
+  meanings: NextEntryView["meanings"];
+  posByMeaning: ReadonlyMap<string, string | null | undefined>;
+  focusMeaning?: string | null;
 }) {
   const { t } = useLexiconEditorTranslation();
-  const [active, setActive] = useState(focusSense);
-  const current = senses.some((s) => s.id === active) ? active : senses[0]?.id;
+  const [active, setActive] = useState(focusMeaning);
+  const current = meanings.some((s) => s.id === active)
+    ? active
+    : meanings[0]?.id;
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
-    const cards = senses.map((s) =>
+    const cards = meanings.map((s) =>
       document.getElementById(`${headingId}-card-${s.id}`)
     );
     const first = cards[0];
@@ -414,7 +416,7 @@ function SenseIndex({
         const rect = cards[focused]?.getBoundingClientRect();
         lo = rect && rect.top >= line - 2 ? focused : cards.length - 1;
       }
-      setActive(senses[lo]?.id);
+      setActive(meanings[lo]?.id);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -429,7 +431,7 @@ function SenseIndex({
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);
     };
-  }, [senses, headingId]);
+  }, [meanings, headingId]);
   useEffect(() => {
     const list = nav.current;
     const item = list?.querySelector<HTMLElement>('[aria-current="location"]');
@@ -444,33 +446,33 @@ function SenseIndex({
     <nav
       ref={nav}
       className="lexicon-review-index"
-      aria-label={t("review_sense_index")}
+      aria-label={t("review_meaning_index")}
     >
-      <span>{t("review_sense_index")}</span>
-      {senses.map((sense, index) => {
-        const pos = posBySense.get(sense.id);
+      <span>{t("review_meaning_index")}</span>
+      {meanings.map((meaning, index) => {
+        const pos = posByMeaning.get(meaning.id);
         const gloss =
-          sense.equivalents.find((row) => row.text.trim())?.text ||
-          sense.medium_definitions.find((row) => row.text.trim())?.text ||
-          sense.target_definitions.find((row) => row.text.trim())?.text;
+          meaning.equivalents.find((row) => row.text.trim())?.text ||
+          meaning.medium_definitions.find((row) => row.text.trim())?.text ||
+          meaning.target_definitions.find((row) => row.text.trim())?.text;
         return (
           <Button
             type="text"
-            aria-label={t("review_sense", { index: index + 1 })}
+            aria-label={t("review_meaning", { index: index + 1 })}
             size="small"
-            key={sense.id}
-            aria-current={sense.id === current ? "location" : undefined}
+            key={meaning.id}
+            aria-current={meaning.id === current ? "location" : undefined}
             onClick={() => {
-              setActive(sense.id);
+              setActive(meaning.id);
               const card = document.getElementById(
-                `${headingId}-card-${sense.id}`
+                `${headingId}-card-${meaning.id}`
               );
               card?.scrollIntoView({ block: "start" });
               card?.focus({ preventScroll: true });
             }}
           >
             <span className="lexicon-review-index-line">
-              <strong>{t("review_sense", { index: index + 1 })}</strong>
+              <strong>{t("review_meaning", { index: index + 1 })}</strong>
               {pos && <span>{pos}</span>}
             </span>
             {gloss && (
@@ -487,11 +489,11 @@ function SenseIndex({
 
 export function Preview({
   relationTargets,
-  dialectSenses,
+  dialectMeanings,
   dialectDraft,
   published = false,
   formQuestionsAvailable = false,
-  focusSense,
+  focusMeaning,
   view,
   requests,
   sentenceDetailsAvailable = false,
@@ -503,7 +505,7 @@ export function Preview({
   grammarCatalogStatus,
   retryGrammarCatalog,
   headwordField,
-  onEditSense,
+  onEditMeaning,
   onEditSentenceLevel
 }: {
   heading?: string;
@@ -512,14 +514,14 @@ export function Preview({
   grammarCatalogStatus?: "loading" | "error";
   retryGrammarCatalog?: () => void;
   headwordField?: ReactNode;
-  onEditSense?: (id: string) => void;
-  onEditSentenceLevel?: (senseId: string, variantId: string) => void;
+  onEditMeaning?: (id: string) => void;
+  onEditSentenceLevel?: (meaningId: string, variantId: string) => void;
   view: NextEntryView;
-  dialectSenses?: NextDialectSense[];
+  dialectMeanings?: NextDialectMeaning[];
   dialectDraft?: NextDraft;
   published?: boolean;
   formQuestionsAvailable?: boolean;
-  focusSense?: string | null;
+  focusMeaning?: string | null;
   sentenceDetailsAvailable?: boolean;
   sentenceResources?: Record<string, NextSentence>;
   publishedSentenceTexts?: NextPublication["sentence_texts"];
@@ -528,7 +530,7 @@ export function Preview({
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const headingId = useId();
-  const showIndex = Boolean(heading && view.senses.length > 1);
+  const showIndex = Boolean(heading && view.meanings.length > 1);
   const publishedFormEditor =
     published && formQuestionsAvailable ? dialectDraft?.form_editor : undefined;
   const invalidDefinitions = new Set(
@@ -539,12 +541,12 @@ export function Preview({
   const warnings = [
     ...new Set(view.grammar_issues?.map((issue) => issue.message))
   ];
-  const posBySense = new Map(
-    dialectDraft?.senses.map((sense) => {
-      const code = sense.part_of_speech;
+  const posByMeaning = new Map(
+    dialectDraft?.meanings.map((meaning) => {
+      const code = meaning.part_of_speech;
       const item = catalog?.items.find((row) => row.code === code);
       return [
-        sense.id,
+        meaning.id,
         item
           ? localizedCatalogName(item, i18n.language)
           : code && partOfSpeechLabel(code, t, code)
@@ -553,11 +555,11 @@ export function Preview({
   );
   const focus = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (focusSense && focus.current) {
+    if (focusMeaning && focus.current) {
       focus.current.scrollIntoView({ block: "center" });
       focus.current.focus({ preventScroll: true });
     }
-  }, [focusSense]);
+  }, [focusMeaning]);
   return (
     <EntryDialectContext.Provider
       value={view.target_locale === "en-US" ? "en-US" : "en-GB"}
@@ -606,7 +608,7 @@ export function Preview({
                     </details>
                   )}
                 </div>
-                <SenseGroups groups={view.sense_groups} />
+                <MeaningGroups groups={view.meaning_groups} />
               </div>
             </div>
           </Card>
@@ -653,59 +655,59 @@ export function Preview({
             }
           >
             {showIndex && (
-              <SenseIndex
+              <MeaningIndex
                 headingId={headingId}
-                senses={view.senses}
-                posBySense={posBySense}
-                focusSense={focusSense}
+                meanings={view.meanings}
+                posByMeaning={posByMeaning}
+                focusMeaning={focusMeaning}
               />
             )}
-            <div className="lexicon-review-senses">
-              {!view.senses.length && (
+            <div className="lexicon-review-meanings">
+              {!view.meanings.length && (
                 <Card>
                   <Empty description={t("panel_no_meanings_or_examples_yet")} />
                 </Card>
               )}
-              {view.senses.map((sense, index) => {
-                const pos = posBySense.get(sense.id);
+              {view.meanings.map((meaning, index) => {
+                const pos = posByMeaning.get(meaning.id);
                 const hasGlosses =
-                  sense.target_definitions.length ||
-                  sense.medium_definitions.length ||
-                  sense.equivalents.length ||
-                  sense.no_equivalents;
-                const senseTitleId = `${headingId}-${sense.id}`;
+                  meaning.target_definitions.length ||
+                  meaning.medium_definitions.length ||
+                  meaning.equivalents.length ||
+                  meaning.no_equivalents;
+                const meaningTitleId = `${headingId}-${meaning.id}`;
                 return (
                   <Card
-                    className="lexicon-review-sense"
-                    key={sense.id}
-                    aria-labelledby={senseTitleId}
-                    ref={sense.id === focusSense ? focus : undefined}
-                    id={`${headingId}-card-${sense.id}`}
+                    className="lexicon-review-meaning"
+                    key={meaning.id}
+                    aria-labelledby={meaningTitleId}
+                    ref={meaning.id === focusMeaning ? focus : undefined}
+                    id={`${headingId}-card-${meaning.id}`}
                     tabIndex={-1}
                     title={
                       <>
-                        <h2 id={senseTitleId}>
-                          {t("review_sense", { index: index + 1 })}
+                        <h2 id={meaningTitleId}>
+                          {t("review_meaning", { index: index + 1 })}
                           {pos && (
                             <span className="lexicon-review-pos">{pos}</span>
                           )}
                           <span className="lexicon-review-group">
-                            {senseGroupName(
+                            {meaningGroupName(
                               t,
-                              view.sense_groups,
-                              sense.sense_group_id
+                              view.meaning_groups,
+                              meaning.meaning_group_id
                             )}
                           </span>
                         </h2>
-                        <SenseMetadataSummary sense={sense} />
+                        <MeaningMetadataSummary meaning={meaning} />
                       </>
                     }
                     extra={
-                      onEditSense && (
+                      onEditMeaning && (
                         <Button
                           size="small"
                           type="link"
-                          onClick={() => onEditSense(sense.id)}
+                          onClick={() => onEditMeaning(meaning.id)}
                           aria-label={t("panel_edit_meaning", {
                             p0: index + 1
                           })}
@@ -717,8 +719,8 @@ export function Preview({
                   >
                     {dialectDraft && (
                       <DialectPreview
-                        row={(dialectSenses ?? view.dialect_senses)?.find(
-                          (v) => v.sense_id === sense.id
+                        row={(dialectMeanings ?? view.dialect_meanings)?.find(
+                          (v) => v.meaning_id === meaning.id
                         )}
                         locale={view.target_locale}
                         medium={view.medium_locale}
@@ -733,7 +735,7 @@ export function Preview({
                           <div>
                             <h3>{t("snapshot_definition_en")}</h3>
                             <Definitions
-                              rows={sense.target_definitions}
+                              rows={meaning.target_definitions}
                               playbackLocale={
                                 published ? undefined : view.target_locale
                               }
@@ -745,7 +747,7 @@ export function Preview({
                           <div>
                             <h3>{t("snapshot_definition_zh")}</h3>
                             <Definitions
-                              rows={sense.medium_definitions}
+                              rows={meaning.medium_definitions}
                               missing={t("snapshot_definition_zh")}
                               issues={view.grammar_issues}
                               grammarCatalogStatus={grammarCatalogStatus}
@@ -755,8 +757,8 @@ export function Preview({
                         <div>
                           <h3>{t("eq_title")}</h3>
                           <EquivalentPreview
-                            rows={sense.equivalents}
-                            noEquivalents={sense.no_equivalents}
+                            rows={meaning.equivalents}
+                            noEquivalents={meaning.no_equivalents}
                           />
                         </div>
                       </>
@@ -766,31 +768,31 @@ export function Preview({
                       </p>
                     )}
                     <PhraseComponentSummary
-                      rows={sense.component_usages ?? []}
+                      rows={meaning.component_usages ?? []}
                     />
                     {publishedSentenceTexts && (
                       <PublishedExamples
                         texts={publishedSentenceTexts}
-                        senseId={sense.id}
+                        meaningId={meaning.id}
                         target={view.target_locale}
                         medium={view.medium_locale}
                         heading={t("panel_examples_2")}
                       />
                     )}
-                    {requests && !!sense.sentence_ids?.length && (
+                    {requests && !!meaning.sentence_ids?.length && (
                       <div>
                         <h3>{t("panel_examples_2")}</h3>
                         <SentenceExamplesPreview
                           onEditLevel={
                             onEditSentenceLevel
                               ? (variantId) =>
-                                  onEditSentenceLevel(sense.id, variantId)
+                                  onEditSentenceLevel(meaning.id, variantId)
                               : undefined
                           }
                           detailsAvailable={
                             published || sentenceDetailsAvailable
                           }
-                          senseLevel={sense.level}
+                          meaningLevel={meaning.level}
                           resources={
                             sentenceResources ??
                             (view.sentence_resources
@@ -799,17 +801,17 @@ export function Preview({
                                 )
                               : undefined)
                           }
-                          ids={sense.sentence_ids}
+                          ids={meaning.sentence_ids}
                           target={view.target_locale}
                           medium={view.medium_locale}
                           requests={requests}
                         />
                       </div>
                     )}
-                    {requests && sense.relations && (
+                    {requests && meaning.relations && (
                       <RelationsPreview
                         frozenTargets={relationTargets}
-                        rows={sense.relations}
+                        rows={meaning.relations}
                         target={view.target_locale}
                         medium={view.medium_locale}
                         requests={requests}
@@ -818,8 +820,8 @@ export function Preview({
                     {[
                       ...new Set(
                         [
-                          ...sense.target_definitions,
-                          ...sense.medium_definitions
+                          ...meaning.target_definitions,
+                          ...meaning.medium_definitions
                         ]
                           .filter((d) => !invalidDefinitions.has(d.id))
                           .map((d) => d.grammar_structure_id)
@@ -858,14 +860,14 @@ export function Preview({
 }
 export function DraftSummary({
   draft,
-  dialectSenses,
+  dialectMeanings,
   sentenceResources,
   requests,
   target = "en-GB",
   medium = "zh-Hans"
 }: {
   draft: NextDraft;
-  dialectSenses?: NextDialectSense[];
+  dialectMeanings?: NextDialectMeaning[];
   sentenceResources?: Record<string, NextSentence>;
   requests?: LexiconNextRequests;
   target?: string;
@@ -877,7 +879,7 @@ export function DraftSummary({
     <PronunciationPreviewProvider readOnly>
       <div className="lexicon-next-preview">
         <h4 className="tsz-words">{draft.headword}</h4>
-        <SenseGroups groups={draft.sense_groups} />
+        <MeaningGroups groups={draft.meaning_groups} />
         <Lines
           rows={draftForms(draft)}
           missing={t("next_editor_forms")}
@@ -904,29 +906,33 @@ export function DraftSummary({
             ))}
           </section>
         ))}
-        {draft.senses.map((sense, index) => (
-          <section key={sense.id}>
+        {draft.meanings.map((meaning, index) => (
+          <section key={meaning.id}>
             <h4>
               {t("next_editor_meaning_pos", {
                 index: index + 1,
-                pos: sense.part_of_speech ?? t("next_editor_pos_unspecified")
+                pos: meaning.part_of_speech ?? t("next_editor_pos_unspecified")
               })}
-              {senseGroupName(t, draft.sense_groups, sense.sense_group_id)}
+              {meaningGroupName(
+                t,
+                draft.meaning_groups,
+                meaning.meaning_group_id
+              )}
             </h4>
-            <SenseMetadataSummary sense={sense} />
+            <MeaningMetadataSummary meaning={meaning} />
             <DialectPreview
-              row={dialectSenses?.find((s) => s.sense_id === sense.id)}
+              row={dialectMeanings?.find((s) => s.meaning_id === meaning.id)}
               draft={draft}
               medium={medium}
               locale={target}
             />
             <Definitions
-              rows={sense.definitions}
+              rows={meaning.definitions}
               missing={t("next_editor_definition")}
             />
-            <DraftEquivalentSummary sense={sense} />
-            <PhraseComponentSummary rows={sense.component_usages ?? []} />
-            {sense.sentence_ids?.flatMap(
+            <DraftEquivalentSummary meaning={meaning} />
+            <PhraseComponentSummary rows={meaning.component_usages ?? []} />
+            {meaning.sentence_ids?.flatMap(
               (id) =>
                 sentenceResources?.[id]?.draft.variants.map((variant) => (
                   <div key={`${id}:${variant.locale}`}>
@@ -956,9 +962,9 @@ export function DraftSummary({
                   </div>
                 )) ?? []
             )}
-            {requests && sense.relations && (
+            {requests && meaning.relations && (
               <RelationsPreview
-                rows={sense.relations}
+                rows={meaning.relations}
                 target={target}
                 medium={medium}
                 requests={requests}
@@ -971,12 +977,12 @@ export function DraftSummary({
   );
 }
 
-function DraftEquivalentSummary({ sense }: { sense: NextSense }) {
+function DraftEquivalentSummary({ meaning }: { meaning: NextMeaning }) {
   const { t } = useLexiconEditorTranslation();
   const locales = [
     ...new Set([
-      ...sense.equivalents.map((row) => row.locale),
-      ...(sense.no_equivalents ?? [])
+      ...meaning.equivalents.map((row) => row.locale),
+      ...(meaning.no_equivalents ?? [])
     ])
   ];
   return locales.length ? (
@@ -986,8 +992,8 @@ function DraftEquivalentSummary({ sense }: { sense: NextSense }) {
           {lexiconLocaleLabel(locale, t)}
         </span>
         <EquivalentPreview
-          rows={sense.equivalents.filter((row) => row.locale === locale)}
-          noEquivalents={sense.no_equivalents?.includes(locale)}
+          rows={meaning.equivalents.filter((row) => row.locale === locale)}
+          noEquivalents={meaning.no_equivalents?.includes(locale)}
         />
       </div>
     ))

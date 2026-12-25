@@ -55,7 +55,7 @@ function setup(items: NextWorkspaceEntry[]) {
         schema_version: 1,
         headword: entry.headword,
         forms: [],
-        senses: []
+        meanings: []
       };
       return { ...entry, draft };
     });

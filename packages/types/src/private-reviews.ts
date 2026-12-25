@@ -12,7 +12,7 @@ export interface ReviewSource {
   entry_id: string;
   publication_id: string;
   pos_id: string;
-  sense_id: string;
+  meaning_id: string;
   definition_id: string;
   form_id: string;
 }
@@ -37,7 +37,7 @@ export interface ReviewOption {
   definition: string;
   fingerprint: string;
   level: string;
-  dictionary_sense: { dataset_id: number; source_key: string; index: number };
+  dictionary_meaning: { dataset_id: number; source_key: string; index: number };
   dataset_version: string;
   source_locator: string;
   translations: string[];

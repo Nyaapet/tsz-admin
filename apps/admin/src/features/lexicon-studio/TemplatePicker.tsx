@@ -39,7 +39,7 @@ export function TemplatePicker({
                 v.section === "all" ||
                 v.section === section ||
                 section === "all" ||
-                (section === "senses" && v.section === "dialect")
+                (section === "meanings" && v.section === "dialect")
             )
           );
       })

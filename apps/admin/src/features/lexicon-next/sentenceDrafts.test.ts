@@ -168,9 +168,9 @@ it("新引用的既有资源保留原版本，修改不能误认为新建或无�
     schema_version: 1 as const,
     headword: "centre",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],
@@ -273,9 +273,9 @@ it("未保存的正文和配音变更不预览旧录音，原草稿绑定保留�
     schema_version: 1 as const,
     headword: "centre",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],
@@ -328,9 +328,9 @@ it("按回读的已保存例句、当前方言和引用计算待补配音", () =
     schema_version: 1,
     headword: "centre",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense",
+        id: "meaning",
         part_of_speech: "noun",
         definitions: [],
         equivalents: [],
@@ -400,4 +400,37 @@ it("只改译文时保留匹配的录音，改原文时移除旧录音并保留�
   expect(changes()[0]?.variant.audio_assets?.map((asset) => asset.id)).toEqual([
     "new-recording"
   ]);
+});
+
+it("解除引用时按当前草稿判断是否仍保存编辑，忽略例句库的引用计数", () => {
+  const entry = (n: number): NextDraft => ({
+    schema_version: 1,
+    headword: "centre",
+    forms: [],
+    meanings: Array.from({ length: n }, (_, i) => ({
+      id: String(i),
+      part_of_speech: "noun",
+      definitions: [],
+      equivalents: [],
+      sentence_ids: [source.id]
+    }))
+  });
+  const { result, rerender } = renderHook(
+    (n: number) => useSentenceDrafts([source], entry(n), "zh-Hans"),
+    { initialProps: 2 }
+  );
+  act(() =>
+    result.current.update(source, {
+      ...source.draft.variants[0]!,
+      content: { version: 2, text: "Revised centre.", annotations: [] }
+    })
+  );
+  expect(result.current.hasOtherReference(source.id)).toBe(true);
+  rerender(1);
+  expect(result.current.hasOtherReference(source.id)).toBe(false);
+  expect(result.current.changes[0]?.variant.content.text).toBe(
+    "Revised centre."
+  );
+  rerender(0);
+  expect(result.current.changes).toEqual([]);
 });

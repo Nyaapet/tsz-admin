@@ -11,6 +11,125 @@ import { lexiconEditorPanelMessages } from "./editor-panel-messages";
 import { useAdminModuleTranslation } from "@/i18n";
 
 export const lexiconEditorMessages = {
+  meaning_remove_definition_title: [
+    "删除第 {{index}} 条{{label}}？",
+    "刪除第 {{index}} 條{{label}}？",
+    "Delete {{label}} {{index}}?"
+  ],
+  meaning_remove_definition: ["删除释义", "刪除釋義", "Delete definition"],
+  meaning_remove_definition_help: [
+    "这条释义和相关设置将从草稿中删除。",
+    "這條釋義和相關設定將從草稿中刪除。",
+    "This removes the definition and its settings from the current draft."
+  ],
+  meaning_remove_bound_definition: [
+    "释义和相关设置将被删除，语法结构会保留。",
+    "釋義和相關設定將被刪除，文法結構會保留。",
+    "The definition and its settings will be removed. The linked grammar pattern will remain."
+  ],
+  meaning_remove_example_title: [
+    "移除第 {{index}} 条例句？",
+    "移除第 {{index}} 條例句？",
+    "Remove example {{index}} from this meaning?"
+  ],
+  meaning_remove_example: ["移除例句", "移除例句", "Remove example"],
+  meaning_unlink_example: [
+    "仅移除当前词义的引用，例句库中的原文和译文会保留。",
+    "僅移除目前詞義的引用，例句庫中的原文和譯文會保留。",
+    "Only this link will be removed. The example and its translations will stay in the library."
+  ],
+  meaning_unlink_shared: [
+    "其他词义仍会引用这条例句，本次编辑也会保留。",
+    "其他詞義仍會引用這條例句，本次編輯也會保留。",
+    "Other meanings will keep this example and any edits you made."
+  ],
+  meaning_unlink_edited: [
+    "本次对例句的修改不会随草稿保存。例句库中的原有内容会保留。",
+    "本次對例句的修改不會隨草稿儲存。例句庫中的原有內容會保留。",
+    "Your changes to this example won’t be saved with the draft. The original will stay in the library."
+  ],
+  meaning_remove_new_example: [
+    "这条例句尚未保存，移除后会丢失已填写的内容和设置。",
+    "這條例句尚未儲存，移除後會遺失已填寫的內容和設定。",
+    "This example hasn’t been saved. Removing it will discard its content and settings."
+  ],
+  meaning_remove_translation_title: [
+    "移除第 {{index}} 条译文？",
+    "移除第 {{index}} 條譯文？",
+    "Remove translation {{index}}?"
+  ],
+  meaning_remove_translation_help: [
+    "将移除这条译文及其设置，例句原文会保留。",
+    "將移除這條譯文及其設定，例句原文會保留。",
+    "This translation and its settings will be removed. The original sentence will remain."
+  ],
+  meaning_content_one: ["条", "條", "item"],
+  meaning_link_one: ["项", "項", "link"],
+  meaning_sentence_options: ["例句设置", "例句設定", "Example settings"],
+  meaning_sentence_less: ["收起设置", "收合設定", "Hide settings"],
+  meaning_grammar_links: [
+    "关联释义 {{count}} 条",
+    "關聯釋義 {{count}} 筆",
+    "Linked definitions · {{count}}"
+  ],
+  meaning_relations_failed: [
+    "关联词读取失败",
+    "關聯詞讀取失敗",
+    "Could not load related entries"
+  ],
+  meaning_search: ["搜索词义", "搜尋詞義", "Search meanings"],
+  meaning_no_match: [
+    "未找到匹配词义",
+    "找不到符合的詞義",
+    "No matching meanings"
+  ],
+  meaning_empty: ["暂无词义", "尚無詞義", "No meanings yet"],
+  meaning_example_count: [
+    "{{count}} 条例句",
+    "{{count}} 條例句",
+    "Examples: {{count}}"
+  ],
+  meaning_missing_en: ["缺英文释义", "缺英文釋義", "No English definition"],
+  meaning_undo: ["撤销排序", "復原排序", "Undo reorder"],
+  meaning_redo: ["重做排序", "重做排序", "Redo reorder"],
+  meaning_grip_help: [
+    "空格抓取和放下，方向键选择位置，Esc 取消",
+    "空白鍵抓取和放下，方向鍵選擇位置，Esc 取消",
+    "Space to pick up or drop, arrow keys to position, Esc to cancel"
+  ],
+  meaning_drag_title: ["按住拖动排序", "按住拖曳排序", "Drag to reorder"],
+  meaning_destination: [
+    "移至第 {{index}} 位",
+    "移至第 {{index}} 位",
+    "Move to {{index}}"
+  ],
+  meaning_moved: [
+    "已将「{{label}}」移至第 {{index}} 位",
+    "已將「{{label}}」移至第 {{index}} 位",
+    "Moved {{label}} to position {{index}}"
+  ],
+  meaning_cancel_drop: ["松开取消", "放開取消", "Release to cancel"],
+  meaning_filter_order: [
+    "清除搜索后排序",
+    "清除搜尋後排序",
+    "Clear search to reorder"
+  ],
+  meaning_properties: ["更多属性", "更多屬性", "More properties"],
+  meaning_hide_properties: ["收起属性", "收合屬性", "Hide properties"],
+  meaning_discard_group: [
+    "放弃未应用的语义区间修改？",
+    "放棄尚未套用的語義區間修改？",
+    "Discard unapplied changes to this meaning group?"
+  ],
+  meaning_edit_group: ["编辑语义区间", "編輯語意區間", "Edit meaning group"],
+  meaning_shared: ["全部词性共用", "所有詞性共用", "All parts of speech"],
+  meaning_links: ["关联词义", "關聯詞義", "Linked meanings"],
+  meaning_preview: ["草稿预览", "草稿預覽", "Draft preview"],
+  meaning_draft_limit: [
+    "已达 500 个节点，移除部分内容后可继续添加。",
+    "已達 500 個節點，移除部分內容後可繼續新增。",
+    "Limit of 500 nodes reached. Remove content to add more."
+  ],
   forms_copy_pick: [
     "选择目标词形 · ↑ ↓ 选择，Enter 确认",
     "選擇目標詞形 · ↑ ↓ 選擇，Enter 確認",
@@ -175,7 +294,7 @@ export const lexiconEditorMessages = {
     "詞條內容已達上限，暫不能新增釋義",
     "The entry is at its content limit; no more definitions can be added"
   ],
-  review_sense_index: ["词义目录", "詞義目錄", "Sense index"],
+  review_meaning_index: ["词义目录", "詞義目錄", "Meaning index"],
   review_title: ["预览并发布", "預覽並發布", "Preview and publish"],
   review_sentence_publish_permission: [
     "发布需要所有关联例句的发布权限。",
@@ -222,10 +341,14 @@ export const lexiconEditorMessages = {
   ],
   review_published: ["已发布版本", "已發布版本", "Published version"],
   review_headword: ["词头", "詞頭", "Headword"],
-  review_sense: ["词义 {{index}}", "詞義 {{index}}", "Sense {{index}}"],
+  review_meaning: ["词义 {{index}}", "詞義 {{index}}", "Meaning {{index}}"],
   dialect_pair_gb: ["英式专用", "英式專用", "British-specific"],
   dialect_pair_us: ["美式专用", "美式專用", "American-specific"],
-  dialect_pair_open: ["打开对应词义", "開啟對應詞義", "Open equivalent sense"],
+  dialect_pair_open: [
+    "打开对应词义",
+    "開啟對應詞義",
+    "Open equivalent meaning"
+  ],
   dialect_pair_inactive: [
     "配对尚未生效",
     "配對尚未生效",
@@ -260,23 +383,23 @@ export const lexiconEditorMessages = {
   dialect_pair_choose_entry: ["选择词条", "選擇詞條", "Select entry"],
   dialect_pair_previous: ["上一页", "上一頁", "Previous page"],
   dialect_pair_next: ["下一页", "下一頁", "Next page"],
-  dialect_pair_sense: ["配对词义", "配對詞義", "Sense to pair"],
+  dialect_pair_meaning: ["配对词义", "配對詞義", "Meaning to pair"],
   dialect_pair_opposite: [
     "选择相反方言的词义",
     "選擇另一方言的詞義",
-    "Select a sense in the other dialect"
+    "Select a meaning in the other dialect"
   ],
   dialect_pair_mark: [
     "请先在目标词条标注相反方言的词义。",
     "請先在目標詞條標註另一方言的詞義。",
-    "Mark a sense in the other dialect on the target entry first."
+    "Mark a meaning in the other dialect on the target entry first."
   ],
   dialect_pair_load_error: [
     "无法读取配对候选",
     "無法讀取配對候選",
     "Could not load pairing candidates"
   ],
-  dialect_pair_use: ["选用此词义", "選用此詞義", "Use this sense"],
+  dialect_pair_use: ["选用此词义", "選用此詞義", "Use this meaning"],
   dialect_pair_usage: ["方言用法", "方言用法", "Dialect usage"],
   dialect_pair_us_equivalent: [
     "对应的美式词义",
@@ -297,7 +420,7 @@ export const lexiconEditorMessages = {
   dialect_pair_choose: [
     "选择对应词义",
     "選擇對應詞義",
-    "Select equivalent sense"
+    "Select equivalent meaning"
   ],
   dialect_pair_unlink: ["解除配对", "解除配對", "Unlink pair"],
   dialect_pair_reason: [
@@ -443,8 +566,8 @@ export const lexiconEditorMessages = {
     "Entry generation is currently unavailable"
   ],
   entry_ai_forms: ["词形与发音", "詞形與發音", "Forms and pronunciation"],
-  entry_ai_senses: ["词义目录", "詞義目錄", "Sense index"],
-  entry_ai_groups: ["语义区间", "語義區間", "Sense groups"],
+  entry_ai_meanings: ["词义目录", "詞義目錄", "Meaning index"],
+  entry_ai_groups: ["语义区间", "語義區間", "Meaning groups"],
   entry_ai_grammar: ["语法结构", "語法結構", "Grammar patterns"],
   entry_ai_definitions: ["释义与解释", "釋義與解釋", "Definitions"],
   entry_ai_equivalents: ["常见译词", "常見譯詞", "Equivalents"],
@@ -840,12 +963,12 @@ export const lexiconEditorMessages = {
     "刪除詞性「{{label}}」？",
     "Delete the part of speech ‘{{label}}’?"
   ],
-  two_senses_required: [
+  two_meanings_required: [
     "至少需要两个词义",
     "至少需要兩個詞義",
     "At least two meanings are needed"
   ],
-  sense: ["词义", "詞義", "Meaning"],
+  meaning: ["词义", "詞義", "Meaning"],
   collapse: ["收起", "收起", "Collapse"],
   expand: ["展开", "展開", "Expand"],
   close_content_settings: [
@@ -853,12 +976,12 @@ export const lexiconEditorMessages = {
     "關閉詞形內容設定",
     "Close form content settings"
   ],
-  one_sense_required: [
+  one_meaning_required: [
     "至少保留一条词义",
     "至少保留一個詞義",
     "Keep at least one meaning"
   ],
-  delete_sense_title: [
+  delete_meaning_title: [
     "确定删除该词义吗？",
     "確定刪除該詞義嗎？",
     "Delete this meaning?"
@@ -896,13 +1019,13 @@ export const lexiconEditorMessages = {
     "Deleting clears form links and removes this structure from the related definitions."
   ],
   add_grammar: ["添加语法结构", "新增文法結構", "Add grammar structure"],
-  sense_groups: ["语义区间", "語義區間", "Sense groups"],
+  meaning_groups: ["语义区间", "語義區間", "Meaning groups"],
   chinese: ["中文", "中文", "Chinese"],
   english: ["英文", "英文", "English"],
   two_groups_required: [
     "至少需要两个语义区间",
     "至少需要兩個語義區間",
-    "At least two sense groups are needed"
+    "At least two meaning groups are needed"
   ],
   group_placeholder_zh: [
     "例如 几何与物理空间核心",
@@ -914,7 +1037,7 @@ export const lexiconEditorMessages = {
     "例如 Core geometric and physical space",
     "e.g. Core geometric and physical space"
   ],
-  add_sense_group: ["添加语义区间", "新增語義區間", "Add sense group"],
+  add_meaning_group: ["添加语义区间", "新增語義區間", "Add meaning group"],
   definition_mode: ["分析释义", "分析釋義", "Definition"],
   sentence_mode: ["整句释义", "整句釋義", "Full-sentence definition"],
   switch_chinese: [
@@ -944,9 +1067,9 @@ export const lexiconEditorMessages = {
     "目前還沒有詞性，請從上方「新增詞性」入口新增。",
     "No parts of speech yet. Use the add-part-of-speech control above."
   ],
-  sense_level: ["词义等级", "詞義等級", "Meaning level"],
-  no_sense_group: ["不归入语义区间", "不歸入語義區間", "No sense group"],
-  select_group: ["请选择语义区间", "請選擇語義區間", "Select a sense group"],
+  meaning_level: ["词义等级", "詞義等級", "Meaning level"],
+  no_meaning_group: ["不归入语义区间", "不歸入語義區間", "No meaning group"],
+  select_group: ["请选择语义区间", "請選擇語義區間", "Select a meaning group"],
   sub_pos: ["细分词性", "細分詞性", "Subcategory"],
   no_sub_pos: ["不指定子词性", "不指定子詞性", "No subcategory"],
   sub_pos_unconfigured: [
@@ -957,7 +1080,7 @@ export const lexiconEditorMessages = {
   select_sub_pos: ["请选择细分词性", "請選擇細分詞性", "Select a subcategory"],
   frequency: ["词频", "詞頻", "Frequency"],
   context_dependent: ["是否依赖语境", "是否依賴語境", "Context-dependent"],
-  dedicated_sense_help: [
+  dedicated_meaning_help: [
     "请在第 2 步「词形与发音」调整专用词义设置。",
     "請在第 2 步「詞形與發音」調整專用詞義設定。",
     "Adjust dedicated-meaning settings in step 2, Forms and pronunciation."
@@ -1014,7 +1137,7 @@ export const lexiconEditorMessages = {
   add_definition: ["添加释义", "新增釋義", "Add definition"],
   component_words: ["成分用词", "成分用詞", "Component words"],
   related_words: ["拓展词", "拓展詞", "Related entries"],
-  add_sense: ["添加词义", "新增詞義", "Add meaning"],
+  add_meaning: ["添加词义", "新增詞義", "Add meaning"],
   previous: ["上一步", "上一步", "Previous step"],
   save_draft: ["保存草稿", "儲存草稿", "Save draft"],
   complete_preview: [
@@ -1022,12 +1145,12 @@ export const lexiconEditorMessages = {
     "完成並進入預覽",
     "Complete and preview"
   ],
-  drag_sense: [
+  drag_meaning: [
     "拖动词义 {{index}}",
     "拖曳詞義 {{index}}",
     "Drag meaning {{index}}"
   ],
-  delete_sense: [
+  delete_meaning: [
     "删除词义 {{index}}",
     "刪除詞義 {{index}}",
     "Delete meaning {{index}}"
@@ -1055,32 +1178,32 @@ export const lexiconEditorMessages = {
   drag_group: [
     "拖动语义区间 {{index}}",
     "拖曳語義區間 {{index}}",
-    "Drag sense group {{index}}"
+    "Drag meaning group {{index}}"
   ],
   group_index: [
     "第 {{index}} 个语义区间",
     "第 {{index}} 個語義區間",
-    "Sense group {{index}}"
+    "Meaning group {{index}}"
   ],
   group_chinese: [
     "语义区间 {{index}} 中文",
     "語義區間 {{index}} 中文",
-    "Sense group {{index}} Chinese"
+    "Meaning group {{index}} Chinese"
   ],
   group_english: [
     "语义区间 {{index}} 英文",
     "語義區間 {{index}} 英文",
-    "Sense group {{index}} English"
+    "Meaning group {{index}} English"
   ],
   group_subtitle_chinese: [
     "语义区间 {{index}} 中文副标题",
     "語義區間 {{index}} 中文副標題",
-    "Sense group {{index}} Chinese subtitle"
+    "Meaning group {{index}} Chinese subtitle"
   ],
   group_subtitle_english: [
     "语义区间 {{index}} 英文副标题",
     "語義區間 {{index}} 英文副標題",
-    "Sense group {{index}} English subtitle"
+    "Meaning group {{index}} English subtitle"
   ],
   group_short_index: ["区间 {{index}}", "區間 {{index}}", "Group {{index}}"],
   group_name_label: ["名称", "名稱", "Name"],
@@ -1094,10 +1217,10 @@ export const lexiconEditorMessages = {
   delete_group: [
     "删除语义区间 {{index}}",
     "刪除語義區間 {{index}}",
-    "Delete sense group {{index}}"
+    "Delete meaning group {{index}}"
   ],
   pos_index: ["词性 {{index}}", "詞性 {{index}}", "Part of speech {{index}}"],
-  sense_level_label: [
+  legacy_meaning_level_label: [
     "释义 {{index}} 等级",
     "釋義 {{index}} 等級",
     "Meaning {{index}} level"
@@ -1105,19 +1228,19 @@ export const lexiconEditorMessages = {
   meaning_level_label: [
     "词义 {{index}} 等级",
     "詞義 {{index}} 等級",
-    "Sense {{index}} level"
+    "Meaning {{index}} level"
   ],
-  sense_group_label: [
+  legacy_meaning_group_label: [
     "释义 {{index}} 所属语义区间",
     "釋義 {{index}} 所屬語義區間",
-    "Meaning {{index}} sense group"
+    "Group for meaning {{index}}"
   ],
   meaning_group_label: [
     "词义 {{index}} 所属语义区间",
     "詞義 {{index}} 所屬語義區間",
-    "Sense {{index}} sense group"
+    "Group for meaning {{index}}"
   ],
-  sense_sub_pos_label: [
+  legacy_meaning_sub_pos_label: [
     "释义 {{index}} 子词性",
     "釋義 {{index}} 子詞性",
     "Meaning {{index}} subcategory"
@@ -1125,9 +1248,9 @@ export const lexiconEditorMessages = {
   meaning_sub_pos_label: [
     "词义 {{index}} 子词性",
     "詞義 {{index}} 子詞性",
-    "Sense {{index}} subcategory"
+    "Meaning {{index}} subcategory"
   ],
-  sense_frequency_label: [
+  legacy_meaning_frequency_label: [
     "释义 {{index}} 频率",
     "釋義 {{index}} 頻率",
     "Meaning {{index}} frequency"
@@ -1135,9 +1258,9 @@ export const lexiconEditorMessages = {
   meaning_frequency_label: [
     "词义 {{index}} 频率",
     "詞義 {{index}} 頻率",
-    "Sense {{index}} frequency"
+    "Meaning {{index}} frequency"
   ],
-  sense_context_label: [
+  legacy_meaning_context_label: [
     "释义 {{index}} 是否依赖语境",
     "釋義 {{index}} 是否依賴語境",
     "Meaning {{index}} context dependence"
@@ -1145,7 +1268,7 @@ export const lexiconEditorMessages = {
   meaning_context_label: [
     "词义 {{index}} 是否依赖语境",
     "詞義 {{index}} 是否依賴語境",
-    "Sense {{index}} context dependence"
+    "Meaning {{index}} context dependence"
   ],
   drag_definition: [
     "拖动定义 {{index}}",
@@ -1742,7 +1865,7 @@ export const lexiconEditorMessages = {
     "{{label}} form labels"
   ],
   empty_definition: ["待填写释义", "待填寫釋義", "Definition not entered"],
-  dedicated_senses: ["适配专用词义", "適配專用詞義", "Dedicated meanings"],
+  dedicated_meanings: ["适配专用词义", "適配專用詞義", "Dedicated meanings"],
   dedicated_help: [
     "注意：该词形仅适配少量词义，请准确识别正确的词义。适配之后，该词形专属于适配词义，不用于其他词义。",
     "注意：此詞形僅適配少量詞義，請準確辨識正確的詞義。適配後，此詞形專屬於所選詞義，不用於其他詞義。",
@@ -1763,18 +1886,18 @@ export const lexiconEditorMessages = {
     "已選 {{count}} 項",
     "Selected: {{count}}"
   ],
-  no_senses_yet: [
+  no_meanings_yet: [
     "当前基本词性还没有词义，请先添加词义。",
     "目前基本詞性還沒有詞義，請先新增詞義。",
     "Add meanings for this part of speech first."
   ],
-  go_add_senses: ["前往添加词义", "前往新增詞義", "Go to add meanings"],
-  save_senses_first: [
+  go_add_meanings: ["前往添加词义", "前往新增詞義", "Go to add meanings"],
+  save_meanings_first: [
     "尚未保存，请先保存词义",
     "尚未儲存，請先儲存詞義",
     "Save the meanings first"
   ],
-  go_save_senses: ["前往保存词义", "前往儲存詞義", "Go to save meanings"],
+  go_save_meanings: ["前往保存词义", "前往儲存詞義", "Go to save meanings"],
   dedicated_one_required: [
     "专用组至少保留一个词义，或选择“恢复适用全部词义”解除限制。",
     "專用組至少保留一個詞義，或選擇「恢復適用全部詞義」解除限制。",

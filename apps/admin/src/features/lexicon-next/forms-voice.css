@@ -414,3 +414,177 @@
     overflow: auto;
   }
 }
+
+/* 例句与释义的正文始终通栏。长句向下增长，不压缩正文和标注的行盒。 */
+.lexicon-editor-modal.meaning-voice-modal .ui-modal-container {
+  max-height: calc(100dvh - 48px);
+}
+.meaning-voice-modal .ui-modal-header {
+  margin-bottom: var(--ui-space-4);
+}
+.meaning-voice-modal .tsz-ve-editor {
+  flex: 1 0 auto;
+  gap: var(--ui-space-4);
+}
+.meaning-voice-modal .tsz-ve-badge-row:empty {
+  display: none;
+}
+.meaning-voice-modal .tsz-ve-settings-text[data-text-layout="wide"] {
+  margin: 0;
+  gap: var(--ui-space-2);
+}
+.meaning-voice-modal .tsz-ve-settings-text .tsz-ve-dialog-tools {
+  position: sticky;
+  /* 覆盖正文滚动区的内边距与像素取整产生的细缝。 */
+  top: calc(-1 * var(--ui-space-1) - 1px);
+  z-index: 3;
+  background: var(--ui-color-bg-container);
+  padding-block: var(--ui-space-1);
+  margin-block: calc(-1 * var(--ui-space-1)) var(--ui-space-2);
+  gap: var(--ui-space-2);
+}
+.meaning-voice-modal .tsz-ve-dialog-tools .tsz-ve-tool-toggle.ui-btn,
+.meaning-voice-modal .tsz-ve-dialog-options .tsz-ve-pause-button.ui-btn {
+  min-height: var(--ui-control-height);
+  padding-inline: var(--ui-space-3);
+  border-radius: var(--ui-border-radius-dashboard-control);
+  font-weight: var(--ui-font-weight-medium);
+  font-size: var(--ui-font-size);
+}
+.meaning-voice-modal
+  .tsz-ve-editor
+  .tsz-ve-tool-toggle.ui-btn[aria-pressed="true"] {
+  background: var(--ui-color-primary-bg);
+  color: var(--ui-color-link);
+  border-color: transparent;
+}
+.meaning-voice-modal
+  .tsz-ve-settings-text[data-text-layout="wide"]
+  .tsz-ve-ipa-stage {
+  border: 1px solid var(--ui-color-border-secondary);
+  padding: var(--ui-space-3);
+  background: var(--ui-color-fill-alter);
+}
+.meaning-voice-modal
+  .tsz-ve-editor[data-dialog]
+  .tsz-ve-settings-text[data-text-layout="wide"]
+  .tsz-ve-ipa-stage:focus-within {
+  outline: 1px solid var(--ui-color-primary-border);
+  outline-offset: -1px;
+  border-color: var(--ui-color-primary-border);
+}
+.meaning-voice-modal
+  .tsz-ve-ipa-stage
+  textarea.tsz-ve-canvas-input:focus-visible {
+  outline: none;
+}
+.meaning-voice-modal .tsz-ve-settings-text .tsz-ve-ipa-hint {
+  min-height: 20px;
+  font-size: var(--ui-font-size-compact);
+}
+.meaning-voice-modal
+  .tsz-ve-editor
+  .tsz-ve-settings-text[data-text-layout="wide"]
+  .tsz-ve-prose
+  .tsz-ve-canvas
+  :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
+  padding: var(--ui-space-1) var(--ui-space-2);
+  font-size: var(--ui-font-size-heading);
+  line-height: 1.85;
+  min-height: 2lh;
+}
+.meaning-voice-modal .tsz-ve-dialog-options .tsz-ve-bottom-tools {
+  padding: 0;
+}
+.meaning-voice-modal
+  .tsz-ve-dialog-options
+  .tsz-ve-tool-row[data-tool="pause"] {
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.meaning-voice-modal .tsz-ve-dialog-options .tsz-ve-pause-editor {
+  gap: var(--ui-space-3);
+}
+.meaning-voice-modal .tsz-ve-dialog-options .tsz-ve-pause-presets {
+  width: auto;
+  grid-template-columns: repeat(6, minmax(60px, 1fr));
+  max-width: 100%;
+  gap: var(--ui-space-1);
+}
+.meaning-voice-modal .tsz-ve-dialog-options .tsz-ve-pause-custom {
+  width: 182px;
+}
+.meaning-voice-modal .tsz-ve-pause-presets .ui-btn[aria-pressed="true"] {
+  background: var(--ui-color-primary-bg);
+  border-color: var(--ui-color-primary-border);
+  color: var(--ui-color-link);
+}
+.meaning-voice-modal .tsz-ve-pause-presets .ui-btn {
+  padding-inline: var(--ui-space-2);
+  font-variant-numeric: tabular-nums;
+}
+@container tsz-voice-editor (max-width: 556px) {
+  .meaning-voice-modal .tsz-ve-dialog-options .tsz-ve-pause-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+}
+.meaning-voice-modal .tsz-ve-editor .tsz-ve-local-pool-scroll {
+  overflow: visible;
+  border-block-start: 1px solid var(--ui-color-border-secondary);
+  padding-block-start: var(--ui-space-4);
+}
+.meaning-voice-modal .tsz-ve-local-pool-scroll,
+.meaning-voice-modal .tsz-ve-local-pool[data-text-layout="wide"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+@container voice-settings (min-width:811px) {
+  .meaning-voice-modal [data-text-layout="wide"] .tsz-ve-settings-layout {
+    flex: 1 0 auto;
+    min-height: 268px;
+  }
+  .meaning-voice-modal
+    .tsz-ve-chooser
+    > div:not([hidden]):has(> .form-voice-directory) {
+    display: flex;
+    flex-direction: column;
+  }
+  .meaning-voice-modal .tsz-ve-chooser .form-voice-directory {
+    flex: 1;
+    grid-template-rows: auto auto minmax(104px, 1fr) auto;
+  }
+  .meaning-voice-modal .form-voice-directory .dir-list {
+    height: auto;
+    min-height: 0;
+    contain: size;
+  }
+}
+
+.meaning-voice-modal .tsz-ve-accent-switch .ui-btn-link:not(:disabled),
+.meaning-voice-modal
+  .tsz-ve-voice-actions
+  .ui-btn:not(.ui-btn-dangerous):not(:disabled) {
+  color: var(--ui-color-link);
+}
+[data-dashboard-theme="dark"]
+  .forms-voice-modal
+  :is(.ui-input-number-disabled, .ui-select-disabled, .ui-input[disabled]) {
+  background: var(--ui-color-fill-secondary);
+  color: var(--ui-color-text-disabled);
+  border-color: var(--ui-color-border-secondary);
+}
+
+.meaning-voice-modal .forms-editor-loading {
+  flex: 1;
+  color: var(--ui-color-text-secondary);
+}
+.meaning-voice-modal .tsz-ve-pause-unit {
+  white-space: nowrap;
+}
+@container voice-picker (min-width: 481px) {
+  .meaning-voice-modal .tsz-ve-suggestion-row {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 62px 54px 60px;
+  }
+}

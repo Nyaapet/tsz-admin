@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { studioStorage } from "./studioStorage";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { useDesk } from "./useDesk";
@@ -81,4 +82,44 @@ it("多次写入草稿后原型属性名仍是独立会话", async () => {
   });
   expect(Object.keys(result.current.drafts)).toContain("__proto__");
   expect(result.current.drafts["__proto__"]?.chat).toBe("本机文字");
+});
+
+it("按原格式保存并恢复词义模板和未同步消息的版本引用", async () => {
+  const account = "old-sections";
+  const draft = {
+    ruleDraft: { name: "senses", section: "senses", rules: "sense" },
+    unsynced: [
+      {
+        question: "senses",
+        answer: "a sense of purpose",
+        versionRef: { section: "senses", name: "senses" }
+      }
+    ]
+  };
+  await studioStorage(indexedDB, "drafts", "readwrite", (store) => {
+    store.put({ tab: "old", id: "a", time: 1, draft }, [account, "a", "old"]);
+    return () => undefined;
+  });
+  const { result, unmount } = renderHook(() => useDesk(account));
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  expect(result.current.drafts.a).toMatchObject({
+    ruleDraft: { section: "meanings", name: "senses" },
+    unsynced: [
+      { answer: "a sense of purpose", versionRef: { section: "meanings" } }
+    ]
+  });
+  await act(async () => {
+    await result.current.write("a", { chat: "senses" });
+  });
+  const latest = await studioStorage(
+    indexedDB,
+    "drafts",
+    "readonly",
+    (store) => {
+      const read = store.getAll(IDBKeyRange.bound([account], [account, []]));
+      return () => read.result.find((r) => r.draft.chat);
+    }
+  );
+  expect(latest.draft).toMatchObject(draft);
+  unmount();
 });

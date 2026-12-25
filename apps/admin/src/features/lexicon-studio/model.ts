@@ -4,7 +4,7 @@ import { z } from "zod";
 export const sections = [
   "all",
   "forms",
-  "senses",
+  "meanings",
   "groups",
   "grammar",
   "definitions",
@@ -14,7 +14,17 @@ export const sections = [
   "examples",
   "translations"
 ] as const;
-const section = z.enum(sections);
+// Studio documents are opaque JSON strings. Keep their version 1/2 section
+// values readable by previous editors, including nested version references.
+const section = z.preprocess(
+  (value) => (value === "senses" ? "meanings" : value),
+  z.enum(sections)
+);
+export function stringifyStudioDocument(value: unknown) {
+  return JSON.stringify(value, (key, item: unknown) =>
+    key === "section" && item === "meanings" ? "senses" : item
+  );
+}
 const reference = z.strictObject({
   name: z.string().trim().min(1).max(160),
   text: z.string().trim().min(1).max(12000)
@@ -137,7 +147,7 @@ export function freshThread(): Thread {
   };
 }
 export function encode(data: Studio) {
-  const doc = JSON.stringify(
+  const doc = stringifyStudioDocument(
     data.format === 1 ? legacy.parse(data) : schema.parse(data)
   );
   if (new TextEncoder().encode(doc).byteLength > 32 * 1024 * 1024)
@@ -311,5 +321,5 @@ export function decodeThread(document: string): Thread {
   return thread.parse(JSON.parse(document));
 }
 export function encodeThread(value: Thread) {
-  return JSON.stringify(thread.parse(value));
+  return stringifyStudioDocument(thread.parse(value));
 }

@@ -35,7 +35,7 @@ ${table([
   ["语言", "难度", "释义方式", "释义语句"],
   ["中", "A2", "整句", "带领听者继续。"]
 ])}
-<h2 id="sense1">[01] pron. 我们 (集体自指)</h2>
+<h2 id="meaning1">[01] pron. 我们 (集体自指)</h2>
 <table><tr><th>语言</th><th>难度</th><th>释义方式</th><th>释义语句</th></tr><tr><td rowspan="2">EN</td><td>A1</td><td>分析</td><td>my friends and I</td></tr><tr><td>B1</td><td>整句</td><td>We means a group.</td></tr></table>
 ${table([
   ["中文译词", "常见度", "适用场景"],

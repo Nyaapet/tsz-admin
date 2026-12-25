@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { api } from "@/lib/auth";
 import { DialectEditor } from "./DialectPairs";
-import { generalSense } from "./model";
+import { generalMeaning } from "./model";
 import {
   focusPublicationIssue,
   publicationIssueLocation
@@ -14,7 +14,7 @@ it.each(["dialect_pairs", "relations"])(
   "没有 %s 字段锚点时定位词义不改变方言配对",
   async (field) => {
     const row = {
-      ...generalSense("sense"),
+      ...generalMeaning("meaning"),
       usage: "en-US" as const,
       paired: true
     };
@@ -22,12 +22,12 @@ it.each(["dialect_pairs", "relations"])(
       schema_version: 1 as const,
       headword: "apartment",
       forms: [],
-      senses: []
+      meanings: []
     };
     const update = vi.fn(),
       done = vi.fn();
     const ui = render(
-      <div data-v3-node-id="sense" data-v3-field="sense" tabIndex={-1}>
+      <div data-v3-node-id="meaning" data-v3-field="meaning" tabIndex={-1}>
         <DialectEditor
           row={row}
           onChange={update}
@@ -46,7 +46,7 @@ it.each(["dialect_pairs", "relations"])(
       focusPublicationIssue(
         publicationIssueLocation(
           draft,
-          { node_id: "sense", field, message: "" },
+          { node_id: "meaning", field, message: "" },
           "en-US"
         ),
         new AbortController().signal,
@@ -65,12 +65,12 @@ it.each(["dialect_pairs", "relations"])(
 
 it("只为专用词义展示另一方言；切换用法不沿用上一侧的无对应说明", () => {
   function Editor() {
-    const [row, setRow] = useState(() => generalSense("source-sense"));
+    const [row, setRow] = useState(() => generalMeaning("source-meaning"));
     return (
       <DialectEditor
         row={row}
         onChange={setRow}
-        draft={{ schema_version: 1, headword: "flat", forms: [], senses: [] }}
+        draft={{ schema_version: 1, headword: "flat", forms: [], meanings: [] }}
         localTargets={[]}
         entryId="source"
         medium="zh-Hans"
@@ -99,12 +99,12 @@ it("只为专用词义展示另一方言；切换用法不沿用上一侧的无�
 });
 
 it("同一草稿内已选的目标词义不能再选，解除后可重新选用", async () => {
-  const target = "peer-sense";
+  const target = "peer-meaning";
   const draft = {
     schema_version: 1 as const,
     headword: "apartment",
     forms: [],
-    senses: [
+    meanings: [
       {
         id: target,
         part_of_speech: "noun",
@@ -123,7 +123,7 @@ it("同一草稿内已选的目标词义不能再选，解除后可重新选用"
       id: "peer",
       revision: 7,
       draft,
-      dialect_senses: [{ ...generalSense(target), usage: "en-US" }]
+      dialect_meanings: [{ ...generalMeaning(target), usage: "en-US" }]
     })
   };
   const update = vi.fn(),
@@ -133,7 +133,7 @@ it("同一草稿内已选的目标词义不能再选，解除后可重新选用"
       <DialectEditor
         localTargets={occupied}
         entryId="source"
-        row={{ ...generalSense("second"), usage: "en-GB" }}
+        row={{ ...generalMeaning("second"), usage: "en-GB" }}
         draft={draft}
         medium="zh-Hans"
         requests={requests}
@@ -170,7 +170,7 @@ it("同一草稿内已选的目标词义不能再选，解除后可重新选用"
   fireEvent.click(screen.getByRole("button", { name: "选用此词义" }));
   expect(update).toHaveBeenCalledWith(
     expect.objectContaining({
-      target: expect.objectContaining({ sense_id: target, revision: 7 })
+      target: expect.objectContaining({ meaning_id: target, revision: 7 })
     })
   );
 });

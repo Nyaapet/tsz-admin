@@ -8,9 +8,13 @@ export interface RelatedWordChoice {
   matchedHeadword: string;
   status: "draft" | "published";
   publicationId?: string;
-  senseCount?: number;
+  meaningCount?: number;
   preview?: string;
-  senses: { sense_id: string; gloss: string; status: "draft" | "published" }[];
+  meanings: {
+    meaning_id: string;
+    gloss: string;
+    status: "draft" | "published";
+  }[];
 }
 export interface RelatedSuggestionsSource {
   key: readonly string[];
@@ -19,14 +23,14 @@ export interface RelatedSuggestionsSource {
     excludeEntryId: string | undefined,
     signal: AbortSignal
   ) => Promise<RelatedWordChoice[]>;
-  senses: (
+  meanings: (
     id: string,
     publicationId: string | undefined,
     signal: AbortSignal
   ) => Promise<{
     entry_id: string;
     publication_id?: string;
-    senses: { sense_id: string; gloss: string }[];
+    meanings: { meaning_id: string; gloss: string }[];
   }>;
 }
 
@@ -64,9 +68,9 @@ export function useRelatedSuggestions(
             matchedHeadword: item.label,
             status: "published",
             publicationId: item.publication_id,
-            senseCount: item.sense_count,
+            meaningCount: item.meaning_count,
             preview: item.glosses.join("；"),
-            senses: []
+            meanings: []
           })),
     enabled
   });
@@ -79,7 +83,7 @@ export function useRelatedSuggestions(
     refetch: result.refetch
   };
 }
-export function useRelatedWordSenses(
+export function useRelatedWordMeanings(
   id?: string,
   publicationId?: string,
   source?: RelatedSuggestionsSource
@@ -87,14 +91,14 @@ export function useRelatedWordSenses(
   return useQuery({
     queryKey: [
       ...(source?.key ?? ["admin-words"]),
-      "relation-senses",
+      "relation-meanings",
       id,
       publicationId
     ],
     queryFn: ({ signal }) =>
       source
-        ? source.senses(id!, publicationId, signal)
-        : adminWordsDataSource.relatedSenses(id!, {
+        ? source.meanings(id!, publicationId, signal)
+        : adminWordsDataSource.relatedMeanings(id!, {
             publication_id: publicationId,
             signal
           }),

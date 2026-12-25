@@ -26,9 +26,9 @@ const original: NextEntry = {
     schema_version: 1,
     headword: "center",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "sense-id",
+        id: "meaning-id",
         part_of_speech: "noun",
         level: "A2",
         definitions: [
@@ -115,7 +115,7 @@ function reads(
       preview_token: "not-for-chat",
       can_publish: false,
       issues: [
-        { field: "level", node_id: "sense-id", message: "请选择词义等级" }
+        { field: "level", node_id: "meaning-id", message: "请选择词义等级" }
       ],
       warnings: [{ field: "audio", node_id: "d", message: "未设置音频" }]
     }))
@@ -169,10 +169,10 @@ it("诊断按词义标明缺项，通用英语和明确无译词不误报，看�
 });
 it("内容审查发现重复释义、例句缺翻译，AI 审查材料排除 ID 和资源信息", async () => {
   const entry = structuredClone(original);
-  const sense = entry.draft.senses[0]!;
-  sense.sentence_ids = ["s"];
-  sense.definitions.push({
-    ...sense.definitions[0]!,
+  const meaning = entry.draft.meanings[0]!;
+  meaning.sentence_ids = ["s"];
+  meaning.definitions.push({
+    ...meaning.definitions[0]!,
     id: "d2",
     text: " THE middle "
   });
@@ -187,12 +187,12 @@ it("内容审查发现重复释义、例句缺翻译，AI 审查材料排除 ID 
   );
   expect(reviewText(entry)).toContain("In the center.");
   expect(reviewText(entry)).not.toMatch(
-    /private|sense-id|variant|source|entry-id/
+    /private|meaning-id|variant|source|entry-id/
   );
 });
 it("版本对比逐项给出同数量释义的前后值，不暴露内部标识", async () => {
   const old = structuredClone(original);
-  old.draft.senses[0]!.definitions[0]!.text = "the midpoint";
+  old.draft.meanings[0]!.definitions[0]!.text = "the midpoint";
   const report = await inspectEntry(reads(original, old), "diff", state);
   expect(report.items).toContainEqual(
     expect.objectContaining({
@@ -252,7 +252,7 @@ it("发布检查只传 poll_only，分离阻塞与提醒，不传播发布令牌
   });
   expect(result.summary).toBe("inspectionBlocked");
   expect(result.items.map((x) => x.key)).toEqual(["blocker", "advisory"]);
-  expect(JSON.stringify(result)).not.toMatch(/not-for-chat|sense-id/);
+  expect(JSON.stringify(result)).not.toMatch(/not-for-chat|meaning-id/);
   expect(
     (await inspectEntry(api, "check", { ...state, status: "archived" })).summary
   ).toBe("archivedCheck");
@@ -262,7 +262,7 @@ it("发布检查只传 poll_only，分离阻塞与提醒，不传播发布令牌
 it("例句变动仅改正文时不重复报关联变化，词义顺序调整不会重复报释义正文", async () => {
   const current = structuredClone(original);
   current.sentence_resources = [sentence(2)];
-  current.draft.senses[0]!.sentence_ids = ["s"];
+  current.draft.meanings[0]!.sentence_ids = ["s"];
   const prev = structuredClone(current);
   prev.sentence_resources![0]!.revision = 1;
   prev.sentence_resources![0]!.draft.variants[0]!.content.text = "before";
@@ -275,13 +275,13 @@ it("例句变动仅改正文时不重复报关联变化，词义顺序调整不�
 });
 it("版本对比明确标出顺序调整，内容没改不显示相同前后值", async () => {
   const entry = structuredClone(original);
-  entry.draft.senses.push({
-    ...entry.draft.senses[0]!,
+  entry.draft.meanings.push({
+    ...entry.draft.meanings[0]!,
     id: "s2",
     definitions: []
   });
   const old = structuredClone(entry);
-  old.draft.senses.reverse();
+  old.draft.meanings.reverse();
   const result = await inspectEntry(reads(entry, old), "diff", state);
   expect(result.items.filter((i) => i.key !== "hiddenExamples")).toEqual(
     expect.arrayContaining([
@@ -290,7 +290,7 @@ it("版本对比明确标出顺序调整，内容没改不显示相同前后值"
   );
   expect(
     result.items.some(
-      (i) => i.key === "diffDefinition" || i.key === "diffSense"
+      (i) => i.key === "diffDefinition" || i.key === "diffMeaning"
     )
   ).toBe(false);
 });

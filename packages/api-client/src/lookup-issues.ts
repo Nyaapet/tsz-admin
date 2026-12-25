@@ -2,7 +2,7 @@ import type { HttpClient } from "./http";
 import { ClientResponseError } from "@nyaapet/tsz-frontend-core/api-client";
 
 export type LookupIssueCategory =
-  "missing_word" | "missing_sense" | "definition" | "example" | "audio";
+  "missing_word" | "missing_meaning" | "definition" | "example" | "audio";
 
 export type LookupIssueStatus =
   "pending" | "in_progress" | "verification" | "resolved" | "rejected";
@@ -59,7 +59,7 @@ function validIssue(value: LookupIssue): boolean {
     value.id.length > 0 &&
     [
       "missing_word",
-      "missing_sense",
+      "missing_meaning",
       "definition",
       "example",
       "audio"

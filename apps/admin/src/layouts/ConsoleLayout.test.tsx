@@ -145,25 +145,29 @@ describe("ConsoleLayout 顶部导航", () => {
     localStorage.clear();
   });
 
-  it.each(["new", "entry-id", "entry-id?step=forms", "entry-id?step=basics"])(
-    "词库编辑 %s 与列表共用主题和弹窗配色",
-    (route) => {
-      const { container } = renderLayout(1440, `/lexicon-next/${route}`);
-      expect(container.querySelector(".console-shell")).toHaveAttribute(
-        "data-dashboard-theme",
-        "light"
-      );
-      fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
-      expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
-      localStorage.clear();
-    }
-  );
+  it.each([
+    "new",
+    "entry-id",
+    "entry-id?step=forms",
+    "entry-id?step=basics",
+    "entry-id?step=meanings",
+    "entry-id?meaning=first"
+  ])("词库编辑 %s 与列表共用主题和弹窗配色", (route) => {
+    const { container } = renderLayout(1440, `/lexicon-next/${route}`);
+    expect(container.querySelector(".console-shell")).toHaveAttribute(
+      "data-dashboard-theme",
+      "light"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+    expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
+    localStorage.clear();
+  });
 
   it.each([
     "trash",
     "studio",
-    "entry-id?step=meanings",
     "entry-id?step=preview",
+    "entry-id?published_meaning=first",
     "lookup-issues?step=basics"
   ])("词库的 %s 子页仍使用原有外观", (route) => {
     const { container } = renderLayout(1440, `/lexicon-next/${route}`);

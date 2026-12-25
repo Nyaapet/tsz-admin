@@ -6,7 +6,7 @@ const draft: NextDraft = {
   schema_version: 1,
   headword: "bank",
   forms: [],
-  senses: [
+  meanings: [
     {
       id: "selected",
       part_of_speech: "noun",
@@ -31,7 +31,7 @@ it("整词上下文包含完整词义、译词和可见例句，排除内部 ID 
   const text = entryReference(
     {
       ...draft,
-      senses: [{ ...draft.senses[0]!, sentence_ids: ["sentence-id"] }]
+      meanings: [{ ...draft.meanings[0]!, sentence_ids: ["sentence-id"] }]
     },
     "en-GB",
     "zh-Hans",
@@ -53,7 +53,10 @@ it("整词上下文包含完整词义、译词和可见例句，排除内部 ID 
 });
 it("长词条按引用长度截断，带入的词典资料遵守引用总限制", () => {
   const text = entryReference(
-    { ...draft, senses: Array.from({ length: 20 }, () => draft.senses[0]!) },
+    {
+      ...draft,
+      meanings: Array.from({ length: 20 }, () => draft.meanings[0]!)
+    },
     "en-US",
     "zh-Hans"
   );

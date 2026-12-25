@@ -93,12 +93,12 @@ vi.mock("../dictionary/word-creation-v3/api", () => ({
     })
   })
 }));
-function SenseSentences({ readOnly }: { readOnly?: boolean }) {
+function MeaningSentences({ readOnly }: { readOnly?: boolean }) {
   const [editor, setEditor] = useState<SharedSentence | "new">();
   return (
     <WordSentences
       sourceWord={sentenceWord()}
-      senseId="sense"
+      meaningId="meaning"
       readOnly={readOnly}
       editor={editor}
       onOpen={setEditor}
@@ -173,7 +173,7 @@ describe("按词条关联反查共享多维例句", () => {
       items: [shared(content)],
       total: 1
     });
-    show(<SenseSentences />);
+    show(<MeaningSentences />);
     await waitFor(() => {
       const reader = document.querySelector(".tsz-ve-readonly");
       expect(reader).toHaveClass("tsz-entry-en", "has-liaison");
@@ -187,13 +187,13 @@ describe("按词条关联反查共享多维例句", () => {
 
   it("未保存的新词义禁用添加，保存后按具体词义查询", async () => {
     const word = sentenceWord();
-    const original = structuredClone(word.meanings.pos[0]!.senses[0]!);
-    word.meanings.pos[0]!.senses = [];
+    const original = structuredClone(word.meanings.pos[0]!.meanings[0]!);
+    word.meanings.pos[0]!.meanings = [];
     const open = vi.fn();
     const view = show(
       <WordSentences
         sourceWord={word}
-        senseId="sense"
+        meaningId="meaning"
         onOpen={open}
         onClose={vi.fn()}
       />
@@ -218,12 +218,12 @@ describe("按词条关联反查共享多维例句", () => {
     );
     expect(api.sentences.list).not.toHaveBeenCalled();
     view.unmount();
-    word.meanings.pos[0]!.senses = [original];
+    word.meanings.pos[0]!.meanings = [original];
     word.revision = 2;
     show(
       <WordSentences
         sourceWord={word}
-        senseId="sense"
+        meaningId="meaning"
         onOpen={open}
         onClose={vi.fn()}
       />
@@ -232,7 +232,7 @@ describe("按词条关联反查共享多维例句", () => {
       expect(api.sentences.list).toHaveBeenCalledWith({
         view: "draft",
         entry_id: "entry",
-        sense_id: "sense",
+        meaning_id: "meaning",
         page: 1,
         page_size: 5
       })
@@ -306,7 +306,7 @@ describe("按词条关联反查共享多维例句", () => {
       items: [shared(content)],
       total: 1
     });
-    show(<SenseSentences readOnly />);
+    show(<MeaningSentences readOnly />);
     await screen.findByText("初阶译文内容");
     const row = screen
       .getByText("A translated example.")
@@ -430,7 +430,7 @@ describe("按词条关联反查共享多维例句", () => {
         <SentenceEditor
           sentence={shared(content)}
           sourceWord={sentenceWord()}
-          sourceSenseId="sense"
+          sourceMeaningId="meaning"
           onSaved={vi.fn()}
           onClose={vi.fn()}
         />
@@ -543,7 +543,7 @@ describe("按词条关联反查共享多维例句", () => {
     const [first, retry] = vi.mocked(api.sentences.create).mock.calls;
     expect(first![0]).toEqual(retry![0]);
     expect(first![0]).not.toHaveProperty("source_entry_id");
-    expect(first![0]).not.toHaveProperty("source_sense_id");
+    expect(first![0]).not.toHaveProperty("source_meaning_id");
     expect(first![0].content.annotations).toEqual([]);
   });
   it("必须确认当前词义关联，独立保存失败保留输入，重试不重复创建", async () => {
@@ -557,7 +557,7 @@ describe("按词条关联反查共享多维例句", () => {
         });
         return item;
       });
-    show(<SenseSentences />);
+    show(<MeaningSentences />);
     fireEvent.click(screen.getByRole("button", { name: "添加例句" }));
     await screen.findByRole("toolbar", { name: "标注工具栏" });
     expect(screen.queryByLabelText("打开例句正文编辑器")).toBeNull();
@@ -596,12 +596,12 @@ describe("按词条关联反查共享多维例句", () => {
     expect(api.sentences.create).toHaveBeenCalledTimes(2);
     const [first, retry] = vi.mocked(api.sentences.create).mock.calls;
     expect(first![0]).toEqual(retry![0]);
-    expect(retry![0]).toHaveProperty("source_sense_id", "sense");
+    expect(retry![0]).toHaveProperty("source_meaning_id", "meaning");
     expect(retry![0].content.annotations[0]!.target).toEqual(sentenceTarget());
     expect(api.sentences.list).toHaveBeenLastCalledWith({
       view: "draft",
       entry_id: "entry",
-      sense_id: "sense",
+      meaning_id: "meaning",
       page: 1,
       page_size: 5
     });
@@ -622,7 +622,7 @@ describe("按词条关联反查共享多维例句", () => {
     vi.mocked(api.sentences.create).mockImplementation(async (input) =>
       shared(input.content)
     );
-    show(<SenseSentences />);
+    show(<MeaningSentences />);
     fireEvent.click(screen.getByRole("button", { name: "添加例句" }));
     const toolbar = await region("toolbar", "标注工具栏");
     const text = labelled("例句正文");
@@ -727,12 +727,12 @@ describe("按词条关联反查共享多维例句", () => {
       return {
         entry_id: "entry",
         sentence_id: item.id,
-        sense_id: "sense",
+        meaning_id: "meaning",
         hidden: true,
         revision: 2
       };
     });
-    show(<SenseSentences />);
+    show(<MeaningSentences />);
     await screen.findByText("We make the story up.");
     fireEvent.click(screen.getByRole("button", { name: /移\s*除/ }));
     fireEvent.click(
@@ -744,7 +744,7 @@ describe("按词条关联反查共享多维例句", () => {
     expect(api.sentences.setVisibility).toHaveBeenCalledWith("entry", item.id, {
       base_revision: sentenceWord().revision,
       hidden: true,
-      sense_id: "sense"
+      meaning_id: "meaning"
     });
   });
 });

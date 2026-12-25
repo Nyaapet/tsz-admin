@@ -182,7 +182,11 @@ it("忽略无效状态和直链传入的他人负责人 ID", async () => {
 });
 
 it.each([
-  ["definition", "反馈词义", "/lexicon-next/entry-1?published_sense=target-1"],
+  [
+    "definition",
+    "反馈词义",
+    "/lexicon-next/entry-1?published_meaning=target-1"
+  ],
   ["example", "反馈例句", "/lexicon-next/entry-1"],
   ["audio", "反馈音频目标", "/lexicon-next/entry-1"]
 ] as const)("%s 反馈使用对应目标类型和跳转", async (category, label, href) => {
@@ -392,4 +396,23 @@ it("补词可以按原词查找发布版，保留反馈的实际词面", async (
     expect(findPublications).toHaveBeenCalledWith(alias, "color")
   );
   expect(dialog.getByText("colour")).toBeVisible();
+});
+
+it("旧缺义筛选收藏保留分类、状态、负责人和页码，只发送新版枚举", async () => {
+  requests.list.mockResolvedValue({
+    ...page,
+    pagination: { page: 2, page_size: 20, total: 28, total_pages: 2 }
+  });
+  show(
+    true,
+    "/lexicon-next/lookup-issues?category=missing_sense&status=verification&mine=1&page=2"
+  );
+  await screen.findByText("give up");
+  expect(requests.list).toHaveBeenCalledExactlyOnceWith({
+    page: 2,
+    page_size: 20,
+    status: "verification",
+    category: "missing_meaning",
+    assignee_id: "admin-1"
+  });
 });

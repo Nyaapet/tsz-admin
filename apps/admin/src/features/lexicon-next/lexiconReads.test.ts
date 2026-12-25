@@ -102,7 +102,7 @@ describe("新版词库轻量读取", () => {
       schema_version: 1 as const,
       headword: "centre",
       forms: [],
-      senses: []
+      meanings: []
     };
     await expect(client.save(id, { expected_revision: 1, draft })).rejects.toBe(
       sent
@@ -112,7 +112,7 @@ describe("新版词库轻量读取", () => {
         expected_revision: 1,
         draft: {
           ...draft,
-          senses: [
+          meanings: [
             {
               id,
               part_of_speech: "noun",
@@ -138,7 +138,7 @@ describe("新版词库轻量读取", () => {
     const reading = client.manualCapabilities();
     const writing = client.save(id, {
       expected_revision: 1,
-      draft: { schema_version: 1, headword: "centre", forms: [], senses: [] }
+      draft: { schema_version: 1, headword: "centre", forms: [], meanings: [] }
     });
     expect(put).not.toHaveBeenCalled();
     session.mockReturnValue(2);
@@ -212,7 +212,7 @@ it("词形助手只接受本次提问、当前版本、目标字段和真实资�
       snapshot_id: "snapshot",
       sections: ["forms"],
       existing_pos: [],
-      senses: [],
+      meanings: [],
       examples: []
     },
     target: {
@@ -312,7 +312,7 @@ it("逐句助手拒绝过期、重复、越界或错误等级的修改", async (
       headword: "test",
       target: "en-GB",
       sections: ["examples"],
-      senses: [{ pos: "noun", gloss: "测试" }],
+      meanings: [{ pos: "noun", gloss: "测试" }],
       existing_pos: [],
       examples: []
     },
@@ -344,7 +344,7 @@ it("逐句助手拒绝过期、重复、越界或错误等级的修改", async (
     { changes: [change, change] },
     { changes: [{ ...change, before: "B2" }] },
     { changes: [{ ...change, after: "D1" }] },
-    { changes: [{ field: "sense", after: "bad" }] },
+    { changes: [{ field: "meaning", after: "bad" }] },
     { result_type: "answer" }
   ]) {
     post.mockResolvedValueOnce({ ...valid, ...bad });

@@ -1005,9 +1005,9 @@ function inspectionEntry() {
     schema_version: 1,
     headword: "center",
     forms: [],
-    senses: [
+    meanings: [
       {
-        id: "private-sense-key",
+        id: "private-meaning-key",
         part_of_speech: "noun",
         level: "B1",
         definitions: [
@@ -1033,7 +1033,7 @@ function inspectionEntry() {
   };
   api.draftEntry.mockResolvedValue(entry);
   const old = structuredClone(draft);
-  old.senses[0]!.definitions[0]!.text = "the midpoint";
+  old.meanings[0]!.definitions[0]!.text = "the midpoint";
   api.publication.mockResolvedValue({
     ...row,
     current: {
@@ -1050,7 +1050,7 @@ function inspectionEntry() {
     issues: [
       {
         field: "level",
-        node_id: "private-sense-key",
+        node_id: "private-meaning-key",
         message: "请选择词义等级"
       }
     ],

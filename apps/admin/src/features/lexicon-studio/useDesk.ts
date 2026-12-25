@@ -52,6 +52,34 @@ export type DraftPatch = Partial<Draft> | ((d: Draft) => Partial<Draft>);
 type RecordOnDisk = { id: string; tab: string; time: number; draft: Draft };
 type Drafts = Record<string, Draft>;
 
+// Rule drafts and unsynced turns can both carry a template version.
+// Remap only that metadata. Never replace text inside a saved conversation.
+function adaptDraft(draft: Draft, direction: "read" | "write") {
+  const [from, to] =
+    direction === "read" ? ["senses", "meanings"] : ["meanings", "senses"];
+  const section = <T extends { section: string }>(ref: T) =>
+    ref.section === from ? { ...ref, section: to } : ref;
+  const turn = (value: Turn) =>
+    value.versionRef
+      ? { ...value, versionRef: section(value.versionRef) }
+      : value;
+  return {
+    ...draft,
+    ...(draft.ruleDraft && { ruleDraft: section(draft.ruleDraft) }),
+    ...(draft.pending && {
+      pending: { ...draft.pending, turn: turn(draft.pending.turn) }
+    }),
+    ...(draft.unsynced && { unsynced: draft.unsynced.map(turn) }),
+    ...(draft.trials && {
+      trials: draft.trials.map((trial) => ({
+        ...trial,
+        ...(trial.result && { result: turn(trial.result) }),
+        ...(trial.previous && { previous: turn(trial.previous) })
+      }))
+    })
+  };
+}
+
 function read(account: string) {
   return studioStorage(globalThis.indexedDB, "drafts", "readonly", (store) => {
     const all = store.getAll(IDBKeyRange.bound([account], [account, []]));
@@ -61,7 +89,15 @@ function read(account: string) {
 function save(account: string, tab: string, id: string, draft?: Draft) {
   return studioStorage(globalThis.indexedDB, "drafts", "readwrite", (store) => {
     if (draft)
-      store.put({ tab, id, time: Date.now(), draft }, [account, id, tab]);
+      store.put(
+        {
+          tab,
+          id,
+          time: Date.now(),
+          draft: adaptDraft(draft, "write")
+        },
+        [account, id, tab]
+      );
     else store.delete(IDBKeyRange.bound([account, id], [account, id, []]));
     return () => undefined;
   });
@@ -115,7 +151,7 @@ export function useDesk(account: string) {
         const next: Drafts = Object.create(null);
         for (const r of rows.sort((a, b) => b.time - a.time)) {
           if (!next[r.id] || r.tab === owner.current)
-            next[r.id] = restored(r.draft);
+            next[r.id] = restored(adaptDraft(r.draft, "read"));
         }
         records.current = next;
         setDrafts(next);

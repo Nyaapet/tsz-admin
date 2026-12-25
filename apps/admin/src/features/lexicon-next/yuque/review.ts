@@ -1,3 +1,4 @@
+import { decodeLocalFields, encodeLocalFields } from "../localMeaningFields";
 import type { ImportRow, Panel, Decisions, ImportPlan } from "./merge";
 import type { YuqueDocument, Reading } from "./parseDocument";
 import { emptyFormEditor } from "../FormsStep";
@@ -6,7 +7,7 @@ import type { NextDraft } from "@tsz/types";
 export type Edits = Record<string, Record<string, string>>;
 export type ReviewView = {
   panel?: Panel;
-  sense?: string;
+  meaning?: string;
   filter: "all" | "pending" | "edited" | "ready";
   restrict?: string;
   auto: boolean;
@@ -37,6 +38,83 @@ export type Progress = {
   snapshot: string;
 };
 
+// v1 keys survive reloads of a tab that started importing before the upgrade.
+export function progressSections(sections: readonly string[]) {
+  return sections.map((section) =>
+    section === "meanings" ? "senses" : section
+  );
+}
+
+export function encodeProgress(progress: Progress) {
+  return JSON.stringify(mapProgress(progress, "write"));
+}
+
+function mapProgress(stored: Progress, direction: "read" | "write") {
+  const read = direction === "read";
+  const snapshot = JSON.parse(stored.snapshot);
+  if (read && (!Array.isArray(snapshot) || !snapshot[2]?.senses)) return stored;
+  const convert = read ? decodeLocalFields : encodeLocalFields;
+  const from = read ? "sense" : "meaning";
+  const to = read ? "meaning" : "sense";
+  const panel = (value: string) => (value === from + "s" ? to + "s" : value);
+  // Only translate structural prefixes. Conflict IDs end with the exact
+  // serialized before/after values, which can themselves contain field names.
+  const prefix = read
+    ? /^(omit:)?sense(_group_id)?:/
+    : /^(omit:)?meaning(_group_id)?:/;
+  const rowKey = (key: string) => key.replace(prefix, "$1" + to + "$2:");
+  function renameKeys(
+    record: Record<string, unknown>,
+    rename: (key: string) => string
+  ) {
+    return Object.fromEntries(
+      Object.entries(record).map(([key, value]) => {
+        const target = rename(key);
+        if (target !== key && Object.hasOwn(record, target))
+          throw new Error("Conflicting import progress fields");
+        return [target, value];
+      })
+    );
+  }
+  // currentSuggestion compares JSON.stringify(input) byte for byte. Preserve
+  // property order and leave user text, option labels and unrelated keys alone.
+  const suggestions =
+    stored.suggestions &&
+    Object.fromEntries(
+      Object.entries(stored.suggestions).map(([id, suggestion]) => {
+        const input = JSON.parse(suggestion.source);
+        const mapped = renameKeys(input, (key) => (key === from ? to : key));
+        return [id, { ...suggestion, source: JSON.stringify(mapped) }];
+      })
+    );
+  snapshot[2] = convert(snapshot[2]);
+  snapshot[4] = snapshot[4].map(panel);
+  if (typeof snapshot[3] === "string" && snapshot[3].startsWith("["))
+    snapshot[3] = JSON.stringify(convert(JSON.parse(snapshot[3])));
+  const { [from]: selected, ...view } = stored.view as ReviewView & {
+    sense?: string;
+  };
+  return {
+    ...stored,
+    snapshot: JSON.stringify(snapshot),
+    suggestions,
+    view: {
+      ...view,
+      [to]: selected,
+      panel: view.panel && panel(view.panel),
+      source: view.source && rowKey(view.source)
+    },
+    excluded: stored.excluded.map(panel),
+    choices: renameKeys(stored.choices, rowKey),
+    edits: renameKeys(stored.edits, rowKey),
+    history: stored.history.map((step) => ({
+      ...step,
+      draft: convert(step.draft),
+      panels: step.panels?.map(panel)
+    }))
+  };
+}
+
 export function getProgress(key: string): Progress | undefined {
   try {
     const stored = JSON.parse(sessionStorage.getItem(key) ?? "null");
@@ -51,7 +129,7 @@ export function getProgress(key: string): Progress | undefined {
       stored.view &&
       Array.isArray(stored.excluded)
     )
-      return stored;
+      return mapProgress(stored, "read") as Progress;
   } catch {
     return undefined;
   }
@@ -91,8 +169,8 @@ export function reviewDocument(doc: YuqueDocument, edits: Edits) {
         }
       : f;
   });
-  const senses = doc.senses.map((s) => {
-    const patch = edits["sense:" + s.number];
+  const meanings = doc.meanings.map((s) => {
+    const patch = edits["meaning:" + s.number];
     const group = patch?.group ?? s.group;
     const mapped = groups[doc.groups.findIndex((g) => g.zh === group)];
     return {
@@ -148,7 +226,7 @@ export function reviewDocument(doc: YuqueDocument, edits: Edits) {
       })
     };
   });
-  return { ...doc, forms, groups, senses } satisfies YuqueDocument;
+  return { ...doc, forms, groups, meanings } satisfies YuqueDocument;
 }
 export function additions(plan: ImportPlan) {
   return plan.rows.filter((r) => r.status === "add" && r.content);
@@ -164,6 +242,8 @@ export function undoDraft(before: NextDraft, saved: NextDraft): NextDraft {
     ...(saved.grammar_structures && !before.grammar_structures
       ? { grammar_structures: [] }
       : {}),
-    ...(saved.sense_groups && !before.sense_groups ? { sense_groups: [] } : {})
+    ...(saved.meaning_groups && !before.meaning_groups
+      ? { meaning_groups: [] }
+      : {})
   };
 }

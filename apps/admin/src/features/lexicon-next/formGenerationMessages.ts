@@ -28,10 +28,10 @@ const messages = {
   entry_no_candidates: ["无候选", "無候選", "No candidates"],
   entry_show_preview: ["查看整词预览", "查看整詞預覽", "View entry preview"],
   entry_preview: ["整词预览", "整詞預覽", "Entry preview"],
-  entry_sense_limit: [
+  entry_meaning_limit: [
     "整词生成最多支持 80 个词义。",
     "整詞產生最多支援 80 個詞義。",
-    "An entry can have up to 80 senses for generation."
+    "An entry can have up to 80 meanings for generation."
   ],
   section_intro: [
     "想怎么完善 {{word}}？",
@@ -153,7 +153,7 @@ const messages = {
   entry_ai_relation_empty_needs_gloss: [
     "当前词义缺少释义或译词。补充后再重新生成。",
     "目前詞義缺少釋義或譯詞。補充後再重新生成。",
-    "Add a definition or a translation for this sense, then regenerate."
+    "Add a definition or a translation for this meaning, then regenerate."
   ],
   entry_ai_generated_forms: ["生成词形", "生成詞形", "Generated forms"],
   entry_ai_form_column: ["词形", "詞形", "Form"],
@@ -175,12 +175,12 @@ const messages = {
   entry_ai_generated_groups: [
     "生成语义区间",
     "生成語義區間",
-    "Generated sense groups"
+    "Generated meaning groups"
   ],
   entry_ai_no_group_proposals: [
     "没有语义区间候选",
     "沒有語義區間候選",
-    "No sense group candidates"
+    "No meaning group candidates"
   ],
   entry_ai_generated_content: [
     "{{section}}候选",

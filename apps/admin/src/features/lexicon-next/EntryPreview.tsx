@@ -34,15 +34,15 @@ export function EntryPreview({
     result_unknown: tr("review_last_unknown"),
     provider_error: tr("review_incomplete"),
     invalid_output: tr("review_invalid_result"),
-    missing_senses: tr("review_missing_senses"),
+    missing_meanings: tr("review_missing_meanings"),
     missing_examples: tr("review_missing_examples")
   };
   const base = { headword: input.headword, sources, refreshReference };
   // Candidate indices count existing rows first, then the rows proposed by this same run.
-  const senses = [...input.senses, ...proposals.senses];
+  const meanings = [...input.meanings, ...proposals.meanings];
   const context = {
     ...input,
-    senses,
+    meanings,
     examples: [...input.examples, ...proposals.examples.map((row) => row.text)]
   };
   return (
@@ -108,7 +108,7 @@ export function EntryPreview({
               candidatesOnly
               section="groups"
               groups={proposals.groups}
-              senses={senses}
+              meanings={meanings}
             />
           )}
           {proposals.grammar.length > 0 && (
@@ -122,7 +122,7 @@ export function EntryPreview({
           )}
           {(
             [
-              "senses",
+              "meanings",
               "definitions",
               "equivalents",
               "relations",
@@ -132,7 +132,7 @@ export function EntryPreview({
           ).map(
             (section) =>
               (proposals[section].length > 0 ||
-                (section === "senses" && proposals.dialect.length > 0)) && (
+                (section === "meanings" && proposals.dialect.length > 0)) && (
                 <GenerationResult
                   {...base}
                   candidatesOnly
@@ -140,7 +140,7 @@ export function EntryPreview({
                   section={section}
                   sectionLabel={t(`entry_ai_${section}`)}
                   proposals={proposals}
-                  input={section === "senses" ? input : context}
+                  input={section === "meanings" ? input : context}
                   medium={medium}
                 />
               )

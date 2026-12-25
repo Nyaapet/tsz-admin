@@ -16,7 +16,7 @@ function normalize(name: string, blocks: Block[]) {
   let title = name.replace(/\.(?:docx|pages)$/i, "");
   const parts: string[] = [];
   let inGroups = false;
-  let inSense = false;
+  let inMeaning = false;
   let pendingGroup = "";
   let total = 0;
   function append(html: string) {
@@ -54,15 +54,15 @@ function normalize(name: string, blocks: Block[]) {
     let depth = block.depth;
     if (/^[一二三四五六七八九十]+[、.]/u.test(text)) {
       depth = 1;
-      inSense = false;
+      inMeaning = false;
     } else if (/^(?:\[|【|词义\s*)\d{1,3}(?:\]|】|\b)/u.test(text)) {
       depth = 2;
-      inSense = true;
+      inMeaning = true;
     } else if (/^[（(][一二三四五六七八九十]+[)）]/u.test(text)) {
-      depth = inSense ? 3 : 2;
+      depth = inMeaning ? 3 : 2;
     } else if (/^(?:语义区间|语义分组|词义列表|词义目录)$/u.test(text))
       depth = 2;
-    else if (inSense && depth) depth = Math.max(3, depth);
+    else if (inMeaning && depth) depth = Math.max(3, depth);
     if (depth) {
       inGroups = /语义区间|语义分组/u.test(text) && !text.includes("词义列表");
       flushGroup();

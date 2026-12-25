@@ -35,7 +35,7 @@ function referenceKey(reference: NextInboundReference) {
     reference.source_node_id,
     reference.link_id,
     reference.relation_type,
-    reference.target_sense_id,
+    reference.target_meaning_id,
     reference.target_form_id,
     reference.target_variant_id
   ].join("/");
@@ -97,10 +97,11 @@ function ReferenceCard({
           </Typography.Text>
         ) : null}
         <Space wrap>
-          {reference.target_sense_id && (
+          {reference.target_meaning_id && (
             <Typography.Text type="secondary">
-              {t("next_reference_target_sense", {
-                label: reference.target_sense_label ?? reference.target_sense_id
+              {t("next_reference_target_meaning", {
+                label:
+                  reference.target_meaning_label ?? reference.target_meaning_id
               })}
             </Typography.Text>
           )}
@@ -111,7 +112,7 @@ function ReferenceCard({
               })}
             </Typography.Text>
           )}
-          {!reference.target_sense_id && !reference.target_form_id && (
+          {!reference.target_meaning_id && !reference.target_form_id && (
             <Typography.Text type="secondary">
               {t("next_reference_target_entry")}
             </Typography.Text>

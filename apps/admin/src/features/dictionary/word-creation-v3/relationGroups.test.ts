@@ -3,14 +3,14 @@ import type { WordRelationWritableV3 } from "@tsz/types";
 import {
   groupRelations,
   replaceRelationGroup,
-  selectDerivativeSenses
+  selectDerivativeMeanings
 } from "./relationGroups";
 
-const relation = (id: string, sense: string): WordRelationWritableV3 => ({
+const relation = (id: string, meaning: string): WordRelationWritableV3 => ({
   id,
   relation: "derivative",
   target_word_id: "target",
-  target_sense_id: sense,
+  target_meaning_id: meaning,
   score: "80"
 });
 
@@ -88,7 +88,7 @@ describe("派生词展示分组", () => {
     const first = relation("r1", "s1");
     const second = relation("r2", "s2");
     const other = { ...relation("other", "s3"), target_word_id: "other" };
-    const selected = selectDerivativeSenses(
+    const selected = selectDerivativeMeanings(
       [first, second],
       ["s2", "s3"],
       () => "new"
@@ -97,12 +97,12 @@ describe("派生词展示分组", () => {
     expect(
       replaceRelationGroup([first, other, second], [first, second], selected)
     ).toEqual([...selected, other]);
-    // 清空返回空组，整条关联被删掉。此前这里保留 target_word_id 只删 target_sense_id，
+    // 清空返回空组，整条关联被删掉。此前这里保留 target_word_id 只删 target_meaning_id，
     // 那个「有词条没词义」的形状存不进库：数据库的 lexicon_relations_target_shape_check
     // 要求关联词三选一，约束错误会被后端兜底成 500。
-    expect(selectDerivativeSenses([first, second], [], () => "unused")).toEqual(
-      []
-    );
+    expect(
+      selectDerivativeMeanings([first, second], [], () => "unused")
+    ).toEqual([]);
     expect(
       replaceRelationGroup([first, other, second], [first, second], [])
     ).toEqual([other]);

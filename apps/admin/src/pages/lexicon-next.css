@@ -60,11 +60,11 @@
 .lexicon-next-section-heading {
   margin: 24px 0 16px;
 }
-.lexicon-next-sense {
+.lexicon-next-meaning {
   border-top: 1px solid var(--ui-color-border-secondary);
   padding-bottom: 16px;
 }
-.lexicon-next-sense .ui-select {
+.lexicon-next-meaning .ui-select {
   min-width: 140px;
 }
 .lexicon-next-preview {
@@ -597,7 +597,7 @@
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-compact);
 }
-.lexicon-next-meanings .word-sense-summary {
+.lexicon-next-meanings .word-meaning-summary {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -656,14 +656,14 @@
 /* 原生拖影截取整行，控件之间也需要实底。保留原尺寸，避免文字缩放发虚。 */
 .lexicon-next-meanings
   :is(
-    .word-sense-group-item,
+    .word-meaning-group-item,
     .lexicon-next-grammar-row,
     .lexicon-next-definition-row
   ) {
   background: var(--ui-color-bg-container);
 }
 .lexicon-next-meanings
-  :is(.word-sense-group-item, .lexicon-next-grammar-row).is-dragging {
+  :is(.word-meaning-group-item, .lexicon-next-grammar-row).is-dragging {
   opacity: 1;
   transform: none;
 }
@@ -752,31 +752,31 @@
 .lexicon-next-forms .v3-form-group-heading,
 .lexicon-next-meanings .lexicon-next-section-title,
 .lexicon-next-meanings
-  .word-sense-groups-card
+  .word-meaning-groups-card
   > .ui-card-head
   .ui-card-head-title,
-.lexicon-next-meanings .word-sense-section-title > .ui-typography {
+.lexicon-next-meanings .word-meaning-section-title > .ui-typography {
   margin: 0;
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-semibold);
   line-height: var(--ui-line-height);
 }
-.lexicon-next-meanings .word-sense-section-title > .ui-typography > strong {
+.lexicon-next-meanings .word-meaning-section-title > .ui-typography > strong {
   font-weight: inherit;
 }
-.lexicon-next-meanings :is(.word-sense-groups-card, .lexicon-next-grammar) {
+.lexicon-next-meanings :is(.word-meaning-groups-card, .lexicon-next-grammar) {
   overflow: hidden;
   box-shadow: none;
 }
 .lexicon-next-meanings
-  :is(.word-sense-groups-card, .lexicon-next-grammar)
+  :is(.word-meaning-groups-card, .lexicon-next-grammar)
   > .ui-card-head {
   min-height: var(--ui-control-height-lg);
   padding: var(--ui-space-2) var(--ui-space-3);
   background: var(--ui-color-fill-alter);
   border-bottom-color: var(--ui-color-border-secondary);
 }
-.lexicon-next-meanings .word-sense-groups-card > .ui-card-body {
+.lexicon-next-meanings .word-meaning-groups-card > .ui-card-body {
   padding-inline: var(--ui-space-3);
 }
 .lexicon-next-section-caption {
@@ -786,39 +786,39 @@
   gap: var(--ui-space-2);
 }
 /* 词义用等级色定位；内容区块和子分组由标题、留白和分隔线区分。 */
-.lexicon-next-meanings .word-sense-editor > .ui-collapse-item {
+.lexicon-next-meanings .word-meaning-editor > .ui-collapse-item {
   box-shadow: none;
 }
 .lexicon-next-meanings
-  .word-sense-editor-v3
+  .word-meaning-editor-v3
   > .ui-collapse-item
   > .ui-collapse-header {
   background: color-mix(
     in srgb,
-    var(--sense-accent) 10%,
+    var(--meaning-accent) 10%,
     var(--ui-color-bg-container)
   );
 }
-.lexicon-next-meanings .word-sense-header-content .word-sense-summary {
+.lexicon-next-meanings .word-meaning-header-content .word-meaning-summary {
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-medium);
 }
-.lexicon-next-meanings .word-sense-header-content .word-sense-level-badge {
+.lexicon-next-meanings .word-meaning-header-content .word-meaning-level-badge {
   padding: 0 var(--ui-space-2);
   background: color-mix(
     in srgb,
-    var(--sense-accent) 15%,
+    var(--meaning-accent) 15%,
     var(--ui-color-bg-container)
   );
-  color: color-mix(in srgb, var(--sense-accent) 45%, var(--ui-color-text));
+  color: color-mix(in srgb, var(--meaning-accent) 45%, var(--ui-color-text));
   font-size: var(--ui-font-size);
   font-weight: var(--ui-font-weight-semibold);
   border-radius: var(--ui-border-radius-sm);
 }
 @container word-creation-content (min-width: 840px) {
   .lexicon-next-meanings
-    .word-sense-meta-grid:has(.word-sense-field-group):has(
-      .word-sense-field-pos
+    .word-meaning-meta-grid:has(.word-meaning-field-group):has(
+      .word-meaning-field-pos
     ) {
     grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 112px minmax(
         120px,
@@ -841,7 +841,9 @@
   font-size: var(--ui-font-size);
 }
 .lexicon-next-meanings .word-section-add-button:only-child,
-.lexicon-next-meanings .word-sense-group-list:empty + .word-section-add-button,
+.lexicon-next-meanings
+  .word-meaning-group-list:empty
+  + .word-section-add-button,
 .lexicon-next-meanings .lexicon-next-grammar-row:last-of-type {
   margin-block: 0;
 }
@@ -906,7 +908,7 @@
   }
   .lexicon-next-meanings
     .word-relation-row
-    > .word-relation-sense:has(.word-relation-tags) {
+    > .word-relation-meaning:has(.word-relation-tags) {
     grid-column: 4 / -2;
   }
 }
@@ -934,7 +936,7 @@
     .word-relation-row
     > :is(
       .word-relation-search,
-      .word-relation-sense,
+      .word-relation-meaning,
       .word-relation-tags,
       .word-relation-input-error
     ) {
@@ -947,7 +949,7 @@
 @container word-creation-content (420px <= width <= 700px) {
   .lexicon-next-meanings
     .word-relation-row:has(> .word-relation-tags)
-    > .word-relation-sense {
+    > .word-relation-meaning {
     grid-column: 1 / 3;
   }
   .lexicon-next-meanings .word-relation-row > .word-relation-tags {
@@ -959,20 +961,20 @@
     );
   }
 }
-.lexicon-next-meanings .word-sense-list > .word-section-add-button {
+.lexicon-next-meanings .word-meaning-list > .word-section-add-button {
   margin-top: 0;
 }
-.lexicon-next-sense-empty {
+.lexicon-next-meaning-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--ui-space-2);
   padding-block: var(--ui-space-1);
 }
-.lexicon-next-sense-empty > svg {
+.lexicon-next-meaning-empty > svg {
   flex-shrink: 0;
 }
-.word-sense-list > .lexicon-next-section-caption {
+.word-meaning-list > .lexicon-next-section-caption {
   margin-bottom: var(--ui-space-3);
 }
 .lexicon-next-draft-preview {

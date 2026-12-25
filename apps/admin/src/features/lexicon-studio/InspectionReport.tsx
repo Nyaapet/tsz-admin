@@ -75,7 +75,7 @@ function ReviewAction({ target, report, selection, busy, startReview }: Props) {
       if (entry.id !== target.id || entry.revision !== report.draft)
         throw new InspectionChanged();
       const raw = reviewText(entry, {
-        sense: t("reviewSense"),
+        meaning: t("reviewMeaning"),
         definition: t("diffDefinition"),
         equivalent: t("diffEquivalent"),
         example: t("diffExample"),
@@ -221,7 +221,7 @@ function Item({ item }: { item: Finding }) {
     <li>
       <div className="studio-inspect-field">
         {item.index !== undefined && (
-          <span>{t("inspectSense", { index: item.index })}</span>
+          <span>{t("inspectMeaning", { index: item.index })}</span>
         )}
         {item.key === "blocker" || item.key === "advisory" ? (
           <Tag color={item.key === "blocker" ? "error" : "warning"}>
@@ -302,10 +302,10 @@ export function InspectionReport(props: Props) {
         <span>
           {t("afterDraft")} <b>v{report.draft}</b>
         </span>
-        {report.senses !== undefined && (
+        {report.meanings !== undefined && (
           <span>
             {t("inspectionCounts", {
-              senses: report.senses,
+              meanings: report.meanings,
               definitions: report.definitions
             })}
           </span>
@@ -340,7 +340,7 @@ export function InspectionReport(props: Props) {
               : "inspectScope"
         )}
       </p>
-      {report.kind === "review" && !!report.senses && (
+      {report.kind === "review" && !!report.meanings && (
         <ReviewAction {...props} />
       )}
     </div>

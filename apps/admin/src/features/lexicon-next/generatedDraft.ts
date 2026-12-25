@@ -1,10 +1,10 @@
 import type {
   NextDraft,
-  NextDialectSense,
+  NextDialectMeaning,
   NextAgentResult,
   NextAgentGroup,
   NextGrammarStructure,
-  NextSenseGroup,
+  NextMeaningGroup,
   NextSentence,
   NextDefinition,
   PartOfSpeechCatalogResponse
@@ -22,12 +22,12 @@ import { emptyFormEditor } from "./FormsStep";
 import {
   defaultDefinitionGrammar,
   fillNewGrammarDefaults,
-  generalSense,
+  generalMeaning,
   grammarSubPosValid,
   grammarSubPosCodes,
   grammarTagsValid,
   withGrammarSubPos,
-  newSense,
+  newMeaning,
   newGrammarStructure,
   withDefaultDefinitionGrammar
 } from "./model";
@@ -62,17 +62,17 @@ function validGeneratedText(text: string, limit: number, multiline = false) {
   );
 }
 
-export function generationSenses(
+export function generationMeanings(
   draft: NextDraft,
   medium: string,
   target?: GenerationTarget
 ) {
   if (target?.section === "forms") return [];
-  return draft.senses
+  return draft.meanings
     .filter((s) => {
       if (!s.part_of_speech || (target?.pos && s.part_of_speech !== target.pos))
         return false;
-      if (target?.senseId) return s.id === target.senseId;
+      if (target?.meaningId) return s.id === target.meaningId;
       if (target?.section === "groups") return true;
       return (
         s.definitions.some((d) => d.text.trim()) ||
@@ -95,47 +95,49 @@ export function generationSenses(
     }));
 }
 
-function fillSenseGroups(
+function fillMeaningGroups(
   draft: NextDraft,
-  indexed: NextDraft["senses"],
+  indexed: NextDraft["meanings"],
   proposals: NextAgentGroup[]
 ) {
   if (!proposals.length) return;
-  const groups = draft.sense_groups ?? [];
-  const isBlank = (group: NextSenseGroup) =>
+  const groups = draft.meaning_groups ?? [];
+  const isBlank = (group: NextMeaningGroup) =>
     !group.name_en.trim() &&
     !group.name_zh.trim() &&
     !group.subtitle_en?.trim() &&
     !group.subtitle_zh?.trim();
   const namedGroup = (row: NextAgentGroup) =>
     groups.find((g) => g.name_en === row.name_en && g.name_zh === row.name_zh);
-  const bySense = new Map<string, NextAgentGroup>();
+  const byMeaning = new Map<string, NextAgentGroup>();
   for (const row of proposals) {
-    const sense = indexed[row.sense];
+    const meaning = indexed[row.meaning];
     if (
-      !sense ||
-      bySense.has(sense.id) ||
+      !meaning ||
+      byMeaning.has(meaning.id) ||
       !validGeneratedText(row.name_zh, 200) ||
       !validGeneratedText(row.name_en, 200)
     )
       continue;
-    const original = groups.find((g) => g.id === sense.sense_group_id);
-    if (!original || isBlank(original)) bySense.set(sense.id, row);
+    const original = groups.find((g) => g.id === meaning.meaning_group_id);
+    if (!original || isBlank(original)) byMeaning.set(meaning.id, row);
   }
-  if (!bySense.size) return;
+  if (!byMeaning.size) return;
 
-  // Resolve shared placeholders before moving any sense. An unselected owner keeps its group.
+  // Resolve shared placeholders before moving any meaning. An unselected owner keeps its group.
   const vacated = new Set<string>();
-  const unused: NextSenseGroup[] = [];
+  const unused: NextMeaningGroup[] = [];
   for (const group of groups.filter(isBlank)) {
-    const owners = draft.senses.filter((s) => s.sense_group_id === group.id);
+    const owners = draft.meanings.filter(
+      (s) => s.meaning_group_id === group.id
+    );
     if (!owners.length) {
       unused.push(group);
       continue;
     }
-    if (!owners.every((s) => bySense.has(s.id))) continue;
+    if (!owners.every((s) => byMeaning.has(s.id))) continue;
     const target = owners
-      .map((s) => bySense.get(s.id)!)
+      .map((s) => byMeaning.get(s.id)!)
       .find((row) => !namedGroup(row));
     if (target) {
       group.name_en = target.name_en;
@@ -143,13 +145,13 @@ function fillSenseGroups(
     } else vacated.add(group.id);
   }
 
-  for (const sense of draft.senses) {
-    const row = bySense.get(sense.id);
+  for (const meaning of draft.meanings) {
+    const row = byMeaning.get(meaning.id);
     if (!row) continue;
     let group = namedGroup(row);
     if (!group) {
-      // Preserve the existing empty-slot behavior for senses without a group.
-      group = !sense.sense_group_id ? unused.shift() : undefined;
+      // Preserve the existing empty-slot behavior for meanings without a group.
+      group = !meaning.meaning_group_id ? unused.shift() : undefined;
       if (!group) {
         group = {
           id: crypto.randomUUID(),
@@ -162,23 +164,23 @@ function fillSenseGroups(
         group.name_zh = row.name_zh;
       }
     }
-    sense.sense_group_id = group.id;
+    meaning.meaning_group_id = group.id;
   }
-  draft.sense_groups = groups.filter((g) => !vacated.has(g.id));
+  draft.meaning_groups = groups.filter((g) => !vacated.has(g.id));
 }
 
 // Apply the same boundary to the preview, cached results and the final write.
-// Dialect labels belong to the proposed senses, translations to new examples.
+// Dialect labels belong to the proposed meanings, translations to new examples.
 export function scopedProposals(
   proposals: NextAgentResult["proposals"],
   binding: GenerationTarget,
-  existingSenses: number
+  existingMeanings: number
 ): NextAgentResult["proposals"] {
   const { section, pos } = binding;
   if (section === "all") return proposals;
   const selected: NextAgentResult["proposals"] = {
     forms: [],
-    senses: [],
+    meanings: [],
     groups: [],
     grammar: [],
     definitions: [],
@@ -190,30 +192,30 @@ export function scopedProposals(
     [section]: proposals[section]
   };
   if (section === "examples") selected.translations = proposals.translations;
-  // A sense-specific request numbers the single supplied sense from zero.
-  // Never label another index with the selected sense's name in the preview.
-  if (binding.senseId) {
+  // A meaning-specific request numbers the single supplied meaning from zero.
+  // Never label another index with the selected meaning's name in the preview.
+  if (binding.meaningId) {
     selected.definitions = selected.definitions.filter(
-      (row) => row.sense === 0
+      (row) => row.meaning === 0
     );
     selected.equivalents = selected.equivalents.filter(
-      (row) => row.sense === 0
+      (row) => row.meaning === 0
     );
-    selected.relations = selected.relations.filter((row) => row.sense === 0);
+    selected.relations = selected.relations.filter((row) => row.meaning === 0);
   }
   if (section === "grammar" && pos)
     selected.grammar = selected.grammar.filter((row) => row.pos === pos);
-  if (section === "senses") {
+  if (section === "meanings") {
     const indices = new Map<number, number>();
-    selected.senses = proposals.senses.filter((row, index) => {
+    selected.meanings = proposals.meanings.filter((row, index) => {
       if (pos && row.pos !== pos) return false;
-      indices.set(existingSenses + index, existingSenses + indices.size);
+      indices.set(existingMeanings + index, existingMeanings + indices.size);
       return true;
     });
     selected.dialect = proposals.dialect.flatMap((row) => {
-      if (row.sense < existingSenses) return [row];
-      const sense = indices.get(row.sense);
-      return sense === undefined ? [] : [{ ...row, sense }];
+      if (row.meaning < existingMeanings) return [row];
+      const meaning = indices.get(row.meaning);
+      return meaning === undefined ? [] : [{ ...row, meaning }];
     });
   }
   return selected;
@@ -228,14 +230,14 @@ export function fillGeneratedDraft(
   owner: string,
   existingExamples: NextSentence[] = [],
   sentenceResources: Record<string, NextSentence> = {},
-  existingDialect: NextDialectSense[] = [],
+  existingDialect: NextDialectMeaning[] = [],
   binding?: GenerationTarget,
   sourceRunId = result.run_id,
   selectedPronunciations?: ReadonlySet<string>,
   multiSubPos = false
 ) {
   const draft = structuredClone(current);
-  const originals = generationSenses(current, medium, binding);
+  const originals = generationMeanings(current, medium, binding);
   const proposals = binding
     ? scopedProposals(result.proposals, binding, originals.length)
     : result.proposals;
@@ -256,21 +258,21 @@ export function fillGeneratedDraft(
     style: "definition"
   });
   const fillDefinition = (
-    sense: NextDraft["senses"][number],
+    meaning: NextDraft["meanings"][number],
     locale: string,
     text: string,
     suggestion: ReturnType<typeof englishDefinitionSuggestion> = {}
   ) => {
     if (!validGeneratedText(text, 5000, true)) return;
-    const blankIndex = findDefinitionFillIndex(sense.definitions, locale);
+    const blankIndex = findDefinitionFillIndex(meaning.definitions, locale);
     if (blankIndex === null) return;
     const grammarId = defaultDefinitionGrammar(
       draft.grammar_structures,
-      sense,
+      meaning,
       catalog
     )?.id;
     // Fill an existing blank row without changing its editor-owned style.
-    const blank = sense.definitions[blankIndex];
+    const blank = meaning.definitions[blankIndex];
     if (blank) {
       const filled = {
         ...blank,
@@ -282,19 +284,19 @@ export function fillGeneratedDraft(
           ? { content: { version: 2 as const, text, annotations: [] } }
           : {})
       };
-      sense.definitions[blankIndex] = withDefaultDefinitionGrammar(
+      meaning.definitions[blankIndex] = withDefaultDefinitionGrammar(
         filled,
         grammarId
       );
     } else
-      sense.definitions.push(
+      meaning.definitions.push(
         withDefaultDefinitionGrammar(
           { ...definition(locale, text), ...suggestion },
           grammarId
         )
       );
   };
-  for (const row of proposals.senses) {
+  for (const row of proposals.meanings) {
     if (binding?.pos && row.pos !== binding.pos) continue;
     const matching = originals.find(
       (s) => s.pos === row.pos && s.gloss.trim() === row.gloss.trim()
@@ -304,25 +306,25 @@ export function fillGeneratedDraft(
       continue;
     }
     // Preserve editor-owned IDs and metadata on placeholders created from detected POS.
-    const existing = draft.senses.find(
+    const existing = draft.meanings.find(
       (s) =>
         s.part_of_speech === row.pos &&
         !ids.includes(s.id) &&
         !s.definitions.some((d) => d.text.trim()) &&
         !s.equivalents.some((e) => e.text.trim())
     );
-    const sense = existing ?? newSense(row.pos, undefined, true);
+    const meaning = existing ?? newMeaning(row.pos, undefined, true);
     if (!existing) {
-      sense.level = row.level;
-      draft.senses.push(sense);
+      meaning.level = row.level;
+      draft.meanings.push(meaning);
     }
-    ids.push(sense.id);
+    ids.push(meaning.id);
     // Keep the identifying gloss when the separate definition agent has no explanation.
-    if (!proposals.definitions.some((d) => d.sense === ids.length - 1))
-      fillDefinition(sense, medium, row.gloss);
+    if (!proposals.definitions.some((d) => d.meaning === ids.length - 1))
+      fillDefinition(meaning, medium, row.gloss);
   }
-  const indexed = ids.map((id) => draft.senses.find((s) => s.id === id)!);
-  fillSenseGroups(draft, indexed, proposals.groups);
+  const indexed = ids.map((id) => draft.meanings.find((s) => s.id === id)!);
+  fillMeaningGroups(draft, indexed, proposals.groups);
   for (const row of proposals.grammar) {
     const pattern = row.pattern.trim();
     if (
@@ -402,83 +404,83 @@ export function fillGeneratedDraft(
     }
   }
   for (const row of proposals.definitions) {
-    const sense = indexed[row.sense];
-    if (sense) {
+    const meaning = indexed[row.meaning];
+    if (meaning) {
       if (!binding?.locale || binding.locale === target) {
         const share =
           binding?.shareDefinition &&
           isEnglishDefinition(binding) &&
-          binding.senseId === sense.id;
+          binding.meaningId === meaning.id;
         if (
           share &&
-          (!canFillSharedDefinition(sense.definitions) ||
+          (!canFillSharedDefinition(meaning.definitions) ||
             existingDialect.some(
-              (row) => row.sense_id === sense.id && row.usage !== "general"
+              (row) => row.meaning_id === meaning.id && row.usage !== "general"
             ))
         )
           continue;
         fillDefinition(
-          sense,
+          meaning,
           share ? "en" : target,
           row.english,
           englishDefinitionSuggestion(row)
         );
       }
       if (!binding?.locale || binding.locale === medium)
-        fillDefinition(sense, medium, row.explanation);
+        fillDefinition(meaning, medium, row.explanation);
     }
   }
   // The wire format names words by text. Preserve the exact rows of this
   // batch even if an unsaved edit duplicates a word in a different batch.
   const batchRowIds =
     binding?.section === "equivalents" &&
-    binding.senseId &&
+    binding.meaningId &&
     binding.equivalentBatch !== undefined
       ? new Set(
           equivalentBatch(
-            equivalentRows(draft, binding.senseId, medium),
+            equivalentRows(draft, binding.meaningId, medium),
             binding.equivalentBatch
           ).map(({ id }) => id)
         )
       : undefined;
   for (const row of proposals.equivalents) {
-    const sense = indexed[row.sense];
+    const meaning = indexed[row.meaning];
     if (
-      !sense ||
+      !meaning ||
       !validGeneratedText(row.word, 200) ||
       (binding?.section !== "equivalents" &&
-        sense.no_equivalents?.includes(medium))
+        meaning.no_equivalents?.includes(medium))
     )
       continue;
-    let index = sense.equivalents.findIndex(
+    let index = meaning.equivalents.findIndex(
       (e) =>
         (!batchRowIds || batchRowIds.has(e.id)) &&
         e.locale === medium &&
         equivalentKey(e.text) === equivalentKey(row.word)
     );
     if (batchRowIds && index === -1) continue;
-    if (sense.no_equivalents?.includes(medium)) {
-      sense.no_equivalents = sense.no_equivalents.filter(
+    if (meaning.no_equivalents?.includes(medium)) {
+      meaning.no_equivalents = meaning.no_equivalents.filter(
         (locale) => locale !== medium
       );
     }
     if (index === -1) {
-      index = sense.equivalents.findIndex(
+      index = meaning.equivalents.findIndex(
         (e) => e.locale === medium && !e.text.trim()
       );
       if (index === -1) {
-        index = sense.equivalents.length;
-        sense.equivalents.push({
+        index = meaning.equivalents.length;
+        meaning.equivalents.push({
           id: crypto.randomUUID(),
           locale: medium,
           text: row.word
         });
       } else {
-        sense.equivalents[index]!.text = row.word;
+        meaning.equivalents[index]!.text = row.word;
       }
     }
     if (row.suggestion) {
-      const existing = sense.equivalents[index]!;
+      const existing = meaning.equivalents[index]!;
       const metadata = existing.metadata ?? emptyEquivalentMetadata();
       const score = suggestedCommonness(row.suggestion.commonness);
       const registerIds = row.suggestion.registers.map(({ id }) => id);
@@ -496,7 +498,7 @@ export function fillGeneratedDraft(
             : domainIds
         }
       };
-      sense.equivalents[index] =
+      meaning.equivalents[index] =
         score && !metadata.commonness.some((item) => !item.domain_id)
           ? setEquivalentScore(updated, undefined, score)
           : updated;
@@ -507,8 +509,8 @@ export function fillGeneratedDraft(
     proposals.relations,
     indexed.length
   )) {
-    const sense = indexed[row.sense]!;
-    const rels = (sense.relations ??= []);
+    const meaning = indexed[row.meaning]!;
+    const rels = (meaning.relations ??= []);
     const key = normalizeSentenceSurface(row.word);
     const existing = rels.filter(
       (r) =>
@@ -521,7 +523,7 @@ export function fillGeneratedDraft(
       (row.kind !== "derivative" ||
         existing.some(
           (r) =>
-            (row.target && r.target_sense_id === row.target.sense_id) ||
+            (row.target && r.target_meaning_id === row.target.meaning_id) ||
             r.pending_target_gloss?.trim() === row.gloss
         ))
     )
@@ -532,7 +534,7 @@ export function fillGeneratedDraft(
       ...(row.target
         ? {
             target_word_id: row.target.entry_id,
-            target_sense_id: row.target.sense_id
+            target_meaning_id: row.target.meaning_id
           }
         : {
             pending_target_headword:
@@ -583,9 +585,9 @@ export function fillGeneratedDraft(
     });
   }
   for (const [i, row] of proposals.examples.entries()) {
-    const sense = indexed[row.sense];
-    if (!sense) continue;
-    const duplicate = sense.sentence_ids?.some((id) =>
+    const meaning = indexed[row.meaning];
+    if (!meaning) continue;
+    const duplicate = meaning.sentence_ids?.some((id) =>
       (
         sentenceResources[id] ?? resources.find((s) => s.id === id)
       )?.draft.variants.some(
@@ -617,27 +619,27 @@ export function fillGeneratedDraft(
       draft: { schema_version: 1, variants: [variant] }
     };
     resources.push(resource);
-    (sense.sentence_ids ??= []).push(resource.id);
+    (meaning.sentence_ids ??= []).push(resource.id);
   }
-  const dialect: Record<string, NextDialectSense> = {};
+  const dialect: Record<string, NextDialectMeaning> = {};
   for (const row of proposals.dialect) {
-    const id = ids[row.sense];
+    const id = ids[row.meaning];
     if (
       id &&
       row.usage !== "general" &&
-      !existingDialect.some((s) => s.sense_id === id) &&
+      !existingDialect.some((s) => s.meaning_id === id) &&
       !dialect[id]
     ) {
-      dialect[id] = { ...generalSense(id), usage: row.usage };
+      dialect[id] = { ...generalMeaning(id), usage: row.usage };
     }
   }
   const skippedForms = forms.rows.filter(
     (row) => !row.changed && row.message && row.message !== "candidate_filled"
   );
   if (proposals.grammar.length) {
-    draft.senses = draft.senses.map((sense) =>
+    draft.meanings = draft.meanings.map((meaning) =>
       fillNewGrammarDefaults(
-        sense,
+        meaning,
         current.grammar_structures,
         draft.grammar_structures,
         catalog

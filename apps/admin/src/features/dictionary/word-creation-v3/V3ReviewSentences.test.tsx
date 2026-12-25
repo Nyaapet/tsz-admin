@@ -62,7 +62,7 @@ function mount() {
   });
   return render(
     <QueryClientProvider client={client}>
-      <V3ReviewSentences entryId="book" senseId="reserve" revision={3} />
+      <V3ReviewSentences entryId="book" meaningId="reserve" revision={3} />
     </QueryClientProvider>
   );
 }
@@ -86,7 +86,7 @@ describe("词义预览的独立例句", () => {
     expect(list).toHaveBeenCalledWith({
       view: "published",
       entry_id: "book",
-      sense_id: "reserve",
+      meaning_id: "reserve",
       page: 1,
       page_size: 5
     });
@@ -96,7 +96,7 @@ describe("词义预览的独立例句", () => {
     expect(list).toHaveBeenLastCalledWith({
       view: "published",
       entry_id: "book",
-      sense_id: "reserve",
+      meaning_id: "reserve",
       page: 2,
       page_size: 5
     });

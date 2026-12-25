@@ -36,7 +36,7 @@ export const sentenceMessages = {
   next_traditional: ["繁体中文", "繁體中文", "Traditional Chinese"],
   next_all_levels: ["全部等级", "全部等級", "All levels"],
   next_translation_count: ["译文数", "譯文數", "Translations"],
-  next_reference_count: ["词义引用", "詞義引用", "Sense references"],
+  next_reference_count: ["词义引用", "詞義引用", "Meaning references"],
   next_referencing_entries: [
     "引用此句的词条",
     "引用此句的詞條",
@@ -140,7 +140,7 @@ export const sentenceMessages = {
   band_beginner: ["初阶", "初階", "Beginner"],
   band_intermediate: ["中阶", "中階", "Intermediate"],
   band_advanced: ["高阶", "高階", "Advanced"],
-  select_sense: ["待选择词义", "待選擇詞義", "Choose a meaning"],
+  select_meaning: ["待选择词义", "待選擇詞義", "Choose a meaning"],
   no_definition: ["暂无释义", "尚無釋義", "No definition"],
   operation_failed: [
     "操作失败，请重试",

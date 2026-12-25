@@ -38,7 +38,7 @@ type MeaningsContent =
 type MeaningsPos = WordPosMeaningsV3 | WordPosMeaningsWritableV3;
 
 function englishTextComplete(
-  value: MeaningsPos["senses"][number]["sentences"][number]["en_text"]
+  value: MeaningsPos["meanings"][number]["sentences"][number]["en_text"]
 ) {
   if (value.mode === "unified") return value.common.value.text.trim() !== "";
   return [value.uk, value.us].every(
@@ -46,8 +46,8 @@ function englishTextComplete(
   );
 }
 
-function hasChineseDefinition(sense: MeaningsPos["senses"][number]) {
-  return sense.definitions.some(
+function hasChineseDefinition(meaning: MeaningsPos["meanings"][number]) {
+  return meaning.definitions.some(
     (definition) =>
       (definition.definition_mode === "zh_definition" ||
         definition.definition_mode === "zh_sentence") &&
@@ -64,20 +64,25 @@ export function countV3PosMeaningIncomplete(
   /** 该词性的释义是否必填细分词性；选填的词性不把空 sub_pos 算作未填。 */
   subPosRequired = true
 ): number {
-  const senseGroupIds = new Set(content.sense_groups.map((group) => group.id));
+  const meaningGroupIds = new Set(
+    content.meaning_groups.map((group) => group.id)
+  );
   let count = pos.grammar_structures.length === 0 ? 1 : 0;
   count += pos.grammar_structures.filter((grammar) =>
     grammar.variants.some((variant) => !variant.content.text.trim())
   ).length;
-  if (pos.senses.length === 0) count += 1;
-  for (const sense of pos.senses) {
-    if (!sense.sense_group_id || !senseGroupIds.has(sense.sense_group_id)) {
+  if (pos.meanings.length === 0) count += 1;
+  for (const meaning of pos.meanings) {
+    if (
+      !meaning.meaning_group_id ||
+      !meaningGroupIds.has(meaning.meaning_group_id)
+    ) {
       count += 1;
     }
-    if (subPosRequired && !sense.sub_pos) count += 1;
-    if (!sense.frequency?.trim()) count += 1;
-    if (!hasChineseDefinition(sense)) count += 1;
-    count += sense.sentences.filter(
+    if (subPosRequired && !meaning.sub_pos) count += 1;
+    if (!meaning.frequency?.trim()) count += 1;
+    if (!hasChineseDefinition(meaning)) count += 1;
+    count += meaning.sentences.filter(
       (sentence) =>
         !englishTextComplete(sentence.en_text) || !sentence.zh_text.text.trim()
     ).length;

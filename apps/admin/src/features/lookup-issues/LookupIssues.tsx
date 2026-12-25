@@ -26,7 +26,7 @@ import "./lookup-issues.css";
 
 const categories: LookupIssueCategory[] = [
   "missing_word",
-  "missing_sense",
+  "missing_meaning",
   "definition",
   "example",
   "audio"
@@ -71,7 +71,11 @@ export function LookupIssues({
   const { t } = useLookupIssueText();
   const queryClient = useQueryClient();
   const [search, setSearch] = useSearchParams();
-  const category = categories.find((value) => value === search.get("category"));
+  const requestedCategory = search.get("category");
+  const category =
+    requestedCategory === "missing_sense"
+      ? "missing_meaning"
+      : categories.find((value) => value === requestedCategory);
   const status = statuses.find((value) => value === search.get("status"));
   const appliedAssignee =
     search.get("mine") === "1" ? currentAdminId : undefined;

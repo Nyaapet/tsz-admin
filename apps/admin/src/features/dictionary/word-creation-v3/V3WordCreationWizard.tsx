@@ -66,11 +66,11 @@ import {
   formGroupBindingPatches,
   syncFormGroupBindings,
   ensureV3MeaningsForForms,
-  fillDefaultSenseGroups,
+  fillDefaultMeaningGroups,
   meaningsRequireFormsSave,
   prepareTextLinksForSave,
   stripBlankRelations,
-  stripSenseComponentUsages,
+  stripMeaningComponentUsages,
   toWritableMeanings
 } from "./meaningsModel";
 import { classifyV3Problem, type V3Problem } from "./problem";
@@ -316,14 +316,14 @@ async function focusRenderedTarget(
         continue;
       }
       const toggles = node.querySelectorAll<HTMLElement>(
-        '[role="button"].ui-collapse-header[aria-expanded="false"], [role="button"].word-sense-section-title[aria-expanded="false"], button[aria-expanded="false"][aria-label^="展开"]'
+        '[role="button"].ui-collapse-header[aria-expanded="false"], [role="button"].word-meaning-section-title[aria-expanded="false"], button[aria-expanded="false"][aria-label^="展开"]'
       );
       for (const toggle of toggles) {
         // 手风琴下只能打开目标词义；展开同词性的兄弟卡片会反过来收起目标。
-        const sense = toggle.matches(".ui-collapse-header")
-          ? toggle.closest<HTMLElement>('[data-v3-field="sense"]')
+        const meaning = toggle.matches(".ui-collapse-header")
+          ? toggle.closest<HTMLElement>('[data-v3-field="meaning"]')
           : undefined;
-        if (sense && !targetNodeIds.has(sense.dataset.v3NodeId)) continue;
+        if (meaning && !targetNodeIds.has(meaning.dataset.v3NodeId)) continue;
         collapsedToggles.add(toggle);
       }
     }
@@ -920,7 +920,10 @@ function V3WordCreationSession({
             draftMeanings,
             newWordNodeId
           );
-    const filledMeanings = fillDefaultSenseGroups(baseMeanings, newWordNodeId);
+    const filledMeanings = fillDefaultMeaningGroups(
+      baseMeanings,
+      newWordNodeId
+    );
     const structured = applyFormsStructure(draftForms, filledForms);
     const shared = isSharedForms(structured)
       ? applyDefaultFormSharing(
@@ -1469,8 +1472,8 @@ function V3WordCreationSession({
           ) {
             return false;
           }
-          const senseBindings =
-            flow.canonical().capabilities.atomic_form_sense_bindings === true
+          const meaningBindings =
+            flow.canonical().capabilities.atomic_form_meaning_bindings === true
               ? formGroupBindingPatches(
                   draftMeaningsRef.current,
                   flow.canonical().meanings
@@ -1519,14 +1522,14 @@ function V3WordCreationSession({
                   schema_version: 3,
                   base_revision: baseRevision,
                   content,
-                  ...(senseBindings.length
-                    ? { sense_bindings: senseBindings }
+                  ...(meaningBindings.length
+                    ? { meaning_bindings: meaningBindings }
                     : {})
                 })
               );
               if (!preview.accepted || scope !== scopeRef.current) return false;
               const impact = preview.value;
-              flow.bindImpactConfirmation(impact, content, senseBindings);
+              flow.bindImpactConfirmation(impact, content, meaningBindings);
               setImpact(impact);
               setImpactConfirmed(false);
               let page = impact.surface_match_page;
@@ -1566,7 +1569,7 @@ function V3WordCreationSession({
             const tokens = flow.confirmations({
               base_revision: baseRevision,
               impact_content: content,
-              sense_bindings: senseBindings,
+              meaning_bindings: meaningBindings,
               ...saveConfirmationContext
             });
             const result = await flow.runCanonical("save_forms", () =>
@@ -1575,8 +1578,8 @@ function V3WordCreationSession({
                 base_revision: baseRevision,
                 intent,
                 content,
-                ...(senseBindings.length
-                  ? { sense_bindings: senseBindings }
+                ...(meaningBindings.length
+                  ? { meaning_bindings: meaningBindings }
                   : {}),
                 ...tokens
               })
@@ -1584,7 +1587,7 @@ function V3WordCreationSession({
             noteOwnRevision(result.value.word);
             if (result.accepted && scope === scopeRef.current) {
               if (intent === "complete") replaceStepIssues(["forms"], []);
-              if (senseBindings.length) {
+              if (meaningBindings.length) {
                 cleanMeaningsRef.current = syncFormGroupBindings(
                   cleanMeaningsRef.current,
                   result.value.word.meanings
@@ -1651,8 +1654,8 @@ function V3WordCreationSession({
         return undefined;
       }
       if (blockedByRemoteUpdate()) return undefined;
-      const senseBindings =
-        flow.canonical().capabilities.atomic_form_sense_bindings === true
+      const meaningBindings =
+        flow.canonical().capabilities.atomic_form_meaning_bindings === true
           ? formGroupBindingPatches(
               draftMeaningsRef.current,
               flow.canonical().meanings
@@ -1672,12 +1675,14 @@ function V3WordCreationSession({
           requests.impact(flow.canonical().id, {
             schema_version: 3,
             base_revision: baseRevision,
-            ...(senseBindings.length ? { sense_bindings: senseBindings } : {}),
+            ...(meaningBindings.length
+              ? { meaning_bindings: meaningBindings }
+              : {}),
             content
           })
         );
         if (!result.accepted || scope !== scopeRef.current) return undefined;
-        flow.bindImpactConfirmation(result.value, content, senseBindings);
+        flow.bindImpactConfirmation(result.value, content, meaningBindings);
         setImpact(result.value);
         setImpactConfirmed(
           !result.value.requires_confirmation &&
@@ -1850,10 +1855,10 @@ function V3WordCreationSession({
                 // 释义级成分用词只在后端声明支持时发送（无 dev 放宽）：旧后端会 400。
                 content: prepareTextLinksForSave(
                   stripBlankRelations(
-                    flow.canonical().capabilities.sense_component_usages ===
+                    flow.canonical().capabilities.meaning_component_usages ===
                       true
                       ? meaningsPayload
-                      : stripSenseComponentUsages(meaningsPayload)
+                      : stripMeaningComponentUsages(meaningsPayload)
                   ),
                   flow.canonical().capabilities.text_links === true
                 )
@@ -1984,8 +1989,8 @@ function V3WordCreationSession({
         policy_name: impact.surface_match_page.policy_name,
         policy_epoch: impact.surface_match_page.policy_epoch,
         impact_content: draftForms,
-        sense_bindings:
-          flow.canonical().capabilities.atomic_form_sense_bindings === true
+        meaning_bindings:
+          flow.canonical().capabilities.atomic_form_meaning_bindings === true
             ? formGroupBindingPatches(
                 draftMeaningsRef.current,
                 flow.canonical().meanings
@@ -2014,8 +2019,8 @@ function V3WordCreationSession({
     const tokens = flow.confirmations({
       base_revision: flow.canonical().revision,
       impact_content: draftForms,
-      sense_bindings:
-        flow.canonical().capabilities.atomic_form_sense_bindings === true
+      meaning_bindings:
+        flow.canonical().capabilities.atomic_form_meaning_bindings === true
           ? formGroupBindingPatches(
               draftMeaningsRef.current,
               flow.canonical().meanings
@@ -2307,7 +2312,7 @@ function V3WordCreationSession({
         const flow = flowRef.current;
         const scope = scopeRef.current;
         const bindingsDirty =
-          flow.canonical().capabilities.atomic_form_sense_bindings === true &&
+          flow.canonical().capabilities.atomic_form_meaning_bindings === true &&
           formGroupBindingPatches(
             draftMeaningsRef.current,
             flow.canonical().meanings
@@ -2386,8 +2391,8 @@ function V3WordCreationSession({
         )
           return true;
         return !draftMeanings.pos.some((pos) =>
-          pos.senses.some((sense) =>
-            sense.definitions.some(
+          pos.meanings.some((meaning) =>
+            meaning.definitions.some(
               (definition) =>
                 definition.id === issue.node_id &&
                 pos.grammar_structures.some(

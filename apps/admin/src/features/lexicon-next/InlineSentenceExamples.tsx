@@ -1,3 +1,4 @@
+import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
@@ -21,7 +22,7 @@ import type {
   RichTextV2,
   SharedSentenceAnnotation
 } from "@tsz/types";
-import { SenseEmptyState } from "./SenseEmptyState";
+import { MeaningEmptyState } from "./MeaningEmptyState";
 import { Alert, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
 import {
   Checkbox,
@@ -67,7 +68,7 @@ import {
 import { useAuthStore, usePermission } from "@/lib/auth";
 import { env } from "@/lib/env";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import {
   freedomCategory,
   sentenceStyles,
@@ -180,6 +181,7 @@ function Taxonomy({
 }
 
 function InlineSentenceCard({
+  index: exampleIndex,
   source,
   target,
   medium,
@@ -189,6 +191,7 @@ function InlineSentenceCard({
   onRemove,
   registerLeaveGuard
 }: {
+  index: number;
   source: NextSentence;
   target: string;
   medium: string;
@@ -200,6 +203,8 @@ function InlineSentenceCard({
 }) {
   const { t } = useLexiconEditorTranslation();
   const fieldId = useId();
+  const removal = useMeaningRemoval();
+  const [details, setDetails] = useState(false);
   const workspace = useSentenceDraftWorkspace()!;
   const actor = useAuthStore((s) => s.profile);
   const canCreate = usePermission("sentences.create");
@@ -228,6 +233,7 @@ function InlineSentenceCard({
   const value = scoped.translations.length
     ? scoped
     : { ...scoped, translations: [translationPlaceholder] };
+
   const metadata = value.metadata ?? {
     register_ids: [],
     domain_ids: [],
@@ -288,6 +294,15 @@ function InlineSentenceCard({
       ? t("next_sentence_original_required")
       : sentenceError(cleanSentenceVariant(value), t)
     : undefined;
+  const canCompact =
+    source.revision > 0 &&
+    !!value.content.text.trim() &&
+    !!value.level &&
+    value.translations.length === 1 &&
+    !!value.translations[0]?.content.text.trim() &&
+    !fieldError &&
+    !catalog.isError;
+  const compact = canCompact && !details;
   const changed =
     !original ||
     JSON.stringify([
@@ -307,6 +322,7 @@ function InlineSentenceCard({
     <Card
       size="small"
       className="next-sentence-inline-card"
+      data-compact={compact || undefined}
       data-sentence-id={source.id}
       data-sentence-variant-id={value.id}
       data-v3-node-id={source.id}
@@ -317,6 +333,18 @@ function InlineSentenceCard({
           <label htmlFor={`${fieldId}-original`}>
             {t("next_sentence_original")}
           </label>
+          {canCompact && (
+            <Button
+              type="text"
+              size="small"
+              aria-expanded={!compact}
+              onClick={() => setDetails(!details)}
+            >
+              {t(
+                compact ? "meaning_sentence_options" : "meaning_sentence_less"
+              )}
+            </Button>
+          )}
           <Button
             type="text"
             danger
@@ -325,7 +353,17 @@ function InlineSentenceCard({
             title={t("next_sentence_unreference")}
             disabled={disabled}
             icon={<Trash2 />}
-            onClick={onRemove}
+            onClick={() =>
+              removal.example({
+                source,
+                index: exampleIndex,
+                target,
+                medium,
+                remove: onRemove,
+                catalog: catalog.data,
+                workspace
+              })
+            }
           />
         </div>
         <Space.Compact block>
@@ -521,12 +559,14 @@ function InlineSentenceCard({
                     })}
                     disabled={!editable}
                     onClick={() =>
-                      update({
-                        ...value,
-                        translations: value.translations.filter(
-                          (v) => v.id !== row.id
-                        )
-                      })
+                      removal.translation(row, index, () =>
+                        update({
+                          ...value,
+                          translations: value.translations.filter(
+                            (v) => v.id !== row.id
+                          )
+                        })
+                      )
                     }
                   />
                 </div>
@@ -535,7 +575,7 @@ function InlineSentenceCard({
                     id={`${fieldId}-translation-${row.id}`}
                     data-v3-node-id={row.id}
                     data-v3-field="translations"
-                    rows={2}
+                    autoSize={{ minRows: compact ? 1 : 2 }}
                     aria-label={t("next_sentence_translation_body", {
                       index: index + 1,
                       locale: lexiconLocaleLabel(medium, t)
@@ -596,6 +636,7 @@ function InlineSentenceCard({
         <span className="lexicon-next-muted">{t("next_sentence_no_edit")}</span>
       )}
       <VoiceEditorModal
+        entryText
         open={!!advanced}
         title={t("next_sentence_edit_for_locale", {
           locale: lexiconLocaleLabel(target, t)
@@ -606,7 +647,9 @@ function InlineSentenceCard({
         {advanced && (
           <Suspense
             fallback={
-              <span role="status">{t("next_editor_loading_editor")}</span>
+              <span className="forms-editor-loading" role="status">
+                {t("next_editor_loading_editor")}
+              </span>
             }
           >
             <SentenceVoiceEditor
@@ -753,10 +796,42 @@ export function InlineSentenceExamples({
   const canCreate = usePermission("sentences.create");
   const [collapsed, setCollapsed] = useState(false);
   return (
-    <SenseSection
+    <MeaningSection
+      headerAction={
+        <div className="next-sentence-section-actions">
+          <Button
+            type="default"
+            size="small"
+            className="meaning-add-row"
+            icon={<Plus />}
+            disabled={disabled || !canRead || !canCreate || catalog.isPending}
+            onClick={() => {
+              const id = workspace.add(target, actor?.id ?? "", catalog.data);
+              onChange([...ids, id]);
+              setCollapsed(false);
+            }}
+          >
+            {t("panel_add_example")}
+          </Button>
+          <Button
+            type="default"
+            size="small"
+            className="meaning-add-row"
+            disabled={disabled || !canRead}
+            onClick={() => {
+              setCollapsed(false);
+              onPick();
+            }}
+          >
+            {t("next_sentence_pick_existing")}
+          </Button>
+        </div>
+      }
       label={t("next_sentence_section_title")}
       count={ids.length}
-      unit={t("next_editor_content_unit")}
+      unit={t(
+        ids.length === 1 ? "meaning_content_one" : "next_editor_content_unit"
+      )}
       collapsed={collapsed}
       onToggle={() => setCollapsed(!collapsed)}
     >
@@ -768,9 +843,10 @@ export function InlineSentenceExamples({
             {!canRead ? (
               <Alert type="warning" title={t("next_sentence_no_read")} />
             ) : (
-              ids.map((id) =>
+              ids.map((id, index) =>
                 workspace.resources[id] ? (
                   <InlineSentenceCard
+                    index={index}
                     key={`${id}:${target}:${medium}`}
                     source={workspace.resources[id]!}
                     target={target}
@@ -792,38 +868,13 @@ export function InlineSentenceExamples({
             )}
           </div>
           {disabled && canRead && !ids.length && (
-            <SenseEmptyState
+            <MeaningEmptyState
               icon={MessageSquareText}
               description={t("panel_no_linked_examples_yet")}
             />
           )}
-          <div className="next-sentence-section-actions">
-            <Button
-              type="dashed"
-              block
-              className="word-section-add-button"
-              icon={<Plus />}
-              disabled={disabled || !canRead || !canCreate || catalog.isPending}
-              onClick={() => {
-                const id = workspace.add(target, actor?.id ?? "", catalog.data);
-                onChange([...ids, id]);
-                setCollapsed(false);
-              }}
-            >
-              {t("panel_add_example")}
-            </Button>
-            <Button
-              type="dashed"
-              block
-              className="word-section-add-button"
-              disabled={disabled || !canRead}
-              onClick={onPick}
-            >
-              {t("next_sentence_pick_existing")}
-            </Button>
-          </div>
         </PronunciationPreviewProvider>
       </EntryDialectContext.Provider>
-    </SenseSection>
+    </MeaningSection>
   );
 }

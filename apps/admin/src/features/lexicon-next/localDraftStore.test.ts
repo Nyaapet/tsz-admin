@@ -36,7 +36,7 @@ function snapshot(account_id: string): NextLocalDraftSnapshot {
       schema_version: 1,
       headword: "centre",
       forms: [],
-      senses: []
+      meanings: []
     },
     edited_pairs: {},
     sentence_resources: [],
@@ -106,18 +106,66 @@ describe("localDraftStore", () => {
     await resetDatabase();
   });
 
+  it("restores legacy meaning fields without changing stored text or editing IDs", async () => {
+    const k = key(editorId);
+    const id = crypto.randomUUID();
+    const legacy = {
+      ...snapshot(editorId),
+      draft: {
+        schema_version: 1,
+        headword: "sense",
+        forms: [],
+        senses: [
+          { id, part_of_speech: "noun", definitions: [], equivalents: [] }
+        ]
+      },
+      edited_pairs: {
+        [id]: {
+          sense_id: id,
+          usage: "general",
+          paired: false,
+          no_equivalent: false,
+          note: "sense_id",
+          target: null
+        }
+      }
+    };
+    await putRaw(storageKey(k), legacy);
+    const restored = await readNextLocalDraft(k);
+    expect(restored).toMatchObject({
+      draft: { headword: "sense", meanings: [{ id }] },
+      edited_pairs: { [id]: { meaning_id: id, note: "sense_id" } }
+    });
+    expect(await readRaw(storageKey(k))).toEqual(legacy);
+    await writeNextLocalDraft(k, restored!);
+    expect(await readRaw(storageKey(k))).toEqual(legacy);
+  });
+
+  it("keeps a mixed-version backup intact on read and autosave", async () => {
+    const k = key(editorId);
+    const value = snapshot(editorId);
+    const mixed = {
+      ...value,
+      draft: { ...value.draft, senses: [], meanings: [] }
+    };
+    await putRaw(storageKey(k), mixed);
+    await expect(readNextLocalDraft(k)).rejects.toThrow();
+    await expect(writeNextLocalDraft(k, value)).rejects.toThrow();
+    expect(await readRaw(storageKey(k))).toEqual(mixed);
+  });
+
   it("round-trips a dialect pair snapshot through IndexedDB", async () => {
     const value = snapshot(editorId);
     value.edited_pairs = {
-      "sense-1": {
-        sense_id: "sense-1",
+      "meaning-1": {
+        meaning_id: "meaning-1",
         usage: "en-GB",
         paired: true,
         no_equivalent: false,
         note: "",
         target: {
           entry_id: "peer",
-          sense_id: "peer-sense",
+          meaning_id: "peer-meaning",
           revision: 4,
           headword: "colour",
           gloss: "颜色",
@@ -173,9 +221,9 @@ describe("localDraftStore", () => {
       relation: "synonym",
       score: "100",
       target_word_id: otherEditorId,
-      target_sense_id: crypto.randomUUID()
+      target_meaning_id: crypto.randomUUID()
     };
-    const sense = {
+    const meaning = {
       id: crypto.randomUUID(),
       part_of_speech: "noun",
       definitions: [],
@@ -190,13 +238,13 @@ describe("localDraftStore", () => {
     };
     const recovered = {
       ...value,
-      draft: { ...value.draft, headword: "center", senses: [sense] }
+      draft: { ...value.draft, headword: "center", meanings: [meaning] }
     };
     await putRaw(storageKey(draftKey), {
       ...recovered,
       draft: {
         ...recovered.draft,
-        senses: [{ ...sense, relations: [contrast, synonym] }]
+        meanings: [{ ...meaning, relations: [contrast, synonym] }]
       }
     });
     await expect(readNextLocalDraft(draftKey)).resolves.toEqual(recovered);

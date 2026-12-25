@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { auditPreview, wordGuard } from "./graded";
-const sense = {
+const meaning = {
   id: "S1",
   level: "A2",
   kind: "core",
@@ -27,7 +27,7 @@ const sense = {
 const entry = {
   word: "light",
   groups: [
-    { id: "N1", pos: "noun", zh: "光线", en: "Brightness", senses: [sense] }
+    { id: "N1", pos: "noun", zh: "光线", en: "Brightness", meanings: [meaning] }
   ],
   pending: ["语义须审核"]
 };
@@ -37,7 +37,7 @@ it("按内容复算数量而不接受模型自评，展示六档和人工审核�
   expect(a.valid).toBe(true);
   expect(a.counts).toEqual({
     groups: 1,
-    senses: 1,
+    meanings: 1,
     definitions: 6,
     examples: 1
   });
@@ -48,16 +48,16 @@ it("按内容复算数量而不接受模型自评，展示六档和人工审核�
 });
 it("在实际词义定位禁用词、例句断链、缺失词性和重复编号，整词判断不误伤后缀", () => {
   const wrong = {
-    ...sense,
+    ...meaning,
     definitions: {
-      ...sense.definitions,
+      ...meaning.definitions,
       A1: "Having plenty of LIGHT; bright",
       A2: "delightful",
       B2: "a pale color (light blue)"
     },
-    examples: [{ ...sense.examples[0], ref: "absent" }]
+    examples: [{ ...meaning.examples[0], ref: "absent" }]
   };
-  const row = { ...entry.groups[0], senses: [wrong, wrong] };
+  const row = { ...entry.groups[0], meanings: [wrong, wrong] };
   const a = auditPreview(
     JSON.stringify({ ...entry, groups: [row] }),
     "请生成单词 light 的词条数据，覆盖名词、形容词和动词"
@@ -80,27 +80,27 @@ it("缺档、同一句机械复制、空例句、错误目标词和不完整 JSO
     auditPreview(
       JSON.stringify({
         ...entry,
-        groups: [{ ...entry.groups[0], senses: [s] }]
+        groups: [{ ...entry.groups[0], meanings: [s] }]
       }),
       q
     );
-  expect(inspect({ ...sense, definitions: { A1: "bright" } }).valid).toBe(
+  expect(inspect({ ...meaning, definitions: { A1: "bright" } }).valid).toBe(
     false
   );
   expect(
     inspect({
-      ...sense,
-      definitions: { ...sense.definitions, C2: sense.definitions.C1 }
+      ...meaning,
+      definitions: { ...meaning.definitions, C2: meaning.definitions.C1 }
     }).valid
   ).toBe(false);
-  expect(inspect({ ...sense, examples: [] }).valid).toBe(false);
-  expect(inspect(sense, "生成单词 bank 的词条").valid).toBe(false);
+  expect(inspect({ ...meaning, examples: [] }).valid).toBe(false);
+  expect(inspect(meaning, "生成单词 bank 的词条").valid).toBe(false);
   expect(auditPreview("{", "").valid).toBe(false);
 });
 it("识别不规则动词、大小写和缺少目标词的例句", () => {
   const lit = {
-    ...sense,
-    definitions: { ...sense.definitions, B1: "the area LIT by a lamp" }
+    ...meaning,
+    definitions: { ...meaning.definitions, B1: "the area LIT by a lamp" }
   };
   const result = auditPreview(
     JSON.stringify({
@@ -108,10 +108,10 @@ it("识别不规则动词、大小写和缺少目标词的例句", () => {
       groups: [
         {
           ...entry.groups[0],
-          senses: [
+          meanings: [
             {
               ...lit,
-              examples: [{ ...sense.examples[0], en: "We sat in the sun." }]
+              examples: [{ ...meaning.examples[0], en: "We sat in the sun." }]
             }
           ]
         }
@@ -124,16 +124,16 @@ it("识别不规则动词、大小写和缺少目标词的例句", () => {
 });
 it("区间与全局待审核项都可见，同时报告缺少独立的例句与词义难度及禁词", () => {
   const partial = {
-    ...sense,
+    ...meaning,
     level: undefined,
-    definitions: { ...sense.definitions, A1: "light from the sun" },
-    examples: [{ ...sense.examples[0], level: undefined }]
+    definitions: { ...meaning.definitions, A1: "light from the sun" },
+    examples: [{ ...meaning.examples[0], level: undefined }]
   };
   const result = auditPreview(
     JSON.stringify({
       ...entry,
       groups: [
-        { ...entry.groups[0], senses: [partial], pending: ["按场景复核"] }
+        { ...entry.groups[0], meanings: [partial], pending: ["按场景复核"] }
       ]
     }),
     "light"
@@ -162,10 +162,10 @@ it("复查回归：带弯撇号的词头在提示和生成校验中使用完整�
     groups: [
       {
         ...entry.groups[0],
-        senses: [
+        meanings: [
           {
-            ...sense,
-            examples: [{ ...sense.examples[0], en: "We’ll go home." }]
+            ...meaning,
+            examples: [{ ...meaning.examples[0], en: "We’ll go home." }]
           }
         ]
       }
@@ -184,7 +184,7 @@ it("复查回归：带弯撇号的词头在提示和生成校验中使用完整�
 
 it("accepts optional Pre-A1 without dropping the six required definitions", () => {
   const data = structuredClone(entry);
-  const item = data.groups[0]!.senses[0]!;
+  const item = data.groups[0]!.meanings[0]!;
   item.level = "Pre-A1";
   item.examples[0]!.level = "Pre-A1";
   expect(auditPreview(JSON.stringify(data), "").valid).toBe(true);
@@ -192,4 +192,20 @@ it("accepts optional Pre-A1 without dropping the six required definitions", () =
   expect(auditPreview(JSON.stringify(data), "").counts.definitions).toBe(7);
   item.definitions.A1 = "";
   expect(auditPreview(JSON.stringify(data), "").valid).toBe(false);
+});
+
+it("reads historical and current graded results but rejects mixed fields", () => {
+  const group = { id: "N1", pos: "noun", zh: "光线", en: "Brightness" };
+  const read = (items: object) =>
+    auditPreview(
+      JSON.stringify({ ...entry, groups: [{ ...group, ...items }] }),
+      "light"
+    );
+  const rows = entry.groups[0]!.meanings;
+  expect(read({ senses: rows }).data?.groups[0]).toEqual({
+    ...group,
+    meanings: rows
+  });
+  expect(read({ meanings: rows }).valid).toBe(true);
+  expect(read({ senses: rows, meanings: rows }).valid).toBe(false);
 });

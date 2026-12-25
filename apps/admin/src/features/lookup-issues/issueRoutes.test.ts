@@ -11,8 +11,8 @@ describe("查词问题处理入口", () => {
   });
 
   it("带反馈词义时打开发布预览并定位词义", () => {
-    expect(issueEntryRoute("entry-123", "sense-1")).toBe(
-      "/lexicon-next/entry-123?published_sense=sense-1"
+    expect(issueEntryRoute("entry-123", "meaning-1")).toBe(
+      "/lexicon-next/entry-123?published_meaning=meaning-1"
     );
   });
 });

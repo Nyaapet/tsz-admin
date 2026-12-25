@@ -16,7 +16,7 @@ import type { CandidateImportRow } from "@/features/dictionary/assistant/formCan
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import type { StudioChat } from "../lexicon-studio/useConversation";
 import type { StudioReader } from "../lexicon-studio/TemplatePicker";
-import { generationSenses } from "./generatedDraft";
+import { generationMeanings } from "./generatedDraft";
 import { equivalentWords, equivalentBatchSize } from "./generationContext";
 import { generatedRelationCandidates } from "./generatedRelations";
 import { useFormGenerationTranslation } from "./formGenerationMessages";
@@ -70,7 +70,7 @@ function validatedResult(
     proposals.relations = generatedRelationCandidates(
       draft,
       proposals.relations,
-      input.senses.length + proposals.senses.length
+      input.meanings.length + proposals.meanings.length
     );
   return { ...data, steps, proposals };
 }
@@ -166,11 +166,11 @@ export function useEntryGeneration(
     return false;
   }
   async function prepare(): Promise<Run> {
-    const senses = generationSenses(draft, medium);
-    if (senses.length > 80) throw new Error(tr("entry_sense_limit"));
+    const meanings = generationMeanings(draft, medium);
+    if (meanings.length > 80) throw new Error(tr("entry_meaning_limit"));
     const includeWords =
       equivalentSuggestionsAvailable && sections.includes("equivalents");
-    const words = senses.map((s) =>
+    const words = meanings.map((s) =>
       includeWords ? equivalentWords(draft, s.id, medium) : []
     );
     const wordCount = words.reduce((count, list) => count + list.length, 0);
@@ -194,7 +194,7 @@ export function useEntryGeneration(
         sections,
         existing_pos: draft.form_editor?.pos.map((p) => p.pos) ?? [],
         examples: rows.map((row) => row.text),
-        senses: senses.map(({ pos, gloss }, i) => ({
+        meanings: meanings.map(({ pos, gloss }, i) => ({
           pos,
           gloss,
           ...(wordCount <= equivalentBatchSize && words[i]?.length

@@ -69,7 +69,7 @@ beforeEach(() => {
         })
       ]
     }),
-    meanings: { pos: [], sense_groups: [] }
+    meanings: { pos: [], meaning_groups: [] }
   };
   get.mockResolvedValue({ word });
   getPublication.mockResolvedValue({ publication: { word } });
@@ -138,9 +138,9 @@ function giveEntryResponse() {
           }
         ],
         matches: [],
-        senses: [
+        meanings: [
           {
-            sense_id: "sense-give-1",
+            meaning_id: "meaning-give-1",
             publication_id: "pub-give",
             pos_id: "pos-give",
             base_form_id: "form-give",
@@ -173,7 +173,7 @@ async function selectGive() {
 }
 it("语法结构选到词形先暂存，确认才绑定，无释义的词形也可选择", async () => {
   const response = giveEntryResponse();
-  response.matches[0]!.senses = [];
+  response.matches[0]!.meanings = [];
   search.mockResolvedValue(response);
   const onSelect = vi.fn();
   render(
@@ -437,7 +437,7 @@ it.each([
       publication: {
         word: {
           forms: formsFixture({ pos_id: "pos-give", forms: [form] }),
-          meanings: { pos: [], sense_groups: [] }
+          meanings: { pos: [], meaning_groups: [] }
         }
       }
     });
@@ -721,7 +721,7 @@ it.each(["pub-give", undefined])(
       matches: publicationId
         ? response.matches.map((candidate) => ({
             ...candidate,
-            senses: []
+            meanings: []
           }))
         : []
     });
@@ -836,7 +836,7 @@ it("切换词形暂存到确认，取消保留原关联，重复确认当前词�
       word: {
         id: "entry-give",
         presentation: { label: "give" },
-        meanings: { pos: [], sense_groups: [] },
+        meanings: { pos: [], meaning_groups: [] },
         forms: formsFixture({
           pos_id: "pos-give",
           pos: "verb",
@@ -914,8 +914,8 @@ it.each(["word", "phrase"] as const)(
       matches: [
         {
           ...draftify(candidate),
-          senses: candidate.senses.map((sense) => ({
-            ...draftify(sense),
+          meanings: candidate.meanings.map((meaning) => ({
+            ...draftify(meaning),
             component_usages: []
           }))
         }
@@ -935,11 +935,11 @@ it.each(["word", "phrase"] as const)(
       expect(column(1).getByText(`原形 ${candidate.headword}`)).toBeVisible();
     });
     fireEvent.click(column(1).getByText(`原形 ${candidate.headword}`));
-    fireEvent.click(column(2).getByText(candidate.senses[0]!.gloss));
+    fireEvent.click(column(2).getByText(candidate.meanings[0]!.gloss));
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({
         target_word_id: candidate.entry_id,
-        target_sense_id: candidate.senses[0]!.sense_id,
+        target_meaning_id: candidate.meanings[0]!.meaning_id,
         source_segments: kind === "word" ? [segments[0]!] : segments
       })
     );
@@ -956,17 +956,17 @@ it("自关联不展示旧发布词义，但其他词条仍可选择发布内容"
   const published = response.matches[0]!;
   const current = {
     ...draftify(published),
-    senses: published.senses.map(draftify)
+    meanings: published.meanings.map(draftify)
   };
   search.mockResolvedValue({
     ...response,
     matches: [
       {
         ...published,
-        senses: [
+        meanings: [
           {
-            ...published.senses[0]!,
-            sense_id: "removed-sense",
+            ...published.meanings[0]!,
+            meaning_id: "removed-meaning",
             gloss: "草稿已删除的词义"
           }
         ]
@@ -995,7 +995,7 @@ it("自关联不展示旧发布词义，但其他词条仍可选择发布内容"
   expect(onSelect.mock.lastCall![0].target_publication_id).toBe("pub-give");
 });
 
-it.each(["sense", "variant", "binding"] as const)(
+it.each(["meaning", "variant", "binding"] as const)(
   "自关联按当前未保存的 %s 变化过滤候选，恢复后可选择",
   async (change) => {
     const response = giveEntryResponse();
@@ -1003,7 +1003,7 @@ it.each(["sense", "variant", "binding"] as const)(
     search.mockResolvedValue({
       ...response,
       matches: [
-        { ...draftify(candidate), senses: candidate.senses.map(draftify) }
+        { ...draftify(candidate), meanings: candidate.meanings.map(draftify) }
       ]
     });
     const forms = formsFixture({
@@ -1018,14 +1018,14 @@ it.each(["sense", "variant", "binding"] as const)(
       ]
     });
     const meanings: DraftMeaningsStepContentWritableV3 = {
-      sense_groups: [],
+      meaning_groups: [],
       pos: [
         {
           pos_id: "pos-give",
           grammar_structures: [],
-          senses: [
+          meanings: [
             {
-              id: "sense-give-1",
+              id: "meaning-give-1",
               sub_pos: "",
               level: "A1",
               depends_on_context: false,
@@ -1047,7 +1047,7 @@ it.each(["sense", "variant", "binding"] as const)(
     };
     const editedForms = structuredClone(forms);
     const editedMeanings = structuredClone(meanings);
-    if (change === "sense") editedMeanings.pos[0]!.senses = [];
+    if (change === "meaning") editedMeanings.pos[0]!.meanings = [];
     if (change === "variant") {
       const variant = editedForms.pos[0]!.forms[0]!.regional_variants;
       if (variant.mode === "common") variant.common.id = "replacement-variant";
@@ -1130,7 +1130,7 @@ it("关联单词只查询并展示单词，保留稳定目标身份", async () =
     expect.objectContaining({
       source_segments: [segments[0]],
       target_word_id: "entry-give",
-      target_sense_id: "sense-give-1"
+      target_meaning_id: "meaning-give-1"
     })
   );
   expect(onSelect.mock.lastCall![0].via_phrase).toBeUndefined();
@@ -1147,7 +1147,7 @@ function phraseResponse() {
     target_base_form_id: "form-give",
     target_form_id: "form-give",
     target_variant_id: "variant-give",
-    target_sense_id: "sense-give-1",
+    target_meaning_id: "meaning-give-1",
     target_dialect: "common" as const,
     target_form_type: "base" as const,
     target_headword: "give",
@@ -1160,10 +1160,10 @@ function phraseResponse() {
     kind: "phrase" as const,
     headword: "give up",
     forms: word.forms.map((form) => ({ ...form, spelling: "give up" })),
-    senses: [
+    meanings: [
       {
-        ...word.senses[0]!,
-        sense_id: "phrase-sense",
+        ...word.meanings[0]!,
+        meaning_id: "phrase-meaning",
         publication_id: "phrase-pub",
         gloss: "放弃",
         component_usages: [component]
@@ -1213,7 +1213,7 @@ it("短语直接选择词形词义，已关联后只能查看和清除", async (
       source_segments: segments,
       target_word_id: "phrase",
       target_publication_id: "phrase-pub",
-      target_sense_id: "phrase-sense"
+      target_meaning_id: "phrase-meaning"
     })
   );
   expect(onSelect.mock.lastCall![0]).not.toHaveProperty("via_phrase");
@@ -1237,8 +1237,8 @@ it("短语直接选择词形词义，已关联后只能查看和清除", async (
 it("关联短语不依赖成分用词，只检索短语且包含草稿", async () => {
   const response = phraseResponse();
   response.matches.forEach((candidate) =>
-    candidate.senses.forEach((sense) => {
-      sense.component_usages = [];
+    candidate.meanings.forEach((meaning) => {
+      meaning.component_usages = [];
     })
   );
   search.mockClear();
@@ -1286,15 +1286,15 @@ it("短语查询失败不提交关联，可原位重试后继续选择", async (
   search.mockResolvedValue(phraseResponse());
   fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
   await selectPhrase();
-  expect(onSelect.mock.lastCall![0].target_sense_id).toBe("phrase-sense");
+  expect(onSelect.mock.lastCall![0].target_meaning_id).toBe("phrase-meaning");
 });
 
 it("多个短语词义保留所选词义身份，不转关联到同名成分", async () => {
   const response = phraseResponse();
   for (const candidate of response.matches) {
-    candidate.senses.push({
-      ...candidate.senses[0]!,
-      sense_id: "second-sense",
+    candidate.meanings.push({
+      ...candidate.meanings[0]!,
+      meaning_id: "second-meaning",
       gloss: "交出"
     });
   }
@@ -1310,7 +1310,7 @@ it("多个短语词义保留所选词义身份，不转关联到同名成分", a
   await selectPhrase("交出");
   expect(onSelect.mock.lastCall![0]).toMatchObject({
     target_word_id: "phrase",
-    target_sense_id: "second-sense"
+    target_meaning_id: "second-meaning"
   });
   expect(onSelect.mock.lastCall![0]).not.toHaveProperty("via_phrase");
 });
@@ -1328,7 +1328,7 @@ it("草稿候选带「草稿」标记，选中后的关联不带发布版本", a
   const candidate = draftify(response.matches[0]!);
   search.mockResolvedValue({
     ...response,
-    matches: [{ ...candidate, senses: candidate.senses.map(draftify) }]
+    matches: [{ ...candidate, meanings: candidate.meanings.map(draftify) }]
   });
   const onSelect = vi.fn();
   render(
@@ -1343,7 +1343,7 @@ it("草稿候选带「草稿」标记，选中后的关联不带发布版本", a
   expect(onSelect).toHaveBeenCalledWith(
     expect.objectContaining({
       target_word_id: "entry-give",
-      target_sense_id: "sense-give-1"
+      target_meaning_id: "meaning-give-1"
     })
   );
   expect(onSelect.mock.lastCall![0]).not.toHaveProperty(
@@ -1365,7 +1365,7 @@ it("已关联到草稿目标时在已关联视图里标出草稿", () => {
         target_base_form_id: "form-give",
         target_form_id: "form-give",
         target_variant_id: "variant-give",
-        target_sense_id: "sense-give-1",
+        target_meaning_id: "meaning-give-1",
         target_headword: "give",
         target_gloss: "给；交给"
       }}
@@ -1382,7 +1382,7 @@ it("还没保存词义的草稿列成禁用行并说明原因", async () => {
   const candidate = draftify(response.matches[0]!);
   search.mockResolvedValue({
     ...response,
-    matches: [{ ...candidate, senses: [] }]
+    matches: [{ ...candidate, meanings: [] }]
   });
   const onSelect = vi.fn();
   render(
@@ -1409,7 +1409,7 @@ it("草稿短语直接关联，不写发布版本或成分来源", async () => {
     ...response,
     matches: response.matches.map((candidate) => ({
       ...draftify(candidate),
-      senses: candidate.senses.map(draftify)
+      meanings: candidate.meanings.map(draftify)
     }))
   });
   const onSelect = vi.fn();
@@ -1424,7 +1424,7 @@ it("草稿短语直接关联，不写发布版本或成分来源", async () => {
   expect(column(0).getByText("草稿")).toBeVisible();
   expect(onSelect.mock.lastCall![0]).toMatchObject({
     target_word_id: "phrase",
-    target_sense_id: "phrase-sense"
+    target_meaning_id: "phrase-meaning"
   });
   expect(onSelect.mock.lastCall![0]).not.toHaveProperty(
     "target_publication_id"
@@ -1442,10 +1442,10 @@ it("短语后页词义可直接关联，翻页仍包含草稿", async () => {
       ...response,
       matches: response.matches.map((candidate) => ({
         ...candidate,
-        senses: [
+        meanings: [
           {
-            ...candidate.senses[0]!,
-            sense_id: "later-sense",
+            ...candidate.meanings[0]!,
+            meaning_id: "later-meaning",
             gloss: "后页词义"
           }
         ]
@@ -1469,7 +1469,7 @@ it("短语后页词义可直接关联，翻页仍包含草稿", async () => {
   await selectPhrase("后页词义");
   expect(onSelect.mock.lastCall![0]).toMatchObject({
     target_word_id: "phrase",
-    target_sense_id: "later-sense"
+    target_meaning_id: "later-meaning"
   });
 });
 
@@ -1478,24 +1478,26 @@ it.each(["word", "phrase"] as const)(
   async (kind) => {
     const candidate: PublishedSentenceTargetCandidateV3 = {
       ...giveEntryResponse().matches[0]!,
-      senses: [
-        ...giveEntryResponse().matches[0]!.senses,
+      meanings: [
+        ...giveEntryResponse().matches[0]!.meanings,
         ...[2, 3].map((index) => ({
-          ...giveEntryResponse().matches[0]!.senses[0]!,
-          sense_id: `sense-give-${index}`,
+          ...giveEntryResponse().matches[0]!.meanings[0]!,
+          meaning_id: `meaning-give-${index}`,
           gloss: `专用词义 ${index}`
         }))
       ]
     };
     const general = candidate.forms[0]!;
-    general.allowed_sense_ids = candidate.senses.map((sense) => sense.sense_id);
+    general.allowed_meaning_ids = candidate.meanings.map(
+      (meaning) => meaning.meaning_id
+    );
     candidate.forms.push(
       {
         ...general,
         form_id: "dedicated-form",
         variant_id: "dedicated-variant",
         base_form_ids: ["dedicated-form"],
-        allowed_sense_ids: ["sense-give-2", "sense-give-3"]
+        allowed_meaning_ids: ["meaning-give-2", "meaning-give-3"]
       },
       {
         ...general,
@@ -1503,7 +1505,7 @@ it.each(["word", "phrase"] as const)(
         variant_id: "empty-variant",
         spelling: "unused",
         base_form_ids: ["empty-form"],
-        allowed_sense_ids: []
+        allowed_meaning_ids: []
       }
     );
     const headword = kind === "word" ? "give" : "give up";
@@ -1540,7 +1542,7 @@ it.each(["word", "phrase"] as const)(
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({
         target_form_id: "dedicated-form",
-        target_sense_id: "sense-give-2",
+        target_meaning_id: "meaning-give-2",
         target_base_form_id: "dedicated-form"
       })
     );
@@ -1552,7 +1554,10 @@ it("关联短语的命中词形没有可用词义时不能选择", async () => {
   const matches: PublishedSentenceTargetCandidateV3[] = response.matches.map(
     (candidate) => ({
       ...candidate,
-      forms: candidate.forms.map((form) => ({ ...form, allowed_sense_ids: [] }))
+      forms: candidate.forms.map((form) => ({
+        ...form,
+        allowed_meaning_ids: []
+      }))
     })
   );
   search.mockResolvedValue({ ...response, matches });

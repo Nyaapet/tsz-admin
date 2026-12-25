@@ -18,7 +18,7 @@ import {
   dropEmptySentenceTranslations,
   prepareTextLinksForSave,
   stripBlankRelations,
-  stripSenseComponentUsages,
+  stripMeaningComponentUsages,
   newSentenceTranslations
 } from "../word-creation-v3/meaningsModel";
 import { formsFixture } from "../word-creation-v3/fixtures";
@@ -33,7 +33,7 @@ vi.mock("@/lib/auth", () => ({ api: { lexiconAssistant: requests } }));
 
 function context(label = "bank"): AssistantEditorContext {
   const forms = formsFixture();
-  const meanings = { sense_groups: [], pos: [] };
+  const meanings = { meaning_groups: [], pos: [] };
   return {
     word: {
       schema_version: 3,
@@ -252,7 +252,7 @@ describe("词库只读助手", () => {
         context_summary: "内置词典英音 /bæŋk/",
         field_refs: [
           {
-            path: "meanings.pos[0].senses[0].level",
+            path: "meanings.pos[0].meanings[0].level",
             label: "名词 · 词义 1 · 等级"
           }
         ]
@@ -293,14 +293,14 @@ it("助手校验清除空译文录入位并保留实际译文身份", () => {
   const rows = newSentenceTranslations(() => `translation-${++id}`);
   rows[1]!.content.text = "明天见。";
   value.meanings = {
-    sense_groups: [],
+    meaning_groups: [],
     pos: [
       {
         pos_id: value.forms.pos[0]!.pos_id,
         grammar_structures: [],
-        senses: [
+        meanings: [
           {
-            id: "sense",
+            id: "meaning",
             sub_pos: "",
             level: "A1",
             depends_on_context: false,
@@ -334,11 +334,11 @@ it("助手校验清除空译文录入位并保留实际译文身份", () => {
     ]
   };
   const sent =
-    assistantSnapshot(value).draft.meanings.pos[0]!.senses[0]!.sentences[0]!;
+    assistantSnapshot(value).draft.meanings.pos[0]!.meanings[0]!.sentences[0]!;
   expect(sent.zh_translations).toEqual([rows[1]]);
   expect(sent.zh_text_id).toBe(rows[1]!.id);
   expect(
-    value.meanings.pos[0]!.senses[0]!.sentences[0]!.zh_translations
+    value.meanings.pos[0]!.meanings[0]!.sentences[0]!.zh_translations
   ).toHaveLength(4);
 });
 
@@ -354,7 +354,9 @@ it("上下文去除对象地址和音频资料，超长文本明确标记截断"
   expect(projected.draft.meanings).toEqual(
     prepareTextLinksForSave(
       stripBlankRelations(
-        dropEmptySentenceTranslations(stripSenseComponentUsages(value.meanings))
+        dropEmptySentenceTranslations(
+          stripMeaningComponentUsages(value.meanings)
+        )
       ),
       false
     )
@@ -364,7 +366,7 @@ it("上下文去除对象地址和音频资料，超长文本明确标记截断"
     progress: [{ label: "词义".repeat(14000), completed: false }],
     meanings: {
       ...value.meanings,
-      sense_groups: [{ id: "group", name_zh: "新内容", name_en: "new" }]
+      meaning_groups: [{ id: "group", name_zh: "新内容", name_en: "new" }]
     }
   });
   expect(changed.local_content).toBe(projected.local_content);

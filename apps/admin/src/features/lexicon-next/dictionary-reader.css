@@ -284,7 +284,7 @@
 }
 
 @container lexicon-preview (max-width: 340px) {
-  .dictionary-draft .lexicon-next-sense-group {
+  .dictionary-draft .lexicon-next-meaning-group {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-space-1);
   }

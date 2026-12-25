@@ -166,9 +166,9 @@ it("词表详情与审核中的释义保留 ExtraBold 用途", () => {
             pos_id: "verb",
             pos: "verb",
             grammar_structures: [],
-            senses: [
+            meanings: [
               {
-                id: "sense",
+                id: "meaning",
                 sub_pos: "verb",
                 level: "A1",
                 definitions: [
@@ -872,9 +872,9 @@ it("reads custom and platform words with their own definitions and author notes"
               pos: "n.",
               label: "名词",
               grammar_structures: [],
-              senses: [
+              meanings: [
                 {
-                  id: "sense",
+                  id: "meaning",
                   sub_pos: "",
                   level: "",
                   definitions: [

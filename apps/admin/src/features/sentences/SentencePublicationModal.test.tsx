@@ -111,7 +111,7 @@ describe("共享例句独立发布操作", () => {
       targets: [
         {
           entry_id: "word",
-          sense_id: "sense",
+          meaning_id: "meaning",
           lifecycle_revision: 2,
           hidden: false
         }
@@ -120,7 +120,7 @@ describe("共享例句独立发布操作", () => {
     vi.mocked(api.sentences.withdraw).mockResolvedValue(sentence);
     const done = show("withdraw");
     expect(screen.getByRole("button", { name: /确\s*认/ })).toBeDisabled();
-    await screen.findByText("word / sense");
+    await screen.findByText("word / meaning");
     fireEvent.change(screen.getByLabelText("下架原因"), {
       target: { value: "  需修正内容  " }
     });
@@ -258,7 +258,7 @@ it("撤回原因和影响指纹跨语言保持，单项影响使用完整短语"
     targets: [
       {
         entry_id: "word-id",
-        sense_id: "sense-id",
+        meaning_id: "meaning-id",
         lifecycle_revision: 2,
         hidden: false
       }
@@ -282,7 +282,7 @@ it("撤回原因和影响指纹跨语言保持，单项影响使用完整短语"
     </InterfaceI18nProvider>
   );
   const view = render(content("zh-Hans"));
-  await screen.findByText("word-id / sense-id");
+  await screen.findByText("word-id / meaning-id");
   const input = screen.getByLabelText("下架原因");
   fireEvent.change(input, { target: { value: "原始原因 centre" } });
   view.rerender(content("en-US"));

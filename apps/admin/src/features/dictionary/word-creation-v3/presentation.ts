@@ -97,7 +97,7 @@ const IMPACT_LABEL: Record<FormsImpactNodeTypeV3, LexiconEditorKey> = {
   publication: "presentation_impact_label_publication",
   grammar_structure: "presentation_impact_label_grammar_structure",
   text_variant: "presentation_impact_label_text_variant",
-  sense: "presentation_impact_label_sense",
+  meaning: "presentation_impact_label_meaning",
   definition: "presentation_impact_label_definition",
   sentence: "presentation_impact_label_sentence",
   relation: "presentation_impact_label_relation"

@@ -4,7 +4,7 @@ import { Popover } from "@tsz/ui/admin/overlays";
 import type { NextPhraseComponentUsage } from "@tsz/types";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { SenseSection } from "@/features/dictionary/word-creation-v3/components/V3SenseSection";
+import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import type { ResolvedTarget } from "@/features/dictionary/word-creation-v3/components/V3TargetCascader";
 import { sentenceTokens } from "@/features/dictionary/word-creation-v3/tokens";
 import { NextTargetPicker } from "./NextTargetPicker";
@@ -42,7 +42,7 @@ export function PhraseComponentWords({
       .filter((literal) => !tokens.includes(literal))
   ];
   return (
-    <SenseSection
+    <MeaningSection
       label={t("component_words")}
       count={rows.length}
       unit={t("next_component_count_unit")}
@@ -129,7 +129,7 @@ export function PhraseComponentWords({
                               target_base_form_id: choice.target_base_form_id,
                               target_form_id: choice.target_form_id,
                               target_variant_id: choice.target_variant_id,
-                              target_sense_id: choice.target_sense_id,
+                              target_meaning_id: choice.target_meaning_id,
                               target_dialect: choice.target_dialect,
                               target_form_type: choice.form_type ?? "base",
                               target_headword: choice.headword,
@@ -163,7 +163,7 @@ export function PhraseComponentWords({
           })}
         </Flex>
       )}
-    </SenseSection>
+    </MeaningSection>
   );
 }
 

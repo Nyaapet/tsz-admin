@@ -30,7 +30,7 @@ export type Reading = {
   actual: string;
   source: Source;
 };
-export type ImportedSense = {
+export type ImportedMeaning = {
   number: string;
   label: string;
   pos: string;
@@ -72,7 +72,7 @@ export type YuqueDocument = {
     subEn: string;
     source: Source;
   }[];
-  senses: ImportedSense[];
+  meanings: ImportedMeaning[];
   blocks: Block[];
   warnings: Source[];
 };
@@ -224,7 +224,7 @@ function parseFormTable(doc: YuqueDocument, b: Block, rows: string[][]) {
 function parseRows(
   doc: YuqueDocument,
   b: Block,
-  sense: ImportedSense | undefined
+  meaning: ImportedMeaning | undefined
 ) {
   const rows = b.rows!;
   const h = rows[0] ?? [];
@@ -246,7 +246,7 @@ function parseRows(
   )
     return "reference";
   if (parseFormTable(doc, b, rows)) return "content";
-  if (!sense) return "unknown";
+  if (!meaning) return "unknown";
   if (
     rows.some((r) => r[0] === "词义等级") &&
     rows.some((r) => r[0] === "细分词性")
@@ -262,14 +262,14 @@ function parseRows(
               ? "sub"
               : undefined;
       if (field) {
-        if (sense[field] && sense[field] !== v)
+        if (meaning[field] && meaning[field] !== v)
           doc.warnings.push(source(b, i + 1));
-        else sense[field] = v;
+        else meaning[field] = v;
       }
       if (k === "依赖语境" && ["是", "否"].includes(v)) {
-        if (sense.depends !== undefined && sense.depends !== (v === "是"))
+        if (meaning.depends !== undefined && meaning.depends !== (v === "是"))
           doc.warnings.push(source(b, i + 1));
-        else sense.depends = v === "是";
+        else meaning.depends = v === "是";
       }
     }
     return "content";
@@ -315,7 +315,7 @@ function parseRows(
         doc.warnings.push(src);
         continue;
       }
-      sense.definitions.push({
+      meaning.definitions.push({
         lang: ["中文", "中", "zh", "zh-hans", "简体中文"].includes(lang)
           ? "zh-Hans"
           : ["英文", "英", "en", "英语"].includes(lang)
@@ -332,21 +332,21 @@ function parseRows(
         source: src
       });
     } else if (equivalents) {
-      sense.equivalents.push({
+      meaning.equivalents.push({
         word: col("中文译词", "译词"),
         score: col("常见度"),
         usage: col("适用场景"),
         source: src
       });
     } else if (examples) {
-      sense.examples.push({
+      meaning.examples.push({
         text: col("英文例句", "例句原文", "英文表达"),
         translation: col("中文译文", "自然的中文译文", "例句译文"),
         level: col("例句等级", "等级", "难度"),
         source: src
       });
     } else if (kind) {
-      sense.relations.push({
+      meaning.relations.push({
         kind,
         word: col("派生词", "近义词", "近义词或短语", "反义词", "反义相关词"),
         gloss: col("中文译词", "中文释义"),
@@ -374,11 +374,11 @@ export function parseDocument({
     headword: "",
     forms: [],
     groups: [],
-    senses: [],
+    meanings: [],
     blocks: [],
     warnings: []
   };
-  const byId = new Map<string, ImportedSense>();
+  const byId = new Map<string, ImportedMeaning>();
   const duplicates = new Set<string>();
   const budget = { cells: 60000, chars: 3000000 };
   const headings: { label: string; anchor: string; number?: string }[] = [];
@@ -488,7 +488,7 @@ export function parseDocument({
     }
   }
   for (const id of duplicates) byId.delete(id);
-  doc.senses = [...byId.values()];
+  doc.meanings = [...byId.values()];
   const invalidPaths = new Set<string>();
   const labelKey = (value: string) =>
     value
@@ -506,8 +506,8 @@ export function parseDocument({
       if (b.rows) b.kind = "unknown";
       continue;
     }
-    const sense = b.number ? byId.get(b.number) : undefined;
-    if (sense && b.kind === "heading") {
+    const meaning = b.number ? byId.get(b.number) : undefined;
+    if (meaning && b.kind === "heading") {
       const pos = b.text.match(
         /^(?:\[|【|词义\s*)\d{1,3}(?:\]|】|\b)\s*([a-z]+\.?)/iu
       )?.[1];
@@ -516,19 +516,19 @@ export function parseDocument({
           /^(?:\[|【|词义\s*)\d{1,3}(?:\]|】|\b)\s*[a-z]+\.?\s*/iu,
           ""
         );
-        if (name && labelKey(name) !== labelKey(sense.label)) {
+        if (name && labelKey(name) !== labelKey(meaning.label)) {
           doc.warnings.push(source(b));
           invalidPaths.add(b.path);
           continue;
         }
-        if (!sense.pos) sense.pos = pos.toLowerCase();
+        if (!meaning.pos) meaning.pos = pos.toLowerCase();
       }
     }
     if (b.rows && b.kind !== "content" && b.kind !== "excluded")
-      b.kind = parseRows(doc, b, sense);
+      b.kind = parseRows(doc, b, meaning);
   }
   // Bound the size of the editable diff as well as the HTML and table grids.
-  const candidates = doc.senses.reduce(
+  const candidates = doc.meanings.reduce(
     (n, s) =>
       n +
       1 +

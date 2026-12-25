@@ -25,7 +25,7 @@ export function referenceKindLabel(
   switch (reference.kind) {
     case "shared_sentence":
       return t("panel_examples_2");
-    case "publication_sense_ref":
+    case "publication_meaning_ref":
       return t("creation_published_content");
     case "grammar_form_link":
       return t("creation_grammar_structure_form_link");
@@ -35,7 +35,7 @@ export function referenceKindLabel(
       return reference.source.relation_type
         ? relationLabel(reference.source.relation_type, t)
         : t("creation_related_entry");
-    case "form_group_sense_binding":
+    case "form_group_meaning_binding":
       return t("creation_form_group_binding");
     case "phrase_component":
       return t("creation_phrase_component");
@@ -49,7 +49,7 @@ function targetLabel(
   const { target } = reference;
   if (target.variant_id) return t("creation_form_variant");
   if (target.form_id) return t("presentation_impact_label_form");
-  if (target.sense_id) return t("presentation_impact_label_sense");
+  if (target.meaning_id) return t("presentation_impact_label_meaning");
   if (target.pos_id) return t("presentation_impact_label_pos");
   return t("content");
 }
@@ -89,8 +89,10 @@ function sourceSummary(
       {source.form_group_label ? (
         <Typography.Text>{source.form_group_label}</Typography.Text>
       ) : null}
-      {source.sense_gloss ? (
-        <Typography.Text type="secondary">{source.sense_gloss}</Typography.Text>
+      {source.meaning_gloss ? (
+        <Typography.Text type="secondary">
+          {source.meaning_gloss}
+        </Typography.Text>
       ) : null}
       <Tag>{status}</Tag>
     </Space>

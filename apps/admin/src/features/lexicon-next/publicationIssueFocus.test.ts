@@ -7,17 +7,17 @@ import {
 it("按语言标识展开折叠的英文释义，再聚焦正确的添加按钮", async () => {
   const container = document.createElement("div");
   container.innerHTML = `
-    <article data-v3-node-id="sense" data-v3-field="sense" tabindex="-1">
+    <article data-v3-node-id="meaning" data-v3-field="meaning" tabindex="-1">
       <section role="region" aria-label="Simplified Chinese explanation" data-definition-locale="zh-Hans">
         <button data-v3-field="definitions">Add explanation</button>
       </section>
       <section role="region" aria-label="British English definition" data-definition-locale="en-GB">
-        <button class="word-sense-section-title" aria-expanded="false">Expand</button>
+        <button class="word-meaning-section-title" aria-expanded="false">Expand</button>
         <div inert><button data-v3-field="definitions">Add definition</button></div>
       </section>
     </article>`;
   document.body.append(container);
-  const toggle = container.querySelector(".word-sense-section-title")!;
+  const toggle = container.querySelector(".word-meaning-section-title")!;
   const preferred = container.querySelector(
     '[data-definition-locale="en-GB"] [data-v3-field="definitions"]'
   )!;
@@ -36,16 +36,16 @@ it("按语言标识展开折叠的英文释义，再聚焦正确的添加按钮"
       schema_version: 1,
       headword: "centre",
       forms: [],
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [],
           equivalents: []
         }
       ]
     },
-    { node_id: "sense", field: "definitions", message: "" },
+    { node_id: "meaning", field: "definitions", message: "" },
     "en-GB"
   );
 
@@ -73,8 +73,8 @@ it("混合旧稿的发布检查在当前口音下聚焦共用释义正文", asyn
       schema_version: 1,
       headword: "job",
       forms: [],
-      senses: [
-        { id: "sense", part_of_speech: "noun", definitions, equivalents: [] }
+      meanings: [
+        { id: "meaning", part_of_speech: "noun", definitions, equivalents: [] }
       ]
     },
     { node_id: "en", field: "associations", message: "待关联" },
@@ -116,7 +116,7 @@ it("结构正文完整时仍可按词性内编号定位失效标签", () => {
         schema_version: 1,
         headword: "work",
         forms: [],
-        senses: [],
+        meanings: [],
         grammar_structures
       },
       { node_id: "2", field: "sub_pos", message: "" },

@@ -23,7 +23,7 @@ const EMPTY_PROGRESS_ROWS = buildV3ProductProgress({
   language: "en",
   completedSteps: [],
   forms: { pos: [] },
-  meanings: { sense_groups: [], pos: [] }
+  meanings: { meaning_groups: [], pos: [] }
 });
 
 export function WordCreatePage({

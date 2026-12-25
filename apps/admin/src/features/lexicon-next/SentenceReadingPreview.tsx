@@ -218,7 +218,7 @@ export function SentenceReadingPreview({
   resources,
   target,
   medium,
-  senseLevel,
+  meaningLevel,
   requests,
   onEditLevel
 }: {
@@ -226,7 +226,7 @@ export function SentenceReadingPreview({
   resources?: Record<string, NextSentence>;
   target: string;
   medium: string;
-  senseLevel?: string;
+  meaningLevel?: string;
   requests: LexiconNextRequests;
   onEditLevel?: (variantId: string) => void;
 }) {
@@ -298,12 +298,12 @@ export function SentenceReadingPreview({
       (!domains.length ||
         domains.some((id) => row.metadata?.domain_ids.includes(id)))
   );
-  const levels = exampleLevelContext(rows, reading, senseLevel);
+  const levels = exampleLevelContext(rows, reading, meaningLevel);
   const context = JSON.stringify([
     target,
     medium,
     reading,
-    senseLevel,
+    meaningLevel,
     registers,
     domains
   ]);

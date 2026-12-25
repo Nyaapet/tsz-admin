@@ -357,19 +357,19 @@
 }
 
 .word-form-card,
-.word-sense-card {
+.word-meaning-card {
   border-color: #d9dde5;
   box-shadow: 0 10px 28px rgba(34, 43, 63, 0.06);
 }
 
 .word-form-card > .ui-card-head,
-.word-sense-card > .ui-card-head {
+.word-meaning-card > .ui-card-head {
   color: var(--ui-color-text-light-solid);
   background: var(--word-ink);
 }
 
 .word-form-card > .ui-card-head .ui-card-extra,
-.word-sense-card > .ui-card-head .ui-card-extra {
+.word-meaning-card > .ui-card-head .ui-card-extra {
   color: var(--ui-color-text-light-solid);
 }
 
@@ -924,14 +924,14 @@
   bottom: -7px;
 }
 
-.word-sense-group-item.is-dragging,
+.word-meaning-group-item.is-dragging,
 .word-grammar-row.is-dragging,
 .word-definition-row.is-dragging,
 .word-sentence-row.is-dragging {
   opacity: 0.48;
 }
 
-.word-sense-group-item.is-drag-over,
+.word-meaning-group-item.is-drag-over,
 .word-grammar-row.is-drag-over,
 .word-definition-row.is-drag-over,
 .word-sentence-row.is-drag-over {
@@ -1301,7 +1301,7 @@
   border-color: var(--ui-color-primary);
 }
 
-.word-sense-groups-card {
+.word-meaning-groups-card {
   margin-bottom: 14px;
   overflow: hidden;
   border-color: var(--ui-color-border-secondary);
@@ -1309,7 +1309,7 @@
   box-shadow: 0 6px 18px rgba(32, 38, 54, 0.04);
 }
 
-.word-sense-groups-card > .ui-card-head,
+.word-meaning-groups-card > .ui-card-head,
 .word-grammar-card > .ui-card-head {
   min-height: 48px;
   padding-inline: 14px;
@@ -1318,7 +1318,7 @@
 }
 
 /* 上下留白要和行间对齐：行自带 10px padding，卡片再给 14px 会让首末两条比行间多出 3px。 */
-.word-sense-groups-card > .ui-card-body {
+.word-meaning-groups-card > .ui-card-body {
   padding: 10px 14px;
 }
 
@@ -1341,22 +1341,22 @@
   margin-inline-end: 0;
 }
 
-.word-sense-group-list {
+.word-meaning-group-list {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0;
 }
 
 /* 表头与行共用同一份列模板，列宽才不会各算各的（操作列按钮组实测 32px）。 */
-.word-sense-group-heads,
-.word-sense-group-item {
+.word-meaning-group-heads,
+.word-meaning-group-item {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) 56px;
   gap: 10px;
   min-width: 0;
 }
 
-.word-sense-group-heads {
+.word-meaning-group-heads {
   padding-block: 0 6px;
   color: #333a47;
   font-size: var(--ui-font-size-sm);
@@ -1364,13 +1364,13 @@
 }
 
 /* 与语法结构等表格行同一套：不描边框，靠行间分割线串起来，末行不画。 */
-.word-sense-group-item {
+.word-meaning-group-item {
   align-items: end;
   padding-block: 10px;
   border-bottom: 1px solid var(--ui-color-fill-secondary);
 }
 
-.word-sense-group-item:last-child {
+.word-meaning-group-item:last-child {
   border-bottom: 0;
 }
 
@@ -1390,13 +1390,13 @@
   border-radius: 50%;
 }
 
-.word-sense-group-field {
+.word-meaning-group-field {
   display: grid;
   gap: var(--ui-space-1);
   min-width: 0;
 }
 
-.word-sense-group-control {
+.word-meaning-group-control {
   display: block;
   min-width: 0;
 }
@@ -1554,71 +1554,71 @@
   padding-block: 10px;
 }
 
-.word-sense-list {
+.word-meaning-list {
   min-width: 0;
 }
 
-.word-sense-editor {
-  --sense-accent: #4ccb4b;
-  --sense-soft: color-mix(in srgb, var(--sense-accent) 8%, white);
-  --sense-border: color-mix(in srgb, var(--sense-accent) 34%, white);
+.word-meaning-editor {
+  --meaning-accent: #4ccb4b;
+  --meaning-soft: color-mix(in srgb, var(--meaning-accent) 8%, white);
+  --meaning-border: color-mix(in srgb, var(--meaning-accent) 34%, white);
   margin-bottom: var(--ui-space-3);
   background: transparent;
   border: 0;
 }
 
-.word-sense-editor-a1 {
-  --sense-accent: #4ccb4b;
+.word-meaning-editor-a1 {
+  --meaning-accent: #4ccb4b;
 }
 
-.word-sense-editor-a2 {
-  --sense-accent: #00a5cc;
+.word-meaning-editor-a2 {
+  --meaning-accent: #00a5cc;
 }
 
-.word-sense-editor-b1 {
-  --sense-accent: var(--ui-color-primary);
+.word-meaning-editor-b1 {
+  --meaning-accent: var(--ui-color-primary);
 }
 
-.word-sense-editor-b2 {
-  --sense-accent: #7e2bf8;
+.word-meaning-editor-b2 {
+  --meaning-accent: #7e2bf8;
 }
 
-.word-sense-editor-c1 {
-  --sense-accent: #b817cf;
+.word-meaning-editor-c1 {
+  --meaning-accent: #b817cf;
 }
 
-.word-sense-editor-c2 {
-  --sense-accent: #d22d8d;
+.word-meaning-editor-c2 {
+  --meaning-accent: #d22d8d;
 }
 
-.word-sense-editor > .ui-collapse-item {
+.word-meaning-editor > .ui-collapse-item {
   overflow: hidden;
   background: var(--ui-color-bg-container);
-  border: 1px solid var(--sense-border) !important;
-  border-inline-start: 4px solid var(--sense-accent) !important;
+  border: 1px solid var(--meaning-border) !important;
+  border-inline-start: 4px solid var(--meaning-accent) !important;
   border-radius: 13px !important;
   box-shadow: 0 8px 22px rgba(32, 38, 54, 0.05);
 }
 
-.word-sense-editor > .ui-collapse-item > .ui-collapse-header {
+.word-meaning-editor > .ui-collapse-item > .ui-collapse-header {
   align-items: center !important;
   min-height: 48px;
   padding: 9px var(--ui-space-3) !important;
-  background: var(--sense-soft);
+  background: var(--meaning-soft);
 }
 
-.word-sense-editor
+.word-meaning-editor
   > .ui-collapse-item
   > .ui-collapse-panel
   > .ui-collapse-body {
   padding: 14px !important;
 }
 
-.word-sense-editor .ui-collapse-title {
+.word-meaning-editor .ui-collapse-title {
   min-width: 0;
 }
 
-.word-sense-header-label {
+.word-meaning-header-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1627,7 +1627,7 @@
   min-width: 0;
 }
 
-.word-sense-editor .ui-collapse-title .ui-typography {
+.word-meaning-editor .ui-collapse-title .ui-typography {
   display: inline-block;
   max-width: min(720px, 58vw);
   overflow: hidden;
@@ -1636,25 +1636,25 @@
   vertical-align: middle;
 }
 
-.word-sense-editor-v3 > .ui-collapse-item > .ui-collapse-header {
+.word-meaning-editor-v3 > .ui-collapse-item > .ui-collapse-header {
   padding: var(--ui-space-2) var(--ui-space-3) !important;
-  background: color-mix(in srgb, var(--sense-accent) 24%, white);
+  background: color-mix(in srgb, var(--meaning-accent) 24%, white);
 }
 
-.word-sense-editor-v3 > .ui-collapse-item > .ui-collapse-panel {
+.word-meaning-editor-v3 > .ui-collapse-item > .ui-collapse-panel {
   border-top: 0;
 }
 
-.word-sense-editor-v3 .word-sense-header-label,
-.word-sense-editor-v3 .word-sense-header-content {
+.word-meaning-editor-v3 .word-meaning-header-label,
+.word-meaning-editor-v3 .word-meaning-header-content {
   gap: var(--ui-space-2);
 }
 
-.word-sense-editor-v3 .word-sense-header-actions {
+.word-meaning-editor-v3 .word-meaning-header-actions {
   margin-inline-start: var(--ui-space-2);
 }
 
-.word-sense-header-content {
+.word-meaning-header-content {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1662,8 +1662,8 @@
   min-width: 0;
 }
 
-.word-sense-header-content .word-sense-level-badge,
-.word-sense-header-content .word-sense-sub-pos-badge {
+.word-meaning-header-content .word-meaning-level-badge,
+.word-meaning-header-content .word-meaning-sub-pos-badge {
   margin-inline-end: 0;
   padding: 2px 10px;
   font-size: 16px;
@@ -1673,24 +1673,24 @@
   border-radius: 6px;
 }
 
-.word-sense-header-content .word-sense-level-badge {
+.word-meaning-header-content .word-meaning-level-badge {
   color: var(--ui-color-text-light-solid);
-  background: var(--sense-accent);
+  background: var(--meaning-accent);
 }
 
-.word-sense-header-content .word-sense-sub-pos-badge {
-  color: var(--sense-accent);
+.word-meaning-header-content .word-meaning-sub-pos-badge {
+  color: var(--meaning-accent);
   white-space: normal;
   background: var(--ui-color-bg-container);
 }
 
-.word-sense-header-content .word-sense-summary {
+.word-meaning-header-content .word-meaning-summary {
   color: #252d3d;
   font-size: 18px;
   font-weight: 400;
 }
 
-.word-sense-meta-grid {
+.word-meaning-meta-grid {
   display: grid;
   grid-template-columns:
     minmax(86px, 0.55fr) minmax(190px, 1.45fr) minmax(210px, 1.35fr)
@@ -1700,46 +1700,46 @@
   padding: 2px 2px var(--ui-space-1);
 }
 
-.word-sense-field {
+.word-meaning-field {
   min-width: 0;
 }
 
-.word-sense-field > .ui-typography,
-.word-sense-context-toggle > .ui-typography {
+.word-meaning-field > .ui-typography,
+.word-meaning-context-toggle > .ui-typography {
   font-size: var(--ui-font-size-sm);
 }
 
-.word-sense-context-toggle {
+.word-meaning-context-toggle {
   min-width: 0;
 }
 
-.word-sense-context-control {
+.word-meaning-context-control {
   display: flex;
   align-items: center;
   height: 32px;
   margin-top: 6px;
 }
 
-.word-sense-context-control .ui-switch {
+.word-meaning-context-control .ui-switch {
   width: auto;
   min-width: 44px;
 }
 
-.word-sense-field-frequency {
+.word-meaning-field-frequency {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.word-sense-field-frequency .ui-input-number {
+.word-meaning-field-frequency .ui-input-number {
   width: 100%;
 }
 
-.word-sense-field-frequency .ui-input-number-suffix {
+.word-meaning-field-frequency .ui-input-number-suffix {
   color: #7f8794;
 }
 
-.word-sense-section {
+.word-meaning-section {
   overflow: hidden;
   padding: 0 var(--ui-space-3) 11px;
   background: #fbfcfd;
@@ -1747,7 +1747,7 @@
   border-radius: 11px;
 }
 
-.word-sense-section-title {
+.word-meaning-section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1758,32 +1758,32 @@
   border-bottom: 1px solid #e3e7ed;
 }
 
-.word-sense-section-title.is-interactive {
+.word-meaning-section-title.is-interactive {
   cursor: pointer;
   transition:
     color 160ms ease,
     background-color 160ms ease;
 }
 
-.word-sense-section-title.is-interactive:hover {
+.word-meaning-section-title.is-interactive:hover {
   color: #0067ce;
   background: #edf5ff;
 }
 
-.word-sense-section-title.is-interactive:focus-visible {
+.word-meaning-section-title.is-interactive:focus-visible {
   position: relative;
   z-index: 1;
   outline: var(--ui-focus-ring);
   outline-offset: -2px;
 }
 
-.word-sense-section-title .ui-tag {
+.word-meaning-section-title .ui-tag {
   margin-inline-end: 0;
   color: #737b89;
   background: var(--ui-color-bg-container);
 }
 
-.word-sense-section-body {
+.word-meaning-section-body {
   display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
@@ -1792,36 +1792,36 @@
     opacity 160ms ease;
 }
 
-.word-sense-section-body.is-collapsed {
+.word-meaning-section-body.is-collapsed {
   grid-template-rows: 0fr;
   opacity: 0;
 }
 
-.word-sense-section-body-inner {
+.word-meaning-section-body-inner {
   min-height: 0;
   overflow: hidden;
 }
 
-.word-sense-section.is-collapsed {
+.word-meaning-section.is-collapsed {
   padding-bottom: 0;
 }
 
-.word-sense-section.is-collapsed .word-sense-section-title {
+.word-meaning-section.is-collapsed .word-meaning-section-title {
   margin-bottom: 0;
   border-bottom: 0;
 }
 
-.word-sense-section-title-actions {
+.word-meaning-section-title-actions {
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
 }
 
-.word-sense-section-collapse {
+.word-meaning-section-collapse {
   color: #858c98;
 }
 
-.word-sense-section-collapse .lucide {
+.word-meaning-section-collapse .lucide {
   font-size: 11px;
 }
 
@@ -2176,7 +2176,7 @@
 }
 
 .word-relation-autocomplete,
-.word-relation-sense {
+.word-relation-meaning {
   width: 100%;
   min-width: 0;
 }
@@ -2196,8 +2196,8 @@
   min-width: 0;
 }
 
-.word-relation-sense .ui-select-selection-item,
-.word-relation-sense .ui-select-selection-placeholder {
+.word-relation-meaning .ui-select-selection-item,
+.word-relation-meaning .ui-select-selection-placeholder {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2385,93 +2385,93 @@
     border-top: 1px solid var(--ui-color-border);
   }
 
-  .word-sense-group-list {
+  .word-meaning-group-list {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 900px) {
-  .word-sense-group-item {
+  .word-meaning-group-item {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--ui-space-4);
     align-items: center;
   }
 
-  .word-sense-group-heads {
+  .word-meaning-group-heads {
     display: none;
   }
 
-  .word-sense-group-item .word-sort-index-text {
+  .word-meaning-group-item .word-sort-index-text {
     font-size: var(--ui-font-size-compact);
     font-weight: var(--ui-font-weight-semibold);
   }
 
-  .word-sense-group-item > .word-sense-group-field {
+  .word-meaning-group-item > .word-meaning-group-field {
     grid-column: 1 / -1;
     gap: var(--ui-space-2);
   }
 
-  .word-sense-group-field + .word-sense-group-field {
+  .word-meaning-group-field + .word-meaning-group-field {
     padding-block-start: var(--ui-space-4);
     border-top: 1px solid var(--ui-color-border-secondary);
   }
 
-  .word-sense-group-language {
+  .word-meaning-group-language {
     margin: 0;
     font-size: var(--ui-font-size-section);
     font-weight: var(--ui-font-weight-semibold);
   }
 
-  .word-sense-group-label {
+  .word-meaning-group-label {
     color: var(--ui-color-text-secondary);
     font-size: var(--ui-font-size-sm);
   }
 
-  .word-sense-group-name {
+  .word-meaning-group-name {
     display: grid;
     gap: var(--ui-space-1);
   }
 
-  .word-sense-group-name > .ui-input {
+  .word-meaning-group-name > .ui-input {
     min-height: var(--ui-control-height-comfortable);
   }
 
-  .word-sense-group-subtitle {
+  .word-meaning-group-subtitle {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--ui-space-2);
     align-items: center;
   }
 
-  .word-sense-group-subtitle > .ui-input:not(:focus, :hover, :disabled) {
+  .word-meaning-group-subtitle > .ui-input:not(:focus, :hover, :disabled) {
     background: var(--ui-color-fill-alter);
     border-color: var(--ui-color-border-secondary);
   }
 
-  .word-sense-group-add-subtitle.ui-btn {
+  .word-meaning-group-add-subtitle.ui-btn {
     justify-self: start;
     padding-inline: 0;
   }
 
-  .word-sense-group-item > .ui-btn {
+  .word-meaning-group-item > .ui-btn {
     width: 100%;
   }
 }
 
 @container (max-width: 980px) {
-  .word-sense-meta-grid {
+  .word-meaning-meta-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @container (max-width: 560px) {
-  .word-sense-meta-grid {
+  .word-meaning-meta-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @container (max-width: 440px) {
-  .word-sense-meta-grid {
+  .word-meaning-meta-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2508,18 +2508,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .word-sense-editor
+  .word-meaning-editor
     > .ui-collapse-item
     > .ui-collapse-panel
     > .ui-collapse-body {
     padding: 10px !important;
   }
 
-  .word-sense-section {
+  .word-meaning-section {
     padding-inline: var(--ui-space-2);
   }
 
-  .word-sense-section-title {
+  .word-meaning-section-title {
     margin-inline: -8px;
     padding-inline: var(--ui-space-2);
   }
@@ -2558,11 +2558,11 @@
   }
 }
 
-.word-sense-sortable.is-dragging {
+.word-meaning-sortable.is-dragging {
   opacity: 0.55;
 }
 
-.word-sense-sortable.is-drag-over {
+.word-meaning-sortable.is-drag-over {
   outline: 2px solid var(--ui-color-primary-border);
   outline-offset: 3px;
   border-radius: 14px;

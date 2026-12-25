@@ -34,9 +34,9 @@ it("uses the matching form binding when a region's binding order differs from it
       schema_version: 1,
       headword: "colour",
       forms: [],
-      senses: [
+      meanings: [
         {
-          id: "sense",
+          id: "meaning",
           part_of_speech: "noun",
           definitions: [
             {
@@ -102,7 +102,7 @@ it("uses the matching form binding when a region's binding order differs from it
   ]);
 });
 
-it("only offers the bound sense for dedicated forms in both target pickers", () => {
+it("only offers the bound meaning for dedicated forms in both target pickers", () => {
   const form_editor = applyFormsStructure(
     emptyFormEditor(),
     formsFixture({ forms: [commonFormFixture({ spelling: "centre" })] })
@@ -121,7 +121,7 @@ it("only offers the bound sense for dedicated forms in both target pickers", () 
       headword: "centre",
       forms: [],
       form_editor,
-      senses: ["location", "organisation"].map((id) => ({
+      meanings: ["location", "organisation"].map((id) => ({
         id,
         part_of_speech: form_editor.pos[0]!.pos,
         form_group_ids: id === "location" ? [group.id] : undefined,
@@ -139,7 +139,7 @@ it("only offers the bound sense for dedicated forms in both target pickers", () 
   };
   const choices = (componentWords: boolean) =>
     nextTargetChoices(entry, "centre", "en-GB", "zh-Hans", componentWords).map(
-      (choice) => choice.target_sense_id
+      (choice) => choice.target_meaning_id
     );
 
   expect(choices(false)).toEqual(["location", "organisation"]);
@@ -178,9 +178,9 @@ it("同形专用和普通原形各自绑定，不把其他词义专用原形挂�
       headword: "cut",
       forms: [],
       form_editor,
-      senses: [
+      meanings: [
         {
-          id: "other-sense",
+          id: "other-meaning",
           part_of_speech: pos.pos,
           definitions: [],
           equivalents: []
@@ -217,7 +217,7 @@ it("同形多义优先非空媒介语释义，其次译词、对应口音及通�
       headword: "bank",
       forms: [],
       form_editor,
-      senses: [
+      meanings: [
         {
           id: "a",
           definitions: [def("zh-Hans", " ")],

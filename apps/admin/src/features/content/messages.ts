@@ -426,7 +426,7 @@ export const contentMessages = {
   sub_in_use: [
     "该细分词性仍与词义有关联，不能删除或修改编码",
     "此細分詞性仍與詞義有關聯，不能刪除或修改編碼",
-    "This subcategory is linked to senses. It cannot be deleted or have its code changed."
+    "This subcategory is linked to meanings. It cannot be deleted or have its code changed."
   ],
   sub_not_allowed: [
     "该基本词性不支持细分词性",
@@ -593,7 +593,7 @@ export const contentMessages = {
   delete_sub_help: [
     "删除后不可恢复。如果仍有词义关联此细分词性，将无法删除。",
     "刪除後無法復原。如果仍有詞義關聯此細分詞性，將無法刪除。",
-    "This cannot be undone. Subcategories linked to senses cannot be deleted."
+    "This cannot be undone. Subcategories linked to meanings cannot be deleted."
   ],
   sub_deleted: ["细分词性已删除", "細分詞性已刪除", "Subcategory deleted"],
   subs_failed: [
@@ -735,8 +735,8 @@ export const contentMessages = {
   items_other: ["{{count}} 项", "{{count}}項", "{{count}} items"],
   entries_one: ["{{count}} 个词条", "{{count}}個詞條", "{{count}} entry"],
   entries_other: ["{{count}} 个词条", "{{count}}個詞條", "{{count}} entries"],
-  senses_one: ["{{count}} 个词义", "{{count}}個詞義", "{{count}} sense"],
-  senses_other: ["{{count}} 个词义", "{{count}}個詞義", "{{count}} senses"],
+  meanings_one: ["{{count}} 个词义", "{{count}}個詞義", "{{count}} meaning"],
+  meanings_other: ["{{count}} 个词义", "{{count}}個詞義", "{{count}} meanings"],
   total_one: ["共 {{count}} 条", "共{{count}}筆", "{{count}} record in total"],
   total_other: [
     "共 {{count}} 条",
@@ -773,15 +773,15 @@ export const contentMessages = {
     "還有{{count}}項詞形變化，請先刪除詞形變化",
     "Delete the {{count}} remaining form types first"
   ],
-  linked_senses_one: [
+  linked_meanings_one: [
     "已关联 {{count}} 个词义，可以修改，但不能删除",
     "已關聯{{count}}個詞義，可以修改，但不能刪除",
-    "Linked to {{count}} sense. Can be edited but cannot be deleted."
+    "Linked to {{count}} meaning. Can be edited but cannot be deleted."
   ],
-  linked_senses_other: [
+  linked_meanings_other: [
     "已关联 {{count}} 个词义，可以修改，但不能删除",
     "已關聯{{count}}個詞義，可以修改，但不能刪除",
-    "Linked to {{count}} senses. Can be edited but cannot be deleted."
+    "Linked to {{count}} meanings. Can be edited but cannot be deleted."
   ],
   breadcrumb: ["面包屑", "導覽路徑", "Breadcrumb"],
   impact_blocked_one: [

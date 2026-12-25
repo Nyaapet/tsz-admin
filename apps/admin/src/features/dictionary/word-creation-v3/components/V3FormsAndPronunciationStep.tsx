@@ -39,7 +39,7 @@ import {
   type V3IdFactory,
   type V3StableVariantIdFactory
 } from "../operations";
-import { V3FormGroupSenseEditor } from "./V3FormGroupSenseEditor";
+import { V3FormGroupMeaningEditor } from "./V3FormGroupMeaningEditor";
 import { countFormGroupBindings } from "../meaningsModel";
 import { V3BasicPosTabs } from "./V3BasicPosTabs";
 import { V3PosTab } from "./V3PosTab";
@@ -114,10 +114,10 @@ export interface V3FormsAndPronunciationStepProps {
   /** 变化组 id → 词义步里绑定它的词义数；组卡片据此提示专用组的影响面。 */
   formGroupBindingCounts?: ReadonlyMap<string, number>;
   meanings?: DraftMeaningsStepContentWritableV3;
-  savedSenseIds?: ReadonlySet<string>;
-  labelForBindingSense?: Parameters<
-    typeof V3FormGroupSenseEditor
-  >[0]["labelForSense"];
+  savedMeaningIds?: ReadonlySet<string>;
+  labelForBindingMeaning?: Parameters<
+    typeof V3FormGroupMeaningEditor
+  >[0]["labelForMeaning"];
   bindingEditingAvailable?: boolean;
   onFormGroupBindingsChange?: (
     forms: DraftFormsStepContentV3,
@@ -180,8 +180,8 @@ export function V3FormsAndPronunciationStep({
   pronunciationReferenceIds,
   formGroupBindingCounts,
   meanings,
-  savedSenseIds,
-  labelForBindingSense,
+  savedMeaningIds,
+  labelForBindingMeaning,
   bindingEditingAvailable = true,
   onMeaningsChange,
   onFormGroupBindingsChange,
@@ -284,7 +284,7 @@ export function V3FormsAndPronunciationStep({
     posId: string,
     groupId: string,
     scope: FormGroupScopeV3,
-    senseIds: string[]
+    meaningIds: string[]
   ) => {
     if (!meanings || !(onMeaningsChange || onFormGroupBindingsChange)) return;
     const nextForms = updateFormGroupScope(value, posId, groupId, scope);
@@ -294,16 +294,18 @@ export function V3FormsAndPronunciationStep({
     if (
       !pos ||
       (scope === "dedicated" &&
-        (senseIds.length === 0 ||
-          senseIds.some((id) => !pos.senses.some((sense) => sense.id === id))))
+        (meaningIds.length === 0 ||
+          meaningIds.some(
+            (id) => !pos.meanings.some((meaning) => meaning.id === id)
+          )))
     )
       return;
-    for (const sense of pos.senses) {
-      const ids = boundFormGroupIds(sense).filter((id) => id !== groupId);
-      if (scope === "dedicated" && senseIds.includes(sense.id))
+    for (const meaning of pos.meanings) {
+      const ids = boundFormGroupIds(meaning).filter((id) => id !== groupId);
+      if (scope === "dedicated" && meaningIds.includes(meaning.id))
         ids.push(groupId);
-      if (ids.length || boundFormGroupIds(sense).includes(groupId)) {
-        setFormGroupBindings(sense, ids);
+      if (ids.length || boundFormGroupIds(meaning).includes(groupId)) {
+        setFormGroupBindings(meaning, ids);
       }
     }
     if (onFormGroupBindingsChange) {
@@ -314,20 +316,20 @@ export function V3FormsAndPronunciationStep({
     }
     setBindingGroup(undefined);
   };
-  const renderGroupSenses = (pos: WordPosFormsV3, group: WordFormGroupV3) => {
-    const senses =
-      meanings?.pos.find((item) => item.pos_id === pos.pos_id)?.senses ?? [];
+  const renderGroupMeanings = (pos: WordPosFormsV3, group: WordFormGroupV3) => {
+    const groupMeanings =
+      meanings?.pos.find((item) => item.pos_id === pos.pos_id)?.meanings ?? [];
     const editing =
       bindingGroup?.posId === pos.pos_id && bindingGroup.groupId === group.id;
     if (editing && bindingEditingAvailable)
       return (
-        <V3FormGroupSenseEditor
+        <V3FormGroupMeaningEditor
           key={group.id}
           pos={pos}
           group={group}
-          senses={senses}
-          savedSenseIds={savedSenseIds}
-          labelForSense={labelForBindingSense}
+          meanings={groupMeanings}
+          savedMeaningIds={savedMeaningIds}
+          labelForMeaning={labelForBindingMeaning}
           onCancel={() => setBindingGroup(undefined)}
           onConfirm={(ids) =>
             applyBindings(pos.pos_id, group.id, "dedicated", ids)
@@ -525,14 +527,14 @@ export function V3FormsAndPronunciationStep({
                 }
                 content={value}
                 formGroupBindingCounts={bindingCounts}
-                renderGroupSenses={(group) => renderGroupSenses(pos, group)}
-                onCloseGroupSenses={() => setBindingGroup(undefined)}
+                renderGroupMeanings={(group) => renderGroupMeanings(pos, group)}
+                onCloseGroupMeanings={() => setBindingGroup(undefined)}
                 editingGroupId={
                   bindingGroup?.posId === pos.pos_id
                     ? bindingGroup.groupId
                     : undefined
                 }
-                onEditGroupSenses={
+                onEditGroupMeanings={
                   bindingEditingAvailable
                     ? (groupId) =>
                         setBindingGroup({ posId: pos.pos_id, groupId })
