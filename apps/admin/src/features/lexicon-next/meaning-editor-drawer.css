@@ -1,4 +1,6 @@
 .meaning-editor-drawer .ui-drawer-body {
+  padding-block: 0;
+  scroll-padding-block: 52px 64px;
   --word-leading-width: 48px;
   --word-row-gap: var(--ui-space-3);
   --word-row-padding: var(--ui-space-3);
@@ -20,10 +22,6 @@
   :is(.word-meaning-groups-card, .lexicon-next-grammar)
   > .ui-card-body {
   padding: 0;
-}
-.meaning-editor-drawer .ui-drawer-body:has(.word-section-add-button) {
-  padding-block: 0;
-  scroll-padding-block: 52px 64px;
 }
 .meaning-editor-drawer .ui-drawer-body .word-section-add-button.ui-btn {
   display: flex;
@@ -135,6 +133,7 @@
   border-bottom: 0;
 }
 .meaning-group-editor {
+  padding-block: var(--ui-space-4);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ui-space-5) var(--ui-space-3);

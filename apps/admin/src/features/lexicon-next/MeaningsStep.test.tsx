@@ -148,6 +148,26 @@ it("在抽屉新增语法结构后聚焦新行的细分词性", async () => {
   ).toHaveFocus();
 });
 
+it("新增语法结构时没有可选细分词性，焦点直接进入新行的正文编辑按钮", async () => {
+  const catalog = structuredClone(partOfSpeechCatalogFixture);
+  catalog.items.find((item) => item.code === "noun")!.sub_parts = [];
+  renderGrammarDraft([nounGrammar("first", "a job", "")], [], undefined, {
+    catalogResponse: Promise.resolve(catalog),
+    grammarMultiSubPos: true
+  });
+  showEditor("语法结构");
+  const add = screen.getByRole("button", { name: "添加语法结构" });
+  await waitFor(() => expect(add).toBeEnabled());
+  add.focus();
+  fireEvent.click(add);
+  expect(
+    screen.getByRole("combobox", { name: "语法结构 2 细分词性" })
+  ).toBeDisabled();
+  expect(
+    screen.getByRole("button", { name: "编辑语法结构 2 英式英语内容" })
+  ).toHaveFocus();
+});
+
 it("词性目录加载期间新增释义也能使用草稿里已配置的结构", async () => {
   let resolveCatalog!: (value: typeof partOfSpeechCatalogFixture) => void;
   const catalogResponse = new Promise<typeof partOfSpeechCatalogFixture>(

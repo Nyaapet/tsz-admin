@@ -155,7 +155,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  max-height: calc(100dvh - var(--ui-drawer-top) - var(--ui-drawer-gutter));
+  max-height: calc(
+    var(--ui-drawer-viewport) - var(--ui-drawer-top) - var(--ui-drawer-gutter)
+  );
   box-sizing: border-box;
   border-radius: var(--ui-border-radius-dashboard, var(--ui-border-radius-xl));
   overflow: hidden;
@@ -256,7 +258,7 @@
 }
 .ui-drawer-footer {
   padding-block: var(--ui-space-3);
-  max-height: 40dvh;
+  max-height: calc(var(--ui-drawer-viewport) * 0.4);
 }
 .ui-drawer-footer:empty {
   display: none;

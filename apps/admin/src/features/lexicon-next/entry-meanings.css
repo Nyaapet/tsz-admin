@@ -478,6 +478,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 20vw;
   max-width: 20cqi;
   font-size: var(--ui-font-size-compact);
   color: var(--ui-color-text-secondary);

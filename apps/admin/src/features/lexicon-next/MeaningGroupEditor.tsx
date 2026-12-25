@@ -152,7 +152,11 @@ export function MeaningGroupEditor({
       extra={
         editing ? (
           <>
-            <Button type="text" onClick={() => setDraft(undefined)}>
+            <Button
+              type="text"
+              autoFocus={disabled}
+              onClick={() => setDraft(undefined)}
+            >
               {t("cancel")}
             </Button>
             <Button
@@ -179,7 +183,7 @@ export function MeaningGroupEditor({
                   {t(locale === "zh" ? "chinese" : "english")} ·{" "}
                   {t("group_name_label")}
                   <Input
-                    autoFocus={locale === "zh"}
+                    autoFocus={!disabled && locale === "zh"}
                     disabled={disabled}
                     value={draft[name]}
                     onChange={(event) =>

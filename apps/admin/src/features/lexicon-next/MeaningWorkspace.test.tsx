@@ -170,6 +170,22 @@ it("新增语义区间后直接聚焦新行，让键盘可以连续录入", asyn
   ).toHaveFocus();
 });
 
+it("只读区间进入详情时将焦点留在可操作的取消按钮，关闭后回到原行", async () => {
+  setup({ groups: true, disabled: true });
+  fireEvent.click(screen.getByRole("button", { name: "语义区间" }));
+  const detail = { name: /编辑语义区间.*移动/ };
+  const trigger = await screen.findByRole("button", detail);
+  trigger.focus();
+  fireEvent.click(trigger);
+  const drawer = within(screen.getByRole("dialog"));
+  expect(drawer.getByDisplayValue("移动")).toBeDisabled();
+  expect(drawer.getByRole("button", { name: "应用到草稿" })).toBeDisabled();
+  const cancel = drawer.getByRole("button", { name: "取消" });
+  expect(cancel).toHaveFocus();
+  fireEvent.click(cancel);
+  expect(screen.getByRole("button", detail)).toHaveFocus();
+});
+
 it("在同一个抽屉查看关联词义，取消返回原行，确认只改当前区间", async () => {
   const { state } = setup({ groups: true });
   fireEvent.click(screen.getByRole("button", { name: "语义区间" }));

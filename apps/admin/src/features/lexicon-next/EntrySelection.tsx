@@ -134,7 +134,11 @@ export function EntrySelectionTable({
       showColumnSettings={false}
       pagination={false}
       size="small"
-      scroll={details ? { x: 640, y: "100dvh" } : { y: "min(360px, 45vh)" }}
+      scroll={
+        details
+          ? { x: 640, y: "var(--ui-drawer-viewport)" }
+          : { y: "min(360px, 45vh)" }
+      }
       columns={columns}
     />
   );
