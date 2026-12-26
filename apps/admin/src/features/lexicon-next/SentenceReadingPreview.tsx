@@ -567,19 +567,23 @@ export function SentenceReadingPreview({
       </div>
     );
   }
+  const gradeOptions = review ? levels.available : sentenceLevels;
   const body = (
     <div aria-label={t("next_sentence_preview")}>
       <div className="next-sentence-fields">
         {review && accents.some((locale) => locale !== defaultTarget) && (
-          <Segmented
-            aria-label={t("forms_dialect")}
-            value={target}
-            onChange={setDialect}
-            options={["en-GB", "en-US"].map((value) => ({
-              value,
-              label: t(value === "en-GB" ? "dialect_uk" : "dialect_us")
-            }))}
-          />
+          <div className="review-example-accent">
+            <span>{t("review_example_accent")}</span>
+            <Segmented
+              aria-label={t("review_example_accent")}
+              value={target}
+              onChange={setDialect}
+              options={["en-GB", "en-US"].map((value) => ({
+                value,
+                label: t(value === "en-GB" ? "dialect_uk" : "dialect_us")
+              }))}
+            />
+          </div>
         )}
         <label>
           {t("next_sentence_reading_level")}
@@ -631,18 +635,20 @@ export function SentenceReadingPreview({
           }
         />
       )}
-      <Space wrap role="group" aria-label={t("next_sentence_level")}>
-        {(review ? levels.available : sentenceLevels).map((grade) => (
-          <Button
-            key={grade}
-            aria-pressed={level === grade}
-            disabled={!levels.selectable.includes(grade)}
-            onClick={() => setSelected({ context, level: grade })}
-          >
-            {grade} · {rows.filter((row) => row.level === grade).length}
-          </Button>
-        ))}
-      </Space>
+      {gradeOptions.length > 0 && (
+        <Space wrap role="group" aria-label={t("next_sentence_level")}>
+          {gradeOptions.map((grade) => (
+            <Button
+              key={grade}
+              aria-pressed={level === grade}
+              disabled={!levels.selectable.includes(grade)}
+              onClick={() => setSelected({ context, level: grade })}
+            >
+              {grade} · {rows.filter((row) => row.level === grade).length}
+            </Button>
+          ))}
+        </Space>
+      )}
       {levels.fallback && (
         <p className="lexicon-next-muted">
           {t("next_sentence_level_fallback")}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
@@ -244,13 +244,20 @@ it.each([true, false])(
         />
       </QueryClientProvider>
     );
-    fireEvent.click(screen.getByRole("radio", { name: "美式" }));
+    expect(screen.queryByRole("group", { name: "例句等级" })).toBeNull();
+    const accents = within(
+      screen.getByRole("radiogroup", { name: "例句口音" })
+    );
+    expect(
+      accents.getByRole("radio", { name: "英式", checked: true })
+    ).toBeVisible();
+    fireEvent.click(accents.getByRole("radio", { name: "美式" }));
     expect(screen.getByText("first example.")).toBeVisible();
     expect(screen.getByText("first译文50")).toBeVisible();
     fireEvent.click(screen.getByText("来源与关联"));
     expect(screen.getByText(/引用数/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "设置例句等级" })).toBeNull();
-    fireEvent.click(screen.getByRole("radio", { name: "英式" }));
+    fireEvent.click(accents.getByRole("radio", { name: "英式" }));
     expect(screen.queryByText("first example.")).toBeNull();
     expect(requests.sentence).not.toHaveBeenCalled();
   }

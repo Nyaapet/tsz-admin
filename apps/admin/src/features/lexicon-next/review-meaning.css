@@ -363,7 +363,43 @@
 .review-drawer .next-sentence-fields .ui-select-selector {
   min-height: 28px;
 }
-.review-drawer .next-sentence-fields + [role="group"] {
+.next-sentence-fields:has(> .review-example-accent) {
+  display: grid;
+  grid-template-columns: max-content repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 6px var(--ui-space-3);
+}
+.next-sentence-fields:has(> .review-example-accent)
+  > :is(.review-example-accent, label) {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  row-gap: inherit;
+  align-items: start;
+  font-size: var(--ui-font-size-compact);
+  color: var(--review-muted);
+}
+.next-sentence-fields:has(> .review-example-accent) .ui-select {
+  width: 100%;
+}
+.review-example-accent .ui-segmented {
+  height: var(--ui-control-height);
+  padding: 2px;
+  border-radius: var(--ui-border-radius-dashboard-control);
+  color: var(--ui-color-text);
+}
+.review-example-accent .ui-segmented-item {
+  padding: 0 var(--ui-space-3);
+  height: 100%;
+}
+.review-example-accent .ui-segmented-item:focus:not(:focus-visible) {
+  outline: none;
+}
+.review-drawer
+  .next-sentence-fields:not(:has(> .review-example-accent))
+  + [role="group"] {
   margin-top: 14px;
 }
 .review-drawer [role="group"] .ui-btn[aria-pressed] {
