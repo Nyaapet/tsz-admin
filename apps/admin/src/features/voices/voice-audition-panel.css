@@ -69,7 +69,6 @@
 }
 
 /* 试听面板按需挂载。浅色沿用编辑器原色，暗色使用抽屉所在的主题。 */
-[data-dashboard-theme="dark"] .voice-trial-editor .tsz-ve-editing-area,
 [data-dashboard-theme="dark"] .voice-trial-editor .tsz-ve-bottom-tools,
 [data-dashboard-theme="dark"] .voice-trial-editor .tsz-ve-pop-voices,
 [data-dashboard-theme="dark"] .voice-trial-editor .tsz-ve-clear-mode.ui-btn {

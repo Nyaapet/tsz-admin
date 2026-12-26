@@ -7,12 +7,27 @@
   background: var(--ui-color-bg-layout);
 }
 
-/* 词单和例句的正文与详情浮层共用语法标注色。 */
+/* 正文、详情浮层和标注编辑区共用语法色，工具栏保留各画笔的原色。 */
 body[data-admin-skin="apple"][data-dashboard-theme="dark"]
-  :is(.tsz-ve-readonly, .tsz-ve-field) {
+  :is(.tsz-ve-readonly, .tsz-ve-field),
+body[data-dashboard-theme="dark"] .tsz-ve-editing-area {
   --tsz-ve-role-function: var(--ui-color-text);
   --tsz-ve-role-core: var(--ui-color-link);
   --tsz-ve-role-grammar-text: var(--ui-color-text-secondary);
+}
+
+body[data-dashboard-theme="dark"] .tsz-ve-editing-area {
+  color: var(--ui-color-text);
+  background: var(--ui-color-bg-container);
+  --tsz-ve-linked-bg: var(--ui-color-success-bg);
+  --tsz-ve-link-selected-bg: var(--ui-color-primary-bg);
+}
+
+/* 松手后标注层接管原生选区，字色沿用组件库的 ::selection。重新拖选时还原原标注。 */
+body[data-dashboard-theme="dark"]
+  .tsz-ve-strip:not(:active)
+  .tsz-ve-letter.is-text-selected {
+  color: var(--ui-color-text);
 }
 
 /* 工作台和新版词库的文字提示也会挂在页面外层。 */
