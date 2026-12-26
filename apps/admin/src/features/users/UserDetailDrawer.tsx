@@ -3,39 +3,47 @@ import { useUserTranslation } from "./i18n";
 import {
   Avatar,
   Badge,
+  Button,
+  Card,
   Descriptions,
-  Space,
   Tag,
   CopyableText
 } from "@tsz/ui/admin/display";
 import { Drawer } from "@tsz/ui/admin/overlays";
-import { UserIcon } from "lucide-react";
 import dayjs from "dayjs";
 import type { AdminUser } from "@tsz/types";
 import { UserRegistrationRegion, UserResources } from "./UserResources";
 
 import { usePermission } from "@/lib/auth";
 import { RevokeTeacherButton } from "@/features/teacher-certification/RevokeTeacherButton";
-import { roleLabel, ROLE_TAG_COLOR, levelColor } from "./labels";
+import { roleLabel, levelColor } from "./labels";
 
 interface Props {
   user: AdminUser | null;
   onClose: () => void;
+  onEdit?: () => void;
 }
 
 function fmt(t?: string): string {
   return t ? dayjs(t).format("YYYY-MM-DD HH:mm") : "-";
 }
 
-export function UserDetailDrawer({ user, onClose }: Props) {
+function avatarTone(name: string): number {
+  return (
+    [...name].reduce((sum, character) => sum + character.codePointAt(0)!, 0) % 4
+  );
+}
+
+export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
   const { t } = useUserTranslation();
   const canReadBasic = usePermission("users.read_basic");
+  const canEdit = usePermission("users.edit");
   const canRevoke = usePermission("teacherapply.revoke");
   const canReadSensitive = usePermission("users.read_sensitive");
   const canReadRegistrationRegion = usePermission(
     "users.read_registration_region"
   );
-  const items = user
+  const accountItems = user
     ? [
         ...(canReadBasic
           ? [
@@ -43,48 +51,6 @@ export function UserDetailDrawer({ user, onClose }: Props) {
                 key: "id",
                 label: t("user_id_spaced"),
                 children: <CopyableText value={user.id} />
-              },
-              {
-                key: "roles",
-                label: t("roles"),
-                children: (
-                  <Space size={[4, 4]} wrap>
-                    {(user.roles ?? []).map((r) => (
-                      <Tag key={r} color={ROLE_TAG_COLOR[r]}>
-                        {roleLabel(r, t)}
-                      </Tag>
-                    ))}
-                  </Space>
-                )
-              },
-              {
-                key: "teacher",
-                label: t("teacher_certification"),
-                children: (
-                  <Tag color={user.teacher_verified ? "success" : "default"}>
-                    {user.teacher_verified ? t("verified") : t("unverified")}
-                  </Tag>
-                )
-              },
-              {
-                key: "level",
-                label: t("level"),
-                children: user.learning_settings ? (
-                  <Tag color={levelColor(user.learning_settings.cefr_level)}>
-                    {user.learning_settings.cefr_level}
-                  </Tag>
-                ) : (
-                  t("not_set")
-                )
-              },
-              {
-                key: "english-variant",
-                label: t("variant"),
-                children: user.learning_settings
-                  ? user.learning_settings.english_variant === "BrE"
-                    ? t("british")
-                    : t("american")
-                  : t("not_set")
               }
             ]
           : []),
@@ -106,22 +72,6 @@ export function UserDetailDrawer({ user, onClose }: Props) {
             t("unauthorized")
           )
         },
-        ...(canReadBasic
-          ? [
-              {
-                key: "status",
-                label: t("status"),
-                children: (
-                  <Badge
-                    status={user.status === "active" ? "success" : "default"}
-                    text={
-                      user.status === "active" ? t("active") : t("disabled")
-                    }
-                  />
-                )
-              }
-            ]
-          : []),
         { key: "created", label: t("created"), children: fmt(user.created_at) },
         ...(canReadRegistrationRegion
           ? [
@@ -145,29 +95,107 @@ export function UserDetailDrawer({ user, onClose }: Props) {
           : [])
       ]
     : [];
+  const learningItems =
+    user && canReadBasic
+      ? [
+          {
+            key: "roles",
+            label: t("roles"),
+            children: (
+              <span className="user-management-drawer-roles">
+                {(user.roles ?? []).map((r) => roleLabel(r, t)).join(" / ") ||
+                  "-"}
+              </span>
+            )
+          },
+          {
+            key: "teacher",
+            label: t("teacher_certification"),
+            children: (
+              <div className="user-management-drawer-teacher">
+                <Tag color={user.teacher_verified ? "success" : "default"}>
+                  {user.teacher_verified ? t("verified") : t("unverified")}
+                </Tag>
+                {canRevoke && user.teacher_verified && (
+                  <RevokeTeacherButton userId={user.id} onSuccess={onClose} />
+                )}
+              </div>
+            )
+          },
+          {
+            key: "level",
+            label: t("level"),
+            children: user.learning_settings ? (
+              <Tag color={levelColor(user.learning_settings.cefr_level)}>
+                {user.learning_settings.cefr_level}
+              </Tag>
+            ) : (
+              t("not_set")
+            )
+          },
+          {
+            key: "english-variant",
+            label: t("variant"),
+            children: user.learning_settings
+              ? user.learning_settings.english_variant === "BrE"
+                ? t("british")
+                : t("american")
+              : t("not_set")
+          }
+        ]
+      : [];
   return (
     <Drawer
       open={!!user}
       onClose={onClose}
-      extra={
-        canReadBasic && canRevoke && user?.teacher_verified ? (
-          <RevokeTeacherButton userId={user.id} onSuccess={onClose} />
-        ) : undefined
-      }
+      rootClassName="user-management-drawer"
       size={480}
-      title={
-        <Space>
-          <Avatar
-            src={canReadBasic ? user?.avatar_url || undefined : undefined}
-            icon={<UserIcon />}
-          />
-          {user?.display_name}
-        </Space>
-      }
+      title={t("user_detail_title")}
     >
       {user && (
         <>
-          <Descriptions column={1} bordered size="small" items={items} />
+          <div className="user-management-drawer-person">
+            <Avatar
+              className="user-management-avatar"
+              data-avatar-tone={avatarTone(user.display_name)}
+              src={canReadBasic ? user.avatar_url || undefined : undefined}
+              size={52}
+            >
+              {user.display_name.trim().slice(0, 1) || "?"}
+            </Avatar>
+            <div className="user-management-drawer-person-copy">
+              <h2>{user.display_name}</h2>
+              <div className="user-management-drawer-person-status">
+                {canReadBasic && (
+                  <Badge
+                    status={user.status === "active" ? "success" : "default"}
+                    text={
+                      user.status === "active" ? t("active") : t("disabled")
+                    }
+                  />
+                )}
+                {user.is_online !== undefined && (
+                  <Badge
+                    status={user.is_online ? "success" : "default"}
+                    text={t(user.is_online ? "online" : "offline")}
+                  />
+                )}
+              </div>
+            </div>
+            {canEdit && onEdit && (
+              <Button type="text" onClick={onEdit}>
+                {t("edit_name")}
+              </Button>
+            )}
+          </div>
+          <Card size="small" title={t("account_profile")}>
+            <Descriptions column={1} size="small" items={accountItems} />
+          </Card>
+          {learningItems.length > 0 && (
+            <Card size="small" title={t("identity_learning")}>
+              <Descriptions column={1} size="small" items={learningItems} />
+            </Card>
+          )}
           <UserResources key={user.id} userId={user.id} />
         </>
       )}

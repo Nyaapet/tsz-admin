@@ -11,27 +11,39 @@ import {
   Card,
   Flex,
   PageHeader,
-  Space,
   Tag,
   CopyableText,
+  Typography,
   RetryAlert
 } from "@tsz/ui/admin/display";
-import { App, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import {
+  App,
+  Dropdown,
+  Modal,
+  pendingModalProps
+} from "@tsz/ui/admin/overlays";
 import { Segmented } from "@tsz/ui/admin/forms";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
-import { UserIcon } from "lucide-react";
+import {
+  ChevronDown,
+  MoreHorizontal,
+  Pencil,
+  RotateCwIcon,
+  Trash2,
+  UserIcon
+} from "lucide-react";
 import dayjs from "dayjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AdminUser, Role } from "@tsz/types";
 
-import { GatedButton } from "@tsz/ui/admin/controls";
 import { useAuthStore, usePermission } from "@/lib/auth";
 import { useSetUserStatus, useUserList } from "./api";
 import { EditUserModal } from "./EditUserModal";
-import { roleLabel, ROLE_TAG_COLOR, levelColor } from "./labels";
+import { roleLabel, levelColor } from "./labels";
 import type { UserFilterValues, UserRoleTab } from "./listQuery";
 import { UserDetailDrawer } from "./UserDetailDrawer";
 import { UserFilters } from "./UserFilters";
+import "./user-management.css";
 
 function roleTabs(t: ReturnType<typeof useUserTranslation>["t"]) {
   return [
@@ -39,6 +51,42 @@ function roleTabs(t: ReturnType<typeof useUserTranslation>["t"]) {
     { label: t("role_teacher"), value: "teacher" as const },
     { label: t("role_student"), value: "student" as const }
   ];
+}
+
+function UserAvatar({
+  name,
+  src,
+  size = "middle"
+}: {
+  name: string;
+  src?: string;
+  size?: "small" | "middle" | "large" | number;
+}) {
+  const tone =
+    [...name].reduce((sum, character) => sum + character.codePointAt(0)!, 0) %
+    4;
+  return (
+    <Avatar
+      className="user-management-avatar"
+      data-avatar-tone={tone}
+      src={src || undefined}
+      size={size}
+    >
+      {name.trim().slice(0, 1) || "?"}
+    </Avatar>
+  );
+}
+
+function shortUserId(value: string): string {
+  return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+}
+
+function UserIdCopy({ value }: { value: string }) {
+  return (
+    <Typography.Text ellipsis={{ tooltip: value }} copyable={{ text: value }}>
+      {shortUserId(value)}
+    </Typography.Text>
+  );
 }
 
 export function UserManagement() {
@@ -51,12 +99,22 @@ export function UserManagement() {
   const connectionError = useAuthStore((state) => state.connectionError);
 
   const [filterResetKey, setFilterResetKey] = useState(0);
+  const [compactTable, setCompactTable] = useState(
+    () => typeof window !== "undefined" && window.innerWidth <= 1210
+  );
   const [filters, setFilters] = useState<UserFilterValues>({});
   const [role, setRole] = useState<UserRoleTab>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [openActionUserId, setOpenActionUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const update = () => setCompactTable(window.innerWidth <= 1210);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   const listQuery = useUserList({
     filters,
@@ -121,38 +179,143 @@ export function UserManagement() {
       title: t("user_id"),
       dataIndex: "id",
       width: 140,
-      fixed: "left",
-      // UUID 太长：单行截断 + 悬浮看全 + 一键复制完整 ID。
-      render: (id: string) => <CopyableText value={id} ellipsis={96} />
+      hidden: true,
+      // 保留字段键，让旧列偏好仍可恢复独立 ID 列。
+      render: (id: string) => <UserIdCopy value={id} />
     },
     {
       title: t("avatar"),
       dataIndex: "avatar_url",
       width: 64,
+      hidden: true,
       render: (src: string) => (
         <Avatar src={src || undefined} icon={<UserIcon />} />
       )
     },
     {
-      title: t("name"),
+      title: t("user"),
       dataIndex: "display_name",
-      width: 130,
+      width: compactTable ? 170 : 250,
+      fixed: "left",
       ellipsis: true,
       render: (name: string, record) => (
-        <Button
-          type="link"
-          title={name}
-          className="admin-table-text-action"
-          onClick={() => setDetailUser(record)}
-        >
-          {name}
-        </Button>
+        <div className="user-management-identity">
+          <UserAvatar
+            name={name}
+            src={canReadBasic ? record.avatar_url || undefined : undefined}
+          />
+          <div className="user-management-identity-copy">
+            <Button
+              type="link"
+              title={name}
+              className="admin-table-text-action user-management-name"
+              onClick={() => setDetailUser(record)}
+            >
+              {name}
+            </Button>
+            {canReadBasic && <UserIdCopy value={record.id} />}
+          </div>
+        </div>
       )
+    },
+    {
+      title: t("roles"),
+      dataIndex: "roles",
+      width: compactTable ? 70 : 140,
+      hidden: !canReadBasic,
+      render: (roles: Role[]) => (
+        <span className="user-management-roles">
+          {(roles ?? []).map((r) => roleLabel(r, t)).join(" / ") || "-"}
+        </span>
+      )
+    },
+    {
+      title: t("teacher_certification"),
+      dataIndex: "teacher_verified",
+      width: 110,
+      hidden: true,
+      render: (verified: boolean) =>
+        verified === undefined ? (
+          "—"
+        ) : (
+          <Tag color={verified ? "success" : "default"}>
+            {verified ? t("verified") : t("unverified")}
+          </Tag>
+        )
+    },
+    {
+      title: t("level"),
+      dataIndex: "learning_settings",
+      width: 100,
+      hidden: true,
+      render: (settings: AdminUser["learning_settings"]) =>
+        settings ? (
+          <Tag color={levelColor(settings.cefr_level)}>
+            {settings.cefr_level}
+          </Tag>
+        ) : (
+          t("not_set")
+        )
+    },
+    {
+      title: t("contact"),
+      dataIndex: "phone",
+      width: compactTable ? 165 : 300,
+      hidden: !canReadSensitive,
+      render: (p: string | undefined, record) =>
+        canReadSensitive ? (
+          <div className="user-management-contact">
+            <CopyableText value={p} ellipsis />
+            <CopyableText value={record.email} ellipsis />
+          </div>
+        ) : (
+          t("unauthorized")
+        )
+    },
+    {
+      title: t("email"),
+      dataIndex: "email",
+      width: compactTable ? 130 : 200,
+      hidden: true,
+      render: (e?: string) =>
+        canReadSensitive ? (
+          <CopyableText value={e} ellipsis={150} />
+        ) : (
+          t("unauthorized")
+        )
+    },
+    {
+      title: t("created"),
+      dataIndex: "created_at",
+      width: 200,
+      render: (t: string) => dayjs(t).format("YYYY-MM-DD HH:mm")
+    },
+    {
+      title: t("updated"),
+      dataIndex: "updated_at",
+      width: 160,
+      hidden: true,
+      render: (t?: string) => (t ? dayjs(t).format("YYYY-MM-DD HH:mm") : "-")
+    },
+    {
+      title: t("account_status"),
+      dataIndex: "status",
+      width: compactTable ? 80 : 120,
+      hidden: !canReadBasic,
+      render: (s: AdminUser["status"]) =>
+        s === undefined ? (
+          "—"
+        ) : (
+          <Badge
+            status={s === "active" ? "success" : "default"}
+            text={s === "active" ? t("active") : t("disabled")}
+          />
+        )
     },
     {
       title: t("online_status"),
       dataIndex: "is_online",
-      width: 110,
+      width: compactTable ? 80 : 120,
       render: (online?: boolean) =>
         online === undefined ? (
           "—"
@@ -164,160 +327,106 @@ export function UserManagement() {
         )
     },
     {
-      title: t("roles"),
-      dataIndex: "roles",
-      width: 110,
-      render: (roles: Role[]) => (
-        <Space size={[4, 4]} wrap>
-          {(roles ?? []).map((r) => (
-            <Tag key={r} color={ROLE_TAG_COLOR[r]} style={{ margin: 0 }}>
-              {roleLabel(r, t)}
-            </Tag>
-          ))}
-        </Space>
-      )
-    },
-    {
-      title: t("teacher_certification"),
-      dataIndex: "teacher_verified",
-      width: 110,
-      render: (verified: boolean) => (
-        <Tag color={verified ? "success" : "default"}>
-          {verified ? t("verified") : t("unverified")}
-        </Tag>
-      )
-    },
-    {
-      title: t("level"),
-      dataIndex: "learning_settings",
-      width: 100,
-      render: (settings: AdminUser["learning_settings"]) =>
-        settings ? (
-          <Tag color={levelColor(settings.cefr_level)}>
-            {settings.cefr_level}
-          </Tag>
-        ) : (
-          t("not_set")
-        )
-    },
-    {
-      title: t("phone"),
-      dataIndex: "phone",
-      width: 150,
-      render: (p?: string) =>
-        canReadSensitive ? (
-          <CopyableText value={p} ellipsis />
-        ) : (
-          t("unauthorized")
-        )
-    },
-    {
-      title: t("email"),
-      dataIndex: "email",
-      width: 200,
-      render: (e?: string) =>
-        canReadSensitive ? (
-          <CopyableText value={e} ellipsis={150} />
-        ) : (
-          t("unauthorized")
-        )
-    },
-    {
-      title: t("created"),
-      dataIndex: "created_at",
-      width: 160,
-      render: (t: string) => dayjs(t).format("YYYY-MM-DD HH:mm")
-    },
-    {
-      title: t("updated"),
-      dataIndex: "updated_at",
-      width: 160,
-      render: (t?: string) => (t ? dayjs(t).format("YYYY-MM-DD HH:mm") : "-")
-    },
-    {
-      title: t("status"),
-      dataIndex: "status",
-      width: 90,
-      render: (s: AdminUser["status"]) => (
-        <Badge
-          status={s === "active" ? "success" : "default"}
-          text={s === "active" ? t("active") : t("disabled")}
-        />
-      )
-    },
-    {
       title: t("actions"),
       key: "action",
-      width: 240,
+      width: compactTable ? 150 : 150,
       fixed: "right",
       render: (_: unknown, record) => (
-        <Space size={4} wrap>
-          <Button
-            type="link"
-            size="small"
-            onClick={() => setDetailUser(record)}
-          >
-            {t("details")}
-          </Button>
-          <GatedButton
-            type="link"
-            size="small"
-            reason={t("edit_permission")}
-            disabled={!canEdit}
-            onClick={() => setEditingUser(record)}
-          >
-            {t("edit")}
-          </GatedButton>
-          <GatedButton
-            type="link"
-            size="small"
-            // 禁用是破坏性动作，置红警示；启用是恢复性动作，保持常规蓝。
-            danger={record.status === "active"}
-            reason={t("status_permission")}
-            disabled={!canSetStatus || !record.status}
-            loading={
-              setStatus.isPending && setStatus.variables?.id === record.id
+        <div className="word-list-row-actions user-management-actions">
+          <div className="word-list-primary-actions">
+            <Button
+              type="link"
+              size="small"
+              className="word-list-row-action"
+              onClick={() => setDetailUser(record)}
+            >
+              {t("details")}
+            </Button>
+          </div>
+          <Dropdown
+            placement="bottomRight"
+            open={openActionUserId === record.id}
+            onOpenChange={(open) =>
+              setOpenActionUserId(open ? record.id : null)
             }
-            onClick={() => confirmToggleStatus(record)}
+            trigger={["hover", "click"]}
+            classNames={{ root: "word-list-action-menu" }}
+            menu={{
+              onClick: () => setOpenActionUserId(null),
+              items: [
+                {
+                  key: "edit",
+                  label: canEdit
+                    ? t("edit_name")
+                    : `${t("edit_name")}（${t("edit_permission")}）`,
+                  icon: <Pencil size={14} />,
+                  disabled: !canEdit,
+                  onClick: () => setEditingUser(record)
+                },
+                { type: "divider", key: "divider" },
+                {
+                  key: "status",
+                  label: `${canReadBasic && record.status === "disabled" ? t("enable") : t("disable")}${!canSetStatus ? `（${t("status_permission")}）` : ""}`,
+                  icon: <MoreHorizontal size={14} />,
+                  danger: record.status === "active",
+                  disabled: !canSetStatus || !record.status,
+                  onClick: () => confirmToggleStatus(record)
+                },
+                { type: "divider", key: "delete-divider" },
+                {
+                  key: "delete",
+                  label: `${t("delete")}（${t("delete_unavailable")}）`,
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  disabled: true
+                }
+              ]
+            }}
           >
-            {canReadBasic && record.status === "disabled"
-              ? t("enable")
-              : t("disable")}
-          </GatedButton>
-          {/* 删除用户后端本轮 out of scope，暂无接口：占位置灰，待后端接口就绪再启用。 */}
-          <GatedButton
-            type="link"
-            size="small"
-            danger
-            disabled
-            reason={t("delete_unavailable")}
-          >
-            {t("delete")}
-          </GatedButton>
-        </Space>
+            <Button
+              type="text"
+              size="small"
+              className="word-list-more-action"
+              aria-label={`${record.display_name} ${t("more_actions")}`}
+              aria-haspopup="menu"
+              aria-expanded={openActionUserId === record.id}
+              onClick={() => setOpenActionUserId(record.id)}
+              onFocus={() => setOpenActionUserId(record.id)}
+            >
+              {t("more_actions")}
+              <ChevronDown aria-hidden="true" />
+            </Button>
+          </Dropdown>
+        </div>
       )
     }
   ];
-  const basicColumns = new Set([
-    "id",
-    "avatar_url",
-    "roles",
-    "teacher_verified",
-    "learning_settings",
-    "status",
-    "updated_at"
-  ]);
   const visibleColumns = columns.filter((column) => {
-    if ("dataIndex" in column && column.dataIndex === "is_online")
-      return onlineCount !== undefined;
-    return (
-      canReadBasic ||
-      !("dataIndex" in column && basicColumns.has(String(column.dataIndex)))
-    );
+    if (!("dataIndex" in column)) return true;
+    const dataIndex = Array.isArray(column.dataIndex)
+      ? column.dataIndex.join(".")
+      : String(column.dataIndex);
+    if (
+      !canReadBasic &&
+      [
+        "id",
+        "avatar_url",
+        "roles",
+        "teacher_verified",
+        "learning_settings",
+        "updated_at",
+        "status"
+      ].includes(dataIndex)
+    )
+      return false;
+    if (!canReadSensitive && ["phone", "email"].includes(dataIndex))
+      return false;
+    if (dataIndex === "is_online") return onlineCount !== undefined;
+    return true;
   });
 
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical gap={16} className="user-management-page">
       {statusTarget && (
         <Modal
           open
@@ -335,6 +444,13 @@ export function UserManagement() {
           }}
           onOk={() => void confirmStatus()}
         >
+          <div className="user-management-action-target">
+            <strong>{statusTarget.display_name}</strong>
+            {canReadBasic && <UserIdCopy value={statusTarget.id} />}
+            {canReadSensitive && (statusTarget.phone || statusTarget.email) && (
+              <span>{statusTarget.phone ?? statusTarget.email}</span>
+            )}
+          </div>
           <p>
             {t(
               statusTarget.status === "active" ? "disable_help" : "enable_help"
@@ -354,7 +470,21 @@ export function UserManagement() {
         </Modal>
       )}
 
-      <PageHeader title={t("title")}>
+      <PageHeader
+        className="user-management-header"
+        title={t("title")}
+        actions={
+          <Button
+            type="default"
+            size="middle"
+            icon={<RotateCwIcon />}
+            onClick={() => void listQuery.refetch()}
+            loading={listQuery.isFetching}
+          >
+            {t("refresh")}
+          </Button>
+        }
+      >
         {onlineCount !== undefined && t("online_count", { count: onlineCount })}
       </PageHeader>
 
@@ -381,13 +511,18 @@ export function UserManagement() {
         <Table<AdminUser>
           toolbar={
             canReadBasic && (
-              <Segmented<UserRoleTab>
-                variant="surface"
-                aria-label={t("roles")}
-                options={roleTabs(t)}
-                value={role}
-                onChange={changeRole}
-              />
+              <div className="user-management-toolbar-primary">
+                <Segmented<UserRoleTab>
+                  variant="surface"
+                  aria-label={t("roles")}
+                  options={roleTabs(t)}
+                  value={role}
+                  onChange={changeRole}
+                />
+                <span className="user-management-total">
+                  {t("user_total", { count: total })}
+                </span>
+              </div>
             )
           }
 
@@ -413,11 +548,14 @@ export function UserManagement() {
             )
           }}
           rowKey="id"
+          rowClassName={(record) =>
+            record.id === detailUser?.id ? "user-management-row-selected" : ""
+          }
           size="middle"
           columns={visibleColumns}
           dataSource={rows}
           loading={listQuery.isPending}
-          scroll={{ x: 1810 }}
+          scroll={{ x: "max-content" }}
           pagination={{
             current: page,
             pageSize,
@@ -436,6 +574,11 @@ export function UserManagement() {
       <UserDetailDrawer
         user={selectedUser}
         onClose={() => setDetailUser(null)}
+        onEdit={
+          canEdit && selectedUser
+            ? () => setEditingUser(selectedUser)
+            : undefined
+        }
       />
       <EditUserModal user={editingUser} onClose={() => setEditingUser(null)} />
     </Flex>
