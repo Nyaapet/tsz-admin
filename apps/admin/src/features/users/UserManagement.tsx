@@ -329,7 +329,7 @@ export function UserManagement() {
     {
       title: t("actions"),
       key: "action",
-      width: compactTable ? 150 : 150,
+      width: 140,
       fixed: "right",
       render: (_: unknown, record) => (
         <div className="word-list-row-actions user-management-actions">
