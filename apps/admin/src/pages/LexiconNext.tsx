@@ -45,11 +45,10 @@ import {
   Card,
   Collapse,
   Empty,
-  PageHeader,
   Space,
   Spin
 } from "@tsz/ui/admin/display";
-import { Input, Segmented } from "@tsz/ui/admin/forms";
+import { Segmented } from "@tsz/ui/admin/forms";
 import { App, Modal, Drawer } from "@tsz/ui/admin/overlays";
 import { AdminControls } from "@tsz/ui/admin/context";
 import { regionalVariants } from "@tsz/shared";
@@ -109,6 +108,7 @@ import {
   draftNodeCount,
   draftProblem,
   ensureMeaningTemplates,
+  withoutEditorTemplates,
   generalMeaning,
   grammarDraftForSave,
   normalizeGrammarVariants,
@@ -139,6 +139,10 @@ import {
   publicationIssueLocation,
   focusPublicationIssue
 } from "@/features/lexicon-next/publicationIssueFocus";
+import {
+  ReviewWorkspace,
+  type ReviewFeedback
+} from "@/features/lexicon-next/ReviewWorkspace";
 import { PublicationPanel } from "@/features/lexicon-next/PublicationPanel";
 import {
   EntryStart,
@@ -751,6 +755,7 @@ function EntryEditor({
   const [selectedVersion, setReviewVersion] = useState<
     "draft" | "published" | undefined
   >(publishedMeaning ? "published" : undefined);
+  const [reviewChoice, chooseReviewMeaning] = useState<string>();
   const reviewVersion = selectedVersion ?? "draft";
   const requestedStep = editorStepFromSearch(routeLocation.search);
   const [issueFocus, setIssueFocus] = useState<
@@ -1706,7 +1711,13 @@ function EntryEditor({
     return run(
       async () => {
         // 只补例句配音时沿用服务器原稿，避免持久化编辑器补出的空模板。
-        const source = withSentenceAudio ? saved.draft : draftRef.current;
+        const source = withSentenceAudio
+          ? saved.draft
+          : withoutEditorTemplates(
+              draftRef.current,
+              editorBaseline,
+              saved.draft
+            );
         const original = repairReadingSpellingDraft(source);
         if (original !== source) {
           flushSync(() => setDraft(original));
@@ -2105,12 +2116,118 @@ function EntryEditor({
       disabled={busy}
       onChange={setReviewVersion}
       options={[
-        { value: "draft", label: t("review_current") },
-        { value: "published", label: t("review_published") }
+        {
+          value: "draft",
+          label: (
+            <>
+              {t("review_current")}{" "}
+              <span aria-hidden="true">v{saved.revision}</span>
+            </>
+          )
+        },
+        {
+          value: "published",
+          label: (
+            <>
+              <span className="sr-only">{t("review_published")}</span>
+              <span aria-hidden="true">{t("panel_published")}</span>
+              {currentPublication && (
+                <span aria-hidden="true"> v{currentPublication.revision}</span>
+              )}
+            </>
+          )
+        }
       ]}
     />
   );
-  const reviewDraft = publishedVersion?.snapshot.draft ?? draft;
+  const reviewDraft =
+    publishedVersion?.snapshot.draft ??
+    (step === "preview"
+      ? withoutEditorTemplates(draft, editorBaseline, saved.draft)
+      : draft);
+  // Published synthesis belongs to the frozen forms, never to the mutable draft.
+  // The compact read has only a receipt. Resolve that exact publication only
+  // for an unmodified Step 4 with form audio, and discard late or stale replies.
+  const sameRevision =
+    step === "preview" &&
+    !viewingSnapshot &&
+    !dirty &&
+    !publication.error &&
+    !!draft.form_editor?.contents.length &&
+    publication.data?.status === "published" &&
+    publication.data.entry_id === saved.id &&
+    publication.data.has_unpublished_changes === false &&
+    currentPublication?.revision === saved.revision;
+  const fullReceipt =
+    currentPublication && "snapshot" in currentPublication
+      ? currentPublication
+      : undefined;
+  const needsFrozenAudio = sameRevision && !fullReceipt;
+  const frozenAudio = useQuery({
+    queryKey: [
+      "admin-lexicon-next",
+      "published-form-audio",
+      saved.id,
+      profile?.id,
+      canAccessSentence,
+      currentPublication?.id,
+      publication.data?.lifecycle_revision
+    ],
+    enabled: needsFrozenAudio,
+    queryFn: async () => {
+      const result = await requests.publication(saved.id);
+      if (
+        result.entry_id !== saved.id ||
+        result.status !== "published" ||
+        result.has_unpublished_changes ||
+        !result.current ||
+        result.current.id !== currentPublication?.id ||
+        result.current.revision !== saved.revision ||
+        result.lifecycle_revision !== publication.data?.lifecycle_revision
+      ) {
+        throw new HttpError(409, t("review_publication_changed"));
+      }
+      return result.current.snapshot.draft.form_editor ?? null;
+    },
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+  });
+  async function retryFrozenAudio() {
+    // Refresh the receipt before retrying. A new publication may share the draft revision.
+    const fresh = await publication.refetch();
+    if (
+      !fresh.error &&
+      fresh.data?.current?.id === currentPublication?.id &&
+      fresh.data?.lifecycle_revision === publication.data?.lifecycle_revision &&
+      fresh.data?.status === "published" &&
+      !fresh.data.has_unpublished_changes
+    )
+      return frozenAudio.refetch();
+    return fresh;
+  }
+  const playbackForms =
+    sameRevision && !frozenAudio.isError
+      ? (fullReceipt?.snapshot.draft.form_editor ??
+        frozenAudio.data ??
+        undefined)
+      : undefined;
+  const reviewSnapshot = step === "preview" && viewingSnapshot;
+  const snapshotExamples =
+    publishedVersion && canAccessSentence
+      ? Object.fromEntries(
+          publishedVersion.snapshot.sentence_resources.map((row) => [
+            row.id,
+            row
+          ])
+        )
+      : undefined;
+  const reviewDialects = publishedVersion
+    ? publication.data && "dialect_meanings" in publication.data
+      ? publication.data.dialect_meanings
+      : undefined
+    : dialectMeanings;
   const grammarCatalogStatus =
     grammarAvailable && !grammarCatalog.data
       ? grammarCatalog.isError
@@ -2201,11 +2318,109 @@ function EntryEditor({
   const entryStatus = archived
     ? "archived"
     : (publication.data?.status ?? workspaceStatus);
+  const reviewContent = (feedback?: ReviewFeedback) =>
+    step !== "preview" ? null : viewingSnapshot && !publishedVersion ? (
+      <Card
+        title={<h2>{t("review_published")}</h2>}
+        extra={versionControl}
+        loading={publishingAvailable && publication.isPending}
+      >
+        {!publication.error && (
+          <Empty description={t("review_no_publication")} />
+        )}
+      </Card>
+    ) : (
+      <ReviewWorkspace
+        key={(publishedVersion?.id ?? "draft") + ":" + target}
+        feedback={feedback}
+        initialChoice={reviewChoice}
+        onChoose={chooseReviewMeaning}
+        revision={publishedVersion?.revision ?? saved.revision}
+        status={entryStatus}
+        dirty={!publishedVersion && dirty}
+        unpublished={!!publication.data?.has_unpublished_changes}
+        spellingChanged={
+          !publishedVersion && draft.headword !== saved.draft.headword
+        }
+        onEditForms={
+          !publishedVersion &&
+          !disabled &&
+          !formContentOpen &&
+          formEditorAvailable
+            ? (pos) => {
+                changeStep("forms");
+                setSelectedPos(pos);
+              }
+            : undefined
+        }
+        catalog={grammarCatalog.data}
+        grammarCatalogStatus={grammarCatalogStatus}
+        retryGrammarCatalog={retryGrammarCatalog}
+        heading={t(publishedVersion ? "review_published" : "review_draft")}
+        versionControl={versionControl}
+        onHeadword={
+          publishedVersion
+            ? undefined
+            : (headword) => setDraft({ ...draft, headword })
+        }
+        disabled={disabled}
+        published={!!publishedVersion}
+        formQuestionsAvailable={formQuestionsAvailable}
+        focusMeaning={
+          publishedVersion && step === "preview" ? publishedMeaning : undefined
+        }
+        onEditMeaning={
+          !publishedVersion && !disabled && !formContentOpen
+            ? (id) =>
+                locateIssue({
+                  node_id: id,
+                  field: draft.meanings.find((meaning) => meaning.id === id)
+                    ?.part_of_speech
+                    ? "definitions"
+                    : "part_of_speech",
+                  message: ""
+                })
+            : undefined
+        }
+        onEditSentenceLevel={
+          sentenceDraftsAvailable &&
+          !publishedVersion &&
+          !disabled &&
+          !formContentOpen
+            ? (meaningId, variantId) =>
+                locateIssue({
+                  node_id: variantId,
+                  meaning_id: meaningId,
+                  field: "sentence_level",
+                  message: ""
+                })
+            : undefined
+        }
+        requests={requests}
+        sentenceDetailsAvailable={sentenceDetailsAvailable}
+        relationTargets={publishedVersion?.snapshot.relation_targets}
+        publishedSentenceTexts={publishedVersion?.sentence_texts}
+        sentenceResources={
+          publishedVersion
+            ? (snapshotExamples ?? {})
+            : sentenceDraftsAvailable
+              ? sentenceWorkspace.previewResources
+              : undefined
+        }
+        dialectMeanings={reviewDialects}
+        dialectDraft={reviewDraft}
+        playbackForms={playbackForms}
+        canReadSentences={canAccessSentence}
+        targetLocale={target}
+        mediumLocale={medium}
+        sharedDefinitions={definitionDetailsAvailable && !publishedVersion}
+      />
+    );
   const editor = (
     <EntryLayout
       entryKind={saved.kind}
       headerAction={
-        writable && step !== "preview" ? (
+        writable && !(step === "preview" && viewingSnapshot) ? (
           <EntryAssistantButton basics />
         ) : undefined
       }
@@ -2213,13 +2428,28 @@ function EntryEditor({
       target={target}
       medium={medium}
       catalog={grammarCatalog.data}
-      dialectUsageFor={dialectUsageFor}
-      sentenceResources={overviewExamples}
-      examplesLoading={legacyOverviewExamples.some((query) => query.isPending)}
+      dialectUsageFor={
+        reviewSnapshot
+          ? (id) =>
+              reviewDialects?.find((d) => d.meaning_id === id)?.usage ??
+              "general"
+          : dialectUsageFor
+      }
+      sentenceResources={reviewSnapshot ? snapshotExamples : overviewExamples}
+      examplesLoading={
+        !reviewSnapshot &&
+        legacyOverviewExamples.some((query) => query.isPending)
+      }
       onOverviewOpen={() => setOverviewOpened(true)}
       publicationStatus={entryStatus}
       showFormsHeading={!formEditorAvailable}
-      draft={draft}
+      draft={
+        reviewSnapshot
+          ? publishedVersion?.snapshot.draft
+          : step === "preview"
+            ? reviewDraft
+            : draft
+      }
       languageSearch={languageSearch}
       step={step}
       onStepChange={
@@ -2758,13 +2988,24 @@ function EntryEditor({
             <PublicationPanel
               accountId={profile?.id}
               active={step === "preview"}
+              renderPreview={reviewContent}
+              headword={draft.headword}
+              onReturnDraft={() => setReviewVersion("draft")}
+              onViewPublished={() => setReviewVersion("published")}
+              onPrevious={() => changeStep("meanings")}
               saveAction={saveAction}
               viewingSnapshot={viewingSnapshot}
               entryId={saved.id}
               revision={saved.revision}
               state={publication.data}
-              loading={publication.isPending}
-              stateError={publication.error}
+              loading={
+                publication.isPending ||
+                (needsFrozenAudio && frozenAudio.isPending)
+              }
+              stateError={
+                publication.error ??
+                (needsFrozenAudio ? frozenAudio.error : null)
+              }
               dirty={dirty}
               disabled={busy || conflict || archived || formContentOpen}
               canPublish={
@@ -2820,7 +3061,11 @@ function EntryEditor({
               }}
               onBusyChange={setPublicationBusy}
               onRefresh={
-                publication.isError ? publication.refetch : refreshPublication
+                publication.isError
+                  ? publication.refetch
+                  : needsFrozenAudio && frozenAudio.isError
+                    ? retryFrozenAudio
+                    : refreshPublication
               }
               onLocateIssue={locateIssue}
               describeWarning={(issue) =>
@@ -2875,121 +3120,22 @@ function EntryEditor({
             />
           ) : (
             <>
-              <PageHeader
-                title={t("review_title")}
-                actions={!viewingSnapshot && saveAction}
-              />
+              {reviewContent()}
+              <div className="review-footer">
+                <Button
+                  type="text"
+                  disabled={busy}
+                  onClick={() => changeStep("meanings")}
+                >
+                  {t("review_previous_step")}
+                </Button>
+                {!viewingSnapshot && saveAction}
+              </div>
               <Alert
                 type="info"
                 title={t("next_editor_publication_unavailable")}
               />
             </>
-          )}
-          {viewingSnapshot && !publishedVersion ? (
-            <Card
-              title={<h2>{t("review_published")}</h2>}
-              extra={versionControl}
-              loading={publishingAvailable && publication.isPending}
-            >
-              {!publication.error && (
-                <Empty description={t("review_no_publication")} />
-              )}
-            </Card>
-          ) : (
-            <Preview
-              catalog={grammarCatalog.data}
-              grammarCatalogStatus={grammarCatalogStatus}
-              retryGrammarCatalog={retryGrammarCatalog}
-              heading={t(
-                publishedVersion ? "review_published" : "review_draft"
-              )}
-              versionControl={versionControl}
-              headwordField={
-                publishedVersion ? undefined : (
-                  <label className="lexicon-review-field">
-                    {t("review_headword")}
-                    <Input
-                      data-v3-field="headword"
-                      aria-label={t("review_headword")}
-                      className="tsz-words"
-                      value={draft.headword}
-                      disabled={disabled}
-                      onChange={(e) =>
-                        setDraft({ ...draft, headword: e.target.value })
-                      }
-                    />
-                  </label>
-                )
-              }
-              published={!!publishedVersion}
-              formQuestionsAvailable={formQuestionsAvailable}
-              focusMeaning={
-                publishedVersion && step === "preview"
-                  ? publishedMeaning
-                  : undefined
-              }
-              onEditMeaning={
-                !publishedVersion && !disabled && !formContentOpen
-                  ? (id) =>
-                      locateIssue({
-                        node_id: id,
-                        field: draft.meanings.find(
-                          (meaning) => meaning.id === id
-                        )?.part_of_speech
-                          ? "definitions"
-                          : "part_of_speech",
-                        message: ""
-                      })
-                  : undefined
-              }
-              onEditSentenceLevel={
-                sentenceDraftsAvailable &&
-                !publishedVersion &&
-                !disabled &&
-                !formContentOpen
-                  ? (meaningId, variantId) =>
-                      locateIssue({
-                        node_id: variantId,
-                        meaning_id: meaningId,
-                        field: "sentence_level",
-                        message: ""
-                      })
-                  : undefined
-              }
-              requests={requests}
-              sentenceDetailsAvailable={sentenceDetailsAvailable}
-              relationTargets={publishedVersion?.snapshot.relation_targets}
-              publishedSentenceTexts={publishedVersion?.sentence_texts}
-              sentenceResources={
-                publishedVersion
-                  ? Object.fromEntries(
-                      publishedVersion.snapshot.sentence_resources.map(
-                        (sentence) => [sentence.id, sentence]
-                      )
-                    )
-                  : sentenceDraftsAvailable
-                    ? sentenceWorkspace.previewResources
-                    : undefined
-              }
-              dialectMeanings={
-                publishedVersion
-                  ? publication.data && "dialect_meanings" in publication.data
-                    ? publication.data.dialect_meanings
-                    : undefined
-                  : dialectMeanings
-              }
-              dialectDraft={reviewDraft}
-              view={previewDraft(
-                reviewDraft,
-                target,
-                medium,
-                grammarCatalog.data,
-                {
-                  sharedDefinitions:
-                    definitionDetailsAvailable && !publishedVersion
-                }
-              )}
-            />
           )}
         </div>
         {step === "basics" && draftPreview && !readerDetection && (
@@ -3201,7 +3347,7 @@ function EntryEditor({
       <GenerationPanel
         loadStudio={loadStudioDocument}
         chat={lexiconStudio.chat}
-        visible={writable && step !== "preview"}
+        visible={writable && !(step === "preview" && viewingSnapshot)}
         available={generationAvailable}
         catalog={grammarCatalog.data}
         entryId={saved.id}

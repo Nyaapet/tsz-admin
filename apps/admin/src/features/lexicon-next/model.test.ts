@@ -143,7 +143,7 @@ describe("本地草稿预览", () => {
     draft.forms = [];
     expect(draftProblem(draft)).toBeNull();
     draft.headword += "a";
-    expect(draftProblem(draft)).toContain("词头");
+    expect(draftProblem(draft)).toContain("词条");
   });
   it("释义允许换行，其余字段保持单行且所有字段拒绝其他控制字符", () => {
     const draft: NextDraft = {

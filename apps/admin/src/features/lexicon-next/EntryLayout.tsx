@@ -56,19 +56,17 @@ export function EntryLayout({
   return (
     <WordCreationLayout
       pageHeading={
-        step !== "preview" ? (
-          <div className="lexicon-lookup-heading">
-            <Link
-              to={listPath}
-              className="ui-btn ui-btn-default"
-              aria-label={t("next_editor_lexicon")}
-              title={t("next_editor_back_lexicon")}
-            >
-              <ChevronLeft aria-hidden size={18} />
-            </Link>
-            <PageHeader role="presentation" title={title} />
-          </div>
-        ) : undefined
+        <div className="lexicon-lookup-heading">
+          <Link
+            to={listPath}
+            className="ui-btn ui-btn-default"
+            aria-label={t("next_editor_lexicon")}
+            title={t("next_editor_back_lexicon")}
+          >
+            <ChevronLeft aria-hidden size={18} />
+          </Link>
+          <PageHeader role="presentation" title={title} />
+        </div>
       }
       overviewInHeader
       headerAction={headerAction}

@@ -16,10 +16,13 @@ import {
   type EntryAssistantIssue
 } from "./entryAssistant";
 
+import { sentenceStyles, translationStyle } from "./sentenceModel";
+
 export interface ReviewDescription {
   label: string;
   original: string;
   translation?: string;
+  translationInfo?: string;
   definition?: string;
   canLocate?: boolean;
 }
@@ -76,8 +79,12 @@ function sentenceIssueLocation(
     (row) => row.part_of_speech === meaning.part_of_speech
   );
   const name = [
-    samePos.length !== draft.meanings.length && meaning.part_of_speech,
-    t("next_editor_issue_meaning", { index: samePos.indexOf(meaning) + 1 })
+    samePos.length !== draft.meanings.length &&
+      meaning.part_of_speech &&
+      partOfSpeechLabel(meaning.part_of_speech, t, meaning.part_of_speech),
+    t("next_editor_issue_meaning", {
+      index: draft.meanings.indexOf(meaning) + 1
+    })
   ]
     .filter(Boolean)
     .join(" · ");
@@ -97,11 +104,25 @@ function sentenceIssueLocation(
     meaning.definitions.find((row) => row.locale === variant.locale) ??
     meaning.definitions.find((row) => row.locale === "en")
   )?.text;
+  const style = translation && translationStyle(translation);
+  const freedom = translation?.metadata?.freedom;
   const description: ReviewDescription | undefined = review
     ? {
         label,
         original: variant.content.text,
         translation: translation?.content.text,
+        translationInfo: translation
+          ? [
+              style
+                ? t(sentenceStyles[style])
+                : t("next_sentence_translation_invalid_freedom"),
+              freedom != null
+                ? t("next_sentence_freedom") + " " + freedom + "%"
+                : undefined
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : undefined,
         definition,
         canLocate
       }
@@ -259,7 +280,7 @@ export function publicationIssueLocation(
         meaning.part_of_speech &&
         partOfSpeechLabel(meaning.part_of_speech, t, meaning.part_of_speech),
       t("next_editor_issue_meaning", {
-        index: posMeanings.indexOf(meaning) + 1
+        index: draft.meanings.indexOf(meaning) + 1
       })
     ]
       .filter(Boolean)

@@ -1,4 +1,5 @@
 import {
+  within,
   act,
   fireEvent,
   render,
@@ -105,7 +106,18 @@ it("查看状态只轮询，明确准备后才允许启动配音", async () => {
   expect(p.requests.publish).not.toHaveBeenCalled();
 });
 
+async function openResults() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: /^查看(检查结果|详情)$/ })
+  );
+  return screen.findByRole("dialog", { name: /发布检查/ });
+}
 async function check() {
+  if (screen.queryByRole("button", { name: /^查看(检查结果|详情)$/ })) {
+    await openResults();
+    fireEvent.click(screen.getByText("重新复核与配音"));
+  }
+
   fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
   await screen.findByRole("button", { name: "确认发布" });
 }
@@ -127,6 +139,7 @@ it("shows follow-along readiness separately from text publication and locates th
   const locate = vi.fn();
   render(<PublicationPanel {...p} onLocateIssue={locate} />);
   await check();
+  await openResults();
   expect(screen.getByText("英式可跟读")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "配置美式示范音" }));
   expect(locate).toHaveBeenCalledWith(
@@ -204,13 +217,17 @@ describe("逐条确认例句", () => {
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "2 项例句待确认" })
+    );
     const first = await screen.findByRole("button", {
       name: /确认此项.*英式英语/
     });
     expect(screen.getByText("We met at the centre.")).toBeVisible();
-    expect(screen.getByText("我们在中心见面。")).toBeVisible();
-    fireEvent.click(first);
-    fireEvent.click(first);
+    expect(screen.queryByText("我们在中心见面。")).toBeNull();
+    const pointer = { clientX: 310, clientY: 220, detail: 1 };
+    fireEvent.click(first, pointer);
+    fireEvent.click(first, pointer);
     await waitFor(() =>
       expect(screen.queryByText(usage.message)).not.toBeInTheDocument()
     );
@@ -228,11 +245,17 @@ describe("逐条确认例句", () => {
       base_lifecycle_revision: 1,
       poll_only: true
     });
-    expect(screen.getByText(translation.message)).toBeVisible();
+    expect(await screen.findByText(translation.message)).toBeVisible();
+    expect(screen.getByText("我们在中心见面。")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "确认发布" })
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /确认此项.*美式英语/ }));
+    const nextReview = screen.getByRole("button", {
+      name: /确认此项.*美式英语/
+    });
+    fireEvent.click(nextReview, { ...pointer, detail: 2 });
+    expect(confirmReviewItem).toHaveBeenCalledTimes(1);
+    fireEvent.click(nextReview);
     expect(
       await screen.findByRole("button", { name: "确认发布" })
     ).toBeEnabled();
@@ -269,6 +292,9 @@ describe("逐条确认例句", () => {
       />
     );
     fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "1 项例句待确认" })
+    );
     const confirm = await screen.findByRole("button", {
       name: /确认此项.*美式英语/
     });
@@ -312,10 +338,12 @@ describe("新版发布确认", () => {
       />
     );
     await check();
+    await openResults();
+    expect(screen.getByText(unknown.message)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /英式英语释义/ }));
+    await openResults();
     fireEvent.click(screen.getByRole("button", { name: /美式英语释义/ }));
     expect(locate.mock.calls).toEqual([[uk], [us]]);
-    expect(screen.getByText(unknown.message)).toBeVisible();
     expect(screen.getByRole("button", { name: "确认发布" })).toBeEnabled();
   });
 
@@ -328,8 +356,10 @@ describe("新版发布确认", () => {
       base_revision: 2,
       base_lifecycle_revision: 1
     });
+    await openResults();
     expect(screen.getByText("发布提醒")).toBeVisible();
     expect(screen.getByText("缺少音频，本次仅发布文本内容")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
     const result = screen.getByRole("region", { name: "发布检查结果" });
     expect(result).toContainElement(
       screen.getByRole("button", { name: "确认发布" })
@@ -491,13 +521,9 @@ describe("新版发布确认", () => {
     await check();
     view.rerender(<PublicationPanel {...p} dirty />);
     expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "复核并准备配音" })
-    ).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "复核并准备配音" })).toBeNull();
     view.rerender(<PublicationPanel {...p} canPublish={false} />);
-    expect(
-      screen.getByRole("button", { name: "复核并准备配音" })
-    ).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "复核并准备配音" })).toBeNull();
     view.rerender(<PublicationPanel {...p} stateError={new Error("failed")} />);
     expect(
       screen.getByRole("button", { name: "复核并准备配音" })
@@ -540,6 +566,7 @@ describe("新版发布确认", () => {
     const locate = vi.fn();
     render(<PublicationPanel {...p} onLocateIssue={locate} />);
     fireEvent.click(screen.getByRole("button", { name: "复核并准备配音" }));
+    await openResults();
     fireEvent.click(
       await screen.findByRole("button", { name: "请选择词义等级" })
     );
@@ -548,6 +575,7 @@ describe("新版发布确认", () => {
       field: "level",
       message: "请选择词义等级"
     });
+    await openResults();
     fireEvent.click(
       screen.getByRole("button", { name: "请填写所属媒介语言的解释或常见译词" })
     );
@@ -610,4 +638,142 @@ describe("新版发布确认", () => {
       screen.queryByRole("button", { name: "重试确认发布结果" })
     ).toBeNull();
   });
+});
+
+it("检查结果可展开和关闭，查看提醒不会重提配音，撤权立即收起", async () => {
+  const p = props();
+  const ui = render(<PublicationPanel {...p} />);
+  fireEvent.click(screen.getByRole("button", { name: "查看检查状态" }));
+  const details = await screen.findByRole("button", { name: "查看详情" });
+  fireEvent.click(details);
+  expect(
+    await screen.findByRole("dialog", { name: /发布检查/ })
+  ).toHaveTextContent("缺少音频");
+  expect(p.requests.publicationPreview).toHaveBeenCalledOnce();
+  expect(p.requests.publish).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(details);
+  ui.rerender(<PublicationPanel {...p} canPublish={false} />);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
+});
+
+it("从快速状态检查过渡到发布时不接收相同位置的连续点击", async () => {
+  const p = props();
+  render(<PublicationPanel {...p} />);
+  const checkButton = screen.getByRole("button", { name: "查看检查状态" });
+  fireEvent.click(checkButton, { detail: 1, clientX: 100, clientY: 10 });
+  const confirm = await screen.findByRole("button", { name: "确认发布" });
+  fireEvent.click(confirm, { detail: 2, clientX: 100, clientY: 10 });
+  expect(p.requests.publish).not.toHaveBeenCalled();
+  fireEvent.click(confirm, { detail: 1, clientX: 630, clientY: 10 });
+  expect(p.requests.publish).toHaveBeenCalledOnce();
+});
+
+it("回读线上版本与草稿一致后保留已发布提示，新改动会使提示失效", () => {
+  const p = props();
+  const state = {
+    ...p.state,
+    status: "published" as const,
+    lifecycle_revision: 2,
+    current: published,
+    has_unpublished_changes: false
+  };
+  const open = vi.fn();
+  const { rerender } = render(
+    <PublicationPanel {...p} state={state} onViewPublished={open} />
+  );
+  expect(screen.getByText(/已核实线上版本 v2/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "查看已发布版本" }));
+  expect(open).toHaveBeenCalledOnce();
+  expect(p.requests.publish).not.toHaveBeenCalled();
+  rerender(<PublicationPanel {...p} state={state} dirty />);
+  expect(screen.queryByText(/已核实线上版本/)).toBeNull();
+  rerender(
+    <PublicationPanel
+      {...p}
+      state={{ ...state, has_unpublished_changes: true }}
+    />
+  );
+  expect(screen.queryByText(/已核实线上版本/)).toBeNull();
+});
+
+it("检查服务短暂中断给出重试方式，保留只查询的恢复操作", async () => {
+  const p = props();
+  p.requests.publicationPreview.mockRejectedValueOnce(
+    new HttpError(502, "Bad Gateway")
+  );
+  render(<PublicationPanel {...p} />);
+  fireEvent.click(screen.getByRole("button", { name: "查看检查状态" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/检查.*重试/);
+  fireEvent.click(screen.getByRole("button", { name: "查看检查状态" }));
+  expect(await screen.findByRole("button", { name: "确认发布" })).toBeEnabled();
+  expect(p.requests.publicationPreview.mock.calls[1]?.[1]).toMatchObject({
+    poll_only: true
+  });
+  expect(p.requests.publish).not.toHaveBeenCalled();
+});
+
+it("配音失败在检查详情中单列阻塞原因，跟读提醒不重复同一错误", async () => {
+  const p = props();
+  const message = "英式原形配音失败";
+  const issue = { field: "form_audio_failed", node_id: "reading", message };
+  p.requests.publicationPreview.mockResolvedValue({
+    ...preview,
+    can_publish: false,
+    issues: [issue],
+    follow_along_readiness: ["en-GB", "en-US"].map((locale) => ({
+      locale,
+      state: "unavailable",
+      message
+    }))
+  });
+  const locate = vi.fn();
+  render(<PublicationPanel {...p} onLocateIssue={locate} />);
+  fireEvent.click(screen.getByRole("button", { name: "查看检查状态" }));
+  const drawer = await openResults();
+  expect(drawer).toHaveTextContent("词形音频准备失败");
+  expect(drawer.textContent?.split(message)).toHaveLength(2);
+  fireEvent.click(within(drawer).getByRole("button", { name: message }));
+  expect(locate).toHaveBeenCalledWith(issue);
+  expect(p.requests.publish).not.toHaveBeenCalled();
+});
+
+it("已归档词条不展示启动复核的操作和额度提示", () => {
+  const p = props();
+  render(
+    <PublicationPanel
+      {...p}
+      disabled
+      state={{ ...p.state, status: "archived" }}
+    />
+  );
+  expect(screen.getByRole("heading", { name: "已归档" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "复核并准备配音" })).toBeNull();
+  expect(screen.queryByText(/使用语音合成额度/)).toBeNull();
+  expect(p.requests.publicationPreview).not.toHaveBeenCalled();
+});
+it("同一修订再次检查通过后明确说明将重新发布，仍须人工确认", async () => {
+  const p = props();
+  p.requests.publicationPreview.mockResolvedValue({
+    ...preview,
+    lifecycle_revision: 2
+  });
+  render(
+    <PublicationPanel
+      {...p}
+      state={{
+        ...p.state,
+        status: "published",
+        current: published,
+        lifecycle_revision: 2,
+        has_unpublished_changes: false
+      }}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "查看检查状态" }));
+  expect(await screen.findByRole("button", { name: "确认发布" })).toBeEnabled();
+  expect(screen.getByText(/将重新发布草稿 v2/)).toBeVisible();
+  expect(p.requests.publish).not.toHaveBeenCalled();
 });

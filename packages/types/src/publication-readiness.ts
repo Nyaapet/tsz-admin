@@ -9,6 +9,13 @@ export interface NextFollowAlongReadiness {
   message?: string;
 }
 
+export interface NextPreparedFormAudio {
+  target_id: string;
+  locale: "en-GB" | "en-US";
+  asset_id: string;
+}
+
 export interface NextPublicationPreviewWithReadiness extends NextPublicationPreview {
+  prepared_form_audio?: NextPreparedFormAudio[];
   follow_along_readiness?: NextFollowAlongReadiness[];
 }

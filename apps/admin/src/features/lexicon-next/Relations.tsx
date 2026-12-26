@@ -241,6 +241,9 @@ export function Relations({
 }
 
 export function RelationsPreview({
+  compact = false,
+  tagNames,
+  assignments,
   frozenTargets,
   rows,
   target,
@@ -248,6 +251,9 @@ export function RelationsPreview({
   requests
 }: {
   rows: WordRelationWritableV3[];
+  compact?: boolean;
+  tagNames?: Map<string, string>;
+  assignments?: NextMeaning["relation_tags"];
   frozenTargets?: NextPublication["snapshot"]["relation_targets"];
   target: string;
   medium: string;
@@ -257,8 +263,16 @@ export function RelationsPreview({
   const targets = useTargets(frozenTargets ? [] : rows, requests);
   if (!rows.length) return null;
   return (
-    <section aria-label={t("related_words")}>
-      <h4>{t("related_words")}</h4>
+    <section
+      className={compact ? "review-relations" : undefined}
+      aria-label={t("related_words")}
+    >
+      <h4>
+        {t("related_words")}{" "}
+        {compact && (
+          <small>{t("review_relations_count", { count: rows.length })}</small>
+        )}
+      </h4>
       {targets.failed && (
         <Alert
           type="error"
@@ -300,7 +314,22 @@ export function RelationsPreview({
                         row.pending_target_headword ??
                         "关联词读取中"}
                     </span>
-                    {gloss && ` · ${gloss}`} · {row.score}%
+                    {!compact && (
+                      <>
+                        {gloss && ` · ${gloss}`} · {row.score}%
+                        {!row.target_word_id && (
+                          <> · {t("review_plain_text")}</>
+                        )}
+                        {assignments
+                          ?.find((a) => a.relation_id === row.id)
+                          ?.tag_ids.map((id) => (
+                            <span key={id}>
+                              {" "}
+                              · {tagNames?.get(id) ?? t("eq_unavailable_tag")}
+                            </span>
+                          ))}
+                      </>
+                    )}
                   </li>
                 );
               })}

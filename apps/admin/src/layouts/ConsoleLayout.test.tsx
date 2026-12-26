@@ -151,6 +151,9 @@ describe("ConsoleLayout 顶部导航", () => {
     "entry-id?step=forms",
     "entry-id?step=basics",
     "entry-id?step=meanings",
+    "entry-id?step=preview",
+    "entry-id?published_meaning=first",
+    "entry-id?published_sense=first",
     "entry-id?meaning=first"
   ])("词库编辑 %s 与列表共用主题和弹窗配色", (route) => {
     const { container } = renderLayout(1440, `/lexicon-next/${route}`);
@@ -163,18 +166,15 @@ describe("ConsoleLayout 顶部导航", () => {
     localStorage.clear();
   });
 
-  it.each([
-    "trash",
-    "studio",
-    "entry-id?step=preview",
-    "entry-id?published_meaning=first",
-    "lookup-issues?step=basics"
-  ])("词库的 %s 子页仍使用原有外观", (route) => {
-    const { container } = renderLayout(1440, `/lexicon-next/${route}`);
-    expect(container.querySelector(".console-shell")).not.toHaveAttribute(
-      "data-dashboard-theme"
-    );
-  });
+  it.each(["trash", "studio", "lookup-issues?step=basics"])(
+    "词库的 %s 子页仍使用原有外观",
+    (route) => {
+      const { container } = renderLayout(1440, `/lexicon-next/${route}`);
+      expect(container.querySelector(".console-shell")).not.toHaveAttribute(
+        "data-dashboard-theme"
+      );
+    }
+  );
 
   it("禁用本地存储时仍能切换工作台外观", () => {
     const read = vi

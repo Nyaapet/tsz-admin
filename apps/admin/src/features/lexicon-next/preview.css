@@ -1,8 +1,7 @@
 .lexicon-review:not([hidden]),
 .lexicon-review-content,
 .lexicon-review-meanings,
-.lexicon-publication,
-.lexicon-publication [aria-label="发布检查结果"] {
+.lexicon-publication {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-4);
@@ -122,75 +121,8 @@
   flex-wrap: wrap;
   gap: var(--ui-space-1) var(--ui-space-4);
 }
-.lexicon-review-reading.has-index {
-  display: grid;
-  grid-template-columns: 152px minmax(0, 1fr);
-  gap: var(--ui-space-5);
-  align-items: start;
-}
-.lexicon-review-index {
-  position: sticky;
-  top: calc(64px + var(--ui-space-4));
-  max-height: calc(100dvh - 144px);
-  overflow-y: auto;
-  display: grid;
-  align-content: start;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-space-1);
-  padding-block: var(--ui-space-3);
-}
-.lexicon-review-index > span {
-  margin: 0 var(--ui-space-2) var(--ui-space-2);
-  font-size: var(--ui-font-size-compact);
-  color: var(--ui-color-text-secondary);
-  font-weight: var(--ui-font-weight-medium);
-}
-.lexicon-review-index .ui-btn {
-  display: grid;
-  justify-content: stretch;
-  justify-items: start;
-  height: auto;
-  min-height: var(--ui-control-height);
-  padding: var(--ui-space-1) var(--ui-space-2);
-  text-align: start;
-}
-.lexicon-review-index .ui-btn[aria-current="location"] {
-  color: var(--ui-color-primary-active);
-  background: var(--ui-color-primary-bg);
-  border-color: var(--ui-color-primary-border);
-}
-.lexicon-review-index .ui-btn[aria-current="location"] strong {
-  font-weight: var(--ui-font-weight-semibold);
-}
-.lexicon-review-index-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--ui-space-2);
-}
-.lexicon-review-index-line strong {
-  font-weight: var(--ui-font-weight-medium);
-}
-.lexicon-review-index-line > span,
-.lexicon-review-index-gloss {
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-sm);
-}
-.lexicon-review-index-gloss {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .lexicon-review-meaning {
   min-width: 0;
-  /* 跳转时避开后台吸顶栏，含较窄桌面的双行工具栏。 */
-  scroll-margin-top: calc(
-    64px + var(--ui-control-height-lg) + var(--ui-space-4)
-  );
-}
-.lexicon-review-meaning:focus-visible {
-  outline: 2px solid var(--ui-color-primary);
-  outline-offset: 2px;
 }
 .lexicon-review-content .ui-card > .ui-card-head {
   padding: var(--ui-space-3) var(--ui-space-4);
@@ -262,32 +194,6 @@
   overflow-wrap: anywhere;
 }
 
-/* 目录只在双语正文仍有阅读宽度时占侧栏，窄屏改为顶部可换行的跳转项。 */
-@container lexicon-preview (max-width: 920px) {
-  .lexicon-review-reading.has-index {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-3);
-  }
-  .lexicon-review-index {
-    position: static;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    max-height: 12rem;
-    padding: var(--ui-space-1);
-  }
-  .lexicon-review-index > span {
-    margin: 0 var(--ui-space-2) 0 0;
-  }
-  .lexicon-review-index .ui-btn {
-    max-width: 100%;
-    background: var(--ui-color-bg-container);
-    border-color: var(--ui-color-border-secondary);
-  }
-  .lexicon-review-index .ui-btn:hover {
-    background: var(--ui-color-primary-bg);
-  }
-}
 @container lexicon-preview (max-width: 680px) {
   .lexicon-review-entry,
   .lexicon-review-bilingual {

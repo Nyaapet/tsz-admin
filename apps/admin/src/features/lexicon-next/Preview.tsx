@@ -1,6 +1,6 @@
 import { DialectPreview } from "./DialectPairs";
 import type { NextDialectMeaning } from "@tsz/types";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId } from "react";
 import { RelationsPreview } from "./Relations";
 import { PhraseComponentSummary } from "./PhraseComponentWords";
 import { SentenceExamplesPreview } from "./MeaningSentenceExamples";
@@ -19,17 +19,8 @@ import {
   useLexiconEditorTranslation
 } from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
-import {
-  FormTypeLabelsProvider,
-  useFormTypeLabel
-} from "@/features/dictionary/part-of-speech/FormTypeLabels";
-import {
-  PartOfSpeechLabelsProvider,
-  usePartOfSpeechLabel
-} from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { Alert, Button, Card, Empty, Space } from "@tsz/ui/admin/display";
-import { expandFormContents, regionalVariants } from "@tsz/shared";
+import { Alert, Button, Card, Empty } from "@tsz/ui/admin/display";
 import type {
   NextDefinition,
   NextDraft,
@@ -73,7 +64,7 @@ function Lines({
     </p>
   );
 }
-function PublishedExamples({
+export function PublishedExamples({
   texts,
   meaningId,
   target,
@@ -84,7 +75,7 @@ function PublishedExamples({
   meaningId: string;
   target: string;
   medium: string;
-  heading: string;
+  heading?: string;
 }) {
   const group = texts.by_meaning.find((item) => item.meaning_id === meaningId);
   if (!group) return null;
@@ -94,7 +85,7 @@ function PublishedExamples({
   if (!variants.length) return null;
   return (
     <div>
-      <h3>{heading}</h3>
+      {heading && <h3>{heading}</h3>}
       <ul className="lexicon-review-sentence-texts">
         {variants.map((variant, i) => (
           <li key={i}>
@@ -115,7 +106,7 @@ function PublishedExamples({
   );
 }
 
-function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
+export function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
   const { t } = useLexiconEditorTranslation();
   return rows.length ? (
     <dl className="lexicon-review-forms">
@@ -142,97 +133,19 @@ function ReviewForms({ rows }: { rows: NextEntryView["forms"] }) {
     </p>
   );
 }
-function PublishedFormQuestions({
-  editor,
-  settings
-}: {
-  editor: NonNullable<NextDraft["form_editor"]>;
-  settings: NextDraft["form_question_eligibility"];
-}) {
-  const { t } = useLexiconEditorTranslation();
-  const posLabel = usePartOfSpeechLabel();
-  const formLabel = useFormTypeLabel();
-  const excluded = new Set(
-    settings
-      ?.filter((setting) => !setting.eligible)
-      .map((setting) => setting.form_id)
-  );
-  return (
-    <Space direction="vertical">
-      {expandFormContents(editor).pos.map((pos) => {
-        const label = posLabel(pos.pos);
-        const forms = new Map(pos.forms.map((form) => [form.id, form]));
-        return (
-          <section key={pos.pos_id} aria-label={label}>
-            <strong>{label}</strong>
-            {pos.form_groups.map((group, index) => {
-              const heading = t("form_group_heading", { group: index + 1 });
-              const members = group.members.flatMap(
-                ({ form_id }) => forms.get(form_id) ?? []
-              );
-              const counts = new Map<string, number>();
-              for (const form of members)
-                counts.set(
-                  form.form_type,
-                  (counts.get(form.form_type) ?? 0) + 1
-                );
-              const seen = new Map<string, number>();
-              return (
-                <section key={group.id} aria-label={heading}>
-                  <div className="lexicon-next-muted">{heading}</div>
-                  <ul>
-                    {members.map((form) => {
-                      const ordinal = (seen.get(form.form_type) ?? 0) + 1;
-                      seen.set(form.form_type, ordinal);
-                      const repeats = (counts.get(form.form_type) ?? 0) > 1;
-                      const spellings = [
-                        ...new Set(
-                          regionalVariants(form.regional_variants)
-                            .map(({ spelling }) => spelling)
-                            .filter(Boolean)
-                        )
-                      ].join(" / ");
-                      return (
-                        <li key={form.id}>
-                          <Space wrap size="small">
-                            <span>
-                              {formLabel(form.form_type)}
-                              {repeats && <sup>{ordinal}</sup>}
-                            </span>
-                            <strong className="tsz-words">{spellings}</strong>
-                            <span>
-                              {t(
-                                excluded.has(form.id)
-                                  ? "question_excluded"
-                                  : "question_eligible"
-                              )}
-                            </span>
-                          </Space>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              );
-            })}
-          </section>
-        );
-      })}
-    </Space>
-  );
-}
-
-function Definitions({
+export function Definitions({
   rows,
   playbackLocale,
   missing,
   issues,
+  grammarTitle,
   grammarCatalogStatus
 }: {
   rows: NextDefinition[];
   playbackLocale?: string;
   missing: string;
   issues?: NextGrammarIssue[];
+  grammarTitle?: (id: string) => string;
   grammarCatalogStatus?: "loading" | "error";
 }) {
   const { t } = useLexiconEditorTranslation();
@@ -300,7 +213,25 @@ function Definitions({
                         ? t("next_editor_grammar_unchecked")
                         : t("next_editor_grammar_linked")
                   : t("next_editor_grammar_unselected")}
+              {grammarTitle && row.grammar_structure_id && (
+                <> · {grammarTitle(row.grammar_structure_id)}</>
+              )}
             </span>
+            {grammarTitle &&
+              row.associations?.map((a) => (
+                <div key={a.id}>
+                  {a.source_segments.map((s) => s.surface).join(" … ")} ·{" "}
+                  {a.target.state === "pending"
+                    ? [
+                        t("review_pending_link"),
+                        a.target.headword,
+                        a.target.gloss
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : t("review_linked")}
+                </div>
+              ))}
           </li>
         );
       })}
@@ -366,162 +297,29 @@ function MeaningMetadataSummary({
   ].filter(Boolean);
   return items.length ? <p>{items.join(" · ")}</p> : null;
 }
-/** 滚动只更新目录，避免重绘正文和播放器。 */
-function MeaningIndex({
-  headingId,
-  meanings,
-  posByMeaning,
-  focusMeaning
-}: {
-  headingId: string;
-  meanings: NextEntryView["meanings"];
-  posByMeaning: ReadonlyMap<string, string | null | undefined>;
-  focusMeaning?: string | null;
-}) {
-  const { t } = useLexiconEditorTranslation();
-  const [active, setActive] = useState(focusMeaning);
-  const current = meanings.some((s) => s.id === active)
-    ? active
-    : meanings[0]?.id;
-  const nav = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const cards = meanings.map((s) =>
-      document.getElementById(`${headingId}-card-${s.id}`)
-    );
-    const first = cards[0];
-    const last = cards.at(-1);
-    if (!first || !last) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      if (!first.getClientRects().length) return;
-      const line =
-        (parseFloat(getComputedStyle(first).scrollMarginTop) || 0) + 1;
-      // 按卡片纵向位置二分，长词条每帧只测量少量节点。
-      let lo = 0,
-        hi = cards.length - 1;
-      while (lo < hi) {
-        const mid = Math.ceil((lo + hi) / 2);
-        if (cards[mid]!.getBoundingClientRect().top <= line) lo = mid;
-        else hi = mid - 1;
-      }
-      // 页尾空间不足时，目录点击目标无法贴顶，优先保留仍在视口内的目标。
-      if (
-        last.getBoundingClientRect().bottom <= window.innerHeight &&
-        first.getBoundingClientRect().top < line
-      ) {
-        const focused = cards.findIndex(
-          (card) => card === document.activeElement
-        );
-        const rect = cards[focused]?.getBoundingClientRect();
-        lo = rect && rect.top >= line - 2 ? focused : cards.length - 1;
-      }
-      setActive(meanings[lo]?.id);
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const observer = new ResizeObserver(schedule);
-    if (first.parentElement) observer.observe(first.parentElement);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      cancelAnimationFrame(frame);
-    };
-  }, [meanings, headingId]);
-  useEffect(() => {
-    const list = nav.current;
-    const item = list?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (!item || !list || list.scrollHeight <= list.clientHeight) return;
-    const bounds = list.getBoundingClientRect();
-    const rect = item.getBoundingClientRect();
-    if (rect.top < bounds.top) list.scrollTop += rect.top - bounds.top;
-    else if (rect.bottom > bounds.bottom)
-      list.scrollTop += rect.bottom - bounds.bottom;
-  }, [current]);
-  return (
-    <nav
-      ref={nav}
-      className="lexicon-review-index"
-      aria-label={t("review_meaning_index")}
-    >
-      <span>{t("review_meaning_index")}</span>
-      {meanings.map((meaning, index) => {
-        const pos = posByMeaning.get(meaning.id);
-        const gloss =
-          meaning.equivalents.find((row) => row.text.trim())?.text ||
-          meaning.medium_definitions.find((row) => row.text.trim())?.text ||
-          meaning.target_definitions.find((row) => row.text.trim())?.text;
-        return (
-          <Button
-            type="text"
-            aria-label={t("review_meaning", { index: index + 1 })}
-            size="small"
-            key={meaning.id}
-            aria-current={meaning.id === current ? "location" : undefined}
-            onClick={() => {
-              setActive(meaning.id);
-              const card = document.getElementById(
-                `${headingId}-card-${meaning.id}`
-              );
-              card?.scrollIntoView({ block: "start" });
-              card?.focus({ preventScroll: true });
-            }}
-          >
-            <span className="lexicon-review-index-line">
-              <strong>{t("review_meaning", { index: index + 1 })}</strong>
-              {pos && <span>{pos}</span>}
-            </span>
-            {gloss && (
-              <span className="lexicon-review-index-gloss" title={gloss}>
-                {gloss}
-              </span>
-            )}
-          </Button>
-        );
-      })}
-    </nav>
-  );
-}
-
 export function Preview({
   relationTargets,
   dialectMeanings,
   dialectDraft,
   published = false,
-  formQuestionsAvailable = false,
-  focusMeaning,
   view,
   requests,
   sentenceDetailsAvailable = false,
   sentenceResources,
   publishedSentenceTexts,
-  heading,
-  versionControl,
   catalog,
   grammarCatalogStatus,
   retryGrammarCatalog,
-  headwordField,
-  onEditMeaning,
   onEditSentenceLevel
 }: {
-  heading?: string;
-  versionControl?: ReactNode;
   catalog?: PartOfSpeechCatalogResponse;
   grammarCatalogStatus?: "loading" | "error";
   retryGrammarCatalog?: () => void;
-  headwordField?: ReactNode;
-  onEditMeaning?: (id: string) => void;
   onEditSentenceLevel?: (meaningId: string, variantId: string) => void;
   view: NextEntryView;
   dialectMeanings?: NextDialectMeaning[];
   dialectDraft?: NextDraft;
   published?: boolean;
-  formQuestionsAvailable?: boolean;
-  focusMeaning?: string | null;
   sentenceDetailsAvailable?: boolean;
   sentenceResources?: Record<string, NextSentence>;
   publishedSentenceTexts?: NextPublication["sentence_texts"];
@@ -530,9 +328,6 @@ export function Preview({
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const headingId = useId();
-  const showIndex = Boolean(heading && view.meanings.length > 1);
-  const publishedFormEditor =
-    published && formQuestionsAvailable ? dialectDraft?.form_editor : undefined;
   const invalidDefinitions = new Set(
     view.grammar_issues
       ?.filter((issue) => issue.field === "grammar_structure_id")
@@ -553,13 +348,6 @@ export function Preview({
       ];
     })
   );
-  const focus = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (focusMeaning && focus.current) {
-      focus.current.scrollIntoView({ block: "center" });
-      focus.current.focus({ preventScroll: true });
-    }
-  }, [focusMeaning]);
   return (
     <EntryDialectContext.Provider
       value={view.target_locale === "en-US" ? "en-US" : "en-GB"}
@@ -572,41 +360,19 @@ export function Preview({
           <Card
             className="lexicon-review-overview"
             aria-labelledby={headingId}
-            title={<h2 id={headingId}>{heading ?? t("review_draft")}</h2>}
-            extra={versionControl}
+            title={<h2 id={headingId}>{t("review_draft")}</h2>}
           >
             <div className="lexicon-review-entry">
               <div>
-                {headwordField ?? (
-                  <>
-                    <div className="lexicon-review-label">
-                      {t("review_headword")}
-                    </div>
-                    <strong className="lexicon-review-headword tsz-words">
-                      {dialectDraft?.headword || view.forms[0]?.text || "—"}
-                    </strong>
-                  </>
-                )}
+                <div className="lexicon-review-label">{t("review_entry")}</div>
+                <strong className="lexicon-review-headword tsz-words">
+                  {dialectDraft?.headword || view.forms[0]?.text || "—"}
+                </strong>
               </div>
               <div className="lexicon-review-entry-details">
                 <div>
                   <h3>{t("form")}</h3>
                   <ReviewForms rows={view.forms} />
-                  {publishedFormEditor?.pos.some(
-                    (pos) => pos.form_groups.length
-                  ) && (
-                    <details>
-                      <summary>{t("form_question_settings")}</summary>
-                      <PartOfSpeechLabelsProvider items={catalog?.items}>
-                        <FormTypeLabelsProvider items={catalog?.form_types}>
-                          <PublishedFormQuestions
-                            editor={publishedFormEditor}
-                            settings={dialectDraft?.form_question_eligibility}
-                          />
-                        </FormTypeLabelsProvider>
-                      </PartOfSpeechLabelsProvider>
-                    </details>
-                  )}
                 </div>
                 <MeaningGroups groups={view.meaning_groups} />
               </div>
@@ -647,21 +413,7 @@ export function Preview({
               description={warnings.length === 1 ? warnings[0] : undefined}
             />
           )}
-          <div
-            className={
-              showIndex
-                ? "lexicon-review-reading has-index"
-                : "lexicon-review-reading"
-            }
-          >
-            {showIndex && (
-              <MeaningIndex
-                headingId={headingId}
-                meanings={view.meanings}
-                posByMeaning={posByMeaning}
-                focusMeaning={focusMeaning}
-              />
-            )}
+          <div className="lexicon-review-reading">
             <div className="lexicon-review-meanings">
               {!view.meanings.length && (
                 <Card>
@@ -681,9 +433,6 @@ export function Preview({
                     className="lexicon-review-meaning"
                     key={meaning.id}
                     aria-labelledby={meaningTitleId}
-                    ref={meaning.id === focusMeaning ? focus : undefined}
-                    id={`${headingId}-card-${meaning.id}`}
-                    tabIndex={-1}
                     title={
                       <>
                         <h2 id={meaningTitleId}>
@@ -701,20 +450,6 @@ export function Preview({
                         </h2>
                         <MeaningMetadataSummary meaning={meaning} />
                       </>
-                    }
-                    extra={
-                      onEditMeaning && (
-                        <Button
-                          size="small"
-                          type="link"
-                          onClick={() => onEditMeaning(meaning.id)}
-                          aria-label={t("panel_edit_meaning", {
-                            p0: index + 1
-                          })}
-                        >
-                          {t("panel_edit")}
-                        </Button>
-                      )
                     }
                   >
                     {dialectDraft && (
