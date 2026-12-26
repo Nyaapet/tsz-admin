@@ -2,19 +2,23 @@
   width: min(440px, 100%);
 }
 
-.admin-boot-connection .ui-card {
+.admin-boot-connection .ny-ui-card {
   border: 1px solid var(--ui-color-border-secondary);
   border-radius: var(--ui-border-radius-lg);
   box-shadow: var(--ui-shadow-sm);
 }
 
-.admin-boot-connection .ui-card-head {
+.admin-boot-connection .ny-ui-card-head {
   padding: var(--ui-space-5) var(--ui-space-6) 0;
   border-bottom: 0;
 }
 
-.admin-boot-connection .ui-card-body {
+.admin-boot-connection .ny-ui-card-body {
   padding: var(--ui-space-3) var(--ui-space-6) var(--ui-space-6);
+}
+
+.admin-boot-connection .ny-button {
+  width: 100%;
 }
 
 .admin-boot-connection__heading {
