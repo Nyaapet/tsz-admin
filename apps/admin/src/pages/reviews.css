@@ -1,0 +1,4 @@
+/* 关键词字段沿用筛选区搜索框的弹性宽度。 */
+.ui-filter-fields > .review-keyword-field {
+  flex: 2 1 13rem;
+}

@@ -1,4 +1,10 @@
-import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
+import { Button as FilterButton, Input, Select, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import { RotateCwIcon, SearchIcon } from "lucide-react";
+import { useOutletContext } from "react-router-dom";
+import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
+import type { ConsoleOutletContext } from "@/layouts/ConsoleLayout";
+import { FilterForm } from "@tsz/ui/admin/editor";
 import { useContentTranslation } from "@/features/content/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
@@ -14,10 +20,11 @@ import {
   Result,
   RetryAlert
 } from "@tsz/ui/admin/display";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
+import { Form } from "@tsz/ui/admin/forms";
 import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { WordlistDetails } from "@/features/wordlists/WordlistDetails";
+import "./reviews.css";
 
 const initialQuery: WordlistManagementQuery = {
   page: 1,
@@ -42,6 +49,8 @@ export function ReviewsPage() {
 
 function ReviewQueue({ adminId }: { adminId: string }) {
   const { t } = useContentTranslation();
+  const { t: uiText } = useInterfaceTranslation();
+  const layout = useOutletContext<ConsoleOutletContext | undefined>();
   const reviewLabels = {
     none: t("not_submitted"),
     pending: t("pending"),
@@ -74,46 +83,64 @@ function ReviewQueue({ adminId }: { adminId: string }) {
           />
         }
       />
-      <FilterForm
-        form={form}
-        initialValues={{ review_state: "pending" }}
-        onFinish={(values) =>
-          setQuery({
-            page: 1,
-            page_size: query.page_size,
-            q: values.q?.trim(),
-            review_state: values.review_state
-          })
-        }
-        actions={
-          <FilterActions
-            submitLabel={t("search")}
-            resetLabel={t("reset")}
-            onReset={() => {
-              form.resetFields();
-              setQuery(initialQuery);
-            }}
-          />
-        }
-      >
-        <Form.Item name="q" label={t("keyword")}>
-          <Input
-            aria-label={t("search_wordlists")}
-            maxLength={100}
-            placeholder={t("wordlist_search_placeholder")}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item name="review_state" label={t("review_state")}>
-          <Select
-            aria-label={t("review_state")}
-            options={Object.entries(reviewLabels).map(([value, label]) => ({
-              value,
-              label
-            }))}
-          />
-        </Form.Item>
-      </FilterForm>
+      <Theme mode={layout?.theme ?? "system"}>
+        <FilterForm
+          form={form}
+          initialValues={{ review_state: "pending" }}
+          onFinish={(values) =>
+            setQuery({
+              page: 1,
+              page_size: query.page_size,
+              q: values.q?.trim(),
+              review_state: values.review_state
+            })
+          }
+          actions={
+            <>
+              <FilterButton type="submit" variant="primary">
+                <SearchIcon size={16} aria-hidden="true" />
+                {t("search")}
+              </FilterButton>
+              <FilterButton
+                type="button"
+                onClick={() => {
+                  form.resetFields();
+                  setQuery(initialQuery);
+                }}
+              >
+                <RotateCwIcon size={16} aria-hidden="true" />
+                {t("reset")}
+              </FilterButton>
+            </>
+          }
+        >
+          <Form.Item
+            name="q"
+            label={t("keyword")}
+            className="review-keyword-field"
+            getValueProps={(value: string | undefined) => ({
+              value: value ?? ""
+            })}
+          >
+            <Input
+              aria-label={t("search_wordlists")}
+              maxLength={100}
+              placeholder={t("wordlist_search_placeholder")}
+              clearLabel={uiText("actions.clear")}
+              allowClear
+            />
+          </Form.Item>
+          <Form.Item name="review_state" label={t("review_state")}>
+            <Select
+              aria-label={t("review_state")}
+              options={Object.entries(reviewLabels).map(([value, label]) => ({
+                value,
+                label
+              }))}
+            />
+          </Form.Item>
+        </FilterForm>
+      </Theme>
       <Card size="small">
         {result.isError && (
           <RetryAlert
