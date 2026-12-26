@@ -6,6 +6,7 @@ import { App, Modal } from "@tsz/ui/admin/overlays";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { useState } from "react";
 import { api, usePermission } from "@/lib/auth";
+import "./teacher-certification.css";
 
 export function RevokeTeacherButton({
   userId,
@@ -54,6 +55,7 @@ export function RevokeTeacherButton({
         {t("revoke_title")}
       </Button>
       <Modal
+        wrapClassName="teacher-revoke-modal"
         title={t("revoke_title")}
         open={open}
         confirmLoading={mutation.isPending}
@@ -65,8 +67,11 @@ export function RevokeTeacherButton({
         }}
         destroyOnHidden
       >
-        <p>{t("revoke_help")}</p>
+        <div className="teacher-revoke-modal__notice">
+          <p>{t("revoke_help")}</p>
+        </div>
         <Form
+          className="teacher-revoke-modal__form"
           form={form}
           layout="vertical"
           onFinish={(value) => mutation.mutate(value)}

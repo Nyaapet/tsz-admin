@@ -392,26 +392,29 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ui-space-3);
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border-radius: var(--ui-border-radius-dashboard-control);
+  background: var(--ui-color-fill-alter);
 }
 
 .user-management-drawer-teacher .ui-btn {
-  min-height: var(--ui-control-height-sm);
-  padding-inline: 0;
-  border-color: transparent;
-  border-radius: var(--ui-border-radius);
-  background: transparent;
+  min-height: var(--ui-control-height);
+  padding-inline: var(--ui-space-3);
+  border-color: var(--ui-color-danger-border);
+  border-radius: var(--ui-border-radius-full);
+  background: var(--ui-color-bg-container);
   color: var(--ui-color-error);
   font-size: var(--ui-font-size-compact);
 }
 
 .user-management-drawer-teacher .ui-btn:hover {
-  border-color: transparent;
-  background: transparent;
+  border-color: var(--ui-color-error-border);
+  background: var(--ui-color-error-bg);
   color: var(--ui-color-error-hover);
 }
 
 .user-management-drawer-teacher .ui-btn:focus-visible {
-  border-color: transparent;
+  border-color: var(--ui-color-error-border);
   background: var(--ui-color-error-bg);
 }
 
