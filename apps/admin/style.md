@@ -123,6 +123,8 @@ export function FavoritesFilter() {
 
 **表格与分页**　[基础表格](src/catalog/controls/Table.tsx) 和 [分页器](src/catalog/controls/Pagination.tsx) 从 `@tsz/ui/admin/table` 导入。基础表格展示行选择、排序与翻页，分页器独立控制当前页和每页条数。完整管理页使用 [AdminTable](src/components/AdminTable.tsx)，参考 [管理表格示例](src/catalog/examples/AdminTable.tsx)。每张业务表使用独立的 `tableId`，示例专用 ID 不得沿用。列偏好在列设置中恢复默认。简单嵌入式结果仍用 `ResultGrid`。
 
+固定列需要不透明底色，避免横向滚动时下层文字透出。公共表格和旧词库表头、悬停行共用 `--ui-color-table-fill`。当前试听行用 `ui-table-row-active` 显式标记。基本高亮在不支持 `:has()` 与 `color-mix()` 的环境下也要可见。
+
 启用 Apple 外观的无边框表格，单层表头、悬停行和选中行只在整行两端使用 `--ui-border-radius`，中间各列保持连贯。行选择列的勾选和显式的 `ui-table-row-active`（如当前试听行）触发整行高亮，普通复选字段不影响行底色。固定列使用与整行一致的不透明底色，横向滚动时不得透出下层文字。合并行及带边框的表格保留原有网格。
 
 同一外观下，分页器的页码和翻页箭头以 `--ui-control-height` 为最小边长，多位页码按内容加宽。选中和悬停共用同一外框和圆角。页码统一使用半粗等宽数字，切换时保持宽度稳定。当前页保留主题色描边和浅底，其他可用项悬停时使用中性底色。禁用项不响应悬停，键盘焦点框与相邻页码留出间隔。

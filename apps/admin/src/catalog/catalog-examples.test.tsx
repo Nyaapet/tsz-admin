@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { AdminControls } from "@tsz/ui/admin/context";
+import GatedButtonDemo from "./controls/GatedButton";
 import Directory from "./examples/Directory";
 import Filters from "./examples/Filters";
 import Review from "./examples/Review";
@@ -78,4 +80,24 @@ it("只看待核对时确认当前条会显示下一条，切换口音不改变�
   fireEvent.click(screen.getByRole("radio", { name: "美式" }));
   expect(screen.getByText("They live near the city center.")).toBeVisible();
   expect(screen.getByText("已核对 1 / 8")).toBeVisible();
+});
+
+it("禁用示例不会覆盖已核对状态，重新启用后可以继续操作", () => {
+  const demo = (disabled: boolean) => (
+    <AdminControls componentDisabled={disabled}>
+      <GatedButtonDemo />
+    </AdminControls>
+  );
+  const { rerender } = render(demo(false));
+  const check = screen.getByRole("checkbox", { name: "已核对内容" });
+  const finish = screen.getByRole("button", { name: "标记完成" });
+  fireEvent.click(check);
+  expect(finish).toBeEnabled();
+  rerender(demo(true));
+  expect(finish).toBeDisabled();
+  fireEvent.click(finish);
+  expect(check).toBeChecked();
+  rerender(demo(false));
+  fireEvent.click(finish);
+  expect(check).not.toBeChecked();
 });

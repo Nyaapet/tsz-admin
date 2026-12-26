@@ -372,6 +372,17 @@
   }
 }
 
+/* 固定列遮住滚动内容。基础底色和当前行不依赖 :has() 或混色支持。 */
+[data-admin-skin="apple"] .ui-table:not(.ui-table-bordered) table {
+  & > .ui-table-thead > tr:only-child > th,
+  & > .ui-table-tbody > .ui-table-row > .ui-table-cell-row-hover {
+    background-color: var(--ui-color-table-fill);
+  }
+  & > .ui-table-tbody > .ui-table-row-active > .ui-table-cell {
+    background-color: var(--ui-color-selected);
+  }
+}
+
 /* 表头、悬停和选中行只圆两端。保留分隔线占位，避免悬停时改变行高。 */
 [data-admin-skin="apple"]
   .ui-table:not(.ui-table-bordered)
@@ -385,12 +396,6 @@
       :has(> .ui-table-selection-cell [aria-checked="true"])
     )
     > .ui-table-cell {
-    /* 固定列会叠在滚动内容上，同一行使用一致的不透明底色。 */
-    background-color: color-mix(
-      in srgb,
-      var(--ui-color-text) 5%,
-      var(--ui-color-bg-container)
-    );
     border-bottom-color: var(--ui-color-bg-container);
     &:first-child {
       border-start-start-radius: var(--ui-border-radius);
@@ -413,10 +418,7 @@
   }
   &
     > .ui-table-tbody
-    > .ui-table-row:is(
-      .ui-table-row-active,
-      :has(> .ui-table-selection-cell [aria-checked="true"])
-    )
+    > .ui-table-row:has(> .ui-table-selection-cell [aria-checked="true"])
     > .ui-table-cell {
     background-color: var(--ui-color-selected);
   }

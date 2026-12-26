@@ -270,6 +270,7 @@
     --ui-color-link: var(--admin-accent-ink, #005bba);
     --ui-color-primary-ink: var(--ui-color-link);
     --ui-color-primary-ink-hover: var(--ui-color-link);
+    --ui-color-table-fill: var(--ui-color-bg-layout);
     --ui-color-primary-hover: var(--ui-color-primary);
     --ui-color-primary-active: var(--ui-color-primary);
     --ui-color-dashboard-action: var(--ui-color-primary);
@@ -293,6 +294,11 @@
   /* 不支持 color-mix 的浏览器仍使用可用的主题色与明暗底色。 */
   @supports (color: color-mix(in srgb, black, white)) {
     [data-admin-skin="apple"] {
+      --ui-color-table-fill: color-mix(
+        in srgb,
+        var(--ui-color-text) 5%,
+        var(--ui-color-bg-container)
+      );
       --ui-color-primary-ink-hover: color-mix(
         in srgb,
         var(--ui-color-link),

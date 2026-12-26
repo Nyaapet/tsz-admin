@@ -14,7 +14,7 @@ export default function Example() {
         已核对内容
       </Checkbox>
       <GatedButton
-        disabled={!selected}
+        disabled={!selected || undefined}
         reason="请先核对内容"
         onClick={() => setSelected(false)}
       >

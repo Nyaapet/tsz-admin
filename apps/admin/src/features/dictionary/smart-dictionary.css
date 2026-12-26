@@ -684,11 +684,7 @@
   }
   & .word-table th,
   & .word-table tr:not([data-selected]):hover td {
-    background: color-mix(
-      in srgb,
-      var(--ui-color-text) 5%,
-      var(--ui-color-bg-container)
-    );
+    background: var(--ui-color-table-fill);
   }
   & .word-table tr[data-selected] td {
     background: var(--ui-color-selected);
