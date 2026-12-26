@@ -195,7 +195,7 @@ describe("SubPartOfSpeechPanel", () => {
     const visible = renderPanel();
     const referencedRow = screen.getByText("可数名词").closest("tr")!;
     const referencedDelete = within(referencedRow)
-      .getByText("删 除")
+      .getByText("删除")
       .closest("button")!;
     expect(referencedDelete).toBeDisabled();
     expect(referencedDelete.parentElement).toHaveAttribute(
@@ -204,11 +204,10 @@ describe("SubPartOfSpeechPanel", () => {
     );
     const unreferencedRow = screen.getByText("集合名词").closest("tr")!;
     expect(
-      within(unreferencedRow).getByText("删 除").closest("button")
+      within(unreferencedRow).getByText("删除").closest("button")
     ).toBeEnabled();
     expect(
-      within(unreferencedRow).getByText("删 除").closest("button")
-        ?.parentElement
+      within(unreferencedRow).getByText("删除").closest("button")?.parentElement
     ).not.toHaveAttribute("data-tooltip");
     visible.unmount();
     renderPanel(null);
@@ -225,7 +224,7 @@ describe("SubPartOfSpeechPanel", () => {
       nameZh: "物质名词",
       nameEn: "Mass noun"
     });
-    fireEvent.click(screen.getByText("新 建"));
+    fireEvent.click(screen.getByText("新建"));
 
     await waitFor(() =>
       expect(api.create).toHaveBeenCalledWith({
@@ -254,7 +253,7 @@ describe("SubPartOfSpeechPanel", () => {
       const callbacks = renderPanel();
       callbacks.openCreate();
       fillSubForm({ nameZh: "物质名词", nameEn: "Mass noun" });
-      fireEvent.click(screen.getByText("新 建"));
+      fireEvent.click(screen.getByText("新建"));
       await waitFor(() =>
         expect(api.create).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -273,14 +272,14 @@ describe("SubPartOfSpeechPanel", () => {
   it("修改未引用细分词性不提交编码，仍可修改名称和序号", async () => {
     renderPanel();
     const row = screen.getByText("集合名词").closest("tr")!;
-    fireEvent.click(within(row).getByText("修 改"));
+    fireEvent.click(within(row).getByText("修改"));
     expect(screen.queryByLabelText("编码")).not.toBeInTheDocument();
     expect(screen.getByLabelText("序号")).toHaveValue("20");
     fillSubForm({
       nameZh: "集合类名词",
       nameEn: "Collective noun"
     });
-    fireEvent.click(screen.getByText("保 存"));
+    fireEvent.click(screen.getByText("保存"));
 
     await waitFor(() =>
       expect(api.update).toHaveBeenCalledWith({
@@ -302,7 +301,7 @@ describe("SubPartOfSpeechPanel", () => {
   it("已被词义引用的细分词性不展示编码且仍可编辑序号", () => {
     renderPanel();
     const row = screen.getByText("可数名词").closest("tr")!;
-    fireEvent.click(within(row).getByText("修 改"));
+    fireEvent.click(within(row).getByText("修改"));
     expect(screen.queryByLabelText("编码")).not.toBeInTheDocument();
     // 序号不受引用限制，照样能改。
     expect(screen.getByLabelText("序号")).toBeEnabled();
@@ -311,10 +310,10 @@ describe("SubPartOfSpeechPanel", () => {
   it("已引用细分词性修改序号时不提交编码", async () => {
     renderPanel();
     const row = screen.getByText("可数名词").closest("tr")!;
-    fireEvent.click(within(row).getByText("修 改"));
+    fireEvent.click(within(row).getByText("修改"));
     fireEvent.change(screen.getByLabelText("序号"), { target: { value: "5" } });
     fillSubForm({ nameZh: "可数名词", nameEn: "Countable noun" });
-    fireEvent.click(screen.getByText("保 存"));
+    fireEvent.click(screen.getByText("保存"));
 
     await waitFor(() =>
       expect(api.update).toHaveBeenCalledWith(
@@ -330,12 +329,12 @@ describe("SubPartOfSpeechPanel", () => {
   it("正式英文在同一基本词性下允许重复", async () => {
     renderPanel();
     const row = screen.getByText("集合名词").closest("tr")!;
-    fireEvent.click(within(row).getByText("修 改"));
+    fireEvent.click(within(row).getByText("修改"));
     fillSubForm({
       nameZh: "不可数抽象名词",
       nameEn: "Countable noun"
     });
-    fireEvent.click(screen.getByText("保 存"));
+    fireEvent.click(screen.getByText("保存"));
 
     await waitFor(() =>
       expect(api.update).toHaveBeenCalledWith(
@@ -349,9 +348,9 @@ describe("SubPartOfSpeechPanel", () => {
   it("未引用细分词性二次确认后删除", async () => {
     const callbacks = renderPanel();
     const row = screen.getByText("集合名词").closest("tr")!;
-    fireEvent.click(within(row).getByText("删 除"));
+    fireEvent.click(within(row).getByText("删除"));
     const dialog = await findDeleteConfirm();
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
     await waitFor(() =>
       expect(api.remove).toHaveBeenCalledWith({
         partId: "pos-noun",
@@ -368,9 +367,9 @@ describe("SubPartOfSpeechPanel", () => {
     api.remove.mockRejectedValueOnce(failure);
     const callbacks = renderPanel();
     const row = screen.getByText("集合名词").closest("tr")!;
-    fireEvent.click(within(row).getByText("删 除"));
+    fireEvent.click(within(row).getByText("删除"));
     const dialog = await findDeleteConfirm();
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
     await waitFor(() =>
       expect(callbacks.onError).toHaveBeenCalledWith(failure)
     );
@@ -382,7 +381,7 @@ describe("SubPartOfSpeechPanel", () => {
     api.list.data = undefined;
     renderPanel();
     expect(screen.getByText("细分词性加载失败")).toBeVisible();
-    fireEvent.click(screen.getByText("重 试"));
+    fireEvent.click(screen.getByText("重试"));
     expect(api.refetch).toHaveBeenCalledTimes(1);
   });
 
@@ -392,7 +391,7 @@ describe("SubPartOfSpeechPanel", () => {
     const callbacks = renderPanel();
     callbacks.openCreate();
     fillSubForm({ nameZh: "物质名词", nameEn: "Mass noun" });
-    fireEvent.click(screen.getByText("新 建"));
+    fireEvent.click(screen.getByText("新建"));
     await waitFor(() =>
       expect(callbacks.onError).toHaveBeenCalledWith(failure)
     );
@@ -469,9 +468,9 @@ describe("SubPartOfSpeechPanel 「全部」视图", () => {
     ]);
 
     const verbRow = screen.getByText("及物动词").closest("tr")!;
-    fireEvent.click(within(verbRow).getByText("删 除"));
+    fireEvent.click(within(verbRow).getByText("删除"));
     const dialog = await findDeleteConfirm("及物动词");
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
     await waitFor(() =>
       expect(api.remove).toHaveBeenCalledWith({
         partId: "pos-verb",
@@ -522,7 +521,7 @@ describe("SubPartOfSpeechPanel 「全部」视图", () => {
       nameZh: "使役动词",
       nameEn: "Causative verb"
     });
-    fireEvent.click(screen.getByText("新 建"));
+    fireEvent.click(screen.getByText("新建"));
     await waitFor(() =>
       expect(api.create).toHaveBeenCalledWith({
         partId: "pos-verb",
@@ -535,9 +534,9 @@ describe("SubPartOfSpeechPanel 「全部」视图", () => {
     );
 
     const verbRow = screen.getByText("及物动词").closest("tr")!;
-    fireEvent.click(within(verbRow).getByText("修 改"));
+    fireEvent.click(within(verbRow).getByText("修改"));
     fillSubForm({ nameZh: "及物动词", nameEn: "Transitive verb" });
-    fireEvent.click(screen.getByText("保 存"));
+    fireEvent.click(screen.getByText("保存"));
     await waitFor(() =>
       expect(api.update).toHaveBeenCalledWith(
         expect.objectContaining({ partId: "pos-verb", subId: "sub-transitive" })
@@ -566,7 +565,7 @@ describe("SubPartFormModal 表单默认值", () => {
     });
     await expectDisplayNamesNotDerived();
     fillSubForm({ nameZh: "物质名词", nameEn: "Mass noun" });
-    fireEvent.click(screen.getByText("新 建"));
+    fireEvent.click(screen.getByText("新建"));
     await waitFor(() =>
       expect(api.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -612,8 +611,8 @@ it.each(["lexicon_settings.edit_sub", "lexicon_settings.delete"])(
     });
     renderPanel();
     const row = screen.getByText("集合名词").closest("tr")!;
-    const edit = within(row).getByText("修 改").closest("button");
-    const remove = within(row).getByText("删 除").closest("button");
+    const edit = within(row).getByText("修改").closest("button");
+    const remove = within(row).getByText("删除").closest("button");
     if (key === "lexicon_settings.delete") {
       expect(edit).toBeDisabled();
       expect(remove).toBeEnabled();

@@ -23,7 +23,10 @@ import {
 } from "@tsz/ui/admin/display";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
+import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
+import type { TableColumnsType } from "@tsz/ui/admin/table";
+import { AdminTable, AdminTableToolbar } from "@/components/AdminTable";
+import { TableEmptyState } from "@/components/TableEmptyState";
 
 import dayjs from "dayjs";
 import type { AiCallCost, AiCallPurpose, AiLedgerItem } from "@tsz/types";
@@ -81,11 +84,13 @@ const columns = (
       )
     },
     {
+      key: "purpose",
       title: t("purpose"),
       width: 100,
       render: (_, row) => t(`purpose_${row.purpose ?? "question_generation"}`)
     },
     {
+      key: "model_phase",
       title: t("model_phase"),
       width: 150,
       render: (_, row) => (
@@ -104,6 +109,7 @@ const columns = (
       )
     },
     {
+      key: "outcome",
       title: t("result"),
       width: 88,
       render: (_, row) => {
@@ -118,6 +124,7 @@ const columns = (
       }
     },
     {
+      key: "io_tokens",
       title: <Tooltip title={t("io_tokens")}>{t("io")}</Tooltip>,
       width: 136,
       align: "right",
@@ -135,6 +142,7 @@ const columns = (
       )
     },
     {
+      key: "cache_hit",
       title: t("cache_hit"),
       width: 112,
       align: "right",
@@ -162,6 +170,7 @@ const columns = (
       }
     },
     {
+      key: "duration",
       title: t("duration"),
       width: 96,
       align: "right",
@@ -173,6 +182,7 @@ const columns = (
       )
     },
     {
+      key: "estimated_cost",
       title: t("estimated_cost"),
       width: 120,
       align: "right",
@@ -235,6 +245,12 @@ function Ledger({ adminId }: { adminId: string }) {
   const data = costs?.ledger;
   const costByCall = new Map(costs?.costs.map((cost) => [cost.call_id, cost]));
   const summary = data?.summary;
+  const recordsTitle = (
+    <>
+      <h2 className="ai-ledger-table-title">{t("call_details")}</h2>
+      <Tag>{runId || purpose ? t("filtered") : t("all_calls")}</Tag>
+    </>
+  );
   return (
     <Flex vertical gap={16} className="ai-ledger">
       <PageHeader
@@ -245,62 +261,64 @@ function Ledger({ adminId }: { adminId: string }) {
             items={[{ title: t("system_settings") }]}
           />
         }
-      />
-      <Flex justify="space-between" align="center" wrap gap={12}>
-        <Flex align="center" wrap gap={8} role="status">
-          <Typography.Text type="secondary">
-            {t("deepseek_balance")}
-          </Typography.Text>
-          {balance.isError ? (
-            <Tag color="error">{t("balance_unavailable")}</Tag>
-          ) : balance.isPending ? (
-            <Typography.Text type="secondary">
-              {t("balance_loading")}
-            </Typography.Text>
-          ) : (
-            balance.data.balance_infos.map(
-              ({ currency, total_balance }, index) => (
-                <Typography.Text
-                  key={`${currency}-${index}`}
-                  strong
-                  className="ai-ledger-number"
-                >
-                  {`${currency === "CNY" ? "¥" : "US$"}${total_balance}`}
+        actions={
+          <Flex align="center" wrap gap={12}>
+            <Flex align="center" wrap gap={8} role="status">
+              <Typography.Text type="secondary">
+                {t("deepseek_balance")}
+              </Typography.Text>
+              {balance.isError ? (
+                <Tag color="error">{t("balance_unavailable")}</Tag>
+              ) : balance.isPending ? (
+                <Typography.Text type="secondary">
+                  {t("balance_loading")}
                 </Typography.Text>
-              )
-            )
-          )}
-        </Flex>
-        <Space>
-          <Popover
-            trigger="click"
-            title={t("statistics_basis")}
-            content={
-              <div className="ai-ledger-explanation">
-                <p>{t("summary_help")}</p>
-                <p>{t("cache_help")}</p>
-                <p>{t("response_help")}</p>
-                <p>{t("pricing_help")}</p>
-              </div>
-            }
-          >
-            <Button type="text" icon={<InfoIcon />}>
-              {t("statistics_basis")}
-            </Button>
-          </Popover>
-          <Button
-            icon={<RotateCwIcon />}
-            aria-label={t("refresh_ledger")}
-            loading={ledger.isFetching}
-            onClick={() => {
-              void ledger.refetch();
-              void balance.refetch({ cancelRefetch: false });
-            }}
-          >
-            {t("refresh")}
-          </Button>
-        </Space>
-      </Flex>
+              ) : (
+                balance.data.balance_infos.map(
+                  ({ currency, total_balance }, index) => (
+                    <Typography.Text
+                      key={`${currency}-${index}`}
+                      strong
+                      className="ai-ledger-number"
+                    >
+                      {`${currency === "CNY" ? "¥" : "US$"}${total_balance}`}
+                    </Typography.Text>
+                  )
+                )
+              )}
+            </Flex>
+            <Space>
+              <Popover
+                trigger="click"
+                title={t("statistics_basis")}
+                content={
+                  <div className="ai-ledger-explanation">
+                    <p>{t("summary_help")}</p>
+                    <p>{t("cache_help")}</p>
+                    <p>{t("response_help")}</p>
+                    <p>{t("pricing_help")}</p>
+                  </div>
+                }
+              >
+                <Button type="text" icon={<InfoIcon />}>
+                  {t("statistics_basis")}
+                </Button>
+              </Popover>
+              <Button
+                icon={<RotateCwIcon />}
+                aria-label={t("refresh_ledger")}
+                loading={ledger.isFetching}
+                onClick={() => {
+                  void ledger.refetch();
+                  void balance.refetch({ cancelRefetch: false });
+                }}
+              >
+                {t("refresh")}
+              </Button>
+            </Space>
+          </Flex>
+        }
+      />
       {!ledger.isError && (
         <Card className="ai-ledger-overview" styles={{ body: { padding: 0 } }}>
           <section
@@ -352,118 +370,113 @@ function Ledger({ adminId }: { adminId: string }) {
           </section>
         </Card>
       )}
-      <Card className="ai-ledger-records" styles={{ body: { padding: 0 } }}>
-        {costs && (
-          <div style={{ padding: "16px 20px 0" }}>
-            <Typography.Text strong>
-              {t("filtered_cost", {
-                value: displayCost(costs.cost_summary.estimated_cost_cny)
-              })}
-            </Typography.Text>
-            <Typography.Text type="secondary">
-              {" "}
-              {t("priced_calls", {
-                priced: costs.cost_summary.priced_calls,
-                total: costs.cost_summary.total_calls
-              })}
-            </Typography.Text>
-            {costs.cost_summary.unknown_calls > 0 && (
-              <Typography.Text type="warning">
-                {" "}
-                {t("unknown_cost_calls", {
-                  count: costs.cost_summary.unknown_calls
-                })}
-                {costs.cost_summary.estimated_cost_cny !== null
-                  ? t("partial_cost")
-                  : ""}
-              </Typography.Text>
-            )}
-          </div>
-        )}
-        <div className="ai-ledger-toolbar">
-          <div className="ai-ledger-table-title">
-            <Typography.Text strong>{t("call_details")}</Typography.Text>
-            <Typography.Text type="secondary">
-              {runId || purpose ? t("filtered") : t("all_calls")}
-            </Typography.Text>
-          </div>
-          <Form
-            form={form}
-            layout="inline"
-            onFinish={(values) => {
-              setRunId(values.run_id?.trim() || undefined);
-              setPurpose(values.purpose);
+      <FilterForm
+        form={form}
+        onFinish={(values) => {
+          setRunId(values.run_id?.trim() || undefined);
+          setPurpose(values.purpose);
+          setPage(1);
+        }}
+        actions={
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={() => {
+              form.resetFields();
+              setRunId(undefined);
+              setPurpose(undefined);
               setPage(1);
             }}
-            className="ai-ledger-filter"
-          >
-            <Form.Item name="purpose" label={t("purpose")}>
-              <Select
-                allowClear
-                disabled={data?.purpose_filter_supported !== true}
-                placeholder={
-                  data?.purpose_filter_supported === true
-                    ? t("all_purposes")
-                    : t("purpose_unsupported")
-                }
-                style={{ width: 140 }}
-                options={Object.entries(callPurposeLabels).map(([value]) => ({
-                  value,
-                  label: t(`purpose_${value as AiCallPurpose}`)
-                }))}
-              />
-            </Form.Item>
-            <Form.Item
-              name="run_id"
-              label={t("run_id")}
-              rules={[
-                {
-                  message: <AiText message="uuid_required" />,
-                  validator: (_, value?: string) =>
-                    !value?.trim() ||
-                    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-                      value.trim()
-                    )
-                      ? Promise.resolve()
-                      : Promise.reject(new Error("invalid_run_uuid"))
-                }
-              ]}
-            >
-              <Input allowClear placeholder={t("run_placeholder")} />
-            </Form.Item>
-            <Space>
-              <Button type="primary" htmlType="submit">
-                {t("search")}
-              </Button>
-              <Button
-                onClick={() => {
-                  form.resetFields();
-                  setRunId(undefined);
-                  setPurpose(undefined);
-                  setPage(1);
-                }}
-              >
-                {t("reset")}
-              </Button>
-            </Space>
-          </Form>
-        </div>
-        {ledger.isError ? (
-          <Alert
-            type="error"
-            showIcon
-            title={t("ledger_unavailable")}
-            description={t("ledger_failed_help")}
           />
+        }
+      >
+        <Form.Item name="purpose" label={t("purpose")}>
+          <Select
+            allowClear
+            disabled={data?.purpose_filter_supported !== true}
+            placeholder={
+              data?.purpose_filter_supported === true
+                ? t("all_purposes")
+                : t("purpose_unsupported")
+            }
+            options={Object.entries(callPurposeLabels).map(([value]) => ({
+              value,
+              label: t(`purpose_${value as AiCallPurpose}`)
+            }))}
+          />
+        </Form.Item>
+        <Form.Item
+          name="run_id"
+          label={t("run_id")}
+          rules={[
+            {
+              message: <AiText message="uuid_required" />,
+              validator: (_, value?: string) =>
+                !value?.trim() ||
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+                  value.trim()
+                )
+                  ? Promise.resolve()
+                  : Promise.reject(new Error("invalid_run_uuid"))
+            }
+          ]}
+        >
+          <Input allowClear placeholder={t("run_placeholder")} />
+        </Form.Item>
+      </FilterForm>
+      <Card className="ai-ledger-records" size="small">
+        {ledger.isError ? (
+          <>
+            <AdminTableToolbar>{recordsTitle}</AdminTableToolbar>
+            <Alert
+              type="error"
+              showIcon
+              title={t("ledger_unavailable")}
+              description={t("ledger_failed_help")}
+            />
+          </>
         ) : (
-          <Table<AiLedgerItem>
+          <AdminTable<AiLedgerItem>
+            tableId="ai-ledger"
+            toolbar={recordsTitle}
+            toolbarExtra={
+              costs && (
+                <div className="ai-ledger-subtotal">
+                  <Typography.Text strong>
+                    {t("filtered_cost", {
+                      value: displayCost(costs.cost_summary.estimated_cost_cny)
+                    })}
+                  </Typography.Text>
+                  <Typography.Text type="secondary">
+                    {" "}
+                    {t("priced_calls", {
+                      priced: costs.cost_summary.priced_calls,
+                      total: costs.cost_summary.total_calls
+                    })}
+                  </Typography.Text>
+                  {costs.cost_summary.unknown_calls > 0 && (
+                    <Typography.Text type="warning">
+                      {" "}
+                      {t("unknown_cost_calls", {
+                        count: costs.cost_summary.unknown_calls
+                      })}
+                      {costs.cost_summary.estimated_cost_cny !== null
+                        ? t("partial_cost")
+                        : ""}
+                    </Typography.Text>
+                  )}
+                </div>
+              )
+            }
             rowKey="call_id"
             columns={columns(t, costByCall)}
             dataSource={data?.items ?? []}
             loading={ledger.isPending}
             size="middle"
             scroll={{ x: 850 }}
-            locale={{ emptyText: t("empty_calls") }}
+            locale={{
+              emptyText: <TableEmptyState message={t("empty_calls")} />
+            }}
             expandable={{
               columnWidth: 32,
               expandedRowRender: (row) => (

@@ -98,6 +98,41 @@ async function chooseDomain(name: string) {
   );
 }
 describe("媒介语译词", () => {
+  it("紧凑模式点击译词摘要展开，收起后不变更草稿", () => {
+    const update = vi.fn();
+    render(
+      <EquivalentRows
+        compact
+        meaning={{
+          ...initial,
+          equivalents: ["中心", "中央"].map((text, id) => ({
+            id: String(id),
+            locale: "zh-Hans",
+            text
+          }))
+        }}
+        locale="zh-Hans"
+        disabled={false}
+        catalog={catalog}
+        loading={false}
+        catalogError={false}
+        remaining={500}
+        onRetry={vi.fn()}
+        onChange={update}
+      />
+    );
+    const toggle = screen.getByRole("button", { name: "切换中文常见译词" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByText("中心、中央"));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(input()).toBeVisible();
+    expect(toggle).toHaveFocus();
+    const collapse = screen.getByRole("button", { name: "收起中文常见译词" });
+    expect(collapse.tabIndex).toBe(0);
+    fireEvent.click(collapse);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(update).not.toHaveBeenCalled();
+  });
   it("输入法回车不提交，批量去重不覆盖另一语言，新增清除无译词声明", () => {
     render(
       <Editor

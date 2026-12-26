@@ -1,0 +1,170 @@
+/*
+ * 基本词性标签的拖动排序，词形步（step2）与词义步（step3）共用。
+ * 两步共用 forms.pos 的排序交互，标签外观由 Tabs 选择。
+ *
+ * 把手与拖动反馈刻意对齐词形发音里的行拖动（word-creation.css）：那套样式挂在
+ * `.word-sort-actions` 下，标签页没有那层容器，所以这里按同一组视觉参数复刻，
+ * 而不是去动那个被多处共用的选择器。
+ */
+.word-pos-tabs:where(:not(.ui-tabs-pill))
+  > .ui-tabs-nav
+  .ui-tabs-tab-active
+  .word-pos-tab-content {
+  background: var(--ui-color-editor-tab-active);
+}
+
+.word-pos-tabs:where(:not(.ui-tabs-pill))
+  > .ui-tabs-nav
+  .ui-tabs-tab-btn:focus-visible {
+  outline: none;
+}
+
+.word-pos-tabs:where(:not(.ui-tabs-pill))
+  > .ui-tabs-nav
+  .ui-tabs-tab-btn:focus-visible
+  .word-pos-tab-content {
+  outline: var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+.word-pos-tab-handle {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+}
+
+.word-pos-tab-content {
+  display: inline-grid;
+  grid-template-columns: 24px max-content 24px;
+  column-gap: 6px;
+  justify-content: center;
+  min-width: 120px;
+  align-items: center;
+  padding: var(--ui-space-1);
+  border-radius: var(--ui-border-radius-editor-tab);
+  transition: transform 200ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.word-pos-tabs:has(.word-pos-tab-handle.is-dragging) .word-pos-tab-content {
+  pointer-events: none;
+}
+
+.word-pos-tabs:has(.word-pos-tab-handle.is-dragging) .ui-tabs-ink-bar {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-pos-tab-content {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+.word-pos-tab-label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.word-pos-tab-label > .ui-badge:empty {
+  display: none;
+}
+
+.word-pos-tab-handle .word-sort-drag-handle.ui-btn {
+  width: 24px;
+  min-width: 24px;
+  color: var(--ui-color-text-tertiary);
+  cursor: grab;
+  user-select: none;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+.word-pos-tab-handle .word-sort-drag-handle.ui-btn:hover:not(:disabled),
+.word-pos-tab-handle .word-sort-drag-handle.ui-btn:focus-visible {
+  color: var(--ui-color-primary-ink);
+  background: var(--ui-color-editor-handle-hover);
+}
+
+.word-pos-tab-handle .word-sort-drag-handle.ui-btn:active:not(:disabled) {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+
+.word-pos-tab-handle .word-sort-drag-handle.ui-btn:disabled {
+  color: var(--ui-color-editor-handle-disabled);
+  cursor: default;
+}
+
+.word-pos-tab-handle.is-dragging .word-pos-tab-content {
+  opacity: 0;
+}
+
+.word-pos-tab-handle.is-dragging {
+  z-index: 0;
+}
+
+.word-pos-tab-handle.is-dragging:not(:has([data-tab-surface])) {
+  background: var(--ui-color-fill-secondary);
+  border-radius: var(--ui-border-radius);
+}
+
+.word-pos-tab-handle.is-drag-over:not(:has([data-tab-surface])) {
+  background: var(--ui-color-editor-drop-target);
+  border-radius: var(--ui-border-radius-topbar);
+}
+
+.word-pos-tab-drag-preview {
+  position: fixed;
+  z-index: 1100;
+  top: 0;
+  left: 0;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  color: var(--ui-color-primary-ink);
+  font: var(--ui-font-size) / 1.57 var(--ui-font-family);
+  white-space: nowrap;
+  background: var(--ui-color-bg-container);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  box-shadow: var(--ui-shadow-overlay);
+  pointer-events: none;
+}
+
+.word-pos-tab-drag-preview.is-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  box-sizing: border-box;
+  height: var(--ui-control-height);
+  padding-inline: var(--ui-space-3);
+  color: var(--ui-color-text);
+  background: var(--ui-color-bg-container);
+  border-color: var(--ui-color-primary-border);
+  border-radius: var(--ui-border-radius-lg);
+  box-shadow: var(--ui-shadow-overlay);
+}
+
+.word-pos-tab-drag-preview.is-pill > svg {
+  width: var(--ui-space-4);
+  height: var(--ui-space-4);
+  color: var(--ui-color-text-secondary);
+}
+
+.word-pos-tab-native-preview {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.word-pos-tab-actions {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}

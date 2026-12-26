@@ -130,7 +130,7 @@ export const userMessages = {
   ],
   revoke_title: ["撤销教师资格", "撤銷教師資格", "Revoke teacher status"],
   revoke_confirm: ["确认撤销", "確認撤銷", "Confirm revocation"],
-  revoke_cancel: ["取 消", "取 消", "Cancel"],
+  revoke_cancel: ["取消", "取消", "Cancel"],
   revoke_reason: ["撤销原因", "撤銷原因", "Reason for revocation"],
   revoke_required: [
     "请填写撤销原因",

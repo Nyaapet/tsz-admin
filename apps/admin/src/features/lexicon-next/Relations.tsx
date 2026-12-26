@@ -8,7 +8,7 @@ import type {
   WordRelationWritableV3,
   WordMeaningWritableV3
 } from "@tsz/types";
-import { Alert, Button } from "@tsz/ui/admin/display";
+import { RetryAlert } from "@tsz/ui/admin/display";
 import { AdminControls } from "@tsz/ui/admin/context";
 import { useAuthStore } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
@@ -144,10 +144,10 @@ export function Relations({
       onToggle={() => setCollapsed(!collapsed)}
     >
       {targets.failed && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("meaning_relations_failed")}
-          action={<Button onClick={targets.retry}>{t("retry")}</Button>}
+          retryLabel={t("retry")}
+          onRetry={targets.retry}
         />
       )}
       <AdminControls componentDisabled={disabled}>
@@ -274,10 +274,10 @@ export function RelationsPreview({
         )}
       </h4>
       {targets.failed && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("meaning_relations_failed")}
-          action={<Button onClick={targets.retry}>{t("retry")}</Button>}
+          retryLabel={t("retry")}
+          onRetry={targets.retry}
         />
       )}
       {(["derivative", "synonym", "antonym"] as const).map((kind) => {

@@ -23,7 +23,7 @@
   width: var(--ui-space-4);
   height: var(--ui-space-4);
   border-radius: 50%;
-  background: var(--ui-color-bg-container);
+  background: var(--ui-color-switch-thumb, var(--ui-color-bg-container));
   box-shadow: var(--ui-shadow-xs);
   pointer-events: none;
   transition: inset-inline-start var(--ui-motion-duration)

@@ -271,6 +271,7 @@ export function V3FormContentOverview({
     baseRows.map((row, index) => [row.membershipId, index])
   );
   const sorting = useSortableRows({
+    getKey: (row) => row.membershipId,
     items:
       !disabled && !copy?.source && !copy?.busy && showBaseSorting
         ? baseRows

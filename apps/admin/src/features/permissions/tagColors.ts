@@ -1,4 +1,4 @@
-export function tagTextColor(color: string | undefined): string | undefined {
-  if (!color || !/^#[0-9A-Fa-f]{6}$/.test(color)) return undefined;
-  return "#000";
+/** 自定义色只为标签底色着色，文字跟随当前主题。 */
+export function customTagTint(color?: string): string | undefined {
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? color : undefined;
 }

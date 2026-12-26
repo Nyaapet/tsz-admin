@@ -121,7 +121,7 @@
   width: 28px;
   min-width: 28px;
   padding-inline: 0;
-  color: #6f7785;
+  color: var(--wizard-muted, #6f7785);
 }
 
 .v3-meanings-v2 .word-meaning-meta-grid :where(.ui-input, .ui-select) {
@@ -228,7 +228,7 @@
 }
 
 .v3-meanings-v2 .word-grammar-panel .tsz-ve-toolbar {
-  background: #f5faf7;
+  background: var(--wizard-common-panel, #f5faf7);
 }
 
 .v3-meanings-v2 .word-grammar-panel :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
@@ -246,12 +246,12 @@
 }
 
 .v3-meanings-v2 .word-grammar-panel-us .tsz-ve-toolbar {
-  background: #fff0f7;
+  background: var(--wizard-us-panel, #fff0f7);
 }
 
 .v3-meanings-v2 .word-table-row,
 .v3-meanings-v2 .word-meaning-group-item {
-  border-bottom: 1px solid #eceff3;
+  border-bottom: 1px solid var(--wizard-line, #eceff3);
 }
 
 .v3-meanings-v2 .word-table-row:last-of-type,
@@ -417,12 +417,12 @@
 }
 
 .v3-meanings-v2 .word-relation-sound-disabled {
-  color: #bfbfbf;
+  color: var(--wizard-hint, #bfbfbf);
   cursor: not-allowed;
 }
 
 .v3-meanings-v2 .word-relation-unlinked-icon {
-  color: #d48806;
+  color: var(--wizard-warning, #d48806);
   cursor: help;
 }
 
@@ -520,175 +520,6 @@
   overflow-wrap: anywhere;
 }
 
-.v3-product-progress-list :is(.word-progress-done, .word-progress-index) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: var(--ui-font-size-sm);
-  line-height: 1;
-}
-
-.v3-product-progress-list .word-progress-done {
-  color: #576574;
-  background: #f0f2f4;
-}
-
-.v3-product-progress-list .word-progress-index {
-  color: var(--ui-color-text-secondary);
-  background: var(--ui-color-fill-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.v3-product-progress-list
-  .word-creation-progress-row[aria-current="step"]
-  :is(.word-progress-done, .word-progress-index) {
-  color: var(--ui-color-text-light-solid);
-  background: var(--ui-color-primary);
-}
-
-.v3-product-progress-list .word-progress-label {
-  color: var(--ui-color-text);
-  font-weight: 400;
-}
-
-.v3-product-progress-trailing {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
-  justify-self: end;
-  color: var(--ui-color-text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
-.v3-product-progress-list
-  .word-creation-progress-row
-  .v3-product-progress-trailing
-  > .ui-typography {
-  min-width: 0;
-  padding: 0;
-  color: var(--ui-color-text-tertiary);
-  font-size: var(--ui-font-size-sm);
-  background: transparent;
-  border-radius: 0;
-}
-
-:is(.word-creation-shell, .word-creation-progress-drawer)
-  .v3-product-progress-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
-
-.v3-product-progress-group {
-  min-width: 0;
-}
-
-:is(.word-creation-shell, .word-creation-progress-drawer)
-  .v3-product-progress-list
-  .word-creation-progress-row {
-  grid-template-columns: 22px minmax(0, 1fr) auto;
-  gap: 10px;
-  min-height: 40px;
-  padding: var(--ui-space-2);
-  font-size: var(--ui-font-size-compact);
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-  transition: background-color 160ms ease;
-}
-
-:is(.word-creation-shell, .word-creation-progress-drawer)
-  .v3-product-progress-list
-  .word-creation-progress-row:hover {
-  background: var(--ui-color-fill-quaternary);
-}
-
-.v3-product-progress-list .word-creation-progress-row:focus-visible {
-  outline: var(--ui-focus-ring);
-  outline-offset: 2px;
-}
-
-:is(.word-creation-shell, .word-creation-progress-drawer)
-  .v3-product-progress-list
-  .word-creation-progress-row[aria-current="step"] {
-  background: var(--ui-color-primary-bg);
-}
-
-.v3-product-progress-list
-  .word-creation-progress-row[aria-current="step"]
-  .word-progress-label {
-  color: var(--ui-color-primary);
-  font-weight: 600;
-}
-
-.v3-product-progress-chevron {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  color: var(--ui-color-text-description);
-  transition: transform var(--ui-motion-duration-slow, 0.3s);
-}
-
-.v3-product-progress-chevron::before,
-.v3-product-progress-chevron::after {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 6px;
-  height: 1.5px;
-  background: currentColor;
-  border-radius: var(--ui-border-radius);
-  content: "";
-  transition: transform var(--ui-motion-duration-slow, 0.3s)
-    var(--ui-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
-}
-
-.v3-product-progress-chevron::before {
-  transform: rotate(-45deg) translateX(2.5px);
-}
-
-.v3-product-progress-chevron::after {
-  transform: rotate(45deg) translateX(-2.5px);
-}
-
-.word-creation-progress-row[aria-expanded="true"] .v3-product-progress-chevron {
-  transform: translateY(-2px);
-}
-
-.word-creation-progress-row[aria-expanded="true"]
-  .v3-product-progress-chevron::before {
-  transform: rotate(45deg) translateX(2.5px);
-}
-
-.word-creation-progress-row[aria-expanded="true"]
-  .v3-product-progress-chevron::after {
-  transform: rotate(-45deg) translateX(-2.5px);
-}
-
-.v3-product-progress-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows 200ms ease,
-    opacity 160ms ease;
-}
-
-.v3-product-progress-panel[data-expanded="true"] {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-
-.v3-product-progress-panel-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-
 .v3-product-progress-details,
 .v3-product-progress-items {
   display: grid;
@@ -734,7 +565,7 @@
 }
 
 .v3-product-progress-details [data-pending="true"] .v3-product-progress-text {
-  color: #946000;
+  color: var(--wizard-warning, #946000);
 }
 
 .v3-product-progress-details > li {
@@ -763,16 +594,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: normal;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .v3-product-progress-list .word-creation-progress-row,
-  .v3-product-progress-chevron,
-  .v3-product-progress-chevron::before,
-  .v3-product-progress-chevron::after,
-  .v3-product-progress-panel {
-    transition: none;
-  }
 }
 
 @media (max-width: 991px) {

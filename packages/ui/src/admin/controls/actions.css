@@ -1,0 +1,15 @@
+.ui-index-badge {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ui-color-editor-index);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-semibold);
+  line-height: 1;
+  background: var(--ui-color-editor-index-bg);
+  border: 1px solid var(--ui-color-editor-index-border);
+  border-radius: 50%;
+}

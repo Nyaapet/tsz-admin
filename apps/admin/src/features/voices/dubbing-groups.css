@@ -155,7 +155,10 @@
   width: 48px;
 }
 .dubbing-side-table th:nth-child(3) {
-  width: 112px;
+  width: 128px;
+}
+.dubbing-side-table td:nth-child(3) .ui-input:not(:focus) {
+  text-overflow: ellipsis;
 }
 .dubbing-side-table th:nth-child(4) {
   width: 168px;
@@ -167,7 +170,7 @@
   width: 58px;
 }
 .dubbing-side-table th:nth-child(7) {
-  width: 64px;
+  width: 48px;
 }
 .dubbing-side-table :is(th, td):is(:nth-child(5), :nth-child(6)) {
   text-align: right;
@@ -179,7 +182,7 @@
 }
 .dubbing-item-order
   > [data-dubbing-drag-handle]:is(:hover, :focus-visible):not(:disabled) {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   background: var(--ui-color-primary-bg);
 }
 .dubbing-item-order > [data-dubbing-drag-handle]:active:not(:disabled),
@@ -217,6 +220,10 @@
   min-width: 0;
   flex: 0 1 auto;
 }
+.dubbing-side-identity,
+.dubbing-item-issue {
+  overflow-wrap: anywhere;
+}
 .dubbing-item-issue {
   display: block;
   font-size: var(--ui-font-size-sm);
@@ -236,7 +243,7 @@
   font-size: var(--ui-font-size-compact);
 }
 .dubbing-group-dirty {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 .dubbing-group-updates {
   padding: 0 0 15px;
@@ -260,12 +267,12 @@
   grid-template-columns: minmax(0, 1fr);
 }
 .voice-accent-uk {
-  --voice-accent: var(--ui-color-primary);
-  color: var(--ui-color-primary);
+  --voice-accent: var(--ui-color-accent-uk);
+  color: var(--voice-accent);
 }
 .voice-accent-us {
-  --voice-accent: #fc007a;
-  color: #fc007a;
+  --voice-accent: var(--ui-color-accent-us);
+  color: var(--voice-accent);
 }
 .voice-accent-other {
   --voice-accent: var(--ui-color-text-tertiary);

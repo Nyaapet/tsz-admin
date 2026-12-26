@@ -27,7 +27,7 @@ import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { Pagination, Table } from "@tsz/ui/admin/table";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { useState, type ReactNode } from "react";
-import { GatedButton } from "@/components/GatedButton";
+import { GatedButton } from "@tsz/ui/admin/controls";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { personalityNames, scenarioNames, styleNames } from "./voice-labels";
 
@@ -461,7 +461,7 @@ export function VoiceCatalogTable({
           currentPage * pageSize
         )}
         rowClassName={(voice) =>
-          voice.alias === activeVoice ? "voice-catalog-row-active" : ""
+          voice.alias === activeVoice ? "ui-table-row-active" : ""
         }
         locale={{
           emptyText: (

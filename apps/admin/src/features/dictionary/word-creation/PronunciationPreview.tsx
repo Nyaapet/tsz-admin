@@ -1,3 +1,4 @@
+import { AudioPlayButton } from "@tsz/ui/admin/controls";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import {
   useLexiconEditorTranslation,
@@ -8,7 +9,7 @@ import {
 } from "../i18n/editor";
 import { speechAccentGroup, savedVoiceAudioAsset } from "@tsz/shared";
 import { CancelledError } from "@tanstack/react-query";
-import { ChevronDownIcon, Volume2Icon, RefreshCwIcon } from "lucide-react";
+import { ChevronDownIcon, RefreshCwIcon } from "lucide-react";
 import { App, Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { Button, Space, Tag, VoiceDisplayName } from "@tsz/ui/admin/display";
 import { useVoiceTranslation } from "@/features/voices/i18n";
@@ -1563,8 +1564,8 @@ export function PronunciationPreviewControls({
   const controls = (
     <>
       {
-        <Tooltip
-          title={
+        <AudioPlayButton
+          hint={
             (disabled ? disabledReason : undefined) ||
             status ||
             (result || canReadSavedAudio
@@ -1579,33 +1580,31 @@ export function PronunciationPreviewControls({
                   ? unavailableReason
                   : t("panel_get_audio_first"))
           }
-        >
-          <Button
-            className="word-pronunciation-play-action"
-            size={size}
-            data-playback-dialect={targetLocale === "en-GB" ? "uk" : "us"}
-            icon={<Volume2Icon />}
-            disabled={
-              disabled ||
-              busy ||
-              (!result &&
-                (assetOnly
-                  ? !savedAssetId ||
-                    !(previewAdapter ?? context.adapter).resolveAudio
-                  : (!playbackOnly && !canReadSavedAudio) ||
-                    (context.voicesRequested && context.voicesLoading) ||
-                    resolved.pending ||
-                    (context.voicesRequested &&
-                      !voice &&
-                      !canResolveVoiceOnDemand) ||
-                    !text)) ||
-              (!assetOnly && !context.enabled)
-            }
-            aria-label={playLabel}
-            loading={playbackOnly && busy}
-            onClick={() => void (result ? replay() : generate())}
-          />
-        </Tooltip>
+
+          className="word-pronunciation-play-action"
+          size={size}
+          data-playback-dialect={targetLocale === "en-GB" ? "uk" : "us"}
+
+          disabled={
+            disabled ||
+            busy ||
+            (!result &&
+              (assetOnly
+                ? !savedAssetId ||
+                  !(previewAdapter ?? context.adapter).resolveAudio
+                : (!playbackOnly && !canReadSavedAudio) ||
+                  (context.voicesRequested && context.voicesLoading) ||
+                  resolved.pending ||
+                  (context.voicesRequested &&
+                    !voice &&
+                    !canResolveVoiceOnDemand) ||
+                  !text)) ||
+            (!assetOnly && !context.enabled)
+          }
+          label={playLabel}
+          loading={playbackOnly && busy}
+          onPlay={() => void (result ? replay() : generate())}
+        />
       }
       {children}
       {voicePreviewIsMock && (

@@ -8,13 +8,13 @@ import {
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { usePermission } from "@/lib/auth";
 import {
-  Alert,
   Button,
   Card,
   Col,
   Empty,
   Row,
-  Space
+  Space,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { Form, Select } from "@tsz/ui/admin/forms";
@@ -191,8 +191,8 @@ function SubPartFormModal({
             ? t("add_sub_to", { name: parent.name_zh })
             : t("add_sub")
       }
-      okText={value ? t("save_spaced") : t("create_spaced")}
-      cancelText={t("cancel_spaced")}
+      okText={value ? t("save") : t("create")}
+      cancelText={t("cancel")}
       okButtonProps={{ disabled: !canEdit }}
       confirmLoading={create.isPending || update.isPending}
       onOk={() => form.submit()}
@@ -308,9 +308,9 @@ export function SubPartOfSpeechPanel({
         <ContentText message="delete_sub" params={{ name: item.name_zh }} />
       ),
       content: <ContentText message="delete_sub_help" />,
-      okText: <ContentText message="delete_spaced" />,
+      okText: <ContentText message="delete" />,
       okButtonProps: { danger: true },
-      cancelText: <ContentText message="cancel_spaced" />,
+      cancelText: <ContentText message="cancel" />,
       onOk: async () => {
         try {
           await remove.mutateAsync({
@@ -348,7 +348,7 @@ export function SubPartOfSpeechPanel({
     {
       title: t("links"),
       dataIndex: "usage_count",
-      width: 100,
+      width: 132,
       render: (count: number) =>
         count > 0 ? t("meanings", { count }) : t("no_links")
     },
@@ -379,7 +379,7 @@ export function SubPartOfSpeechPanel({
               setFormOpen(true);
             }}
           >
-            {t("edit_spaced")}
+            {t("edit")}
           </Button>
           <Tooltip
             title={
@@ -394,7 +394,7 @@ export function SubPartOfSpeechPanel({
               disabled={!canDelete || item.usage_count > 0}
               onClick={() => removeItem(item)}
             >
-              {t("delete_spaced")}
+              {t("delete")}
             </Button>
           </Tooltip>
         </Space>
@@ -417,16 +417,13 @@ export function SubPartOfSpeechPanel({
         {!loading && parents.length === 0 ? (
           <Empty description={t("no_parts")} />
         ) : list.error ? (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             title={t("subs_failed")}
             description={list.error.message}
-            action={
-              <Button size="small" onClick={() => void list.refetch()}>
-                {t("retry_spaced")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void list.refetch()}
+            retrySize="small"
             style={{ marginBottom: 12 }}
           />
         ) : (

@@ -4,13 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   EmptyState,
-  Alert,
   Button,
   Divider,
   Flex,
   Spin,
-  Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
 import { Drawer, Modal } from "@tsz/ui/admin/overlays";
@@ -20,7 +19,7 @@ import type { AdminPermissions, UnifiedPermissionCatalog } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { PermissionChangeDialog } from "./PermissionChangeDialog";
 import { MODULE_LABELS, permissionModules } from "./labels";
-import { tagTextColor } from "./tagColors";
+import { PermissionLabel } from "./PermissionLabel";
 
 function PermissionSelection({
   snapshot,
@@ -157,18 +156,7 @@ function PermissionSelection({
             />
           ) : (
             selectedTags.map((tag) => (
-              <Tag
-                key={tag.id}
-                color={tag.color === "default" ? undefined : tag.color}
-                style={{
-                  marginInlineEnd: 0,
-                  padding: "1px 5px",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 2,
-                  color: tagTextColor(tag.color)
-                }}
-              >
+              <PermissionLabel key={tag.id} color={tag.color}>
                 <button
                   type="button"
                   aria-label={t("view_tag_permissions", { name: tag.name })}
@@ -179,15 +167,7 @@ function PermissionSelection({
                       )?.module_key ?? activeModule
                     )
                   }
-                  style={{
-                    padding: "0 2px",
-                    border: 0,
-                    background: "transparent",
-                    color: "inherit",
-                    cursor: "pointer",
-                    fontSize: 12,
-                    lineHeight: "20px"
-                  }}
+                  className="permission-label-name"
                 >
                   {tag.name}
                 </button>
@@ -200,22 +180,11 @@ function PermissionSelection({
                       selectedTagIds.filter((id) => id !== tag.id)
                     )
                   }
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: 18,
-                    height: 18,
-                    padding: 0,
-                    border: 0,
-                    background: "transparent",
-                    color: "inherit",
-                    cursor: "pointer"
-                  }}
+                  className="permission-label-remove"
                 >
-                  <XIcon style={{ fontSize: 10 }} />
+                  <XIcon size={12} aria-hidden />
                 </button>
-              </Tag>
+              </PermissionLabel>
             ))
           )}
         </Flex>
@@ -458,15 +427,9 @@ function PermissionSelection({
                   }
                   style={{ padding: "8px 10px" }}
                 >
-                  <Tag
-                    color={tag.color === "default" ? undefined : tag.color}
-                    style={{
-                      marginInlineEnd: 0,
-                      color: tagTextColor(tag.color)
-                    }}
-                  >
+                  <PermissionLabel color={tag.color}>
                     {tag.name}
-                  </Tag>
+                  </PermissionLabel>
                   <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
                     {t("permission_count", { count: tag.permissions.length })}
                   </Typography.Text>
@@ -528,19 +491,13 @@ export function AdminPermissionEditor({
       {catalog.isPending || snapshot.isPending ? (
         <Spin />
       ) : catalog.isError || snapshot.isError ? (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("could_not_load_permissions")}
-          action={
-            <Button
-              onClick={() => {
-                void catalog.refetch();
-                void snapshot.refetch();
-              }}
-            >
-              {t("try_again")}
-            </Button>
-          }
+          retryLabel={t("try_again")}
+          onRetry={() => {
+            void catalog.refetch();
+            void snapshot.refetch();
+          }}
         />
       ) : (
         <PermissionSelection

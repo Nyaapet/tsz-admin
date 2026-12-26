@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { Drawer, Modal } from "./dialog";
+import { Drawer, Modal, pendingModalProps } from "./dialog";
 
 it("抽屉在标题旁展示作用范围，完成与关闭共用一次退出回调", () => {
   const close = vi.fn();
@@ -84,4 +84,31 @@ it("弹窗保留调用方提供的关闭名称及隐藏关闭按钮设置", () =
   expect(
     screen.queryByRole("button", { name: /关闭/ })
   ).not.toBeInTheDocument();
+});
+
+it("提交中同时锁定弹窗的退出方式，恢复后仍由页面决定能否确认", () => {
+  const cancel = vi.fn();
+  const renderModal = (busy: boolean) => (
+    <Modal
+      open
+      title="修改名称"
+      cancelText="返回"
+      okText="保存"
+      onCancel={cancel}
+      okButtonProps={{ disabled: true }}
+      {...pendingModalProps(busy)}
+    >
+      内容
+    </Modal>
+  );
+  const view = render(renderModal(true));
+  const back = () => screen.getByRole("button", { name: "返回" });
+  expect(back()).toBeDisabled();
+  fireEvent.click(back());
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape", keyCode: 27 });
+  expect(cancel).not.toHaveBeenCalled();
+  view.rerender(renderModal(false));
+  expect(screen.getByRole("button", { name: "保存" })).toBeDisabled();
+  fireEvent.click(back());
+  expect(cancel).toHaveBeenCalledOnce();
 });

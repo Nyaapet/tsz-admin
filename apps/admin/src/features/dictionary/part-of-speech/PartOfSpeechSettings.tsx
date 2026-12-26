@@ -1,3 +1,4 @@
+import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
 import {
   useContentTranslation,
   ContentText,
@@ -10,9 +11,8 @@ import { TableEmptyState } from "@/components/TableEmptyState";
 import { useIsSuperAdmin, usePermission } from "@/lib/auth";
 import { FormSharingSettings } from "./FormSharingSettings";
 import { FormTypeSettings } from "./FormTypeSettings";
-import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import {
-  Alert,
   Breadcrumb,
   PageHeader,
   Button,
@@ -21,7 +21,8 @@ import {
   Space,
   Tag,
   Tabs,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { Form, Input, Segmented, Select } from "@tsz/ui/admin/forms";
@@ -169,9 +170,9 @@ export function PartOfSpeechSettings() {
         <ContentText message="delete_part" params={{ name: item.name_zh }} />
       ),
       content: <ContentText message="irreversible" />,
-      okText: <ContentText message="delete_spaced" />,
+      okText: <ContentText message="delete" />,
       okButtonProps: { danger: true },
-      cancelText: <ContentText message="cancel_spaced" />,
+      cancelText: <ContentText message="cancel" />,
       onOk: async () => {
         try {
           await remove.mutateAsync({
@@ -189,33 +190,33 @@ export function PartOfSpeechSettings() {
 
   const columns: TableColumnsType<PartOfSpeechConfig> = [
     { title: t("sort_order"), dataIndex: "sort_order", width: 64 },
-    { title: t("name_zh"), dataIndex: "name_zh", width: 120 },
-    { title: t("short_name_zh"), dataIndex: "short_name_zh", width: 110 },
-    { title: t("name_en"), dataIndex: "name_en", width: 130 },
-    { title: t("abbreviation"), dataIndex: "abbreviation", width: 90 },
+    { title: t("name_zh"), dataIndex: "name_zh", width: 100 },
+    { title: t("short_name_zh"), dataIndex: "short_name_zh", width: 94 },
+    { title: t("name_en"), dataIndex: "name_en", width: 116 },
+    { title: t("abbreviation"), dataIndex: "abbreviation", width: 86 },
     {
       title: t("full_name_en"),
       dataIndex: "full_name_en",
-      width: 140,
+      width: 130,
       render: (value: string) => <FullNameEnCell value={value} />
     },
     {
       title: t("sub_parts"),
       dataIndex: "sub_part_count",
-      width: 90,
+      width: 88,
       render: (count: number) => t("items", { count })
     },
     {
       title: t("form_types"),
       dataIndex: "allowed_form_types",
-      width: 100,
+      width: 88,
       render: (types: PartOfSpeechConfig["allowed_form_types"]) =>
         types ? t("items", { count: types.length }) : "—"
     },
     {
       title: t("links"),
       dataIndex: "usage_count",
-      width: 100,
+      width: 132,
       render: (count: number) =>
         count > 0 ? (
           <Tag color="blue">{t("entries", { count })}</Tag>
@@ -226,20 +227,20 @@ export function PartOfSpeechSettings() {
     {
       title: t("creator"),
       dataIndex: "created_by",
-      width: 100,
+      width: 96,
       render: (actor: PartOfSpeechConfig["created_by"]) => actor.display_name
     },
     {
       title: t("created_at"),
       dataIndex: "created_at",
-      width: 150,
+      width: 164,
       render: (value: string) => dayjs(value).format("YYYY-MM-DD HH:mm")
     },
     {
       title: t("actions"),
       key: "actions",
       fixed: "right",
-      width: 150,
+      width: 132,
       render: (_, item) => (
         <Space>
           <Button
@@ -250,7 +251,7 @@ export function PartOfSpeechSettings() {
               setFormOpen(true);
             }}
           >
-            {t("edit_spaced")}
+            {t("edit")}
           </Button>
           <Tooltip
             title={
@@ -277,7 +278,7 @@ export function PartOfSpeechSettings() {
               }
               onClick={() => removeItem(item)}
             >
-              {t("delete_spaced")}
+              {t("delete")}
             </Button>
           </Tooltip>
         </Space>
@@ -301,6 +302,7 @@ export function PartOfSpeechSettings() {
       {/* Tab 自带的上内边距与下外边距会让它和上下块的间距比页面统一的 16px 大，这里归零。 */}
 
       <Tabs
+        variant="pill"
         size="large"
         activeKey={kind}
         onChange={(key) => switchKind(key as AdminWordKind)}
@@ -333,60 +335,38 @@ export function PartOfSpeechSettings() {
         <FormTypeSettings key={kind} kind={kind} />
       ) : activeTab === "basic" ? (
         <>
-          <Card className="admin-filter-card" size="small">
-            <Form
-              className="admin-filter-form"
-              colon={false}
-              form={form}
-              layout="inline"
-              onFinish={({ q: nextQ }) => {
-                setQ(nextQ?.trim() ?? "");
-                setPage(1);
-              }}
-            >
-              <Form.Item name="q" label={t("keyword")}>
-                <Input
-                  allowClear
-                  placeholder={t("part_search_placeholder")}
-                  style={{ width: 260 }}
-                />
-              </Form.Item>
-              <Form.Item className="admin-filter-actions">
-                <Space>
-                  <Button
-                    type="primary"
-                    htmlType="submit"
-                    icon={<SearchIcon />}
-                  >
-                    {t("search_spaced")}
-                  </Button>
-                  <Button
-                    icon={<RotateCwIcon />}
-                    onClick={() => {
-                      form.resetFields();
-                      setQ("");
-                      setPage(1);
-                    }}
-                  >
-                    {t("reset_spaced")}
-                  </Button>
-                </Space>
-              </Form.Item>
-            </Form>
-          </Card>
+          <FilterForm
+            form={form}
+            onFinish={({ q: nextQ }) => {
+              setQ(nextQ?.trim() ?? "");
+              setPage(1);
+            }}
+            actions={
+              <FilterActions
+                submitLabel={t("search")}
+                resetLabel={t("reset")}
+                onReset={() => {
+                  form.resetFields();
+                  setQ("");
+                  setPage(1);
+                }}
+              />
+            }
+          >
+            <Form.Item name="q" label={t("keyword")}>
+              <Input allowClear placeholder={t("part_search_placeholder")} />
+            </Form.Item>
+          </FilterForm>
 
           <Card size="small">
             {list.isError && (
-              <Alert
-                type="error"
+              <RetryAlert
                 showIcon
                 title={t("parts_failed")}
                 description={list.error.message}
-                action={
-                  <Button size="small" onClick={() => void list.refetch()}>
-                    {t("retry_spaced")}
-                  </Button>
-                }
+                retryLabel={t("retry")}
+                onRetry={() => void list.refetch()}
+                retrySize="small"
                 style={{ marginBottom: 12 }}
               />
             )}
@@ -443,16 +423,13 @@ export function PartOfSpeechSettings() {
       ) : (
         <>
           {catalog.isError && (
-            <Alert
-              type="error"
+            <RetryAlert
               showIcon
               title={t("catalog_failed")}
               description={catalog.error.message}
-              action={
-                <Button size="small" onClick={() => void catalog.refetch()}>
-                  {t("retry_spaced")}
-                </Button>
-              }
+              retryLabel={t("retry")}
+              onRetry={() => void catalog.refetch()}
+              retrySize="small"
             />
           )}
 

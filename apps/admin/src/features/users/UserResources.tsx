@@ -5,13 +5,13 @@ import { useEffect, useState } from "react";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Alert,
   Button,
   Card,
   Empty,
   Image,
   Space,
-  Spin
+  Spin,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import type { CertificationFile } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
@@ -102,12 +102,10 @@ function Wallet({ userId }: { userId: string }) {
   });
   if (query.isError)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         title={t("balance_failed")}
-        action={
-          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void query.refetch()}
       />
     );
   return query.isPending ? (
@@ -133,12 +131,10 @@ function Entries({ userId }: { userId: string }) {
   });
   if (query.isError)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         title={t("bills_failed")}
-        action={
-          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void query.refetch()}
       />
     );
   return (
@@ -184,12 +180,10 @@ function IdentityDocuments({ userId }: { userId: string }) {
   });
   if (query.isError)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         title={t("identity_failed")}
-        action={
-          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void query.refetch()}
       />
     );
   if (query.isPending) return <Spin />;

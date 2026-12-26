@@ -16,7 +16,7 @@ import type {
   RichTextV2,
   WordPronunciationV3
 } from "@tsz/types";
-import { Alert, Button } from "@tsz/ui/admin/display";
+import { RetryAlert } from "@tsz/ui/admin/display";
 import { env } from "@/lib/env";
 import { usePermission } from "@/lib/auth";
 import { useContentEditPermissions } from "../../contentEditPermissions";
@@ -205,8 +205,7 @@ export function V3FormsAudioTasks({
   return (
     <>
       {enabled && catalogRequired && catalogError && (
-        <Alert
-          type="error"
+        <RetryAlert
           showIcon
           title={
             catalogError.reason instanceof Error
@@ -215,17 +214,12 @@ export function V3FormsAudioTasks({
                   "panel_default_voices_could_not_be_loaded_you_can_keep_typing_and_select_voices_in"
                 )
           }
-          action={
-            <Button
-              size="small"
-              onClick={() => {
-                retryCatalog((attempt) => attempt + 1);
-                onAudioTaskRetry?.();
-              }}
-            >
-              {t("panel_retry_final_audio")}
-            </Button>
-          }
+          retryLabel={t("panel_retry_final_audio")}
+          onRetry={() => {
+            retryCatalog((attempt) => attempt + 1);
+            onAudioTaskRetry?.();
+          }}
+          retrySize="small"
         />
       )}
       {formVariants.map(({ variant, dialect, spellingScope }) => (
@@ -567,19 +561,16 @@ function TextAudioTask({
     if (await retryAudio.current()) onRetry?.();
   };
   return !showError || task.error == null ? null : (
-    <Alert
-      type="error"
+    <RetryAlert
       showIcon
       title={
         task.error instanceof Error
           ? task.error.message
           : t("panel_final_audio_generation_failed")
       }
-      action={
-        <Button size="small" onClick={() => void retry()}>
-          {t("panel_retry_final_audio")}
-        </Button>
-      }
+      retryLabel={t("panel_retry_final_audio")}
+      onRetry={() => void retry()}
+      retrySize="small"
     />
   );
 }

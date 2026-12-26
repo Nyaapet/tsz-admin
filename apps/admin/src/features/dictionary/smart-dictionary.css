@@ -66,10 +66,12 @@
 }
 
 .lexicon-next-gloss-trigger.ui-btn {
+  --gloss-inset: var(--ui-space-2);
   display: block;
-  inline-size: 100%;
+  inline-size: calc(100% + 2 * var(--gloss-inset));
   min-inline-size: 0;
-  padding-inline: 0;
+  margin-inline: calc(-1 * var(--gloss-inset));
+  padding-inline: var(--gloss-inset);
   text-align: start;
 }
 
@@ -86,8 +88,13 @@
   overflow-wrap: anywhere;
 }
 
-.word-list-row-actions .word-list-row-action {
+.word-list-row-actions .word-list-row-action.ui-btn-link {
   padding-inline: 0;
+}
+
+.word-list-row-actions .word-list-row-action.ui-btn-text {
+  margin-inline-start: calc(-1 * var(--ui-space-2));
+  padding-inline: var(--ui-space-2);
 }
 
 .word-list-row-actions .word-list-more-action {
@@ -244,6 +251,10 @@
 }
 .word-search-form .ui-form-item-row {
   flex-wrap: nowrap;
+}
+.word-search-form
+  :where(.word-search-main, .word-search-languages)
+  .ui-form-item-row {
   align-items: center;
   gap: var(--ui-space-3);
 }
@@ -257,12 +268,6 @@
 .word-search-form .ui-form-item-label label {
   color: var(--ui-color-text-secondary);
 }
-.word-search-main {
-  display: grid;
-  grid-template-columns: minmax(220px, 1.2fr) minmax(180px, 1fr) auto;
-  align-items: center;
-  gap: var(--ui-space-4);
-}
 .word-search-languages {
   display: grid;
   grid-template-columns: repeat(2, 232px);
@@ -272,55 +277,11 @@
 .word-search-languages .ui-form-item-label {
   flex: none !important;
 }
-.word-search-main .ui-input,
-.word-search-actions .ui-btn,
 .word-search-languages .ui-select {
   min-height: var(--ui-control-height-comfortable);
 }
 .word-search-main input.tsz-words {
   font-family: var(--tsz-font-words);
-}
-.word-search-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  white-space: nowrap;
-}
-.word-search-actions .word-search-toggle[aria-expanded="true"] {
-  color: var(--ui-color-primary);
-  background: var(--ui-color-primary-bg);
-}
-.word-search-advanced {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ui-space-3) var(--ui-space-4);
-  margin-top: var(--ui-space-4);
-  padding-top: var(--ui-space-4);
-  border-top: 1px solid var(--ui-color-border-secondary);
-}
-.word-search-advanced[hidden] {
-  display: none;
-}
-.word-search-advanced .ui-form-item-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--ui-space-1);
-}
-.word-search-advanced .ui-form-item-label {
-  flex: none !important;
-  min-height: 0;
-}
-.word-search-advanced .ui-form-item-label label {
-  font-size: var(--ui-font-size-compact);
-}
-.word-search-advanced .ui-form-item-control {
-  flex: 1;
-  width: 100%;
-}
-.word-search-advanced .ui-select,
-.word-search-advanced .ui-picker {
-  min-height: var(--ui-control-height-comfortable);
 }
 .word-search-advanced .word-search-date {
   grid-column: 3;
@@ -582,15 +543,6 @@
   font-weight: var(--ui-font-weight-semibold);
 }
 @container (max-width:850px) {
-  .word-search-main {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .word-search-actions {
-    grid-column: 1 / -1;
-  }
-  .word-search-advanced {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .word-search-advanced .word-search-date {
     grid-column: 1 / -1;
     grid-row: auto;
@@ -610,10 +562,6 @@
   .word-search-languages,
   .word-search-main {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-3);
-  }
-  .word-search-advanced {
-    padding: var(--ui-space-3);
     gap: var(--ui-space-3);
   }
   .word-search-advanced .word-search-date {
@@ -681,6 +629,12 @@
   .word-table th {
     padding: var(--ui-space-3) 6px;
   }
+  .lexicon-next-gloss-trigger.ui-btn {
+    --gloss-inset: var(--ui-space-1);
+  }
+  .word-list-row-actions .word-list-row-action.ui-btn-text {
+    margin-inline-start: 0;
+  }
   .word-list-primary-actions {
     min-width: 0;
     gap: 6px;
@@ -720,5 +674,77 @@
   }
   .word-table:has(th[data-column-key="kind"]) .word-list-type-compact {
     display: none;
+  }
+}
+
+/* 原词库的原生表格与分页沿用后台的选中、悬停和焦点状态。 */
+[data-admin-skin="apple"] .word-list-page {
+  & .word-table-scroll {
+    border-block: 0;
+  }
+  & .word-table th,
+  & .word-table tr:not([data-selected]):hover td {
+    background: var(--ui-color-table-fill);
+  }
+  & .word-table tr[data-selected] td {
+    background: var(--ui-color-selected);
+  }
+  & .word-table td {
+    border-block-start: 0;
+    border-block-end: 1px solid var(--ui-color-border-secondary);
+  }
+  & .word-level-tag {
+    margin: 0;
+    background: color-mix(
+      in srgb,
+      currentColor 11%,
+      var(--ui-color-bg-container)
+    );
+  }
+  & .word-level-tag > span {
+    color: color-mix(in srgb, currentColor 36%, var(--ui-color-text));
+  }
+  & .word-list-pagination button {
+    min-width: var(--ui-control-height);
+    min-height: var(--ui-control-height);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ui-font-weight-semibold);
+  }
+  & .word-list-pagination button[aria-current="page"] {
+    color: var(--ui-color-primary-ink);
+    background: var(--ui-color-selected);
+    border-color: currentColor;
+  }
+  & .word-status-filters {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 0;
+    margin-block-start: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: var(--ui-border-radius-group);
+    background: var(--ui-color-fill-secondary);
+  }
+  & .word-status-filters button {
+    min-width: 94px;
+    min-height: 28px;
+    padding: var(--ui-space-1) var(--ui-space-3);
+    font-weight: var(--ui-font-weight-medium);
+    border-radius: var(--ui-border-radius);
+    &:hover {
+      background: var(--ui-color-fill-secondary);
+      color: var(--ui-color-text);
+    }
+    &[aria-pressed="true"] {
+      color: var(--ui-color-text);
+      background: var(--ui-color-dashboard-thumb);
+      box-shadow: var(--ui-shadow-dashboard-thumb);
+      &::after {
+        content: none;
+      }
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
 }

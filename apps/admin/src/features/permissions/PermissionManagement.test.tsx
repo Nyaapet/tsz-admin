@@ -949,7 +949,11 @@ describe("权限目录、标签和授权人员", () => {
     mount();
     await screen.findByText("编辑本人词条");
     chooseRow("编辑本人词条");
-    fireEvent.click(screen.getByText("批量授权"));
+    const controls = within(
+      screen.getByRole("group", { name: "权限批量操作" })
+    );
+    expect(controls.getByRole("status")).toHaveTextContent("已选 1 项");
+    fireEvent.click(controls.getByRole("button", { name: "批量授权" }));
     await screen.findByText("普通小王");
     expect(api.admins.list).toHaveBeenCalledWith({
       role: "admin",
@@ -957,8 +961,13 @@ describe("权限目录、标签和授权人员", () => {
       page: 1,
       page_size: 20
     });
+    const footer = within(screen.getByRole("group", { name: "已选管理员" }));
+    const next = footer.getByRole("button", { name: "下一步：确认权限变更" });
+    expect(next).toBeDisabled();
     chooseRow("普通小王");
-    fireEvent.click(screen.getByText("下一步：确认权限变更"));
+    expect(footer.getByRole("status")).toHaveTextContent(/1.*100/);
+    expect(next).toBeEnabled();
+    fireEvent.click(next);
     await waitFor(() =>
       expect(api.permissionSystem.preview).toHaveBeenCalledWith({
         catalog_version: "v1",

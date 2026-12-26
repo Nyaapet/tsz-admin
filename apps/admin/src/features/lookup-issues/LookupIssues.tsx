@@ -14,8 +14,10 @@ import {
   Card,
   PageHeader,
   Space,
-  Tag
+  Tag,
+  RetryAlert
 } from "@tsz/ui/admin/display";
+import { FilterChip } from "@tsz/ui/admin/controls";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { AdminTable } from "@/components/AdminTable";
@@ -203,15 +205,15 @@ export function LookupIssues({
             options={statuses.map((value) => ({ value, label: t(value) }))}
             onChange={(value) => changeFilter("status", value)}
           />
-          <Button
-            aria-pressed={!!appliedAssignee}
+          <FilterChip
+            pressed={!!appliedAssignee}
             disabled={!currentAdminId}
-            onClick={() =>
-              changeFilter("mine", appliedAssignee ? undefined : "1")
+            onPressedChange={(pressed) =>
+              changeFilter("mine", pressed ? "1" : undefined)
             }
           >
             {t("myIssues")}
-          </Button>
+          </FilterChip>
         </Space>
       </Card>
       <Card
@@ -221,12 +223,10 @@ export function LookupIssues({
         loading={query.isPending || page > lastPage}
       >
         {query.isError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("loadError")}
-            action={
-              <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void query.refetch()}
           />
         ) : (
           <AdminTable<LookupIssue>

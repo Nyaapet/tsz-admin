@@ -141,8 +141,8 @@ export function PartOfSpeechFormModal({
             ? "add_phrase_part"
             : "add_word_part"
       )}
-      okText={value ? t("save_spaced") : t("create_spaced")}
-      cancelText={t("cancel_spaced")}
+      okText={value ? t("save") : t("create")}
+      cancelText={t("cancel")}
       okButtonProps={{ disabled: !canEdit }}
       confirmLoading={pending}
       onOk={() => form.submit()}

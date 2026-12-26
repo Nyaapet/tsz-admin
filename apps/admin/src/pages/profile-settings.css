@@ -29,27 +29,6 @@
   padding: var(--ui-space-2) var(--ui-space-6);
 }
 
-/* 设置项行：左侧名称与说明，右侧控件；行间细线分隔。 */
-.settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--ui-space-3) var(--ui-space-5);
-  min-height: var(--ui-control-height-lg);
-  padding: var(--ui-space-4) 0;
-}
-
-.settings-row + .settings-row {
-  border-top: 1px solid var(--ui-color-border-secondary);
-}
-
-.settings-row__label {
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size);
-  font-weight: var(--ui-font-weight-medium);
-}
-
 /* 模型账号 */
 .settings-provider {
   min-width: 0;

@@ -2,6 +2,45 @@
 @layer ui-base {
   :root {
     --ui-color-primary: #2053ff;
+    --ui-color-primary-ink: var(--ui-color-primary);
+    --ui-color-primary-ink-hover: var(--ui-color-primary-hover);
+    --ui-color-danger-fill: var(--ui-color-error);
+    --ui-color-danger-fill-hover: var(--ui-color-error-hover);
+    --ui-color-tag-success: #e9faf0;
+    --ui-color-tag-warning: #fff5d9;
+    --ui-color-tag-error: #ffebe9;
+    --ui-color-tag-info: var(--ui-color-primary-bg);
+    --ui-color-tag-info-ink: #2449b9;
+    --ui-color-tag-cyan: #09626d;
+    --ui-color-tag-cyan-bg: #e2f7fa;
+    --ui-color-tag-orange: #914300;
+    --ui-color-tag-orange-bg: #ffead6;
+    --ui-color-tag-purple: #7140a1;
+    --ui-color-tag-purple-bg: #f4edff;
+    --ui-color-danger-border: #f19b95;
+    --ui-color-tag-warning-ink: #8c5700;
+    --ui-color-picker-outside: #8b94a2;
+    --ui-color-float-border: #d0d5dd;
+    --ui-color-display-divider: #eaecf0;
+    --ui-color-tab-menu-selected: #eff3ff;
+    --ui-shadow-tab-menu: 0 6px 16px #1018281c;
+    --ui-color-avatar-bg: #e7edfc;
+    --ui-color-skeleton: #eef1f5;
+    --ui-color-muted-option: #eef1f5;
+    --ui-color-busy-mask: rgb(255 255 255 / 70%);
+    --ui-color-selected: var(--ui-color-info-bg);
+    --ui-shadow-editor-actions: 0 -4px 16px rgba(32, 38, 54, 0.025);
+    --ui-color-editor-action-border: #d5dbe5;
+    --ui-color-editor-index: #53657d;
+    --ui-color-editor-index-bg: #f8fafc;
+    --ui-color-editor-index-border: #aebccd;
+    --ui-font-size-editor-icon: 11px;
+    --ui-border-radius-editor-tab: 6px;
+    --ui-color-editor-tab-active: #eef2fe;
+    --ui-color-editor-handle-hover: rgba(22, 119, 255, 0.1);
+    --ui-color-editor-handle-disabled: #c4cad4;
+    --ui-color-editor-drop-target: rgba(32, 83, 255, 0.07);
+
     --ui-color-primary-hover: #1744df;
     --ui-color-primary-active: #163bc0;
     --ui-color-primary-bg: #edf2ff;
@@ -44,6 +83,8 @@
     --ui-color-info-border: #c5d8fc;
     /* 登录等品牌整屏底色，不用于工具页面。 */
     --ui-color-brand-deep: #193d91;
+    --ui-color-accent-uk: #1c65ce;
+    --ui-color-accent-us: #b73b78;
     --ui-color-brand-deep-text: #d2def5;
     --ui-focus-ring: 2px solid var(--ui-color-primary);
     --ui-focus-offset: 2px;
@@ -106,6 +147,7 @@
   }
   /* 工作台的工具栏、内容和图表共享同一作用域，不覆盖其他后台路由。 */
   [data-dashboard-theme] {
+    --ui-color-selected: var(--ui-color-lexicon-selection);
     --ui-color-text: #1d1d1f;
     --ui-color-text-secondary: #696970;
     --ui-color-text-tertiary: #8c8c94;
@@ -147,10 +189,20 @@
   }
   [data-dashboard-theme="dark"] {
     color-scheme: dark;
+    --ui-color-primary-ink-hover: var(--ui-color-primary-hover);
+    --ui-color-danger-fill: var(--ui-color-error);
+    --ui-color-tag-info: var(--ui-color-primary-bg);
+    --ui-color-tag-info-ink: var(--ui-color-link);
+    --ui-color-tag-warning: var(--ui-color-warning-bg);
+    --ui-color-tag-warning-ink: var(--ui-color-warning);
+    --ui-color-tag-error: var(--ui-color-error-bg);
+    --ui-color-tag-success: #123932;
     --ui-color-text: #f5f5f7;
     --ui-color-text-secondary: #b0b0ba;
     --ui-color-text-tertiary: #9999a5;
     --ui-color-text-disabled: #aaaab2;
+    --ui-color-accent-uk: #7db6ff;
+    --ui-color-accent-us: #f592bf;
     --ui-color-bg-layout: #151517;
     --ui-color-bg-container: #232326;
     --ui-color-bg-topbar: rgb(27 27 29 / 84%);
@@ -180,6 +232,138 @@
     --ui-color-dashboard-history: #959cab;
     --ui-shadow-dashboard-thumb:
       0 1px 3px rgb(0 0 0 / 30%), 0 0 0 0.5px rgb(255 255 255 / 7%);
+  }
+  /* 可选的控件外观。宿主提供原色派生的实底和文字色，语义反馈保持独立。 */
+  [data-admin-skin="apple"] {
+    --ui-color-switch-thumb: #fff;
+    --ui-color-danger-border: var(--ui-color-error-border);
+    --ui-color-tag-warning-ink: var(--ui-color-warning);
+    --ui-color-picker-outside: var(--ui-color-text-tertiary);
+    --ui-color-float-border: var(--ui-color-border);
+    --ui-color-display-divider: var(--ui-color-border-secondary);
+    --ui-color-tab-menu-selected: var(--ui-color-primary-bg);
+    --ui-shadow-tab-menu: var(--ui-shadow-overlay);
+    --ui-color-text-placeholder: var(--ui-color-text-tertiary);
+    --ui-color-text-description: var(--ui-color-text-secondary);
+    --ui-color-text-quaternary: var(--ui-color-text-disabled);
+    --ui-color-split: var(--ui-color-border-secondary);
+    --ui-color-fill-quaternary: var(--ui-color-fill-alter);
+    color-scheme: light;
+    --ui-font-family:
+      -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+      system-ui, sans-serif;
+    --ui-control-height: 34px;
+    --ui-border-radius: 9px;
+    --ui-border-radius-inner: 6px;
+    --ui-border-radius-group: 12px;
+    --ui-shadow-switch-hover: inset 0 0 0 1px var(--ui-color-border);
+    --ui-border-radius-lg: 14px;
+    --ui-border-radius-dashboard: 16px;
+    --ui-color-text-secondary: #64646b;
+    --ui-color-text-tertiary: #74747b;
+    --ui-color-border: rgb(31 31 35 / 20%);
+    --ui-color-bg-layout: #f5f5f7;
+    --ui-color-bg-container: #fff;
+    --ui-color-bg-raised: #fff;
+    --ui-color-sidebar: #eeeef1;
+    --ui-color-primary: var(--admin-accent-fill, #006bdc);
+    --ui-color-link: var(--admin-accent-ink, #005bba);
+    --ui-color-primary-ink: var(--ui-color-link);
+    --ui-color-primary-ink-hover: var(--ui-color-link);
+    --ui-color-table-fill: var(--ui-color-bg-layout);
+    --ui-color-primary-hover: var(--ui-color-primary);
+    --ui-color-primary-active: var(--ui-color-primary);
+    --ui-color-dashboard-action: var(--ui-color-primary);
+    --ui-color-dashboard-panel: var(--ui-color-bg-container);
+    --ui-color-dashboard-completed: var(--ui-color-primary);
+    --ui-color-selected: var(--ui-color-primary-bg);
+    --ui-color-lexicon-selection: var(--ui-color-selected);
+    --ui-color-editor-tab-active: var(--ui-color-selected);
+    --ui-color-editor-handle-hover: var(--ui-color-selected);
+    --ui-color-editor-drop-target: var(--ui-color-selected);
+    --ui-color-editor-index-bg: var(--ui-color-fill-alter);
+    --ui-color-editor-index-border: var(--ui-color-border);
+    --ui-color-editor-index: var(--ui-color-text-secondary);
+    --ui-color-editor-action-border: var(--ui-color-border);
+    --ui-color-tag-info: var(--ui-color-info-bg);
+    --ui-color-tag-info-ink: #1459b3;
+    --ui-focus-ring: 3px solid var(--ui-color-link);
+    --ui-shadow-surface: 0 1px 2px rgb(0 0 0 / 3%);
+    --ui-shadow-control: 0 1px 2px rgb(0 0 0 / 6%);
+  }
+  /* 不支持 color-mix 的浏览器仍使用可用的主题色与明暗底色。 */
+  @supports (color: color-mix(in srgb, black, white)) {
+    [data-admin-skin="apple"] {
+      --ui-color-table-fill: color-mix(
+        in srgb,
+        var(--ui-color-text) 5%,
+        var(--ui-color-bg-container)
+      );
+      --ui-color-primary-ink-hover: color-mix(
+        in srgb,
+        var(--ui-color-link),
+        var(--ui-color-text) 22%
+      );
+      --ui-color-primary-hover: color-mix(
+        in srgb,
+        var(--ui-color-primary),
+        black 9%
+      );
+      --ui-color-primary-active: color-mix(
+        in srgb,
+        var(--ui-color-primary),
+        black 17%
+      );
+      --ui-color-primary-bg: color-mix(
+        in srgb,
+        var(--ui-color-link) 9%,
+        var(--ui-color-bg-container)
+      );
+      --ui-color-primary-border: color-mix(
+        in srgb,
+        var(--ui-color-link) 36%,
+        var(--ui-color-bg-container)
+      );
+    }
+  }
+  [data-admin-skin="apple"][data-dashboard-theme="dark"] {
+    --ui-color-danger-fill: #be3331;
+    --ui-color-danger-fill-hover: #a42626;
+    --ui-color-border-hover: #707078;
+    --ui-color-bg-disabled: var(--ui-color-fill-alter);
+    --ui-color-error-hover: #ffb9b5;
+    --ui-color-info: #91bdff;
+    --ui-color-info-bg: #1b314e;
+    --ui-color-info-border: #365881;
+    --ui-color-success-bg: var(--ui-color-tag-success);
+    --ui-color-success-border: #286359;
+    --ui-color-warning-border: #775126;
+    --ui-color-tag-error: var(--ui-color-error-bg);
+    --ui-color-tag-warning: var(--ui-color-warning-bg);
+    --ui-color-tag-info: var(--ui-color-info-bg);
+    --ui-color-tag-cyan: #74dcdf;
+    --ui-color-tag-cyan-bg: #133b43;
+    --ui-color-tag-orange: #ffb37c;
+    --ui-color-tag-orange-bg: #462d1e;
+    --ui-color-tag-purple: #d7bbfa;
+    --ui-color-tag-purple-bg: #37264e;
+    --ui-color-avatar-bg: #333540;
+    --ui-color-skeleton: #39393e;
+    --ui-color-muted-option: var(--ui-color-fill-secondary);
+    --ui-color-busy-mask: rgb(28 28 30 / 75%);
+    --ui-color-editor-handle-disabled: var(--ui-color-text-tertiary);
+    --ui-shadow-overlay: 0 14px 40px rgb(0 0 0 / 42%);
+    color-scheme: dark;
+    --ui-color-text-secondary: #b8b8c0;
+    --ui-color-text-tertiary: #a3a3ac;
+    --ui-color-border: rgb(255 255 255 / 21%);
+    --ui-color-bg-layout: #161618;
+    --ui-color-bg-container: #232326;
+    --ui-color-bg-raised: #303034;
+    --ui-color-sidebar: #1d1d20;
+    --ui-color-tag-info-ink: var(--ui-color-info);
+    --ui-shadow-surface: 0 1px 3px rgb(0 0 0 / 12%);
+    --ui-shadow-control: 0 1px 2px rgb(0 0 0 / 22%);
   }
   @media (prefers-reduced-motion: reduce) {
     :root {

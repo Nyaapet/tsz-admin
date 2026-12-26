@@ -31,7 +31,7 @@
   height: var(--ui-space-4);
   border: 1px solid var(--ui-color-primary);
   border-radius: 50%;
-  background: var(--ui-color-bg-container);
+  background: var(--ui-color-switch-thumb, var(--ui-color-bg-container));
   box-shadow: var(--ui-shadow-xs);
   cursor: grab;
   transition: border-color var(--ui-motion-duration) var(--ui-motion-easing);

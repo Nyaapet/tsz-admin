@@ -1,3 +1,4 @@
+import { FilePicker } from "@tsz/ui/admin/controls";
 import { DocumentBar } from "./yuque/ImportView";
 import {
   detectYuque,
@@ -548,16 +549,11 @@ export function EntryStudio({
         />
       </div>
       {reader.enabled && (
-        <input
+        <FilePicker
           ref={reader.filePicker}
-          type="file"
-          hidden
           aria-label={t("y_officeInput")}
           accept=".docx,.pages"
-          onChange={(event) => {
-            const input = event.currentTarget;
-            const file = input.files?.[0];
-            input.value = "";
+          onFiles={([file]) => {
             if (file) reader.openFile(file, reader.resumingFile.current);
           }}
         />

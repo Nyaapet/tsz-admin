@@ -10,16 +10,13 @@
 }
 
 /*
- * 语言选择器占标题位。它是 Button 而非纯文本，需要三处校正才不破坏原有排版：
- * 高度对齐同行输入框的 40px；
- * 收紧左右内边距，标签列按实际译文语言名称分配宽度；
- * 颜色回到次要色，否则 Button 的默认文本色会让标题比正文还重。
+ * 语言选择器对齐同行输入框，标签列按实际语言名称和悬停留白分配宽度。
  */
 .word-sentence-translation-label.word-sentence-translation-label {
   grid-area: label;
   justify-self: start;
   height: 40px;
-  padding: 0 2px;
+  padding: var(--ui-space-1) var(--ui-space-2);
   font-size: var(--ui-font-size-sm);
   color: var(--ui-color-text-secondary);
 }

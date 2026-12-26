@@ -1,3 +1,4 @@
+import { SortableTableRow } from "@tsz/ui/admin/editor";
 import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useRef, useState, type RefObject } from "react";
@@ -8,12 +9,9 @@ import { MeaningEmptyState } from "./MeaningEmptyState";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
-import { V3RowIndex } from "@/features/dictionary/word-creation-v3/components/V3RowIndex";
 import { DEFINITION_TEXT_SELECT_PROPS } from "@/features/dictionary/word-creation-v3/definitionTextSelect";
-import { SortableDragHandle } from "@/features/dictionary/word-creation-v3/components/SortableDragHandle";
 import {
   reorderVisibleRows,
-  sortableRowClass,
   useSortableRows
 } from "@/features/dictionary/word-creation-v3/sortableRows";
 import { PronunciationPreviewProvider } from "@/features/dictionary/word-creation/PronunciationPreview";
@@ -167,6 +165,7 @@ function DefinitionTable({
       current.map((row) => (row.id === next.id ? next : row))
     );
   const sorting = useSortableRows({
+    getKey: (row) => row.id,
     items: disabled ? [] : visible,
     scopeId,
     dragType: "application/x-tsz-next-definition",
@@ -221,31 +220,16 @@ function DefinitionTable({
               !!row.grammar_structure_id &&
               !grammars?.some((g) => g.value === row.grammar_structure_id);
             return (
-              <tr
-                role="row"
+              <SortableTableRow
                 key={row.id}
                 data-v3-node-id={row.id}
-                className={sortableRowClass(
-                  "lexicon-next-definition-row",
-                  sorting,
-                  index
-                )}
-                onDragLeave={sorting.handleDragLeave}
-                onDragOver={(event) => sorting.handleDragOver(event, index)}
-                onDrop={(event) => sorting.handleDrop(event, index)}
+                className="lexicon-next-definition-row"
+                sorting={sorting}
+                index={index}
+                label={t("next_editor_drag_row", { label: name })}
+                help={t("drag_help")}
+                singleItemTitle={t("next_editor_sort_minimum")}
               >
-                <td role="cell">
-                  <span className="word-sort-leading">
-                    <SortableDragHandle
-                      index={index}
-                      label={t("next_editor_drag_row", { label: name })}
-                      singleItemTitle={t("next_editor_sort_minimum")}
-                      sorting={sorting}
-                      dragImageSelector=".lexicon-next-definition-row"
-                    />
-                    <V3RowIndex index={index} />
-                  </span>
-                </td>
                 <td role="cell">
                   <Select
                     {...DEFINITION_TEXT_SELECT_PROPS}
@@ -438,7 +422,7 @@ function DefinitionTable({
                     }
                   />
                 </td>
-              </tr>
+              </SortableTableRow>
             );
           })}
         </tbody>

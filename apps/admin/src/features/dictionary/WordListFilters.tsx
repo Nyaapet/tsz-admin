@@ -1,3 +1,5 @@
+import { FilterChip, RemovableTag } from "@tsz/ui/admin/controls";
+import { SearchFilters } from "@tsz/ui/admin/editor";
 import dayjs from "dayjs";
 import { Button, Card } from "@tsz/ui/admin/display";
 import {
@@ -11,11 +13,7 @@ import {
   CalendarDaysIcon,
   SquarePenIcon,
   UserRoundIcon,
-  SearchIcon,
-  SlidersHorizontalIcon,
-  ChevronUpIcon,
-  ChevronDownIcon,
-  XIcon
+  SearchIcon
 } from "lucide-react";
 import type { AdminWordKind } from "@tsz/types";
 import { CEFR_OPTIONS } from "./labels";
@@ -285,7 +283,7 @@ export function WordListFilters({
     >
       {applyInstantFilters ? (
         <Segmented<"all" | NonNullable<WordFilterValues["status"]>>
-          className="lexicon-status-switch"
+          variant="surface"
           aria-label={t("status_filters")}
           value={filters.status ?? "all"}
           options={[
@@ -341,14 +339,13 @@ export function WordListFilters({
         >
           {currentAdminId &&
             (["createdBy", "updatedBy"] as const).map((field) => (
-              <Button
+              <FilterChip
                 key={field}
                 icon={
                   field === "createdBy" ? <UserRoundIcon /> : <SquarePenIcon />
                 }
-                size="small"
-                aria-pressed={filters[field] === currentAdminId}
-                onClick={() =>
+                pressed={filters[field] === currentAdminId}
+                onPressedChange={() =>
                   quickFilter({
                     [field]:
                       filters[field] === currentAdminId
@@ -362,14 +359,13 @@ export function WordListFilters({
                     ? "next_created_by_me"
                     : "next_updated_by_me"
                 )}
-              </Button>
+              </FilterChip>
             ))}
-          <Button
-            size="small"
+          <FilterChip
             icon={<CalendarDaysIcon />}
-            aria-pressed={todayActive}
+            pressed={todayActive}
             title={t("beijing_time")}
-            onClick={() => {
+            onPressedChange={() => {
               const date = dayjs(beijingDate.format(new Date()));
               quickFilter({
                 range: todayActive ? null : [date, date],
@@ -378,7 +374,7 @@ export function WordListFilters({
             }}
           >
             {t("next_created_today")}
-          </Button>
+          </FilterChip>
         </div>
       )}
       <Form
@@ -422,7 +418,153 @@ export function WordListFilters({
             </Form.Item>
           </div>
         )}
-        <div className="word-search-main">
+        <SearchFilters
+          panelId={advancedPanelId}
+          expanded={advancedExpanded}
+          onToggle={() => setAdvancedExpanded((value) => !value)}
+          expandText={t("more_filters")}
+          collapseText={t("collapse_filters")}
+          advancedClassName={
+            applyInstantFilters
+              ? "lexicon-advanced-filters"
+              : updaters
+                ? "word-search-advanced--v2"
+                : undefined
+          }
+          actions={
+            <>
+              <Button
+                type={applyInstantFilters ? "default" : "primary"}
+                htmlType="submit"
+                icon={<SearchIcon />}
+              >
+                {t("search")}
+              </Button>
+              <Button
+                type="text"
+                onClick={() => {
+                  form.resetFields();
+                  applyFilters({});
+                }}
+              >
+                {t("reset")}
+              </Button>
+            </>
+          }
+          advanced={
+            <>
+              {!updaters ? (
+                <Form.Item
+                  name="kind"
+                  label={t("entry_kind")}
+                  className="word-search-kind-filter"
+                >
+                  <Select
+                    placeholder={t("all")}
+                    options={kindOptions}
+                    allowClear
+                  />
+                </Form.Item>
+              ) : null}
+              <Form.Item
+                name="pos"
+                label={t("pos")}
+                className="word-search-pos-filter"
+              >
+                <Select
+                  placeholder={t("all")}
+                  options={partOfSpeechOptions}
+                  loading={partOfSpeechCatalog.isPending}
+                  disabled={partOfSpeechCatalog.isError}
+                  allowClear
+                />
+              </Form.Item>
+              {!applyInstantFilters && updaterFilter}
+              {updaters ? (
+                <Form.Item
+                  name="kind"
+                  label={t("entry_kind")}
+                  className="word-search-kind-filter"
+                >
+                  <Select
+                    placeholder={t("all")}
+                    options={kindOptions}
+                    allowClear
+                  />
+                </Form.Item>
+              ) : null}
+              {showLevel ? (
+                <Form.Item name="level" label={t("meaning_level")}>
+                  <Select
+                    placeholder={t("all")}
+                    options={CEFR_OPTIONS}
+                    allowClear
+                  />
+                </Form.Item>
+              ) : null}
+              {!trashMode && (
+                <Form.Item
+                  name="status"
+                  hidden
+                  getValueProps={(value) => ({ value: value ?? "" })}
+                >
+                  <input type="hidden" />
+                </Form.Item>
+              )}
+              <Form.Item
+                name="createdBy"
+                label={t("creator")}
+                className="word-search-creator-filter"
+                help={
+                  creators.isError ? (
+                    <span>
+                      {t("creators_failed")}
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => void creators.refetch()}
+                      >
+                        {t("reload_creators")}
+                      </Button>
+                    </span>
+                  ) : undefined
+                }
+              >
+                <Select
+                  placeholder={t("unlimited")}
+                  options={creatorOptions}
+                  allowClear
+                  showSearch={{ optionFilterProp: "label" }}
+                  loading={creators.isPending}
+                />
+              </Form.Item>
+              {applyInstantFilters && updaterFilter}
+              <Form.Item
+                name="rangeTimezone"
+                hidden
+                getValueProps={(value) => ({ value: value ?? "" })}
+              >
+                <input type="hidden" />
+              </Form.Item>
+              <Form.Item
+                name="range"
+                label={t("created_at")}
+                className="word-search-date"
+                help={filters.rangeTimezone ? t("beijing_time") : undefined}
+              >
+                <RangePicker
+                  {...(applyInstantFilters && {
+                    separator: (
+                      <span aria-hidden="true">{t("next_date_separator")}</span>
+                    ),
+                    format: ["YYYY/MM/DD", "YYYY-MM-DD"]
+                  })}
+                  style={{ width: "100%" }}
+                />
+              </Form.Item>
+            </>
+          }
+        >
           <Form.Item
             name="headword"
             label={t("entry")}
@@ -448,156 +590,19 @@ export function WordListFilters({
               )}
             />
           </Form.Item>
-          <div className="word-search-actions">
-            <Button
-              type={applyInstantFilters ? "default" : "primary"}
-              htmlType="submit"
-              icon={<SearchIcon />}
-            >
-              {t("search")}
-            </Button>
-            <Button
-              type="text"
-              onClick={() => {
-                form.resetFields();
-                applyFilters({});
-              }}
-            >
-              {t("reset")}
-            </Button>
-            <Button
-              type="text"
-              icon={<SlidersHorizontalIcon />}
-              className="word-search-toggle"
-              aria-expanded={advancedExpanded}
-              aria-controls={advancedPanelId}
-              onClick={() => setAdvancedExpanded((value) => !value)}
-            >
-              {advancedExpanded ? t("collapse_filters") : t("more_filters")}
-              {advancedExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            </Button>
-          </div>
-        </div>
-        <div
-          id={advancedPanelId}
-          className={`word-search-advanced${applyInstantFilters ? " lexicon-advanced-filters" : updaters ? " word-search-advanced--v2" : ""}`}
-          hidden={!advancedExpanded}
-          aria-hidden={!advancedExpanded}
-          inert={!advancedExpanded}
-        >
-          {!updaters ? (
-            <Form.Item
-              name="kind"
-              label={t("entry_kind")}
-              className="word-search-kind-filter"
-            >
-              <Select placeholder={t("all")} options={kindOptions} allowClear />
-            </Form.Item>
-          ) : null}
-          <Form.Item
-            name="pos"
-            label={t("pos")}
-            className="word-search-pos-filter"
-          >
-            <Select
-              placeholder={t("all")}
-              options={partOfSpeechOptions}
-              loading={partOfSpeechCatalog.isPending}
-              disabled={partOfSpeechCatalog.isError}
-              allowClear
-            />
-          </Form.Item>
-          {!applyInstantFilters && updaterFilter}
-          {updaters ? (
-            <Form.Item
-              name="kind"
-              label={t("entry_kind")}
-              className="word-search-kind-filter"
-            >
-              <Select placeholder={t("all")} options={kindOptions} allowClear />
-            </Form.Item>
-          ) : null}
-          {showLevel ? (
-            <Form.Item name="level" label={t("meaning_level")}>
-              <Select
-                placeholder={t("all")}
-                options={CEFR_OPTIONS}
-                allowClear
-              />
-            </Form.Item>
-          ) : null}
-          {!trashMode && (
-            <Form.Item
-              name="status"
-              hidden
-              getValueProps={(value) => ({ value: value ?? "" })}
-            >
-              <input type="hidden" />
-            </Form.Item>
-          )}
-          <Form.Item
-            name="createdBy"
-            label={t("creator")}
-            className="word-search-creator-filter"
-            help={
-              creators.isError ? (
-                <span>
-                  {t("creators_failed")}
-                  <Button
-                    type="link"
-                    size="small"
-                    onClick={() => void creators.refetch()}
-                  >
-                    {t("reload_creators")}
-                  </Button>
-                </span>
-              ) : undefined
-            }
-          >
-            <Select
-              placeholder={t("unlimited")}
-              options={creatorOptions}
-              allowClear
-              showSearch={{ optionFilterProp: "label" }}
-              loading={creators.isPending}
-            />
-          </Form.Item>
-          {applyInstantFilters && updaterFilter}
-          <Form.Item
-            name="rangeTimezone"
-            hidden
-            getValueProps={(value) => ({ value: value ?? "" })}
-          >
-            <input type="hidden" />
-          </Form.Item>
-          <Form.Item
-            name="range"
-            label={t("created_at")}
-            className="word-search-date"
-            help={filters.rangeTimezone ? t("beijing_time") : undefined}
-          >
-            <RangePicker
-              {...(applyInstantFilters && {
-                separator: (
-                  <span aria-hidden="true">{t("next_date_separator")}</span>
-                ),
-                format: ["YYYY/MM/DD", "YYYY-MM-DD"]
-              })}
-              style={{ width: "100%" }}
-            />
-          </Form.Item>
-        </div>
+        </SearchFilters>
         {applyInstantFilters && <PendingSearch filters={filters} />}
       </Form>
       {filterSummaries.length > 0 && (
         <div className="word-active-filters" aria-label={t("active_filters")}>
           <span>{t("filtered")}</span>
           {filterSummaries.map((item) => (
-            <button
-              type="button"
+            <RemovableTag
+              label={item.label}
+              variant={applyInstantFilters ? "tinted" : "outline"}
               key={item.key}
-              aria-label={t("remove_filter", { label: item.label })}
-              onClick={() => {
+              removeLabel={t("remove_filter", { label: item.label })}
+              onRemove={() => {
                 if (applyInstantFilters && item.key === "range") {
                   quickFilter({ range: null, rangeTimezone: undefined });
                   return;
@@ -616,10 +621,7 @@ export function WordListFilters({
                 }
                 applyFilters(next);
               }}
-            >
-              <span>{item.label}</span>
-              <XIcon aria-hidden="true" />
-            </button>
+            />
           ))}
           <button
             type="button"

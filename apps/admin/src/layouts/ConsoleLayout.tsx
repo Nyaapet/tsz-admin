@@ -3,12 +3,13 @@ import { useAdminTranslation } from "@/i18n";
 import { DictionaryFormTypeLabels } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { DictionaryPartOfSpeechLabels } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { MoonIcon, NotebookTextIcon, SunIcon } from "lucide-react";
+import { useAdminAppearance } from "@tsz/ui/admin/appearance";
 import { Button } from "@tsz/ui/admin/display";
 import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";
 import {
   Link,
-  matchPath,
+  matchRoutes,
   Outlet,
   useLocation,
   useOutletContext
@@ -26,36 +27,32 @@ import "./console-shell.css";
 // 顶栏始终位于业务表格的固定列之上。
 export const CONSOLE_HEADER_Z_INDEX = 100;
 
+// 按路由优先级识别词库下的独立页面，避免 :entryId 吞掉工作台或审核页。
+const consoleRoutes = Object.values(ADMIN_PAGE_ROUTES);
+
 export function ConsoleLayout() {
   const { t } = useAdminTranslation();
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
   const { pathname } = useLocation();
-  const path = pathname.replace(/\/$/, "");
-  const entry = matchPath(ADMIN_PAGE_ROUTES.lexiconNext.path, path);
-  const themedEntry =
-    entry?.params.entryId &&
-    ![
-      "/lexicon-next/trash",
-      "/" + ADMIN_PAGE_ROUTES.lexiconStudio.path,
-      "/" + ADMIN_PAGE_ROUTES.lookupIssues.path,
-      "/" + ADMIN_PAGE_ROUTES.multiSelectReviews.path
-    ].includes(path);
-  const themedLexicon =
-    path === "/lexicon-next" ||
-    path === "/" + ADMIN_PAGE_ROUTES.lexiconNextNew.path ||
-    !!themedEntry;
-  const { theme, toggle } = useDashboardTheme(
-    pathname === "/" || themedLexicon
-  );
-  // 词库列表和四步编辑共用主题，包括挂在 body 上的菜单和弹窗。
+  const route = matchRoutes(consoleRoutes, pathname)?.[0]?.route.path;
+  const reference =
+    pathname === "/" ||
+    route === ADMIN_PAGE_ROUTES.lexiconNext.path ||
+    route === ADMIN_PAGE_ROUTES.lexiconNextNew.path;
+  const apple = !!route && !reference;
+  const { theme, toggle } = useDashboardTheme(reference || apple);
+  // 页面和弹层使用同一份后台偏好。工作台与新版词库沿用原有主题变量。
+  useAdminAppearance({ enabled: apple, mode: theme });
   useLayoutEffect(() => {
-    if (!themedLexicon || !theme) return;
+    if (!reference || !theme) return;
+    const previous = document.body.dataset.dashboardTheme;
     document.body.dataset.dashboardTheme = theme;
     return () => {
-      delete document.body.dataset.dashboardTheme;
+      if (previous === undefined) delete document.body.dataset.dashboardTheme;
+      else document.body.dataset.dashboardTheme = previous;
     };
-  }, [themedLexicon, theme]);
+  }, [reference, theme]);
   const themeAction = t(
     theme === "dark" ? "dashboard_light" : "dashboard_dark"
   );
@@ -65,6 +62,7 @@ export function ConsoleLayout() {
       <div
         className="console-shell"
         data-dashboard-theme={theme}
+        data-admin-skin={apple ? "apple" : undefined}
         data-studio={
           pathname.replace(/\/$/, "") === "/lexicon-next/studio" || undefined
         }

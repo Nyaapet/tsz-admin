@@ -2444,7 +2444,7 @@ describe("V3PublicationHistory", () => {
       />
     );
     expect(await screen.findByText("发布历史加载失败")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "重 试" }));
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
     expect(await screen.findByText("暂无发布记录")).toBeInTheDocument();
     expect(api.listPublications).toHaveBeenCalledTimes(2);
   });

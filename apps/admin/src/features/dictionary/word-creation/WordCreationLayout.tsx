@@ -2,9 +2,9 @@ import {
   useWorkspaceTranslation,
   type WorkspaceMessage
 } from "@/features/dictionary/i18n/workspace";
-import { CheckIcon, ChevronLeftIcon, FileTextIcon, XIcon } from "lucide-react";
+import { ChevronLeftIcon, FileTextIcon, XIcon } from "lucide-react";
 import { Breadcrumb, Button, Typography } from "@tsz/ui/admin/display";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
+import { EditorSteps, EditorLayout } from "@tsz/ui/admin/editor";
 import { FloatingEntryOverview } from "./FloatingEntryOverview";
 import type { WordCreationStep } from "@tsz/types";
 import { Popover } from "@tsz/ui/admin/overlays";
@@ -67,7 +67,7 @@ export function WordCreationLayout({
   const { t } = useWorkspaceTranslation();
   const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement>(null);
-  const componentDisabled = useAdminDisabled();
+
   const isBasicsStep = currentStep === "basics";
   const completed = new Set(presentation.completedSteps);
 
@@ -131,66 +131,59 @@ export function WordCreationLayout({
   );
 
   return (
-    <div
-      className="word-creation-page"
-      data-lookup={pageHeading ? true : undefined}
+    <EditorLayout
       ref={pageRef}
-    >
-      {headerAction || overviewInHeader ? (
-        <div className="word-creation-heading-actions">
-          {pageHeading ?? breadcrumb}
-          <div className="word-creation-tools">
+      variant={pageHeading ? "workspace" : "classic"}
+      data-lookup={pageHeading ? true : undefined}
+      classNames={{
+        root: "word-creation-page",
+        heading: "word-creation-heading-actions",
+        tools: "word-creation-tools",
+        shell: "word-creation-shell",
+        content: `word-creation-content${isBasicsStep ? " word-creation-content--basics" : ""}`
+      }}
+      heading={
+        headerAction || overviewInHeader
+          ? (pageHeading ?? breadcrumb)
+          : breadcrumb
+      }
+      tools={
+        headerAction || overviewInHeader ? (
+          <>
             {overviewInHeader && (
               <HeaderOverview onOpen={onOverviewOpen}>{summary}</HeaderOverview>
             )}
             {headerAction}
-          </div>
-        </div>
-      ) : (
-        breadcrumb
-      )}
-
-      <nav className="word-creation-stepper" aria-label={t("steps")}>
-        {WORD_STEP_ORDER.map((step, index) => {
-          const current = step === currentStep;
-          const finished = completed.has(step) && !current;
-          const disabled =
-            componentDisabled ||
-            !presentation.wordExists ||
-            (step === "basics" && !allowBasicsStep) ||
-            readOnly ||
-            (reachableSteps && !reachableSteps.has(step)) ||
-            !onStepChange;
-          return (
-            <button
-              key={step}
-              type="button"
-              disabled={disabled}
-              aria-current={current ? "step" : undefined}
-              className="word-editor-step"
-              onClick={() => {
-                if (!current) onStepChange?.(step);
-              }}
-            >
-              <span className="word-editor-step-index" aria-hidden="true">
-                {finished ? <CheckIcon /> : index + 1}
-              </span>
-              <span>
-                <strong>
-                  {stepLabels?.[step]?.title ?? t(WORD_STEP_TITLE[step])}
-                </strong>
-                {stepLabels?.[step]?.subtitle && (
-                  <small>{stepLabels[step].subtitle}</small>
-                )}
-              </span>
-              {finished && <span className="sr-only">{t("completed")}</span>}
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="word-creation-shell">
-        {!overviewInHeader && (
+          </>
+        ) : undefined
+      }
+      steps={
+        <EditorSteps
+          classNames={{
+            root: "word-creation-stepper",
+            step: "word-editor-step",
+            index: "word-editor-step-index"
+          }}
+          label={t("steps")}
+          completedLabel={t("completed")}
+          current={currentStep}
+          variant={pageHeading ? "segmented" : "classic"}
+          items={WORD_STEP_ORDER.map((step) => ({
+            key: step,
+            title: stepLabels?.[step]?.title ?? t(WORD_STEP_TITLE[step]),
+            subtitle: stepLabels?.[step]?.subtitle,
+            completed: completed.has(step),
+            disabled:
+              !presentation.wordExists ||
+              (step === "basics" && !allowBasicsStep) ||
+              readOnly ||
+              (reachableSteps && !reachableSteps.has(step))
+          }))}
+          onChange={onStepChange}
+        />
+      }
+      sidebar={
+        !overviewInHeader && (
           <FloatingEntryOverview
             pageRef={pageRef}
             step={currentStep}
@@ -198,15 +191,11 @@ export function WordCreationLayout({
           >
             {summary}
           </FloatingEntryOverview>
-        )}
-
-        <main
-          className={`word-creation-content${isBasicsStep ? " word-creation-content--basics" : ""}`}
-        >
-          {children}
-        </main>
-      </div>
-    </div>
+        )
+      }
+    >
+      {children}
+    </EditorLayout>
   );
 }
 

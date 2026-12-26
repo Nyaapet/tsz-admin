@@ -40,7 +40,7 @@ export function useFieldDisabled(disabled?: boolean) {
   return disabled ?? form.disabled ?? fromApp;
 }
 
-type FormProps<Values> = StoreFormProps<Values> &
+export type FormProps<Values> = StoreFormProps<Values> &
   LayoutProps & { disabled?: boolean; requiredMark?: boolean };
 function FormRoot<Values>({
   name,

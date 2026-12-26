@@ -1,3 +1,4 @@
+import { useStandaloneAppearance } from "@/layouts/useStandaloneAppearance";
 import { useAdminTranslation } from "@/i18n";
 import { useEffect } from "react";
 import { getReloadProtection, isResourceError } from "@tsz/shared/recovery";
@@ -9,6 +10,7 @@ import { FullscreenCenter } from "@/layouts/FullscreenCenter";
 // 会渲染最近的 errorElement（挂在根路由，见 router.tsx）。不做静默白屏，给出可读
 // 提示与「刷新重试」，避免整页 shell 消失后用户无路可走。
 export function RouteErrorPage() {
+  useStandaloneAppearance();
   const { t } = useAdminTranslation();
   const error = useRouteError();
   const resourceError = isResourceError(error);

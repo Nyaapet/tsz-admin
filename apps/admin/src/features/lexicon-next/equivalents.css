@@ -103,29 +103,4 @@
 }
 .lexicon-next-taxonomy-trigger {
   width: 100%;
-  justify-content: space-between;
-  text-align: start;
-  white-space: normal;
-}
-.lexicon-next-equivalent-tokens {
-  display: flex;
-  flex-wrap: wrap;
-  min-width: 0;
-  gap: var(--ui-space-1);
-}
-.lexicon-next-equivalent-tokens .ui-tag {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.lexicon-next-taxonomy-trigger > svg {
-  flex-shrink: 0;
-}
-.lexicon-next-taxonomy-options {
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--ui-space-2);
-  max-height: min(360px, 60vh);
-  overflow-y: auto;
 }

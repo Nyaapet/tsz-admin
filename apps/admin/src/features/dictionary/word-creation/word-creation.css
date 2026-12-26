@@ -1,3 +1,29 @@
+/* 旧向导和浮层仍有独立的浅色样式。仅在深色后台启用对应的语义色。 */
+[data-admin-skin="apple"][data-dashboard-theme="dark"] {
+  --wizard-surface: var(--ui-color-bg-container);
+  --wizard-raised: var(--ui-color-bg-raised);
+  --wizard-line: var(--ui-color-border-secondary);
+  --wizard-ink: var(--ui-color-text);
+  --wizard-muted: var(--ui-color-text-secondary);
+  --wizard-hint: var(--ui-color-text-tertiary);
+  --wizard-accent: var(--ui-color-primary-ink);
+  --wizard-selected: var(--ui-color-selected);
+  --wizard-warning: var(--ui-color-warning);
+  --wizard-uk: var(--ui-color-accent-uk);
+  --wizard-us: var(--ui-color-accent-us);
+  --wizard-common: var(--ui-color-success);
+  --wizard-us-panel: color-mix(
+    in srgb,
+    var(--ui-color-accent-us) 9%,
+    var(--ui-color-bg-container)
+  );
+  --wizard-common-panel: color-mix(
+    in srgb,
+    var(--ui-color-success) 8%,
+    var(--ui-color-bg-container)
+  );
+}
+
 .word-creation-page {
   container: word-creation-page / inline-size;
 }
@@ -8,9 +34,9 @@
   --word-ink: var(--ui-color-text);
   --word-muted: var(--ui-color-text-secondary);
   --word-line: var(--ui-color-border-secondary);
-  --word-uk: #2457ff;
-  --word-us: #d6258b;
-  --word-common: #566e62;
+  --word-uk: var(--wizard-uk, #2457ff);
+  --word-us: var(--wizard-us, #d6258b);
+  --word-common: var(--wizard-common, #566e62);
 
   min-width: 0;
   color: var(--word-ink);
@@ -27,9 +53,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--ui-space-1);
   padding: var(--ui-space-2);
-  background: white;
+  background: var(--ui-color-bg-container);
   border: 1px solid var(--word-line);
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--ui-border-radius-lg) var(--ui-border-radius-lg) 0 0;
 }
 .word-editor-step {
   display: flex;
@@ -38,7 +64,7 @@
   min-width: 0;
   padding: 10px var(--ui-space-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ui-border-radius-topbar);
   color: var(--ui-color-text-secondary);
   background: transparent;
   font: inherit;
@@ -51,7 +77,7 @@
   background: var(--ui-color-fill-alter);
 }
 .word-editor-step[aria-current="step"] {
-  color: #173fbf;
+  color: var(--wizard-accent, #173fbf);
   background: var(--ui-color-primary-bg);
 }
 .word-editor-step:focus-visible {
@@ -74,12 +100,12 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #eff1f4;
+  background: var(--wizard-raised, #eff1f4);
   font-weight: 600;
 }
 .word-editor-step[aria-current="step"] .word-editor-step-index {
   background: var(--ui-color-primary);
-  color: white;
+  color: var(--ui-color-text-light-solid);
 }
 .word-editor-step:disabled:not([aria-current]) {
   color: #767e8b;
@@ -207,7 +233,7 @@
 }
 
 .word-summary-pending-detection {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   font-weight: 600;
 }
 
@@ -231,7 +257,7 @@
 .word-creation-progress-list:not(.v3-product-progress-list)
   .word-creation-progress-row:not(:disabled):hover
   > span {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 
 .word-progress-done {
@@ -244,7 +270,7 @@
   padding: 1px 7px;
   color: var(--ui-color-text-secondary);
   text-align: center;
-  background: #f1f3f6;
+  background: var(--wizard-raised, #f1f3f6);
   border-radius: 999px;
 }
 
@@ -278,7 +304,7 @@
 .word-step-number {
   display: block;
   margin-bottom: var(--ui-space-2);
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   font-size: var(--ui-font-size-sm);
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -312,7 +338,7 @@
   min-height: 66px;
   margin: 28px calc(clamp(22px, 2.4vw, 40px) * -1) -92px;
   padding: 14px clamp(22px, 2.4vw, 40px);
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--wizard-surface, rgba(255, 255, 255, 0.96));
   border-top: 1px solid var(--word-line);
   box-shadow: 0 -10px 28px rgba(32, 38, 54, 0.06);
   backdrop-filter: blur(8px);
@@ -331,18 +357,18 @@
 }
 
 .dialect-panel-uk {
-  background: #f1f4ff;
-  border-color: #c9d4ff;
+  background: var(--wizard-selected, #f1f4ff);
+  border-color: var(--wizard-line, #c9d4ff);
 }
 
 .dialect-panel-us {
-  background: #fff1f8;
-  border-color: #f3c5de;
+  background: var(--wizard-us-panel, #fff1f8);
+  border-color: var(--wizard-line, #f3c5de);
 }
 
 .dialect-panel-common {
-  background: #f5faf7;
-  border-color: #cfe5d8;
+  background: var(--wizard-common-panel, #f5faf7);
+  border-color: var(--wizard-line, #cfe5d8);
 }
 
 .dialect-grid {
@@ -358,14 +384,14 @@
 
 .word-form-card,
 .word-meaning-card {
-  border-color: #d9dde5;
+  border-color: var(--wizard-line, #d9dde5);
   box-shadow: 0 10px 28px rgba(34, 43, 63, 0.06);
 }
 
 .word-form-card > .ui-card-head,
 .word-meaning-card > .ui-card-head {
   color: var(--ui-color-text-light-solid);
-  background: var(--word-ink);
+  background: var(--wizard-raised, var(--word-ink));
 }
 
 .word-form-card > .ui-card-head .ui-card-extra,
@@ -424,7 +450,7 @@
 /* 第 1 步英美主词确认：复用原有地区面板，保留检测结果区的轻量层级。 */
 .word-headword-confirmation-card {
   overflow: hidden;
-  border-color: #dfe4ea;
+  border-color: var(--wizard-line, #dfe4ea);
   border-radius: 13px;
   box-shadow: 0 8px 24px rgba(32, 38, 54, 0.05);
 }
@@ -433,7 +459,7 @@
   min-height: 44px;
   padding-inline: var(--ui-space-4);
   background: var(--ui-color-fill-alter);
-  border-bottom-color: #e7eaf0;
+  border-bottom-color: var(--wizard-line, #e7eaf0);
 }
 
 .word-dialect-detection-row {
@@ -442,8 +468,8 @@
   justify-content: space-between;
   gap: 14px;
   padding: 11px 13px;
-  background: #f6f8fa;
-  border: 1px solid #e5e9ef;
+  background: var(--wizard-raised, #f6f8fa);
+  border: 1px solid var(--wizard-line, #e5e9ef);
   border-radius: 10px;
 }
 
@@ -492,7 +518,7 @@
 .word-smart-match-summary {
   display: grid;
   padding-top: 2px;
-  border-top: 1px solid #e5e9ef;
+  border-top: 1px solid var(--wizard-line, #e5e9ef);
 }
 
 /* 条目之间靠分隔线断开，内部靠紧凑间距聚拢——
@@ -502,7 +528,7 @@
 }
 
 .word-smart-match-summary-entry + .word-smart-match-summary-entry {
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--wizard-line, #f0f2f5);
 }
 
 .word-smart-match-summary-row {
@@ -531,7 +557,7 @@
 
 /* 标签比值更淡一档，扫视时先落在值上。 */
 .word-smart-match-context-meta-label {
-  color: #98a2b3;
+  color: var(--wizard-hint, #98a2b3);
 }
 
 .word-smart-match-context-meta .ui-tag {
@@ -789,15 +815,15 @@
 }
 
 .word-shared-pronunciation-uk {
-  background: #f1f4ff;
+  background: var(--wizard-selected, #f1f4ff);
 }
 
 .word-shared-pronunciation-us {
-  background: #fff1f8;
+  background: var(--wizard-us-panel, #fff1f8);
 }
 
 .word-shared-pronunciation-common {
-  background: #f5faf7;
+  background: var(--wizard-common-panel, #f5faf7);
 }
 
 .word-pronunciation-editor {
@@ -851,7 +877,7 @@
   .word-pronunciation-drag-handle.ui-btn:hover:not(:disabled),
 .word-pronunciation-actions
   .word-pronunciation-drag-handle.ui-btn:focus-visible {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   background: rgba(22, 119, 255, 0.1);
 }
 
@@ -862,7 +888,7 @@
 }
 
 .word-pronunciation-actions .word-pronunciation-drag-handle.ui-btn:disabled {
-  color: #c4cad4;
+  color: var(--wizard-hint, #c4cad4);
   cursor: default;
 }
 
@@ -903,19 +929,6 @@
   background: rgba(22, 119, 255, 0.035);
 }
 
-.word-pronunciation-editor.is-drag-over-before::before,
-.word-pronunciation-editor.is-drag-over-after::after {
-  position: absolute;
-  right: 0;
-  left: 0;
-  z-index: 1;
-  height: 2px;
-  content: "";
-  background: var(--ui-color-primary);
-  border-radius: 999px;
-  box-shadow: 0 0 0 1px rgba(22, 119, 255, 0.12);
-}
-
 .word-pronunciation-editor.is-drag-over-before::before {
   top: -2px;
 }
@@ -954,7 +967,7 @@
   left: 0;
   width: 10px;
   content: "";
-  border: 1px solid #aeb7c5;
+  border: 1px solid var(--wizard-line, #aeb7c5);
   border-right: 0;
   border-radius: 8px 0 0 8px;
 }
@@ -974,7 +987,7 @@
 }
 
 .word-pronunciation-label {
-  color: #303744;
+  color: var(--wizard-ink, #303744);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1020,16 +1033,16 @@
   width: 36px;
   flex: 0 0 36px;
   padding-inline: 0;
-  color: #8e98a8;
+  color: var(--wizard-hint, #8e98a8);
   font-size: 15px;
 }
 
 .word-pronunciation-play-action[data-playback-dialect="uk"] {
-  --word-playback-color: #2f5bff;
+  --word-playback-color: var(--wizard-uk, #2f5bff);
 }
 
 .word-pronunciation-play-action[data-playback-dialect="us"] {
-  --word-playback-color: #d42a91;
+  --word-playback-color: var(--wizard-us, #d42a91);
 }
 
 .word-pronunciation-play-action.ui-btn:not(:disabled),
@@ -1042,12 +1055,12 @@
   width: 34px;
   flex: 0 0 34px;
   padding-inline: 0;
-  color: #8e98a8;
+  color: var(--wizard-hint, #8e98a8);
   font-size: 15px;
 }
 
 .word-pronunciation-sync-action:not(:disabled) {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 
 .word-pronunciation-mock-tag {
@@ -1070,13 +1083,13 @@
   display: flex;
   align-items: center;
   gap: var(--ui-space-2);
-  color: #606875;
+  color: var(--wizard-muted, #606875);
   font-size: var(--ui-font-size-sm);
   font-weight: 500;
   line-height: 20px;
 }
 .word-pronunciation-voice-count {
-  color: #9299a4;
+  color: var(--wizard-hint, #9299a4);
   font-variant-numeric: tabular-nums;
 }
 .word-pronunciation-voice-list {
@@ -1096,7 +1109,7 @@
   padding-block: 10px;
 }
 .word-pronunciation-voice-row + .word-pronunciation-voice-row {
-  border-top: 1px solid #f0f1f4;
+  border-top: 1px solid var(--wizard-line, #f0f1f4);
 }
 .word-pronunciation-voice-info {
   display: flex;
@@ -1105,13 +1118,13 @@
   gap: 2px;
 }
 .word-pronunciation-voice-locale {
-  color: #9299a4;
+  color: var(--wizard-hint, #9299a4);
   font-size: 11px;
   line-height: 16px;
 }
 .word-pronunciation-voice-rate,
 .word-pronunciation-voice-volume {
-  color: #717986;
+  color: var(--wizard-muted, #717986);
   font-size: var(--ui-font-size-compact);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -1162,9 +1175,9 @@
   display: flex;
   align-items: center;
   padding: 10px var(--ui-space-3);
-  color: #4b5563;
+  color: var(--wizard-ink, #4b5563);
   font-weight: 700;
-  background: #f3f4f6;
+  background: var(--wizard-raised, #f3f4f6);
   border: 1px solid var(--ui-color-border);
   border-radius: 10px 10px 0 0;
 }
@@ -1212,7 +1225,7 @@
 
 .word-form-matrix-shared-header-common {
   grid-column: 1 / -1;
-  background: #566e62;
+  background: var(--wizard-common, #566e62);
 }
 
 .word-form-type-cell {
@@ -1241,12 +1254,12 @@
 
 .word-form-matrix-dialect-cell-uk {
   background: var(--ui-color-primary-bg);
-  border-color: #c9d4ff;
+  border-color: var(--wizard-line, #c9d4ff);
 }
 
 .word-form-matrix-dialect-cell-us {
-  background: #fff0f7;
-  border-color: #f3c5de;
+  background: var(--wizard-us-panel, #fff0f7);
+  border-color: var(--wizard-line, #f3c5de);
 }
 
 .word-form-matrix-distinguish .word-form-matrix-dialect-cell-us {
@@ -1254,8 +1267,8 @@
 }
 
 .word-form-matrix-dialect-cell-common {
-  background: #f5faf7;
-  border-color: #cfe5d8;
+  background: var(--wizard-common-panel, #f5faf7);
+  border-color: var(--wizard-line, #cfe5d8);
 }
 
 .word-form-matrix-shared-cell {
@@ -1289,14 +1302,14 @@
 
 .word-form-add-group {
   min-height: 42px;
-  color: #526071;
-  background: rgba(255, 255, 255, 0.72);
-  border-color: #cfd6df;
+  color: var(--wizard-ink, #526071);
+  background: var(--wizard-surface, rgba(255, 255, 255, 0.72));
+  border-color: var(--wizard-line, #cfd6df);
   border-radius: 10px;
 }
 
 .word-form-add-group:hover {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   background: var(--ui-color-bg-container);
   border-color: var(--ui-color-primary);
 }
@@ -1314,7 +1327,7 @@
   min-height: 48px;
   padding-inline: 14px;
   background: var(--ui-color-fill-alter);
-  border-bottom-color: #e8ebf0;
+  border-bottom-color: var(--wizard-line, #e8ebf0);
 }
 
 /* 上下留白要和行间对齐：行自带 10px padding，卡片再给 14px 会让首末两条比行间多出 3px。 */
@@ -1358,7 +1371,7 @@
 
 .word-meaning-group-heads {
   padding-block: 0 6px;
-  color: #333a47;
+  color: var(--wizard-ink, #333a47);
   font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
@@ -1372,22 +1385,6 @@
 
 .word-meaning-group-item:last-child {
   border-bottom: 0;
-}
-
-.word-grammar-index {
-  display: inline-flex;
-  align-self: center;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  color: #53657d;
-  font-size: var(--ui-font-size-compact);
-  font-weight: 600;
-  line-height: 1;
-  background: #f8fafc;
-  border: 1px solid #aebccd;
-  border-radius: 50%;
 }
 
 .word-meaning-group-field {
@@ -1436,9 +1433,9 @@
 .word-grammar-panel {
   min-width: 0;
   padding: 9px 11px;
-  border: 1px solid #cfe5d8;
+  border: 1px solid var(--wizard-line, #cfe5d8);
   border-radius: 9px;
-  background: #f5faf7;
+  background: var(--wizard-common-panel, #f5faf7);
 }
 
 .word-grammar-panel .word-pronunciation-phonetic-input {
@@ -1456,36 +1453,6 @@
 
 .word-sort-actions > .ui-btn {
   width: 32px;
-}
-
-:is(.word-sort-actions, .word-sort-leading) .word-sort-drag-handle.ui-btn {
-  color: var(--ui-color-text-tertiary);
-  cursor: grab;
-  user-select: none;
-  transition:
-    color 140ms ease,
-    background-color 140ms ease,
-    transform 140ms ease;
-}
-
-:is(.word-sort-actions, .word-sort-leading)
-  .word-sort-drag-handle.ui-btn:hover:not(:disabled),
-:is(.word-sort-actions, .word-sort-leading)
-  .word-sort-drag-handle.ui-btn:focus-visible {
-  color: var(--ui-color-primary);
-  background: rgba(22, 119, 255, 0.1);
-}
-
-:is(.word-sort-actions, .word-sort-leading)
-  .word-sort-drag-handle.ui-btn:active:not(:disabled) {
-  cursor: grabbing;
-  transform: scale(1.06);
-}
-
-:is(.word-sort-actions, .word-sort-leading)
-  .word-sort-drag-handle.ui-btn:disabled {
-  color: #c4cad4;
-  cursor: default;
 }
 
 .word-sortable-row,
@@ -1515,6 +1482,8 @@
   outline: 0;
 }
 
+.word-pronunciation-editor.is-drag-over-before::before,
+.word-pronunciation-editor.is-drag-over-after::after,
 .word-sortable-row.is-drag-over-before::before,
 .word-table-row.word-grammar-row.is-drag-over-before::before,
 .word-table-row.word-definition-row.is-drag-over-before::before,
@@ -1560,8 +1529,16 @@
 
 .word-meaning-editor {
   --meaning-accent: #4ccb4b;
-  --meaning-soft: color-mix(in srgb, var(--meaning-accent) 8%, white);
-  --meaning-border: color-mix(in srgb, var(--meaning-accent) 34%, white);
+  --meaning-soft: color-mix(
+    in srgb,
+    var(--meaning-accent) 8%,
+    var(--wizard-surface, white)
+  );
+  --meaning-border: color-mix(
+    in srgb,
+    var(--meaning-accent) 34%,
+    var(--wizard-surface, white)
+  );
   margin-bottom: var(--ui-space-3);
   background: transparent;
   border: 0;
@@ -1638,7 +1615,11 @@
 
 .word-meaning-editor-v3 > .ui-collapse-item > .ui-collapse-header {
   padding: var(--ui-space-2) var(--ui-space-3) !important;
-  background: color-mix(in srgb, var(--meaning-accent) 24%, white);
+  background: color-mix(
+    in srgb,
+    var(--meaning-accent) 24%,
+    var(--wizard-surface, white)
+  );
 }
 
 .word-meaning-editor-v3 > .ui-collapse-item > .ui-collapse-panel {
@@ -1679,13 +1660,17 @@
 }
 
 .word-meaning-header-content .word-meaning-sub-pos-badge {
-  color: var(--meaning-accent);
+  color: color-mix(
+    in srgb,
+    var(--meaning-accent) 38%,
+    var(--wizard-ink, var(--meaning-accent))
+  );
   white-space: normal;
   background: var(--ui-color-bg-container);
 }
 
 .word-meaning-header-content .word-meaning-summary {
-  color: #252d3d;
+  color: var(--wizard-ink, #252d3d);
   font-size: 18px;
   font-weight: 400;
 }
@@ -1736,89 +1721,57 @@
 }
 
 .word-meaning-field-frequency .ui-input-number-suffix {
-  color: #7f8794;
+  color: var(--wizard-hint, #7f8794);
 }
 
 .word-meaning-section {
   overflow: hidden;
   padding: 0 var(--ui-space-3) 11px;
-  background: #fbfcfd;
-  border: 1px solid #e3e7ed;
+  background: var(--wizard-surface, #fbfcfd);
+  border: 1px solid var(--wizard-line, #e3e7ed);
   border-radius: 11px;
 }
 
-.word-meaning-section-title {
+.word-meaning-section-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 40px;
   margin: 0 -12px var(--ui-space-2);
   padding: var(--ui-space-2) var(--ui-space-3);
-  background: #f4f6f8;
-  border-bottom: 1px solid #e3e7ed;
+  background: var(--wizard-raised, #f4f6f8);
+  border-bottom: 1px solid var(--wizard-line, #e3e7ed);
 }
 
-.word-meaning-section-title.is-interactive {
+.word-meaning-section-bar.is-interactive {
   cursor: pointer;
   transition:
     color 160ms ease,
     background-color 160ms ease;
 }
 
-.word-meaning-section-title.is-interactive:hover {
-  color: #0067ce;
-  background: #edf5ff;
+.word-meaning-section-bar.is-interactive:hover {
+  color: var(--wizard-accent, #0067ce);
+  background: var(--wizard-selected, #edf5ff);
 }
 
-.word-meaning-section-title.is-interactive:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: var(--ui-focus-ring);
-  outline-offset: -2px;
-}
-
-.word-meaning-section-title .ui-tag {
+.word-meaning-section-bar .ui-tag {
   margin-inline-end: 0;
-  color: #737b89;
+  color: var(--wizard-muted, #737b89);
   background: var(--ui-color-bg-container);
-}
-
-.word-meaning-section-body {
-  display: grid;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows 220ms ease,
-    opacity 160ms ease;
-}
-
-.word-meaning-section-body.is-collapsed {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-
-.word-meaning-section-body-inner {
-  min-height: 0;
-  overflow: hidden;
 }
 
 .word-meaning-section.is-collapsed {
   padding-bottom: 0;
 }
 
-.word-meaning-section.is-collapsed .word-meaning-section-title {
+.word-meaning-section.is-collapsed .word-meaning-section-bar {
   margin-bottom: 0;
   border-bottom: 0;
 }
 
-.word-meaning-section-title-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-}
-
 .word-meaning-section-collapse {
-  color: #858c98;
+  color: var(--wizard-hint, #858c98);
 }
 
 .word-meaning-section-collapse .lucide {
@@ -1831,7 +1784,7 @@
   align-items: center;
   min-width: 0;
   padding: var(--ui-space-2) 0 var(--ui-space-1);
-  color: #606b7a;
+  color: var(--wizard-muted, #606b7a);
   font-size: var(--ui-font-size-compact);
   font-weight: 600;
 }
@@ -1908,14 +1861,14 @@
 }
 
 .word-sentence-sound-icon {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 
 .word-sentence-translation-tier {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   font-size: var(--ui-font-size-sm);
   white-space: nowrap;
 }
@@ -1955,17 +1908,17 @@
 }
 
 .word-forms-tabs-empty .tsz-empty-description strong {
-  color: #262626;
+  color: var(--wizard-ink, #262626);
 }
 
 .word-add-basic-pos-select .ui-select-selector {
-  background: #f5faff !important;
+  background: var(--wizard-selected, #f5faff) !important;
   border-color: var(--ui-color-primary-border) !important;
 }
 
 .word-add-basic-pos-select .ui-select-selection-placeholder,
 .word-add-basic-pos-select .ui-select-arrow {
-  color: var(--ui-color-primary) !important;
+  color: var(--wizard-accent, var(--ui-color-primary)) !important;
 }
 
 .word-add-basic-pos-select .ui-select-selection-placeholder {
@@ -2028,7 +1981,7 @@
 
 .word-relation-card {
   overflow: hidden;
-  border-color: #d5d9e0;
+  border-color: var(--wizard-line, #d5d9e0);
   border-radius: 13px;
   box-shadow: 0 8px 18px rgba(32, 38, 54, 0.04);
   transition:
@@ -2045,7 +1998,7 @@
   min-height: 44px;
   padding-inline: var(--ui-space-3) var(--ui-space-2);
   background: var(--ui-color-fill-secondary);
-  border-bottom-color: #dfe3e8;
+  border-bottom-color: var(--wizard-line, #dfe3e8);
 }
 
 .word-relation-card > .ui-card-head .ui-card-head-title {
@@ -2068,7 +2021,7 @@
 }
 
 .word-relation-collapse {
-  color: #858c98;
+  color: var(--wizard-hint, #858c98);
 }
 
 .word-relation-collapse .lucide {
@@ -2110,7 +2063,7 @@
   position: absolute;
   inset-inline-start: -16px;
   width: 12px;
-  border-color: #c7cfd9;
+  border-color: var(--wizard-line, #c7cfd9);
   border-style: solid;
   border-width: 0;
   pointer-events: none;
@@ -2154,7 +2107,7 @@
 
 .word-relation-column-heads {
   padding-inline: 1px 0;
-  color: #333a47;
+  color: var(--wizard-ink, #333a47);
   font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
@@ -2187,7 +2140,7 @@
 }
 
 .word-relation-target .ui-input-prefix {
-  color: #2563eb;
+  color: var(--wizard-accent, #2563eb);
 }
 
 /* 已绑定词义的文案要占满剩余宽度，删除菜单才落在行尾，与手敲那行对齐。 */
@@ -2223,7 +2176,7 @@
   width: 24px;
   min-width: 24px;
   padding-inline: 0;
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--wizard-surface, rgba(255, 255, 255, 0.92));
   opacity: 0;
   transition: opacity 120ms ease;
 }
@@ -2252,7 +2205,7 @@
 
 .word-number-cell {
   padding-top: 6px;
-  color: #8a909b;
+  color: var(--wizard-hint, #8a909b);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -2364,7 +2317,7 @@
   }
 
   .word-form-matrix-distinguish .word-form-matrix-dialect-cell-us {
-    border-inline-start: 1px solid #f3c5de;
+    border-inline-start: 1px solid var(--wizard-line, #f3c5de);
   }
 }
 
@@ -2519,7 +2472,7 @@
     padding-inline: var(--ui-space-2);
   }
 
-  .word-meaning-section-title {
+  .word-meaning-section-bar {
     margin-inline: -8px;
     padding-inline: var(--ui-space-2);
   }

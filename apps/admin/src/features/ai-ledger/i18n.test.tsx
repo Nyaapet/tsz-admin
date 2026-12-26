@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { App } from "@tsz/ui/admin/overlays";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
@@ -183,7 +189,16 @@ it("模型草稿和展开状态跨语言保留，显式提交使用原始业务�
   ).toBeInTheDocument();
   expect(api.aiModels.selectModel).toHaveBeenCalledTimes(1);
 });
-it("账单分页、未提交筛选、展开行和精确金额在切换后保留，校验即时翻译", async () => {
+it("账单分页、未提交筛选、展开行和精确金额在切换后保留，校验即时翻译", async ({
+  onTestFinished
+}) => {
+  const storageKey = "tsz:admin:table-columns:v1:ai-ledger";
+  const previous = localStorage.getItem(storageKey);
+  onTestFinished(() => {
+    if (previous === null) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey, previous);
+  });
+  localStorage.removeItem(storageKey);
   vi.mocked(api.aiLedger.costs).mockResolvedValue({
     ledger: {
       page: 1,
@@ -240,6 +255,12 @@ it("账单分页、未提交筛选、展开行和精确金额在切换后保留�
   );
   fireEvent.click(await screen.findByRole("button", { name: "展开行" }));
   await screen.findByText("call-raw");
+  const settings = screen.getByRole("button", { name: "列设置" });
+  fireEvent.click(settings);
+  const panel = within(screen.getByRole("region", { name: "表格列设置" }));
+  fireEvent.click(panel.getByRole("checkbox", { name: "用途" }));
+  fireEvent.click(settings);
+  expect(screen.queryByRole("columnheader", { name: "用途" })).toBeNull();
   const input = screen.getByLabelText("任务 ID");
   fireEvent.change(input, { target: { value: "raw-invalid" } });
   fireEvent.click(screen.getByRole("button", { name: "查询" }));
@@ -251,6 +272,10 @@ it("账单分页、未提交筛选、展开行和精确金额在切换后保留�
   expect(input).toHaveFocus();
   expect(input).toHaveValue("raw-invalid");
   expect(screen.getByText("call-raw")).toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: "Purpose" })).toBeNull();
+  expect(
+    screen.getByRole("columnheader", { name: "Model / phase" })
+  ).toBeVisible();
   expect(
     screen.getAllByText("¥9,007,199,254,740,993.123456").length
   ).toBeGreaterThan(0);

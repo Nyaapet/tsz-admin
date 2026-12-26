@@ -486,6 +486,12 @@ const fixedAccessMessages = {
     "權限已從標籤移除",
     "Permissions removed from tag"
   ],
+  batch_permissions: [
+    "权限批量操作",
+    "權限批次操作",
+    "Bulk permission actions"
+  ],
+  selected_admins: ["已选管理员", "已選管理員", "Selected administrators"],
   permission_management: ["权限管理", "權限管理", "Permission management"],
   keyword: ["关键词", "關鍵字", "Keyword"],
   permission_name_description: [

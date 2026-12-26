@@ -1,4 +1,5 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
+import { useCommandList } from "@tsz/ui/admin/controls";
 import {
   BookOpen,
   ClipboardCheck,
@@ -32,10 +33,10 @@ export function useSkillPicker(
   options?: { available: readonly Skill[]; previewHint: string }
 ) {
   const t = useStudioT();
-  const id = useId();
+
   const [manual, setManual] = useState<string>();
   const [hidden, setHidden] = useState<string>();
-  const [cursor, setCursor] = useState(0);
+
   const slash = /^\/[^\s/]*$/.test(text);
   const choices = matchCommands(slash ? text : "/").filter(
     (skill) => !options || options.available.includes(skill)
@@ -47,93 +48,40 @@ export function useSkillPicker(
   const close = () => {
     setManual(undefined);
     setHidden(text);
-    setCursor(0);
+    menu.reset();
   };
   function pick(skill: Skill) {
     close();
     select(skill);
   }
-  function keyDown(e: KeyboardEvent) {
-    if (!open || e.nativeEvent.isComposing) return false;
-    switch (e.key) {
-      case "ArrowUp":
-      case "ArrowDown":
-        {
-          const next =
-            (cursor + choices.length + (e.key === "ArrowUp" ? -1 : 1)) %
-            choices.length;
-          setCursor(next);
-          document
-            .getElementById(id + next)
-            ?.scrollIntoView?.({ block: "nearest" });
-        }
-        break;
-      case "Escape":
-        e.stopPropagation();
-        close();
-        break;
-      case "Enter":
-      case "Tab":
-        if (e.shiftKey) return false;
-        pick(choices[cursor % choices.length]!);
-        break;
-      default:
-        return false;
-    }
-    e.preventDefault();
-    return true;
-  }
-  return {
+  const menu = useCommandList({
     open,
+    label: t("skillMenu"),
+    onSelect: pick,
+    onClose: close,
+    items: choices.map((key) => {
+      const f = skills[key],
+        Icon = icons[key];
+      return {
+        value: key,
+        label: t(f.label),
+        icon: <Icon />,
+        description:
+          options && key === "preview" ? options.previewHint : t(f.hint),
+        shortcut: f.command
+      };
+    })
+  });
+  const { keyDown } = menu;
+  return {
+    ...menu,
     close,
-    accept: () => {
-      if (open) pick(choices[cursor % choices.length]!);
-    },
-    keyDown,
     slash,
     typing() {
       setManual(undefined);
       setHidden(undefined);
-      setCursor(0);
+      menu.reset();
     },
-    list: open && (
-      <div
-        role="listbox"
-        id={id}
-        className="studio-skill-options"
-        aria-label={t("skillMenu")}
-      >
-        {choices.map((key, i) => {
-          const f = skills[key],
-            Icon = icons[key];
-          return (
-            <Button
-              type="text"
-              role="option"
-              key={key}
-              id={id + i}
-              aria-label={t(f.label)}
-              aria-selected={i === cursor % choices.length}
-              icon={<Icon />}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => pick(key)}
-            >
-              <span className="studio-skill-name">{t(f.label)}</span>
-              <span className="studio-skill-description">
-                {options && key === "preview" ? options.previewHint : t(f.hint)}
-              </span>
-              <span className="studio-skill-command">{f.command}</span>
-            </Button>
-          );
-        })}
-      </div>
-    ),
-    controls: open
-      ? {
-          "aria-controls": id,
-          "aria-activedescendant": id + (cursor % choices.length)
-        }
-      : {},
     button: (
       <Button
         type="text"
@@ -149,7 +97,7 @@ export function useSkillPicker(
           if (open) close();
           else {
             setManual(thread);
-            setCursor(0);
+            menu.reset();
             setHidden(undefined);
           }
         }}

@@ -40,6 +40,7 @@ const messages = {
     "沒有需要新製題的結構",
     "No new questions needed"
   ],
+  hide_suggestions: ["收起推荐", "收起推薦", "Hide suggestions"],
   view: ["查看推荐", "檢視推薦", "Show suggestions"],
   defer: ["暂缓", "暫緩", "Defer"],
   deferred: ["已暂缓", "已暫緩", "Deferred"],

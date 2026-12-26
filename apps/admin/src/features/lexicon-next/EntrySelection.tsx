@@ -1,3 +1,4 @@
+import { SelectionBar } from "@tsz/ui/admin/editor";
 import { useState } from "react";
 import { Trash2Icon } from "lucide-react";
 import type { NextWorkspaceEntry } from "@tsz/types";
@@ -171,20 +172,14 @@ export function EntrySelectionBar({
       ? t("next_selection_blocked", { count: blockedIds.size })
       : undefined;
   return (
-    <div
-      className="lexicon-batch"
-      role="group"
-      aria-label={t("next_batch_actions")}
+    <SelectionBar
+      label={t("next_batch_actions")}
+      scope={scope}
+      count={t("next_selection_count", {
+        count: rows.length,
+        limit: ENTRY_BATCH_LIMIT
+      })}
     >
-      <div className="lexicon-batch-count" role="status">
-        <strong>
-          {t("next_selection_count", {
-            count: rows.length,
-            limit: ENTRY_BATCH_LIMIT
-          })}
-        </strong>
-        <span>{scope}</span>
-      </div>
       <Button onClick={() => setOpen(true)}>{t("next_selection_view")}</Button>
       <Button type="text" onClick={clear}>
         {t("clear_selection")}
@@ -230,6 +225,6 @@ export function EntrySelectionBar({
           details={{ currentIds, blockedIds, remove }}
         />
       </Drawer>
-    </div>
+    </SelectionBar>
   );
 }

@@ -1,18 +1,18 @@
+import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
 import { useContentTranslation } from "@/features/content/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { useEffect, useState } from "react";
-import { RotateCwIcon, SearchIcon } from "lucide-react";
+
 import { useQuery } from "@tanstack/react-query";
 import {
-  Alert,
   Breadcrumb,
   PageHeader,
   Button,
   Card,
   Flex,
   Result,
-  Space
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
@@ -74,70 +74,52 @@ function ReviewQueue({ adminId }: { adminId: string }) {
           />
         }
       />
-      <Card className="admin-filter-card" size="small">
-        <Form
-          className="admin-filter-form"
-          colon={false}
-          form={form}
-          layout="inline"
-
-          initialValues={{ review_state: "pending" }}
-          onFinish={(values) =>
-            setQuery({
-              page: 1,
-              page_size: query.page_size,
-              q: values.q?.trim(),
-              review_state: values.review_state
-            })
-          }
-        >
-          <Form.Item name="q" label={t("keyword")}>
-            <Input
-              aria-label={t("search_wordlists")}
-              maxLength={100}
-              placeholder={t("wordlist_search_placeholder")}
-              style={{ width: 180 }}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item name="review_state" label={t("review_state")}>
-            <Select
-              aria-label={t("review_state")}
-              style={{ width: 140 }}
-              options={Object.entries(reviewLabels).map(([value, label]) => ({
-                value,
-                label
-              }))}
-            />
-          </Form.Item>
-          <Form.Item className="admin-filter-actions">
-            <Space>
-              <Button type="primary" icon={<SearchIcon />} htmlType="submit">
-                {t("search")}
-              </Button>
-              <Button
-                icon={<RotateCwIcon />}
-                onClick={() => {
-                  form.resetFields();
-                  setQuery(initialQuery);
-                }}
-              >
-                {t("reset")}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      </Card>
+      <FilterForm
+        form={form}
+        initialValues={{ review_state: "pending" }}
+        onFinish={(values) =>
+          setQuery({
+            page: 1,
+            page_size: query.page_size,
+            q: values.q?.trim(),
+            review_state: values.review_state
+          })
+        }
+        actions={
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={() => {
+              form.resetFields();
+              setQuery(initialQuery);
+            }}
+          />
+        }
+      >
+        <Form.Item name="q" label={t("keyword")}>
+          <Input
+            aria-label={t("search_wordlists")}
+            maxLength={100}
+            placeholder={t("wordlist_search_placeholder")}
+            allowClear
+          />
+        </Form.Item>
+        <Form.Item name="review_state" label={t("review_state")}>
+          <Select
+            aria-label={t("review_state")}
+            options={Object.entries(reviewLabels).map(([value, label]) => ({
+              value,
+              label
+            }))}
+          />
+        </Form.Item>
+      </FilterForm>
       <Card size="small">
         {result.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("review_wordlists_failed")}
-            action={
-              <Button onClick={() => void result.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void result.refetch()}
           />
         )}
         <Table<AdminWordlist>

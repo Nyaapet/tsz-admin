@@ -12,9 +12,6 @@
 .meaning-extra,
 .meaning-tools,
 .meaning-detail-title,
-.meaning-history,
-.meaning-directory-head,
-.meaning-directory-head h3,
 .meaning-detail > .ui-card-head .ui-card-extra {
   display: flex;
   align-items: center;
@@ -24,8 +21,7 @@
 .meaning-extra {
   gap: var(--ui-space-4);
 }
-.meaning-empty-tools,
-.meaning-directory-head {
+.meaning-empty-tools {
   justify-content: space-between;
 }
 .meaning-tools .ui-btn {
@@ -36,18 +32,13 @@
   gap: var(--ui-space-2);
 }
 .meaning-tools .ui-btn svg,
-.meaning-history svg,
 .meaning-create svg {
   width: 16px;
   height: 16px;
 }
 .meaning-tools .ui-btn span,
 .meaning-count,
-.meaning-directory-head h3 span,
-.meaning-detail-title > span:first-child,
-.meaning-choice-note,
-.meaning-history,
-.meaning-directory-head .ui-btn {
+.meaning-detail-title > span:first-child {
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-compact);
   font-weight: var(--ui-font-weight-regular);
@@ -66,16 +57,6 @@
   border: 1px solid var(--word-line);
   border-radius: var(--ui-border-radius-full);
 }
-.meaning-workspace {
-  --meaning-card-inset: var(--ui-space-6);
-  scroll-margin-block-start: 78px;
-  display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: var(--ui-space-5);
-  align-items: start;
-  min-width: 0;
-}
-.meaning-directory.ui-card,
 .meaning-detail.ui-card,
 .meaning-empty-tools {
   min-width: 0;
@@ -84,296 +65,8 @@
   border: 1px solid var(--word-line);
   box-shadow: none;
 }
-.meaning-directory.ui-card {
-  position: sticky;
-  top: 78px;
-  align-self: start;
-  overflow: hidden;
-}
 .meaning-empty-tools {
   padding: var(--ui-space-4) var(--ui-space-6);
-}
-.meaning-directory.ui-card > .ui-card-body {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  /* Reserve space for the entry header, notices and sticky step actions. */
-  max-height: max(288px, calc(100dvh - 370px));
-}
-.meaning-directory-head {
-  padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-3)
-    var(--meaning-card-inset);
-  flex-wrap: wrap;
-}
-.meaning-workspace .meaning-directory-head h3 {
-  font-size: var(--ui-font-size-dashboard-section);
-  font-weight: var(--ui-font-weight-semibold);
-  margin: 0;
-}
-.meaning-directory .ui-input-affix-wrapper {
-  background: var(--ui-color-fill-alter);
-  color: var(--ui-color-text-secondary);
-  margin: 0 var(--ui-space-4) var(--ui-space-2);
-  width: auto;
-  flex-shrink: 0;
-}
-.meaning-history {
-  gap: var(--ui-space-1);
-  min-height: var(--ui-control-height);
-  font-size: var(--ui-font-size-sm);
-}
-.meaning-history .ui-btn {
-  width: 28px;
-  height: 28px;
-}
-.meaning-drop-label {
-  color: var(--ui-color-link);
-  font-size: var(--ui-font-size-compact);
-}
-.meaning-directory nav {
-  overflow: hidden;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-.meaning-index {
-  overflow: auto;
-  padding: var(--ui-space-1) 10px var(--ui-space-2);
-  list-style: none;
-  margin: 0;
-  overscroll-behavior: contain;
-  overflow-anchor: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-color-border) transparent;
-  isolation: isolate;
-}
-.meaning-index li {
-  position: relative;
-  --row-gap: 3px;
-}
-.meaning-index li + li {
-  margin-top: var(--row-gap);
-}
-/* 序号和把手共用整列热区，与正文的两行共用行高和间距。 */
-.meaning-index-face {
-  --meaning-title-line: 20px;
-  --meaning-note-line: 16px;
-  --meaning-inset: var(--ui-space-2);
-  display: flex;
-  align-items: stretch;
-  border-radius: var(--ui-border-radius-lg);
-  min-width: 0;
-  position: relative;
-  background: var(--ui-color-bg-container);
-  transition: background-color var(--ui-motion-duration) var(--ui-motion-easing);
-}
-.meaning-index-face:hover {
-  background: var(--ui-color-fill-alter);
-}
-.meaning-index-face[data-selected] {
-  background: var(--ui-color-lexicon-selection);
-  color: var(--ui-color-link);
-}
-.meaning-index-face[data-selected]::before {
-  content: "";
-  position: absolute;
-  inset-block: var(--ui-space-2);
-  inset-inline-start: 0;
-  width: 3px;
-  border-radius: var(--ui-border-radius-full);
-  background: var(--ui-color-link);
-  pointer-events: none;
-}
-.meaning-index .ui-btn:is(.meaning-grip, .meaning-choice) {
-  display: grid;
-  grid-template-rows: var(--meaning-title-line) var(--meaning-note-line);
-  align-content: center;
-  align-items: center;
-  row-gap: 2px;
-  min-width: 0;
-  height: auto;
-  padding-block: var(--meaning-inset);
-  background: transparent;
-  border: 0;
-}
-.meaning-index .ui-btn.meaning-choice {
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--ui-space-2);
-  justify-items: start;
-  text-align: start;
-  flex: 1;
-  padding-inline: var(--ui-space-3);
-  font-weight: var(--ui-font-weight-semibold);
-  color: inherit;
-  white-space: nowrap;
-}
-.meaning-index .meaning-grip + .ui-btn.meaning-choice {
-  padding-inline-start: 0;
-}
-.meaning-choice-title,
-.meaning-choice-note,
-.meaning-needs > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-  max-width: 100%;
-}
-.meaning-choice-title {
-  grid-area: 1/1;
-  font-size: var(--ui-font-size-topbar-name);
-  line-height: var(--meaning-title-line);
-}
-.meaning-choice-note,
-.meaning-index .meaning-needs {
-  grid-area: 2/1;
-  line-height: var(--meaning-note-line);
-}
-.meaning-index .ui-btn.meaning-grip {
-  grid-template-columns: 1fr;
-  justify-items: center;
-  align-self: stretch;
-  flex: 0 0 36px;
-  padding-inline: 0;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-compact);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--ui-font-weight-medium);
-}
-.meaning-index .meaning-grip svg {
-  width: 15px;
-  height: 15px;
-  color: var(--ui-color-text-tertiary);
-}
-.meaning-index .meaning-grip:active {
-  cursor: grabbing;
-}
-.meaning-index-face[data-selected]
-  :is(.meaning-choice-note, .ui-btn.meaning-grip),
-.meaning-index .ui-btn.meaning-grip:hover {
-  color: var(--ui-color-link);
-}
-.meaning-index .ui-btn.meaning-grip:hover {
-  background: var(--ui-color-fill-alter);
-}
-.meaning-index-face[data-selected] .meaning-grip svg,
-.meaning-index .ui-btn.meaning-grip:hover svg {
-  color: inherit;
-}
-.meaning-index .ui-btn:focus-visible {
-  outline-offset: -3px;
-}
-.meaning-index .meaning-needs {
-  display: flex;
-  align-items: center;
-  color: var(--ui-color-warning);
-  gap: var(--ui-space-1);
-  font-weight: var(--ui-font-weight-medium);
-  font-size: var(--ui-font-size-sm);
-  min-width: 0;
-  max-width: 100%;
-}
-.meaning-index .meaning-needs svg {
-  flex: none;
-}
-/* 使用等级原色取浅底，小字号前景向主题文字色收深，选中行保持独立色签。 */
-.meaning-index .meaning-grade.ui-tag {
-  grid-area: 1/2/3/3;
-  justify-self: end;
-  min-width: 32px;
-  line-height: 22px;
-  border: 0;
-  text-align: center;
-  border-radius: var(--ui-border-radius-dashboard-tag);
-  font-size: var(--ui-font-size-sm);
-  font-weight: var(--ui-font-weight-semibold);
-  color: var(--ui-color-text-secondary);
-  background: color-mix(
-    in srgb,
-    currentColor 10%,
-    var(--ui-color-bg-container)
-  );
-}
-.meaning-index .meaning-grade > span {
-  color: color-mix(in srgb, currentColor 54%, var(--ui-color-text));
-}
-[data-dashboard-theme="dark"] .meaning-index .meaning-grade.ui-tag {
-  background: color-mix(
-    in srgb,
-    currentColor 22%,
-    var(--ui-color-bg-container)
-  );
-}
-[data-dashboard-theme="dark"] .meaning-index .meaning-grade > span {
-  color: color-mix(in srgb, currentColor 37%, var(--ui-color-text));
-}
-.meaning-index .meaning-index-face[data-selected] .meaning-grade.ui-tag {
-  background: var(--ui-color-bg-container);
-}
-.meaning-directory-add {
-  border-top: 1px solid var(--word-line);
-  padding: var(--ui-space-2) var(--ui-space-3);
-}
-.meaning-directory-add .meaning-create.ui-btn {
-  justify-content: flex-start;
-  padding-inline: calc(var(--meaning-card-inset) - var(--ui-space-3));
-  width: 100%;
-  height: var(--ui-control-height-comfortable);
-  color: var(--ui-color-link);
-  font-weight: var(--ui-font-weight-medium);
-}
-.meaning-no-match {
-  padding: var(--ui-space-5);
-  text-align: center;
-  color: var(--ui-color-text-secondary);
-}
-.meaning-index[data-sorting] {
-  cursor: grabbing;
-  user-select: none;
-}
-.meaning-index[data-sorting] .meaning-index-face {
-  transition: transform var(--ui-motion-duration) var(--ui-motion-easing);
-  pointer-events: none;
-}
-.meaning-index [data-shift="-1"] .meaning-index-face {
-  transform: translateY(calc(-100% - var(--row-gap)));
-}
-.meaning-index [data-shift="1"] .meaning-index-face {
-  transform: translateY(calc(100% + var(--row-gap)));
-}
-.meaning-index [data-lifted] {
-  z-index: 2;
-}
-.meaning-index [data-lifted] .meaning-index-face {
-  transform: translate(5px, var(--drag-y, 0px));
-  transition: none;
-  box-shadow: var(--ui-shadow-overlay);
-  outline: 1px solid var(--ui-color-primary-border);
-  background: var(--ui-color-bg-container);
-  color: var(--ui-color-link);
-}
-.meaning-index [data-slot]::before {
-  position: absolute;
-  inset: 0;
-  content: "";
-  border: 1px dashed var(--ui-color-primary-border);
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--ui-color-lexicon-selection);
-}
-.meaning-content,
-.meaning-content > section {
-  min-width: 0;
-}
-.meaning-content > section {
-  scroll-margin-block: 88px;
-}
-.meaning-content > section:focus-visible {
-  outline: var(--ui-focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--ui-border-radius-dashboard);
 }
 .meaning-detail.ui-card {
   padding: 0 var(--meaning-card-inset);
@@ -586,12 +279,12 @@
   background: transparent;
   padding: var(--ui-space-2) 0;
 }
-.meaning-fields .word-meaning-section-card .word-meaning-section-title {
+.meaning-fields .word-meaning-section-card .word-meaning-section-bar {
   padding-inline: 0;
   justify-content: flex-start;
   gap: var(--ui-space-2);
 }
-.meaning-fields .word-meaning-section-card .word-meaning-section-title .ui-tag {
+.meaning-fields .word-meaning-section-card .word-meaning-section-bar .ui-tag {
   background: none;
   border: none;
   padding: 0;
@@ -644,36 +337,7 @@
   .ui-btn:nth-child(2) {
   margin-inline-end: auto;
 }
-@container meaning-step (max-width: 1150px) {
-  .meaning-directory.ui-card > .ui-card-body {
-    max-height: max(288px, calc(100dvh - 424px));
-  }
-  .meaning-directory .meaning-directory-head {
-    padding-inline-end: var(--ui-space-3);
-    gap: var(--ui-space-1);
-  }
-  .meaning-directory .meaning-drop-label {
-    font-size: var(--ui-font-size-sm);
-  }
-
-  .meaning-workspace {
-    --meaning-card-inset: var(--ui-space-4);
-    grid-template-columns: 230px minmax(0, 1fr);
-    gap: var(--ui-space-4);
-  }
-  .meaning-index-face {
-    --meaning-inset: 6px;
-  }
-  .meaning-index .ui-btn.meaning-choice {
-    column-gap: var(--ui-space-1);
-    padding-inline-end: var(--ui-space-2);
-  }
-  .meaning-index .ui-btn.meaning-grip {
-    flex-basis: 30px;
-  }
-  .meaning-choice-note {
-    font-size: var(--ui-font-size-sm);
-  }
+@container meaning-step (max-width:1150px) {
   .meaning-extra,
   .meaning-tools {
     gap: var(--ui-space-1);
@@ -683,16 +347,7 @@
     font-size: var(--ui-font-size-compact);
   }
 }
-@container meaning-step (max-width: 850px) {
-  .meaning-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .meaning-directory.ui-card {
-    position: static;
-  }
-  .meaning-directory.ui-card > .ui-card-body {
-    max-height: 300px;
-  }
+@container meaning-step (max-width:850px) {
   .meaning-tools .ui-btn {
     flex-wrap: wrap;
     white-space: normal;
@@ -718,10 +373,8 @@
   gap: var(--ui-space-1);
 }
 /* 整行可切换，悬停只强调折叠箭头，避免与目录选中态混淆。 */
-.meaning-detail .meaning-fields .word-meaning-section-title.is-interactive,
-.meaning-detail
-  .meaning-fields
-  .word-meaning-section-title.is-interactive:hover {
+.meaning-detail .meaning-fields .word-meaning-section-bar.is-interactive,
+.meaning-detail .meaning-fields .word-meaning-section-bar.is-interactive:hover {
   min-height: var(--ui-control-height);
   padding-block: 0;
   border-radius: var(--ui-border-radius);
@@ -741,19 +394,21 @@
   height: 16px;
 }
 .meaning-detail
-  .word-meaning-section-title:is(:hover, :focus-visible)
+  .word-meaning-section-bar:is(
+    :hover,
+    :has(.word-meaning-section-title:focus-visible)
+  )
   .word-meaning-section-collapse.ui-btn {
   background: var(--ui-color-fill-secondary);
   color: var(--ui-color-text);
 }
 .meaning-detail
-  .word-meaning-section-title.is-interactive:focus-visible:has(
-    .word-meaning-section-collapse
-  ) {
+  .word-meaning-section-bar:has(.word-meaning-section-collapse)
+  .word-meaning-section-title:focus-visible {
   outline: none;
 }
 .meaning-detail
-  .word-meaning-section-title:focus-visible
+  .word-meaning-section-bar:has(.word-meaning-section-title:focus-visible)
   .word-meaning-section-collapse,
 .meaning-detail .word-meaning-section-collapse:focus-visible {
   outline: var(--ui-focus-ring);
@@ -852,17 +507,11 @@
     padding-inline-start: var(--ui-control-height);
   }
 }
-.meaning-detail .word-meaning-section-title > .ui-typography {
+.meaning-detail .word-meaning-section-bar > .ui-typography {
   flex-shrink: 0;
 }
 .meaning-detail .word-meaning-section-title-actions .ui-tag {
   flex-shrink: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .meaning-index .meaning-index-face,
-  .meaning-index[data-sorting] .meaning-index-face {
-    transition: none;
-  }
 }
 
 .meaning-extra:lang(en) .word-add-basic-pos-select {

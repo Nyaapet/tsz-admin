@@ -51,7 +51,7 @@ const messages = {
   actions: ["操作", "操作", "Actions"],
   view: ["查看材料", "檢視材料", "View materials"],
   materials: ["认证资料", "認證資料", "Certification materials"],
-  retry: ["重 试", "重 試", "Retry"],
+  retry: ["重试", "重試", "Retry"],
   statement: ["认证说明", "認證說明", "Certification statement"],
   review_reason: ["审核原因", "審核原因", "Review reason"],
   revoke_reason: ["撤销原因", "撤銷原因", "Revocation reason"],
@@ -60,8 +60,8 @@ const messages = {
     "未開通資格證書或身分證檢視權限",
     "You do not have permission to view certificates or ID cards"
   ],
-  approve: ["通 过", "通 過", "Approve"],
-  reject: ["驳 回", "駁 回", "Reject"],
+  approve: ["通过", "通過", "Approve"],
+  reject: ["驳回", "駁回", "Reject"],
   approve_title: [
     "通过教师认证",
     "通過教師認證",
@@ -70,7 +70,7 @@ const messages = {
   reject_title: ["驳回教师申请", "駁回教師申請", "Reject teacher application"],
   confirm_approve: ["确认通过", "確認通過", "Confirm approval"],
   confirm_reject: ["确认驳回", "確認駁回", "Confirm rejection"],
-  cancel: ["取 消", "取 消", "Cancel"],
+  cancel: ["取消", "取消", "Cancel"],
   approve_help: [
     "通过后，该账号将新增教师身份，学生身份保持不变。",
     "通過後，該帳號將新增教師身分，學生身分保持不變。",

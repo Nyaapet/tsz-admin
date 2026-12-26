@@ -1068,7 +1068,7 @@ export const creationResidualMessages = {
     "確認詞形關聯",
     "Confirm form link"
   ],
-  creation_confirm: ["确 认", "確 認", "Confirm"],
+  creation_confirm: ["确认", "確認", "Confirm"],
   creation_pauses_must_be_between_words_and_special_readings_must_cover_whole_words_keep_ups_word_bou:
     [
       "停顿须在词间，特殊读法须选完整词界；短语 UPS 请保留逐词边界或从 IPA 重新转换",

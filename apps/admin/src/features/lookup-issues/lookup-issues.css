@@ -3,12 +3,6 @@
   gap: var(--ui-space-6);
 }
 
-.lookup-issues-page .ui-btn[aria-pressed="true"] {
-  color: var(--ui-color-primary);
-  background: var(--ui-color-primary-bg);
-  border-color: var(--ui-color-primary-border);
-}
-
 .lookup-issues-form {
   display: grid;
   gap: var(--ui-space-2);

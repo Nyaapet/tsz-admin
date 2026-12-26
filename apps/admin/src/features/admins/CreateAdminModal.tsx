@@ -2,7 +2,7 @@ import { useAccessTranslation, AccessText } from "../permissions/i18n";
 // 新建管理员弹窗（super_admin）：新账号手机号/昵称 + 当前超管手机确认码。
 // 密码由后端生成、等级恒为 admin，前端不再收集；创建成功把一次性临时密码交父级展示。
 // 校验对齐 openapi CreateAdminRequest：昵称禁 < > 及控制字符、手机 5–20 位。
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Button } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState } from "react";
@@ -142,12 +142,9 @@ export function CreateAdminModal({
       title={t("create_administrator")}
       okText={t("create")}
       cancelText={t("cancel")}
-      confirmLoading={createAdmin.isPending}
+      {...pendingModalProps(createAdmin.isPending)}
       okButtonProps={{ disabled: createAdmin.isPending }}
-      cancelButtonProps={{ disabled: createAdmin.isPending }}
-      closable={!createAdmin.isPending}
-      mask={{ closable: !createAdmin.isPending }}
-      keyboard={!createAdmin.isPending}
+
       onOk={() => void submit().catch(() => undefined)}
       onCancel={() => {
         if (!createAdmin.isPending && !submitInFlight.current) onClose();

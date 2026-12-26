@@ -131,6 +131,7 @@ export function V3MeaningGroupsCard({
     () => false
   );
   const sorting = useSortableRows({
+    getKey: (row) => row.id,
     items: disabled ? [] : groups,
     scopeId: wordId ?? "current-entry",
     dragType: MEANING_GROUP_DRAG_TYPE,

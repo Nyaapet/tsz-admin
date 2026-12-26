@@ -6,6 +6,7 @@ import {
   type SentenceTranslation
 } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
+import { SelectionBar, FilterForm } from "@tsz/ui/admin/editor";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
   PlusIcon,
@@ -16,7 +17,6 @@ import {
 import { Fragment, useEffect, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Alert,
   Breadcrumb,
   PageHeader,
   Button,
@@ -24,7 +24,8 @@ import {
   Flex,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Dropdown, Modal } from "@tsz/ui/admin/overlays";
 import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
@@ -373,12 +374,10 @@ export function SentenceLibrary({
   const selectedRows = rows.filter((row) => selected.includes(row.id));
   const ContentContainer = entryId ? Fragment : Card;
   const listError = query.isError && (
-    <Alert
-      type="error"
+    <RetryAlert
       title={t("load_failed")}
-      action={
-        <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-      }
+      retryLabel={t("retry")}
+      onRetry={() => void query.refetch()}
     />
   );
   const search = () =>
@@ -440,55 +439,54 @@ export function SentenceLibrary({
         <Typography.Text type="secondary">{t("entry_help")}</Typography.Text>
       )}
       {!entryId && (
-        <Card className="admin-filter-card" size="small">
-          <Form className="admin-filter-form" colon={false} layout="inline">
-            <Form.Item label={t("keyword")}>
-              <Input
-                aria-label={t("keyword_label")}
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder={t("keyword_placeholder")}
-                className="sentence-library-keyword"
-                onPressEnter={search}
-              />
-            </Form.Item>
-            <Form.Item label={t("level")}>
-              <Select
-                aria-label={t("level_filter")}
-                allowClear
-                placeholder={t("level")}
-                value={level}
-                onChange={setLevel}
-                className="sentence-library-level-filter"
-                options={CEFR_LEVELS.map((value) => ({
-                  value,
-                  label: value
-                }))}
-              />
-            </Form.Item>
-            <Form.Item label={t("created_at")}>
-              <DatePicker.RangePicker value={dates} onChange={setDates} />
-            </Form.Item>
-            <Form.Item className="admin-filter-actions">
-              <Space>
-                <Button icon={<SearchIcon />} onClick={search}>
-                  {t("search")}
-                </Button>
-                <Button
-                  icon={<RotateCwIcon />}
-                  onClick={() => {
-                    setKeyword("");
-                    setLevel(undefined);
-                    setDates(null);
-                    setFilters({ page: 1, page_size: 10 });
-                  }}
-                >
-                  {t("reset")}
-                </Button>
-              </Space>
-            </Form.Item>
-          </Form>
-        </Card>
+        <FilterForm
+          actions={
+            <>
+              <Button icon={<SearchIcon />} onClick={search}>
+                {t("search")}
+              </Button>
+              <Button
+                icon={<RotateCwIcon />}
+                onClick={() => {
+                  setKeyword("");
+                  setLevel(undefined);
+                  setDates(null);
+                  setFilters({ page: 1, page_size: 10 });
+                }}
+              >
+                {t("reset")}
+              </Button>
+            </>
+          }
+        >
+          <Form.Item label={t("keyword")}>
+            <Input
+              aria-label={t("keyword_label")}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder={t("keyword_placeholder")}
+
+              onPressEnter={search}
+            />
+          </Form.Item>
+          <Form.Item label={t("level")}>
+            <Select
+              aria-label={t("level_filter")}
+              allowClear
+              placeholder={t("level")}
+              value={level}
+              onChange={setLevel}
+
+              options={CEFR_LEVELS.map((value) => ({
+                value,
+                label: value
+              }))}
+            />
+          </Form.Item>
+          <Form.Item label={t("created_at")}>
+            <DatePicker.RangePicker value={dates} onChange={setDates} />
+          </Form.Item>
+        </FilterForm>
       )}
       <ContentContainer
         {...(!entryId
@@ -501,10 +499,11 @@ export function SentenceLibrary({
             toolbar={
               !entryId &&
               (selectedRows.length ? (
-                <Space wrap>
-                  <Typography.Text aria-live="polite">
-                    {t("selected_count", { count: selectedRows.length })}
-                  </Typography.Text>
+                <SelectionBar
+                  variant="inset"
+                  label={t("batch_sentences")}
+                  count={t("selected_count", { count: selectedRows.length })}
+                >
                   {canPublish && !trash && (
                     <Button
                       disabled={selectedRows.some(
@@ -540,7 +539,7 @@ export function SentenceLibrary({
                   >
                     {t("clear_selection")}
                   </Button>
-                </Space>
+                </SelectionBar>
               ) : (
                 query.data && (
                   <strong className="sentence-library-total" aria-live="polite">

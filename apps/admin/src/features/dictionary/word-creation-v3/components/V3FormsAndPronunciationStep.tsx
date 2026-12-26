@@ -433,6 +433,7 @@ export function V3FormsAndPronunciationStep({
   // 事件挂在自己渲染的 label 容器上，不走 Tabs 的 renderTabBar——那要依赖 rc-tabs 的内部
   // render prop 约定，antd 小版本一动就可能静默失效。
   const posSorting = useSortableRows({
+    getKey: (row) => row.pos_id,
     items: value.pos,
     scopeId: "v3-pos-tabs",
     dragType: POS_DRAG_TYPE,

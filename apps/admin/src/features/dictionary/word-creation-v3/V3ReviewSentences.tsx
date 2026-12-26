@@ -1,7 +1,7 @@
 import { useLexiconEditorTranslation } from "../i18n/editor";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Empty, Skeleton, Tag } from "@tsz/ui/admin/display";
+import { Alert, Empty, Skeleton, Tag, RetryAlert } from "@tsz/ui/admin/display";
 import { Pagination } from "@tsz/ui/admin/table";
 import { api, useAnyPermission } from "@/lib/auth";
 import { V3EnglishTextPreview } from "./components/V3EnglishTextPreview";
@@ -82,14 +82,10 @@ export function V3ReviewSentences({
       {query.isPending ? (
         <Skeleton active paragraph={{ rows: 2 }} />
       ) : query.isError ? (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("panel_could_not_load_examples")}
-          action={
-            <Button onClick={() => void query.refetch()}>
-              {t("panel_try_again")}
-            </Button>
-          }
+          retryLabel={t("panel_try_again")}
+          onRetry={() => void query.refetch()}
         />
       ) : (
         <>

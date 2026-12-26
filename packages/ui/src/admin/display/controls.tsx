@@ -311,3 +311,29 @@ export function Progress({
     </div>
   );
 }
+
+type RetryAlertProps = Omit<Parameters<typeof Alert>[0], "type" | "action"> & {
+  retryLabel: ReactNode;
+  onRetry: NonNullable<ButtonProps["onClick"]>;
+  retrySize?: ButtonProps["size"];
+};
+
+/** 显示一次失败，重试策略和异步状态由发起请求的一方管理。 */
+export function RetryAlert({
+  retryLabel,
+  onRetry,
+  retrySize,
+  ...alert
+}: RetryAlertProps) {
+  return (
+    <Alert
+      {...alert}
+      type="error"
+      action={
+        <Button size={retrySize} onClick={onRetry}>
+          {retryLabel}
+        </Button>
+      }
+    />
+  );
+}

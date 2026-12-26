@@ -470,8 +470,9 @@
 .dashboard-switch .ui-segmented-item:is(:hover, [aria-checked="true"]) {
   color: var(--ui-color-text);
 }
-.dashboard-switch .ui-segmented-item[aria-checked="true"] {
-  font-weight: var(--ui-font-weight-semibold);
+.dashboard-switch
+  .ui-segmented-item.tsz-radio-group-item:enabled[aria-checked="false"]:hover {
+  background: var(--ui-color-fill-secondary);
 }
 .dashboard-switch .ui-segmented-item:focus:not(:focus-visible) {
   outline: none;
@@ -566,7 +567,8 @@
 }
 .dashboard-data-table table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--ui-font-size-compact);
   font-variant-numeric: tabular-nums;
 }
@@ -584,8 +586,10 @@
   color: var(--ui-color-text-secondary);
   font-weight: var(--ui-font-weight-medium);
 }
+.dashboard-data-table tbody tr:not([data-selected]):hover td {
+  background: var(--ui-color-fill-secondary);
+}
 .dashboard-data-table tr[data-selected] td {
-  font-weight: var(--ui-font-weight-semibold);
   background: var(--ui-color-primary-bg);
 }
 .dashboard-data-table button {
@@ -718,6 +722,7 @@
   line-height: var(--ui-line-height-tight);
 }
 .dashboard-legend {
+  --legend-inset: var(--ui-space-3);
   list-style: none;
   padding: 0;
   margin: 0;
@@ -729,8 +734,11 @@
   gap: var(--ui-space-2);
   align-items: center;
   min-height: 50px;
+  /* 向外延伸交互底色，保留圆点、数字与分隔线的原始对齐。 */
+  margin-inline: calc(-1 * var(--legend-inset));
+  padding-inline: var(--legend-inset);
   overflow-wrap: anywhere;
-  border-radius: var(--ui-border-radius);
+  border-radius: var(--ui-border-radius-dashboard-control);
 }
 .dashboard-legend li::before {
   content: "";
@@ -742,11 +750,15 @@
 .dashboard-legend li + li::after {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0 var(--legend-inset) auto;
   border-top: 1px solid var(--ui-color-border-secondary);
 }
 .dashboard-legend li[data-active] {
   background: var(--ui-color-fill-alter);
+}
+.dashboard-legend li[data-active]::after,
+.dashboard-legend li[data-active] + li::after {
+  border-color: transparent;
 }
 .dashboard-legend strong {
   font-size: var(--ui-font-size-section);
@@ -767,6 +779,9 @@
 @container learning (max-width:465px) {
   .dashboard-composition {
     gap: var(--ui-space-4);
+  }
+  .dashboard-legend {
+    --legend-inset: var(--ui-space-2);
   }
   .dashboard-legend li {
     font-size: var(--ui-font-size-compact);
@@ -992,7 +1007,9 @@
   position: static;
   font-weight: inherit;
   font-size: inherit;
-  padding: 0;
+  padding: var(--ui-space-1) var(--ui-space-3);
+  margin-inline-start: calc(-1 * var(--ui-space-3));
+  border-radius: var(--ui-border-radius-dashboard-control);
 }
 .dashboard-cost-header .ui-btn::after {
   content: "";

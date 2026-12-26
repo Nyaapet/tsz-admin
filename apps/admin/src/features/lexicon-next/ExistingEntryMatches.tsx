@@ -1,3 +1,4 @@
+import { MatchTable } from "./MatchTable";
 import { useLexiconListTranslation } from "@/features/dictionary/i18n/list";
 import { PartOfSpeechAbbreviation } from "@/features/dictionary/part-of-speech/PartOfSpeechAbbreviation";
 import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api";
@@ -110,37 +111,22 @@ export function ExistingEntryMatches({
           <span className="lexicon-next-action-hint">{hint}</span>
         )}
         {matches.length ? (
-          <div
+          <MatchTable
             key={result.pagination.page}
-            role="table"
-            aria-labelledby={titleId}
-            className={
-              paged
-                ? "lexicon-next-matches lexicon-next-paged"
-                : "lexicon-next-matches"
-            }
-          >
-            <div className="lexicon-match-columns" role="row">
-              {(
-                [
-                  "status",
-                  "entry_name",
-                  "column_common_meaning",
-                  "pos",
-                  "actions"
-                ] as const
-              ).map((key) => (
-                <span key={key} role="columnheader">
-                  {listT(key)}
-                </span>
-              ))}
-            </div>
-            {rows.map(({ entry, name }) => (
-              <div key={entry.id} role="row" className="lexicon-match-row">
-                <div role="cell" className="lexicon-match-status">
-                  <EntryStatus status={entry.status} />
-                </div>
-                <div role="cell" className="lexicon-match-name">
+            labelledBy={titleId}
+            paged={paged}
+            headers={[
+              listT("status"),
+              listT("entry_name"),
+              listT("column_common_meaning"),
+              listT("pos"),
+              listT("actions")
+            ]}
+            rows={rows.map(({ entry, name }) => ({
+              id: entry.id,
+              status: <EntryStatus status={entry.status} />,
+              name: (
+                <>
                   <strong className="tsz-words">
                     {name}
                     {entry.annotation_visible && entry.annotation && (
@@ -154,11 +140,11 @@ export function ExistingEntryMatches({
                         : t("next_editor_phrase")}
                     </Tag>
                   )}
-                </div>
-                <div role="cell" className="lexicon-match-gloss">
-                  {entry.gloss || "—"}
-                </div>
-                <div role="cell" className="lexicon-match-pos">
+                </>
+              ),
+              description: entry.gloss || "—",
+              category: (
+                <>
                   {entry.part_of_speech.length
                     ? entry.part_of_speech.map((code) => (
                         <span key={code} title={posLabel(code)}>
@@ -169,8 +155,10 @@ export function ExistingEntryMatches({
                         </span>
                       ))
                     : "—"}
-                </div>
-                <div role="cell" className="lexicon-next-match-actions">
+                </>
+              ),
+              actions: (
+                <>
                   {assistantAction?.(entry)}
                   <Button
                     type="link"
@@ -181,10 +169,10 @@ export function ExistingEntryMatches({
                       ? t("next_editor_continue")
                       : t("next_editor_view_entry")}
                   </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+                </>
+              )
+            }))}
+          />
         ) : (
           <div className="lexicon-next-empty-row">
             <EmptyState description={t("next_editor_no_matched_entries")} />

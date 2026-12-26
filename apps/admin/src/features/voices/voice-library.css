@@ -66,7 +66,7 @@
 }
 
 .voice-catalog-sort[aria-pressed="true"] {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 
 .voice-catalog-table .ui-table-cell {
@@ -99,10 +99,6 @@
   width: 100%;
 }
 
-.voice-catalog-table .ui-table-tbody > .voice-catalog-row-active > td {
-  background: var(--voice-primary-bg);
-}
-
 .voice-catalog-play.ui-btn {
   width: 32px;
   height: 32px;
@@ -131,10 +127,10 @@
 }
 
 .voice-accent-gb {
-  --voice-accent: var(--ui-color-primary);
+  --voice-accent: var(--ui-color-accent-uk);
 }
 .voice-accent-us {
-  --voice-accent: #fc007a;
+  --voice-accent: var(--ui-color-accent-us);
 }
 .voice-accent-none {
   --voice-accent: var(--ui-color-text-tertiary);
@@ -157,11 +153,11 @@
 }
 
 .voice-catalog-gender-male {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 
 .voice-catalog-gender-female {
-  color: var(--ui-magenta-6, #c41d7f);
+  color: var(--ui-color-accent-us);
 }
 
 .voice-catalog-gender-neutral {

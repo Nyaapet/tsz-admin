@@ -7,7 +7,7 @@ import type {
   PrivateReview,
   RecommendationFeedback
 } from "@tsz/types";
-import { Alert, Button } from "@tsz/ui/admin/display";
+import { RetryAlert } from "@tsz/ui/admin/display";
 import { reviewQuestions } from "@/lib/auth";
 import { useReviewText } from "./i18n";
 
@@ -26,16 +26,12 @@ export function Failure({
     [403, 404, 409].includes(error.status) &&
     refresh;
   return (
-    <Alert
-      type="error"
+    <RetryAlert
       showIcon
       title={stale ? t("conflict") : t("fail")}
       description={error instanceof Error ? error.message : undefined}
-      action={
-        <Button onClick={stale || retry}>
-          {t(stale ? "refresh" : "retry")}
-        </Button>
-      }
+      retryLabel={t(stale ? "refresh" : "retry")}
+      onRetry={stale || retry}
     />
   );
 }

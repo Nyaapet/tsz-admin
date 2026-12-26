@@ -101,7 +101,71 @@ describe("ConsoleLayout 顶部导航", () => {
     expect(panel.queryByRole("link", { current: "page" })).toBeNull();
   });
 
-  it("工作台首次跟随系统外观，记住手动切换，不影响其他业务页", async () => {
+  it.each([
+    "/ai-ledger",
+    "/wordlists/",
+    "/sentences?level=B1",
+    "/permissions",
+    "/sentences/legacy?sentence=entry",
+    "/sentences/trash/",
+    "/lexicon-next/multi-select-reviews?review=new",
+    "/lexicon-next/lookup-issues?status=pending",
+    "/lexicon-next/studio",
+    "/users",
+    "/admins",
+    "/teacher-applications",
+    "/reviews",
+    "/coins",
+    "/account/coins",
+    "/settings/profile?section=models",
+    "/voices",
+    "/voices/library",
+    "/voices/dictation-batches",
+    "/words",
+    "/words/trash",
+    "/words/entry/v3/wizard/meanings",
+    "/words/registers",
+    "/words/domains",
+    "/words/tags",
+    "/settings/parts-of-speech"
+  ])("管理列表 %s 与弹层同步明暗，离开后还原原有外观", async (path) => {
+    localStorage.setItem("tsz:admin:dashboard-theme", "light");
+    const { container } = renderLayout(1440, path);
+    const shell = container.querySelector(".console-shell");
+    for (const host of [shell, document.body]) {
+      expect(host).toHaveAttribute("data-admin-skin", "apple");
+      expect(host).toHaveAttribute("data-dashboard-theme", "light");
+    }
+    fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+    for (const host of [shell, document.body]) {
+      expect(host).toHaveAttribute("data-dashboard-theme", "dark");
+    }
+    fireEvent.click(trigger());
+    const nav = within(await screen.findByRole("dialog", { name: "后台导航" }));
+    fireEvent.click(nav.getByRole("button", { name: "词库管理" }));
+    fireEvent.click(nav.getByRole("link", { name: "智能词库" }));
+    for (const host of [shell, document.body]) {
+      expect(host).not.toHaveAttribute("data-admin-skin");
+      expect(host).toHaveAttribute("data-dashboard-theme", "dark");
+    }
+    expect(document.body.style.getPropertyValue("--admin-accent-fill")).toBe(
+      ""
+    );
+    localStorage.removeItem("tsz:admin:dashboard-theme");
+  });
+
+  it.each(["/permissions/other", "/sentences/unknown", "/voices/unknown"])(
+    "未迁移的 %s 不继承列表主题",
+    (path) => {
+      const { container } = renderLayout(1440, path);
+      expect(container.querySelector(".console-shell")).not.toHaveAttribute(
+        "data-dashboard-theme"
+      );
+      expect(document.body).not.toHaveAttribute("data-admin-skin");
+    }
+  );
+
+  it("工作台、词库和管理页共用明暗偏好，切换路由后恢复各自的外观", async () => {
     const original = window.matchMedia;
     vi.stubGlobal("matchMedia", (query: string) =>
       query === "(prefers-color-scheme: dark)"
@@ -114,6 +178,8 @@ describe("ConsoleLayout 顶部导航", () => {
     );
     localStorage.clear();
     const first = renderLayout(1440, "/");
+    expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
+    expect(document.body).not.toHaveAttribute("data-admin-skin");
     const toggle = screen.getByRole("button", { name: "切换到浅色" });
     expect(toggle.closest(".console-shell")).toHaveAttribute(
       "data-dashboard-theme",
@@ -139,14 +205,20 @@ describe("ConsoleLayout 顶部导航", () => {
     fireEvent.click(trigger());
     fireEvent.click(await screen.findByRole("button", { name: "用户与权限" }));
     fireEvent.click(screen.getByRole("link", { name: "用户管理" }));
-    expect(shell).not.toHaveAttribute("data-dashboard-theme");
+    for (const host of [shell, document.body]) {
+      expect(host).toHaveAttribute("data-dashboard-theme", "dark");
+      expect(host).toHaveAttribute("data-admin-skin", "apple");
+    }
+    expect(screen.getByRole("button", { name: "切换到浅色" })).toBeVisible();
+    next.unmount();
+    expect(document.body).not.toHaveAttribute("data-admin-skin");
     expect(document.body).not.toHaveAttribute("data-dashboard-theme");
-    expect(screen.queryByRole("button", { name: "切换到浅色" })).toBeNull();
     localStorage.clear();
   });
 
   it.each([
     "new",
+    "trash",
     "entry-id",
     "entry-id?step=forms",
     "entry-id?step=basics",
@@ -157,6 +229,7 @@ describe("ConsoleLayout 顶部导航", () => {
     "entry-id?meaning=first"
   ])("词库编辑 %s 与列表共用主题和弹窗配色", (route) => {
     const { container } = renderLayout(1440, `/lexicon-next/${route}`);
+    expect(document.body).not.toHaveAttribute("data-admin-skin");
     expect(container.querySelector(".console-shell")).toHaveAttribute(
       "data-dashboard-theme",
       "light"
@@ -165,16 +238,6 @@ describe("ConsoleLayout 顶部导航", () => {
     expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
     localStorage.clear();
   });
-
-  it.each(["trash", "studio", "lookup-issues?step=basics"])(
-    "词库的 %s 子页仍使用原有外观",
-    (route) => {
-      const { container } = renderLayout(1440, `/lexicon-next/${route}`);
-      expect(container.querySelector(".console-shell")).not.toHaveAttribute(
-        "data-dashboard-theme"
-      );
-    }
-  );
 
   it("禁用本地存储时仍能切换工作台外观", () => {
     const read = vi

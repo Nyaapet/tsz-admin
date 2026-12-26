@@ -29,7 +29,8 @@ import {
   Result,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Drawer, Modal } from "@tsz/ui/admin/overlays";
 import { Form, Input } from "@tsz/ui/admin/forms";
@@ -882,15 +883,11 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
         {tab === "library" && (
           <>
             {voices.isError ? (
-              <Alert
-                type="error"
+              <RetryAlert
                 showIcon
                 title={t("could_not_load_voices_try_again")}
-                action={
-                  <Button onClick={() => void voices.refetch()}>
-                    {t("try_again")}
-                  </Button>
-                }
+                retryLabel={t("try_again")}
+                onRetry={() => void voices.refetch()}
               />
             ) : (
               <VoiceCatalogTable

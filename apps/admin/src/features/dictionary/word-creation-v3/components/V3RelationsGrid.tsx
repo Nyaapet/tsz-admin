@@ -1,3 +1,4 @@
+import { V3RowIndex } from "./V3RowIndex";
 import { useAdminDisabled } from "@tsz/ui/admin/context";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 import {
@@ -318,6 +319,7 @@ export function V3RelationsGrid({
               <div style={{ padding: 10 }}>
                 {relations.length > 0 && (
                   <RelationSortScope
+                    getKey={(row) => row.relation.id}
                     items={disabled ? [] : relations}
                     scopeId={`${meaning.id}:${relationType}`}
                     onChange={(next) =>
@@ -396,9 +398,7 @@ export function V3RelationsGrid({
                                 )}
                                 dragImageSelector=".word-relation-row"
                               />
-                              <span className="word-grammar-index">
-                                {relationIndex + 1}
-                              </span>
+                              <V3RowIndex index={relationIndex} />
                             </Flex>
                             <InputNumber
                               aria-label={metric}
@@ -778,6 +778,7 @@ export function V3RelationsGrid({
                                 gap={6}
                               >
                                 <RelationSortScope
+                                  getKey={(row) => row.id}
                                   items={disabled ? [] : group}
                                   scopeId={`${meaning.id}:${relation.id}:glosses`}
                                   onChange={(next) => {
@@ -1209,6 +1210,7 @@ export function V3RelationsGrid({
                                 {relationType === "derivative" &&
                                 group.some((item) => item.target_meaning_id) ? (
                                   <RelationSortScope
+                                    getKey={(row) => row.id}
                                     items={disabled ? [] : group}
                                     scopeId={`${meaning.id}:${relation.id}:bound-glosses`}
                                     onChange={(next) => {

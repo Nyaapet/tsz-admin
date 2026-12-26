@@ -210,3 +210,35 @@ export const Typography = {
     />
   )
 };
+
+interface CopyableTextProps {
+  /** 要展示并复制的文本；空 / 未定义时渲染占位。 */
+  value?: string | null;
+  /**
+   * 单行截断并悬停显示全文。传数字时限制最大宽度（像素）。
+   * 传 true 时跟随容器宽度。默认不截断。
+   */
+  ellipsis?: boolean | number;
+  /** 空值占位，默认「-」。 */
+  placeholder?: string;
+  tooltips?: [ReactNode, ReactNode];
+}
+
+export function CopyableText({
+  value,
+  ellipsis,
+  tooltips,
+  placeholder = "-"
+}: CopyableTextProps) {
+  if (!value) return <>{placeholder}</>;
+  const maxWidth = typeof ellipsis === "number" ? ellipsis : undefined;
+  return (
+    <Typography.Text
+      ellipsis={ellipsis ? { tooltip: value } : undefined}
+      copyable={{ text: value, tooltips }}
+      style={maxWidth ? { maxWidth } : undefined}
+    >
+      {value}
+    </Typography.Text>
+  );
+}

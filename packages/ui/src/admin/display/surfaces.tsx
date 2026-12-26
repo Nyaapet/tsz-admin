@@ -12,6 +12,7 @@ import type { Size } from "./layout";
 
 type Div = ComponentPropsWithRef<"div">;
 export function PageHeader({
+  headingLevel = 1,
   title,
   breadcrumb,
   actions,
@@ -20,14 +21,16 @@ export function PageHeader({
   ...props
 }: Omit<ComponentPropsWithRef<"header">, "title"> & {
   title: ReactNode;
+  headingLevel?: 1 | 2 | 3;
   breadcrumb?: ReactNode;
   actions?: ReactNode;
 }) {
+  const Heading = `h${headingLevel}` as const;
   return (
     <header {...props} className={`ui-page-header ${className}`}>
       {breadcrumb}
       <div className="ui-page-header-main">
-        <h1 className="ui-page-header-title">{title}</h1>
+        <Heading className="ui-page-header-title">{title}</Heading>
         {actions && <div className="ui-page-header-actions">{actions}</div>}
       </div>
       {children && <div className="ui-page-header-meta">{children}</div>}

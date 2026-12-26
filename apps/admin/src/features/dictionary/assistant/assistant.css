@@ -25,7 +25,7 @@
   min-height: 0;
   overflow-y: auto;
   overflow-wrap: anywhere;
-  scrollbar-color: #bfbfbf transparent;
+  scrollbar-color: var(--ui-color-border) transparent;
   scrollbar-width: thin;
 }
 
@@ -52,8 +52,8 @@
   max-width: 92%;
   padding: var(--ui-space-3) var(--ui-space-4);
   border-radius: var(--ui-border-radius-lg);
-  background: #f0f5ff;
-  color: #1d39c4;
+  background: var(--ui-color-selected);
+  color: var(--ui-color-primary-ink);
   white-space: pre-wrap;
 }
 
@@ -72,7 +72,7 @@
 .lexicon-assistant-sources summary {
   padding-block: 6px;
   cursor: pointer;
-  color: #595959;
+  color: var(--ui-color-text-secondary);
 }
 
 .lexicon-assistant-sources ul {

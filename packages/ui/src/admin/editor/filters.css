@@ -1,0 +1,233 @@
+.admin-filter-card {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.admin-filter-card > .ui-card-body {
+  padding: var(--ui-space-4);
+}
+
+.word-search-main {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(180px, 1fr) auto;
+  align-items: center;
+  gap: var(--ui-space-4);
+}
+.word-search-main .ui-input,
+.word-search-actions .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+}
+.word-search-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  white-space: nowrap;
+}
+.word-search-actions .word-search-toggle[aria-expanded="true"] {
+  color: var(--ui-color-primary-ink);
+  background: var(--ui-color-primary-bg);
+}
+.word-search-advanced {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ui-space-3) var(--ui-space-4);
+  margin-top: var(--ui-space-4);
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.word-search-advanced[hidden] {
+  display: none;
+}
+.word-search-advanced .ui-form-item-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ui-space-1);
+}
+.word-search-advanced .ui-form-item-label {
+  flex: none !important;
+  min-height: 0;
+}
+.word-search-advanced .ui-form-item-label label {
+  font-size: var(--ui-font-size-compact);
+}
+.word-search-advanced .ui-form-item-control {
+  flex: 1;
+  width: 100%;
+}
+.word-search-advanced .ui-select,
+.word-search-advanced .ui-picker {
+  min-height: var(--ui-control-height-comfortable);
+}
+@container (max-width:850px) {
+  .word-search-main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .word-search-actions {
+    grid-column: 1 / -1;
+  }
+  .word-search-advanced {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:500px) {
+  .word-search-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-3);
+  }
+  .word-search-advanced {
+    padding: var(--ui-space-3);
+    gap: var(--ui-space-3);
+  }
+}
+.ui-selection-inset,
+.lexicon-batch,
+.lexicon-batch-footer,
+.lexicon-batch-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) 14px;
+  font-variant-numeric: tabular-nums;
+}
+.ui-selection-inset {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  gap: var(--ui-space-2);
+  border-radius: var(--ui-border-radius-group, var(--ui-border-radius-lg));
+  background: var(--ui-color-selected);
+}
+.ui-selection-inset > .lexicon-batch-count {
+  margin-inline-end: auto;
+  padding-inline-end: var(--ui-space-2);
+  overflow-wrap: anywhere;
+}
+.lexicon-batch {
+  padding: var(--ui-space-2) var(--ui-space-6);
+  min-height: 62px;
+  border-radius: var(--ui-border-radius-dashboard, var(--ui-border-radius-lg))
+    var(--ui-border-radius-dashboard, var(--ui-border-radius-lg)) 0 0;
+  background: var(--lexicon-selected, var(--ui-color-primary-bg));
+}
+.lexicon-batch-count,
+.lexicon-batch .ui-btn {
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-batch-count,
+.lexicon-batch-footer,
+.lexicon-batch .ui-btn:not(.ui-btn-dangerous) {
+  color: var(--ui-color-text-secondary);
+  line-height: 1.5;
+}
+.lexicon-batch .ui-btn {
+  font-weight: var(--ui-font-weight-medium);
+  padding-inline: 14px;
+  border-radius: var(
+    --ui-border-radius-dashboard-control,
+    var(--ui-border-radius)
+  );
+}
+.lexicon-batch .ui-btn-text {
+  padding-inline: 10px;
+}
+.lexicon-batch-count strong {
+  font-size: var(--ui-font-size-topbar-name);
+  color: var(--ui-color-link);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.lexicon-batch .ui-btn-dangerous {
+  margin-inline-start: auto;
+  padding-inline: var(--ui-space-4);
+  gap: var(--ui-space-2);
+  border-color: var(--ui-color-error-border);
+}
+.lexicon-batch .ui-btn-dangerous svg {
+  width: 16px;
+  height: 16px;
+}
+[data-dashboard-theme="dark"]
+  .lexicon-batch
+  .ui-btn-dangerous:hover:not(:disabled) {
+  color: var(--ui-color-error);
+}
+.lexicon-batch-notice {
+  flex-basis: 100%;
+  color: var(--ui-color-warning);
+  font-size: var(--ui-font-size-compact);
+}
+
+/* 常显筛选按可用宽度换行。字段、表单校验和提交时机均由调用方控制。 */
+.ui-filter-layout {
+  container: filter-layout / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.ui-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ui-space-4);
+}
+.ui-filter-fields > * {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.ui-filter-fields > .ui-form-item {
+  margin-block-end: 0;
+}
+.ui-filter-fields > .ui-form-item:has(.ui-input, .ui-select-show-search) {
+  flex: 2 1 13rem;
+}
+.ui-filter-fields > .ui-form-item:has(.ui-picker-range) {
+  flex: 2 1 17rem;
+}
+.ui-filter-fields > .ui-form-item-vertical > .ui-form-item-row {
+  gap: var(--ui-space-1);
+}
+.ui-filter-fields .ui-form-item-label {
+  min-height: var(--ui-space-5);
+}
+.ui-filter-fields .ui-form-item-label > label {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-medium);
+}
+.ui-filter-fields :is(.ui-input-affix-wrapper, .ui-select, .ui-picker) {
+  width: 100%;
+}
+.ui-filter-fields > .ui-filter-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-self: flex-end;
+  gap: var(--ui-space-2);
+}
+/* 给操作区预留一行标签的位置，校验信息出现时按钮仍与输入框对齐。 */
+@container filter-layout (min-width: 581px) {
+  .ui-filter-fields:has(> .ui-form-item-vertical .ui-form-item-label)
+    > .ui-filter-actions {
+    align-self: flex-start;
+    padding-block-start: calc(var(--ui-space-5) + var(--ui-space-1));
+  }
+}
+@container filter-layout (max-width: 1140px) {
+  .ui-filter-fields:has(> :nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container filter-layout (max-width: 840px) {
+  .ui-filter-fields:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container filter-layout (max-width: 580px) {
+  .ui-filter-fields:has(> :nth-child(4)),
+  .ui-filter-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

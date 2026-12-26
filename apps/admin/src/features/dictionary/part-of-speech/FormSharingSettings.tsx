@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
-import { Alert, Button, Card, Empty } from "@tsz/ui/admin/display";
+import { Alert, Button, Card, Empty, RetryAlert } from "@tsz/ui/admin/display";
 import { Form } from "@tsz/ui/admin/forms";
 import { App, Popconfirm } from "@tsz/ui/admin/overlays";
 import type {
@@ -49,20 +49,14 @@ export function FormSharingSettings({
     (template.isError && !template.data)
   )
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         showIcon
         title={t("sharing_load_failed")}
-        action={
-          <Button
-            onClick={() => {
-              void catalog.refetch();
-              if (supported) void template.refetch();
-            }}
-          >
-            {t("retry_spaced")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => {
+          void catalog.refetch();
+          if (supported) void template.refetch();
+        }}
       />
     );
   if (catalog.isPending)
@@ -221,7 +215,7 @@ function TemplateEditor({
             disabled={!canEdit || pending || conflict}
             loading={save.isPending}
           >
-            {t("save_spaced")}
+            {t("save")}
           </Button>,
           saveTarget
         )}
@@ -264,7 +258,7 @@ function TemplateEditor({
                       content: t("sharing_reload_help"),
                       onOk: () => reload.mutateAsync(),
                       okText: t("sharing_reload"),
-                      cancelText: t("cancel_spaced")
+                      cancelText: t("cancel")
                     })
                   }
                 >
@@ -365,7 +359,7 @@ function TemplateEditor({
                     description={t("sharing_delete_group_help")}
                     okText={t("sharing_delete_group_confirm")}
                     okButtonProps={{ danger: true }}
-                    cancelText={t("cancel_spaced")}
+                    cancelText={t("cancel")}
                     disabled={!canEdit || pending}
                     onConfirm={() =>
                       setGroups(groups.filter((row) => row.id !== group.id))
@@ -380,7 +374,7 @@ function TemplateEditor({
                       })}
                       disabled={!canEdit || pending}
                     >
-                      {t("delete_spaced")}
+                      {t("delete")}
                     </Button>
                   </Popconfirm>
                 </li>

@@ -14,7 +14,14 @@ import { v3ContentFingerprint } from "../saveFlow";
 import { flushSync } from "react-dom";
 import { LoaderCircleIcon, SettingsIcon } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
-import { Alert, Button, Space, Spin, Typography } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  Space,
+  Spin,
+  Typography,
+  RetryAlert
+} from "@tsz/ui/admin/display";
 import { Popover } from "@tsz/ui/admin/overlays";
 import {
   lazy,
@@ -648,8 +655,7 @@ export function V3PhonemeSpeechSettings({
   return (
     <>
       {fallbackError != null && (
-        <Alert
-          type="error"
+        <RetryAlert
           showIcon
           title={
             fallbackError instanceof Error
@@ -658,17 +664,12 @@ export function V3PhonemeSpeechSettings({
                   "panel_default_voices_could_not_be_loaded_you_can_keep_typing_and_select_voices_in"
                 )
           }
-          action={
-            <Button
-              size="small"
-              onClick={() => {
-                retryFallback((attempt) => attempt + 1);
-                onAudioTaskRetry?.();
-              }}
-            >
-              {t("panel_retry_final_audio")}
-            </Button>
-          }
+          retryLabel={t("panel_retry_final_audio")}
+          onRetry={() => {
+            retryFallback((attempt) => attempt + 1);
+            onAudioTaskRetry?.();
+          }}
+          retrySize="small"
         />
       )}
       {!headless &&
@@ -732,19 +733,16 @@ export function V3PhonemeSpeechSettings({
         </span>
       )}
       {!open && automaticAudio.error != null && (
-        <Alert
-          type="error"
+        <RetryAlert
           showIcon
           title={
             automaticAudio.error instanceof Error
               ? automaticAudio.error.message
               : t("panel_final_audio_generation_failed")
           }
-          action={
-            <Button size="small" onClick={() => void retry()}>
-              {t("panel_retry_final_audio")}
-            </Button>
-          }
+          retryLabel={t("panel_retry_final_audio")}
+          onRetry={() => void retry()}
+          retrySize="small"
         />
       )}
       {open && (

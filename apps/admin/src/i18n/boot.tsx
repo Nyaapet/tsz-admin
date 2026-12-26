@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Spin } from "@tsz/ui/admin/display";
+import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
 import { useAuthStore } from "@/lib/auth";
 import { interfacePreferences } from "@/lib/interface-preferences";
@@ -26,8 +27,9 @@ export function useAdminLocaleReady() {
 
 /** 语言尚未确定时不显示默认中文，包括路由 chunk 的首屏兜底。 */
 export function AdminBootFallback() {
+  const { theme } = useDashboardTheme(true);
   return (
-    <FullscreenCenter>
+    <FullscreenCenter theme={theme}>
       <Spin size="small" />
     </FullscreenCenter>
   );

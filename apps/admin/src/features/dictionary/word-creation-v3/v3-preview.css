@@ -27,7 +27,7 @@
   margin: var(--ui-space-2) 0 var(--ui-space-4);
 }
 .v3-review-kicker {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   font-size: var(--ui-font-size-sm);
   font-weight: 600;
 }
@@ -86,7 +86,7 @@
   padding: 10px var(--ui-space-3);
   width: 100%;
   border-radius: 6px;
-  color: #626b7a;
+  color: var(--wizard-muted, #626b7a);
   cursor: pointer;
   font: inherit;
   overflow-wrap: anywhere;
@@ -99,7 +99,7 @@
 .v3-review-index button:hover,
 .v3-review-index button[aria-current] {
   background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 .v3-review-index a {
   display: block;
@@ -107,7 +107,7 @@
 }
 .v3-review-paper {
   min-width: 0;
-  background: white;
+  background: var(--ui-color-bg-container);
   border: 1px solid var(--review-line);
   border-radius: 14px;
   padding: 28px 36px;
@@ -126,7 +126,8 @@
   border-bottom: 0;
 }
 .v3-review-content > .ui-collapse > .ui-collapse-item > .ui-collapse-header {
-  padding: var(--ui-space-6) 0;
+  margin-inline: calc(-1 * var(--ui-space-3));
+  padding: var(--ui-space-6) var(--ui-space-3);
   font-size: 17px;
   font-weight: 600;
 }
@@ -226,7 +227,7 @@
   overflow-wrap: anywhere;
 }
 .v3-dictionary-number {
-  color: #8e9bab;
+  color: var(--wizard-hint, #8e9bab);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
@@ -244,7 +245,7 @@
   padding: 18px 0;
 }
 .v3-dictionary-definition + .v3-dictionary-definition {
-  border-top: 1px solid #f1f3f6;
+  border-top: 1px solid var(--wizard-raised, #f1f3f6);
 }
 .v3-dictionary-definition-meta {
   display: flex;
@@ -273,7 +274,7 @@
   border-radius: 6px;
   padding: 10px 14px;
   margin-top: 10px;
-  color: #616b7b;
+  color: var(--wizard-muted, #616b7b);
   font-size: var(--ui-font-size-compact);
   display: flex;
   gap: var(--ui-space-3);
@@ -305,7 +306,7 @@
 }
 .v3-dictionary-example {
   padding: 18px var(--ui-space-5);
-  background: #f8faff;
+  background: var(--wizard-raised, #f8faff);
   border-radius: 8px;
   margin-bottom: var(--ui-space-3);
 }
@@ -326,8 +327,8 @@
 }
 .v3-dictionary-translations span {
   font-size: 11px;
-  color: #657797;
-  background: #eaf0fa;
+  color: var(--wizard-muted, #657797);
+  background: var(--wizard-raised, #eaf0fa);
   border-radius: 4px;
   padding: 2px 5px;
   height: fit-content;
@@ -337,11 +338,11 @@
   margin: 0;
   font-size: var(--ui-font-size);
   line-height: 1.8;
-  color: #596476;
+  color: var(--wizard-muted, #596476);
   white-space: pre-wrap;
 }
 .v3-dictionary-links {
-  border-top: 1px solid #e5ebf5;
+  border-top: 1px solid var(--wizard-line, #e5ebf5);
   padding-top: 10px;
   margin-top: var(--ui-space-3);
   font-size: var(--ui-font-size-sm);
@@ -378,7 +379,7 @@
   scroll-margin-top: 90px;
 }
 .v3-review-publish {
-  border-color: #dce4f5;
+  border-color: var(--wizard-line, #dce4f5);
 }
 @media (max-width: 1100px) {
   .v3-review-reading-layout {
@@ -467,7 +468,7 @@
 }
 .v3-review-form-table th {
   font-size: 11px;
-  color: #788394;
+  color: var(--wizard-muted, #788394);
   font-weight: 500;
   background: var(--ui-color-fill-alter);
 }
@@ -522,9 +523,9 @@
   z-index: 20;
 }
 .v3-review-publish.ui-card {
-  border-color: #dce4f5;
+  border-color: var(--wizard-line, #dce4f5);
   box-shadow: 0 -4px 24px rgb(32 53 100 / 12%);
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--wizard-surface, rgba(255, 255, 255, 0.98));
   max-height: min(45vh, 420px);
   overflow-y: auto;
 }
@@ -590,7 +591,7 @@
 }
 
 .v3-review-index button[aria-current="location"] {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   font-weight: var(--ui-font-weight-medium);
 }
 
@@ -598,7 +599,7 @@
   margin: var(--ui-space-4) var(--ui-space-2) var(--ui-space-2);
   padding-top: var(--ui-space-3);
   border-top: 1px solid var(--review-line);
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
   font-size: var(--ui-font-size-compact);
 }
 

@@ -54,6 +54,13 @@ function withoutSpeechService() {
   });
 }
 
+const sectionCss = readFileSync(
+  resolve(
+    import.meta.dirname,
+    "../../../../../../packages/ui/src/admin/editor/EditorSection.css"
+  ),
+  "utf8"
+);
 const meaningsCss = readFileSync(
   resolve(
     process.cwd(),
@@ -2304,12 +2311,20 @@ describe("V3MeaningsAndExamplesStep", () => {
     expect(relations).not.toHaveClass("is-collapsed");
     expect(within(definitions).getByLabelText("定义 1 内容")).toBeVisible();
     expect(meaningsCss).toContain(
-      ".word-meaning-section-title.is-interactive:hover"
+      ".word-meaning-section-bar.is-interactive:hover"
     );
-    expect(meaningsCss).toContain(
+    expect(sectionCss).toContain(
       ".word-meaning-section-title.is-interactive:focus-visible"
     );
-    expect(meaningsCss).toContain("grid-template-rows 220ms ease");
+    expect(
+      readFileSync(
+        resolve(
+          import.meta.dirname,
+          "../../../../../../packages/ui/src/admin/controls/disclosure.css"
+        ),
+        "utf8"
+      )
+    ).toContain("grid-template-rows 220ms ease");
     expect(value()).toEqual(initial);
   });
 

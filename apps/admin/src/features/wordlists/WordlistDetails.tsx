@@ -12,9 +12,10 @@ import {
   Space,
   Tabs,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
-import { Drawer, Modal } from "@tsz/ui/admin/overlays";
+import { Drawer, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Input, Radio } from "@tsz/ui/admin/forms";
 import { Pagination } from "@tsz/ui/admin/table";
 import type { Wordlist, WordlistEntry, AdminWordlistReview } from "@tsz/types";
@@ -23,10 +24,11 @@ import "@tsz/voice-editor/reader.css";
 import { api, usePermission } from "@/lib/auth";
 import { CustomAudio } from "./CustomAudio";
 import { wordlistAudioWord } from "@tsz/shared";
+import "./wordlist-details.css";
 
 export function WordlistEntryView({ entry }: { entry: WordlistEntry }) {
   return (
-    <section style={{ padding: "16px 0", borderBottom: "1px solid #eee" }}>
+    <section className="wordlist-entry">
       <Typography.Title level={5}>{entry.label}</Typography.Title>
       {entry.pos.map((pos) => (
         <div key={pos.pos_id}>
@@ -221,6 +223,7 @@ export function WordlistDetails({
           {list.owner_name} · ID：{list.id}
         </Typography.Paragraph>
         <Tabs
+          variant={reviewMode ? "line" : "pill"}
           activeKey={tab}
           onChange={(v) => {
             setTab(v);
@@ -234,14 +237,10 @@ export function WordlistDetails({
         {tab === "reviews" && (
           <>
             {reviews.isError ? (
-              <Alert
-                type="error"
+              <RetryAlert
                 title={t("reviews_failed")}
-                action={
-                  <Button onClick={() => void reviews.refetch()}>
-                    {t("retry")}
-                  </Button>
-                }
+                retryLabel={t("retry")}
+                onRetry={() => void reviews.refetch()}
               />
             ) : reviews.isPending ? (
               <p>{t("loading_reviews")}</p>
@@ -344,14 +343,10 @@ export function WordlistDetails({
         )}
         {(tab === "current" || (reviewMode && current)) &&
           (items.isError ? (
-            <Alert
-              type="error"
+            <RetryAlert
               title={t("entries_failed")}
-              action={
-                <Button onClick={() => void items.refetch()}>
-                  {t("retry")}
-                </Button>
-              }
+              retryLabel={t("retry")}
+              onRetry={() => void items.refetch()}
             />
           ) : items.isPending ? (
             <p>{t("loading_entries")}</p>
@@ -374,10 +369,10 @@ export function WordlistDetails({
               {items.data.items.map((item, index) => (
                 <article
                   key={item.item_id ?? item.entry_id}
-                  style={{ marginBottom: 16, overflowWrap: "anywhere" }}
+                  className="wordlist-detail-item"
                 >
                   <Card size="small">
-                    <Space style={{ marginBottom: 12 }}>
+                    <Space className="wordlist-detail-label">
                       <Typography.Text type="secondary">
                         {(page - 1) * 20 + index + 1}
                       </Typography.Text>
@@ -437,11 +432,8 @@ export function WordlistDetails({
           action === "approve" ? t("confirm_approve") : t("reject_wordlist")
         }
         open={!!action}
-        confirmLoading={busy}
-        cancelButtonProps={{ disabled: busy }}
-        closable={!busy}
-        keyboard={!busy}
-        mask={{ closable: !busy }}
+        {...pendingModalProps(busy)}
+
         okText={t("confirm")}
         okButtonProps={{ danger: action === "reject" }}
         onCancel={() => {

@@ -12,17 +12,19 @@ import {
   Flex,
   PageHeader,
   Space,
-  Tag
+  Tag,
+  CopyableText,
+  RetryAlert
 } from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Segmented } from "@tsz/ui/admin/forms";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import { UserIcon } from "lucide-react";
 import dayjs from "dayjs";
 import { useState } from "react";
 import type { AdminUser, Role } from "@tsz/types";
-import { CopyableText } from "@/components/CopyableText";
-import { GatedButton } from "@/components/GatedButton";
+
+import { GatedButton } from "@tsz/ui/admin/controls";
 import { useAuthStore, usePermission } from "@/lib/auth";
 import { useSetUserStatus, useUserList } from "./api";
 import { EditUserModal } from "./EditUserModal";
@@ -203,7 +205,11 @@ export function UserManagement() {
       dataIndex: "phone",
       width: 150,
       render: (p?: string) =>
-        canReadSensitive ? <CopyableText value={p} /> : t("unauthorized")
+        canReadSensitive ? (
+          <CopyableText value={p} ellipsis />
+        ) : (
+          t("unauthorized")
+        )
     },
     {
       title: t("email"),
@@ -321,12 +327,9 @@ export function UserManagement() {
           )}
           okText={verb}
           cancelText={t("cancel")}
-          confirmLoading={setStatus.isPending}
+          {...pendingModalProps(setStatus.isPending)}
           okButtonProps={{ danger: statusTarget.status === "active" }}
-          cancelButtonProps={{ disabled: setStatus.isPending }}
-          closable={!setStatus.isPending}
-          keyboard={!setStatus.isPending}
-          mask={{ closable: !setStatus.isPending }}
+
           onCancel={() => {
             if (!setStatus.isPending) setStatusTarget(null);
           }}
@@ -364,17 +367,14 @@ export function UserManagement() {
 
       <Card size="small">
         {listQuery.isError && !connectionError && (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             style={{ marginBottom: 12 }}
             title={t("load_failed")}
             description={listQuery.error.message}
-            action={
-              <Button size="small" onClick={() => void listQuery.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void listQuery.refetch()}
+            retrySize="small"
           />
         )}
 
@@ -382,6 +382,8 @@ export function UserManagement() {
           toolbar={
             canReadBasic && (
               <Segmented<UserRoleTab>
+                variant="surface"
+                aria-label={t("roles")}
                 options={roleTabs(t)}
                 value={role}
                 onChange={changeRole}

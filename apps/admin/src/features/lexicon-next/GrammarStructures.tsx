@@ -464,6 +464,7 @@ export function GrammarStructures({
   const [addedId, setAddedId] = useState<string>();
   const visibleRows = rows.filter((row) => row.part_of_speech === pos);
   const sorting = useSortableRows({
+    getKey: (row) => row.id,
     items: disabled || !pos ? [] : visibleRows,
     scopeId: headingId,
     dragType: "application/x-tsz-next-grammar",

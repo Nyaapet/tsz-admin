@@ -1,0 +1,157 @@
+.catalog-example h2 {
+  font-size: var(--ui-font-size-dashboard-section, var(--ui-font-size-section));
+  font-weight: var(--ui-font-weight-semibold);
+  margin: 0;
+}
+.catalog-example .ui-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+.catalog-example .ui-card-head-title {
+  min-width: 0;
+}
+.example-stack {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+.example-reading {
+  font-family: var(--tsz-font-fallback);
+  font-size: var(--ui-font-size-reading);
+  line-height: 1.55;
+  margin: var(--ui-space-2) 0;
+  overflow-wrap: anywhere;
+}
+.example-note {
+  font-size: var(--ui-font-size);
+  margin: var(--ui-space-2) 0;
+}
+.example-rows {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.example-rows td,
+.example-rows th {
+  padding: var(--ui-space-3);
+  text-align: start;
+}
+.example-rows tbody tr + tr td {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.example-rows th:first-child {
+  border-start-start-radius: var(--ui-border-radius);
+  border-end-start-radius: var(--ui-border-radius);
+}
+.example-rows th:last-child {
+  border-start-end-radius: var(--ui-border-radius);
+  border-end-end-radius: var(--ui-border-radius);
+}
+.example-rows th {
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  color: var(--ui-color-text-secondary);
+  background: var(--ui-color-fill-alter);
+}
+.example-rows td:nth-child(3) {
+  width: 52%;
+}
+.example-selection {
+  padding: var(--ui-space-5) var(--ui-space-1) 0;
+}
+.example-result {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  padding-block: var(--ui-space-4);
+}
+.example-result + .example-result {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.example-result .ui-checkbox-wrapper {
+  min-width: 120px;
+}
+.catalog-example .ui-tabs-extra-content:first-child h2 {
+  margin-inline-end: var(--ui-space-5);
+}
+.catalog-example .ui-editor-row td:nth-child(2) {
+  min-width: 5em;
+}
+
+.example-applied,
+.example-review-tools,
+.example-review-progress,
+.example-review-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  flex-wrap: wrap;
+}
+.example-applied {
+  margin-top: var(--ui-space-4);
+  min-width: 0;
+}
+.example-selection .example-results-heading {
+  font-size: var(--ui-font-size);
+  padding-top: var(--ui-space-4);
+}
+.example-selection .lexicon-batch {
+  margin-inline: 0;
+  padding-inline: var(--ui-space-4);
+  border-radius: var(--ui-border-radius-lg);
+}
+.example-selection .lexicon-batch-count {
+  margin-inline-end: auto;
+}
+.example-selection .example-result .tsz-words {
+  font-size: var(--ui-font-size-section);
+}
+.example-review-tools {
+  justify-content: space-between;
+  column-gap: var(--ui-space-4);
+}
+.example-review-progress {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ui-font-weight-medium);
+  gap: var(--ui-space-3);
+  flex: 1 1 220px;
+}
+.example-review-progress .ui-progress {
+  flex: 1 1 120px;
+  max-width: 180px;
+}
+.example-review-detail {
+  display: flex;
+  flex-direction: column;
+}
+.example-review-detail > .ui-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.example-review-detail .review-pronunciation {
+  border-top: 0;
+  padding-top: 0;
+}
+.example-review-detail .example-note {
+  color: var(--ui-color-text-secondary);
+}
+.example-review-actions {
+  justify-content: flex-end;
+  margin-top: auto;
+}
+.example-review-empty .ui-card-body {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 100%;
+  gap: var(--ui-space-3);
+}
+@container (max-width: 640px) {
+  .example-selection .lexicon-batch-count {
+    flex-basis: 100%;
+  }
+  .example-selection .example-result {
+    gap: var(--ui-space-2);
+    flex-wrap: wrap;
+  }
+}

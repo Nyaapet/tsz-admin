@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Space, Typography } from "@tsz/ui/admin/display";
+import { Button, Space, Typography, RetryAlert } from "@tsz/ui/admin/display";
 import type { NextSentenceReferencingEntry } from "@tsz/types";
 import { Link } from "react-router-dom";
 import { useSentenceTranslation } from "@/features/sentences/i18n";
@@ -50,12 +50,10 @@ export function SentenceReferencingEntries({
         {t("retry")}
       </Button>
     ) : (
-      <Alert
-        type="error"
+      <RetryAlert
         title={t("next_references_failed")}
-        action={
-          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void query.refetch()}
       />
     );
   }

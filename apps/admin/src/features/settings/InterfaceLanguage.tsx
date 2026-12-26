@@ -5,6 +5,7 @@ import {
   useState,
   useSyncExternalStore
 } from "react";
+import { SettingRow } from "@tsz/ui/admin/controls";
 import { Select } from "@tsz/ui/admin/forms";
 import { Button } from "@tsz/ui/admin/display";
 import { Dropdown } from "@tsz/ui/admin/overlays";
@@ -108,104 +109,101 @@ export function InterfaceLanguage({
         setFailure(owner);
     }
   };
-  return (
-    <div
-      className={
-        compact
-          ? "admin-language admin-language--compact"
-          : "settings-row admin-language"
-      }
-    >
-      {!compact && (
-        <label htmlFor={id} className="settings-row__label">
-          {t("settings_language")}
-        </label>
-      )}
-      {snapshot.status === "error" ? (
-        <div role="status" className="admin-language__notice">
-          {t("settings_language_error")}
-          <Button
-            disabled={!!frozenView}
-            onClick={() => void controller.refresh()}
+  const control =
+    snapshot.status === "error" ? (
+      <div role="status" className="admin-language__notice">
+        {t("settings_language_error")}
+        <Button
+          disabled={!!frozenView}
+          onClick={() => void controller.refresh()}
+        >
+          {t("recovery_retry")}
+        </Button>
+      </div>
+    ) : (
+      <div className="admin-language__control">
+        {compact ? (
+          <Dropdown
+            trigger="click"
+            placement="top"
+            disabled={disabled}
+            classNames={{ root: "admin-language__menu" }}
+            menu={{
+              "aria-label": t("settings_language"),
+              selectable: true,
+              selectedKeys: [selected],
+              onClick: async ({ key }) => {
+                await save(key);
+                setFocusOwner(owner);
+              },
+              items: choices.flatMap((choice, index) => [
+                ...(index === 1
+                  ? [{ type: "divider" as const, key: "divider" }]
+                  : []),
+                {
+                  key: choice.value,
+                  disabled: "disabled" in choice && choice.disabled,
+                  label: (
+                    <span className="admin-language__option">
+                      <span>{choice.label}</span>
+                      {choice.value === selected && (
+                        <CheckIcon size={16} aria-hidden="true" />
+                      )}
+                    </span>
+                  )
+                }
+              ])
+            }}
           >
-            {t("recovery_retry")}
-          </Button>
-        </div>
-      ) : (
-        <div className="admin-language__control">
-          {compact ? (
-            <Dropdown
-              trigger="click"
-              placement="top"
+            <Button
+              ref={triggerRef}
+              className="admin-language__trigger"
+              type="text"
+              icon={<Globe2Icon size={16} aria-hidden="true" />}
+              aria-label={`${t("settings_language")}: ${names[snapshot.locale]}`}
               disabled={disabled}
-              classNames={{ root: "admin-language__menu" }}
-              menu={{
-                "aria-label": t("settings_language"),
-                selectable: true,
-                selectedKeys: [selected],
-                onClick: async ({ key }) => {
-                  await save(key);
-                  setFocusOwner(owner);
-                },
-                items: choices.flatMap((choice, index) => [
-                  ...(index === 1
-                    ? [{ type: "divider" as const, key: "divider" }]
-                    : []),
-                  {
-                    key: choice.value,
-                    disabled: "disabled" in choice && choice.disabled,
-                    label: (
-                      <span className="admin-language__option">
-                        <span>{choice.label}</span>
-                        {choice.value === selected && (
-                          <CheckIcon size={16} aria-hidden="true" />
-                        )}
-                      </span>
-                    )
-                  }
-                ])
-              }}
             >
-              <Button
-                ref={triggerRef}
-                className="admin-language__trigger"
-                type="text"
-                icon={<Globe2Icon size={16} aria-hidden="true" />}
-                aria-label={`${t("settings_language")}: ${names[snapshot.locale]}`}
-                disabled={disabled}
-              >
-                {names[snapshot.locale]}
-                <ChevronDownIcon
-                  className="admin-language__chevron"
-                  size={12}
-                  aria-hidden="true"
-                />
-              </Button>
-            </Dropdown>
-          ) : (
-            <Select
-              id={id}
-              aria-label={t("settings_language")}
-              disabled={disabled}
-              value={selected}
-              onChange={(value) => void save(value)}
-              options={choices}
-            />
-          )}
-          {unavailable && (
-            <p className="admin-language__notice" role="status">
-              {t("settings_language_fallback", {
-                language: names[snapshot.locale]
-              })}
-            </p>
-          )}
-          {failure === owner && (
-            <p className="admin-language__notice" role="alert">
-              {t("settings_save_failed")}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+              {names[snapshot.locale]}
+              <ChevronDownIcon
+                className="admin-language__chevron"
+                size={12}
+                aria-hidden="true"
+              />
+            </Button>
+          </Dropdown>
+        ) : (
+          <Select
+            id={id}
+            aria-label={t("settings_language")}
+            disabled={disabled}
+            value={selected}
+            onChange={(value) => void save(value)}
+            options={choices}
+          />
+        )}
+        {unavailable && (
+          <p className="admin-language__notice" role="status">
+            {t("settings_language_fallback", {
+              language: names[snapshot.locale]
+            })}
+          </p>
+        )}
+        {failure === owner && (
+          <p className="admin-language__notice" role="alert">
+            {t("settings_save_failed")}
+          </p>
+        )}
+      </div>
+    );
+  return compact ? (
+    <div className="admin-language admin-language--compact">{control}</div>
+  ) : (
+    <SettingRow
+      title={t("settings_language")}
+      htmlFor={snapshot.status === "error" ? undefined : id}
+      className="admin-language"
+    >
+      {control}
+    </SettingRow>
   );
 }

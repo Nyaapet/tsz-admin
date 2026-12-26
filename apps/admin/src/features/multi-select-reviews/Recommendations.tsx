@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
@@ -10,6 +10,7 @@ import {
   Tag
 } from "@tsz/ui/admin/display";
 
+import { DisclosureButton, DisclosurePanel } from "@tsz/ui/admin/controls";
 import { reviewQuestions } from "@/lib/auth";
 
 import type { ReviewTask, ReviewSummary, SuggestedQuestion } from "@tsz/types";
@@ -128,6 +129,7 @@ export function Recommendations({
   open: (id: string) => void;
 }) {
   const { t } = useReviewText();
+  const panelPrefix = useId();
   const [selected, setSelected] = useState<string>();
   const [adopted, setAdopted] = useState<SuggestedQuestion>();
   const scan = useQuery({
@@ -232,6 +234,8 @@ export function Recommendations({
             {data.tasks.map((task) => {
               const key =
                 task.target.target_entry_id + task.target.structure_id;
+              const open = selected === key;
+              const panelId = panelPrefix + "-" + key;
               return (
                 <div className="msr-pair" key={key}>
                   <div className="msr-match">
@@ -255,25 +259,27 @@ export function Recommendations({
                       >
                         {t("defer")}
                       </Button>
-                      <Button
+                      <DisclosureButton
+                        className="msr-suggestions-toggle"
                         disabled={feedback.isPending}
-                        aria-expanded={selected === key}
-                        onClick={() =>
-                          setSelected(selected === key ? undefined : key)
+                        expanded={open}
+                        controls={open ? panelId : undefined}
+                        onExpandedChange={(next) =>
+                          setSelected(next ? key : undefined)
                         }
-                      >
-                        {t("view")}
-                      </Button>
+                        expandText={t("view")}
+                        collapseText={t("hide_suggestions")}
+                      />
                     </Space>
                   </div>
-                  {selected === key && (
+                  <DisclosurePanel open={open} id={panelId} unmountOnClose>
                     <Choices
                       batch={batch}
                       queryKey={queryKey}
                       task={task}
                       pick={setAdopted}
                     />
-                  )}
+                  </DisclosurePanel>
                 </div>
               );
             })}

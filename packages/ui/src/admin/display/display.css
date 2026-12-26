@@ -6,7 +6,7 @@
     color: var(--ui-color-text);
     font: var(--ui-font-size) / 1.57 var(--ui-font-family);
     accent-color: var(--ui-color-primary);
-    caret-color: var(--ui-color-primary);
+    caret-color: var(--ui-color-primary-ink);
   }
   :where(.ui-app, .ui-modal, .ui-drawer, .ui-popover) ::selection {
     background: var(--ui-color-primary-bg);
@@ -74,15 +74,15 @@
   }
   .ui-btn-link,
   .ui-icon-action {
-    color: var(--ui-color-primary);
+    color: var(--ui-color-primary-ink);
   }
   .ui-btn-dangerous {
     color: var(--ui-color-error);
-    border-color: #f19b95;
+    border-color: var(--ui-color-danger-border);
   }
   .ui-btn-primary.ui-btn-dangerous {
-    background: var(--ui-color-error);
-    border-color: var(--ui-color-error);
+    background: var(--ui-color-danger-fill);
+    border-color: var(--ui-color-danger-fill);
     color: var(--ui-color-text-light-solid);
   }
   .ui-btn:hover:not(:disabled, [aria-disabled="true"]) {
@@ -99,7 +99,7 @@
   }
   .ui-btn-link:hover:not(:disabled, [aria-disabled="true"]) {
     background: transparent;
-    color: var(--ui-color-primary-hover);
+    color: var(--ui-color-primary-ink-hover);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -112,8 +112,8 @@
       :disabled,
       [aria-disabled="true"]
     ) {
-    background: var(--ui-color-error-hover);
-    border-color: var(--ui-color-error-hover);
+    background: var(--ui-color-danger-fill-hover);
+    border-color: var(--ui-color-danger-fill-hover);
     color: var(--ui-color-text-light-solid);
   }
   .ui-btn-sm {
@@ -197,7 +197,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--ui-space-2);
-    color: var(--ui-color-primary);
+    color: var(--ui-color-primary-ink);
   }
   .ui-row {
     display: flex;
@@ -407,23 +407,23 @@
     font-size: var(--ui-font-size-sm);
   }
   .ui-tag:is([data-color="green"], [data-color="success"]) {
-    background: #e9faf0;
+    background: var(--ui-color-tag-success);
     color: var(--ui-color-success);
   }
   .ui-tag:is([data-color="warning"], [data-color="gold"]) {
-    background: #fff5d9;
-    color: #8c5700;
+    background: var(--ui-color-tag-warning);
+    color: var(--ui-color-tag-warning-ink);
   }
   .ui-tag[data-color="cyan"] {
-    background: #e2f7fa;
-    color: #09626d;
+    background: var(--ui-color-tag-cyan-bg);
+    color: var(--ui-color-tag-cyan);
   }
   .ui-tag[data-color="orange"] {
-    background: #ffead6;
-    color: #914300;
+    background: var(--ui-color-tag-orange-bg);
+    color: var(--ui-color-tag-orange);
   }
   .ui-tag:is([data-color="error"], [data-color="red"], [data-color="volcano"]) {
-    background: #ffebe9;
+    background: var(--ui-color-tag-error);
     color: var(--ui-color-error);
   }
   .ui-tag:is(
@@ -431,19 +431,19 @@
     [data-color="geekblue"],
     [data-color="processing"]
   ) {
-    background: var(--ui-color-primary-bg);
-    color: #2449b9;
+    background: var(--ui-color-tag-info);
+    color: var(--ui-color-tag-info-ink);
   }
   .ui-tag:is([data-color="purple"], [data-color="magenta"]) {
-    background: #f4edff;
-    color: #7140a1;
+    background: var(--ui-color-tag-purple-bg);
+    color: var(--ui-color-tag-purple);
   }
   .ui-avatar {
     display: inline-grid;
     place-items: center;
     overflow: hidden;
     border-radius: 50%;
-    background: #e7edfc;
+    background: var(--ui-color-avatar-bg);
     color: var(--ui-color-text-light-solid);
   }
   .ui-avatar img {
@@ -527,7 +527,7 @@
     justify-content: space-between;
     gap: var(--ui-space-3);
     padding: 10px 0;
-    border-bottom: 1px solid #eaecf0;
+    border-bottom: 1px solid var(--ui-color-display-divider);
   }
   .ui-list-item-action {
     display: flex;
@@ -537,7 +537,7 @@
   .ui-skeleton i {
     display: block;
     width: 85%;
-    background: #eef1f5;
+    background: var(--ui-color-skeleton);
     height: 12px;
     border-radius: 3px;
     margin: var(--ui-space-2) 0;
@@ -559,7 +559,7 @@
     flex-direction: column;
   }
   .ui-descriptions[data-bordered="true"] .ui-descriptions-item {
-    border: 1px solid #eaecf0;
+    border: 1px solid var(--ui-color-display-divider);
   }
   .ui-descriptions-item-label {
     color: var(--ui-color-text-secondary);

@@ -5,7 +5,13 @@ import {
   createLexiconEditorMessage as uiMessage
 } from "./i18n/editor";
 import { useCallback, useRef, useState } from "react";
-import { Alert, List, Space, Typography, Button } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  List,
+  Space,
+  Typography,
+  RetryAlert
+} from "@tsz/ui/admin/display";
 import { Select, Input } from "@tsz/ui/admin/forms";
 import { Pagination } from "@tsz/ui/admin/table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -297,14 +303,10 @@ export function BatchPublicationModal({
           }}
         />
         {candidates.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("batch_candidates_failed")}
-            action={
-              <Button onClick={() => void candidates.refetch()}>
-                {t("batch_retry")}
-              </Button>
-            }
+            retryLabel={t("batch_retry")}
+            onRetry={() => void candidates.refetch()}
           />
         )}
         <Pagination

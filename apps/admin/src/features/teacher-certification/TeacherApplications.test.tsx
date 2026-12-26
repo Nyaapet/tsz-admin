@@ -122,7 +122,7 @@ it("审核授权不包含认证原件读取或资格撤销，原件组件不挂�
   await screen.findByText("李老师");
   fireEvent.click(screen.getByText("查看材料"));
   await screen.findByText("未开通资格证书或身份证查看权限");
-  expect(screen.getByRole("button", { name: "通 过" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "通过" })).toBeEnabled();
   expect(api.teacherCertification.file).not.toHaveBeenCalled();
   expect(screen.queryByText("撤销教师资格")).toBeNull();
 });
@@ -132,7 +132,7 @@ it("lets a super admin read an application and requires a rejection reason", asy
   await screen.findByText("李老师");
   fireEvent.click(screen.getByText("查看材料"));
   await screen.findByText("申请任教");
-  fireEvent.click(screen.getByRole("button", { name: "驳 回" }));
+  fireEvent.click(screen.getByRole("button", { name: "驳回" }));
   fireEvent.click(screen.getByRole("button", { name: "确认驳回" }));
   expect(await screen.findByText("请填写驳回原因")).toBeInTheDocument();
   expect(api.teacherCertification.review).not.toHaveBeenCalled();
@@ -211,7 +211,7 @@ it("四语保留详情、原文、列身份及驳回输入，已显示校验即�
   expect(screen.queryByRole("columnheader", { name: "联系方式" })).toBeNull();
   fireEvent.click(screen.getByText("查看材料"));
   await screen.findByText("申请任教");
-  fireEvent.click(screen.getByRole("button", { name: "驳 回" }));
+  fireEvent.click(screen.getByRole("button", { name: "驳回" }));
   fireEvent.click(screen.getByRole("button", { name: "确认驳回" }));
   await screen.findByText("请填写驳回原因");
   view.setLocale("en-GB");
@@ -262,7 +262,7 @@ it.each(["approve", "reject"] as const)(
     await screen.findByText("申请任教");
     fireEvent.click(
       screen.getByRole("button", {
-        name: decision === "approve" ? "通 过" : "驳 回"
+        name: decision === "approve" ? "通过" : "驳回"
       })
     );
     if (decision === "reject")
@@ -329,7 +329,7 @@ it("已显示的状态冲突按稳定 code 翻译，切换不会隐式重试", a
   await screen.findByText("李老师");
   fireEvent.click(screen.getByText("查看材料"));
   await screen.findByText("申请任教");
-  fireEvent.click(screen.getByRole("button", { name: "通 过" }));
+  fireEvent.click(screen.getByRole("button", { name: "通过" }));
   fireEvent.click(screen.getByRole("button", { name: "确认通过" }));
   await screen.findByText("认证状态已变化，请刷新后重试");
   view.setLocale("en-US");

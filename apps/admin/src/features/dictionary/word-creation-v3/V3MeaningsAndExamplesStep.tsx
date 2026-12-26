@@ -255,6 +255,7 @@ function GrammarStructuresCard({
       }
     });
   const sorting = useSortableRows({
+    getKey: (row) => row.id,
     items: pos.grammar_structures,
     scopeId: pos.pos_id,
     dragType: GRAMMAR_DRAG_TYPE,
@@ -872,6 +873,7 @@ function V3MeaningsAndExamplesStepContent({
       forms!.pos.some((pos) => pos.pos_id === posId)
     );
   const posSorting = useSortableRows({
+    getKey: (row) => row,
     items: posOrderMatchesForms ? visiblePosIds : [],
     scopeId: "v3-meanings-pos-tabs",
     dragType: "application/x-tsz-v3-pos",

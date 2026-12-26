@@ -392,11 +392,11 @@
 }
 .ui-menu-item-selected,
 .ui-dropdown-menu-item-selected {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   background: var(--ui-color-primary-bg);
 }
 .ui-menu-submenu-selected > .ui-menu-submenu-title {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 .ui-menu-item-disabled,
 .ui-dropdown-menu-item-disabled {
@@ -529,7 +529,7 @@
   display: grid;
   justify-items: center;
   gap: 2px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--ui-color-float-border);
   border-radius: 50%;
   background: var(--ui-color-bg-container);
   color: var(--ui-color-text);

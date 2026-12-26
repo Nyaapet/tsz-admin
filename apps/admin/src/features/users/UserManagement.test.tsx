@@ -280,8 +280,11 @@ describe("UserManagement", () => {
   it("渲染搜索行、角色 tab 与用户行；学生等级使用真实学习配置", async () => {
     renderPage();
     expect(await screen.findByText("record")).toBeInTheDocument();
+    const roles = screen.getByRole("radiogroup", { name: "分类" });
     for (const tab of ["全部", "老师", "学生"]) {
-      expect(screen.getByRole("radio", { name: tab })).toBeInTheDocument();
+      expect(
+        within(roles).getByRole("radio", { name: tab })
+      ).toBeInTheDocument();
     }
     expect(screen.getAllByText("学生等级")[0]).toBeInTheDocument();
     expect(screen.getByText("B2")).toBeInTheDocument();

@@ -19,7 +19,7 @@ import { referenceBlockedHint } from "../referenceGuardContext";
 import { SortableDragHandle } from "./SortableDragHandle";
 import { V3ReferenceBadge } from "./V3ReferenceBadge";
 
-export function SortableRows<T>({
+export function SortableRows<T extends { id: string }>({
   items,
   scopeId,
   dragType,
@@ -32,7 +32,13 @@ export function SortableRows<T>({
   onChange: (next: T[]) => void;
   children: (sorting: SortableRowsController) => ReactNode;
 }) {
-  const sorting = useSortableRows({ items, scopeId, dragType, onChange });
+  const sorting = useSortableRows({
+    getKey: (row) => row.id,
+    items,
+    scopeId,
+    dragType,
+    onChange
+  });
   return children(sorting);
 }
 

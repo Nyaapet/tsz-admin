@@ -1,0 +1,138 @@
+.v3-form-group-card.ui-card[data-editor-group],
+.lexicon-next-editor.lexicon-next-forms .v3-form-group-card {
+  overflow: clip;
+  border-radius: var(--ui-border-radius-dashboard, var(--ui-border-radius-lg));
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  ).ui-card
+  > .ui-card-head {
+  padding: 0 var(--ui-space-6);
+  min-height: 62px;
+  background: transparent;
+  border: 0;
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  .v3-form-group-heading {
+  font-size: var(--ui-font-size-dashboard-section, var(--ui-font-size-section));
+  font-weight: var(--ui-font-weight-semibold);
+  letter-spacing: -0.015em;
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  .ui-card-extra
+  .ui-btn {
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  border-radius: var(--ui-border-radius-full);
+  box-shadow: none;
+  min-height: var(--ui-control-height);
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  .ui-card-extra
+  .ui-btn:not(.ui-btn-icon-only) {
+  padding-inline: var(--ui-space-3);
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  > .ui-card-head
+  .ui-card-extra
+  .ui-btn:first-child:not(.ui-btn-icon-only) {
+  color: var(--ui-color-link);
+  border-color: var(--word-line, var(--ui-color-border-secondary));
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  .ui-card-extra
+  .ui-btn-ghost:not([aria-haspopup]):not(:hover) {
+  border-color: transparent;
+  color: var(--ui-color-text-secondary);
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  > .ui-card-body {
+  padding: 0 var(--ui-space-6);
+}
+:is(
+    .lexicon-next-forms .v3-form-group-card,
+    .v3-form-group-card[data-editor-group]
+  )
+  > .ui-card-body
+  > .ui-flex {
+  padding-bottom: var(--ui-space-3);
+}
+@container word-creation-content (max-width:1140px) {
+  :is(
+      .lexicon-next-forms .v3-form-group-card,
+      .v3-form-group-card[data-editor-group]
+    )
+    > .ui-card-body {
+    padding-inline: var(--ui-space-3);
+  }
+  :is(
+      .lexicon-next-forms .v3-form-group-card,
+      .v3-form-group-card[data-editor-group]
+    ).ui-card
+    > .ui-card-head {
+    padding-inline: var(--ui-space-4);
+  }
+}
+:is(.word-sort-actions, .word-sort-leading) .word-sort-drag-handle.ui-btn {
+  color: var(--ui-color-text-tertiary);
+  cursor: grab;
+  user-select: none;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+:is(.word-sort-actions, .word-sort-leading)
+  .word-sort-drag-handle.ui-btn:hover:not(:disabled),
+:is(.word-sort-actions, .word-sort-leading)
+  .word-sort-drag-handle.ui-btn:focus-visible {
+  color: var(--ui-color-primary-ink);
+  background: var(--ui-color-editor-handle-hover);
+}
+
+:is(.word-sort-actions, .word-sort-leading)
+  .word-sort-drag-handle.ui-btn:active:not(:disabled) {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+
+:is(.word-sort-actions, .word-sort-leading)
+  .word-sort-drag-handle.ui-btn:disabled {
+  color: var(--ui-color-editor-handle-disabled);
+  cursor: default;
+}
+
+.ui-editor-row .word-sort-leading {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+.ui-editor-row.is-dragging {
+  opacity: 0.5;
+}
+.ui-editor-row.is-drag-over-before {
+  outline: 1px solid var(--ui-color-primary-border);
+}
+.ui-editor-row.is-drag-over-after {
+  outline: 1px solid var(--ui-color-primary-border);
+}

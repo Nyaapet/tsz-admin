@@ -1,3 +1,4 @@
+import { ChoiceBar } from "@tsz/ui/admin/controls";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import {
   lexiconLocaleLabel,
@@ -25,7 +26,8 @@ import {
   Flex,
   Skeleton,
   Space,
-  Tag
+  Tag,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Select, Slider, Segmented } from "@tsz/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
@@ -338,19 +340,13 @@ export function SentenceReadingPreview({
     return <Skeleton active paragraph={{ rows: 3 }} />;
   if (!resources && queries.some((q) => q.isError))
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         title={t("next_sentence_preview_load_failed")}
-        action={
-          <Button
-            onClick={() =>
-              void Promise.all(
-                queries.filter((q) => q.isError).map((q) => q.refetch())
-              )
-            }
-          >
-            {t("retry")}
-          </Button>
+        retryLabel={t("retry")}
+        onRetry={() =>
+          void Promise.all(
+            queries.filter((q) => q.isError).map((q) => q.refetch())
+          )
         }
       />
     );
@@ -648,40 +644,33 @@ export function SentenceReadingPreview({
     <div aria-label={t("next_sentence_preview")}>
       {!summaryOnly && fields}
       {!summaryOnly && catalog.isError && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("next_sentence_catalog_failed")}
-          action={
-            <Button onClick={() => void catalog.refetch()}>{t("retry")}</Button>
-          }
+          retryLabel={t("retry")}
+          onRetry={() => void catalog.refetch()}
         />
       )}
       {gradeOptions.length > 0 && (!summaryOnly || canShowAll) && (
-        <Space
+        <ChoiceBar
           className="next-sentence-grades"
-          wrap
-          role="group"
-          aria-label={t("next_sentence_level")}
-        >
-          {canShowAll && (
-            <Button
-              aria-pressed={!level}
-              onClick={() => setSelected(undefined)}
-            >
-              {t("next_sentence_all")}
-            </Button>
-          )}
-          {gradeOptions.map((grade) => (
-            <Button
-              key={grade}
-              aria-pressed={activeGrade === grade}
-              disabled={!levels.selectable.includes(grade)}
-              onClick={() => setSelected({ context, level: grade })}
-            >
-              {grade} · {rows.filter((row) => row.level === grade).length}
-            </Button>
-          ))}
-        </Space>
+          variant="plain"
+          label={t("next_sentence_level")}
+          value={canShowAll && !level ? "" : activeGrade}
+          options={[
+            ...(canShowAll
+              ? [{ value: "", label: t("next_sentence_all") }]
+              : []),
+            ...gradeOptions.map((grade) => ({
+              value: grade,
+              label: grade,
+              count: rows.filter((row) => row.level === grade).length,
+              disabled: !levels.selectable.includes(grade)
+            }))
+          ]}
+          onChange={(grade) =>
+            setSelected(grade ? { context, level: grade } : undefined)
+          }
+        />
       )}
       {levels.fallback && (
         <p className="lexicon-next-muted">

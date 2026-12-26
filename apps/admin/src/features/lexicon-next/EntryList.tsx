@@ -1,3 +1,7 @@
+import {
+  HighlightedText,
+  createHighlightPattern
+} from "@tsz/ui/admin/controls";
 import { PartOfSpeechAbbreviation } from "@/features/dictionary/part-of-speech/PartOfSpeechAbbreviation";
 import {
   useContext,
@@ -38,10 +42,18 @@ import {
   PageHeader,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Form } from "@tsz/ui/admin/forms";
-import { App, Dropdown, Modal, Popover, Tooltip } from "@tsz/ui/admin/overlays";
+import {
+  App,
+  Dropdown,
+  Modal,
+  Popover,
+  Tooltip,
+  pendingModalProps
+} from "@tsz/ui/admin/overlays";
 import type {
   CefrLevel,
   EntryAnnotationConflict,
@@ -91,24 +103,6 @@ import { adminAuthorizationIdentity } from "@/lib/adminAuthorization";
 import "@/features/dictionary/smart-dictionary.css";
 import "@/features/dictionary/word-list-controls.css";
 import "./entry-list.css";
-
-function searchPattern(term?: string) {
-  if (!term) return;
-  return new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "iu");
-}
-
-function highlight(text: string, pattern?: RegExp) {
-  if (!pattern) return text;
-  return text.split(pattern).map((part, index) =>
-    index % 2 ? (
-      <mark className="lexicon-search-hit" key={index}>
-        {part}
-      </mark>
-    ) : (
-      part
-    )
-  );
-}
 
 // 名称已能解释命中时不重复展示；其余按精确、前缀、包含取最相关的一个词形。
 function matchingForm(row: NextWorkspaceEntry, pattern?: RegExp) {
@@ -749,8 +743,12 @@ function EntryListContent({
     search,
     setSearch
   ]);
-  const wordPattern = searchPattern(trashMode ? undefined : query.headword);
-  const glossPattern = searchPattern(trashMode ? undefined : query.gloss);
+  const wordPattern = createHighlightPattern(
+    trashMode ? undefined : query.headword
+  );
+  const glossPattern = createHighlightPattern(
+    trashMode ? undefined : query.gloss
+  );
   const columns: WordColumn<NextWorkspaceEntry>[] = [
     {
       key: "status",
@@ -788,7 +786,14 @@ function EntryListContent({
               showDialectLabel={!trashMode}
               renderName={
                 wordPattern && row.name_variants?.length !== 0
-                  ? (text) => highlight(text, wordPattern)
+                  ? (text) => (
+                      <HighlightedText
+                        query={wordPattern}
+                        className="lexicon-search-hit"
+                      >
+                        {text}
+                      </HighlightedText>
+                    )
                   : undefined
               }
             />
@@ -796,7 +801,14 @@ function EntryListContent({
               <div className="lexicon-matched-form">
                 {t("next_matched_form")}
                 <span className="tsz-words">
-                  {highlight(form, wordPattern)}
+                  {
+                    <HighlightedText
+                      query={wordPattern}
+                      className="lexicon-search-hit"
+                    >
+                      {form}
+                    </HighlightedText>
+                  }
                 </span>
               </div>
             )}
@@ -840,7 +852,14 @@ function EntryListContent({
                 aria-label={t("next_gloss_details")}
                 className="lexicon-next-gloss-details"
               >
-                {highlight(row.gloss, glossPattern)}
+                {
+                  <HighlightedText
+                    query={glossPattern}
+                    className="lexicon-search-hit"
+                  >
+                    {row.gloss}
+                  </HighlightedText>
+                }
               </section>
             }
           >
@@ -852,7 +871,16 @@ function EntryListContent({
                 label: actionLabel(row)
               })}
             >
-              <span>{highlight(row.gloss, glossPattern)}</span>
+              <span>
+                {
+                  <HighlightedText
+                    query={glossPattern}
+                    className="lexicon-search-hit"
+                  >
+                    {row.gloss}
+                  </HighlightedText>
+                }
+              </span>
             </Button>
           </Popover>
         ) : (
@@ -1263,16 +1291,12 @@ function EntryListContent({
           />
         )}
         {result.isError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             title={t("list_failed")}
             description={result.error.message}
-            action={
-              <Button onClick={() => void result.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void result.refetch()}
           />
         ) : (
           <WordListTable<NextWorkspaceEntry>
@@ -1293,7 +1317,7 @@ function EntryListContent({
                     disabled={!mayCommand("restore", selectedRows)}
                     onClick={() => begin("restore", selectedRows, "batch")}
                   >
-                    {t("restore_spaced")}({selectedRows.length})
+                    {t("restore")}({selectedRows.length})
                   </Button>
                   <Button
                     danger
@@ -1405,7 +1429,7 @@ function EntryListContent({
                   count: confirmation.rows.length
                 })
           }
-          confirmLoading={pending}
+          {...pendingModalProps(pending)}
           okText={t(
             confirmation.request.action === "restore"
               ? "restore"
@@ -1414,10 +1438,7 @@ function EntryListContent({
                 : "delete"
           )}
           cancelText={t("cancel")}
-          closable={!pending}
-          maskClosable={!pending}
-          keyboard={!pending}
-          cancelButtonProps={{ disabled: pending }}
+
           okButtonProps={{
             danger: confirmation.request.action !== "restore",
             disabled:

@@ -1,5 +1,6 @@
 export {
   Modal,
+  pendingModalProps,
   Drawer,
   OverlayLayer,
   type DrawerProps,
