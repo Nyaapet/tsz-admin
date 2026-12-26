@@ -7,6 +7,7 @@ import {
   SentenceReadingPreview,
   TranslationSessionProvider
 } from "./SentenceReadingPreview";
+import { SentenceExamplesPreview } from "./MeaningSentenceExamples";
 import { PronunciationPreviewProvider } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { useAuthStore } from "@/lib/auth";
 vi.mock("@/lib/auth", async (original) => ({
@@ -222,8 +223,80 @@ it("同一词义例句的摘要和明细同步切换译文，仍在二次核对�
   expect(screen.queryByText("first译文100")).toBeNull();
 });
 
+it("未启用例句详情时，Step 4 读取可用口音，编辑预览仍按指定口音显示", async () => {
+  const first = resource("first", "A1");
+  first.draft.variants[0]!.locale = "en-US";
+  const props = {
+    ids: ["first"],
+    target: "en-GB",
+    medium: "zh-Hans",
+    requests: {
+      sentence: vi.fn(async () => first),
+      equivalentCatalog: vi.fn(async () => ({ registers: [], domains: [] }))
+    } as unknown as LexiconNextRequests
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SentenceExamplesPreview {...props} review />
+      <SentenceExamplesPreview {...props} />
+    </QueryClientProvider>
+  );
+  expect(await screen.findByText("first example.")).toBeVisible();
+  expect(screen.getByText("first译文50")).toBeVisible();
+  expect(screen.getByText("尚未填写英式英语例句")).toBeVisible();
+});
+
+it.each([
+  ["en-GB", "en-US", "美式", true, false],
+  ["en-GB", "en-US", "美式", false, false],
+  ["en-US", "en-GB", "英式", true, false],
+  ["en-US", "en-GB", "英式", false, false],
+  ["en-GB", "en-US", "美式", true, true]
+] as const)(
+  "Step 4 当前为 %s 但仅有 %s 例句时默认选中%s，摘要 %s，空占位 %s",
+  (target, locale, label, compact, blank) => {
+    const first = resource("first", "A1");
+    const second = resource("second", "A2");
+    for (const sentence of [first, second]) {
+      sentence.draft.variants[0]!.locale = locale;
+    }
+    if (blank) {
+      const placeholder = resource("placeholder", "A1").draft.variants[0]!;
+      placeholder.content.text = "   ";
+      first.draft.variants.unshift(placeholder);
+    }
+    const requests = {
+      sentence: vi.fn(),
+      equivalentCatalog: vi.fn(async () => ({ registers: [], domains: [] }))
+    } as unknown as LexiconNextRequests;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SentenceReadingPreview
+          review
+          compact={compact}
+          ids={["first", "second"]}
+          target={target}
+          meaningLevel="A1"
+          medium="zh-Hans"
+          resources={{ first, second }}
+          requests={requests}
+        />
+      </QueryClientProvider>
+    );
+    expect(
+      screen.getByRole("radio", { name: label, checked: true })
+    ).toBeVisible();
+    expect(screen.getByText("first example.")).toBeVisible();
+    expect(screen.getByText("first译文50")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "A2 · 1" }));
+    expect(screen.getByText("second example.")).toBeVisible();
+    expect(screen.getByText("second译文50")).toBeVisible();
+    expect(requests.sentence).not.toHaveBeenCalled();
+  }
+);
+
 it.each([true, false])(
-  "预览仅有另一口音的未分级例句时可切换并核查原文、译文及来源，摘要 %s",
+  "仅有美式未分级例句时直接显示原文、译文及来源，保留手动口音选择，摘要 %s",
   async (compact) => {
     const first = resource("first", "");
     first.draft.variants[0]!.locale = "en-US";
@@ -249,9 +322,8 @@ it.each([true, false])(
       screen.getByRole("radiogroup", { name: "例句口音" })
     );
     expect(
-      accents.getByRole("radio", { name: "英式", checked: true })
+      accents.getByRole("radio", { name: "美式", checked: true })
     ).toBeVisible();
-    fireEvent.click(accents.getByRole("radio", { name: "美式" }));
     expect(screen.getByText("first example.")).toBeVisible();
     expect(screen.getByText("first译文50")).toBeVisible();
     fireEvent.click(screen.getByText("来源与关联"));
@@ -259,6 +331,9 @@ it.each([true, false])(
     expect(screen.queryByRole("button", { name: "设置例句等级" })).toBeNull();
     fireEvent.click(accents.getByRole("radio", { name: "英式" }));
     expect(screen.queryByText("first example.")).toBeNull();
+    expect(screen.getByText("尚未填写英式英语例句")).toBeVisible();
+    fireEvent.click(accents.getByRole("radio", { name: "美式" }));
+    expect(screen.getByText("first example.")).toBeVisible();
     expect(requests.sentence).not.toHaveBeenCalled();
   }
 );

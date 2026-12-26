@@ -1,5 +1,8 @@
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
-import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
+import {
+  lexiconLocaleLabel,
+  useLexiconEditorTranslation
+} from "@/features/dictionary/i18n/editor";
 import { ArrowLeftRight } from "lucide-react";
 import {
   createContext,
@@ -37,6 +40,7 @@ import {
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import {
   exampleLevelContext,
+  examplePreviewLocale,
   nextTranslation,
   randomTranslation,
   sentenceLevels,
@@ -304,7 +308,6 @@ export function SentenceReadingPreview({
   const canRead = usePermission("sentences.access");
   const canCreate = usePermission("sentences.create");
   const [dialect, setDialect] = useState<string>();
-  const target = review && dialect ? dialect : defaultTarget;
   const [reading, setReading] = useState("C2");
   const [selected, setSelected] = useState<{
     context: string;
@@ -359,15 +362,12 @@ export function SentenceReadingPreview({
       sentence.draft.variants.map((variant) => [variant.id, sentence] as const)
     )
   );
-  const accents = Array.from(
-    new Set(
-      loaded.flatMap((sentence) =>
-        sentence.draft.variants.map((row) => row.locale)
-      )
-    )
-  );
-  const variants = loaded.flatMap((q) =>
-    q.draft.variants.filter((v) => v.locale === target)
+  const allVariants = loaded.flatMap((sentence) => sentence.draft.variants);
+  const target = review
+    ? (dialect ?? examplePreviewLocale(defaultTarget, allVariants))
+    : defaultTarget;
+  const variants = allVariants.filter(
+    (v) => v.locale === target && (!review || v.content.text.trim())
   );
   const rows = variants.filter(
     (row) =>
@@ -506,7 +506,14 @@ export function SentenceReadingPreview({
       row.translations
     ]);
   };
-  if (compact && !dialect && sorted.length && !ungraded.length) {
+  // 自动切换口音时保留选中项和等级栏，和手动切换后的预览一致。
+  if (
+    compact &&
+    target === defaultTarget &&
+    !dialect &&
+    sorted.length &&
+    !ungraded.length
+  ) {
     const row =
       variants.find((v) => v.id === preferredVariant) ??
       variants[0] ??
@@ -568,10 +575,15 @@ export function SentenceReadingPreview({
     );
   }
   const gradeOptions = review ? levels.available : sentenceLevels;
+  const showAccent =
+    review &&
+    allVariants.some(
+      (v) => v.locale !== defaultTarget && v.content.text.trim()
+    );
   const body = (
     <div aria-label={t("next_sentence_preview")}>
       <div className="next-sentence-fields">
-        {review && accents.some((locale) => locale !== defaultTarget) && (
+        {showAccent && (
           <div className="review-example-accent">
             <span>{t("review_example_accent")}</span>
             <Segmented
@@ -673,7 +685,11 @@ export function SentenceReadingPreview({
           description={
             variants.length
               ? t("next_sentence_no_filter_results")
-              : t("next_sentence_no_target_examples")
+              : review
+                ? t("next_sentence_no_example_for_locale", {
+                    locale: lexiconLocaleLabel(target, t)
+                  })
+                : t("next_sentence_no_target_examples")
           }
         />
       )}

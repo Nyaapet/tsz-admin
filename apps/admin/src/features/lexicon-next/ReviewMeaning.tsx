@@ -20,6 +20,7 @@ import {
 import { localizedCatalogName } from "../dictionary/part-of-speech/catalog";
 import { PronunciationPreviewControls } from "../dictionary/word-creation/PronunciationPreview";
 import { Definitions, PublishedExamples } from "./Preview";
+import { examplePreviewLocale } from "./sentenceModel";
 import { SentenceExamplesPreview } from "./MeaningSentenceExamples";
 import {
   SentenceReadingPreview,
@@ -181,7 +182,7 @@ export function ReviewMeaning({
       ? Object.fromEntries(view.sentence_resources.map((r) => [r.id, r]))
       : undefined);
   const ids = canReadSentences ? (m.sentence_ids ?? []) : [];
-  const [publicLocale, setPublicLocale] = useState(target);
+  const [publicLocale, setPublicLocale] = useState<string>();
   const publicVariants =
     publishedSentenceTexts?.by_meaning
       .find((r) => r.meaning_id === m.id)
@@ -214,6 +215,7 @@ export function ReviewMeaning({
         />
       ) : (
         <SentenceExamplesPreview
+          review
           ids={ids}
           resources={resources}
           target={target}
@@ -225,12 +227,18 @@ export function ReviewMeaning({
   const frozenExamples = (compact: boolean) => {
     if (!publishedSentenceTexts || ids.length || !publicVariants.length)
       return null;
-    const locale = compact ? target : publicLocale;
+    const locale =
+      !compact && publicLocale
+        ? publicLocale
+        : examplePreviewLocale(target, publicVariants);
     return (
       <>
+        {compact && locale !== target && (
+          <Tag>{lexiconLocaleLabel(locale, t)}</Tag>
+        )}
         {!compact && publicVariants.some((row) => row.locale !== target) && (
           <Segmented
-            aria-label={t("forms_dialect")}
+            aria-label={t("review_example_accent")}
             options={[
               { value: "en-GB", label: t("dialect_uk") },
               { value: "en-US", label: t("dialect_us") }
@@ -248,7 +256,9 @@ export function ReviewMeaning({
           />
         ) : (
           <p className="review-muted">
-            {t("next_sentence_no_target_examples")}
+            {t("next_sentence_no_example_for_locale", {
+              locale: lexiconLocaleLabel(locale, t)
+            })}
           </p>
         )}
       </>

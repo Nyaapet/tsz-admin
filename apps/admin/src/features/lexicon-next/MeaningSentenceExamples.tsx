@@ -8,6 +8,7 @@ import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { InlineSentenceExamples } from "./InlineSentenceExamples";
 import { useSentenceDraftWorkspace } from "./sentenceDrafts";
 import {
+  examplePreviewLocale,
   sentenceQueryKey,
   sentenceStyles,
   translationStyle
@@ -46,13 +47,15 @@ import { NextSentenceEditor } from "./NextSentenceEditor";
 import "./sentences.css";
 function SentenceResource({
   id,
-  target,
+  target: defaultTarget,
+  review = false,
   medium,
   requests,
   actions
 }: {
   id: string;
   target: string;
+  review?: boolean;
   medium: string;
   requests: LexiconNextRequests;
   actions?: (source: NextSentence) => React.ReactNode;
@@ -66,6 +69,10 @@ function SentenceResource({
     enabled: canRead,
     retry: false
   });
+  const target =
+    review && query.data
+      ? examplePreviewLocale(defaultTarget, query.data.draft.variants)
+      : defaultTarget;
   const catalog = useQuery({
     queryKey: ["admin-lexicon-next", "equivalent-catalog"],
     queryFn: requests.equivalentCatalog,
@@ -95,6 +102,9 @@ function SentenceResource({
       {variant ? (
         <>
           <Space>
+            {target !== defaultTarget && (
+              <Tag>{lexiconLocaleLabel(target, t)}</Tag>
+            )}
             <Tag>{variant.level}</Tag>
             <PronunciationPreviewControls
               pronunciationId={variant.id}
@@ -180,6 +190,7 @@ function SentenceResource({
 }
 export function SentenceExamplesPreview({
   detailsAvailable = false,
+  review = false,
   meaningLevel,
   resources,
   ids,
@@ -189,6 +200,7 @@ export function SentenceExamplesPreview({
   onEditLevel
 }: {
   detailsAvailable?: boolean;
+  review?: boolean;
   meaningLevel?: string;
   resources?: Record<string, NextSentence>;
   ids?: string[];
@@ -201,6 +213,7 @@ export function SentenceExamplesPreview({
   if (detailsAvailable && ids?.length)
     return (
       <SentenceReadingPreview
+        review={review}
         ids={ids}
         resources={resources}
         target={target}
@@ -218,6 +231,7 @@ export function SentenceExamplesPreview({
         <Flex vertical gap={16} aria-label={t("next_sentence_section_title")}>
           {ids.map((id) => (
             <SentenceResource
+              review={review}
               key={id}
               id={id}
               target={target}
