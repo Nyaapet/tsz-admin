@@ -210,9 +210,9 @@
 .user-management-actions .word-list-primary-actions {
   display: flex;
   align-items: center;
-  min-width: 78px;
+  min-width: 52px;
   flex: none;
-  gap: var(--ui-space-3);
+  gap: 0;
 }
 
 .user-management-actions .word-list-row-action {
