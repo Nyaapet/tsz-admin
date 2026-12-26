@@ -24,6 +24,7 @@ import {
 import type { NextSentenceQuery } from "@tsz/types";
 import { interfacePreferences } from "./interface-preferences";
 import { createDictationBulkApproval } from "./dictation-bulk";
+import { installAdminPreviewMock } from "./admin-preview-mock";
 
 const authOptions = {
   // 拼出后台前缀：login/refresh/profile 均落到 /api/v1/admin/*，refresh cookie path 天然匹配。
@@ -142,6 +143,22 @@ export async function recordAdminSessionActivity(): Promise<void> {
 
 /** 后台用户态 store（含 profile / role，门禁据 profile 是否存在判定）。 */
 export const useAuthStore = authRuntime.store;
+
+/** 仅在显式 VITE_ADMIN_MOCK=1 的开发服务中注入管理员管理预览数据。 */
+export const isAdminMockMode =
+  import.meta.env.DEV && import.meta.env.VITE_ADMIN_MOCK === "1";
+
+if (isAdminMockMode) {
+  const mock = installAdminPreviewMock(api);
+  useAuthStore.setState({
+    profile: mock.profile,
+    role: mock.profile.role,
+    hydrated: true,
+    connectionError: false,
+    refreshUnconfirmed: false,
+    permissionModelIncompatible: false
+  });
+}
 
 /** 「当前登录管理员是否超级管理员」选择器（纯函数，可单测）。 */
 export const selectIsSuperAdmin = (s: AdminAuthState): boolean =>

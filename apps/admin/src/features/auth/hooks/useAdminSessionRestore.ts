@@ -1,9 +1,11 @@
 import { useSessionRecovery } from "@tsz/shared/auth";
-import { authRuntime } from "@/lib/auth";
+import { authRuntime, isAdminMockMode } from "@/lib/auth";
+
+const mockRestoreSession = async () => undefined;
 
 export function useAdminSessionRestore() {
-  return useSessionRecovery(
-    authRuntime.restoreSession,
-    authRuntime.store.getState
-  );
+  const restoreSession = isAdminMockMode
+    ? mockRestoreSession
+    : authRuntime.restoreSession;
+  return useSessionRecovery(restoreSession, authRuntime.store.getState);
 }

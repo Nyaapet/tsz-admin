@@ -1,4 +1,3 @@
-import { useReloadProtection } from "@tsz/shared/recovery";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import { useAccessTranslation, AccessText } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
@@ -9,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { HttpError } from "@tsz/api-client";
 import type { PermissionPreviewResponse } from "@tsz/types";
 import { api } from "@/lib/auth";
+import { adminKeys } from "@/features/admins/api";
+import "./permission-management.css";
 
 /** 单人和批量共用服务端展开的精确差异；前端不私自补依赖或整集覆盖。 */
 export function permissionCommitFromPreview(
@@ -55,10 +56,6 @@ export function PermissionChangeDialog({
   const busy = useRef(false);
   const recoveryStarted = useRef(false);
   const [recovery, setRecovery] = useState<"reading" | "read" | "failed">();
-  useReloadProtection(
-    "permission-change",
-    saving ? "saving" : recovery ? "dirty" : "clean"
-  );
   const conflict = recovery !== undefined;
   const [current, setCurrent] = useState<PermissionPreviewResponse>();
   const preview = useQuery({
@@ -131,6 +128,11 @@ export function PermissionChangeDialog({
         permissionCommitFromPreview(preview.data)
       );
       await client.invalidateQueries({ queryKey: ["permission-system"] });
+      await client.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === adminKeys.all[0] &&
+          query.queryKey[1] === "permission-summary"
+      });
       message.success(<AccessText message="permissions_saved" />);
       onCommitted();
     } catch (error) {
@@ -199,7 +201,8 @@ export function PermissionChangeDialog({
     <Modal
       open
       title={t("preview_permission_changes")}
-      width={720}
+      width={640}
+      wrapClassName="admin-permission-preview"
       closable={!saving && recovery !== "reading"}
       onCancel={close}
       footer={

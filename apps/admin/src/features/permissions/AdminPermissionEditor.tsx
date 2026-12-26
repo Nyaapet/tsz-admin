@@ -20,6 +20,7 @@ import { api } from "@/lib/auth";
 import { PermissionChangeDialog } from "./PermissionChangeDialog";
 import { MODULE_LABELS, permissionModules } from "./labels";
 import { PermissionLabel } from "./PermissionLabel";
+import "./permission-management.css";
 
 function PermissionSelection({
   snapshot,
@@ -484,6 +485,7 @@ export function AdminPermissionEditor({
       open
       fillHeight
       size={800}
+      rootClassName="admin-permission-drawer"
       title={t("configure_permissions_2ee440")}
       onClose={onClose}
       styles={{ body: { overflow: "hidden" } }}
