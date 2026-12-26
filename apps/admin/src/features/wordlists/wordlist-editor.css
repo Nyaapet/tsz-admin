@@ -99,7 +99,7 @@
 }
 .wordlist-editor__columns {
   padding: 10px var(--ui-space-6);
-  background: #f5f7fa;
+  background: var(--ui-color-fill-alter);
   border-block: 1px solid var(--wordlist-line);
   color: var(--wordlist-muted);
   font-size: var(--ui-font-size-sm);
@@ -109,7 +109,7 @@
   align-items: start;
   row-gap: var(--ui-space-3);
   padding: var(--ui-space-5) var(--ui-space-6);
-  border-bottom: 1px solid #eceff3;
+  border-bottom: 1px solid var(--wordlist-line);
 }
 .wordlist-editor__row--invalid {
   background: var(--ui-color-error-bg);
@@ -124,7 +124,7 @@
 .wordlist-editor__drag {
   display: inline-flex;
   cursor: grab;
-  color: #a5abb5;
+  color: var(--ui-color-text-tertiary);
 }
 .wordlist-editor__drag[draggable="false"] {
   cursor: default;
@@ -150,7 +150,7 @@
   overflow-wrap: anywhere;
 }
 .wordlist-editor__placeholder {
-  color: #a5abb5;
+  color: var(--ui-color-text-tertiary);
 }
 .wordlist-editor__actions {
   grid-column: 4;
@@ -187,7 +187,7 @@
 }
 .wordlist-editor__note .ui-input-data-count {
   font-size: 11px;
-  color: #a5abb5;
+  color: var(--ui-color-text-tertiary);
 }
 .wordlist-editor__hint {
   margin-top: var(--ui-space-2);
