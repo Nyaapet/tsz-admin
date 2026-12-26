@@ -19,6 +19,45 @@ import { ChartNoAxesColumnIcon, CheckIcon, Table2Icon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { useAuthStore } from "@/lib/auth";
+import { Button as UIAction, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import type { CSSProperties, ReactNode } from "react";
+
+const dashboardUiStyle = {
+  "--ny-fill": "var(--ui-color-primary)",
+  "--ny-ink": "var(--ui-color-primary-ink)",
+  "--ny-text": "var(--ui-color-text)",
+  "--ny-muted": "var(--ui-color-text-secondary)",
+  "--ny-surface": "var(--ui-color-bg-container)",
+  "--ny-border": "var(--ui-color-border)"
+} as CSSProperties;
+
+function WeekButton({
+  children,
+  pressed,
+  onClick,
+  "aria-label": ariaLabel
+}: {
+  children: ReactNode;
+  pressed: boolean;
+  onClick: () => void;
+  "aria-label"?: string;
+}) {
+  return (
+    <Theme mode="system" style={dashboardUiStyle} className="contents">
+      <UIAction
+        variant="ghost"
+        type="button"
+        aria-pressed={pressed}
+        aria-label={ariaLabel}
+        onClick={onClick}
+        className="!rounded-none !border-0 !bg-transparent !px-0 !shadow-none"
+      >
+        {children}
+      </UIAction>
+    </Theme>
+  );
+}
 
 /** Weekly buckets use calendar dates directly; UTC arithmetic prevents local timezone shifts. */
 export function weekEnd(start: string) {
@@ -149,16 +188,15 @@ export function ContentTrend({
                   }
                 >
                   <td>
-                    <button
-                      type="button"
+                    <WeekButton
                       onClick={() => setSelectedWeek(point.week_start)}
-                      aria-pressed={point.week_start === selected?.week_start}
+                      pressed={point.week_start === selected?.week_start}
                     >
                       {point.week_start}
                       {point.week_start === selected?.week_start && (
                         <CheckIcon aria-hidden="true" size={14} />
                       )}
-                    </button>
+                    </WeekButton>
                   </td>
                   <td>
                     {point.value.toLocaleString(i18n.language)}{" "}
@@ -268,15 +306,14 @@ export function ContentTrend({
         }}
       >
         {data.map((point) => (
-          <button
+          <WeekButton
             key={point.week_start}
-            type="button"
             aria-label={t("view_week", { date: point.week_start })}
-            aria-pressed={point.week_start === selected?.week_start}
+            pressed={point.week_start === selected?.week_start}
             onClick={() => setSelectedWeek(point.week_start)}
           >
             {point.week_start.slice(5).replace("-", ".")}
-          </button>
+          </WeekButton>
         ))}
       </div>
       {!table && children}
