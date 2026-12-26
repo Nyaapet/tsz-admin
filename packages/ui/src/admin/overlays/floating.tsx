@@ -123,8 +123,9 @@ function Surface({
     const close = (event: KeyboardEvent) => {
       const triggerElement = triggerRef.current?.nativeElement;
       const popupElement = triggerRef.current?.popupElement;
+      const tab = kind === "dropdown" && event.key === "Tab";
       if (
-        event.key !== "Escape" ||
+        (!tab && event.key !== "Escape") ||
         !(event.target instanceof Node) ||
         !(
           triggerElement?.contains(event.target) ||
@@ -132,15 +133,18 @@ function Surface({
         )
       )
         return;
-      // 由最内层浮层消费 Escape，避免关闭其所属对话框。
+      // 只处理当前浮层，避免连带关闭父级对话框。
       if (
         event.target instanceof Element &&
         popupElement?.contains(event.target) &&
         event.target.closest("[data-admin-floating]")?.id !== id
       )
         return;
-      event.preventDefault();
-      event.stopPropagation();
+      // Tab 先把焦点送回按钮，再让浏览器按原有顺序前进或后退。
+      if (!tab) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       closeRef.current(false);
       if (kind === "dropdown") triggerElement?.focus({ preventScroll: true });
     };
@@ -148,10 +152,15 @@ function Surface({
     return () => document.removeEventListener("keydown", close, true);
   }, [active, id, kind]);
   const focusMenu = () => {
-    const first = triggerRef.current?.popupElement?.querySelector<HTMLElement>(
-      '[role="menuitem"]:not([aria-disabled="true"])'
-    );
-    first?.focus();
+    const menu = triggerRef.current?.popupElement;
+    const target =
+      menu?.querySelector<HTMLElement>(
+        '[role="menuitemradio"][aria-checked="true"]:not([aria-disabled="true"])'
+      ) ??
+      menu?.querySelector<HTMLElement>(
+        ':is([role="menuitem"], [role="menuitemradio"]):not([aria-disabled="true"])'
+      );
+    target?.focus();
   };
   const prefix = kind === "popconfirm" ? "ui-popover" : "ui-" + kind;
   const node = isValidElement(children) ? (
@@ -407,6 +416,7 @@ interface MenuEntry {
   icon?: ReactNode;
   disabled?: boolean;
   danger?: boolean;
+  radioChecked?: boolean;
   children?: (MenuEntry | null)[];
   type?: "group" | "item" | "submenu" | "divider";
   onClick?: MenuClick;
@@ -443,6 +453,19 @@ function menuItems(items: MenuProps["items"]): HeadlessMenuProps["items"] {
         key: String(item.key),
         children: menuItems(item.children) ?? []
       };
+    if (item.radioChecked !== undefined) {
+      return {
+        ...common,
+        role: "menuitemradio",
+        "aria-checked": item.radioChecked,
+        // 底层菜单处理 Enter，单选项还支持空格确认。
+        onKeyDown: (event: React.KeyboardEvent<HTMLLIElement>) => {
+          if (event.key !== " ") return;
+          event.preventDefault();
+          if (!event.repeat) event.currentTarget.click();
+        }
+      };
+    }
     return common;
   });
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/lib/auth";
@@ -41,11 +41,81 @@ function renderLayout(width: number, path = "/words", users = true) {
 afterEach(() => {
   useAuthStore.getState().setProfile(null);
   vi.unstubAllGlobals();
+  localStorage.removeItem("tsz:admin:dashboard-theme");
 });
 
 const trigger = () => screen.getByRole("button", { name: /后台导航/ });
 
+const appearance = () => screen.getByRole("button", { name: /^外观，当前/ });
+async function chooseAppearance(label: string) {
+  fireEvent.click(appearance());
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: label }));
+}
+
 describe("ConsoleLayout 顶部导航", () => {
+  it("三种外观默认跟随系统，手动选择可以回到系统并在重载后继续跟随", async () => {
+    const key = "tsz:admin:dashboard-theme";
+    const media = Object.assign(new EventTarget(), { matches: false });
+    const original = window.matchMedia;
+    vi.stubGlobal("matchMedia", (q: string) =>
+      q === "(prefers-color-scheme: dark)" ? media : original(q)
+    );
+    const system = (dark: boolean) =>
+      act(() => {
+        media.matches = dark;
+        media.dispatchEvent(new Event("change"));
+      });
+    localStorage.removeItem(key);
+    const view = renderLayout(1000, "/lexicon-next");
+    expect(appearance()).toHaveAccessibleName("外观，当前跟随系统");
+    expect(localStorage.getItem(key)).toBeNull();
+    system(true);
+    expect(document.documentElement.dataset.adminCanvas).toBe("dark");
+    fireEvent.click(appearance());
+    expect(
+      await screen.findByRole("menuitemradio", { checked: true })
+    ).toHaveTextContent("跟随系统");
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "浅色" }));
+    expect(localStorage.getItem(key)).toBe("light");
+    expect(document.body.dataset.dashboardTheme).toBe("light");
+    system(false);
+    await chooseAppearance("深色");
+    expect(localStorage.getItem(key)).toBe("dark");
+    expect(document.documentElement.dataset.adminCanvas).toBe("dark");
+    await chooseAppearance("跟随系统");
+    expect(document.documentElement.dataset.adminCanvas).toBe("light");
+    expect(document.body.dataset.dashboardTheme).toBe("light");
+    expect(localStorage.getItem(key)).toBe("system");
+    view.unmount();
+    renderLayout(1000, "/users");
+    expect(appearance()).toHaveAccessibleName("外观，当前跟随系统");
+    system(true);
+    expect(document.body.dataset.dashboardTheme).toBe("dark");
+    expect(document.documentElement.dataset.adminCanvas).toBe("dark");
+  });
+
+  it("仅同步其他标签页的后台外观，清除偏好时恢复系统", () => {
+    const key = "tsz:admin:dashboard-theme";
+    localStorage.setItem(key, "light");
+    renderLayout(1000);
+    const sync = (name: string | null) =>
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent("storage", { key: name, storageArea: localStorage })
+        );
+      });
+    localStorage.setItem(key, "dark");
+    sync("tsz:admin:catalog-appearance");
+    expect(document.body.dataset.dashboardTheme).toBe("light");
+    sync(key);
+    expect(document.body.dataset.dashboardTheme).toBe("dark");
+    expect(appearance()).toHaveAccessibleName("外观，当前深色");
+    localStorage.removeItem(key);
+    sync(null);
+    expect(appearance()).toHaveAccessibleName("外观，当前跟随系统");
+    expect(document.body.dataset.dashboardTheme).toBe("light");
+  });
+
   it.each([1440, 900, 375])(
     "%ipx 下浏览分类不改变顶栏，跳转后更新所属模块并关闭面板",
     async (width) => {
@@ -136,7 +206,7 @@ describe("ConsoleLayout 顶部导航", () => {
       expect(host).toHaveAttribute("data-admin-skin", "apple");
       expect(host).toHaveAttribute("data-dashboard-theme", "light");
     }
-    fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+    await chooseAppearance("深色");
     for (const host of [shell, document.body]) {
       expect(host).toHaveAttribute("data-dashboard-theme", "dark");
     }
@@ -181,12 +251,12 @@ describe("ConsoleLayout 顶部导航", () => {
     expect(document.documentElement.dataset.adminCanvas).toBe("dark");
     expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
     expect(document.body).not.toHaveAttribute("data-admin-skin");
-    const toggle = screen.getByRole("button", { name: "切换到浅色" });
+    const toggle = appearance();
     expect(toggle.closest(".console-shell")).toHaveAttribute(
       "data-dashboard-theme",
       "dark"
     );
-    fireEvent.click(toggle);
+    await chooseAppearance("浅色");
     expect(document.documentElement.dataset.adminCanvas).toBe("light");
     expect(toggle.closest(".console-shell")).toHaveAttribute(
       "data-dashboard-theme",
@@ -194,14 +264,16 @@ describe("ConsoleLayout 顶部导航", () => {
     );
     first.unmount();
     const next = renderLayout(1440, "/");
-    expect(screen.getByRole("button", { name: "切换到深色" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "外观，当前浅色" })
+    ).toBeVisible();
     fireEvent.click(trigger());
     const panel = within(await screen.findByRole("dialog"));
     fireEvent.click(panel.getByRole("button", { name: "词库管理" }));
     fireEvent.click(panel.getByRole("link", { name: "智能词库" }));
     const shell = next.container.querySelector(".console-shell");
     expect(shell).toHaveAttribute("data-dashboard-theme", "light");
-    fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+    await chooseAppearance("深色");
     expect(shell).toHaveAttribute("data-dashboard-theme", "dark");
     expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
     fireEvent.click(trigger());
@@ -211,7 +283,9 @@ describe("ConsoleLayout 顶部导航", () => {
       expect(host).toHaveAttribute("data-dashboard-theme", "dark");
       expect(host).toHaveAttribute("data-admin-skin", "apple");
     }
-    expect(screen.getByRole("button", { name: "切换到浅色" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "外观，当前深色" })
+    ).toBeVisible();
     next.unmount();
     expect(document.body).not.toHaveAttribute("data-admin-skin");
     expect(document.body).not.toHaveAttribute("data-dashboard-theme");
@@ -229,19 +303,19 @@ describe("ConsoleLayout 顶部导航", () => {
     "entry-id?published_meaning=first",
     "entry-id?published_sense=first",
     "entry-id?meaning=first"
-  ])("词库编辑 %s 与列表共用主题和弹窗配色", (route) => {
+  ])("词库编辑 %s 与列表共用主题和弹窗配色", async (route) => {
     const { container } = renderLayout(1440, `/lexicon-next/${route}`);
     expect(document.body).not.toHaveAttribute("data-admin-skin");
     expect(container.querySelector(".console-shell")).toHaveAttribute(
       "data-dashboard-theme",
       "light"
     );
-    fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
+    await chooseAppearance("深色");
     expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
     localStorage.clear();
   });
 
-  it("禁用本地存储时仍能切换工作台外观", () => {
+  it("禁用本地存储时仍能切换工作台外观", async () => {
     const read = vi
       .spyOn(Storage.prototype, "getItem")
       .mockImplementation(() => {
@@ -254,8 +328,10 @@ describe("ConsoleLayout 顶部导航", () => {
       });
     try {
       renderLayout(1440, "/");
-      fireEvent.click(screen.getByRole("button", { name: "切换到深色" }));
-      expect(screen.getByRole("button", { name: "切换到浅色" })).toBeVisible();
+      await chooseAppearance("深色");
+      expect(
+        screen.getByRole("button", { name: "外观，当前深色" })
+      ).toBeVisible();
     } finally {
       read.mockRestore();
       write.mockRestore();
