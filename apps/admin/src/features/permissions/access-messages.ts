@@ -195,6 +195,11 @@ const fixedAccessMessages = {
     "目前超級管理員手機收到的驗證碼",
     "Code sent to the current super administrator’s phone"
   ],
+  "6_digit_code_sent_to_the_current_super_administrator_s_phone": [
+    "当前超管手机号收到的 6 位验证码",
+    "目前超級管理員手機收到的 6 位驗證碼",
+    "6-digit code sent to the current super administrator’s phone"
+  ],
   get_code: ["获取验证码", "取得驗證碼", "Get code"],
   temporary_password_copied: [
     "已复制临时密码",
@@ -1028,6 +1033,18 @@ export const accessMessages = {
     "請複製後以線下方式交給該管理員，對方下次登入須變更密碼。關閉後無法再次檢視。",
     "Copy this password and pass it to the administrator offline. They must change it on their next sign-in. It cannot be viewed after closing."
   ],
+  password_close_title: [
+    "关闭后无法再次查看",
+    "關閉後無法再次檢視",
+    "The password cannot be viewed after closing"
+  ],
+  password_close_description: [
+    "如果尚未保存，请返回复制。关闭后如需新密码，须再次重置。",
+    "如果尚未保存，請返回複製。關閉後如需新密碼，須再次重設。",
+    "Return to copy the password if you have not saved it. Closing requires another reset to generate a new password."
+  ],
+  password_return_to_copy: ["返回复制", "返回複製", "Return to copy"],
+  password_close_anyway: ["仍要关闭", "仍要關閉", "Close anyway"],
   system_role_option: [
     "{{name}}（系统）",
     "{{name}}（系統）",

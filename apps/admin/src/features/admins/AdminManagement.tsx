@@ -1,53 +1,60 @@
-import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
 import {
+  accessLabel,
   useAccessTranslation,
-  AccessText,
-  accessLabel
+  AccessText
 } from "../permissions/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
+import { GatedButton } from "@tsz/ui/admin/controls";
 import { useReloadProtection } from "@tsz/shared/recovery";
-// 管理员管理（super_admin 专属）：列表、筛选、验证码建号，以及行操作（启禁用 / 重置密码）。
-// 全对接真实接口；超管账号不可被互操作（后端 403），整行操作按钮前端先置灰。
-import { PlusIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  CrownIcon,
+  LockKeyholeIcon,
+  PlusIcon,
+  RotateCwIcon,
+  SearchIcon
+} from "lucide-react";
 import {
   Alert,
-  Badge,
   Breadcrumb,
   Button,
   Card,
-  Flex,
   PageHeader,
   Space,
-  Tag,
-  RetryAlert
+  Typography
 } from "@tsz/ui/admin/display";
-import { App, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
+import { App, Dropdown, Modal } from "@tsz/ui/admin/overlays";
+import { Form, Input, Segmented } from "@tsz/ui/admin/forms";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import dayjs from "dayjs";
 import { useState } from "react";
 import type { Admin, AdminLevel, AdminListQuery } from "@tsz/types";
-import { GatedButton } from "@tsz/ui/admin/controls";
 import {
   useAdminList,
+  useAdminPermissionSummary,
   useUpdateAdmin,
   useResetAdminPassword,
   useSetAdminStatus
 } from "./api";
 import { AdminPermissionEditor } from "@/features/permissions/AdminPermissionEditor";
+import { MODULE_LABELS } from "@/features/permissions/labels";
 import { CreateAdminModal } from "./CreateAdminModal";
-import {
-  ADMIN_LEVEL_LABEL,
-  ADMIN_LEVEL_OPTIONS,
-  adminActionError
-} from "./labels";
+import { ADMIN_LEVEL_LABEL, adminActionError } from "./labels";
 import { ResetPasswordResult } from "./ResetPasswordResult";
+import "./admin-management.css";
 
 interface FilterValues {
   role?: AdminLevel;
   phone?: string;
   display_name?: string;
+}
+
+function formatPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length === 11
+    ? `${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`
+    : phone;
 }
 
 export function AdminManagement() {
@@ -58,36 +65,28 @@ export function AdminManagement() {
   const [editingAdmin, setEditingAdmin] = useState<Admin | null>(null);
   const [permissionAdmin, setPermissionAdmin] = useState<Admin | null>(null);
   const updateAdmin = useUpdateAdmin();
-
   const [filters, setFilters] = useState<FilterValues>({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [createOpen, setCreateOpen] = useState(false);
   const [createPending, setCreatePending] = useState(false);
   const [editingAdminChanged, setEditingAdminChanged] = useState(false);
+  const [openActionRow, setOpenActionRow] = useState<string>();
   const [resetResult, setResetResult] = useState<{
     password: string;
     name: string;
   } | null>(null);
 
-  const query: AdminListQuery = {
-    ...filters,
-    page,
-    page_size: pageSize
-  };
+  const query: AdminListQuery = { ...filters, page, page_size: pageSize };
   const listQuery = useAdminList(query);
-  const setStatus = useSetAdminStatus();
-  const resetPassword = useResetAdminPassword();
-
   const rows = listQuery.data?.items ?? [];
   const total = listQuery.data?.pagination.total ?? 0;
-
-  // 建号与重置密码都产出一次性临时密码，且共用同一个 ResetPasswordResult 弹窗展示。
-  // 两条流程交错时后 resolve 的 setResetResult 会覆盖前一个，让尚未复制的那枚永久丢失。
-  // 故：有临时密码正在生成（重置请求在飞）或已展示待确认（resetResult 未清）时，
-  // 禁掉全部「建号 / 重置密码」入口，把秘密的产生串行化。
+  const permissionSummary = useAdminPermissionSummary(rows);
+  const setStatus = useSetAdminStatus();
+  const resetPassword = useResetAdminPassword();
   const secretBusy =
     createPending || resetPassword.isPending || resetResult !== null;
+
   useReloadProtection(
     "admin-password-result",
     createPending || resetPassword.isPending
@@ -96,7 +95,6 @@ export function AdminManagement() {
         ? "transient"
         : "clean"
   );
-
   useReloadProtection(
     "admin-edit",
     updateAdmin.isPending
@@ -105,10 +103,6 @@ export function AdminManagement() {
         ? "dirty"
         : "clean"
   );
-  const applyFilters = (values: FilterValues) => {
-    setFilters(values);
-    setPage(1);
-  };
 
   const [confirmation, setConfirmation] = useState<{
     kind: "status" | "reset";
@@ -118,6 +112,29 @@ export function AdminManagement() {
   const actionPending = setStatus.isPending || resetPassword.isPending;
   const statusVerb =
     confirmation?.record.status === "active" ? t("disable") : t("enable");
+
+  const applyFilters = (values: FilterValues) => {
+    setFilters({
+      ...values,
+      phone: values.phone?.replace(/\s+/g, "").trim() || undefined,
+      display_name: values.display_name?.trim() || undefined
+    });
+    setPage(1);
+  };
+  const clearFilters = () => {
+    form.resetFields();
+    applyFilters({});
+  };
+  const confirmToggleStatus = (record: Admin) => {
+    setActionError(undefined);
+    setOpenActionRow(undefined);
+    setConfirmation({ kind: "status", record });
+  };
+  const confirmResetPassword = (record: Admin) => {
+    setActionError(undefined);
+    setOpenActionRow(undefined);
+    setConfirmation({ kind: "reset", record });
+  };
   const confirmAction = async () => {
     if (
       !confirmation ||
@@ -151,49 +168,102 @@ export function AdminManagement() {
       setActionError({ cause: err });
     }
   };
-  const confirmToggleStatus = (record: Admin) => {
-    setActionError(undefined);
-    setConfirmation({ kind: "status", record });
+
+  const renderPermissionSummary = (record: Admin) => {
+    if (record.role === "super_admin") {
+      return <span className="admin-permission-all">全部权限</span>;
+    }
+    if (permissionSummary.isError) {
+      return <span className="admin-permission-failed">摘要读取失败</span>;
+    }
+    if (permissionSummary.isPending) {
+      return <span className="admin-permission-loading">读取中…</span>;
+    }
+    const summary = permissionSummary.data?.[record.id];
+    if (!summary || summary.count === 0)
+      return <span className="admin-permission-empty">未分配</span>;
+    const moduleLabels = summary.modules.map((module) =>
+      accessLabel(MODULE_LABELS[module] ?? module, t)
+    );
+    return (
+      <span
+        className="admin-permission-summary"
+        title={moduleLabels.join("、")}
+      >
+        <strong>{summary.count}</strong>
+        <span>项</span>
+        <span className="admin-permission-modules">
+          {moduleLabels.slice(0, 2).join("、")}
+          {moduleLabels.length > 2 ? ` 等 ${moduleLabels.length} 个模块` : ""}
+        </span>
+      </span>
+    );
   };
-  const confirmResetPassword = (record: Admin) => {
-    setActionError(undefined);
-    setConfirmation({ kind: "reset", record });
+
+  const beginEdit = (record: Admin) => {
+    setOpenActionRow(undefined);
+    setEditingAdminChanged(false);
+    editForm.setFieldsValue({ display_name: record.display_name });
+    setEditingAdmin(record);
   };
 
   const columns: TableColumnsType<Admin> = [
-    { title: t("phone_number"), dataIndex: "phone", width: 140, fixed: "left" },
     {
-      title: t("display_name"),
-      dataIndex: "display_name",
-      width: 160,
-      ellipsis: true
+      title: "管理员",
+      key: "identity",
+      width: 230,
+      fixed: "left",
+      render: (_: unknown, record) => (
+        <div className="admin-identity">
+          <Typography.Text
+            className="admin-identity-name"
+            ellipsis={{ tooltip: record.display_name }}
+          >
+            {record.display_name}
+          </Typography.Text>
+          <span className="admin-identity-phone">
+            {formatPhone(record.phone)}
+          </span>
+        </div>
+      )
     },
     {
-      title: t("business_permissions"),
-      key: "permissions",
-      width: 140,
-      render: (_, record) =>
-        record.role === "super_admin" ? (
-          <Tag>{t("all_permissions")}</Tag>
-        ) : (
-          <Button
-            type="link"
-            style={{ paddingInline: 0 }}
-            onClick={() => setPermissionAdmin(record)}
-          >
-            {t("configure_permissions")}
-          </Button>
-        )
+      title: "账号状态",
+      dataIndex: "status",
+      width: 112,
+      render: (status: Admin["status"]) => (
+        <span className={`admin-status admin-status-${status}`}>
+          {status === "active" ? t("active") : t("disabled")}
+        </span>
+      )
     },
     {
       title: t("access_level"),
       dataIndex: "role",
-      width: 130,
-      render: (lv: AdminLevel) => (
-        <Tag color={lv === "super_admin" ? "purple" : "blue"}>
-          {accessLabel(ADMIN_LEVEL_LABEL[lv], t)}
-        </Tag>
+      width: 132,
+      render: (role: AdminLevel) => (
+        <span className={`admin-role admin-role-${role}`}>
+          {role === "super_admin" && <CrownIcon aria-hidden="true" />}
+          {accessLabel(ADMIN_LEVEL_LABEL[role], t)}
+        </span>
       )
+    },
+    {
+      title: t("business_permissions"),
+      key: "permissions",
+      width: 220,
+      render: (_, record) =>
+        record.role === "super_admin" ? (
+          renderPermissionSummary(record)
+        ) : (
+          <Button
+            type="link"
+            className="admin-permission-action"
+            onClick={() => setPermissionAdmin(record)}
+          >
+            {renderPermissionSummary(record)}
+          </Button>
+        )
     },
     {
       title: t("created_by"),
@@ -203,127 +273,303 @@ export function AdminManagement() {
         creator?.display_name ?? t("system_legacy_data")
     },
     {
-      title: t("status"),
-      dataIndex: "status",
-      width: 100,
-      render: (s: Admin["status"]) => (
-        <Badge
-          status={s === "active" ? "success" : "default"}
-          text={s === "active" ? t("active") : t("disabled")}
-        />
-      )
-    },
-    {
       title: t("created_at"),
       dataIndex: "created_at",
-      width: 160,
-      render: (t: string) => dayjs(t).format("YYYY-MM-DD HH:mm")
+      width: 172,
+      render: (value: string) => (
+        <span className="admin-created-at">
+          {dayjs(value).format("YYYY-MM-DD HH:mm")}
+        </span>
+      )
     },
     {
       title: t("actions"),
       key: "action",
-      width: 200,
+      width: 170,
       fixed: "right",
       render: (_: unknown, record) => {
-        // 超管拥有最高权限，超管账号不允许被互操作（含超管操作自己）：整行按钮置灰。
-        // 启禁用 / 重置密码只针对普通管理员；后端同样以 403 兜底。
         const isSuper = record.role === "super_admin";
+        if (isSuper) {
+          return (
+            <span className="admin-protected">
+              <LockKeyholeIcon aria-hidden="true" />
+              受保护
+            </span>
+          );
+        }
         return (
-          <Space size={4} wrap>
-            <GatedButton
+          <div className="admin-row-actions">
+            <Button
               type="link"
               size="small"
-              reason={t("super_administrators_cannot_be_modified")}
-              disabled={isSuper}
-              onClick={() => {
-                setEditingAdminChanged(false);
-                editForm.setFieldsValue({ display_name: record.display_name });
-                setEditingAdmin(record);
+              onClick={() => setPermissionAdmin(record)}
+            >
+              设置权限
+            </Button>
+            <Dropdown
+              trigger={["click"]}
+              placement="bottomRight"
+              open={openActionRow === record.id}
+              onOpenChange={(open) =>
+                setOpenActionRow(open ? record.id : undefined)
+              }
+              classNames={{ root: "admin-row-menu" }}
+              menu={{
+                items: [
+                  {
+                    key: "edit",
+                    label: "编辑昵称",
+                    onClick: () => beginEdit(record)
+                  },
+                  {
+                    key: "reset",
+                    label: "重置密码",
+                    onClick: () => confirmResetPassword(record),
+                    disabled: secretBusy
+                  },
+                  { type: "divider" },
+                  {
+                    key: "status",
+                    label: record.status === "active" ? "禁用账号" : "启用账号",
+                    danger: record.status === "active",
+                    onClick: () => confirmToggleStatus(record)
+                  }
+                ],
+                onClick: () => setOpenActionRow(undefined)
               }}
             >
-              {t("edit")}
-            </GatedButton>
-            <GatedButton
-              type="link"
-              size="small"
-              // 禁用是破坏性动作，置红警示；启用是恢复性动作，保持常规蓝。
-              danger={record.status === "active"}
-              reason={t("super_administrators_cannot_be_modified")}
-              disabled={isSuper}
-              loading={
-                setStatus.isPending && setStatus.variables?.id === record.id
-              }
-              onClick={() => confirmToggleStatus(record)}
-            >
-              {record.status === "active" ? t("disable") : t("enable")}
-            </GatedButton>
-            {/* 重置会产出一次性临时密码：超管不可重置，且另一条秘密流程进行中时也禁用。 */}
-            <GatedButton
-              type="link"
-              size="small"
-              reason={
-                isSuper
-                  ? t("super_administrators_cannot_be_modified")
-                  : t("handle_the_previous_temporary_password_first")
-              }
-              disabled={isSuper || secretBusy}
-              loading={
-                resetPassword.isPending && resetPassword.variables === record.id
-              }
-              onClick={() => confirmResetPassword(record)}
-            >
-              {t("reset_password")}
-            </GatedButton>
-          </Space>
+              <Button
+                type="text"
+                size="small"
+                className="admin-row-more"
+                aria-label={`更多操作 · ${record.display_name} ${record.phone}`}
+                aria-haspopup="menu"
+                aria-expanded={openActionRow === record.id}
+              >
+                更多 <ChevronDownIcon aria-hidden="true" />
+              </Button>
+            </Dropdown>
+          </div>
         );
       }
     }
   ];
 
   return (
-    <Flex vertical gap={16}>
+    <div className="admin-management-page">
+      <PageHeader
+        className="admin-management-header"
+        title={t("administrators")}
+        breadcrumb={<Breadcrumb items={[{ title: t("user_management") }]} />}
+        actions={
+          <GatedButton
+            type="primary"
+            icon={<PlusIcon />}
+            reason={t("handle_the_previous_temporary_password_first")}
+            disabled={secretBusy}
+            onClick={() => setCreateOpen(true)}
+          >
+            {t("create_administrator")}
+          </GatedButton>
+        }
+      />
+
+      <Card className="admin-filter-card" size="small">
+        <Form
+          className="admin-filter-form"
+          colon={false}
+          form={form}
+          layout="inline"
+          onFinish={applyFilters}
+        >
+          <Form.Item name="phone" label={t("phone_number")}>
+            <Input placeholder="输入手机号或尾号" allowClear />
+          </Form.Item>
+          <Form.Item name="display_name" label={t("display_name")}>
+            <Input placeholder={t("display_name_contains")} allowClear />
+          </Form.Item>
+          <Form.Item name="role" label={t("access_level")}>
+            <Segmented
+              options={[
+                { value: "", label: t("all") },
+                {
+                  value: "admin",
+                  label: accessLabel(ADMIN_LEVEL_LABEL.admin, t)
+                },
+                {
+                  value: "super_admin",
+                  label: accessLabel(ADMIN_LEVEL_LABEL.super_admin, t)
+                }
+              ]}
+            />
+          </Form.Item>
+          <Form.Item className="admin-filter-actions">
+            <Space>
+              <Button icon={<SearchIcon />} htmlType="submit">
+                {t("search")}
+              </Button>
+              <Button
+                type="text"
+                icon={<RotateCwIcon />}
+                onClick={clearFilters}
+              >
+                {t("reset")}
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+        {Object.entries(filters).some(([, value]) => value) && (
+          <div className="admin-active-filters" aria-label="已筛选条件">
+            <span>已筛选</span>
+            {filters.phone && (
+              <Button
+                type="text"
+                size="small"
+                onClick={() => {
+                  form.setFieldValue("phone", undefined);
+                  applyFilters({ ...filters, phone: undefined });
+                }}
+              >
+                手机号：{filters.phone} ×
+              </Button>
+            )}
+            {filters.display_name && (
+              <Button
+                type="text"
+                size="small"
+                onClick={() => {
+                  form.setFieldValue("display_name", undefined);
+                  applyFilters({ ...filters, display_name: undefined });
+                }}
+              >
+                昵称：{filters.display_name} ×
+              </Button>
+            )}
+            {filters.role && (
+              <Button
+                type="text"
+                size="small"
+                onClick={() => {
+                  form.setFieldValue("role", undefined);
+                  applyFilters({ ...filters, role: undefined });
+                }}
+              >
+                权限等级：{accessLabel(ADMIN_LEVEL_LABEL[filters.role], t)} ×
+              </Button>
+            )}
+          </div>
+        )}
+      </Card>
+
+      <Card className="admin-results-card" size="small">
+        {listQuery.isError && (
+          <Alert
+            type="error"
+            showIcon
+            title={t("could_not_load_administrators")}
+            description={listQuery.error.message}
+            action={
+              <Button size="small" onClick={() => void listQuery.refetch()}>
+                {t("try_again")}
+              </Button>
+            }
+          />
+        )}
+        {permissionSummary.isError && !listQuery.isError && (
+          <Alert
+            className="admin-summary-alert"
+            type="warning"
+            title="业务权限摘要暂时无法读取"
+            action={
+              <Button
+                size="small"
+                onClick={() => void permissionSummary.refetch()}
+              >
+                重试
+              </Button>
+            }
+          />
+        )}
+        <Table<Admin>
+          toolbar={null}
+          tableId="admins"
+          locale={{
+            emptyText: (
+              <TableEmptyState
+                message={t("no_administrators_yet")}
+                filtered={Boolean(
+                  filters.role || filters.phone || filters.display_name
+                )}
+                onResetFilters={clearFilters}
+              />
+            )
+          }}
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          dataSource={rows}
+          loading={listQuery.isPending}
+          scroll={{ x: 1180 }}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            showTotal: (count) => t("records_count", { count }),
+            pageSizeOptions: [10, 20, 50],
+            onChange: (nextPage, nextSize) => {
+              setPage(nextSize !== pageSize ? 1 : nextPage);
+              setPageSize(nextSize);
+            }
+          }}
+        />
+      </Card>
+
       {confirmation && (
         <Modal
           open
+          wrapClassName="admin-risk-modal"
           title={
             confirmation.kind === "reset"
-              ? t("reset_admin_title", {
-                  name: confirmation.record.display_name
-                })
-              : t(
-                  confirmation.record.status === "active"
-                    ? "disable_admin_title"
-                    : "enable_admin_title",
-                  { name: confirmation.record.display_name }
-                )
+              ? "重置密码"
+              : confirmation.record.status === "active"
+                ? "禁用账号"
+                : "启用账号"
           }
           okText={confirmation.kind === "reset" ? t("reset") : statusVerb}
           cancelText={t("cancel")}
-          {...pendingModalProps(actionPending)}
-
+          confirmLoading={actionPending}
+          cancelButtonProps={{ disabled: actionPending }}
+          closable={!actionPending}
+          keyboard={!actionPending}
+          mask={{ closable: !actionPending }}
           okButtonProps={{
             danger:
               confirmation.kind === "reset" ||
               confirmation.record.status === "active"
           }}
-
           onCancel={() => {
             if (!actionPending) setConfirmation(undefined);
           }}
           onOk={() => void confirmAction()}
         >
+          <div className="admin-risk-identity">
+            <strong>{confirmation.record.display_name}</strong>
+            <span>{formatPhone(confirmation.record.phone)}</span>
+            <span
+              className={`admin-status admin-status-${confirmation.record.status}`}
+            >
+              {confirmation.record.status === "active"
+                ? t("active")
+                : t("disabled")}
+            </span>
+          </div>
           <p>
             {confirmation.kind === "reset"
-              ? t(
-                  "resetting_revokes_all_of_this_administrator_s_sessions_and_genera"
-                )
+              ? "该账号的全部登录会话将立即失效。新临时密码仅显示一次，下次登录必须修改。"
               : confirmation.record.status === "active"
-                ? t(
-                    "disabling_prevents_this_administrator_from_signing_in_or_accessin"
-                  )
-                : t(
-                    "enabling_lets_this_administrator_sign_in_again_enable_the_account"
-                  )}
+                ? "该管理员将无法登录，已有会话也将失去后台访问权限。已配置的业务权限会保留。"
+                : "该管理员将可以重新登录后台。原有业务权限将恢复使用。"}
           </p>
           {actionError && (
             <Alert
@@ -343,110 +589,8 @@ export function AdminManagement() {
         </Modal>
       )}
 
-      <PageHeader
-        title={t("administrators")}
-        breadcrumb={<Breadcrumb items={[{ title: t("user_management") }]} />}
-      />
-
-      <FilterForm
-        form={form}
-        onFinish={applyFilters}
-        actions={
-          <FilterActions
-            submitLabel={t("search")}
-            resetLabel={t("reset")}
-            onReset={() => {
-              form.resetFields();
-              applyFilters({});
-            }}
-          />
-        }
-      >
-        <Form.Item name="phone" label={t("phone_number")}>
-          <Input placeholder={t("phone_number_contains")} allowClear />
-        </Form.Item>
-        <Form.Item name="display_name" label={t("display_name")}>
-          <Input placeholder={t("display_name_contains")} allowClear />
-        </Form.Item>
-        <Form.Item name="role" label={t("access_level")}>
-          <Select
-            placeholder={t("all")}
-            allowClear
-            options={ADMIN_LEVEL_OPTIONS.map((option) => ({
-              ...option,
-              label: accessLabel(option.label, t)
-            }))}
-          />
-        </Form.Item>
-      </FilterForm>
-
-      <Card size="small">
-        {listQuery.isError && (
-          <RetryAlert
-            showIcon
-            style={{ marginBottom: 12 }}
-            title={t("could_not_load_administrators")}
-            description={listQuery.error.message}
-            retryLabel={t("try_again")}
-            onRetry={() => void listQuery.refetch()}
-            retrySize="small"
-          />
-        )}
-
-        <Table<Admin>
-          toolbar={
-            <GatedButton
-              type="primary"
-              icon={<PlusIcon />}
-              reason={t("handle_the_previous_temporary_password_first")}
-              disabled={secretBusy}
-              onClick={() => setCreateOpen(true)}
-            >
-              {t("create_administrator")}
-            </GatedButton>
-          }
-
-          tableId="admins"
-          locale={{
-            emptyText: (
-              <TableEmptyState
-                message={t("no_administrators_yet")}
-                filtered={
-                  !!(
-                    filters.role ||
-                    filters.phone?.trim() ||
-                    filters.display_name?.trim()
-                  )
-                }
-                onResetFilters={() => {
-                  form.resetFields();
-                  applyFilters({});
-                }}
-              />
-            )
-          }}
-          rowKey="id"
-          size="middle"
-          columns={columns}
-          dataSource={rows}
-          loading={listQuery.isPending}
-          scroll={{ x: 1200 }}
-          pagination={{
-            current: page,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (count) => t("records_count", { count }),
-            pageSizeOptions: [10, 20, 50],
-            onChange: (nextPage, nextSize) => {
-              setPage(nextSize !== pageSize ? 1 : nextPage);
-              setPageSize(nextSize);
-            }
-          }}
-        />
-      </Card>
-
       <Modal
+        wrapClassName="admin-edit-modal"
         title={t("edit_administrator")}
         open={editingAdmin !== null}
         onCancel={() => !updateAdmin.isPending && setEditingAdmin(null)}
@@ -456,7 +600,13 @@ export function AdminManagement() {
         confirmLoading={updateAdmin.isPending}
         cancelButtonProps={{ disabled: updateAdmin.isPending }}
         closable={!updateAdmin.isPending}
+        mask={{ closable: !updateAdmin.isPending }}
+        keyboard={!updateAdmin.isPending}
       >
+        <div className="admin-risk-identity admin-edit-identity">
+          <strong>{editingAdmin?.display_name}</strong>
+          <span>{editingAdmin ? formatPhone(editingAdmin.phone) : ""}</span>
+        </div>
         <Form
           name="admin-edit"
           form={editForm}
@@ -487,9 +637,6 @@ export function AdminManagement() {
               );
           }}
         >
-          <Form.Item label={t("phone_number")}>
-            <Input value={editingAdmin?.phone ?? ""} disabled />
-          </Form.Item>
           <Form.Item
             name="display_name"
             label={t("display_name")}
@@ -506,13 +653,13 @@ export function AdminManagement() {
                 )
               },
               {
-                message: (
-                  <AccessText message="display_names_cannot_contain_special_or_control_characters" />
-                ),
                 validator: (_, value: string) =>
                   value && /[<>\p{Cc}\p{Cf}]/u.test(value)
                     ? Promise.reject(new Error("invalid_display_name"))
-                    : Promise.resolve()
+                    : Promise.resolve(),
+                message: (
+                  <AccessText message="display_names_cannot_contain_special_or_control_characters" />
+                )
               }
             ]}
           >
@@ -539,6 +686,6 @@ export function AdminManagement() {
         adminName={resetResult?.name}
         onClose={() => setResetResult(null)}
       />
-    </Flex>
+    </div>
   );
 }

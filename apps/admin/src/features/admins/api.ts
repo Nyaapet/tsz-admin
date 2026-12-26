@@ -2,6 +2,8 @@
 // 全部端点要求 super_admin；改动列表内容的写操作成功后失效列表重取。
 import type {
   AdminListQuery,
+  PermissionPreviewResponse,
+  UnifiedPermissionCatalog,
   AdminStatus,
   CreateAdminInput,
   UpdateAdminInput
@@ -16,7 +18,9 @@ import { api } from "@/lib/auth";
 
 export const adminKeys = {
   all: ["admin-admins"] as const,
-  list: (query: AdminListQuery) => [...adminKeys.all, "list", query] as const
+  list: (query: AdminListQuery) => [...adminKeys.all, "list", query] as const,
+  permissionSummary: (ids: string[]) =>
+    [...adminKeys.all, "permission-summary", ids] as const
 };
 
 export function useAdminList(query: AdminListQuery) {
@@ -72,5 +76,73 @@ export function useSetAdminStatus() {
 export function useResetAdminPassword() {
   return useMutation({
     mutationFn: (id: string) => api.admins.resetPassword(id)
+  });
+}
+
+export interface AdminPermissionSummary {
+  count: number;
+  modules: string[];
+}
+
+export function buildAdminPermissionSummary(
+  catalog: UnifiedPermissionCatalog,
+  preview: PermissionPreviewResponse
+): Record<string, AdminPermissionSummary> {
+  const definitions = new Map(
+    catalog.permissions.map((permission) => [permission.key, permission])
+  );
+  return Object.fromEntries(
+    preview.targets.map((target) => {
+      const modules = [
+        ...new Set(
+          target.before
+            .map((key) => definitions.get(key)?.module_key)
+            .filter((module): module is string => Boolean(module))
+        )
+      ];
+      return [target.admin_id, { count: target.before.length, modules }];
+    })
+  );
+}
+
+export function useAdminPermissionSummary(
+  admins: readonly { id: string; role: string }[]
+) {
+  const ids = admins
+    .filter((admin) => admin.role !== "super_admin")
+    .map((admin) => admin.id);
+  const permissionSystem = api.permissionSystem;
+  return useQuery<Record<string, AdminPermissionSummary>>({
+    queryKey: adminKeys.permissionSummary(ids),
+    enabled: ids.length > 0 && Boolean(permissionSystem),
+    staleTime: 30_000,
+    queryFn: async () => {
+      if (!permissionSystem) return {};
+      const catalog: UnifiedPermissionCatalog =
+        await permissionSystem.catalog();
+      const preview: PermissionPreviewResponse = await permissionSystem.preview(
+        {
+          catalog_version: catalog.catalog_version,
+          targets: ids.map((admin_id) => ({ admin_id })),
+          grant: [],
+          revoke: []
+        }
+      );
+      const definitions = new Map(
+        catalog.permissions.map((permission) => [permission.key, permission])
+      );
+      return Object.fromEntries(
+        preview.targets.map((target) => {
+          const modules = [
+            ...new Set(
+              target.before
+                .map((key) => definitions.get(key)?.module_key)
+                .filter((module): module is string => Boolean(module))
+            )
+          ];
+          return [target.admin_id, { count: target.before.length, modules }];
+        })
+      );
+    }
   });
 }
