@@ -99,7 +99,9 @@ export function ConsoleLayout() {
               {pathname.startsWith("/words") ? (
                 <DictionaryFormTypeLabels>
                   <DictionaryPartOfSpeechLabels>
-                    <Outlet />
+                    <Outlet
+                      context={{ theme } satisfies ConsoleOutletContext}
+                    />
                   </DictionaryPartOfSpeechLabels>
                 </DictionaryFormTypeLabels>
               ) : (
