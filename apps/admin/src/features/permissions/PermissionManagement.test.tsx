@@ -204,6 +204,22 @@ describe("权限目录、标签和授权人员", () => {
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
   });
 
+  it("固定标签列表忽略旧列偏好并始终保留操作列", async () => {
+    localStorage.setItem(
+      "tsz:admin:table-columns:v1:permission-tags",
+      JSON.stringify([{ key: "操作", visible: false, fixed: false }])
+    );
+    mount();
+    await screen.findByText("编辑本人词条");
+    fireEvent.click(screen.getByRole("button", { name: "标签管理" }));
+    const drawer = within(await screen.findByRole("dialog"));
+    expect(drawer.getAllByText("编辑")).toHaveLength(2);
+    expect(drawer.getAllByText("删除")).toHaveLength(2);
+    expect(
+      drawer.queryByRole("button", { name: /列设置/ })
+    ).not.toBeInTheDocument();
+  });
+
   it("标签列表回显已选权限的归属状态", async () => {
     mount();
     await screen.findByText("编辑本人词条");

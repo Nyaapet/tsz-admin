@@ -1369,7 +1369,10 @@ export function PermissionManagement() {
               </div>
             }
 
-            tableId="permission-tags"
+            // This table has a fixed two-column layout. Keep it separate from
+            // the legacy configurable table preference so the action column
+            // cannot be hidden after the settings control is removed.
+            tableId="permission-tags-static"
             showColumnSettings={false}
             className="permission-tags-table"
             locale={{
