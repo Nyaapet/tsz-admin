@@ -1,0 +1,33 @@
+/* 首次绘制时主题包可能尚未下载。先使用系统画布色，随后自动换用同一主题的设计变量。 */
+:root[data-admin-canvas] {
+  color-scheme: light;
+  background: var(--ui-color-bg-layout, Canvas);
+}
+:root[data-admin-canvas="dark"] {
+  color-scheme: dark;
+}
+
+/* 资源恢复提示在应用入口加载失败时仍由独立脚本创建。 */
+:root[data-admin-canvas="dark"] .tsz-recovery {
+  background: var(--ui-color-bg-container, Canvas);
+  color: var(--ui-color-text, CanvasText);
+  border-color: var(--ui-color-border, GrayText);
+}
+:root[data-admin-canvas="dark"] .tsz-recovery-body,
+:root[data-admin-canvas="dark"] .tsz-recovery-close {
+  color: var(--ui-color-text-secondary, CanvasText);
+}
+:root[data-admin-canvas="dark"] .tsz-recovery-close:hover {
+  color: var(--ui-color-text, CanvasText);
+  background: var(--ui-color-fill-secondary, ButtonFace);
+}
+:root[data-admin-canvas="dark"] .tsz-recovery-icon {
+  color: var(--ui-color-link, LinkText);
+  background: var(--ui-color-primary-bg, ButtonFace);
+}
+:root[data-admin-canvas="dark"]
+  .tsz-recovery[data-tone="danger"]
+  .tsz-recovery-icon {
+  color: var(--ui-color-error, CanvasText);
+  background: var(--ui-color-error-bg, ButtonFace);
+}

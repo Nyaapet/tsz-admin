@@ -60,9 +60,6 @@
   width: 18px;
   height: 18px;
 }
-.dashboard .ui-skeleton i {
-  background: var(--ui-color-fill-secondary);
-}
 .dashboard .ui-btn-link {
   color: var(--ui-color-link);
 }
@@ -906,7 +903,7 @@
   display: block;
   width: min(100%, 120px);
   height: 14px;
-  background: var(--ui-color-fill-secondary);
+  background: var(--ui-color-skeleton);
   border-radius: var(--ui-border-radius-sm);
 }
 .dashboard-link-count .dashboard-placeholder {

@@ -6,7 +6,7 @@
   inset: 0;
 }
 .ui-modal-mask {
-  background: rgb(16 24 40 / 42%);
+  background: var(--ui-color-modal-mask);
 }
 .ui-drawer-mask {
   background: var(--ui-color-drawer-mask);

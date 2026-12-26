@@ -321,7 +321,9 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 
 ### 4.2 加载、空、错误
 
-骨架条和加载遮罩跟随 `data-dashboard-theme`。在共用深色作用域定义 `--ui-color-skeleton` 与 `--ui-color-busy-mask`，使智能词库和工作台在未启用额外外观时仍可继承。复查初次打开、刷新和筛选期间的画面，等数据返回后再核对列表。
+**首屏和页面切换**　[入口主题脚本](src/layouts/initialTheme.ts) 在下载模块前读取偏好。优先沿用已选明暗模式，没有有效选择时跟随系统。后台和独立预览各用自己的偏好键。外部样式不可用时，[启动样式](src/layouts/initial-theme.css) 以系统画布色托底，加载后由 `--ui-color-bg-layout` 接管。切换路由时保留根节点 `data-admin-canvas`，页面继续管理 `data-dashboard-theme`。
+
+骨架条和加载遮罩跟随 `data-dashboard-theme`。在共用深色作用域定义 `--ui-color-skeleton` 与 `--ui-color-busy-mask`，使智能词库和工作台在未启用额外外观时仍可继承。弹窗和抽屉的遮罩分别使用 `--ui-color-modal-mask` 与 `--ui-color-drawer-mask`。复查初次打开、刷新和筛选期间的画面，等数据返回后再核对列表。
 
 - **首次加载**：在内容将出现的卡片内显示 `Skeleton`，保留页头。
 - **刷新**：保留已有内容，在触发按钮上显示 loading。

@@ -9,8 +9,9 @@ import {
   useAdminAppearance,
   type AppearanceMode
 } from "@tsz/ui/admin/appearance";
+import { catalogThemeKey as key } from "@/layouts/initialTheme";
+import { useAdminCanvas } from "@/features/dashboard/useDashboardTheme";
 
-const key = "tsz:admin:catalog-appearance";
 const colors = [
   ["蓝色", defaultAccent],
   ["紫色", "#9252d8"],
@@ -37,7 +38,8 @@ function read(): Preferences {
 
 export function AppearanceTools() {
   const [prefs, setPrefs] = useState(read);
-  useAdminAppearance(prefs);
+  const theme = useAdminAppearance(prefs);
+  useAdminCanvas(theme);
   useEffect(() => {
     function sync(event: StorageEvent) {
       if (event.key === key || event.key === null) setPrefs(read());
