@@ -267,7 +267,7 @@
 }
 
 /* 避免浏览器的自动填充底色在密码框内形成色块。 */
-.admin-login__form .ui-input:autofill {
+.admin-login__form :is(.ui-input, .ny-input):autofill {
   -webkit-background-clip: text;
   background-clip: text;
 }
@@ -281,7 +281,8 @@
   margin-top: var(--ui-space-2);
 }
 
-.admin-login__submit.ui-btn {
+.admin-login__submit.ui-btn,
+.admin-login__submit.ny-button {
   margin-top: var(--ui-space-3);
   font-weight: var(--ui-font-weight-medium);
 }
@@ -413,4 +414,26 @@
   .admin-login__submit:enabled:hover {
   background: var(--ui-color-dashboard-action);
   border-color: var(--ui-color-dashboard-action);
+}
+
+/* 认证表单试点中的 npm 基础输入和主按钮。其余认证控件继续使用 @tsz/ui/admin。 */
+.admin-login {
+  --ny-fill: var(--ui-color-primary);
+  --ny-ink: var(--ui-color-primary-ink);
+  --ny-text: var(--ui-color-text);
+  --ny-muted: var(--ui-color-text-tertiary);
+  --ny-surface: var(--ui-color-bg-container);
+  --ny-border: var(--ui-color-border);
+  --ny-height: var(--ui-control-height-lg);
+}
+.admin-login__ui-input {
+  min-height: var(--ui-control-height-lg);
+  border-radius: var(--ui-border-radius-lg);
+}
+.admin-login__submit.ny-button {
+  display: flex;
+  width: 100%;
+  min-height: var(--ui-control-height-lg);
+  margin-top: var(--ui-space-3);
+  justify-content: center;
 }
