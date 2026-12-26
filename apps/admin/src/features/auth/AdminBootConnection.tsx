@@ -1,8 +1,10 @@
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
-import { Button, Card } from "@tsz/ui/admin/display";
 import { useAdminTranslation } from "@/i18n";
 import { useStandaloneAppearance } from "@/layouts/useStandaloneAppearance";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
+import { Button as UIAction, Card as UICard, Theme } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
+import type { CSSProperties } from "react";
 import "./admin-boot-connection.css";
 
 export function AdminBootConnection({
@@ -16,7 +18,7 @@ export function AdminBootConnection({
   retrying: boolean;
   onRetry: () => void;
 }) {
-  useStandaloneAppearance();
+  const theme = useStandaloneAppearance();
   const { t } = useAdminTranslation();
   const state = refreshUnconfirmed
     ? "sign_in"
@@ -36,46 +38,56 @@ export function AdminBootConnection({
       : state === "unavailable"
         ? t("boot_connection_unavailable_help")
         : t("boot_connection_connecting_help");
+  const themeStyle = {
+    "--ny-fill": "var(--ui-color-primary)",
+    "--ny-ink": "var(--ui-color-primary-ink)",
+    "--ny-text": "var(--ui-color-text)",
+    "--ny-muted": "var(--ui-color-text-secondary)",
+    "--ny-surface": "var(--ui-color-bg-container)",
+    "--ny-border": "var(--ui-color-border)"
+  } as CSSProperties;
 
   return (
-    <FullscreenCenter vertical>
-      <section
-        className={`admin-boot-connection admin-boot-connection--${state}`}
-        role={state === "connecting" ? "status" : "alert"}
-        aria-live="polite"
-        aria-labelledby="admin-boot-connection-title"
-      >
-        <Card
-          title={
-            <div className="admin-boot-connection__heading">
-              <Icon
-                aria-hidden="true"
-                className={
-                  state === "connecting"
-                    ? "admin-boot-connection__spinner"
-                    : undefined
-                }
-              />
-              <h1 id="admin-boot-connection-title">{title}</h1>
-            </div>
-          }
+    <Theme mode={theme ?? "system"} style={themeStyle}>
+      <FullscreenCenter vertical>
+        <section
+          className={`admin-boot-connection admin-boot-connection--${state}`}
+          role={state === "connecting" ? "status" : "alert"}
+          aria-live="polite"
+          aria-labelledby="admin-boot-connection-title"
         >
-          <p className="admin-boot-connection__description">{description}</p>
-          <Button
-            block
-            type={state === "connecting" ? "default" : "primary"}
-            loading={retrying}
-            onClick={() => {
-              if (refreshUnconfirmed) window.location.assign("/login");
-              else onRetry();
-            }}
+          <UICard
+            title={
+              <div className="admin-boot-connection__heading">
+                <Icon
+                  aria-hidden="true"
+                  className={
+                    state === "connecting"
+                      ? "admin-boot-connection__spinner"
+                      : undefined
+                  }
+                />
+                <h1 id="admin-boot-connection-title">{title}</h1>
+              </div>
+            }
           >
-            {refreshUnconfirmed
-              ? t("recovery_sign_in")
-              : t("recovery_retry_connection")}
-          </Button>
-        </Card>
-      </section>
-    </FullscreenCenter>
+            <p className="admin-boot-connection__description">{description}</p>
+            <UIAction
+              variant={state === "connecting" ? "default" : "primary"}
+              loading={retrying}
+              className="w-full"
+              onClick={() => {
+                if (refreshUnconfirmed) window.location.assign("/login");
+                else onRetry();
+              }}
+            >
+              {refreshUnconfirmed
+                ? t("recovery_sign_in")
+                : t("recovery_retry_connection")}
+            </UIAction>
+          </UICard>
+        </section>
+      </FullscreenCenter>
+    </Theme>
   );
 }
