@@ -17,7 +17,13 @@ vi.mock("@/lib/auth", () => ({
   usePermission: vi.fn(),
   api: {
     teacherCertification: { revoke: vi.fn() },
-    users: { registrationRegion: vi.fn() }
+    users: {
+      registrationRegion: vi.fn(),
+      wallet: vi.fn(),
+      entries: vi.fn(),
+      identityDocuments: vi.fn(),
+      identityFile: vi.fn()
+    }
   }
 }));
 beforeEach(() => {
@@ -26,6 +32,18 @@ beforeEach(() => {
     city: "北京",
     status: "resolved"
   });
+  vi.mocked(api.users.wallet).mockResolvedValue({
+    owner_type: "user",
+    owner_id: "u1",
+    balance: "41",
+    status: "open"
+  });
+  vi.mocked(api.users.entries).mockResolvedValue({
+    items: [],
+    pagination: { page: 1, page_size: 10, total: 0, total_pages: 1 },
+    snapshot: "1"
+  });
+  vi.mocked(api.users.identityDocuments).mockResolvedValue([]);
   vi.mocked(usePermission).mockImplementation((key) =>
     ["users.read_sensitive", "users.read_basic"].includes(key)
   );

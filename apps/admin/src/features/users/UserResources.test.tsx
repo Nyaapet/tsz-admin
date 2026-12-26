@@ -55,11 +55,9 @@ describe("用户资源独立授权", () => {
     expect(state.identityDocuments).not.toHaveBeenCalled();
     expect(state.identityFile).not.toHaveBeenCalled();
   });
-  it("余额按需读取且保持大整数精度，撤权后立即隐藏", async () => {
+  it("首屏读取余额且保持大整数精度，撤权后立即隐藏", async () => {
     state.keys = ["users.read_coin_balance"];
     const result = mount();
-    expect(state.wallet).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("查看天生币余额"));
     expect(
       await screen.findByText("9007199254740993 天生币")
     ).toBeInTheDocument();
@@ -71,7 +69,7 @@ describe("用户资源独立授权", () => {
   it("仅账单权限不显示缓存中的逐笔余额", async () => {
     state.keys = ["users.read_coin_entries"];
     mount();
-    fireEvent.click(screen.getByText("查看天生币账单"));
+    fireEvent.click(screen.getByRole("button", { name: "查看天生币账单" }));
     expect(await screen.findByText("100")).toBeInTheDocument();
     expect(screen.queryByText("123456")).toBeNull();
     expect(state.wallet).not.toHaveBeenCalled();
@@ -79,7 +77,7 @@ describe("用户资源独立授权", () => {
   it("无认证材料显示空态，不请求原件", async () => {
     state.keys = ["users.read_identity"];
     mount();
-    fireEvent.click(screen.getByText("查看身份证件"));
+    fireEvent.click(screen.getByRole("button", { name: "查看身份证件" }));
     await waitFor(() =>
       expect(screen.getByText("暂无已提交的身份证件")).toBeInTheDocument()
     );
@@ -88,7 +86,7 @@ describe("用户资源独立授权", () => {
   });
 });
 
-it("切换四语保留已展开资源与大整数原文，不提前读取其他资源", async () => {
+it("切换四语保留完成态资源与大整数原文", async () => {
   state.keys = [
     "users.read_coin_balance",
     "users.read_coin_entries",
@@ -105,13 +103,12 @@ it("切换四语保留已展开资源与大整数原文，不提前读取其他�
     </InterfaceI18nProvider>
   );
   const view = render(content("zh-Hans"));
-  fireEvent.click(screen.getByRole("button", { name: "查看天生币余额" }));
   await screen.findByText("9007199254740993 天生币");
   for (const locale of ["zh-Hant", "en-GB", "en-US"] as const) {
     view.rerender(content(locale));
     expect(state.wallet).toHaveBeenCalledTimes(1);
     expect(state.entries).not.toHaveBeenCalled();
-    expect(state.identityDocuments).not.toHaveBeenCalled();
+    expect(state.identityDocuments).toHaveBeenCalledTimes(1);
     expect(state.identityFile).not.toHaveBeenCalled();
   }
   expect(screen.getByText("9007199254740993 coins")).toBeVisible();
@@ -138,7 +135,6 @@ it("余额为一时使用单数，金额字符串不转为 Number", async () => 
       </QueryClientProvider>
     </InterfaceI18nProvider>
   );
-  fireEvent.click(screen.getByRole("button", { name: "View coin balance" }));
   expect(await screen.findByText("1 coin")).toBeVisible();
 });
 

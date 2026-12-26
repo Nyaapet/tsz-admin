@@ -6,6 +6,9 @@ import type {
   AdminProfile,
   AdminStatus,
   AdminPermissions,
+  AdminUser,
+  AdminUserListQuery,
+  CertificationFile,
   CreateAdminInput,
   CreateAdminResponse,
   PermissionChangeInput,
@@ -242,6 +245,14 @@ export interface AdminPreviewMock {
     ) => Promise<PermissionPreviewResponse>;
     commit: (input: PermissionChangeInput) => Promise<PermissionChangeResponse>;
   };
+  users: {
+    list: (query?: AdminUserListQuery) => Promise<unknown>;
+    wallet: (id: string) => Promise<unknown>;
+    entries: (id: string, query?: Record<string, unknown>) => Promise<unknown>;
+    identityDocuments: (id: string) => Promise<CertificationFile[]>;
+    identityFile: (id: string, fileId: string) => Promise<Blob>;
+    registrationRegion: (id: string) => Promise<unknown>;
+  };
 }
 
 export function createAdminPreviewMock(): AdminPreviewMock {
@@ -250,6 +261,74 @@ export function createAdminPreviewMock(): AdminPreviewMock {
     admins.map((item, index) => [item.id, permissionSeed(index)])
   );
   const versions = new Map(admins.map((item) => [item.id, 1]));
+  const previewUser: AdminUser = {
+    id: "preview-user-01",
+    display_name: "明亮林麝0693",
+    avatar_url: "",
+    phone: "18640226252",
+    email: "",
+    roles: ["student"],
+    teacher_verified: false,
+    learning_settings: { cefr_level: "C2", english_variant: "AmE" },
+    status: "active",
+    created_at: "2026-12-08T15:30:00Z",
+    updated_at: "2026-12-08T15:30:00Z"
+  };
+  const previewFiles: CertificationFile[] = [
+    {
+      id: "preview-id-front",
+      kind: "id_front",
+      content_type: "image/svg+xml",
+      size_bytes: 128
+    },
+    {
+      id: "preview-id-back",
+      kind: "id_back",
+      content_type: "image/svg+xml",
+      size_bytes: 128
+    }
+  ];
+  const previewSvg = (back: boolean) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" rx="28" fill="#dce7f8"/><text x="52" y="84" font-family="system-ui" font-size="32" font-weight="700" fill="#1f3f6d">中华人民共和国</text><text x="52" y="124" font-family="system-ui" font-size="28" fill="#1f3f6d">居民身份证</text><rect x="52" y="170" width="696" height="2" fill="#afc2df"/><text x="52" y="238" font-family="system-ui" font-size="24" fill="#345277">${back ? "国徽面 · 签发机关与有效期" : "人像面 · 明亮林麝0693"}</text><text x="52" y="420" font-family="system-ui" font-size="22" fill="#345277">01a25490-0d0e-720c-9558-670cad3fc65d</text></svg>`;
+  const users = {
+    list: async (query: AdminUserListQuery = {}) => ({
+      items: [previewUser].filter((item) =>
+        query.q ? `${item.display_name}${item.phone}`.includes(query.q) : true
+      ),
+      page: {
+        page: query.page ?? 1,
+        page_size: query.page_size ?? 10,
+        total: 1,
+        total_pages: 1
+      },
+      online_count: 0
+    }),
+    wallet: async () => ({
+      owner_type: "user",
+      owner_id: previewUser.id,
+      balance: "41",
+      status: "open"
+    }),
+    entries: async () => ({
+      items: Array.from({ length: 10 }, (_, index) => ({
+        id: `preview-entry-${index + 1}`,
+        operation_id: `preview-operation-${index + 1}`,
+        kind: "credit",
+        source_type: "learning_reward",
+        delta: "1",
+        balance_after: String(41 - index),
+        created_at: `2026-12-${String(26 - index).padStart(2, "0")}T16:36:00Z`
+      })),
+      pagination: { page: 1, page_size: 10, total: 31, total_pages: 4 },
+      snapshot: "preview-snapshot"
+    }),
+    identityDocuments: async () => previewFiles,
+    identityFile: async (_id: string, fileId: string) =>
+      new Blob([previewSvg(fileId === "preview-id-back")], {
+        type: "image/svg+xml"
+      }),
+    registrationRegion: async () => ({ city: "北京", status: "resolved" })
+  };
 
   const profile: AdminProfile = {
     id: "preview-super-admin",
@@ -400,7 +479,8 @@ export function createAdminPreviewMock(): AdminPreviewMock {
         });
         return { request_id: "preview-request", targets };
       }
-    }
+    },
+    users
   };
   return mock;
 }
@@ -409,6 +489,7 @@ export function installAdminPreviewMock(api: AdminApi): AdminPreviewMock {
   const mock = createAdminPreviewMock();
   Object.assign(api.admins, mock.admins);
   Object.assign(api.permissionSystem, mock.permissionSystem);
+  Object.assign(api.users, mock.users);
   api.profile = async () => mock.profile;
   return mock;
 }

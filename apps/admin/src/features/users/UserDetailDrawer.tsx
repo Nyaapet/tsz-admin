@@ -17,6 +17,7 @@ import { UserRegistrationRegion, UserResources } from "./UserResources";
 import { usePermission } from "@/lib/auth";
 import { RevokeTeacherButton } from "@/features/teacher-certification/RevokeTeacherButton";
 import { roleLabel, levelColor } from "./labels";
+import "./user-resources.css";
 
 interface Props {
   user: AdminUser | null;
@@ -148,8 +149,8 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
     <Drawer
       open={!!user}
       onClose={onClose}
-      rootClassName="user-management-drawer"
-      size={480}
+      rootClassName="user-management-drawer user-detail-drawer"
+      size={680}
       title={t("user_detail_title")}
     >
       {user && (
@@ -196,7 +197,11 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
               <Descriptions column={1} size="small" items={learningItems} />
             </Card>
           )}
-          <UserResources key={user.id} userId={user.id} />
+          <UserResources
+            key={user.id}
+            userId={user.id}
+            userName={user.display_name}
+          />
         </>
       )}
     </Drawer>
