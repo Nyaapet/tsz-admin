@@ -13,6 +13,7 @@ import {
   PageHeader,
   Tag,
   CopyableText,
+  Typography,
   RetryAlert
 } from "@tsz/ui/admin/display";
 import {
@@ -28,10 +29,11 @@ import {
   MoreHorizontal,
   Pencil,
   RotateCwIcon,
+  Trash2,
   UserIcon
 } from "lucide-react";
 import dayjs from "dayjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AdminUser, Role } from "@tsz/types";
 
 import { useAuthStore, usePermission } from "@/lib/auth";
@@ -75,6 +77,18 @@ function UserAvatar({
   );
 }
 
+function shortUserId(value: string): string {
+  return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+}
+
+function UserIdCopy({ value }: { value: string }) {
+  return (
+    <Typography.Text ellipsis={{ tooltip: value }} copyable>
+      {shortUserId(value)}
+    </Typography.Text>
+  );
+}
+
 export function UserManagement() {
   const { t } = useUserTranslation();
   const { message } = App.useApp();
@@ -85,6 +99,9 @@ export function UserManagement() {
   const connectionError = useAuthStore((state) => state.connectionError);
 
   const [filterResetKey, setFilterResetKey] = useState(0);
+  const [compactTable, setCompactTable] = useState(
+    () => typeof window !== "undefined" && window.innerWidth <= 1100
+  );
   const [filters, setFilters] = useState<UserFilterValues>({});
   const [role, setRole] = useState<UserRoleTab>("all");
   const [page, setPage] = useState(1);
@@ -92,6 +109,12 @@ export function UserManagement() {
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [openActionUserId, setOpenActionUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const update = () => setCompactTable(window.innerWidth <= 1100);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   const listQuery = useUserList({
     filters,
@@ -158,7 +181,7 @@ export function UserManagement() {
       width: 140,
       hidden: true,
       // 保留字段键，让旧列偏好仍可恢复独立 ID 列。
-      render: (id: string) => <CopyableText value={id} ellipsis={96} />
+      render: (id: string) => <UserIdCopy value={id} />
     },
     {
       title: t("avatar"),
@@ -172,7 +195,7 @@ export function UserManagement() {
     {
       title: t("user"),
       dataIndex: "display_name",
-      width: 250,
+      width: compactTable ? 170 : 250,
       fixed: "left",
       ellipsis: true,
       render: (name: string, record) => (
@@ -190,13 +213,7 @@ export function UserManagement() {
             >
               {name}
             </Button>
-            {canReadBasic && (
-              <CopyableText
-                value={record.id}
-                ellipsis={120}
-                tooltips={["复制用户 ID", "已复制"]}
-              />
-            )}
+            {canReadBasic && <UserIdCopy value={record.id} />}
           </div>
         </div>
       )
@@ -204,7 +221,7 @@ export function UserManagement() {
     {
       title: t("roles"),
       dataIndex: "roles",
-      width: 140,
+      width: compactTable ? 70 : 140,
       hidden: !canReadBasic,
       render: (roles: Role[]) => (
         <span className="user-management-roles">
@@ -217,11 +234,14 @@ export function UserManagement() {
       dataIndex: "teacher_verified",
       width: 110,
       hidden: true,
-      render: (verified: boolean) => (
-        <Tag color={verified ? "success" : "default"}>
-          {verified ? t("verified") : t("unverified")}
-        </Tag>
-      )
+      render: (verified: boolean) =>
+        verified === undefined ? (
+          "—"
+        ) : (
+          <Tag color={verified ? "success" : "default"}>
+            {verified ? t("verified") : t("unverified")}
+          </Tag>
+        )
     },
     {
       title: t("level"),
@@ -240,21 +260,13 @@ export function UserManagement() {
     {
       title: t("contact"),
       dataIndex: "phone",
-      width: 300,
+      width: compactTable ? 165 : 300,
       hidden: !canReadSensitive,
       render: (p: string | undefined, record) =>
         canReadSensitive ? (
           <div className="user-management-contact">
-            <CopyableText
-              value={p}
-              ellipsis
-              tooltips={["复制手机号", "已复制"]}
-            />
-            <CopyableText
-              value={record.email}
-              ellipsis
-              tooltips={["复制邮箱", "已复制"]}
-            />
+            <CopyableText value={p} ellipsis />
+            <CopyableText value={record.email} ellipsis />
           </div>
         ) : (
           t("unauthorized")
@@ -263,7 +275,7 @@ export function UserManagement() {
     {
       title: t("email"),
       dataIndex: "email",
-      width: 200,
+      width: compactTable ? 130 : 200,
       hidden: true,
       render: (e?: string) =>
         canReadSensitive ? (
@@ -288,19 +300,22 @@ export function UserManagement() {
     {
       title: t("account_status"),
       dataIndex: "status",
-      width: 120,
+      width: compactTable ? 80 : 120,
       hidden: !canReadBasic,
-      render: (s: AdminUser["status"]) => (
-        <Badge
-          status={s === "active" ? "success" : "default"}
-          text={s === "active" ? t("active") : t("disabled")}
-        />
-      )
+      render: (s: AdminUser["status"]) =>
+        s === undefined ? (
+          "—"
+        ) : (
+          <Badge
+            status={s === "active" ? "success" : "default"}
+            text={s === "active" ? t("active") : t("disabled")}
+          />
+        )
     },
     {
       title: t("online_status"),
       dataIndex: "is_online",
-      width: 120,
+      width: compactTable ? 80 : 120,
       render: (online?: boolean) =>
         online === undefined ? (
           "—"
@@ -314,7 +329,7 @@ export function UserManagement() {
     {
       title: t("actions"),
       key: "action",
-      width: 150,
+      width: compactTable ? 150 : 150,
       fixed: "right",
       render: (_: unknown, record) => (
         <div className="word-list-row-actions user-management-actions">
@@ -356,6 +371,14 @@ export function UserManagement() {
                   danger: record.status === "active",
                   disabled: !canSetStatus || !record.status,
                   onClick: () => confirmToggleStatus(record)
+                },
+                { type: "divider", key: "delete-divider" },
+                {
+                  key: "delete",
+                  label: `${t("delete")}（${t("delete_unavailable")}）`,
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  disabled: true
                 }
               ]
             }}
@@ -379,8 +402,26 @@ export function UserManagement() {
     }
   ];
   const visibleColumns = columns.filter((column) => {
-    if ("dataIndex" in column && column.dataIndex === "is_online")
-      return onlineCount !== undefined;
+    if (!("dataIndex" in column)) return true;
+    const dataIndex = Array.isArray(column.dataIndex)
+      ? column.dataIndex.join(".")
+      : String(column.dataIndex);
+    if (
+      !canReadBasic &&
+      [
+        "id",
+        "avatar_url",
+        "roles",
+        "teacher_verified",
+        "learning_settings",
+        "updated_at",
+        "status"
+      ].includes(dataIndex)
+    )
+      return false;
+    if (!canReadSensitive && ["phone", "email"].includes(dataIndex))
+      return false;
+    if (dataIndex === "is_online") return onlineCount !== undefined;
     return true;
   });
 
@@ -403,6 +444,13 @@ export function UserManagement() {
           }}
           onOk={() => void confirmStatus()}
         >
+          <div className="user-management-action-target">
+            <strong>{statusTarget.display_name}</strong>
+            {canReadBasic && <UserIdCopy value={statusTarget.id} />}
+            {canReadSensitive && (statusTarget.phone || statusTarget.email) && (
+              <span>{statusTarget.phone ?? statusTarget.email}</span>
+            )}
+          </div>
           <p>
             {t(
               statusTarget.status === "active" ? "disable_help" : "enable_help"
@@ -500,6 +548,9 @@ export function UserManagement() {
             )
           }}
           rowKey="id"
+          rowClassName={(record) =>
+            record.id === detailUser?.id ? "user-management-row-selected" : ""
+          }
           size="middle"
           columns={visibleColumns}
           dataSource={rows}

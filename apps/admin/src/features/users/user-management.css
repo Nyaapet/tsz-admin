@@ -277,6 +277,18 @@
   background: var(--ui-color-fill-alter);
 }
 
+.user-management-page .ui-table-tbody > tr.user-management-row-selected > td,
+.user-management-page
+  .ui-table-tbody
+  > tr.user-management-row-selected:hover
+  > td,
+.user-management-page
+  .ui-table-tbody
+  > tr.user-management-row-selected:focus-within
+  > td {
+  background: var(--ui-color-selected);
+}
+
 .user-management-page .ui-table-cell-fix-left,
 .user-management-page .ui-table-cell-fix-right {
   background: var(--ui-color-bg-container);
@@ -507,6 +519,24 @@
 
 .user-management-edit-form {
   margin-top: var(--ui-space-4);
+}
+
+.user-management-action-target {
+  display: grid;
+  gap: var(--ui-space-1);
+  margin-bottom: var(--ui-space-3);
+  padding: var(--ui-space-3);
+  border-radius: var(--ui-border-radius-lg);
+  background: var(--ui-color-fill-alter);
+}
+
+.user-management-action-target > strong {
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.user-management-action-target > :not(strong) {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
 }
 
 @media (max-width: 1100px) {

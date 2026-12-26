@@ -197,6 +197,26 @@ async function clickRowMenu(label: RegExp, rowIndex = 0) {
 }
 
 describe("UserManagement", () => {
+  it("无基本资料权限时不暴露受限列或未知账号状态", async () => {
+    auth.permissions = ["users.access", "users.edit", "users.read_sensitive"];
+    renderPage();
+    await screen.findByText("record");
+    const table = screen.getByRole("table");
+    expect(
+      within(table).queryByRole("columnheader", { name: "角色" })
+    ).toBeNull();
+    expect(
+      within(table).queryByRole("columnheader", { name: "账号状态" })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+    expect(screen.queryByText("用户ID")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+    fireEvent.click(screen.getByRole("button", { name: /record 更多/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /修改昵称/ }));
+    expect(screen.queryByText("用户 ID")).toBeNull();
+    expect(screen.queryByText("已禁用")).toBeNull();
+  });
+
   it("增授基本资料权限会重新请求，等待期间不使用裁剪记录，已打开详情同步更新", async () => {
     auth.permissions = ["users.access"];
     const response = {

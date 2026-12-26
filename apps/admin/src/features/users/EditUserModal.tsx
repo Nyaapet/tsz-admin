@@ -19,6 +19,7 @@ interface Props {
 export function EditUserModal({ user, onClose }: Props) {
   const { t } = useUserTranslation();
   const allowed = usePermission("users.edit");
+  const canReadBasic = usePermission("users.read_basic");
   const canReadSensitive = usePermission("users.read_sensitive");
   const { message } = App.useApp();
   const [form] = Form.useForm<{ display_name: string }>();
@@ -69,18 +70,22 @@ export function EditUserModal({ user, onClose }: Props) {
         <div className="user-management-edit-target">
           <div className="user-management-edit-target-name">
             {user.display_name}
-            <span>
-              {user.status === "active" ? t("active") : t("disabled")}
-            </span>
+            {user.status && (
+              <span>
+                {user.status === "active" ? t("active") : t("disabled")}
+              </span>
+            )}
           </div>
           {canReadSensitive && (user.phone || user.email) && (
             <div className="user-management-edit-target-contact">
               {user.phone ?? user.email}
             </div>
           )}
-          <div className="user-management-edit-target-id">
-            {t("user_id_spaced")} {user.id}
-          </div>
+          {canReadBasic && (
+            <div className="user-management-edit-target-id">
+              {t("user_id_spaced")} {user.id}
+            </div>
+          )}
         </div>
       )}
       <Form
