@@ -5,4 +5,5 @@ import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 export function useStandaloneAppearance() {
   const { theme } = useDashboardTheme(true);
   useAdminAppearance({ mode: theme });
+  return theme;
 }
