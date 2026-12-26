@@ -1,0 +1,69 @@
+.teacher-revoke-modal .ui-modal-container {
+  width: min(520px, calc(100vw - 32px));
+  padding: var(--ui-space-6);
+  border-radius: var(--ui-border-radius-lg);
+}
+
+.teacher-revoke-modal .ui-modal-header {
+  margin-bottom: var(--ui-space-4);
+}
+
+.teacher-revoke-modal .ui-modal-title {
+  letter-spacing: -0.015em;
+}
+
+.teacher-revoke-modal__notice {
+  margin-bottom: var(--ui-space-5);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border: 1px solid var(--ui-color-warning-border);
+  border-radius: var(--ui-border-radius-dashboard-control);
+  background: var(--ui-color-warning-bg);
+  color: var(--ui-color-text-secondary);
+}
+
+.teacher-revoke-modal__notice p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.teacher-revoke-modal__form .ui-form-item {
+  margin-bottom: 0;
+}
+
+.teacher-revoke-modal__form .ui-form-item-label {
+  font-weight: var(--ui-font-weight-medium);
+}
+
+.teacher-revoke-modal__form .ui-input-textarea-affix-wrapper {
+  min-height: 128px;
+  align-items: stretch;
+  border-radius: var(--ui-border-radius-dashboard-control);
+  background: var(--ui-color-bg-container);
+}
+
+.teacher-revoke-modal__form .ui-input-textarea-affix-wrapper > .ui-input {
+  min-height: 128px;
+  padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-6);
+  line-height: 1.55;
+}
+
+.teacher-revoke-modal__form
+  .ui-input-textarea-affix-wrapper
+  .ui-input-data-count {
+  position: absolute;
+  inset-inline-end: var(--ui-space-3);
+  inset-block-end: var(--ui-space-2);
+  color: var(--ui-color-text-tertiary);
+  font-size: var(--ui-font-size-sm);
+  line-height: 1;
+}
+
+.teacher-revoke-modal .ui-modal-footer {
+  margin-top: var(--ui-space-6);
+}
+
+@media (max-width: 600px) {
+  .teacher-revoke-modal .ui-modal-container {
+    padding: var(--ui-space-5);
+  }
+}
