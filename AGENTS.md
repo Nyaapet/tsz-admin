@@ -12,7 +12,7 @@
 
 - Admin 只面向桌面端，设计、开发和验收均无需适配或测试手机端。界面规范中的「窄屏」指较窄的桌面浏览器窗口，验收覆盖 1440px 桌面和较窄的桌面窗口。
 - 修改页面、样式或后台共享控件前，读 [Admin 界面规范](apps/admin/style.md) 和最接近的样板。复用 `@tsz/ui/admin/*` 与 `@tsz/voice-editor/editor`，遵守组件、可访问性和界面文案规则。样式改动通过 `pnpm check:admin-ui`，修复后按规范收紧偏差基线，交付前执行第 8 节自查。
-- 仅[词表审核筛选试点](apps/admin/style.md#词表审核筛选试点)可按该节范围使用 `@nyaapet/ui`。其他页面和共享组件沿用原有入口。
+- 仅[词表审核筛选试点](apps/admin/style.md#词表审核筛选试点)和[认证表单试点](apps/admin/style.md#认证表单试点)可按对应范围使用 @nyaapet/ui。其他页面和共享组件沿用原有入口。
 - 业务请求用 `@tsz/api-client`，鉴权和请求内核沿用 `@tsz/shared/auth` 与共享客户端，页面使用现有门禁。wire 类型保留 snake_case，按本任务选定的 `tsz-rust` OpenAPI 和实现核对。共用实现由 `tsz` 维护，通过锁定版本的共享包消费。
 
 ## tshb-test 临时测试数据
