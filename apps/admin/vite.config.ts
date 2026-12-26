@@ -11,6 +11,7 @@ import {
   assertAdminTtsMockAllowed,
   parseBooleanEnvFlag
 } from "./src/lib/env-flags.ts";
+import { initialThemeScript } from "./src/layouts/initialTheme.ts";
 import { buildAdminDevProxy } from "./src/lib/dev-proxy.ts";
 
 const { version: adminVersion } = JSON.parse(
@@ -77,6 +78,10 @@ export default defineConfig(({ mode, command }) => {
 
   const releaseId = process.env.TSZ_RELEASE_ID ?? `local-${randomUUID()}`;
   const appVersion = process.env.TSZ_APP_VERSION ?? adminVersion;
+  const initialCss = readFileSync(
+    new URL("./src/layouts/initial-theme.css", import.meta.url),
+    "utf8"
+  );
   return {
     define: {
       __TSZ_RELEASE_ID__: JSON.stringify(releaseId),
@@ -84,6 +89,22 @@ export default defineConfig(({ mode, command }) => {
     },
     plugins: [
       react(),
+      {
+        name: "admin-initial-theme",
+        transformIndexHtml: {
+          order: "post",
+          handler(html, context) {
+            const script = initialThemeScript(
+              context.filename.endsWith("catalog.html")
+            );
+            return html.replace(
+              '<meta charset="UTF-8" />',
+              (charset) =>
+                `${charset}<script>${script}</script><style>${initialCss}</style>`
+            );
+          }
+        }
+      },
       {
         name: "release-identity",
         apply: "build",

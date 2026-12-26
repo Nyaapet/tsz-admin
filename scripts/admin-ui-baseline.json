@@ -229,11 +229,11 @@
     "raw-font-weight": 2
   },
   "packages/ui/src/admin/overlays/overlays.css": {
-    "raw-color": 3,
     "raw-font-size": 2,
     "raw-font-weight": 2,
     "raw-radius": 8,
     "raw-font-shorthand": 2,
+    "raw-color": 2,
     "raw-shadow": 2
   },
   "packages/ui/src/admin/table/table.css": {

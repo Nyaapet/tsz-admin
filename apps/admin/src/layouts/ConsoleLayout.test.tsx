@@ -178,6 +178,7 @@ describe("ConsoleLayout 顶部导航", () => {
     );
     localStorage.clear();
     const first = renderLayout(1440, "/");
+    expect(document.documentElement.dataset.adminCanvas).toBe("dark");
     expect(document.body).toHaveAttribute("data-dashboard-theme", "dark");
     expect(document.body).not.toHaveAttribute("data-admin-skin");
     const toggle = screen.getByRole("button", { name: "切换到浅色" });
@@ -186,6 +187,7 @@ describe("ConsoleLayout 顶部导航", () => {
       "dark"
     );
     fireEvent.click(toggle);
+    expect(document.documentElement.dataset.adminCanvas).toBe("light");
     expect(toggle.closest(".console-shell")).toHaveAttribute(
       "data-dashboard-theme",
       "light"

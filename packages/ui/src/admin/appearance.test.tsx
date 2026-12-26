@@ -99,7 +99,14 @@ it("工作台和新版词库的深色加载样式与组件库一致", () => {
         <section data-dashboard-theme="dark" data-admin-skin="apple" />
       </>
     );
-    for (const token of ["--ui-color-skeleton", "--ui-color-busy-mask"]) {
+    for (const token of [
+      "--ui-color-skeleton",
+      "--ui-color-busy-mask",
+      "--ui-color-bg-disabled",
+      "--ui-color-info-bg",
+      "--ui-color-success-bg",
+      "--ui-color-muted-option"
+    ]) {
       const [light, dark, apple] = Array.from(container.children, (node) =>
         getComputedStyle(node).getPropertyValue(token).trim()
       );

@@ -330,12 +330,12 @@
 
 .tsz-ve-token.is-linked,
 .tsz-ve-letter.is-linked {
-  background: #e6f4ea;
+  background: var(--tsz-ve-linked-bg, #e6f4ea);
   box-shadow: inset 0 -2px #389e0d;
 }
 .tsz-ve-token.is-link-selected,
 .tsz-ve-letter.is-link-selected {
-  background: #bae0ff;
+  background: var(--tsz-ve-link-selected-bg, #bae0ff);
 }
 .tsz-ve-strip[data-target="word"] .tsz-ve-token {
   cursor: pointer;

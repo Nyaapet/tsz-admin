@@ -28,6 +28,7 @@
     --ui-color-skeleton: #eef1f5;
     --ui-color-muted-option: #eef1f5;
     --ui-color-busy-mask: rgb(255 255 255 / 70%);
+    --ui-color-modal-mask: rgb(16 24 40 / 42%);
     --ui-color-selected: var(--ui-color-info-bg);
     --ui-shadow-editor-actions: 0 -4px 16px rgba(32, 38, 54, 0.025);
     --ui-color-editor-action-border: #d5dbe5;
@@ -145,7 +146,8 @@
       --ui-drawer-viewport: 100dvh;
     }
   }
-  /* 工作台的工具栏、内容和图表共享同一作用域，不覆盖其他后台路由。 */
+  /* 启动画布与已挂载的页面共用基础色，组件外观和强调色仍由各页面接管。 */
+  :root[data-admin-canvas],
   [data-dashboard-theme] {
     --ui-color-selected: var(--ui-color-lexicon-selection);
     --ui-color-text: #1d1d1f;
@@ -187,6 +189,7 @@
       0 1px 3px rgb(24 24 28 / 12%), 0 0 0 0.5px rgb(17 17 26 / 5%);
     --ui-focus-ring: 3px solid var(--ui-color-link);
   }
+  :root[data-admin-canvas="dark"],
   [data-dashboard-theme="dark"] {
     color-scheme: dark;
     --ui-color-primary-ink-hover: var(--ui-color-primary-hover);
@@ -210,6 +213,15 @@
     --ui-color-fill-alter: rgb(211 211 235 / 7%);
     --ui-color-skeleton: #39393e;
     --ui-color-busy-mask: rgb(28 28 30 / 75%);
+    --ui-color-bg-disabled: var(--ui-color-fill-alter);
+    --ui-color-muted-option: var(--ui-color-fill-secondary);
+    --ui-color-info: #91bdff;
+    --ui-color-info-bg: #1b314e;
+    --ui-color-info-border: #365881;
+    --ui-color-success-bg: var(--ui-color-tag-success);
+    --ui-color-success-border: #286359;
+    --ui-color-warning-border: #775126;
+    --ui-color-fill-quaternary: var(--ui-color-fill-alter);
     --ui-color-border: rgb(255 255 255 / 18%);
     --ui-color-border-secondary: rgb(242 242 255 / 11.5%);
     --ui-color-primary-bg: #213856;
@@ -332,14 +344,7 @@
     --ui-color-danger-fill: #be3331;
     --ui-color-danger-fill-hover: #a42626;
     --ui-color-border-hover: #707078;
-    --ui-color-bg-disabled: var(--ui-color-fill-alter);
     --ui-color-error-hover: #ffb9b5;
-    --ui-color-info: #91bdff;
-    --ui-color-info-bg: #1b314e;
-    --ui-color-info-border: #365881;
-    --ui-color-success-bg: var(--ui-color-tag-success);
-    --ui-color-success-border: #286359;
-    --ui-color-warning-border: #775126;
     --ui-color-tag-error: var(--ui-color-error-bg);
     --ui-color-tag-warning: var(--ui-color-warning-bg);
     --ui-color-tag-info: var(--ui-color-info-bg);
@@ -350,7 +355,6 @@
     --ui-color-tag-purple: #d7bbfa;
     --ui-color-tag-purple-bg: #37264e;
     --ui-color-avatar-bg: #333540;
-    --ui-color-muted-option: var(--ui-color-fill-secondary);
     --ui-color-editor-handle-disabled: var(--ui-color-text-tertiary);
     --ui-shadow-overlay: 0 14px 40px rgb(0 0 0 / 42%);
     color-scheme: dark;

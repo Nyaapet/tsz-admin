@@ -199,6 +199,9 @@
     gap: var(--ui-space-2);
     color: var(--ui-color-primary-ink);
   }
+  [data-dashboard-theme="dark"] .ui-spin {
+    color: var(--ui-color-link);
+  }
   .ui-row {
     display: flex;
     flex-wrap: wrap;

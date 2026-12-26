@@ -1,25 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import {
+  dashboardThemeKey,
+  darkQuery,
+  readThemePreference
+} from "@/layouts/initialTheme";
 
 type Theme = "dark" | "light";
-const storageKey = "tsz:admin:dashboard-theme";
-const darkQuery = "(prefers-color-scheme: dark)";
 
-function readPreference(): Theme | undefined {
-  try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored === "light" || stored === "dark") return stored;
-  } catch {
-    // 禁用本地存储时仍允许本次会话切换外观。
-  }
+// 路由交接期间保留最近的画布色，避免回退到页面刚打开时的外观。
+export function useAdminCanvas(theme?: Theme) {
+  useLayoutEffect(() => {
+    if (theme) document.documentElement.dataset.adminCanvas = theme;
+  }, [theme]);
 }
 
 export function useDashboardTheme(active: boolean) {
-  const [preference, setPreference] = useState(readPreference);
+  const [preference, setPreference] = useState(() =>
+    readThemePreference(dashboardThemeKey)
+  );
   const [systemDark, setSystemDark] = useState(
-    () => window.matchMedia(darkQuery).matches
+    () => window.matchMedia?.(darkQuery).matches ?? false
   );
   useEffect(() => {
-    if (!active || preference) return;
+    if (!active || preference || !window.matchMedia) return;
     const media = window.matchMedia(darkQuery);
     const sync = () => setSystemDark(media.matches);
     sync();
@@ -28,11 +31,12 @@ export function useDashboardTheme(active: boolean) {
   }, [active, preference]);
 
   const theme = preference ?? (systemDark ? "dark" : "light");
+  useAdminCanvas(active ? theme : undefined);
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
     setPreference(next);
     try {
-      localStorage.setItem(storageKey, next);
+      localStorage.setItem(dashboardThemeKey, next);
     } catch {
       // 保留内存中的选择。
     }
