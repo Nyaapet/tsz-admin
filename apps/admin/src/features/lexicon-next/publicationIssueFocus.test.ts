@@ -129,3 +129,24 @@ it("结构正文完整时仍可按词性内编号定位失效标签", () => {
     warning: { canLocate: true, label: "名词 · 语法结构 2" }
   });
 });
+
+it("Step 4 的问题位置与跨词性目录使用相同的词义序号", () => {
+  const pos = {
+    schema_version: 1 as const,
+    headword: "run",
+    forms: [],
+    meanings: ["verb", "noun"].map((part_of_speech) => ({
+      id: part_of_speech,
+      part_of_speech,
+      definitions: [],
+      equivalents: []
+    }))
+  };
+  expect(
+    publicationIssueLocation(
+      pos,
+      { node_id: "noun", field: "level", message: "" },
+      "en-GB"
+    ).warning?.label
+  ).toBe("名词 · 词义 2");
+});

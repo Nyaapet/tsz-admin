@@ -3,16 +3,23 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
-import { SentenceReadingPreview } from "./SentenceReadingPreview";
+import {
+  SentenceReadingPreview,
+  TranslationSessionProvider
+} from "./SentenceReadingPreview";
+import { PronunciationPreviewProvider } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { useAuthStore } from "@/lib/auth";
 vi.mock("@/lib/auth", async (original) => ({
   ...(await original<typeof import("@/lib/auth")>()),
   usePermission: () => true
 }));
 vi.mock("@/features/dictionary/word-creation/PronunciationPreview", () => ({
-  PronunciationPreviewProvider: ({ children }: { children: React.ReactNode }) =>
-    children,
-  PronunciationPreviewControls: () => null
+  PronunciationPreviewProvider: ({
+    children
+  }: {
+    children: React.ReactNode;
+  }) => <div data-testid="player-scope">{children}</div>,
+  PronunciationPreviewControls: () => <span data-testid="player" />
 }));
 beforeEach(() => {
   useAuthStore.setState({
@@ -134,4 +141,142 @@ it("没有可编辑例句时仅提示待设等级，不显示无法操作的入�
   );
   expect(await screen.findByText("有 2 条例句待设等级")).toBeVisible();
   expect(screen.queryByRole("button", { name: "设置例句等级" })).toBeNull();
+});
+
+it("Step 4 允许只读切换例句口音、定位指定译文及查看来源，不覆盖已保存资源", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  const first = resource("first", "A2"),
+    other = resource("second", "A2").draft.variants[0]!;
+  other.locale = "en-US";
+  other.metadata = {
+    register_ids: [],
+    domain_ids: [],
+    sources: [
+      {
+        id: "source",
+        title: "课本",
+        source_type: "adapted",
+        locator: "第 2 课",
+        url: ""
+      }
+    ]
+  };
+  first.draft.variants.push(other);
+  const original = structuredClone(first);
+  const requests = {
+    sentence: vi.fn(),
+    equivalentCatalog: vi.fn(async () => ({ registers: [], domains: [] }))
+  } as unknown as LexiconNextRequests;
+  render(
+    <QueryClientProvider client={client}>
+      <SentenceReadingPreview
+        review
+        preferredTranslation="first-0"
+        ids={["first"]}
+        target="en-GB"
+        medium="zh-Hans"
+        resources={{ first }}
+        requests={requests}
+      />
+    </QueryClientProvider>
+  );
+  expect(screen.getByText("first译文0")).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "美式" }));
+  expect(screen.getByText("second example.")).toBeVisible();
+  expect(screen.queryByText("first example.")).toBeNull();
+  fireEvent.click(screen.getByText("来源与关联"));
+  expect(screen.getByText(/引用数/)).toBeVisible();
+  expect(screen.getByText(/改编 · 课本 · 第 2 课/)).toBeVisible();
+  expect(requests.sentence).not.toHaveBeenCalled();
+  expect(first).toEqual(original);
+});
+
+it("同一词义例句的摘要和明细同步切换译文，仍在二次核对时优先展示指定译文", async () => {
+  const first = resource("first", "A2");
+  const props = {
+    review: true,
+    preferredTranslation: "first-0",
+    ids: ["first"],
+    target: "en-GB" as const,
+    medium: "zh-Hans",
+    resources: { first },
+    requests: {
+      sentence: vi.fn(),
+      equivalentCatalog: vi.fn(async () => ({ registers: [], domains: [] }))
+    } as unknown as LexiconNextRequests
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TranslationSessionProvider>
+        <SentenceReadingPreview {...props} compact />
+        <SentenceReadingPreview {...props} />
+      </TranslationSessionProvider>
+    </QueryClientProvider>
+  );
+  expect(screen.getAllByText("first译文0")).toHaveLength(2);
+  fireEvent.keyDown(screen.getByRole("slider"), { key: "End" });
+  expect(screen.getAllByText("first译文100")).toHaveLength(2);
+  fireEvent.click(screen.getAllByRole("button", { name: "切换译文" })[0]!);
+  expect(screen.queryByText("first译文100")).toBeNull();
+});
+
+it.each([true, false])(
+  "预览仅有另一口音的未分级例句时可切换并核查原文、译文及来源，摘要 %s",
+  async (compact) => {
+    const first = resource("first", "");
+    first.draft.variants[0]!.locale = "en-US";
+    const requests = {
+      sentence: vi.fn(),
+      equivalentCatalog: vi.fn(async () => ({ registers: [], domains: [] }))
+    } as unknown as LexiconNextRequests;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SentenceReadingPreview
+          review
+          compact={compact}
+          ids={["first"]}
+          target="en-GB"
+          medium="zh-Hans"
+          resources={{ first }}
+          requests={requests}
+        />
+      </QueryClientProvider>
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "美式" }));
+    expect(screen.getByText("first example.")).toBeVisible();
+    expect(screen.getByText("first译文50")).toBeVisible();
+    fireEvent.click(screen.getByText("来源与关联"));
+    expect(screen.getByText(/引用数/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "设置例句等级" })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "英式" }));
+    expect(screen.queryByText("first example.")).toBeNull();
+    expect(requests.sentence).not.toHaveBeenCalled();
+  }
+);
+
+it("Step 4 摘要与例句明细共用同一个只读播放上下文", () => {
+  const props = {
+    review: true,
+    ids: ["first"],
+    target: "en-GB",
+    medium: "zh-Hans",
+    resources: { first: resource("first", "A2") },
+    requests: {
+      equivalentCatalog: vi.fn(async () => ({ registers: [], domains: [] }))
+    } as unknown as LexiconNextRequests
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PronunciationPreviewProvider readOnly>
+        <SentenceReadingPreview {...props} compact />
+        <SentenceReadingPreview {...props} />
+      </PronunciationPreviewProvider>
+    </QueryClientProvider>
+  );
+  const [summary, drawer] = screen.getAllByTestId("player");
+  expect(drawer!.closest('[data-testid="player-scope"]')).toBe(
+    summary!.closest('[data-testid="player-scope"]')
+  );
 });

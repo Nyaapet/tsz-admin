@@ -80,6 +80,39 @@ describe("新版词库轻量读取", () => {
     );
   });
 
+  it("按需读取本轮词形配音，拒绝损坏的引用和来自其他口音的未知字段", async () => {
+    const { client, post } = setup();
+    const clip = { target_id: id, locale: "en-GB", asset_id: id };
+    const base = {
+      entry_id: id,
+      revision: 1,
+      lifecycle_revision: 1,
+      preview_token: "a".repeat(64),
+      can_publish: true,
+      issues: [],
+      warnings: []
+    };
+    const input = { base_revision: 1, base_lifecycle_revision: 1 };
+    const response = { ...base, prepared_form_audio: [clip] };
+    post.mockResolvedValueOnce(response);
+    await expect(client.publicationPreview(id, input)).resolves.toEqual(
+      response
+    );
+    expect(
+      new Headers(post.mock.calls[0]?.[2]?.headers).get(
+        "X-TSZ-Next-Form-Audio-Preview"
+      )
+    ).toBe("v1");
+    for (const bad of [
+      { ...clip, locale: "bad" },
+      { ...clip, asset_id: "not-an-id" },
+      { ...clip, url: "unexpected" },
+      null
+    ]) {
+      post.mockResolvedValueOnce({ ...base, prepared_form_audio: [bad] });
+      await expect(client.publicationPreview(id, input)).rejects.toThrow();
+    }
+  });
   it("生成探测失败时仍可直接创建和保存，写入遵守手工协商结果", async () => {
     const { client, get, post, put } = setup();
     get

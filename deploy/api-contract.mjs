@@ -98,13 +98,44 @@ export async function verifyApiContract({ sha, spec }) {
     )
   );
   const document = JSON.parse(spec);
-  verifyConsumerContract(document, expected, "admin");
   const localContractFile = "admin-local.contract.json";
+  const checkedFiles = ["admin.contract.json", localContractFile];
+  // The locked core still requests the original response. Validate the exact
+  // opt-in operation separately and prove that its base shape is unchanged.
+  const previewPath =
+    "/api/v1/admin/lexicon-next/entries/{id}/publication-preview";
+  const header = "x-tsz-next-form-audio-preview";
+  const preview = document.paths?.[previewPath]?.post;
+  const extended =
+    preview?.parameters?.some((p) => p.name === header) ||
+    document.components?.schemas?.NextPublicationPreview?.properties
+      ?.prepared_form_audio;
+  let coreDocument = document;
+  if (extended) {
+    const file = "form-audio-preview.contract.json";
+    const audio = JSON.parse(
+      await readFile(new URL(file, import.meta.url), "utf8")
+    );
+    verifyConsumerContract(document, audio, "admin");
+    checkedFiles.push(file);
+    if (
+      !Object.hasOwn(
+        expected.components,
+        "#/components/schemas/NextPreparedFormAudio"
+      )
+    ) {
+      coreDocument = structuredClone(document);
+      coreDocument.paths[previewPath].post.parameters =
+        preview.parameters.filter((p) => p.name !== header);
+      delete coreDocument.components.schemas.NextPublicationPreview.properties
+        .prepared_form_audio;
+    }
+  }
+  verifyConsumerContract(coreDocument, expected, "admin");
   const localContract = JSON.parse(
     await readFile(new URL(localContractFile, import.meta.url), "utf8")
   );
   verifyConsumerContract(document, localContract, "admin");
-  const checkedFiles = ["admin.contract.json", localContractFile];
   // The workspace falls back to the original reads on a 404. As soon as
   // this path is present its method, wire types and auth must match exactly.
   if (

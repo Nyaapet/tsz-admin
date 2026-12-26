@@ -1,0 +1,248 @@
+.lexicon-publication {
+  gap: var(--ui-space-3);
+}
+.lexicon-next-editor .review-footer,
+.review-actions,
+.review-summary,
+.review-result {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.lexicon-next-editor .review-footer {
+  gap: 10px 21px;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.lexicon-next-editor .review-footer h2 {
+  display: inline-flex;
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-medium);
+  gap: 7px;
+  margin: 0;
+}
+.review-result svg {
+  width: 17px;
+  height: 17px;
+}
+.review-result.warn svg {
+  color: var(--ui-color-warning);
+}
+.review-result.pass {
+  color: var(--ui-color-success);
+}
+.review-summary {
+  flex: 1 1 200px;
+  gap: 4px 16px;
+}
+.review-summary strong {
+  font-weight: var(--ui-font-weight-medium);
+  color: var(--ui-color-text);
+}
+.review-summary .ui-btn-link {
+  padding: 0;
+  height: auto;
+  min-height: 24px;
+  font-size: inherit;
+  white-space: normal;
+  text-align: left;
+}
+.review-actions,
+.review-footer > .ui-btn:last-child {
+  margin-left: auto;
+}
+.review-actions .ui-btn-default,
+.review-footer > .ui-btn-default,
+.review-footer .ui-btn-primary,
+.review-actions .ui-btn-primary,
+.review-confirm-actions .ui-btn {
+  height: var(--ui-control-height-comfortable);
+  padding-inline: 19px;
+  border-radius: var(--ui-border-radius-full);
+  box-shadow: none;
+  border-color: var(--ui-color-border-secondary);
+  font-size: var(--ui-font-size);
+}
+.review-footer .ui-btn-primary:enabled,
+.review-confirm-actions .ui-btn-primary:enabled {
+  background: var(--ui-color-dashboard-action);
+  border-color: transparent;
+  color: var(--ui-color-text-light-solid);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.review-footer .ui-btn-primary:enabled:hover,
+.review-confirm-actions .ui-btn-primary:enabled:hover {
+  filter: brightness(0.94);
+}
+.review-footer .review-back {
+  padding-inline: 6px;
+  gap: 8px;
+  color: var(--ui-color-text-secondary);
+}
+.review-footer .review-back + h2 {
+  border-left: 1px solid var(--ui-color-border-secondary);
+  padding-inline-start: 18px;
+}
+.review-confirm-actions,
+.review-form-tabs,
+.review-task,
+.review-verdict {
+  justify-content: space-between;
+}
+.review-confirm-actions {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--review-line);
+}
+.review-confirm-actions .ui-btn-primary {
+  margin-left: auto;
+}
+.review-results h3,
+.review-confirmation h2 {
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  margin: 0 0 12px;
+}
+.review-results section,
+.review-results details {
+  padding-top: 17px;
+  margin-top: 17px;
+  border-top: 1px solid var(--review-line);
+}
+.review-results section:first-of-type {
+  border-top: 0;
+  margin-top: 0;
+}
+.review-results .review-verdict {
+  color: var(--ui-color-warning);
+  background: var(--ui-color-warning-bg);
+  border-radius: var(--ui-border-radius-lg);
+  padding: 15px 16px;
+  gap: 9px;
+}
+.review-verdict.pass {
+  color: var(--ui-color-success);
+  background: var(--ui-color-success-bg);
+}
+.review-verdict svg {
+  width: 19px;
+  height: 19px;
+}
+.review-verdict span {
+  margin-left: auto;
+  font-size: var(--ui-font-size-compact);
+}
+.review-results .review-task {
+  flex-wrap: nowrap;
+}
+.review-task + .review-task,
+.review-results li + li {
+  margin-top: 12px;
+}
+.review-results p,
+.review-results details,
+.review-confirmation dt {
+  color: var(--review-muted);
+  font-size: var(--ui-font-size-compact);
+  margin-block: 4px 0;
+}
+.review-results summary {
+  cursor: pointer;
+}
+.review-results ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.review-results .ui-btn-link {
+  padding: 0;
+  font-size: var(--ui-font-size);
+  min-height: 26px;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+}
+.review-task .ui-btn-link {
+  flex: none;
+}
+.review-results details .ui-btn-default {
+  margin-top: 12px;
+  border-radius: var(--ui-border-radius-full);
+}
+.review-confirmation {
+  display: grid;
+  gap: 18px;
+}
+.review-confirmation h2 {
+  margin-bottom: 0;
+}
+.review-confirmation .lexicon-review-example {
+  margin: 0;
+  gap: 16px;
+}
+.review-confirmation .lexicon-review-example > div {
+  display: block;
+}
+.review-confirmation .lexicon-review-example dd {
+  margin: 5px 0 0;
+  font-size: var(--ui-font-size-section);
+  overflow-wrap: anywhere;
+}
+.review-confirmation .lexicon-review-example dd:lang(en) {
+  font-family: var(--tsz-font-words);
+  font-size: var(--ui-font-size-dashboard-section);
+}
+@container word-creation-content (max-width:1150px) {
+  .lexicon-next-editor .review-footer {
+    gap: 7px 12px;
+  }
+  .review-actions .ui-btn {
+    padding-inline: 12px;
+  }
+  .review-actions {
+    gap: 6px;
+  }
+  .review-summary {
+    gap: 4px 8px;
+  }
+}
+
+.review-results h3 small {
+  margin-left: 6px;
+  font-size: var(--ui-font-size-compact);
+  color: var(--review-muted);
+  font-weight: var(--ui-font-weight-regular);
+}
+.review-results .review-task > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-results .review-task .ui-btn-link svg {
+  width: 15px;
+  height: 15px;
+}
+.review-confirmation .review-item-pager {
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+  padding: 8px 0;
+  min-height: 40px;
+}
+.review-item-pager > span {
+  order: -1;
+  margin-right: auto;
+  color: var(--ui-color-text);
+}
+.review-confirmation .review-item-pager .ui-btn:enabled {
+  color: var(--ui-color-link);
+}
+.review-confirmation .review-confirm-actions {
+  margin-top: -10px;
+}
+
+.review-results > .ui-alert {
+  margin-top: var(--ui-space-4);
+}
+.review-results > .ui-alert ul {
+  margin-block: 0;
+}

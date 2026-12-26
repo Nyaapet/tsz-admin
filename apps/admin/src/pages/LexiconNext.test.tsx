@@ -52,6 +52,7 @@ import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/
 import { deferred } from "@/features/dictionary/word-creation/wordCreation.test.helper";
 import {
   commonFormFixture,
+  ukUsFormFixture,
   formsFixture,
   pronunciationFixture,
   UUIDS
@@ -271,7 +272,7 @@ it.each([
     full: "Save full draft",
     previous: "Previous step",
     preview: "Next: Preview",
-    headword: "Headword",
+    headword: "Entry",
     conflict:
       "The server version has changed. Your local draft was kept. Compare versions before continuing.",
     compare: "Compare server version",
@@ -285,7 +286,7 @@ it.each([
     full: "儲存完整草稿",
     previous: "上一步",
     preview: "下一步：預覽",
-    headword: "詞頭",
+    headword: "詞條",
     conflict: "伺服器版本已更新。本機草稿已保留，請先比較版本。",
     compare: "比較伺服器版本",
     dialog: "比較草稿"
@@ -654,7 +655,7 @@ it("账号模式下取消切换不保存，确认离页后才保存生效的组�
   mount(api, `/lexicon-next/${id}?target_locale=en-US&medium_locale=zh-Hant`);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "local kept" }
   });
   await chooseLanguage("简体中文");
@@ -814,14 +815,14 @@ it("取消跨媒介离页不会覆盖记忆，裸链接返回仍保护未保存�
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "local kept" }
   });
   await chooseLanguage("简体中文");
   fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
   await act(() => active.router.navigate(`/lexicon-next/${id}`));
   fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
-  expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
     "local kept"
   );
   active.unmount();
@@ -1052,7 +1053,7 @@ it("保存请求进行中，浏览器返回不能绕过语言锁", async () => {
   await waitForEntryReady();
   await chooseLanguage("美式英语");
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "center" }
   });
   fireEvent.click(button("保存完整草稿"));
@@ -1169,7 +1170,7 @@ it("有未保存修改时切换目标语言需要确认保留草稿", async () =
   const { router } = mount(api, `/lexicon-next/${id}?target_locale=en-GB`);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "unsaved target locale" }
   });
 
@@ -1179,7 +1180,7 @@ it("有未保存修改时切换目标语言需要确认保留草稿", async () =
   expect(router.state.location.search).toContain("target_locale=en-GB");
 
   fireEvent.click(button("继续编辑"));
-  expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
     "unsaved target locale"
   );
 
@@ -1242,12 +1243,12 @@ it("深链接归属不匹配时不挂载编辑器，可显式进入词条所属�
     new URLSearchParams(router.state.location.search).get("medium_locale")
   ).toBe("zh-Hant");
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "unsaved deep link" }
   });
   await act(() => router.navigate(-1));
   fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
-  expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
     "unsaved deep link"
   );
   expect(
@@ -1340,7 +1341,7 @@ it("确认跨媒介切换时放弃修改会重载词条草稿", async () => {
   mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hant`);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "未保存内容" }
   });
 
@@ -1349,7 +1350,7 @@ it("确认跨媒介切换时放弃修改会重载词条草稿", async () => {
   fireEvent.click(button("放弃修改并离开"));
 
   await screen.findByText("当前词条归属繁体中文，仍按该媒介语编辑和保存。");
-  expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue("centre");
+  expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue("centre");
 });
 
 it("列表名称只显示词头，不展示其他词形和地区标记", async () => {
@@ -2969,6 +2970,44 @@ describe("发布预检逐条确认", () => {
     return { api, source, saved, preview };
   }
 
+  it.each([true, false])(
+    "词义内核对入口优先当前口音，跨口音时明确标注，英式待办 %s",
+    async (hasBritish) => {
+      const { api, preview } = reviewRequests();
+      const british = {
+        ...reviewItem,
+        field: "sentence_usage_review",
+        target_locale: "en-GB",
+        node_id: "review-gb",
+        variant_id: "review-gb",
+        translation_id: undefined,
+        review_item_id: "review-item-gb",
+        message: "英式用法待确认"
+      };
+      api.publicationPreview.mockResolvedValueOnce(
+        preview(2, hasBritish ? [reviewItem, british] : [reviewItem])
+      );
+      mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
+      fireEvent.click(await screen.findByRole("button", { name: "词义 2" }));
+      fireEvent.click(button("查看检查状态"));
+      await screen.findByRole("button", { name: "查看检查结果" });
+      fireEvent.click(button(hasBritish ? "核对用法" : "核对美式译文"));
+      const dialog = within(await screen.findByRole("dialog"));
+      expect(
+        dialog.getByText(
+          hasBritish ? "Meet me at the centre." : "Meet me at the center."
+        )
+      ).toBeVisible();
+      expect(
+        dialog.getByRole("button", {
+          name: hasBritish
+            ? /确认此项.*英式英语.*用法/
+            : /确认此项.*美式英语.*译文/
+        })
+      ).toBeEnabled();
+      expect(api.confirmReviewItem).not.toHaveBeenCalled();
+    }
+  );
   it(
     "缺美音时仍能保存历史词条，复核定位到第二个词义的美式译文并确认保存后的版本",
     { timeout: 15_000 },
@@ -3015,11 +3054,14 @@ describe("发布预检逐条确认", () => {
       fireEvent.click(
         await screen.findByRole("button", { name: "复核并准备配音" })
       );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "查看检查结果" })
+      );
       expect(await screen.findByText(missingAudio.message)).toBeVisible();
       expect(
         screen.queryByRole("button", { name: "确认发布" })
       ).not.toBeInTheDocument();
-      fireEvent.click(button(missingAudio.message));
+      fireEvent.click(button("去补充 " + missingAudio.message));
       await waitFor(() =>
         expect(document.activeElement).toHaveAttribute(
           "aria-label",
@@ -3027,6 +3069,12 @@ describe("发布预检逐条确认", () => {
         )
       );
       fireEvent.click(stepButton(/^预览/));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "1 项例句待确认" })
+      );
+      expect(
+        within(await screen.findByRole("dialog")).getByText(/意译 · 自由度 50%/)
+      ).toBeVisible();
       fireEvent.click(
         screen.getByRole("button", { name: /定位例句.*词义 2.*美式英语.*译文/ })
       );
@@ -3051,6 +3099,9 @@ describe("发布预检逐条确认", () => {
       expect(api.save).toHaveBeenCalledOnce();
       expect(api.publish).not.toHaveBeenCalled();
       fireEvent.click(button("复核并准备配音"));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "1 项例句待确认" })
+      );
       expect(
         await screen.findByText("我们在市中心见面。", {
           selector: ".lexicon-review-example dd"
@@ -3061,6 +3112,9 @@ describe("发布预检逐条确认", () => {
       fireEvent.click(confirm);
       await waitFor(() =>
         expect(api.publicationPreview).toHaveBeenCalledTimes(3)
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: "查看检查结果" })
       );
       expect(await screen.findByText(missingAudio.message)).toBeVisible();
       expect(screen.queryByText(updatedItem.message)).not.toBeInTheDocument();
@@ -3110,6 +3164,9 @@ describe("发布预检逐条确认", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "查看发布预览" })
     );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "1 项例句待确认" })
+    );
     const confirm = await screen.findByRole("button", { name: /确认此项/ });
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(api.publicationPreview).toHaveBeenNthCalledWith(1, id, {
@@ -3117,6 +3174,9 @@ describe("发布预检逐条确认", () => {
       base_lifecycle_revision: 2,
       poll_only: true
     });
+    fireEvent.click(button("关闭"));
+    fireEvent.click(button("查看检查结果"));
+    fireEvent.click(await screen.findByText("重新复核与配音"));
     fireEvent.click(button("复核并准备配音"));
     await waitFor(() =>
       expect(api.publicationPreview).toHaveBeenNthCalledWith(2, id, {
@@ -3217,6 +3277,9 @@ describe("发布预检逐条确认", () => {
     mount(api);
     fireEvent.click(
       await screen.findByRole("button", { name: "查看发布预览" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "1 项例句待确认" })
     );
     const confirm = await screen.findByRole("button", { name: /确认此项/ });
     await waitFor(() => expect(confirm).toBeEnabled());
@@ -3693,7 +3756,7 @@ describe("新版词库手工闭环", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "解除配对" }));
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "flat" }
     });
     fireEvent.click(screen.getByRole("button", { name: "保存完整草稿" }));
@@ -3737,7 +3800,7 @@ describe("新版词库手工闭环", () => {
         api,
         `/lexicon-next/${id}?target_locale=en-US&medium_locale=zh-Hans`
       );
-      await screen.findByDisplayValue("centre");
+      await screen.findByTestId("lexicon-next-editor");
       expect(
         screen.getByRole("combobox", { name: "目标语言" }).closest(".ui-select")
       ).toHaveTextContent("美式英语");
@@ -3767,7 +3830,7 @@ describe("新版词库手工闭环", () => {
       }
     });
     mount(api);
-    await screen.findByDisplayValue("centre");
+    await screen.findByTestId("lexicon-next-editor");
     fireEvent.click(stepButton(/词义与例句/));
     await edit("英式英语词形", "centre");
     fireEvent.click(stepButton(/词义与例句/));
@@ -3809,7 +3872,7 @@ describe("新版词库手工闭环", () => {
     const meaningId = saved.draft.meanings[0].id;
     await waitForEntryReady();
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "local unsaved" }
     });
     expect(
@@ -3829,10 +3892,10 @@ describe("新版词库手工闭环", () => {
       const api = requests();
       api.save.mockRejectedValue(new HttpError(status, "rejected"));
       mount(api);
-      await screen.findByDisplayValue("centre");
+      await screen.findByTestId("lexicon-next-editor");
       fireEvent.click(stepButton(/词义与例句/));
       fireEvent.click(stepButton(/^预览/));
-      fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+      fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
         target: { value: "local" }
       });
       fireEvent.click(button("保存完整草稿"));
@@ -3889,9 +3952,9 @@ describe("新版词库手工闭环", () => {
       )
     );
     mount(api);
-    await screen.findByDisplayValue("centre");
+    await screen.findByTestId("lexicon-next-editor");
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "local" }
     });
     fireEvent.click(button("保存完整草稿"));
@@ -3921,9 +3984,9 @@ describe("新版词库手工闭环", () => {
     api.capabilities.mockResolvedValue(caps);
     api.get.mockResolvedValue({ ...entry, owner_id: "another-editor" });
     fireEvent.click(button("重新检查"));
-    await screen.findByDisplayValue("centre");
+    await screen.findByTestId("lexicon-next-editor");
     fireEvent.click(stepButton(/词义与例句/));
-    expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "词条" })).toBeNull();
     fireEvent.click(stepButton(/词义与例句/));
     expect(screen.queryByRole("button", { name: "添加词义" })).toBeNull();
     act(() =>
@@ -3971,7 +4034,7 @@ describe("新版词库手工闭环", () => {
     await waitForEntryReady();
     fireEvent.click(stepButton(/词义与例句/));
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "local" }
     });
     fireEvent.click(screen.getByRole("link", { name: "智能词库" }));
@@ -3985,7 +4048,7 @@ describe("新版词库手工闭环", () => {
       })
     );
     fireEvent.click(button("保存完整草稿"));
-    expect(screen.getByRole("textbox", { name: "词头" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "词条" })).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "目标语言" })).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "媒介语言" })).toBeDisabled();
     await act(async () =>
@@ -4003,7 +4066,8 @@ describe("新版词库手工闭环", () => {
       draft: { ...entry.draft, headword: "latest" }
     });
     await act(() => router.navigate(`/lexicon-next/${id}`));
-    await screen.findByDisplayValue("latest");
+    await screen.findByTestId("lexicon-next-editor");
+    fireEvent.click(stepButton(/^预览/));
     expect(screen.getByDisplayValue("latest")).toBeInTheDocument();
   });
 
@@ -4018,9 +4082,10 @@ describe("新版词库手工闭环", () => {
     const { router } = mount(api);
     await waitForEntryReady();
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "saved before leaving" }
     });
+    expect(screen.getByText(/词条拼写已修改/)).toBeVisible();
     fireEvent.click(button("保存完整草稿"));
     await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
 
@@ -4038,6 +4103,390 @@ describe("新版词库手工闭环", () => {
 
     await screen.findByRole("button", { name: "创建词条" });
     expect(router.state.location.pathname).toBe("/lexicon-next");
+  });
+  it("预览与仅改拼写保存均排除为第 3 步自动补出的空模板", async () => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      form_editor: true,
+      grammar_structures: true,
+      definition_details: true,
+      meaning_groups: true
+    });
+    const original = {
+      ...entry.draft,
+      form_editor: applyFormsStructure(emptyFormEditor(), formsFixture()),
+      grammar_structures: [],
+      meaning_groups: []
+    };
+    api.get.mockResolvedValue({ ...entry, draft: original });
+    api.save.mockImplementation(async (_id, input) => ({
+      ...entry,
+      draft: input.draft,
+      revision: 2
+    }));
+    mount(api, `/lexicon-next/${id}?step=preview`);
+    const pane = within(
+      await screen.findByRole("region", { name: "草稿预览" })
+    );
+    expect(pane.queryByText("语法结构尚未完整配置")).toBeNull();
+    expect(pane.getByText("暂无词义与例句")).toBeVisible();
+    fireEvent.change(pane.getByRole("textbox", { name: "词条" }), {
+      target: { value: "centres" }
+    });
+    fireEvent.click(button("保存完整草稿"));
+    await waitFor(() => expect(api.save).toHaveBeenCalledOnce());
+    expect(api.save.mock.calls[0]![1].draft).toMatchObject({
+      headword: "centres",
+      grammar_structures: [],
+      meaning_groups: [],
+      meanings: []
+    });
+  });
+  it("同一已发布修订的草稿可听正式词形，改稿立即隔离旧版录音", async () => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      form_editor: true,
+      publishing: true
+    });
+    const editor = applyFormsStructure(
+      emptyFormEditor(),
+      formsFixture({ forms: [ukUsFormFixture()] })
+    );
+    const draft = { ...entry.draft, form_editor: editor };
+    const frozen = structuredClone(draft);
+    if (!("contents" in frozen.form_editor))
+      throw new Error("shared form editor expected");
+    const v = frozen.form_editor.contents[0]!.regional_variants;
+    if (v.mode !== "uk_us") throw new Error("expected dialect variants");
+    v.uk.pronunciations[0]!.voice_profile = {
+      voices: [
+        {
+          voice_id: "sonia",
+          locale: "en-GB",
+          enabled: true,
+          rate_percent: 0,
+          audio_asset_id: UUIDS.form
+        }
+      ]
+    };
+    api.get.mockResolvedValue({ ...entry, draft });
+    const summary = {
+      ...publishedState(),
+      revision: 1,
+      has_unpublished_changes: false,
+      current: { id: "pub", revision: 1 }
+    };
+    api.publication.mockResolvedValue({
+      ...summary,
+      current: {
+        ...summary.current,
+        snapshot: {
+          draft: frozen,
+          sentence_resources: [],
+          relation_targets: []
+        }
+      }
+    });
+    mount(
+      { ...api, entryStates: vi.fn().mockResolvedValue([summary]) },
+      `/lexicon-next/${id}?step=preview&target_locale=en-GB`
+    );
+    await screen.findByRole("button", { name: "查看已发布版本" });
+    const play = () =>
+      screen.getByRole("button", { name: "原形 centre 英式 播放语音" });
+    await waitFor(() => expect(play()).toBeEnabled());
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
+      target: { value: "centres" }
+    });
+    expect(play()).toBeDisabled();
+    expect(api.publicationPreview).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+  function regionalAudioPage() {
+    const api = requests();
+    useAuthStore.setState({
+      profile: {
+        ...useAuthStore.getState().profile!,
+        permissions: ["words.access", "words.edit", "words.publish"]
+      }
+    });
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      form_editor: true,
+      definition_details: true,
+      publishing: true,
+      grammar_structures: true,
+      grammar_audio: true
+    });
+    const draft = {
+      ...entry.draft,
+      grammar_structures: [
+        {
+          id: "pattern",
+          part_of_speech: "noun",
+          sub_pos_codes: ["N-COUNT"],
+          variants: ["en-GB", "en-US"].map((locale, i) => ({
+            id: "g" + i,
+            locale,
+            content: {
+              version: 2,
+              text: i ? "at the center" : "at the centre",
+              annotations: []
+            }
+          }))
+        }
+      ],
+      form_editor: applyFormsStructure(
+        emptyFormEditor(),
+        formsFixture({ forms: [ukUsFormFixture()] })
+      ),
+      meanings: [
+        {
+          id: "place",
+          part_of_speech: "noun",
+          equivalents: [],
+          definitions: (["en-GB", "en-US"] as const).map((locale, i) => ({
+            id: "d" + i,
+            locale,
+            style: "definition",
+            text: i ? "The center in America" : "The centre in Britain",
+            voice_profile: {
+              voices: [
+                {
+                  enabled: true,
+                  locale,
+                  voice_id: "speaker" + i,
+                  rate_percent: 0,
+                  audio_asset_id: "clip" + i
+                }
+              ]
+            }
+          }))
+        }
+      ]
+    };
+    api.get.mockResolvedValue({ ...entry, draft });
+    api.publication.mockResolvedValue({
+      entry_id: id,
+      status: "published",
+      lifecycle_revision: 2,
+      has_unpublished_changes: true,
+      current: {
+        id: "live",
+        revision: 1,
+        entry_id: id,
+        lifecycle_revision: 2,
+        snapshot: { draft, sentence_resources: [], relation_targets: [] }
+      }
+    });
+    mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
+    return api;
+  }
+  it.each([false, true])(
+    "英美两条解释同存时摘要选当前口音，全部释义保留两套原文和各自音频，快照 %s",
+    async (published) => {
+      const api = regionalAudioPage();
+      const toggle = await screen.findByRole("radio", { name: "已发布版本" });
+      if (published) fireEvent.click(toggle);
+      const pane = within(
+        await screen.findByRole("region", {
+          name: published ? "已发布版本" : "草稿预览"
+        })
+      );
+      fireEvent.click(pane.getByRole("radio", { name: "美式" }));
+      expect(pane.getAllByText("The center in America")[0]).toBeVisible();
+      expect(
+        pane.getByRole("button", { name: "英文释义 播放语音" })
+      ).toBeEnabled();
+      fireEvent.click(pane.getByRole("button", { name: "全部释义" }));
+      const dialog = within(await screen.findByRole("dialog"));
+      expect(dialog.getByText("The centre in Britain")).toBeVisible();
+      expect(dialog.getByText("The center in America")).toBeVisible();
+      const plays = dialog.getAllByRole("button", {
+        name: "英文释义 播放语音"
+      });
+      expect(plays).toHaveLength(2);
+      expect(plays.every((b) => !b.hasAttribute("disabled"))).toBe(true);
+      expect(plays.map((b) => b.getAttribute("data-playback-dialect"))).toEqual(
+        ["uk", "us"]
+      );
+      expect(api.save).not.toHaveBeenCalled();
+    }
+  );
+  it("全部语法保留另一口音的语法正文及其语音归属", async () => {
+    regionalAudioPage();
+    fireEvent.click(await screen.findByRole("button", { name: "全部语法 1" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("at the centre")).toBeVisible();
+    expect(dialog.getByText("at the center")).toBeVisible();
+    expect(
+      dialog
+        .getAllByRole("button", { name: "播放语音" })
+        .map((b) => b.getAttribute("data-playback-dialect"))
+    ).toEqual(["uk", "us"]);
+  });
+  it("准备的词形配音在本轮复核可播放，切换口音、快照或改稿不会串用", async () => {
+    const api = regionalAudioPage();
+    const resolve = vi
+      .spyOn(voiceEditorSource.adminVoicePreviewAdapter, "resolveAudio")
+      .mockImplementation(() => new Promise(() => {}));
+    onTestFinished(() => {
+      resolve.mockRestore();
+    });
+    api.publicationPreview.mockResolvedValue({
+      entry_id: id,
+      revision: 1,
+      lifecycle_revision: 2,
+      preview_token: "a".repeat(64),
+      issues: [],
+      warnings: [],
+      can_publish: true,
+      prepared_form_audio: [
+        {
+          target_id: UUIDS.pronunciation_2,
+          asset_id: UUIDS.form,
+          locale: "en-GB"
+        }
+      ]
+    });
+    const form = () =>
+      screen.getByRole("button", { name: "原形 centre 英式 播放语音" });
+    await screen.findByRole("radio", { name: "已发布版本" });
+    expect(form()).toBeDisabled();
+    fireEvent.click(button("查看检查状态"));
+    await screen.findByRole("button", { name: "确认发布" });
+    expect(form()).toBeEnabled();
+    fireEvent.click(form());
+    expect(resolve).toHaveBeenCalledWith(UUIDS.form, expect.anything());
+    fireEvent.click(screen.getByRole("radio", { name: "美式" }));
+    expect(
+      screen.getByRole("button", { name: "原形 center 美式 播放语音" })
+    ).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "已发布版本" }));
+    expect(form()).toBeDisabled();
+    fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
+    expect(form()).toBeEnabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
+      target: { value: "centres" }
+    });
+    expect(form()).toBeDisabled();
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.publish).not.toHaveBeenCalled();
+  });
+  it("英美异拼在预览内联动拼写和词义，不更改账号或保存草稿", async () => {
+    const api = requests();
+    api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: {
+        ...entry.draft,
+        form_editor: applyFormsStructure(
+          emptyFormEditor(),
+          formsFixture({ forms: [ukUsFormFixture()] })
+        ),
+        meanings: [
+          {
+            id: "place",
+            part_of_speech: "noun",
+            definitions: [
+              {
+                id: "d1",
+                locale: "en-GB",
+                text: "British description",
+                style: "definition"
+              },
+              {
+                id: "d2",
+                locale: "en-US",
+                text: "American description",
+                style: "definition"
+              }
+            ],
+            equivalents: []
+          }
+        ]
+      }
+    });
+    mount(api, `/lexicon-next/${id}?step=preview`);
+    const pane = within(
+      await screen.findByRole("region", { name: "草稿预览" })
+    );
+    fireEvent.click(pane.getByRole("radio", { name: "英式" }));
+    expect(pane.getAllByText("British description")[0]).toBeVisible();
+    fireEvent.click(pane.getByRole("radio", { name: "美式" }));
+    expect(pane.getByText("center")).toBeVisible();
+    expect(pane.getAllByText("American description")[0]).toBeVisible();
+    expect(pane.queryByText("British description")).toBeNull();
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.publicationPreview).not.toHaveBeenCalled();
+  });
+  it("按词义身份切换预览，搜索不改顺序、切换词性不写草稿", async () => {
+    const api = requests();
+    const verbs = formsFixture({
+      pos: "verb",
+      pos_id: "verb",
+      forms: [commonFormFixture({ id: "verb-form", spelling: "placed" })]
+    });
+    const editor = applyFormsStructure(emptyFormEditor(), {
+      pos: [...formsFixture().pos, ...verbs.pos]
+    });
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      form_editor: true,
+      form_question_eligibility: true
+    });
+    api.get.mockResolvedValue({
+      ...entry,
+      draft: {
+        ...entry.draft,
+        form_editor: editor,
+        form_question_eligibility: [{ form_id: "verb-form", eligible: false }],
+        meanings: Array.from({ length: 8 }, (_, i) => ({
+          id: "m" + i,
+          part_of_speech: i === 7 ? "verb" : "noun",
+          definitions: [
+            {
+              id: "d" + i,
+              text: "Example " + i,
+              style: "definition",
+              locale: "en"
+            }
+          ],
+          equivalents: []
+        }))
+      }
+    });
+    mount(api, `/lexicon-next/${id}?step=preview`);
+    const dir = await screen.findByRole("navigation", { name: "词义目录" });
+    const pane = screen.getByRole("region", { name: "草稿预览" });
+    expect(
+      within(pane).getByRole("button", { name: "编辑词义 1" })
+    ).toBeVisible();
+    expect(
+      within(pane).queryByRole("button", { name: "编辑词义 8" })
+    ).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜索词义" }), {
+      target: { value: "Example 7" }
+    });
+    expect(within(dir).queryByRole("button", { name: "词义 1" })).toBeNull();
+    fireEvent.click(within(dir).getByRole("button", { name: "词义 8" }));
+    expect(
+      within(pane).getByRole("button", { name: "编辑词义 8" })
+    ).toBeVisible();
+    expect(within(pane).getByText("placed")).toBeVisible();
+    fireEvent.click(button("词形与出题"));
+    const drawer = await screen.findByRole("dialog");
+    expect(drawer).toHaveTextContent("词形与出题");
+    expect(within(drawer).getByText("不参与出题")).toBeVisible();
+    fireEvent.click(within(drawer).getByRole("button", { name: "关闭" }));
+    fireEvent.click(within(pane).getByRole("radio", { name: /名词/ }));
+    expect(
+      within(pane).getByRole("button", { name: "编辑词义 1" })
+    ).toBeVisible();
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.publicationPreview).not.toHaveBeenCalled();
   });
   it("从预览目录定位指定词义，再进入该词义编辑而不保存草稿", async () => {
     const scroll = HTMLElement.prototype.scrollIntoView;
@@ -4066,7 +4515,9 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(second);
     expect(first).not.toHaveAttribute("aria-current");
     expect(second).toHaveAttribute("aria-current", "location");
-    expect(document.activeElement).toHaveAccessibleName(/词义 2/);
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAccessibleName(/词义 2/)
+    );
     fireEvent.click(button("编辑词义 2"));
     expect(stepButton(/^词义与例句/)).toHaveAttribute("aria-current", "step");
     await waitFor(() =>
@@ -4101,15 +4552,15 @@ describe("新版词库手工闭环", () => {
       }
     });
     mount({ ...api, entryStates }, `/lexicon-next/${id}?step=preview`);
-    const input = await screen.findByRole("textbox", { name: "词头" });
+    const input = await screen.findByRole("textbox", { name: "词条" });
     fireEvent.change(input, { target: { value: "unsaved" } });
     expect(entryStates).toHaveBeenCalled();
     expect(api.publication).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("radio", { name: "已发布版本" }));
     await waitFor(() => expect(api.publication).toHaveBeenCalledOnce());
-    expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "词条" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
-    expect(await screen.findByRole("textbox", { name: "词头" })).toHaveValue(
+    expect(await screen.findByRole("textbox", { name: "词条" })).toHaveValue(
       "unsaved"
     );
   });
@@ -4142,7 +4593,7 @@ describe("新版词库手工闭环", () => {
     mount(api, `/lexicon-next/${id}?published_sense=gone`);
     await screen.findByText("正在读取发布状态");
     const assertReadOnly = () => {
-      expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
+      expect(screen.queryByRole("textbox", { name: "词条" })).toBeNull();
       expect(screen.queryByRole("button", { name: "保存完整草稿" })).toBeNull();
       expect(
         screen.queryByRole("button", { name: "复核并准备配音" })
@@ -4156,7 +4607,7 @@ describe("新版词库手工闭环", () => {
     await screen.findByText("暂无已发布版本");
     assertReadOnly();
     fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
-    expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
       entry.draft.headword
     );
     expect(api.save).not.toHaveBeenCalled();
@@ -4190,6 +4641,7 @@ describe("新版词库手工闭环", () => {
       }
     });
     mount(api, `/lexicon-next/${id}?step=preview`);
+    fireEvent.click(await screen.findByRole("button", { name: "词义 2" }));
     fireEvent.click(await screen.findByRole("button", { name: "编辑词义 2" }));
     await waitFor(() =>
       expect(
@@ -4238,6 +4690,66 @@ describe("新版词库手工闭环", () => {
     expect(
       screen.getByRole("heading", { name: /词义 1.*短语名词/ })
     ).toBeVisible();
+  });
+  it("无例句权限不会把未知数量报成零，发布目录使用公开文本计数且不请求原资源", async () => {
+    const api = requests();
+    useAuthStore.setState({
+      profile: {
+        ...useAuthStore.getState().profile!,
+        role: "admin",
+        permissions: ["words.access"]
+      }
+    });
+    api.capabilities.mockResolvedValue({
+      ...caps,
+      publishing: true,
+      sentences: true,
+      sentence_drafts: true,
+      sentence_details: true
+    });
+    const draft = {
+      ...entry.draft,
+      meanings: ["first", "other"].map((id) => ({
+        id,
+        part_of_speech: "noun",
+        definitions: [],
+        equivalents: []
+      }))
+    };
+    api.get.mockResolvedValue({ ...entry, draft });
+    api.publication.mockResolvedValue({
+      ...publishedState(),
+      current: {
+        id: "frozen",
+        revision: 1,
+        sentence_texts: {
+          by_meaning: [{ meaning_id: "first", example_indices: [0] }],
+          examples: [
+            [{ locale: "en-GB", text: "Visible text only.", translations: [] }]
+          ]
+        },
+        snapshot: { draft, sentence_resources: [], relation_targets: [] }
+      }
+    });
+    mount(api, `/lexicon-next/${id}?step=preview`);
+    const pane = within(
+      await screen.findByRole("region", { name: "草稿预览" })
+    );
+    expect(pane.getByText("没有例句查看权限")).toBeVisible();
+    expect(
+      pane.getByRole("navigation", { name: "词义目录" })
+    ).not.toHaveTextContent("0 条例句");
+    expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
+    fireEvent.click(pane.getByRole("radio", { name: "已发布版本" }));
+    const live = within(
+      await screen.findByRole("region", { name: "已发布版本" })
+    );
+    expect(live.getByRole("button", { name: "词义 1" })).toHaveTextContent(
+      "1 条例句"
+    );
+    expect(live.getByText("Visible text only.")).toBeVisible();
+    expect(live.getAllByRole("heading", { name: "多维例句" })).toHaveLength(1);
+    expect(api.sentence).not.toHaveBeenCalled();
   });
   it("已发布词义链接打开只读快照，切换版本保留本地编辑且不会保存或发布", async () => {
     const style = document.createElement("style");
@@ -4334,18 +4846,26 @@ describe("新版词库手工闭环", () => {
     expect(within(snapshot).getByText("published spelling")).toBeVisible();
     expect(within(snapshot).getByText("older spelling")).toBeVisible();
     expect(within(snapshot).queryByText("US-only spelling")).toBeNull();
+    expect(
+      within(snapshot)
+        .getByRole("heading", { name: /词义 1/ })
+        .closest("[tabindex]")
+    ).toHaveFocus();
     fireEvent.click(
-      within(snapshot).getByText("词形出题设置", { selector: "summary" })
+      within(snapshot).getByRole("button", { name: "词形与出题" })
     );
+    const formsDrawer = await screen.findByRole("dialog");
+    expect(formsDrawer).toHaveTextContent("词形与出题");
     for (const [label, status] of [
       ["名词", "参与出题"],
       ["动词", "不参与出题"]
     ] as const) {
-      const pos = within(snapshot).getByRole("region", { name: label });
+      const pos = within(formsDrawer).getByRole("region", { name: label });
       const group = within(pos).getByRole("region", { name: /第 1 组/ });
-      expect(within(group).getByText("fish")).toBeVisible();
+      expect(within(group).getAllByText("fish")).toHaveLength(2);
       expect(within(group).getByText(status, { exact: true })).toBeVisible();
     }
+    fireEvent.click(within(formsDrawer).getByRole("button", { name: "关闭" }));
     const frozenExample = within(snapshot).getByText("Frozen example.");
     expect(frozenExample).toBeVisible();
     expect(getComputedStyle(frozenExample).fontFamily).toBe(
@@ -4355,21 +4875,16 @@ describe("新版词库手工闭环", () => {
     expect(within(snapshot).queryByText("US-only example.")).toBeNull();
     expect(api.sentence).not.toHaveBeenCalled();
     expect(api.assessment).not.toHaveBeenCalled();
-    expect(
-      within(snapshot)
-        .getByRole("heading", { name: /词义 1/ })
-        .closest("[tabindex]")
-    ).toHaveFocus();
-    expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "词条" })).toBeNull();
     expect(screen.queryByRole("button", { name: "复核并准备配音" })).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "local edit" }
     });
     fireEvent.click(screen.getByRole("radio", { name: "已发布版本" }));
     expect(screen.getByText("published spelling")).toBeVisible();
     fireEvent.click(screen.getByRole("radio", { name: "当前草稿" }));
-    expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+    expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
       "local edit"
     );
     expect(api.save).not.toHaveBeenCalled();
@@ -4499,20 +5014,27 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "复核并准备配音" })
     );
-    const warningList = within(
-      await screen.findByRole("region", { name: "发布检查结果" })
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看检查结果" })
     );
-    expect(
-      warningList
-        .getAllByRole("button", { name: "请选择释义等级" })
-        .map((button) => button.closest("li")?.textContent)
-    ).toEqual([
-      "词义 1 · 美式英语释义 2 · 请选择释义等级",
-      "词义 1 · 英式英语释义 3 · 请选择释义等级",
-      "词义 2 · 简体中文解释 1 · 请选择释义等级",
-      "词义 2 · 简体中文解释 2 · 请选择释义等级",
-      "请选择释义等级"
-    ]);
+    const warningList = within(await screen.findByRole("dialog"));
+    const actions = warningList.getAllByRole("button", {
+      name: "去补充 请选择释义等级"
+    });
+    const positions = [
+      "词义 1 · 美式英语释义 2",
+      "词义 1 · 英式英语释义 3",
+      "词义 2 · 简体中文解释 1",
+      "词义 2 · 简体中文解释 2"
+    ];
+    expect(actions).toHaveLength(positions.length);
+    actions.forEach((action, index) => {
+      expect(action).toHaveAccessibleDescription(positions[index]);
+      expect(action.closest("li")).toHaveTextContent("请选择释义等级");
+    });
+    const unknown = warningList.getByRole("button", { name: "请选择释义等级" });
+    expect(unknown).not.toHaveAccessibleDescription();
+    expect(unknown).toBeVisible();
     for (const location of [/通用英语语法结构/, /通用英语词形/]) {
       expect(warningList.getByText(location)).toBeVisible();
       expect(warningList.queryByRole("button", { name: location })).toBeNull();
@@ -4559,7 +5081,7 @@ describe("新版词库手工闭环", () => {
     mount(api);
     await waitForEntryReady();
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "saved revision" }
     });
     fireEvent.click(button("保存完整草稿"));
@@ -4577,10 +5099,10 @@ describe("新版词库手工闭环", () => {
   it("撤销编辑权限后的导航与语言切换不会因缓存清理丢失本地草稿", async () => {
     const api = requests();
     mount(api);
-    await screen.findByDisplayValue("centre");
+    await screen.findByTestId("lexicon-next-editor");
     fireEvent.click(stepButton(/词义与例句/));
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "unsaved after revocation" }
     });
     act(() =>
@@ -4602,7 +5124,7 @@ describe("新版词库手工闭环", () => {
   it("删除词义前确认全部语言范围；取消和校验失败均保留草稿", async () => {
     const api = requests();
     mount(api);
-    await screen.findByDisplayValue("centre");
+    await screen.findByTestId("lexicon-next-editor");
     fireEvent.click(stepButton(/词义与例句/));
     fireEvent.click(stepButton(/词义与例句/));
     await chooseBasicPos();
@@ -4853,7 +5375,7 @@ it("列表查询筛选与分页走新版接口，列表入口和创建入口使�
     })
   );
   fireEvent.click(button("继续创建"));
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(stepButton(/词义与例句/));
   expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
 });
@@ -6521,11 +7043,11 @@ it("权限与冲突不丢失选择，垃圾桶固定归档，归档词条打开�
     screen.getByRole("checkbox", { name: "选择「centre」" })
   ).toBeChecked();
   fireEvent.click(button("查看"));
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(stepButton(/词义与例句/));
   expect(router.state.location.pathname).toBe(`/lexicon-next/${id}`);
   fireEvent.click(stepButton(/^预览/));
-  expect(screen.getByRole("textbox", { name: "词头" })).toBeDisabled();
+  expect(screen.getByRole("textbox", { name: "词条" })).toBeDisabled();
   expect(api.save).not.toHaveBeenCalled();
 });
 it("批量防误选覆盖本页与其他页，保留检查引用，退出后恢复单条移入", async () => {
@@ -6973,7 +7495,7 @@ it("保存移除最后一项媒介内容后，返回列表立即刷新统计与�
   await screen.findByText("centre");
   await waitFor(() => expect(api.creators).toHaveBeenCalledTimes(1));
   fireEvent.click(button("继续创建"));
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(stepButton(/词义与例句/));
   fireEvent.click(stepButton(/词义与例句/));
   await chooseBasicPos("词义 1 词性");
@@ -7050,19 +7572,19 @@ it("编辑期间被归档后保留本地输入并转只读，不引导丢弃草�
     new HttpError(409, "归档词条不能编辑", [], "entry_archived")
   );
   const { client } = mount(api);
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(stepButton(/词义与例句/));
   expect(
     screen.getByText("已发布", { selector: ".forms-heading .ui-tag" })
   ).toBeVisible();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "local unsaved" }
   });
   fireEvent.click(button("保存完整草稿"));
   await screen.findByText(/词条已被归档/);
   expect(screen.getByDisplayValue("local unsaved")).toBeVisible();
-  expect(screen.getByRole("textbox", { name: "词头" })).toBeDisabled();
+  expect(screen.getByRole("textbox", { name: "词条" })).toBeDisabled();
   expect(button("保存完整草稿")).toBeDisabled();
   expect(
     screen.queryByRole("button", { name: "比较服务器版本" })
@@ -7453,7 +7975,7 @@ it("完整保存前清理其他词形中的历史失配富文本", async () => {
   await screen.findByLabelText("编辑原形内容", { selector: "button" });
   fireEvent.click(stepButton(/^词义与例句/));
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "centre later" }
   });
   fireEvent.click(button("保存完整草稿"));
@@ -7537,7 +8059,7 @@ it("冲突后内容窗口未关闭时禁止重载远端，关闭后才能采纳�
   );
   fireEvent.click(steps.getByRole("button", { name: /^词义与例句/ }));
   fireEvent.click(steps.getByRole("button", { name: /^预览/ }));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "local" }
   });
   fireEvent.click(textAction("保存完整草稿"));
@@ -7746,7 +8268,7 @@ it("Step3 按 Step2 词性归类，切换词性与折叠不丢失多语言内容
   };
   api.get.mockResolvedValue({ ...entry, draft: original });
   mount(api);
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(stepButton(/^词义与例句/));
   expect(screen.getByRole("tab", { name: /名词/ })).toHaveAttribute(
     "aria-selected",
@@ -7832,7 +8354,7 @@ it("Step3 释义跟随顶部语言选择，保留已有通用英语内容及完�
   expect(
     screen.queryByRole("checkbox", { name: "编辑通用英语内容" })
   ).toBeNull();
-  expect(screen.queryByRole("textbox", { name: "词头" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "词条" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "语言变体" })).toBeNull();
   expect(screen.queryByRole("radiogroup", { name: "方言" })).toBeNull();
   expect(
@@ -8530,9 +9052,9 @@ it.each([false, true])(
       }
     });
     mount(api);
-    await screen.findByDisplayValue("centre");
+    await screen.findByTestId("lexicon-next-editor");
     fireEvent.click(stepButton(/^预览/));
-    fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
       target: { value: "center" }
     });
     fireEvent.click(button("保存完整草稿"));
@@ -8787,9 +9309,9 @@ it("释义弹窗未应用时锁住语言切换和保存，取消不写宿主正�
     }
   });
   mount(api);
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "center" }
   });
   fireEvent.click(stepButton(/^词义与例句/));
@@ -8925,7 +9447,7 @@ it("Step3下一步和当前草稿预览都读取当前目标语言例句", async
     .mockReturnValueOnce(pendingExample.promise)
     .mockResolvedValue(source);
   mount(api, `/lexicon-next/${id}?target_locale=en-GB&medium_locale=zh-Hans`);
-  await screen.findByDisplayValue("centre");
+  await screen.findByTestId("lexicon-next-editor");
   fireEvent.click(button("展开词条概览"));
   const overviewDialog = within(
     screen.getByRole("dialog", { name: "词条概览" })
@@ -10158,7 +10680,7 @@ it("比较发布冲突的状态读取失败时保留未保存草稿并允许重�
   mount(api);
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
-  fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+  fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
     target: { value: "local-unsaved" }
   });
   fireEvent.click(button("保存完整草稿"));
@@ -10166,13 +10688,13 @@ it("比较发布冲突的状态读取失败时保留未保存草稿并允许重�
   api.workspaceEntry.mockRejectedValueOnce(new HttpError(503, "状态暂不可用"));
   fireEvent.click(button("比较服务器版本"));
   await screen.findByText("状态暂不可用");
-  expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
     "local-unsaved"
   );
   expect(button("比较服务器版本")).toBeEnabled();
   fireEvent.click(button("比较服务器版本"));
   await screen.findByText("服务器 · 版本 1");
-  expect(screen.getByRole("textbox", { name: "词头" })).toHaveValue(
+  expect(screen.getByRole("textbox", { name: "词条" })).toHaveValue(
     "local-unsaved"
   );
 });
@@ -10271,8 +10793,9 @@ it("发布缺项可切到缺失方言并聚焦对应语法编辑入口", async (
   await waitForEntryReady();
   fireEvent.click(stepButton(/^预览/));
   fireEvent.click(button("复核并准备配音"));
+  fireEvent.click(await screen.findByRole("button", { name: "查看检查结果" }));
   const problem = await screen.findByRole("button", {
-    name: "请完整填写语法结构的英美内容"
+    name: "去补充 请完整填写语法结构的英美内容"
   });
   expect(problem.closest("li")).toHaveTextContent("名词 · 美式英语语法结构 1");
   await waitFor(() => expect(problem).toBeEnabled());
@@ -10522,7 +11045,7 @@ it.each([
       // A normal edit also runs through the save guard.
       await screen.findByRole("button", { name: "编辑原形内容" });
       fireEvent.click(stepButton(/^预览/));
-      fireEvent.change(screen.getByRole("textbox", { name: "词头" }), {
+      fireEvent.change(screen.getByRole("textbox", { name: "词条" }), {
         target: { value: "centre edited" }
       });
       expected.headword = "centre edited";

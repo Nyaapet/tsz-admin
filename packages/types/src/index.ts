@@ -9,6 +9,7 @@ export type {
   FormAssistantResponse
 } from "./form-assistant";
 export type {
+  NextPreparedFormAudio,
   NextFollowAlongReadiness,
   NextPublicationPreviewWithReadiness
 } from "./publication-readiness";

@@ -1,6 +1,14 @@
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { useRef, useState } from "react";
+import { ArrowLeftRight } from "lucide-react";
+import {
+  createContext,
+  useContext,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type {
   NextSentence,
@@ -16,7 +24,7 @@ import {
   Space,
   Tag
 } from "@tsz/ui/admin/display";
-import { Select, Slider } from "@tsz/ui/admin/forms";
+import { Select, Slider, Segmented } from "@tsz/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { useAuthStore, usePermission } from "@/lib/auth";
@@ -44,25 +52,55 @@ type Session = {
   clicks: number;
   missing?: keyof typeof sentenceStyles;
 };
+// One short-lived session per meaning and version, shared through the drawer portal.
+const TranslationContext = createContext<{
+  choices: Map<string, Session>;
+  notify: () => void;
+} | null>(null);
+
+export function TranslationSessionProvider({
+  children
+}: {
+  children: ReactNode;
+}) {
+  const [choices] = useState(() => new Map<string, Session>());
+  const [, notify] = useReducer((n: number) => n + 1, 0);
+  return (
+    <TranslationContext.Provider value={{ choices, notify }}>
+      {children}
+    </TranslationContext.Provider>
+  );
+}
+
 function TranslationChoice({
   rows,
   reading,
   sessions,
+  compact,
+  details,
+  preferredTranslation,
   scope
 }: {
   rows: NextSentenceTranslation[];
   reading: string;
   sessions: Map<string, Session>;
+  compact?: boolean;
+  details?: (row: NextSentenceTranslation) => React.ReactNode;
+  preferredTranslation?: string;
   scope: string;
 }) {
   const { t } = useLexiconEditorTranslation();
-  const [state, setState] = useState<Session>(() => {
-    const saved = sessions.get(scope);
+  const shared = useContext(TranslationContext);
+  const memory = shared?.choices ?? sessions;
+  const [initial, setState] = useState<Session>(() => {
+    const saved = memory.get(scope);
     if (saved) return saved;
     const preferred = rows.filter(
       (row) => translationStyle(row) === "balanced_fluency"
     );
-    const selected = randomTranslation(preferred.length ? preferred : rows);
+    const selected =
+      rows.find((r) => r.id === preferredTranslation) ??
+      randomTranslation(preferred.length ? preferred : rows);
     const initial = {
       current: selected?.id,
       seen: selected ? [selected.id] : [],
@@ -72,12 +110,14 @@ function TranslationChoice({
           ? ("balanced_fluency" as const)
           : undefined
     };
-    sessions.set(scope, initial);
+    memory.set(scope, initial);
     return initial;
   });
+  const state = memory.get(scope) ?? initial;
   const select = (next: Session) => {
-    sessions.set(scope, next);
-    setState(next);
+    memory.set(scope, next);
+    if (shared) shared.notify();
+    else setState(next);
   };
   const row = rows.find((row) => row.id === state.current);
   if (!row)
@@ -117,27 +157,45 @@ function TranslationChoice({
         missing: undefined
       });
   };
+  const cycle = () => {
+    const next = nextTranslation(
+      rows,
+      state.current,
+      state.seen,
+      state.clicks,
+      reading
+    );
+    select({
+      current: next.row?.id,
+      seen: next.seen,
+      clicks: state.clicks + 1,
+      missing: next.missing
+    });
+  };
+  if (compact)
+    return (
+      <div className="review-translated">
+        <RichTextReadOnly value={row.content} />
+        {rows.length > 1 && (
+          <Button
+            type="text"
+            size="small"
+            aria-label={t("next_sentence_switch_translation")}
+            onClick={cycle}
+          >
+            {style && t(sentenceStyles[style])}
+            <ArrowLeftRight />
+          </Button>
+        )}
+      </div>
+    );
   return (
     <div>
       <div className="next-sentence-translation">
         <Button
           aria-label={t("next_sentence_switch_translation")}
           disabled={rows.length < 2}
-          onClick={() => {
-            const next = nextTranslation(
-              rows,
-              state.current,
-              state.seen,
-              state.clicks,
-              reading
-            );
-            select({
-              current: next.row?.id,
-              seen: next.seen,
-              clicks: state.clicks + 1,
-              missing: next.missing
-            });
-          }}
+          onClick={cycle}
         >
           <Tag>
             {style
@@ -202,6 +260,7 @@ function TranslationChoice({
           </div>
         )}
       </div>
+      {details?.(row)}
       {state.missing && (
         <p className="lexicon-next-muted">
           {t("next_sentence_style_missing", {
@@ -216,11 +275,16 @@ function TranslationChoice({
 export function SentenceReadingPreview({
   ids,
   resources,
-  target,
+  target: defaultTarget,
   medium,
   meaningLevel,
   requests,
-  onEditLevel
+  onEditLevel,
+  preferredVariant,
+  preferredTranslation,
+  headword,
+  compact = false,
+  review = false
 }: {
   ids: string[];
   resources?: Record<string, NextSentence>;
@@ -229,11 +293,18 @@ export function SentenceReadingPreview({
   meaningLevel?: string;
   requests: LexiconNextRequests;
   onEditLevel?: (variantId: string) => void;
+  compact?: boolean;
+  review?: boolean;
+  preferredVariant?: string;
+  preferredTranslation?: string;
+  headword?: string;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   const actor = useAuthStore((s) => s.profile);
   const canRead = usePermission("sentences.access");
   const canCreate = usePermission("sentences.create");
+  const [dialect, setDialect] = useState<string>();
+  const target = review && dialect ? dialect : defaultTarget;
   const [reading, setReading] = useState("C2");
   const [selected, setSelected] = useState<{
     context: string;
@@ -288,6 +359,13 @@ export function SentenceReadingPreview({
       sentence.draft.variants.map((variant) => [variant.id, sentence] as const)
     )
   );
+  const accents = Array.from(
+    new Set(
+      loaded.flatMap((sentence) =>
+        sentence.draft.variants.map((row) => row.locale)
+      )
+    )
+  );
   const variants = loaded.flatMap((q) =>
     q.draft.variants.filter((v) => v.locale === target)
   );
@@ -311,7 +389,9 @@ export function SentenceReadingPreview({
     selected?.context === context && levels.selectable.includes(selected.level)
       ? selected.level
       : levels.preferred;
-  const sorted = sortExamples(rows.filter((row) => row.level === level));
+  const sorted = level
+    ? sortExamples(rows.filter((row) => row.level === level))
+    : [];
   const ungraded = rows.filter(
     (row) => !sentenceLevels.some((grade) => grade === row.level)
   );
@@ -326,10 +406,11 @@ export function SentenceReadingPreview({
           : canAdminResourceAction(actor, "sentences", "edit", source.owner_id))
       );
     });
+  const examples = review ? [...sorted, ...ungraded] : sorted;
   const pageContext = JSON.stringify([
     context,
     level,
-    sorted.map((row) => row.id)
+    examples.map((row) => row.id)
   ]);
   const shown = page?.context === pageContext ? page.shown : 3;
   const names = (row: NextSentenceVariant) =>
@@ -351,165 +432,331 @@ export function SentenceReadingPreview({
           };
         }) ?? []
     );
+  const sources = (
+    items: NonNullable<NextSentenceVariant["metadata"]>["sources"]
+  ) =>
+    items
+      .map(({ title, url, locator, source_type }) =>
+        [t(`review_source_${source_type}`), title, url, locator]
+          .filter(Boolean)
+          .join(" · ")
+      )
+      .join(" / ");
+  function details(
+    row: NextSentenceVariant,
+    source: NextSentence,
+    translation?: NextSentenceTranslation
+  ) {
+    const original = sources(row.metadata?.sources ?? []),
+      translated = sources(translation?.metadata?.sources ?? []);
+    const tags = row.metadata?.tag_ids
+      ?.map((id) => catalog.data?.tags?.find((tag) => tag.id === id))
+      .map((tag) =>
+        tag
+          ? localizedCatalogName(tag, i18n.language)
+          : t("next_sentence_missing_option")
+      );
+    return (
+      <details className="review-sources">
+        <summary>{t("review_source_links")}</summary>
+        {original && (
+          <p>
+            {t("review_original_source")} · {original}
+          </p>
+        )}
+        {translated && (
+          <p>
+            {t("review_translation_source")} · {translated}
+          </p>
+        )}
+        {!!tags?.length && (
+          <p>
+            {t("review_tag")} · {tags.join(" / ")}
+          </p>
+        )}
+        {row.associations?.map((a) => (
+          <p key={a.id}>
+            {a.source_segments.map((s) => s.surface).join(" … ")} ·{" "}
+            {a.target.state === "pending"
+              ? [t("review_pending_link"), a.target.headword, a.target.gloss]
+                  .filter(Boolean)
+                  .join(" · ")
+              : t("review_linked")}
+          </p>
+        ))}
+        <p>
+          {t("next_sentence_reference_count")} · {source.reference_count}　v
+          {source.revision}
+        </p>
+      </details>
+    );
+  }
+  const translationScope = (row: NextSentenceVariant) => {
+    const source = sentenceByVariant.get(row.id)!;
+    return JSON.stringify([
+      actor?.id,
+      source.id,
+      source.revision,
+      row.id,
+      preferredTranslation,
+      target,
+      medium,
+      reading,
+      row.content,
+      row.translations
+    ]);
+  };
+  if (compact && !dialect && sorted.length && !ungraded.length) {
+    const row =
+      variants.find((v) => v.id === preferredVariant) ??
+      variants[0] ??
+      sorted[0]!;
+    const key = translationScope(row);
+    return (
+      <div className="review-sentence" aria-label={t("next_sentence_preview")}>
+        <PronunciationPreviewControls
+          size="small"
+          pronunciationId={row.id}
+          recommendationArea="example"
+          playbackOnly
+          assetOnly
+          dialect={target === "en-GB" ? "uk" : "us"}
+          ariaLabelPrefix={t("next_sentence_example")}
+          content={toRichTextV2(row.content)}
+          voiceProfile={row.voice_profile}
+          audioAssets={row.audio_assets}
+        />
+        <div>
+          {headword && !toRichTextV2(row.content).annotations.length ? (
+            <span className="lexicon-next-sentence-text is-reading-size">
+              {row.content.text
+                .split(/([\p{L}\p{M}’-]+)/u)
+                .map((part, i) =>
+                  part.toLowerCase() === headword.toLowerCase() ? (
+                    <b key={i}>{part}</b>
+                  ) : (
+                    part
+                  )
+                )}
+            </span>
+          ) : (
+            <RichTextReadOnly
+              className="lexicon-next-sentence-text is-reading-size"
+              value={row.content}
+            />
+          )}
+          <TranslationChoice
+            key={key}
+            compact
+            preferredTranslation={preferredTranslation}
+            scope={key}
+            sessions={sessions.current}
+            reading={reading}
+            rows={row.translations.filter(
+              (r) => r.locale === medium && r.content.text.trim()
+            )}
+          />
+        </div>
+        <small>
+          {[
+            t(target === "en-GB" ? "dialect_uk" : "dialect_us"),
+            ...names(row).map((x) => x.name)
+          ].join(" · ")}{" "}
+          <Tag>{row.level}</Tag>
+        </small>
+      </div>
+    );
+  }
+  const body = (
+    <div aria-label={t("next_sentence_preview")}>
+      <div className="next-sentence-fields">
+        {review && accents.some((locale) => locale !== defaultTarget) && (
+          <Segmented
+            aria-label={t("forms_dialect")}
+            value={target}
+            onChange={setDialect}
+            options={["en-GB", "en-US"].map((value) => ({
+              value,
+              label: t(value === "en-GB" ? "dialect_uk" : "dialect_us")
+            }))}
+          />
+        )}
+        <label>
+          {t("next_sentence_reading_level")}
+          <Select
+            aria-label={t("next_sentence_reading_level")}
+            value={reading}
+            options={sentenceLevels.map((value) => ({
+              value,
+              label: value
+            }))}
+            onChange={setReading}
+          />
+        </label>
+        {(["registers", "domains"] as const).map((kind) => (
+          <label key={kind}>
+            {kind === "registers"
+              ? t("next_sentence_register")
+              : t("next_sentence_domain")}
+            <Select
+              mode="multiple"
+              aria-label={t("next_sentence_filter_label", {
+                label: t(
+                  kind === "registers"
+                    ? "next_sentence_register"
+                    : "next_sentence_domain"
+                )
+              })}
+              value={kind === "registers" ? registers : domains}
+              placeholder={t("next_sentence_all")}
+              loading={catalog.isPending}
+              disabled={!catalog.data}
+              options={
+                catalog.data?.[kind].map((row) => ({
+                  value: row.id,
+                  label: localizedCatalogName(row, i18n.language)
+                })) ?? []
+              }
+              onChange={kind === "registers" ? setRegisters : setDomains}
+            />
+          </label>
+        ))}
+      </div>
+      {catalog.isError && (
+        <Alert
+          type="error"
+          title={t("next_sentence_catalog_failed")}
+          action={
+            <Button onClick={() => void catalog.refetch()}>{t("retry")}</Button>
+          }
+        />
+      )}
+      <Space wrap role="group" aria-label={t("next_sentence_level")}>
+        {(review ? levels.available : sentenceLevels).map((grade) => (
+          <Button
+            key={grade}
+            aria-pressed={level === grade}
+            disabled={!levels.selectable.includes(grade)}
+            onClick={() => setSelected({ context, level: grade })}
+          >
+            {grade} · {rows.filter((row) => row.level === grade).length}
+          </Button>
+        ))}
+      </Space>
+      {levels.fallback && (
+        <p className="lexicon-next-muted">
+          {t("next_sentence_level_fallback")}
+        </p>
+      )}
+      {ungraded.length > 0 && (
+        <Alert
+          type="info"
+          title={t("next_sentence_ungraded", { count: ungraded.length })}
+          action={
+            onEditLevel &&
+            firstEditable && (
+              <Button onClick={() => onEditLevel(firstEditable.id)}>
+                {t("next_sentence_set_level")}
+              </Button>
+            )
+          }
+        />
+      )}
+      {!sorted.length && !ungraded.length && (
+        <Empty
+          description={
+            variants.length
+              ? t("next_sentence_no_filter_results")
+              : t("next_sentence_no_target_examples")
+          }
+        />
+      )}
+      {examples.slice(0, shown).map((row) => {
+        const source = sentenceByVariant.get(row.id)!;
+        const scope = translationScope(row);
+        return (
+          <div className="next-sentence-reading-row" key={row.id}>
+            {review && (
+              <div className="review-sentence-name">
+                <strong>
+                  {t(target === "en-US" ? "dialect_us" : "dialect_uk")} ·{" "}
+                  {t("next_sentence_example")} {loaded.indexOf(source) + 1}
+                </strong>
+                <Tag>
+                  {sentenceLevels.includes(row.level)
+                    ? row.level
+                    : t("panel_level_not_set")}
+                </Tag>
+                {names(row).map(({ id, name }) => (
+                  <small key={id}>{name}</small>
+                ))}
+              </div>
+            )}
+            <Space wrap>
+              {!review && <Tag>{row.level}</Tag>}
+              <PronunciationPreviewControls
+                pronunciationId={row.id}
+                recommendationArea="example"
+                playbackOnly
+                assetOnly
+                dialect={target === "en-GB" ? "uk" : "us"}
+                ariaLabelPrefix={t("next_sentence_example")}
+                content={toRichTextV2(row.content)}
+                voiceProfile={row.voice_profile}
+                audioAssets={row.audio_assets}
+              />
+              <RichTextReadOnly
+                className="lexicon-next-sentence-text is-reading-size"
+                value={row.content}
+              />
+            </Space>
+            {!review && (
+              <Flex gap={8} wrap>
+                {names(row).map(({ id, name }) => (
+                  <Tag key={id}>{name}</Tag>
+                ))}
+              </Flex>
+            )}
+            {review &&
+              !row.translations.some(
+                (r) => r.locale === medium && r.content.text.trim()
+              ) &&
+              details(row, source)}
+            <TranslationChoice
+              preferredTranslation={preferredTranslation}
+              details={review ? (tr) => details(row, source, tr) : undefined}
+              key={scope}
+              scope={scope}
+              sessions={sessions.current}
+              reading={reading}
+              rows={row.translations.filter(
+                (t) => t.locale === medium && t.content.text.trim()
+              )}
+            />
+          </div>
+        );
+      })}
+      {examples.length > shown && (
+        <Button
+          onClick={() => setPage({ context: pageContext, shown: shown + 3 })}
+        >
+          {t("next_sentence_more")}
+        </Button>
+      )}
+    </div>
+  );
+  // The Step 4 drawer shares the workspace's playback lock with the summary.
   return (
     <EntryDialectContext.Provider
       value={target === "en-GB" ? "en-GB" : "en-US"}
     >
-      <PronunciationPreviewProvider readOnly>
-        <div aria-label={t("next_sentence_preview")}>
-          <div className="next-sentence-fields">
-            <label>
-              {t("next_sentence_reading_level")}
-              <Select
-                aria-label={t("next_sentence_reading_level")}
-                value={reading}
-                options={sentenceLevels.map((value) => ({
-                  value,
-                  label: value
-                }))}
-                onChange={setReading}
-              />
-            </label>
-            {(["registers", "domains"] as const).map((kind) => (
-              <label key={kind}>
-                {kind === "registers"
-                  ? t("next_sentence_register")
-                  : t("next_sentence_domain")}
-                <Select
-                  mode="multiple"
-                  aria-label={t("next_sentence_filter_label", {
-                    label: t(
-                      kind === "registers"
-                        ? "next_sentence_register"
-                        : "next_sentence_domain"
-                    )
-                  })}
-                  value={kind === "registers" ? registers : domains}
-                  placeholder={t("next_sentence_all")}
-                  loading={catalog.isPending}
-                  disabled={!catalog.data}
-                  options={
-                    catalog.data?.[kind].map((row) => ({
-                      value: row.id,
-                      label: localizedCatalogName(row, i18n.language)
-                    })) ?? []
-                  }
-                  onChange={kind === "registers" ? setRegisters : setDomains}
-                />
-              </label>
-            ))}
-          </div>
-          {catalog.isError && (
-            <Alert
-              type="error"
-              title={t("next_sentence_catalog_failed")}
-              action={
-                <Button onClick={() => void catalog.refetch()}>
-                  {t("retry")}
-                </Button>
-              }
-            />
-          )}
-          <Space wrap role="group" aria-label={t("next_sentence_level")}>
-            {sentenceLevels.map((grade) => (
-              <Button
-                key={grade}
-                aria-pressed={level === grade}
-                disabled={!levels.selectable.includes(grade)}
-                onClick={() => setSelected({ context, level: grade })}
-              >
-                {grade} · {rows.filter((row) => row.level === grade).length}
-              </Button>
-            ))}
-          </Space>
-          {levels.fallback && (
-            <p className="lexicon-next-muted">
-              {t("next_sentence_level_fallback")}
-            </p>
-          )}
-          {ungraded.length > 0 && (
-            <Alert
-              type="info"
-              title={t("next_sentence_ungraded", { count: ungraded.length })}
-              action={
-                onEditLevel &&
-                firstEditable && (
-                  <Button onClick={() => onEditLevel(firstEditable.id)}>
-                    {t("next_sentence_set_level")}
-                  </Button>
-                )
-              }
-            />
-          )}
-          {!sorted.length && !ungraded.length && (
-            <Empty
-              description={
-                variants.length
-                  ? t("next_sentence_no_filter_results")
-                  : t("next_sentence_no_target_examples")
-              }
-            />
-          )}
-          {sorted.slice(0, shown).map((row) => {
-            const source = sentenceByVariant.get(row.id)!;
-            const scope = JSON.stringify([
-              actor?.id,
-              source.id,
-              source.revision,
-              target,
-              medium,
-              reading,
-              row.content,
-              row.translations
-            ]);
-            return (
-              <div className="next-sentence-reading-row" key={row.id}>
-                <Space wrap>
-                  <Tag>{row.level}</Tag>
-                  <PronunciationPreviewControls
-                    pronunciationId={row.id}
-                    recommendationArea="example"
-                    playbackOnly
-                    assetOnly
-                    dialect={target === "en-GB" ? "uk" : "us"}
-                    ariaLabelPrefix={t("next_sentence_example")}
-                    content={toRichTextV2(row.content)}
-                    voiceProfile={row.voice_profile}
-                    audioAssets={row.audio_assets}
-                  />
-                  <RichTextReadOnly
-                    className="lexicon-next-sentence-text is-reading-size"
-                    value={row.content}
-                  />
-                </Space>
-                <Flex gap={8} wrap>
-                  {names(row).map(({ id, name }) => (
-                    <Tag key={id}>{name}</Tag>
-                  ))}
-                </Flex>
-                <TranslationChoice
-                  key={scope}
-                  scope={scope}
-                  sessions={sessions.current}
-                  reading={reading}
-                  rows={row.translations.filter(
-                    (t) => t.locale === medium && t.content.text.trim()
-                  )}
-                />
-              </div>
-            );
-          })}
-          {sorted.length > shown && (
-            <Button
-              onClick={() =>
-                setPage({ context: pageContext, shown: shown + 3 })
-              }
-            >
-              {t("next_sentence_more")}
-            </Button>
-          )}
-        </div>
-      </PronunciationPreviewProvider>
+      {review ? (
+        body
+      ) : (
+        <PronunciationPreviewProvider readOnly>
+          {body}
+        </PronunciationPreviewProvider>
+      )}
     </EntryDialectContext.Provider>
   );
 }

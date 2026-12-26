@@ -10,7 +10,9 @@ import { useState } from "react";
 import { lexiconEditorPanelMessages } from "./editor-panel-messages";
 import { useAdminModuleTranslation } from "@/i18n";
 
+import { reviewMessages } from "./review-messages";
 export const lexiconEditorMessages = {
+  ...reviewMessages,
   meaning_remove_definition_title: [
     "删除第 {{index}} 条{{label}}？",
     "刪除第 {{index}} 條{{label}}？",
@@ -342,7 +344,6 @@ export const lexiconEditorMessages = {
     "No published version"
   ],
   review_published: ["已发布版本", "已發布版本", "Published version"],
-  review_headword: ["词头", "詞頭", "Headword"],
   review_meaning: ["词义 {{index}}", "詞義 {{index}}", "Meaning {{index}}"],
   dialect_pair_gb: ["英式专用", "英式專用", "British-specific"],
   dialect_pair_us: ["美式专用", "美式專用", "American-specific"],

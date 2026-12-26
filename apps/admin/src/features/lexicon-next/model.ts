@@ -221,6 +221,22 @@ export function ensureMeaningTemplates(
   };
 }
 
+/** Empty scaffolding created on open belongs to Step 3, not to an untouched draft. */
+export function withoutEditorTemplates(
+  draft: NextDraft,
+  baseline: NextDraft,
+  saved: NextDraft
+): NextDraft {
+  if (baseline === saved) return draft;
+  if (draft === baseline) return saved;
+  // Preserve edits, including deliberately empty rows, references and reordering.
+  // A spelling-only change should not create meanings, groups or grammars.
+  const originalSpelling = { ...draft, headword: baseline.headword };
+  if (JSON.stringify(originalSpelling) === JSON.stringify(baseline))
+    return { ...saved, headword: draft.headword };
+  return draft;
+}
+
 export function withFormQuestionSettings(
   draft: NextDraft,
   updated: NextDraft,
@@ -635,7 +651,7 @@ export function draftProblem(
     max: number;
     multiline?: boolean;
   }[] = [
-    { text: draft.headword, label: t("review_headword"), max: 200 },
+    { text: draft.headword, label: t("review_entry"), max: 200 },
     ...draft.forms.map((row) => ({
       ...row,
       label: t("next_editor_forms_for_locale", {

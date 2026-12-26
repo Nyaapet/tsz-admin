@@ -30,10 +30,9 @@ export function ConsoleLayout() {
   const { t } = useAdminTranslation();
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const path = pathname.replace(/\/$/, "");
   const entry = matchPath(ADMIN_PAGE_ROUTES.lexiconNext.path, path);
-  const params = new URLSearchParams(search);
   const themedEntry =
     entry?.params.entryId &&
     ![
@@ -41,10 +40,7 @@ export function ConsoleLayout() {
       "/" + ADMIN_PAGE_ROUTES.lexiconStudio.path,
       "/" + ADMIN_PAGE_ROUTES.lookupIssues.path,
       "/" + ADMIN_PAGE_ROUTES.multiSelectReviews.path
-    ].includes(path) &&
-    !params.get("published_meaning") &&
-    !params.get("published_sense") &&
-    params.get("step") !== "preview";
+    ].includes(path);
   const themedLexicon =
     path === "/lexicon-next" ||
     path === "/" + ADMIN_PAGE_ROUTES.lexiconNextNew.path ||
@@ -52,7 +48,7 @@ export function ConsoleLayout() {
   const { theme, toggle } = useDashboardTheme(
     pathname === "/" || themedLexicon
   );
-  // 词库列表和前三步共用主题，包括挂在 body 上的菜单和弹窗。
+  // 词库列表和四步编辑共用主题，包括挂在 body 上的菜单和弹窗。
   useLayoutEffect(() => {
     if (!themedLexicon || !theme) return;
     document.body.dataset.dashboardTheme = theme;

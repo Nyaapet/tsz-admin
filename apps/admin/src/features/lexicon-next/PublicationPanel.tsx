@@ -2,11 +2,22 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
-  useId,
   useRef,
   useState,
   type ReactNode
 } from "react";
+import type { ReviewFeedback } from "./ReviewWorkspace";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  RefreshCw
+} from "lucide-react";
+import { Drawer } from "@tsz/ui/admin/overlays";
+import { PublicationResults } from "./PublicationResults";
+import "./review-publication.css";
 import { Link } from "react-router-dom";
 import { AdminText } from "@/i18n";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
@@ -21,14 +32,7 @@ import type {
   NextPublicationState,
   NextPublishInput
 } from "@tsz/types";
-import {
-  Alert,
-  Button,
-  Card,
-  PageHeader,
-  Space,
-  Tag
-} from "@tsz/ui/admin/display";
+import { Alert, Button, Tag } from "@tsz/ui/admin/display";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import {
   isSentenceReviewIssue,
@@ -53,6 +57,7 @@ const hasPreparationReceipt = (issue: NextPublicationIssue) =>
 
 export function PublicationPanel({
   entryId,
+  headword,
   accountId,
   active = true,
   revision,
@@ -76,11 +81,20 @@ export function PublicationPanel({
   sentenceRevisionKey,
   previewRequest = 0,
   saveAction,
+  renderPreview,
+  onPrevious,
+  onReturnDraft,
+  onViewPublished,
   viewingSnapshot = false
 }: {
   saveAction?: ReactNode;
+  renderPreview?: (feedback?: ReviewFeedback) => ReactNode;
+  onPrevious?: () => void;
+  onReturnDraft?: () => void;
+  onViewPublished?: () => void;
   viewingSnapshot?: boolean;
   entryId: string;
+  headword?: string;
   accountId?: string;
   active?: boolean;
   revision: number;
@@ -111,7 +125,10 @@ export function PublicationPanel({
   const { t } = useLexiconEditorTranslation();
   const testRun = readTestResourceRun();
   const [resuming, setResuming] = useState(false);
-  const issueId = useId();
+  const [sheet, setSheet] = useState<"issues" | "review">();
+  const [reviewIndex, selectReview] = useState(0);
+  const lastPointer = useRef<{ at: number; x: number; y: number }>(undefined);
+  const summary = useRef<HTMLHeadingElement>(null);
   const [pollError, setPollError] = useState<string>();
   const [record, setPreview] = useState<{
     value: NextPublicationPreviewWithReadiness;
@@ -179,6 +196,7 @@ export function PublicationPanel({
     [entryId, lifecycleRevision, previewScope, remember, revision, t]
   );
   useEffect(() => {
+    setSheet(undefined);
     checkVersion.current++;
     reviewRequests.current.clear();
     setPreview(undefined);
@@ -300,9 +318,27 @@ export function PublicationPanel({
     viewingSnapshot
   ]);
 
-  async function check(pollOnly: boolean) {
+  // A fast response can put the next confirmation under the same pointer.
+  // Keyboard activation is deliberate and has no pointer detail.
+  function rememberPointer(click?: React.MouseEvent) {
+    lastPointer.current = click?.detail
+      ? { at: performance.now(), x: click.clientX, y: click.clientY }
+      : undefined;
+  }
+  function trailingClick(event: React.MouseEvent) {
+    const last = lastPointer.current;
+    return (
+      event.detail > 0 &&
+      last &&
+      performance.now() - last.at < 500 &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) < 10
+    );
+  }
+  async function check(pollOnly: boolean, click?: React.MouseEvent) {
     if (lock.current || !ready || !base || command) return;
     lock.current = true;
+    setSheet(undefined);
+    rememberPointer(click);
     setPending(true);
     setError(undefined);
     setPreview(undefined);
@@ -319,9 +355,15 @@ export function PublicationPanel({
       if (version !== checkVersion.current) return;
       if (failure instanceof HttpError && failure.status < 500) remember(false);
       setError(
-        failure instanceof Error
-          ? failure.message
-          : t("next_editor_publish_check_failed")
+        failure instanceof HttpError && failure.status >= 500
+          ? t("next_editor_publish_check_failed") +
+              " (" +
+              failure.status +
+              ") " +
+              failure.message
+          : failure instanceof Error
+            ? failure.message
+            : t("next_editor_publish_check_failed")
       );
       if (failure instanceof HttpError && failure.status === 409) onConflict();
     } finally {
@@ -345,7 +387,11 @@ export function PublicationPanel({
     readRequestedPreview();
   }, [previewRequest, ready, pending, command, preparing]);
 
-  async function confirmReview(issue: EntryAssistantIssue) {
+  async function confirmReview(
+    issue: EntryAssistantIssue,
+    event: React.MouseEvent
+  ) {
+    if (trailingClick(event)) return;
     const { review_item_id: itemId, content_version: contentVersion } = issue;
     if (
       lock.current ||
@@ -359,6 +405,7 @@ export function PublicationPanel({
       !describeReview?.(issue)
     )
       return;
+    rememberPointer(event);
     const key = JSON.stringify([itemId, contentVersion]);
     const requestId = reviewRequests.current.get(key) ?? newWordNodeId();
     reviewRequests.current.set(key, requestId);
@@ -383,7 +430,6 @@ export function PublicationPanel({
         throw new Error(t("review_confirmation_failed"));
       confirmed = true;
       reviewRequests.current.delete(key);
-      setPreview(undefined);
       onReviewConfirmed?.();
       const next = await requests.publicationPreview(entryId, {
         ...base,
@@ -392,6 +438,7 @@ export function PublicationPanel({
       if (version === checkVersion.current) acceptPreview(next);
     } catch (failure) {
       if (version !== checkVersion.current) return;
+      if (confirmed) setPreview(undefined);
       if (failure instanceof HttpError && failure.status === 409) {
         reviewRequests.current.delete(key);
         setPreview(undefined);
@@ -465,44 +512,154 @@ export function PublicationPanel({
       setPending(false);
     }
   }
+  const reviews = reviewIssues ?? [];
+  const problems = contentIssues ?? [];
+  const hasDetails =
+    !!preview &&
+    !command &&
+    (checked ||
+      problems.length > 0 ||
+      reviews.length > 0 ||
+      !!preview.warnings.length ||
+      !!preview.follow_along_readiness?.length);
+  const display = active && !viewingSnapshot && hasDetails;
+  const openReview = (issue: EntryAssistantIssue) => {
+    const index = reviews.indexOf(issue);
+    if (index >= 0) {
+      selectReview(index);
+      setSheet("review");
+    }
+  };
+  const openIssue = (issue: EntryAssistantIssue) => {
+    setSheet(undefined);
+    onLocateIssue?.(issue);
+  };
+  useEffect(() => {
+    if (!active || viewingSnapshot || !canPublish || dirty) {
+      setSheet(undefined);
+      return;
+    }
+    if (pending) return;
+    if (sheet === "review" && preview && !reviews.length) {
+      setSheet(problems.length ? "issues" : undefined);
+      if (!problems.length) summary.current?.focus();
+    } else if (!hasDetails) setSheet(undefined);
+  }, [
+    active,
+    viewingSnapshot,
+    canPublish,
+    dirty,
+    sheet,
+    preview,
+    hasDetails,
+    pending,
+    problems.length,
+    reviews.length
+  ]);
+  const preparationNotice = (
+    <>
+      {unprepared && <Alert type="info" title={unprepared.message} />}
+      {!!preparationIssues?.length && (
+        <Alert
+          type={failed ? "error" : "info"}
+          title={
+            failed
+              ? t("next_editor_audio_prepare_failed")
+              : t("next_editor_audio_preparing")
+          }
+          description={
+            <ul>
+              {preparationIssues.map((issue, index) => (
+                <li key={index}>
+                  {issue.field === "form_audio_failed" &&
+                  issue.node_id !== entryId &&
+                  onLocateIssue ? (
+                    <Button type="link" onClick={() => openIssue(issue)}>
+                      {issue.message}
+                    </Button>
+                  ) : (
+                    issue.message
+                  )}
+                </li>
+              ))}
+            </ul>
+          }
+        />
+      )}
+    </>
+  );
+  const prepare = (
+    <Button
+      disabled={!ready || pending || !!command || !!preparing}
+      loading={checking === "prepare"}
+      onClick={(e) => void check(false, e)}
+    >
+      {t(
+        failed
+          ? "next_editor_audio_prepare_retry"
+          : "next_editor_check_publication"
+      )}
+    </Button>
+  );
+  const notice = t("next_editor_check_audio_notice");
+  const canPrepare = !command && !preparing && !pollError;
+  const special = !!unprepared || !!preparationIssues?.length || !!resuming;
+  const showControls =
+    !viewingSnapshot &&
+    !command &&
+    !preparing &&
+    !dirty &&
+    canPublish &&
+    state?.status !== "archived";
+  const receipt = state?.current;
+  const synced =
+    !dirty &&
+    !pending &&
+    !loading &&
+    !stateError &&
+    !command &&
+    !preview &&
+    !error &&
+    !special &&
+    state?.entry_id === entryId &&
+    state.status === "published" &&
+    state.has_unpublished_changes === false &&
+    receipt?.revision === revision;
+  function statusLabel() {
+    if (command) return t(pending ? "review_publishing" : "review_unknown");
+    if (checking)
+      return t(
+        checking === "status" ? "review_loading_check" : "review_checking"
+      );
+    if (dirty) return t("review_unsaved");
+    if (stateError) return t("review_load_failed");
+    if (loading) return t("next_editor_read_publication");
+    if (synced) return t("panel_published");
+    if (state?.status === "archived") return t("next_editor_archived_status");
+    if (!canPublish) return t("review_forbidden");
+    if (checked) return t("review_allowed");
+    if (failed) return t("review_audio_failed");
+    if (preparing) return t("review_audio_busy");
+    if (unprepared) return t("review_audio_pending");
+    return t(preview ? "review_checks" : "review_untested");
+  }
+  const reviewDrawer = sheet === "review" && reviews.length > 0;
   return (
-    <div className="lexicon-publication">
-      <PageHeader
-        title={t("review_title")}
-        actions={
-          !viewingSnapshot && (
-            <>
-              {testRun && state?.current && !dirty && !pending && (
-                <Link
-                  className="ui-btn"
-                  to={`/lexicon-next/multi-select-reviews?target=${entryId}`}
-                >
-                  <AdminText message="nav_multi_select_reviews" />
-                </Link>
-              )}
-              {!dirty && saveAction}
-              <Button
-                type={dirty || checked || command ? "default" : "primary"}
-                disabled={!ready || pending || !!command || preparing}
-                loading={checking === "status"}
-                onClick={() => void check(true)}
-              >
-                {t("next_editor_check_status")}
-              </Button>
-              <Button
-                disabled={!ready || pending || !!command || preparing}
-                loading={checking === "prepare"}
-                onClick={() => void check(false)}
-              >
-                {failed
-                  ? t("next_editor_audio_prepare_retry")
-                  : t("next_editor_check_publication")}
-              </Button>
-              {dirty && saveAction}
-            </>
-          )
-        }
-      >
+    <>
+      {renderPreview?.(
+        display && preview
+          ? {
+              issues: preview.issues,
+              formAudio:
+                checked && !stateError && !loading
+                  ? preview.prepared_form_audio
+                  : undefined,
+              warnings: preview.warnings,
+              review: openReview
+            }
+          : undefined
+      )}
+      <div className="lexicon-publication">
         {stateError ? (
           <Alert
             type="error"
@@ -516,304 +673,276 @@ export function PublicationPanel({
               <Button onClick={() => void onRefresh()}>{t("retry")}</Button>
             }
           />
-        ) : loading ? (
+        ) : viewingSnapshot && loading ? (
           <p role="status">{t("next_editor_read_publication")}</p>
+        ) : null}
+        {viewingSnapshot ? (
+          <div className="review-footer">
+            {receipt && (
+              <span>
+                {t("review_snapshot_status", { revision: receipt.revision })}
+              </span>
+            )}
+            {onReturnDraft && (
+              <Button disabled={pending || !!command} onClick={onReturnDraft}>
+                {t("review_return_draft")}
+              </Button>
+            )}
+          </div>
         ) : (
-          <Space wrap>
-            <Tag color={state?.status === "published" ? "success" : "default"}>
-              {state?.status === "published"
-                ? t("panel_published")
-                : state?.status === "archived"
-                  ? t("next_editor_archived_status")
-                  : t("next_editor_unpublished_status")}
-            </Tag>
+          <>
+            {error && !reviewDrawer && <Alert type="error" title={error} />}
             {testRun && (
               <Tag color="warning">
                 {t("next_editor_test_run", { run: testRun })}
               </Tag>
             )}
-            {state?.current && (
-              <span>
-                {t("next_editor_published_revision", {
-                  revision: state.current.revision
-                })}
-              </span>
-            )}
-            {state?.current && state.has_unpublished_changes && (
-              <Tag color="warning">{t("next_editor_unpublished_changes")}</Tag>
-            )}
-          </Space>
-        )}
-      </PageHeader>
-      {!viewingSnapshot && <p>{t("next_editor_check_audio_notice")}</p>}
-      {!viewingSnapshot && dirty && (
-        <Alert type="warning" title={t("next_editor_save_before_publish")} />
-      )}
-      {!viewingSnapshot && !canPublish && (
-        <Alert
-          type="info"
-          title={publishPermissionReason ?? t("next_editor_publish_permission")}
-        />
-      )}
-      {!viewingSnapshot && error && <Alert type="error" title={error} />}
-      {!viewingSnapshot && (preview || command || resuming) && (
-        <div role="region" aria-label={t("next_editor_publish_results")}>
-          {resuming && !pollError && (
-            <p role="status">{t("next_editor_audio_prepare_poll")}</p>
-          )}
-          {unprepared && <Alert type="info" title={unprepared.message} />}
-          {!!preparationIssues?.length && (
-            <Alert
-              type={failed ? "error" : "info"}
-              title={
-                failed
-                  ? t("next_editor_audio_prepare_failed")
-                  : t("next_editor_audio_preparing")
-              }
-              description={
-                <ul>
-                  {preparationIssues.map((issue, index) => (
-                    <li key={index}>
-                      {issue.field === "form_audio_failed" &&
-                      issue.node_id !== entryId &&
-                      onLocateIssue ? (
-                        <Button
-                          type="link"
-                          onClick={() => onLocateIssue(issue)}
-                        >
-                          {issue.message}
-                        </Button>
-                      ) : (
-                        issue.message
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              }
-            />
-          )}
-          {pollError && (
-            <Alert
-              type="warning"
-              title={pollError}
-              action={
-                <Button onClick={() => setPollError(undefined)}>
-                  {t("next_editor_audio_recheck")}
+            <div
+              className="review-footer"
+              role="region"
+              aria-label={t("next_editor_publish_results")}
+            >
+              {onPrevious && (
+                <Button
+                  className="review-back"
+                  type="text"
+                  icon={<ArrowLeft />}
+                  disabled={pending || !!command}
+                  onClick={onPrevious}
+                >
+                  {t("previous")}
                 </Button>
-              }
-            />
-          )}
-          {!!reviewIssues?.length && (
-            <Card size="small" title={<h2>{t("review_pending_examples")}</h2>}>
-              <ul className="lexicon-review-items">
-                {reviewIssues.map((issue, index) => {
-                  const review = describeReview?.(issue);
-                  const itemId = issue.review_item_id;
-                  return (
-                    <li
-                      key={`${itemId ?? issue.node_id}:${issue.field}:${index}`}
-                    >
-                      {review && <strong>{review.label}</strong>}
-                      <p>{issue.message}</p>
-                      {review ? (
-                        <>
-                          <dl className="lexicon-review-example">
-                            {review.definition && (
-                              <div>
-                                <dt>{t("review_example_definition")}</dt>
-                                <dd>{review.definition}</dd>
-                              </div>
-                            )}
-                            <div>
-                              <dt>{t("review_example_original")}</dt>
-                              <dd>{review.original}</dd>
-                            </div>
-                            {review.translation && (
-                              <div>
-                                <dt>{t("review_example_translation")}</dt>
-                                <dd>{review.translation}</dd>
-                              </div>
-                            )}
-                          </dl>
-                          <Space wrap>
-                            {review.canLocate !== false && onLocateIssue && (
-                              <Button
-                                type="link"
-                                size="small"
-                                disabled={pending || disabled || !!command}
-                                aria-label={`${t("review_locate_example")} ${review.label}`}
-                                onClick={() => onLocateIssue(issue)}
-                              >
-                                {t("review_locate_example")}
-                              </Button>
-                            )}
-                            {confirmReviewItem &&
-                              itemId &&
-                              issue.content_version && (
-                                <Button
-                                  size="small"
-                                  loading={reviewingItem === itemId}
-                                  disabled={!ready || pending || !!command}
-                                  aria-label={`${t("review_confirm_item")} ${review.label}`}
-                                  onClick={() => void confirmReview(issue)}
-                                >
-                                  {t("review_confirm_item")}
-                                </Button>
-                              )}
-                          </Space>
-                        </>
-                      ) : (
-                        <p>{t("review_example_unavailable")}</p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          )}
-          {!!contentIssues?.length && (
-            <Alert
-              type="error"
-              title={t("next_editor_publish_requirements")}
-              description={
-                <ul>
-                  {contentIssues.map((issue, index) => {
-                    const label = describeWarning?.(issue)?.label;
-                    const message =
-                      issue.field === "equivalents"
-                        ? t("next_editor_add_explanation_or_equivalent")
-                        : issue.message;
-                    return (
-                      <li key={`${issue.node_id}:${issue.field}:${index}`}>
-                        {label && (
-                          <span id={`${issueId}-${index}`}>{label} · </span>
-                        )}
-                        {onLocateIssue ? (
-                          <Button
-                            aria-describedby={
-                              label ? `${issueId}-${index}` : undefined
-                            }
-                            type="link"
-                            onClick={() => onLocateIssue(issue)}
-                          >
-                            {message}
-                          </Button>
-                        ) : (
-                          message
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              }
-            />
-          )}
-          {preview?.follow_along_readiness && (
-            <Card
-              size="small"
-              title={<h2>{t("panel_follow_along_readiness")}</h2>}
-            >
-              <ul>
-                {preview.follow_along_readiness.map((row) => {
-                  const british = row.locale === "en-GB";
-                  const accent = t(british ? "dialect_uk" : "dialect_us");
-                  const status = {
-                    missing_source: "panel_follow_along_missing",
-                    not_prepared: "panel_follow_along_not_prepared",
-                    preparing: "panel_follow_along_preparing",
-                    ready: "panel_follow_along_ready",
-                    unavailable: "panel_follow_along_unavailable"
-                  } as const;
-                  const nodeId = row.pronunciation_id ?? row.form_id;
-                  const mayConfigure =
-                    nodeId &&
-                    row.state !== "ready" &&
-                    row.state !== "preparing";
-                  return (
-                    <li key={row.locale}>
-                      <span>{t(status[row.state], { accent })}</span>
-                      {row.message && <p>{row.message}</p>}
-                      {onLocateIssue && mayConfigure && (
-                        <Button
-                          type="link"
-                          size="small"
-                          onClick={() =>
-                            onLocateIssue({
-                              node_id: nodeId,
-                              field: "follow_along_readiness",
-                              target_locale: row.locale,
-                              message: t(status[row.state], { accent })
-                            })
-                          }
-                        >
-                          {t(
-                            british
-                              ? "panel_follow_along_configure_uk"
-                              : "panel_follow_along_configure_us"
-                          )}
-                        </Button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          )}
-          {!!preview?.warnings.length && (
-            <Alert
-              type="warning"
-              title={t("next_editor_publish_reminder")}
-              description={
-                <ul>
-                  {preview.warnings.map((issue, index) => {
-                    const warning = describeWarning?.(issue);
-                    const label = warning?.label;
-                    return (
-                      <li key={`${issue.node_id}:${issue.field}:${index}`}>
-                        {warning?.canLocate && onLocateIssue ? (
-                          <Button
-                            type="link"
-                            size="small"
-                            onClick={() => onLocateIssue(issue)}
-                          >
-                            {label}
-                          </Button>
-                        ) : (
-                          label
-                        )}
-                        {label && "："}
-                        {issue.message}
-                      </li>
-                    );
-                  })}
-                </ul>
-              }
-            />
-          )}
-          {checked && preview && (
-            <Alert
-              type="success"
-              showIcon
-              title={t("next_editor_publish_ready", {
-                revision: preview.revision
-              })}
-            />
-          )}
-          {/* 确认操作放在检查结果之后，避免检查返回时承接同一位置的第二次点击。 */}
-          {(checked || command) && (
-            <Button
-              className="lexicon-review-confirm"
-              loading={pending && !!command}
-              disabled={pending || (!command && (!ready || !canPublish))}
-              onClick={() => void publish()}
-            >
-              {command
-                ? t("next_editor_publish_retry_result")
-                : t("next_editor_confirm_publish")}
-            </Button>
-          )}
-        </div>
-      )}
-    </div>
+              )}
+              <h2
+                tabIndex={-1}
+                ref={summary}
+                className={
+                  "review-result " +
+                  (checked || synced
+                    ? "pass"
+                    : preview || command
+                      ? "warn"
+                      : "")
+                }
+              >
+                {checked || synced ? (
+                  <CircleCheck />
+                ) : preview || command ? (
+                  <CircleAlert />
+                ) : (
+                  <Info />
+                )}
+                {statusLabel()}
+              </h2>
+              <div className="review-summary" role="status">
+                {synced && <span>{t("review_synced", { revision })}</span>}
+                {command && !pending && (
+                  <span>
+                    {t("review_locked", { revision: command.base_revision })}
+                  </span>
+                )}
+                {!canPublish && !command && (
+                  <span>
+                    {publishPermissionReason ??
+                      t("next_editor_publish_permission")}
+                  </span>
+                )}
+                {dirty && <span>{t("next_editor_save_before_publish")}</span>}
+                {checked && !command && preview && (
+                  <strong>
+                    {receipt?.revision === revision
+                      ? t("review_republish", { revision })
+                      : receipt
+                        ? t("review_replace", {
+                            draft: revision,
+                            live: receipt.revision
+                          })
+                        : t("next_editor_publish_ready", { revision })}
+                  </strong>
+                )}
+                {!command && problems.length > 0 && (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => setSheet("issues")}
+                  >
+                    {t("review_incomplete_count", { count: problems.length })}
+                  </Button>
+                )}
+                {!command && reviews.length > 0 && (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => openReview(reviews[0]!)}
+                  >
+                    {t("review_pending_count", { count: reviews.length })}
+                  </Button>
+                )}
+                {!command && !!preview?.warnings.length && (
+                  <span>
+                    {t("review_warn_count", { count: preview.warnings.length })}
+                  </span>
+                )}
+                {!command &&
+                  checked &&
+                  preview?.follow_along_readiness
+                    ?.filter((row) => row.state !== "ready")
+                    .map((row) => (
+                      <span key={row.locale}>
+                        {row.message ||
+                          t("review_follow_notice", {
+                            accent: t(
+                              row.locale === "en-GB"
+                                ? "dialect_uk"
+                                : "dialect_us"
+                            )
+                          })}
+                      </span>
+                    ))}
+                {showControls &&
+                  !stateError &&
+                  !loading &&
+                  (!hasDetails || special) &&
+                  !synced && <span>{notice}</span>}
+              </div>
+              <div className="review-actions">
+                {testRun && receipt && !dirty && !pending && (
+                  <Link
+                    className="ui-btn"
+                    to={`/lexicon-next/multi-select-reviews?target=${entryId}`}
+                  >
+                    <AdminText message="nav_multi_select_reviews" />
+                  </Link>
+                )}
+                {showControls &&
+                  !synced &&
+                  (!hasDetails || special) &&
+                  canPrepare &&
+                  prepare}
+                {showControls && (
+                  <Button
+                    icon={<RefreshCw />}
+                    type={synced || hasDetails ? "default" : "primary"}
+                    loading={checking === "status"}
+                    disabled={!ready || pending || !!command || !!preparing}
+                    title={notice}
+                    onClick={(e) => void check(true, e)}
+                  >
+                    {t(
+                      hasDetails ? "review_refresh" : "next_editor_check_status"
+                    )}
+                  </Button>
+                )}
+                {hasDetails && (
+                  <Button
+                    type={checked ? "default" : "primary"}
+                    aria-haspopup="dialog"
+                    onClick={() => setSheet("issues")}
+                  >
+                    {t(checked ? "review_details" : "review_results")}
+                    {!checked && <ArrowRight />}
+                  </Button>
+                )}
+                {synced && onViewPublished && (
+                  <Button disabled={disabled} onClick={onViewPublished}>
+                    {t("review_view_live")}
+                  </Button>
+                )}
+                {dirty && saveAction}
+                {(checked || command) && (
+                  <Button
+                    type="primary"
+                    className="lexicon-review-confirm"
+                    loading={pending && !!command}
+                    disabled={pending || (!command && (!ready || !canPublish))}
+                    onClick={(event) => {
+                      if (!command && trailingClick(event)) return;
+                      void publish();
+                    }}
+                  >
+                    {command ? (
+                      t("next_editor_publish_retry_result")
+                    ) : (
+                      <>
+                        {t("next_editor_confirm_publish")}
+                        <span aria-hidden="true"> v{revision}</span>
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            </div>
+            {resuming && !pollError && (
+              <p role="status">{t("next_editor_audio_prepare_poll")}</p>
+            )}
+            {!sheet && preparationNotice}
+            {pollError && (
+              <Alert
+                type="warning"
+                title={pollError}
+                action={
+                  <Button onClick={() => setPollError(undefined)}>
+                    {t("next_editor_audio_recheck")}
+                  </Button>
+                }
+              />
+            )}
+
+            {display && preview && (
+              <Drawer
+                size={640}
+                rootClassName="review-drawer"
+                open={!!sheet}
+                destroyOnHidden
+                title={t(
+                  reviewDrawer ? "review_review_items" : "review_checks"
+                )}
+                titleNote={
+                  reviewDrawer
+                    ? t("review_pending_total", { count: reviews.length })
+                    : [headword, t("review_current") + " v" + revision]
+                        .filter(Boolean)
+                        .join(" · ")
+                }
+                onClose={() => setSheet(undefined)}
+              >
+                <PublicationResults
+                  preview={preview}
+                  checked={checked}
+                  problems={problems}
+                  preparationNotice={preparationNotice}
+                  reviews={reviews}
+                  index={
+                    reviewDrawer
+                      ? Math.min(reviewIndex, reviews.length - 1)
+                      : undefined
+                  }
+                  openReview={openReview}
+                  selectReview={selectReview}
+                  pending={pending}
+                  disabled={disabled}
+                  canConfirm={!!confirmReviewItem && ready}
+                  reviewingItem={reviewingItem}
+                  error={reviewDrawer ? error : undefined}
+                  confirm={confirmReview}
+                  describeReview={describeReview}
+                  describeWarning={describeWarning}
+                  locate={onLocateIssue ? openIssue : undefined}
+                  prepare={
+                    canPrepare && !special ? (
+                      <details>
+                        <summary>{t("review_again")}</summary>
+                        <p>{notice}</p>
+                        {prepare}
+                      </details>
+                    ) : undefined
+                  }
+                />
+              </Drawer>
+            )}
+          </>
+        )}
+      </div>
+    </>
   );
 }

@@ -1,13 +1,14 @@
 @import "./form-windows.css";
 @import "./forms-voice.css";
 /* 词形和词义的配音窗口通过 portal 共用口音颜色。 */
-body:has(.lexicon-next-forms, .lexicon-meaning-editor) {
+body:has(.lexicon-next-forms, .lexicon-meaning-editor, .review-workspace) {
   --forms-uk: #1c65ce;
   --forms-us: #b73b78;
 }
 body[data-dashboard-theme="dark"]:has(
     .lexicon-next-forms,
-    .lexicon-meaning-editor
+    .lexicon-meaning-editor,
+    .review-workspace
   ) {
   --forms-uk: #7db6ff;
   --forms-us: #f592bf;
