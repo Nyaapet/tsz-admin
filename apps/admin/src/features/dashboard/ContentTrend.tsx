@@ -19,6 +19,7 @@ import { ChartNoAxesColumnIcon, CheckIcon, Table2Icon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { useAuthStore } from "@/lib/auth";
+import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
 import type { CSSProperties, ReactNode } from "react";
@@ -29,7 +30,8 @@ const dashboardUiStyle = {
   "--ny-text": "var(--ui-color-text)",
   "--ny-muted": "var(--ui-color-text-secondary)",
   "--ny-surface": "var(--ui-color-bg-container)",
-  "--ny-border": "var(--ui-color-border)"
+  "--ny-border": "var(--ui-color-border)",
+  display: "contents"
 } as CSSProperties;
 
 function WeekButton({
@@ -43,8 +45,9 @@ function WeekButton({
   onClick: () => void;
   "aria-label"?: string;
 }) {
+  const { theme } = useDashboardTheme(true);
   return (
-    <Theme mode="system" style={dashboardUiStyle} className="contents">
+    <Theme mode={theme ?? "system"} style={dashboardUiStyle}>
       <UIAction
         variant="ghost"
         type="button"
