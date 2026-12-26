@@ -15,6 +15,7 @@ describe("env", () => {
     vi.stubEnv("VITE_FORM_SPELLING_REGULARITY", undefined);
     vi.stubEnv("VITE_VOICE_PREVIEW", undefined);
     vi.stubEnv("VITE_ADMIN_TTS_MOCK", undefined);
+    vi.stubEnv("VITE_ADMIN_PERMISSION_MOCK", undefined);
     vi.stubEnv("VITE_RELATED_SEARCH_V2", undefined);
     vi.stubEnv("VITE_WORD_CONTENT_COMPLETION", undefined);
     vi.stubEnv("VITE_VOICE_AUDIO_UPLOAD", undefined);
@@ -28,6 +29,7 @@ describe("env", () => {
     expect(env.FORM_SPELLING_REGULARITY).toBe(true);
     expect(env.VOICE_PREVIEW).toBe(true);
     expect(env.ADMIN_TTS_MOCK).toBe(false);
+    expect(env.ADMIN_PERMISSION_MOCK).toBe(false);
     expect(env.RELATED_SEARCH_V2).toBe(false);
     expect(env.WORD_CONTENT_COMPLETION).toBe(false);
   });
@@ -47,6 +49,7 @@ describe("env", () => {
     vi.stubEnv("VITE_FORM_SPELLING_REGULARITY", undefined);
     vi.stubEnv("VITE_VOICE_PREVIEW", undefined);
     vi.stubEnv("VITE_ADMIN_TTS_MOCK", undefined);
+    vi.stubEnv("VITE_ADMIN_PERMISSION_MOCK", undefined);
     vi.resetModules();
     const { env } = await import("./env");
     expect(env.VOICE_EDITOR).toBe(false);
@@ -55,6 +58,7 @@ describe("env", () => {
     expect(env.FORM_SPELLING_REGULARITY).toBe(false);
     expect(env.VOICE_PREVIEW).toBe(false);
     expect(env.ADMIN_TTS_MOCK).toBe(false);
+    expect(env.ADMIN_PERMISSION_MOCK).toBe(false);
   });
 
   it.each([
@@ -70,6 +74,8 @@ describe("env", () => {
     ["VITE_VOICE_PREVIEW", "false", false],
     ["VITE_ADMIN_TTS_MOCK", "true", true],
     ["VITE_ADMIN_TTS_MOCK", "false", false],
+    ["VITE_ADMIN_PERMISSION_MOCK", "true", true],
+    ["VITE_ADMIN_PERMISSION_MOCK", "false", false],
     ["VITE_RELATED_SEARCH_V2", "true", true],
     ["VITE_RELATED_SEARCH_V2", "false", false],
     ["VITE_WORD_CONTENT_COMPLETION", "true", true],
@@ -87,6 +93,7 @@ describe("env", () => {
       | "SENTENCE_FORMATTING"
       | "VOICE_PREVIEW"
       | "ADMIN_TTS_MOCK"
+      | "ADMIN_PERMISSION_MOCK"
       | "RELATED_SEARCH_V2"
       | "WORD_CONTENT_COMPLETION"
       | "VOICE_AUDIO_UPLOAD";
@@ -103,6 +110,17 @@ describe("env", () => {
       );
     }
   );
+
+  it.each(["1", "yes", "TRUE", " false "])(
+    "权限页 mock 拒绝模糊布尔值 %s",
+    async (value) => {
+      vi.stubEnv("VITE_ADMIN_PERMISSION_MOCK", value);
+      vi.resetModules();
+      await expect(import("./env")).rejects.toThrow(
+        "VITE_ADMIN_PERMISSION_MOCK 只能是"
+      );
+    }
+  );
 });
 
 describe("admin TTS mock production policy", () => {
@@ -113,10 +131,23 @@ describe("admin TTS mock production policy", () => {
     );
   });
 
+  it("生产环境开启权限页 mock 时 fail closed，包括 test mode 构建", async () => {
+    const { assertAdminPermissionMockAllowed } = await import("./env-flags");
+    expect(() => assertAdminPermissionMockAllowed(true, true)).toThrow(
+      "仅开发环境允许启用 VITE_ADMIN_PERMISSION_MOCK"
+    );
+    expect(() => assertAdminPermissionMockAllowed(true, true, "test")).toThrow(
+      "仅开发环境允许启用 VITE_ADMIN_PERMISSION_MOCK"
+    );
+  });
+
   it("非生产、test mode 或关闭时允许启动", async () => {
     const { assertAdminTtsMockAllowed } = await import("./env-flags");
+    const { assertAdminPermissionMockAllowed } = await import("./env-flags");
     expect(() => assertAdminTtsMockAllowed(true, false)).not.toThrow();
     expect(() => assertAdminTtsMockAllowed(true, true, "test")).not.toThrow();
     expect(() => assertAdminTtsMockAllowed(false, true)).not.toThrow();
+    expect(() => assertAdminPermissionMockAllowed(true, false)).not.toThrow();
+    expect(() => assertAdminPermissionMockAllowed(false, true)).not.toThrow();
   });
 });

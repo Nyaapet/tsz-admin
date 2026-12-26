@@ -1,7 +1,11 @@
 // 浏览器可见的 API 基址。默认走同源 /api/v1（dev 由 vite.config 的 proxy 代理、
 // prod 由 nginx 在子域层代理到后端），保证 refresh 的 HttpOnly cookie 与请求同源。
 // Vite 仅暴露以 VITE_ 前缀的前端变量（import.meta.env.VITE_*）。
-import { assertAdminTtsMockAllowed, parseBooleanEnvFlag } from "./env-flags";
+import {
+  assertAdminPermissionMockAllowed,
+  assertAdminTtsMockAllowed,
+  parseBooleanEnvFlag
+} from "./env-flags";
 
 // Reader-first rollout: production writers are enabled only after the matching backend is ready.
 const AZURE_PRONUNCIATION_INPUTS = parseBooleanEnvFlag(
@@ -37,6 +41,11 @@ const ADMIN_TTS_MOCK = parseBooleanEnvFlag(
   "VITE_ADMIN_TTS_MOCK",
   false
 );
+const ADMIN_PERMISSION_MOCK = parseBooleanEnvFlag(
+  import.meta.env.VITE_ADMIN_PERMISSION_MOCK,
+  "VITE_ADMIN_PERMISSION_MOCK",
+  false
+);
 const RELATED_SEARCH_V2 = parseBooleanEnvFlag(
   import.meta.env.VITE_RELATED_SEARCH_V2,
   "VITE_RELATED_SEARCH_V2",
@@ -59,6 +68,11 @@ assertAdminTtsMockAllowed(
   import.meta.env.PROD,
   import.meta.env.MODE
 );
+assertAdminPermissionMockAllowed(
+  ADMIN_PERMISSION_MOCK,
+  import.meta.env.PROD,
+  import.meta.env.MODE
+);
 
 export const env = {
   FORM_SPELLING_REGULARITY,
@@ -68,6 +82,7 @@ export const env = {
   SENTENCE_FORMATTING,
   VOICE_PREVIEW,
   ADMIN_TTS_MOCK,
+  ADMIN_PERMISSION_MOCK,
   RELATED_SEARCH_V2,
   VOICE_AUDIO_UPLOAD,
   WORD_CONTENT_COMPLETION

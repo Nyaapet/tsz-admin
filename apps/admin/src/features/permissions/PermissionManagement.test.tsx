@@ -648,7 +648,7 @@ describe("权限目录、标签和授权人员", () => {
       target: { value: "不存在的权限" }
     });
     expect(document.querySelector('tr[data-row-key="words.edit"]')).toBeNull();
-    expect(screen.getByText("已选 1 项")).toBeInTheDocument();
+    expect(screen.getByText("已选 1 项 · 筛选外 1 项")).toBeInTheDocument();
     fireEvent.click(screen.getByText("重置"));
     expect(screen.getByPlaceholderText("权限名称 / 说明")).toHaveValue("");
     expect(screen.getByLabelText("所属板块")).toHaveValue("");
@@ -806,6 +806,7 @@ describe("权限目录、标签和授权人员", () => {
   it("单独展示权限范围说明，并支持按说明搜索", async () => {
     mount();
     const permission = await screen.findByText("编辑本人词条");
+    fireEvent.click(screen.getByRole("button", { name: "展开说明" }));
     expect(
       screen.getByText("详细说明", { selector: "th" })
     ).toBeInTheDocument();
@@ -845,13 +846,17 @@ describe("权限目录、标签和授权人员", () => {
     expect(within(row as HTMLElement).getByText("高频操作")).toBeVisible();
     expect(within(row as HTMLElement).getByText("内容编辑")).toBeVisible();
     expect(
-      row.querySelectorAll("td")[6]?.querySelector(".ui-tag")?.textContent
+      [...row.querySelectorAll("td")]
+        .find((cell) => cell.textContent?.includes("高频操作"))
+        ?.querySelector(".ui-tag")?.textContent
     ).toContain("高频操作");
   });
   it("两个标签在单元格中同一行展示", async () => {
     mount();
     const row = (await screen.findByText("编辑本人词条")).closest("tr")!;
-    const tagCell = row.querySelectorAll("td")[6]!;
+    const tagCell = [...row.querySelectorAll("td")].find((cell) =>
+      cell.textContent?.includes("内容编辑")
+    )!;
     const visibleTags = tagCell.querySelectorAll(".ui-tag");
     expect(visibleTags).toHaveLength(2);
     expect(visibleTags[0]).toHaveTextContent("内容编辑");
@@ -1060,8 +1065,10 @@ it("切换语言保留所选权限和标签草稿，显式保存保留原名及�
     </InterfaceI18nProvider>
   );
   const view = render(content("zh-Hans"));
-  const entryCell = await screen.findByText("查看词条", { selector: "td" });
-  fireEvent.click(entryCell.closest("tr")!.querySelector('[role="checkbox"]')!);
+  const entryButton = await screen.findByRole("button", { name: "查看词条" });
+  fireEvent.click(
+    entryButton.closest("tr")!.querySelector('[role="checkbox"]')!
+  );
   fireEvent.click(screen.getByRole("button", { name: "标签管理" }));
   fireEvent.click(screen.getByRole("button", { name: "新建标签" }));
   const name = screen.getByRole("textbox", { name: "标签名称" });
@@ -1100,11 +1107,11 @@ it("目录名称检索跨语言保持相同结果与已选权限，不重新请�
     </InterfaceI18nProvider>
   );
   const view = render(content("en-GB"));
-  await screen.findByText("View entries", { selector: "td" });
+  await screen.findByRole("button", { name: "View entries" });
   const search = screen.getByPlaceholderText("Permission name / description");
   fireEvent.change(search, { target: { value: "View entries" } });
   const row = screen
-    .getByText("View entries", { selector: "td" })
+    .getByRole("button", { name: "View entries" })
     .closest("tr")!;
   const checkbox = row.querySelector<HTMLInputElement>('[role="checkbox"]')!;
   fireEvent.click(checkbox);
@@ -1117,4 +1124,95 @@ it("目录名称检索跨语言保持相同结果与已选权限，不重新请�
     expect(api.permissionSystem.catalog).toHaveBeenCalledTimes(calls);
     expect(api.permissionSystem.commit).not.toHaveBeenCalled();
   }
+});
+
+it("以智能词库工作台呈现权限筛选和结果工具栏", async () => {
+  mount();
+  await screen.findByText("编辑本人词条");
+  expect(screen.getByText("权限列表")).toBeInTheDocument();
+  expect(screen.getByText(/共 3 项权限/)).toBeInTheDocument();
+  expect(screen.getAllByText("页面").length).toBeGreaterThan(0);
+  expect(
+    screen.getByRole("radiogroup", { name: "权限列表" })
+  ).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: /全部权限/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "高风险" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "中风险" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "低风险" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "展开说明" })).toBeInTheDocument();
+  const headers = screen
+    .getAllByRole("columnheader")
+    .map((header) => header.textContent?.trim());
+  expect(headers).toContain("风险");
+  expect(headers).toContain("操作");
+});
+
+it("点击权限名称打开详情抽屉并展示依赖关系", async () => {
+  mount();
+  await screen.findByText("编辑本人词条");
+  fireEvent.click(screen.getByRole("button", { name: "编辑本人词条" }));
+  const drawer = await screen.findByRole("dialog");
+  expect(within(drawer).getByText("权限标识")).toBeInTheDocument();
+  expect(within(drawer).getByText("words.edit")).toBeInTheDocument();
+  expect(within(drawer).getByText("前置权限")).toBeInTheDocument();
+  expect(within(drawer).getByText("查看词条")).toBeInTheDocument();
+});
+
+it("审计抽屉独立展示所查权限状态列", async () => {
+  vi.spyOn(api.permissionSystem, "audits").mockResolvedValue({
+    items: [
+      {
+        id: "audit-1",
+        occurred_at: "2026-12-26T12:00:00Z",
+        actor_admin_id: "a",
+        action: "admin.permissions.change",
+        resource_type: "admin",
+        resource_id: "a",
+        request_id: "request-1",
+        metadata: { grant: ["words.edit"], revoke: [] }
+      },
+      {
+        id: "audit-2",
+        occurred_at: "2026-12-26T12:01:00Z",
+        actor_admin_id: "a",
+        action: "admin.permission_tags.items",
+        resource_type: "permission_tag",
+        resource_id: "tag-1",
+        request_id: "request-2",
+        metadata: {
+          before: { permissions: ["words.access"] },
+          after: { permissions: ["words.access", "words.edit"] }
+        }
+      },
+      {
+        id: "audit-3",
+        occurred_at: "2026-12-26T12:02:00Z",
+        actor_admin_id: "a",
+        action: "admin.permission_tags.rename",
+        resource_type: "permission_tag",
+        resource_id: "tag-1",
+        request_id: "request-3",
+        metadata: null
+      }
+    ],
+    total: 1,
+    page: 1,
+    page_size: 20
+  } as never);
+  mount();
+  await screen.findByText("编辑本人词条");
+  fireEvent.click(screen.getByRole("button", { name: "变更记录" }));
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    within(drawer).getByRole("columnheader", { name: "所查权限" })
+  ).toBeInTheDocument();
+  expect(
+    within(drawer).getByRole("columnheader", { name: "调整内容" })
+  ).toBeInTheDocument();
+  const permissionFilter = within(drawer).getAllByRole("searchbox")[1]!;
+  fireEvent.change(permissionFilter, { target: { value: "words.edit" } });
+  fireEvent.keyDown(permissionFilter, { key: "Enter", code: "Enter" });
+  await waitFor(() =>
+    expect(within(drawer).getAllByText("已变更")).toHaveLength(2)
+  );
 });

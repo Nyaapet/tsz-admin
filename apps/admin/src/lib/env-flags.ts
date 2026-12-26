@@ -30,3 +30,16 @@ export function assertAdminTtsMockAllowed(
     );
   }
 }
+
+/** 权限页 mock 只用于本地验收，禁止进入生产构建。 */
+export function assertAdminPermissionMockAllowed(
+  enabled: boolean,
+  production: boolean,
+  _mode = production ? "production" : "development"
+): void {
+  if (enabled && production) {
+    throw new Error(
+      "[env] 仅开发环境允许启用 VITE_ADMIN_PERMISSION_MOCK；请移除该变量或设为 false"
+    );
+  }
+}

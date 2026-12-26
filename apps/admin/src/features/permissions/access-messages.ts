@@ -498,6 +498,40 @@ const fixedAccessMessages = {
   ],
   selected_admins: ["已选管理员", "已選管理員", "Selected administrators"],
   permission_management: ["权限管理", "權限管理", "Permission management"],
+  permission_list: ["权限列表", "權限列表", "Permission list"],
+  permission_type: ["类型", "類型", "Type"],
+  business_modules: ["业务板块", "業務模組", "Business modules"],
+  permission_tag_count: ["权限标签", "權限標籤", "Permission tags"],
+  high_risk: ["高风险", "高風險", "High risk"],
+  medium_risk: ["中风险", "中風險", "Medium risk"],
+  low_risk: ["低风险", "低風險", "Low risk"],
+  expand_description: ["展开说明", "展開說明", "Expand description"],
+  collapse_description: ["收起说明", "收起說明", "Collapse description"],
+  permission_scope_notice: [
+    "范围权限只扩大操作对象，仍需授予相应的操作权限。",
+    "範圍權限只擴大操作對象，仍需授予相應的操作權限。",
+    "Scope permissions only expand the target set and still require the related action permission."
+  ],
+  permission_dependency_summary: [
+    "撤销此权限时，依赖它的权限可能一并撤销。实际影响以逐人预览为准。",
+    "撤銷此權限時，依賴它的權限可能一併撤銷。實際影響以逐人預覽為準。",
+    "Revoking this permission may revoke dependent permissions. Review the per-administrator preview for the actual impact."
+  ],
+  permission_identifier: ["权限标识", "權限標識", "Permission key"],
+  indirect_dependency: ["间接依赖", "間接依賴", "Indirect dependency"],
+  dependent_permissions: [
+    "依赖此项的权限",
+    "依賴此項的權限",
+    "Dependent permissions"
+  ],
+  no_dependent_permissions: [
+    "目前没有其他权限直接依赖此项。",
+    "目前沒有其他權限直接依賴此項。",
+    "No other permissions directly depend on this permission."
+  ],
+  permission_changed: ["已变更", "已變更", "Changed"],
+  permission_unchanged: ["未变更", "未變更", "Unchanged"],
+  permission_change_status: ["所查权限", "所查權限", "Filtered permission"],
   keyword: ["关键词", "關鍵字", "Keyword"],
   permission_name_description: [
     "权限名称 / 说明",
@@ -513,6 +547,7 @@ const fixedAccessMessages = {
   grant_access_in_bulk: ["批量授权", "批次授權", "Grant access in bulk"],
   revoke_access: ["撤销授权", "撤銷授權", "Revoke access"],
   manage_tags: ["标签管理", "標籤管理", "Manage tags"],
+  batch_manage_tags: ["批量设标签", "批次設定標籤", "Set tags in bulk"],
   change_history: ["变更记录", "變更記錄", "Change history"],
   no_permissions: ["暂无权限", "尚無權限", "No permissions"],
   permission_name: ["权限名称", "權限名稱", "Permission name"],
@@ -1000,6 +1035,8 @@ const fixedAccessMessages = {
 export const accessMessages = {
   revoke: ["取消", "取消", "Revoke"],
   permission_kind_action: ["操作", "操作", "Action"],
+  permission_kind_page: ["页面", "頁面", "Page"],
+  permission_kind_scope: ["范围", "範圍", "Scope"],
   ...fixedAccessMessages,
   reset_admin_title: [
     "重置「{{name}}」的密码",
@@ -1125,6 +1162,11 @@ export const accessMessages = {
     "已選 {{count}} 項",
     "{{count}} items selected"
   ],
+  selected_with_filtered_out: [
+    "已选 {{count}} 项 · 筛选外 {{outside}} 项",
+    "已選 {{count}} 項 · 篩選外 {{outside}} 項",
+    "{{count}} selected · {{outside}} outside the filter"
+  ],
   selected_permissions_ratio: [
     "已选 {{selected}} / {{total}} 项",
     "已選 {{selected}} / {{total}} 項",
@@ -1148,6 +1190,11 @@ export const accessMessages = {
   permission_count: [
     "{{count}} 项权限",
     "{{count}} 項權限",
+    "{{count}} permissions"
+  ],
+  permission_total: [
+    "共 {{count}} 项权限",
+    "共 {{count}} 項權限",
     "{{count}} permissions"
   ],
   permission_count_one: [

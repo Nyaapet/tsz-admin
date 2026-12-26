@@ -58,6 +58,19 @@ api.profile = async () => {
   return value;
 };
 
+if (import.meta.env.DEV && env.ADMIN_PERMISSION_MOCK) {
+  // 仅 dev/test 的视觉验收入口。生产环境由 env-flags 和 Vite 双重拒绝。
+  const { createPermissionMock, mockAdminProfile, mockAdminsResponse } =
+    await import("@/features/permissions/permission-mock");
+  Object.assign(api.permissionSystem, createPermissionMock());
+  Object.assign(api.admins, {
+    list: async () => mockAdminsResponse
+  });
+  api.profile = async () => mockAdminProfile;
+  authRuntime.store.getState().setProfile(mockAdminProfile);
+  authRuntime.store.getState().setHydrated(true);
+}
+
 export function recentlyConfirmedAdminProfile() {
   const current = authRuntime.store.getState().profile;
   if (
@@ -134,6 +147,7 @@ export function searchSentencesByReferencingEntry(
 }
 
 export async function recordAdminSessionActivity(): Promise<void> {
+  if (import.meta.env.DEV && env.ADMIN_PERMISSION_MOCK) return;
   try {
     await activityClient.post<void>("/auth/activity");
   } catch {
