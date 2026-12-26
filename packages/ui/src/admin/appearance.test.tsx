@@ -1,4 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   accentColors,
@@ -73,4 +76,38 @@ it("系统模式响应偏好变化，强制浅色时保持手动颜色，退出�
   expect(host.dataset.adminSkin).toBeUndefined();
   delete host.dataset.dashboardTheme;
   host.style.removeProperty("--admin-accent-fill");
+});
+
+it("工作台和新版词库的深色加载样式与组件库一致", () => {
+  const style = document.createElement("style");
+  style.textContent = readFileSync(
+    resolve(import.meta.dirname, "tokens.css"),
+    "utf8"
+  );
+  document.head.append(style);
+  try {
+    // jsdom 能解析 @layer，但不会将层内声明应用到元素。只展开层级，保留实际选择器。
+    style.textContent = Array.from(style.sheet!.cssRules, (rule) =>
+      rule instanceof CSSLayerBlockRule
+        ? Array.from(rule.cssRules, (child) => child.cssText).join("\n")
+        : rule.cssText
+    ).join("\n");
+    const { container } = render(
+      <>
+        <section data-dashboard-theme="light" />
+        <section data-dashboard-theme="dark" />
+        <section data-dashboard-theme="dark" data-admin-skin="apple" />
+      </>
+    );
+    for (const token of ["--ui-color-skeleton", "--ui-color-busy-mask"]) {
+      const [light, dark, apple] = Array.from(container.children, (node) =>
+        getComputedStyle(node).getPropertyValue(token).trim()
+      );
+      expect(dark, token).toBeTruthy();
+      expect(dark, token).not.toBe(light);
+      expect(dark, token).toBe(apple);
+    }
+  } finally {
+    style.remove();
+  }
 });

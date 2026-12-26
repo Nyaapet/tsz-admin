@@ -16,15 +16,24 @@
   text-align: start;
 }
 .ui-table-cell {
-  padding: var(--ui-space-3) 14px;
+  --cell-inset: 14px;
+  padding: var(--ui-space-3) var(--cell-inset);
   border-bottom: 1px solid var(--ui-color-border-secondary);
   background: var(--ui-color-bg-container);
 }
 .ui-table-small .ui-table-cell {
-  padding: 7px var(--ui-space-2);
+  --cell-inset: var(--ui-space-2);
+  padding-block: 7px;
 }
 .ui-table-middle .ui-table-cell {
-  padding: 10px var(--ui-space-3);
+  --cell-inset: var(--ui-space-3);
+  padding-block: 10px;
+}
+/* 空态和展开行的固定层已占满滚动视口。将单元格留白移入层内，避免撑宽空表。 */
+.ui-table-cell > .ui-table-expanded-row-fixed {
+  box-sizing: border-box;
+  margin-inline: calc(-1 * var(--cell-inset));
+  padding-inline: var(--cell-inset);
 }
 .ui-table-thead .ui-table-cell {
   font-weight: 600;

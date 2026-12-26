@@ -165,6 +165,8 @@ export function Workspace({ children }: { children: ReactNode }) {
 
 #### 圆角与交互状态
 
+- 卡片标题过长时优先让标题换行，操作区保留按钮所需宽度。窄屏用真实的长标题、带括号的状态和双语音色名核对，不让操作区挤出卡片或与相邻按钮重叠。
+- 空列表与展开内容共用表格的单元格留白。验收时既要检查所有列都能放下时没有额外横滚，也要确认真实宽表仍能滚动到最右列。
 - 原生数据表与管理表格都按整行绘制高亮，分隔线保留占位。对齐左右固定区域，不给每一格单独加圆角。首页和旧词库保留原有表头及翻页语义。
 - [分组配音](src/features/voices/DubbingGroups.tsx)与新版词库共用 `--ui-color-accent-uk` 和 `--ui-color-accent-us`。口音分类色不跟随品牌主题色。自定义权限标签用 [PermissionLabel](src/features/permissions/PermissionLabel.tsx)，标签底色取用户选择的颜色，前景随主题切换。
 - 常规按钮、下拉选项和高亮行使用 `--ui-border-radius`（9px），日期格和小图标操作使用 `--ui-border-radius-inner`（6px），分段轨道、页签轨道和选择浮层使用 `--ui-border-radius-group`（12px）。保留卡片、圆形开关和胶囊筛选的原有轮廓。紧凑输入组仅在最外侧留圆角。
@@ -319,6 +321,8 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 
 ### 4.2 加载、空、错误
 
+骨架条和加载遮罩跟随 `data-dashboard-theme`。在共用深色作用域定义 `--ui-color-skeleton` 与 `--ui-color-busy-mask`，使智能词库和工作台在未启用额外外观时仍可继承。复查初次打开、刷新和筛选期间的画面，等数据返回后再核对列表。
+
 - **首次加载**：在内容将出现的卡片内显示 `Skeleton`，保留页头。
 - **刷新**：保留已有内容，在触发按钮上显示 loading。
 - **空**：通过共享 `EmptyState` 模板展示，不加插画、不设最小高度。编辑区已有标题、计数和添加入口时只保留操作；没有可用操作时保留一行有意义的说明。筛选无结果可清除筛选。加载、失败、无权限、字段未填写均不是集合空态。
@@ -335,6 +339,8 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 - 表格行内操作统一用 `type="link" size="small"`，破坏性操作加 `danger`，最多显示 3 个，其余收进「更多」。
 
 ### 5.2 弹窗与抽屉
+
+有遮罩的弹层关闭后，焦点应回到仍在页面上的触发控件。条件渲染直接卸载时，共享层仅在焦点回落到页面主体后补偿。保留业务指定的焦点，嵌套弹层逐级返回。验收时用 Enter 打开、Esc 关闭，并单独检查关闭按钮。
 
 仅在空闲时允许所有退出方式、提交中需要全部锁定的弹窗使用 `pendingModalProps`。始终禁止点击遮罩的敏感操作、允许后台运行的任务等场景保留明确的退出规则。
 

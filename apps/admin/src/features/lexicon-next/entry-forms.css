@@ -270,7 +270,7 @@ body:has(.lexicon-next-forms, .lexicon-meaning-editor, .review-workspace) {
   color: var(--ui-color-link);
 }
 .lexicon-next-forms .v3-overview-settings .forms-voice-link {
-  padding: 0;
+  padding-inline: var(--ui-space-2);
   border: 0;
   max-width: 100%;
   min-width: 0;
