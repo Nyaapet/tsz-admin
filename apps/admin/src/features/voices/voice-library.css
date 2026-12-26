@@ -407,7 +407,7 @@
 
 .voice-library-tools.ui-collapse > .ui-collapse-item > .ui-collapse-header,
 .voice-library-notes.ui-collapse > .ui-collapse-item > .ui-collapse-header {
-  padding: var(--ui-space-3) 0;
+  padding: var(--ui-space-3) var(--ui-space-2);
   align-items: center;
 }
 

@@ -247,6 +247,7 @@ export function V3FormContentOverview({
   const { t } = useLexiconEditorTranslation();
   const disabled = useAdminDisabled();
   const readOnly = !onEdit;
+  // 配音列同时容纳复制、试听和音色定位按钮。各列合计仍为 924px，长拼写模式为 1070px。
   const studio = useOnlineVoiceDraft() && !readOnly;
   const [playing, setPlaying] = useState<string>();
   const onPlaying = (key: string, active: boolean) =>
@@ -442,7 +443,7 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.label,
             key: "label",
-            width: studio ? 110 : 104,
+            width: studio ? 98 : 104,
             fixed: "left",
             onCell: (row) => ({ rowSpan: row.formRowSpan }),
             render: (_, row) => {
@@ -588,7 +589,7 @@ export function V3FormContentOverview({
             title: overviewColumnLabels.style,
             key: "style",
             className: copy ? "forms-reading-column" : undefined,
-            width: readOnly ? 108 : studio ? 114 : 148,
+            width: readOnly ? 108 : studio ? 102 : 148,
             onCell: (row) => copy?.cell(row.form.id, "phonetics") ?? {},
             render: (_, row) => (
               <div
@@ -667,7 +668,7 @@ export function V3FormContentOverview({
             title: overviewColumnLabels.voice,
             key: "voice",
             className: copy ? "forms-voice-column" : undefined,
-            width: readOnly ? 88 : studio ? 156 : 208,
+            width: readOnly ? 88 : studio ? 192 : 208,
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
             render: (_, row) =>
               readOnly ? (
@@ -701,7 +702,7 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.rate,
             key: "rate",
-            width: readOnly ? 60 : studio ? 60 : 88,
+            width: readOnly ? 60 : studio ? 54 : 88,
             align: "center",
             className: "v3-overview-numeric-cell",
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},
@@ -719,7 +720,7 @@ export function V3FormContentOverview({
           {
             title: overviewColumnLabels.volume,
             key: "volume",
-            width: readOnly ? 60 : studio ? 60 : 88,
+            width: readOnly ? 60 : studio ? 54 : 88,
             align: "center",
             className: "v3-overview-numeric-cell",
             onCell: (row) => copy?.cell(row.form.id, "voices") ?? {},

@@ -208,6 +208,8 @@
     --ui-color-bg-topbar: rgb(27 27 29 / 84%);
     --ui-color-fill-secondary: rgb(180 180 207 / 14.5%);
     --ui-color-fill-alter: rgb(211 211 235 / 7%);
+    --ui-color-skeleton: #39393e;
+    --ui-color-busy-mask: rgb(28 28 30 / 75%);
     --ui-color-border: rgb(255 255 255 / 18%);
     --ui-color-border-secondary: rgb(242 242 255 / 11.5%);
     --ui-color-primary-bg: #213856;
@@ -348,9 +350,7 @@
     --ui-color-tag-purple: #d7bbfa;
     --ui-color-tag-purple-bg: #37264e;
     --ui-color-avatar-bg: #333540;
-    --ui-color-skeleton: #39393e;
     --ui-color-muted-option: var(--ui-color-fill-secondary);
-    --ui-color-busy-mask: rgb(28 28 30 / 75%);
     --ui-color-editor-handle-disabled: var(--ui-color-text-tertiary);
     --ui-shadow-overlay: 0 14px 40px rgb(0 0 0 / 42%);
     color-scheme: dark;

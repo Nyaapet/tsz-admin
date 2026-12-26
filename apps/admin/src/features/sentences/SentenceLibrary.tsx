@@ -180,7 +180,7 @@ export function SentenceLibrary({
   trash?: boolean;
   readOnly?: boolean;
 }) {
-  const { t } = useSentenceTranslation();
+  const { t, i18n } = useSentenceTranslation();
   const { modal, message } = App.useApp();
   const profile = useAuthStore((state) => state.profile);
   const canReadAll = hasAdminPermission(profile, "sentences.access");
@@ -636,7 +636,7 @@ export function SentenceLibrary({
               {
                 key: "关联词条",
                 title: t("entries"),
-                width: 164,
+                width: i18n.language.startsWith("en") ? 124 : 140,
                 render: (_, row) => (
                   <Flex
                     vertical
@@ -676,7 +676,7 @@ export function SentenceLibrary({
               {
                 key: "状态",
                 title: t("status"),
-                width: 108,
+                width: i18n.language.startsWith("en") ? 148 : 132,
                 render: (_, row) => {
                   if (trash) return <Tag>{t("trash_title")}</Tag>;
                   if (row.withdrawn_at) return <Tag>{t("withdrawn")}</Tag>;

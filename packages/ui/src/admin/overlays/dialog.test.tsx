@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode, useState } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Drawer, Modal, pendingModalProps } from "./dialog";
 
@@ -112,3 +113,77 @@ it("提交中同时锁定弹窗的退出方式，恢复后仍由页面决定能�
   fireEvent.click(back());
   expect(cancel).toHaveBeenCalledOnce();
 });
+
+it("直接卸载嵌套弹层时逐级回焦，不影响原列表的滚动位置", async () => {
+  function Example() {
+    const [drawer, show] = useState(false);
+    const [modal, edit] = useState(false);
+    return (
+      <>
+        <button onClick={() => show(true)}>查看</button>
+        {drawer && (
+          <Drawer open title="详情">
+            <button onClick={() => edit(true)}>修改</button>
+            {modal && (
+              <Modal open title="确认">
+                <button onClick={() => edit(false)}>暂不修改</button>
+              </Modal>
+            )}
+            <button onClick={() => show(false)}>返回列表</button>
+          </Drawer>
+        )}
+      </>
+    );
+  }
+  render(
+    <StrictMode>
+      <Example />
+    </StrictMode>
+  );
+  const click = (b: HTMLElement) => {
+    b.focus();
+    fireEvent.click(b);
+  };
+  const view = screen.getByRole("button", { name: "查看" });
+  click(view);
+  const change = await screen.findByRole("button", { name: "修改" });
+  click(change);
+  click(await screen.findByRole("button", { name: "暂不修改" }));
+  await waitFor(() => expect(change).toHaveFocus());
+  const restore = vi.spyOn(view, "focus");
+  click(screen.getByRole("button", { name: "返回列表" }));
+  await waitFor(() => expect(view).toHaveFocus());
+  expect(restore).toHaveBeenCalledWith({ preventScroll: true });
+});
+
+it.each(["指定焦点", "关闭回焦", "无蒙层", "触发器卸载"] as const)(
+  "直接卸载时尊重%s",
+  async (mode) => {
+    const example = (open: boolean, disabled = false) => (
+      <>
+        {!disabled && <button>入口</button>}
+        <button>目标</button>
+        {open && (
+          <Modal
+            open
+            mask={mode !== "无蒙层"}
+            focusTriggerAfterClose={mode !== "关闭回焦"}
+            title="详情"
+          >
+            <button>面板内</button>
+          </Modal>
+        )}
+      </>
+    );
+    const v = render(example(false));
+    const opener = screen.getByText("入口");
+    opener.focus();
+    const restore = vi.spyOn(opener, "focus");
+    v.rerender(example(true));
+    screen.getByText("面板内").focus();
+    v.rerender(example(false, mode === "触发器卸载"));
+    if (mode === "指定焦点") screen.getByText("目标").focus();
+    await Promise.resolve();
+    expect(restore).not.toHaveBeenCalled();
+  }
+);

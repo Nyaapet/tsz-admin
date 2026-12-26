@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import {
   createContext,
   useContext,
+  useLayoutEffect,
   useRef,
   type ComponentProps,
   type ComponentType,
@@ -63,6 +64,23 @@ export function pendingModalProps(pending: boolean) {
   } satisfies ModalProps;
 }
 
+// 直接卸载的弹层不会走 rc-dialog 的关闭动画和回焦逻辑。
+// 等本次 React 提交移除弹层后再检查，避免抢走业务指定或上层弹窗的焦点。
+function useUnmountFocus(open: boolean | undefined, enabled: boolean) {
+  useLayoutEffect(() => {
+    if (!open || !enabled) return;
+    const trigger = document.activeElement;
+    if (!(trigger instanceof HTMLElement) || trigger === document.body) return;
+    return () => {
+      queueMicrotask(() => {
+        if (trigger.isConnected && document.activeElement === document.body) {
+          trigger.focus({ preventScroll: true });
+        }
+      });
+    };
+  }, [open, enabled]);
+}
+
 export function Modal({
   open,
   onCancel,
@@ -84,6 +102,7 @@ export function Modal({
   ...props
 }: ModalProps) {
   const { t } = useInterfaceTranslation();
+  useUnmountFocus(open, !!mask && props.focusTriggerAfterClose !== false);
   const parent = useContext(OverlayLayer);
   const layer = zIndex ?? parent + 10;
   const actions = {
@@ -213,6 +232,7 @@ export function Drawer({
   "aria-label": label
 }: DrawerProps) {
   const { t } = useInterfaceTranslation();
+  useUnmountFocus(open, !!mask);
   const layer = useContext(OverlayLayer) + 10;
   // Drawer 的表单可在关闭时保留挂载，但撤权或清除选择时仍须更新隐藏内容。
   const wasOpen = useRef(false);

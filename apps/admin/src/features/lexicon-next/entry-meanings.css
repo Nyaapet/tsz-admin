@@ -76,6 +76,12 @@
   padding: var(--ui-space-4) 0 var(--ui-space-3);
   background: transparent;
 }
+.meaning-detail > .ui-card-head .ui-card-extra {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
 .meaning-detail-title {
   gap: var(--ui-space-3);
 }

@@ -1119,3 +1119,18 @@ it("审核确认、已显示错误和原因输入随语言重绘，冻结快照�
     expect(screen.queryByText("駁回詞表")).not.toBeInTheDocument()
   );
 });
+
+it.each([WordListsPage, ReviewsPage])(
+  "%s 关闭详情后焦点回到打开它的查看按钮",
+  async (Page) => {
+    mount(<Page />);
+    const view = await screen.findByRole("button", { name: "查看" });
+    view.focus();
+    fireEvent.click(view);
+    const panel = await screen.findByRole("dialog");
+    const close = within(panel).getByRole("button", { name: "关闭" });
+    close.focus();
+    fireEvent.click(close);
+    await waitFor(() => expect(view).toHaveFocus());
+  }
+);

@@ -741,3 +741,18 @@ it("取消不提交，失败提示跨语言保留后端原文且不重复删除"
     base_revision: item.revision
   });
 });
+
+it("异步读取的例句详情关闭后，焦点回到当前行的查看按钮", async () => {
+  const item = fixture();
+  vi.mocked(api.sentences.list).mockResolvedValue({ items: [item], total: 1 });
+  vi.mocked(api.sentences.get).mockResolvedValue(item);
+  show();
+  const view = await screen.findByRole("button", { name: "查看" });
+  view.focus();
+  fireEvent.click(view);
+  const dialog = await screen.findByRole("dialog", { name: "查看例句" });
+  const close = within(dialog).getAllByRole("button", { name: "关闭" }).at(-1)!;
+  close.focus();
+  fireEvent.click(close);
+  await waitFor(() => expect(view).toHaveFocus());
+});
