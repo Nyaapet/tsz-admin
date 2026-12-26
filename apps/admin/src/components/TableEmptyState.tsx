@@ -1,4 +1,6 @@
 import { useTableTranslation } from "@/components/table-i18n";
+import type { ConsoleOutletContext } from "@/layouts/ConsoleLayout";
+import { useOutletContext } from "react-router-dom";
 import { Empty } from "@tsz/ui/admin/display";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
@@ -25,12 +27,17 @@ export function TableEmptyState({
   onResetFilters?: () => void;
 }) {
   const { t } = useTableTranslation();
+  const { theme } = useOutletContext<ConsoleOutletContext | undefined>() ?? {};
   return (
     <Empty
       description={filtered ? (filteredMessage ?? t("no_matches")) : message}
     >
       {filtered && onResetFilters && (
-        <Theme mode="system" style={adminUiStyle} className="contents">
+        <Theme
+          mode={theme ?? "system"}
+          style={adminUiStyle}
+          className="contents"
+        >
           <UIAction variant="default" onClick={onResetFilters}>
             {t("reset_filters")}
           </UIAction>
