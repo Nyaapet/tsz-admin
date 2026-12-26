@@ -4152,6 +4152,59 @@ describe("新版词库手工闭环", () => {
       meanings: []
     });
   });
+  it.each(["network", "changed"])(
+    "同版词形快照读取异常时不再显示已核实，重试后重新核实 %s",
+    async (kind) => {
+      const api = requests();
+      api.capabilities.mockResolvedValue({
+        ...caps,
+        form_editor: true,
+        publishing: true
+      });
+      const draft = {
+        ...entry.draft,
+        form_editor: applyFormsStructure(emptyFormEditor(), formsFixture())
+      };
+      api.get.mockResolvedValue({ ...entry, draft });
+      const initial = {
+        ...publishedState(),
+        revision: 1,
+        has_unpublished_changes: false,
+        current: { id: "pub", revision: 1 }
+      };
+      const next =
+        kind === "changed"
+          ? {
+              ...initial,
+              lifecycle_revision: 2,
+              current: { id: "republished", revision: 1 }
+            }
+          : initial;
+      const full = {
+        ...next,
+        current: {
+          ...next.current,
+          snapshot: { draft, relation_targets: [], sentence_resources: [] }
+        }
+      };
+      const entryStates = vi
+        .fn()
+        .mockResolvedValueOnce([initial])
+        .mockResolvedValue([next]);
+      if (kind === "network")
+        api.publication.mockRejectedValueOnce(new HttpError(503, "稍后再试"));
+      api.publication.mockResolvedValue(full);
+      mount({ ...api, entryStates }, `/lexicon-next/${id}?step=preview`);
+      await screen.findByText("无法读取发布状态");
+      expect(screen.queryByText(/已核实线上版本/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "确认发布" })).toBeNull();
+      fireEvent.click(button("重试"));
+      expect(await screen.findByText(/已核实线上版本 v1/)).toBeVisible();
+      expect(screen.queryByText("无法读取发布状态")).toBeNull();
+      expect(api.publicationPreview).not.toHaveBeenCalled();
+      expect(api.publish).not.toHaveBeenCalled();
+    }
+  );
   it("同一已发布修订的草稿可听正式词形，改稿立即隔离旧版录音", async () => {
     const api = requests();
     api.capabilities.mockResolvedValue({
@@ -4336,6 +4389,74 @@ describe("新版词库手工闭环", () => {
         .map((b) => b.getAttribute("data-playback-dialect"))
     ).toEqual(["uk", "us"]);
   });
+  it.each(["none", "ipa", "ups", "spelling", "legacy"] as const)(
+    "读法选择 %s 后，预览仅播放当前来源并正确标注历史录音",
+    async (source) => {
+      const api = requests();
+      api.capabilities.mockResolvedValue({ ...caps, form_editor: true });
+      const resolve = vi
+        .spyOn(voiceEditorSource.adminVoicePreviewAdapter, "resolveAudio")
+        .mockImplementation(() => new Promise(() => {}));
+      onTestFinished(() => {
+        resolve.mockRestore();
+      });
+      const reading = pronunciationFixture({
+        audio_assets: (["en-GB", "en-US"] as const).map((locale) => ({
+          id: "recording-" + locale,
+          locale,
+          gender: "male",
+          content_type: "audio/mpeg",
+          size_bytes: 1024,
+          original_name: "centre.mp3",
+          created_at: entry.updated_at,
+          is_default: true
+        })),
+        ...(source === "legacy"
+          ? {}
+          : {
+              synthesis: {
+                alphabet: "ipa" as const,
+                ipa: "",
+                ups: "",
+                uk: { source, ipa: "sentə", ups: "S EH N" },
+                us: { source: "upload" as const, ipa: "", ups: "" }
+              }
+            })
+      });
+      const editor = applyFormsStructure(
+        emptyFormEditor(),
+        formsFixture({
+          forms: [commonFormFixture({ pronunciations: [reading] })]
+        })
+      );
+      api.get.mockResolvedValue({
+        ...entry,
+        draft: { ...entry.draft, form_editor: editor }
+      });
+      mount(api, `/lexicon-next/${id}?step=preview&target_locale=en-GB`);
+      const uk = await screen.findByRole("button", {
+        name: "原形 centre 英式 播放语音"
+      });
+      if (source === "legacy") expect(uk).toBeEnabled();
+      else expect(uk).toBeDisabled();
+      const us = button("原形 centre 美式 播放语音");
+      expect(us).toBeEnabled();
+      fireEvent.click(us);
+      expect(resolve).toHaveBeenCalledExactlyOnceWith(
+        "recording-en-US",
+        expect.anything()
+      );
+      fireEvent.click(button("全部读法"));
+      const drawer = within(await screen.findByRole("dialog"));
+      if (source === "legacy")
+        expect(drawer.getByText("真人录音")).toBeVisible();
+      else
+        expect(
+          drawer.getByRole("button", { name: /英式 播放语音/ })
+        ).toBeDisabled();
+      expect(api.save).not.toHaveBeenCalled();
+    }
+  );
   it("准备的词形配音在本轮复核可播放，切换口音、快照或改稿不会串用", async () => {
     const api = regionalAudioPage();
     const resolve = vi

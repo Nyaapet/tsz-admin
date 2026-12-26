@@ -2162,6 +2162,7 @@ function EntryEditor({
     currentPublication && "snapshot" in currentPublication
       ? currentPublication
       : undefined;
+  const needsFrozenAudio = sameRevision && !fullReceipt;
   const frozenAudio = useQuery({
     queryKey: [
       "admin-lexicon-next",
@@ -2169,28 +2170,49 @@ function EntryEditor({
       saved.id,
       profile?.id,
       canAccessSentence,
-      currentPublication?.id
+      currentPublication?.id,
+      publication.data?.lifecycle_revision
     ],
-    enabled: sameRevision && !fullReceipt,
+    enabled: needsFrozenAudio,
     queryFn: async () => {
       const result = await requests.publication(saved.id);
-      return result.entry_id === saved.id &&
-        result.status === "published" &&
-        !result.has_unpublished_changes &&
-        result.current &&
-        result.current.id === currentPublication?.id &&
-        result.current.revision === saved.revision
-        ? (result.current.snapshot.draft.form_editor ?? null)
-        : null;
+      if (
+        result.entry_id !== saved.id ||
+        result.status !== "published" ||
+        result.has_unpublished_changes ||
+        !result.current ||
+        result.current.id !== currentPublication?.id ||
+        result.current.revision !== saved.revision ||
+        result.lifecycle_revision !== publication.data?.lifecycle_revision
+      ) {
+        throw new HttpError(409, t("review_publication_changed"));
+      }
+      return result.current.snapshot.draft.form_editor ?? null;
     },
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false
   });
-  const playbackForms = sameRevision
-    ? (fullReceipt?.snapshot.draft.form_editor ?? frozenAudio.data ?? undefined)
-    : undefined;
+  async function retryFrozenAudio() {
+    // Refresh the receipt before retrying. A new publication may share the draft revision.
+    const fresh = await publication.refetch();
+    if (
+      !fresh.error &&
+      fresh.data?.current?.id === currentPublication?.id &&
+      fresh.data?.lifecycle_revision === publication.data?.lifecycle_revision &&
+      fresh.data?.status === "published" &&
+      !fresh.data.has_unpublished_changes
+    )
+      return frozenAudio.refetch();
+    return fresh;
+  }
+  const playbackForms =
+    sameRevision && !frozenAudio.isError
+      ? (fullReceipt?.snapshot.draft.form_editor ??
+        frozenAudio.data ??
+        undefined)
+      : undefined;
   const reviewSnapshot = step === "preview" && viewingSnapshot;
   const snapshotExamples =
     publishedVersion && canAccessSentence
@@ -2976,8 +2998,14 @@ function EntryEditor({
               entryId={saved.id}
               revision={saved.revision}
               state={publication.data}
-              loading={publication.isPending}
-              stateError={publication.error}
+              loading={
+                publication.isPending ||
+                (needsFrozenAudio && frozenAudio.isPending)
+              }
+              stateError={
+                publication.error ??
+                (needsFrozenAudio ? frozenAudio.error : null)
+              }
               dirty={dirty}
               disabled={busy || conflict || archived || formContentOpen}
               canPublish={
@@ -3033,7 +3061,11 @@ function EntryEditor({
               }}
               onBusyChange={setPublicationBusy}
               onRefresh={
-                publication.isError ? publication.refetch : refreshPublication
+                publication.isError
+                  ? publication.refetch
+                  : needsFrozenAudio && frozenAudio.isError
+                    ? retryFrozenAudio
+                    : refreshPublication
               }
               onLocateIssue={locateIssue}
               describeWarning={(issue) =>

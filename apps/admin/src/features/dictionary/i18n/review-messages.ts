@@ -167,6 +167,11 @@ export const reviewMessages = {
     "正在檢視已發布版本 v{{revision}}",
     "Viewing published v{{revision}}"
   ],
+  review_publication_changed: [
+    "发布状态已变化，请重试以读取最新版本。",
+    "發布狀態已變更，請重試以讀取最新版本。",
+    "Publication status changed. Retry to load the latest version."
+  ],
   review_synced: [
     "已核实线上版本 v{{revision}}，与当前草稿一致。",
     "已核實線上版本 v{{revision}}，與目前草稿一致。",

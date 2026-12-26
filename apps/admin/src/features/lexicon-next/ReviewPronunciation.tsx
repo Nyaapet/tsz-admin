@@ -81,10 +81,14 @@ function Reading({
   const prepared =
     clips.get(reading.id + ":" + locale) ??
     (settings.use_spelling ? clips.get(variant.id + ":" + locale) : undefined);
+  // The selected source owns playback. The raw list may still contain a
+  // default recording from a previous source, including when sound is off.
+  const selectedAsset =
+    settings.source === "none" ? undefined : (prepared ?? assetId);
   const recording =
-    settings.use_spelling && assetId
-      ? spelling?.audio_assets?.find((a) => a.id === assetId)
-      : undefined;
+    selectedAsset &&
+    (reading.audio_assets?.some((a) => a.id === selectedAsset) ||
+      spelling?.audio_assets?.some((a) => a.id === selectedAsset));
   const voices =
     profile?.voices.filter(
       (v) =>
@@ -110,9 +114,8 @@ function Reading({
           label + " " + t(side === "uk" ? "dialect_uk" : "dialect_us")
         }
         content={content}
-        voiceProfile={profile}
-        audioAssetId={prepared ?? assetId}
-        audioAssets={recording ? [recording] : reading.audio_assets}
+        audioAssetId={selectedAsset}
+        disabled={!selectedAsset}
         size="small"
       />
       <span>{t(side === "uk" ? "forms_uk_short" : "forms_us_short")}</span>
