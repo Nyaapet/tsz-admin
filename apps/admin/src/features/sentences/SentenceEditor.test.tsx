@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import { sentenceWord, sentenceTarget, sentenceCandidate } from "./fixtures";
@@ -799,6 +800,38 @@ describe("当前词条关联与离开保护", () => {
       vi.mocked(api.sentences.update).mock.calls[0]![1].content.sentence
         .zh_translations[0]!.content.text
     ).toBe("我们写故事。");
+  });
+  it("确认放弃后，即使列表原先的焦点已移动也能回到编辑入口", async () => {
+    const item = example();
+    function FromList() {
+      const [trigger, open] = useState<HTMLElement>();
+      return (
+        <>
+          <button onClick={(event) => open(event.currentTarget)}>
+            编辑入口
+          </button>
+          {trigger && (
+            <SentenceEditor
+              sentence={item}
+              unmountFocusTarget={trigger}
+              onClose={() => open(undefined)}
+              onSaved={vi.fn()}
+            />
+          )}
+        </>
+      );
+    }
+    show(<FromList />);
+    const trigger = screen.getByRole("button", { name: "编辑入口" });
+    fireEvent.click(trigger);
+    const back = await screen.findByLabelText("取消例句编辑");
+    back.focus();
+    fireEvent.click(back);
+    const discard = await screen.findByRole("button", { name: "放弃修改" });
+    discard.focus();
+    fireEvent.click(discard);
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(api.sentences.update).not.toHaveBeenCalled();
   });
   it("底部取消确认后关闭，正文和译文修改均不写入接口", async () => {
     const current = example();

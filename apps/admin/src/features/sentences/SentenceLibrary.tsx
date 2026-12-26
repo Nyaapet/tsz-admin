@@ -171,6 +171,11 @@ function SentenceDetailContent({ detail }: { detail: SharedSentence }) {
   );
 }
 
+interface OpenedSentence {
+  item: SharedSentence;
+  trigger: HTMLElement | null;
+}
+
 export function SentenceLibrary({
   entryId,
   trash = false,
@@ -223,8 +228,8 @@ export function SentenceLibrary({
   const [keyword, setKeyword] = useState("");
   const [level, setLevel] = useState<string>();
   const [dates, setDates] = useState<[Dayjs | null, Dayjs | null] | null>(null);
-  const [editor, setEditor] = useState<SharedSentence | "new">();
-  const [detail, setDetail] = useState<SharedSentence>();
+  const [editor, setEditor] = useState<OpenedSentence | "new">();
+  const [detail, setDetail] = useState<OpenedSentence>();
   const [batch, setBatch] = useState<SharedSentence[]>();
   const [selected, setSelected] = useState<React.Key[]>([]);
   const pageCheckboxId = useId();
@@ -251,14 +256,18 @@ export function SentenceLibrary({
         <SentenceText message="operation_failed" />
       )
     );
-  const open = async (id: string, editing: boolean) => {
+  const open = async (
+    id: string,
+    editing: boolean,
+    trigger: HTMLElement | null
+  ) => {
     try {
       const fresh = await api.sentences.get(
         id,
         editing || !readOnly ? "draft" : "published"
       );
-      if (editing) setEditor(fresh);
-      else setDetail(fresh);
+      if (editing) setEditor({ item: fresh, trigger });
+      else setDetail({ item: fresh, trigger });
     } catch (e) {
       void failure(e);
     }
@@ -359,7 +368,7 @@ export function SentenceLibrary({
   const linkedSentenceId = entryId ? undefined : searchParams.get("sentence");
   useEffect(() => {
     if (!linkedSentenceId) return;
-    void open(linkedSentenceId, false);
+    void open(linkedSentenceId, false, null);
     setSearchParams(
       (current) => {
         current.delete("sentence");
@@ -393,8 +402,13 @@ export function SentenceLibrary({
     <Flex vertical gap="middle">
       {editor && (
         <SentenceEditor
-          key={editor === "new" ? "new" : `${editor.id}:${editor.revision}`}
-          sentence={editor === "new" ? undefined : editor}
+          key={
+            editor === "new"
+              ? "new"
+              : `${editor.item.id}:${editor.item.revision}`
+          }
+          sentence={editor === "new" ? undefined : editor.item}
+          unmountFocusTarget={editor === "new" ? undefined : editor.trigger}
           onClose={() => setEditor(undefined)}
           onSaved={() => {
             if (editor === "new") {
@@ -736,8 +750,13 @@ export function SentenceLibrary({
                     <Button
                       type="link"
                       size="small"
-                      onClick={() =>
-                        trash ? setDetail(row) : void open(row.id, false)
+                      onClick={(event) =>
+                        trash
+                          ? setDetail({
+                              item: row,
+                              trigger: event.currentTarget
+                            })
+                          : void open(row.id, false, event.currentTarget)
                       }
                     >
                       {t("view")}
@@ -749,7 +768,9 @@ export function SentenceLibrary({
                           <Button
                             type="link"
                             size="small"
-                            onClick={() => void open(row.id, true)}
+                            onClick={(event) =>
+                              void open(row.id, true, event.currentTarget)
+                            }
                           >
                             {t("edit")}
                           </Button>
@@ -879,20 +900,21 @@ export function SentenceLibrary({
           width={800}
           centered
           className="sentence-detail-dialog"
+          unmountFocusTarget={detail.trigger}
           onCancel={() => setDetail(undefined)}
           footer={
             <>
               <span className="sentence-detail-id">
                 ID{" "}
-                <Typography.Text copyable={{ text: detail.id }}>
-                  {detail.id}
+                <Typography.Text copyable={{ text: detail.item.id }}>
+                  {detail.item.id}
                 </Typography.Text>
               </span>
               <Button onClick={() => setDetail(undefined)}>{t("close")}</Button>
             </>
           }
         >
-          <SentenceDetailContent detail={detail} />
+          <SentenceDetailContent detail={detail.item} />
         </Modal>
       )}
     </Flex>

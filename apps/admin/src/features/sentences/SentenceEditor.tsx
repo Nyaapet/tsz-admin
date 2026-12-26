@@ -61,6 +61,7 @@ const LEVELS = CEFR_LEVELS.map((value) => ({
 
 export function SentenceEditor({
   sentence,
+  unmountFocusTarget,
   sourceWord,
   sourceMeaningId,
   rowIndex,
@@ -70,6 +71,7 @@ export function SentenceEditor({
   onSaved
 }: {
   sentence?: SharedSentence;
+  unmountFocusTarget?: HTMLElement | null;
   sourceWord?: AdminWordV3;
   sourceMeaningId?: string;
   rowIndex?: number;
@@ -418,7 +420,8 @@ export function SentenceEditor({
       setSaving(false);
     }
   };
-  const close = () =>
+  const close = () => {
+    let discarded = false;
     modal.confirm({
       title: t("panel_discard_this_unfinished_example_edit"),
       cancelText: t("panel_continue_editing"),
@@ -429,9 +432,14 @@ export function SentenceEditor({
       ),
       onOk: () => {
         recovery.discard();
-        onClose();
+        discarded = true;
+      },
+      // 等确认框释放焦点后再卸载编辑器，避免焦点被仍在退出的确认框截住。
+      afterClose: () => {
+        if (discarded) onClose();
       }
     });
+  };
   const rows = editableEnglishText(content.sentence.en_text);
   const row = rows.find((item) => item.dialect === dialect) ?? rows[0]!;
   const currentLinked = content.annotations.some((annotation) => {
@@ -592,6 +600,7 @@ export function SentenceEditor({
     <PronunciationPreviewProvider>
       <VoiceEditorModal
         open
+        unmountFocusTarget={unmountFocusTarget}
         width={960}
         title={
           <V3EditorTitle

@@ -38,6 +38,8 @@ export interface ModalProps extends Omit<
   centered?: boolean;
   mask?: Mask;
   footer?: ModalFooter;
+  /** 异步打开后直接卸载时返回最初的触发器。深链无触发器时传 null。 */
+  unmountFocusTarget?: HTMLElement | null;
 }
 
 const FooterActions = createContext<{
@@ -66,10 +68,14 @@ export function pendingModalProps(pending: boolean) {
 
 // 直接卸载的弹层不会走 rc-dialog 的关闭动画和回焦逻辑。
 // 等本次 React 提交移除弹层后再检查，避免抢走业务指定或上层弹窗的焦点。
-function useUnmountFocus(open: boolean | undefined, enabled: boolean) {
+function useUnmountFocus(
+  open: boolean | undefined,
+  enabled: boolean,
+  target?: HTMLElement | null
+) {
   useLayoutEffect(() => {
     if (!open || !enabled) return;
-    const trigger = document.activeElement;
+    const trigger = target === undefined ? document.activeElement : target;
     if (!(trigger instanceof HTMLElement) || trigger === document.body) return;
     return () => {
       queueMicrotask(() => {
@@ -78,7 +84,7 @@ function useUnmountFocus(open: boolean | undefined, enabled: boolean) {
         }
       });
     };
-  }, [open, enabled]);
+  }, [open, enabled, target]);
 }
 
 export function Modal({
@@ -98,11 +104,16 @@ export function Modal({
   children,
   width = 520,
   wrapClassName,
+  unmountFocusTarget,
   zIndex,
   ...props
 }: ModalProps) {
   const { t } = useInterfaceTranslation();
-  useUnmountFocus(open, !!mask && props.focusTriggerAfterClose !== false);
+  useUnmountFocus(
+    open,
+    !!mask && props.focusTriggerAfterClose !== false,
+    unmountFocusTarget
+  );
   const parent = useContext(OverlayLayer);
   const layer = zIndex ?? parent + 10;
   const actions = {
