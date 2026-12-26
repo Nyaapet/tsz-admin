@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from "react";
 import {
-  dashboardThemeKey,
-  darkQuery,
-  readThemePreference
-} from "@/layouts/initialTheme";
+  useResolvedAppearance,
+  type AppearanceMode
+} from "@tsz/ui/admin/appearance";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { dashboardThemeKey, readThemePreference } from "@/layouts/initialTheme";
 
 type Theme = "dark" | "light";
 
@@ -14,32 +14,32 @@ export function useAdminCanvas(theme?: Theme) {
   }, [theme]);
 }
 
-export function useDashboardTheme(active: boolean) {
-  const [preference, setPreference] = useState(() =>
-    readThemePreference(dashboardThemeKey)
-  );
-  const [systemDark, setSystemDark] = useState(
-    () => window.matchMedia?.(darkQuery).matches ?? false
-  );
-  useEffect(() => {
-    if (!active || preference || !window.matchMedia) return;
-    const media = window.matchMedia(darkQuery);
-    const sync = () => setSystemDark(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, [active, preference]);
+function readMode() {
+  return readThemePreference(dashboardThemeKey);
+}
 
-  const theme = preference ?? (systemDark ? "dark" : "light");
+export function useDashboardTheme(active: boolean) {
+  const [mode, setMode] = useState(readMode);
+  const theme = useResolvedAppearance(mode, active);
   useAdminCanvas(active ? theme : undefined);
-  function toggle() {
-    const next = theme === "dark" ? "light" : "dark";
-    setPreference(next);
+
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key === dashboardThemeKey || event.key === null) {
+        setMode(readMode());
+      }
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  function selectMode(next: AppearanceMode) {
+    setMode(next);
     try {
       localStorage.setItem(dashboardThemeKey, next);
     } catch {
-      // 保留内存中的选择。
+      // 存储受限时仍允许切换当前页面。
     }
   }
-  return { theme: active ? theme : undefined, toggle };
+  return { theme: active ? theme : undefined, mode, selectMode };
 }

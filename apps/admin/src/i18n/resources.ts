@@ -2,8 +2,14 @@
 export const adminShellMessages = {
   loading: ["加载中...", "載入中...", "Loading…"],
   nav_home: ["首页", "首頁", "Home"],
-  dashboard_light: ["切换到浅色", "切換至淺色", "Switch to light appearance"],
-  dashboard_dark: ["切换到深色", "切換至深色", "Switch to dark appearance"],
+  dashboard_appearance: [
+    "外观，当前{{mode}}",
+    "外觀，目前{{mode}}",
+    "Appearance, currently {{mode}}"
+  ],
+  dashboard_light: ["浅色", "淺色", "Light"],
+  dashboard_dark: ["深色", "深色", "Dark"],
+  dashboard_system: ["跟随系统", "跟隨系統", "System"],
   nav_users_access: ["用户与权限", "使用者與權限", "Users & access"],
   nav_users: ["用户管理", "使用者管理", "Users"],
   nav_admins: ["管理员管理", "管理員管理", "Administrators"],

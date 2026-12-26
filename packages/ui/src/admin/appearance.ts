@@ -61,6 +61,19 @@ function prefersDark() {
   return window.matchMedia?.(darkQuery).matches ?? false;
 }
 
+/** 手动模式切回跟随时，在本次渲染就读取最新系统配色。 */
+export function useResolvedAppearance(
+  mode: AppearanceMode,
+  enabled = true
+): Theme {
+  const dark = useSyncExternalStore(
+    enabled && mode === "system" ? subscribe : skipSubscription,
+    prefersDark,
+    () => false
+  );
+  return mode === "system" ? (dark ? "dark" : "light") : mode;
+}
+
 /** 在应用入口使用一次。默认覆盖 body 上的菜单、抽屉及其他 portal，卸载时恢复原值。 */
 export function useAdminAppearance({
   mode = "system",
@@ -74,12 +87,7 @@ export function useAdminAppearance({
   enabled?: boolean;
   host?: HTMLElement;
 } = {}): Theme {
-  const dark = useSyncExternalStore(
-    enabled && mode === "system" ? subscribe : skipSubscription,
-    prefersDark,
-    () => false
-  );
-  const theme = mode === "system" ? (dark ? "dark" : "light") : mode;
+  const theme = useResolvedAppearance(mode, enabled);
   useLayoutEffect(() => {
     if (!enabled) return;
     const element = host ?? document.body;

@@ -73,6 +73,31 @@ body[data-dashboard-theme="dark"]
   width: 17px;
   height: 17px;
 }
+/* 工作台和词库未套用 Apple 皮肤，顶栏外观菜单仍使用相同的圆角与选中对比度。 */
+.ui-dropdown-container.dashboard-appearance-menu {
+  border-radius: var(--ui-border-radius-group, var(--ui-border-radius-lg));
+}
+.dashboard-appearance-menu .ui-dropdown-menu-item {
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+.dashboard-appearance-menu [aria-checked="true"] {
+  color: var(--ui-color-link);
+}
+.dashboard-appearance-menu .ui-menu-title-content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+}
+/* 所有选项预留勾选位，切换模式后菜单宽度保持一致。 */
+.dashboard-appearance-menu [aria-checked="false"] .ui-menu-title-content svg {
+  visibility: hidden;
+}
+.dashboard-appearance-menu .ui-dropdown-menu-item:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: -2px;
+}
 [data-dashboard-theme] .console-navigation-trigger,
 [data-dashboard-theme] .admin-header-trigger {
   border-radius: var(--ui-border-radius-full);

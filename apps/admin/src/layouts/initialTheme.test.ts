@@ -6,6 +6,8 @@ it.each([
   ["dark", false, "dark"],
   ["light", true, "light"],
   [null, true, "dark"],
+  ["system", false, "light"],
+  ["system", true, "dark"],
   ["broken", false, "light"]
 ] as const)(
   "首屏在加载应用前确定主题，保存值 %s 优先于系统",

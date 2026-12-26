@@ -2,9 +2,9 @@ import { useLayoutEffect } from "react";
 import { useAdminTranslation } from "@/i18n";
 import { DictionaryFormTypeLabels } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { DictionaryPartOfSpeechLabels } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
-import { MoonIcon, NotebookTextIcon, SunIcon } from "lucide-react";
+import { NotebookTextIcon } from "lucide-react";
 import { useAdminAppearance } from "@tsz/ui/admin/appearance";
-import { Button } from "@tsz/ui/admin/display";
+import { AppearanceMenu } from "./AppearanceMenu";
 import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";
 import {
@@ -41,7 +41,7 @@ export function ConsoleLayout() {
     route === ADMIN_PAGE_ROUTES.lexiconNext.path ||
     route === ADMIN_PAGE_ROUTES.lexiconNextNew.path;
   const apple = !!route && !reference;
-  const { theme, toggle } = useDashboardTheme(reference || apple);
+  const { theme, mode, selectMode } = useDashboardTheme(reference || apple);
   // 页面和弹层使用同一份后台偏好。工作台与新版词库沿用原有主题变量。
   useAdminAppearance({ enabled: apple, mode: theme });
   useLayoutEffect(() => {
@@ -53,9 +53,6 @@ export function ConsoleLayout() {
       else document.body.dataset.dashboardTheme = previous;
     };
   }, [reference, theme]);
-  const themeAction = t(
-    theme === "dark" ? "dashboard_light" : "dashboard_dark"
-  );
 
   return (
     <AdminRouteGuard>
@@ -88,16 +85,7 @@ export function ConsoleLayout() {
             <div className="console-header-account">
               {rootContext?.connectionStatus}
               <div id="console-header-tools" />
-              {theme && (
-                <Button
-                  type="text"
-                  className="dashboard-theme-toggle"
-                  aria-label={themeAction}
-                  title={themeAction}
-                  icon={theme === "dark" ? <SunIcon /> : <MoonIcon />}
-                  onClick={toggle}
-                />
-              )}
+              {theme && <AppearanceMenu mode={mode} onChange={selectMode} />}
               <AdminHeader showRole={!!theme} />
             </div>
           </header>
