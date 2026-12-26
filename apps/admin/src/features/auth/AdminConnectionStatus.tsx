@@ -84,6 +84,10 @@ export function AdminConnectionStatus({
         placement="bottomRight"
         open={open}
         onOpenChange={changeOpen}
+        getPopupContainer={(trigger) =>
+          trigger.closest<HTMLElement>(".ny-theme") ??
+          trigger.ownerDocument.body
+        }
         fresh
         zIndex={110}
         classNames={{ container: "admin-connection__popover" }}
