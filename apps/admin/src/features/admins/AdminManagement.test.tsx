@@ -29,6 +29,7 @@ import { AdminManagement } from "./AdminManagement";
 
 vi.setConfig({ testTimeout: 15000 });
 const mockList = vi.mocked(api.admins.list);
+const mockCreate = vi.mocked(api.admins.create);
 const mockSetStatus = vi.mocked(api.admins.setStatus);
 const mockResetPassword = vi.mocked(api.admins.resetPassword);
 
@@ -122,6 +123,38 @@ describe("管理员列表", () => {
     expect(
       await screen.findByRole("dialog", { name: "新建管理员" })
     ).toBeVisible();
+  });
+
+  it("创建成功后保留一次性密码结果弹窗", async () => {
+    mockCreate.mockResolvedValue({
+      admin: plainAdmin,
+      temporary_password: "TempPassword123"
+    });
+    renderPage();
+    await screen.findByText("审核员小王");
+    fireEvent.click(screen.getByRole("button", { name: /新建管理员/ }));
+    await screen.findByRole("dialog", { name: "新建管理员" });
+    fireEvent.change(screen.getByPlaceholderText("用于登录的 11 位手机号"), {
+      target: { value: "13900139000" }
+    });
+    fireEvent.change(screen.getByPlaceholderText("管理员昵称"), {
+      target: { value: "新建验收管理员" }
+    });
+    fireEvent.change(
+      screen.getByPlaceholderText("当前超管手机号收到的 6 位验证码"),
+      { target: { value: "123456" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^创\s?建$/ }));
+
+    await waitFor(() =>
+      expect(mockCreate).toHaveBeenCalledWith({
+        phone: "13900139000",
+        display_name: "新建验收管理员",
+        code: "123456"
+      })
+    );
+    expect(await screen.findByText("TempPassword123")).toBeInTheDocument();
+    expect(screen.getByText("临时密码已生成")).toBeInTheDocument();
   });
 
   it("昵称搜索后以 display_name 请求列表", async () => {
