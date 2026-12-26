@@ -117,6 +117,10 @@
 
 仅 `RouteError.tsx` 的通用 `Result` 和错误页操作按钮可使用 `@nyaapet/ui` 的 `Result`、`Button` 和样式入口。`useRouteError`、资源错误判断、刷新保护、首页整页跳转和错误详情截断仍由现有页面负责。其他错误页和业务页面继续使用 `@tsz/ui/admin/*`。
 
+#### 连接状态按钮试点
+
+仅 `AdminConnectionStatus.tsx` 的连接状态触发器和浮层重试按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。断线判断、Popover、Escape 焦点回归、登录整页跳转和重试回调仍由现有组件负责。其他连接控件和业务页面继续使用 `@tsz/ui/admin/*`。
+
 ### 2.3 通用组件与独立预览
 
 在后台仓库根目录运行 `pnpm ui:preview`，打开 [通用组件总览](http://127.0.0.1:4317/catalog.html#controls)。也可以通过已有开发服务的 `/catalog.html` 访问。按中文名称或组件名搜索，直接操作列表中的示例，点击组件名或代码图标查看可复制的独立 TSX。控件示例只依赖后台已有的组件、设计变量和 React 环境，无需复制示例 CSS、引入业务页面或提供后台账号。预览使用内存数据，不加入正式路由和生产构建。
