@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { Popover } from "@tsz/ui/admin/overlays";
 import { useAdminTranslation } from "@/i18n";
+import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import type { CSSProperties } from "react";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
@@ -44,6 +45,7 @@ export function AdminConnectionStatus({
   onRetry: () => void;
 }) {
   const { t } = useAdminTranslation();
+  const { theme } = useDashboardTheme(true);
   const online = useSyncExternalStore(subscribeNetwork, isOnline);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -76,7 +78,7 @@ export function AdminConnectionStatus({
   };
 
   return (
-    <Theme mode="system" style={adminUiStyle}>
+    <Theme mode={theme ?? "system"} style={adminUiStyle}>
       <Popover
         trigger="click"
         placement="bottomRight"
