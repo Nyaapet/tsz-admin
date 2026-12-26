@@ -193,7 +193,7 @@
     "raw-font-size": 3,
     "raw-radius": 4,
     "raw-font-weight": 1,
-    "raw-color": 6,
+    "raw-color": 1,
     "raw-shadow": 1
   },
   "apps/admin/src/layouts/FullscreenCenter.tsx": {

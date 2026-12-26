@@ -24,6 +24,22 @@
   background: transparent;
 }
 
+/* 编辑器基础样式保留浅色兼容值，业务宿主必须把正文区和音色浮层接到后台主题。 */
+[data-dashboard-theme="dark"] .v3-voice-text-editor .tsz-ve-editing-area,
+[data-dashboard-theme="dark"]
+  .v3-voice-text-editor
+  .tsz-ve-bottom-tools
+  .tsz-ve-pop-voices,
+[data-dashboard-theme="dark"] .v3-voice-text-editor .tsz-ve-clear-mode.ui-btn {
+  background: var(--ui-color-bg-container);
+  border-color: var(--ui-color-border-secondary);
+}
+
+[data-dashboard-theme="dark"] .v3-voice-text-editor .tsz-ve-selection-status,
+[data-dashboard-theme="dark"] .v3-voice-text-editor .tsz-ve-top-hint {
+  color: var(--ui-color-text-secondary);
+}
+
 /* 输入层与标注层必须使用相同的内边距，保证选区和光标对齐。 */
 .v3-voice-text-editor .tsz-ve-strip,
 .v3-voice-text-editor .tsz-ve-canvas-input {
