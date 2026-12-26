@@ -431,12 +431,13 @@ export function SentenceEditor({
         "panel_unsaved_changes_and_local_backups_will_be_discarded_previously_saved_exampl"
       ),
       onOk: () => {
-        recovery.discard();
         discarded = true;
       },
-      // 等确认框释放焦点后再卸载编辑器，避免焦点被仍在退出的确认框截住。
+      // 确认框释放焦点后再退出。清除备份与卸载必须在同一批更新中，避免脏内容重新写回。
       afterClose: () => {
-        if (discarded) onClose();
+        if (!discarded) return;
+        recovery.discard();
+        onClose();
       }
     });
   };

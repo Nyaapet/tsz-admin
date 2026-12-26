@@ -1,3 +1,4 @@
+import { snapshotKey, writeSnapshot } from "@tsz/shared/recovery";
 import { useState } from "react";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
@@ -801,8 +802,12 @@ describe("当前词条关联与离开保护", () => {
         .zh_translations[0]!.content.text
     ).toBe("我们写故事。");
   });
-  it("确认放弃后，即使列表原先的焦点已移动也能回到编辑入口", async () => {
+  it("确认放弃后回到编辑入口，未处理的旧备份不会被丢弃的译文覆盖", async () => {
     const item = example();
+    const key = snapshotKey(testActor.profile.id, `sentence:${item.id}`);
+    writeSnapshot(key, item.revision, item.content, sessionStorage);
+    const original = sessionStorage.getItem(key);
+    expect(original).not.toBeNull();
     function FromList() {
       const [trigger, open] = useState<HTMLElement>();
       return (
@@ -825,12 +830,18 @@ describe("当前词条关联与离开保护", () => {
     const trigger = screen.getByRole("button", { name: "编辑入口" });
     fireEvent.click(trigger);
     const back = await screen.findByLabelText("取消例句编辑");
+    fireEvent.change(
+      (await screen.findAllByPlaceholderText("请输入对应的中文译文"))[0]!,
+      { target: { value: "放弃此译文" } }
+    );
+    expect(sessionStorage.getItem(key)).toBe(original);
     back.focus();
     fireEvent.click(back);
     const discard = await screen.findByRole("button", { name: "放弃修改" });
     discard.focus();
     fireEvent.click(discard);
     await waitFor(() => expect(trigger).toHaveFocus());
+    expect(sessionStorage.getItem(key)).toBeNull();
     expect(api.sentences.update).not.toHaveBeenCalled();
   });
   it("底部取消确认后关闭，正文和译文修改均不写入接口", async () => {
