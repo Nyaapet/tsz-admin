@@ -153,8 +153,16 @@ describe("管理员列表", () => {
         code: "123456"
       })
     );
-    expect(await screen.findByText("TempPassword123")).toBeInTheDocument();
-    expect(screen.getByText("临时密码已生成")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "新建管理员" })
+      ).not.toBeInTheDocument()
+    );
+    const passwordDialog = await screen.findByRole("dialog", {
+      name: "临时密码已生成"
+    });
+    expect(passwordDialog).toBeVisible();
+    expect(within(passwordDialog).getByText("TempPassword123")).toBeVisible();
   });
 
   it("昵称搜索后以 display_name 请求列表", async () => {
