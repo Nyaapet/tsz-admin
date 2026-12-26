@@ -4855,7 +4855,15 @@ describe("新版词库手工闭环", () => {
         sentence_texts: {
           by_meaning: [{ meaning_id: "first", example_indices: [0] }],
           examples: [
-            [{ locale: "en-GB", text: "Visible text only.", translations: [] }]
+            [
+              {
+                locale: "en-US",
+                text: "Visible text only.",
+                translations: [
+                  { locale: "zh-Hans", text: "仅展示已发布译文。" }
+                ]
+              }
+            ]
           ]
         },
         snapshot: { draft, sentence_resources: [], relation_targets: [] }
@@ -4878,6 +4886,14 @@ describe("新版词库手工闭环", () => {
       "1 条例句"
     );
     expect(live.getByText("Visible text only.")).toBeVisible();
+    expect(live.getByText("仅展示已发布译文。")).toBeVisible();
+    fireEvent.click(live.getByRole("button", { name: "例句与译文" }));
+    const drawer = within(await screen.findByRole("dialog"));
+    expect(
+      drawer.getByRole("radio", { name: "美式", checked: true })
+    ).toBeVisible();
+    expect(drawer.getByText("Visible text only.")).toBeVisible();
+    expect(drawer.getByText("仅展示已发布译文。")).toBeVisible();
     expect(live.getAllByRole("heading", { name: "多维例句" })).toHaveLength(1);
     expect(api.sentence).not.toHaveBeenCalled();
   });

@@ -95,6 +95,25 @@ export function sortExamples(rows: NextSentenceVariant[]) {
       ) || a.id.localeCompare(b.id)
   );
 }
+// 按词义下的原文决定默认口音。筛选无结果时不能自动切换到另一口音。
+export function examplePreviewLocale(
+  target: string,
+  variants: (
+    | Pick<NextSentenceVariant, "locale" | "content">
+    | { locale: string; text: string }
+  )[]
+) {
+  if (target !== "en-GB" && target !== "en-US") return target;
+  const other = target === "en-GB" ? "en-US" : "en-GB";
+  const hasText = (locale: string) =>
+    variants.some(
+      (row) =>
+        row.locale === locale &&
+        ("content" in row ? row.content.text : row.text).trim()
+    );
+  return !hasText(target) && hasText(other) ? other : target;
+}
+
 export function exampleLevelContext(
   rows: NextSentenceVariant[],
   reading: string,
