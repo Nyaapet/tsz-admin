@@ -1,22 +1,566 @@
 import { useUserTranslation } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Alert,
   Button,
-  Card,
   Empty,
   Image,
-  Space,
   Spin,
-  RetryAlert
+  Typography
 } from "@tsz/ui/admin/display";
-import { ChevronDown } from "lucide-react";
+import { Modal } from "@tsz/ui/admin/overlays";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  Coins,
+  FileBadge,
+  RefreshCw
+} from "lucide-react";
 import type { CertificationFile } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { api, usePermission } from "@/lib/auth";
+import "./user-resources.css";
+
+const walletKey = (userId: string) =>
+  ["admin-users", "wallet", userId] as const;
+const identityKey = (userId: string) =>
+  ["admin-users", "identity", userId] as const;
+
+function sourceLabel(
+  source: string,
+  t: ReturnType<typeof useUserTranslation>["t"]
+) {
+  switch (source) {
+    case "manual_reward":
+    case "learning_reward":
+      return t("source_reward");
+    case "manual_purchase":
+      return t("source_purchase");
+    case "transfer":
+      return t("source_transfer");
+    case "account_closure_forfeit":
+      return t("source_forfeit");
+    default:
+      return t("source_system");
+  }
+}
+
+function useUserWallet(userId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: walletKey(userId),
+    enabled,
+    staleTime: 30_000,
+    queryFn: () => api.users.wallet(userId)
+  });
+}
+
+function WalletResourceCard({
+  userId,
+  canReadBalance,
+  canReadEntries,
+  onOpenBills
+}: {
+  userId: string;
+  canReadBalance: boolean;
+  canReadEntries: boolean;
+  onOpenBills: () => void;
+}) {
+  const { t } = useUserTranslation();
+  const query = useUserWallet(userId, canReadBalance);
+  return (
+    <article className="user-resource-card user-resource-card-wallet">
+      <div className="user-resource-card-icon" aria-hidden="true">
+        <Coins size={18} />
+      </div>
+      <div className="user-resource-card-body">
+        <div className="user-resource-card-heading">
+          <div className="user-resource-card-heading-copy">
+            <h3>{t("wallet_title")}</h3>
+            <p>{t("wallet_description")}</p>
+          </div>
+          {!canReadBalance ? null : query.isPending ? (
+            <Spin size="small" />
+          ) : query.isError ? (
+            <Button
+              type="text"
+              size="small"
+              icon={<RefreshCw size={14} />}
+              aria-label={t("retry")}
+              onClick={() => void query.refetch()}
+            />
+          ) : canReadBalance && query.data ? (
+            <div className="user-resource-card-balance">
+              <strong>
+                {t(
+                  query.data.balance === "1"
+                    ? "coin_balance_one"
+                    : "coin_balance_other",
+                  { balance: query.data.balance }
+                )}
+              </strong>
+            </div>
+          ) : null}
+        </div>
+        {query.isError && (
+          <Typography.Text type="danger" className="user-resource-card-error">
+            {t("balance_failed")}
+          </Typography.Text>
+        )}
+        {canReadEntries && (
+          <div className="user-resource-card-footer">
+            <Button
+              type="link"
+              size="small"
+              onClick={onOpenBills}
+              aria-label={t("view_bills")}
+            >
+              {t("view_bills_short")}{" "}
+              <ChevronRight size={14} aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function useIdentityDocuments(userId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: identityKey(userId),
+    enabled,
+    staleTime: 30_000,
+    gcTime: 0,
+    queryFn: () => api.users.identityDocuments(userId)
+  });
+}
+
+function identityFiles(files: CertificationFile[]) {
+  return files.filter(
+    (file) => file.kind === "id_front" || file.kind === "id_back"
+  );
+}
+
+function IdentityResourceCard({
+  userId,
+  onOpen
+}: {
+  userId: string;
+  onOpen: () => void;
+}) {
+  const { t } = useUserTranslation();
+  const query = useIdentityDocuments(userId, true);
+  const count = query.data ? identityFiles(query.data).length : undefined;
+  return (
+    <article className="user-resource-card user-resource-card-identity">
+      <div className="user-resource-card-icon" aria-hidden="true">
+        <FileBadge size={18} />
+      </div>
+      <div className="user-resource-card-body">
+        <div className="user-resource-card-heading">
+          <div>
+            <h3>{t("identity_title")}</h3>
+            <p className="user-resource-card-status">
+              {query.isPending
+                ? t("identity_loading")
+                : query.isError
+                  ? t("identity_failed")
+                  : count
+                    ? t("identity_count", { count })
+                    : t("identity_none")}
+            </p>
+          </div>
+          {query.isError && (
+            <Button
+              type="text"
+              size="small"
+              icon={<RefreshCw size={14} />}
+              aria-label={t("retry")}
+              onClick={() => void query.refetch()}
+            />
+          )}
+        </div>
+        <div className="user-resource-card-footer">
+          <Button
+            type="link"
+            size="small"
+            onClick={onOpen}
+            aria-label={t("view_identity")}
+          >
+            {t("view_identity_short")}{" "}
+            <ChevronRight size={14} aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function BillsModal({
+  userId,
+  open,
+  onClose,
+  canReadBalance
+}: {
+  userId: string;
+  open: boolean;
+  onClose: () => void;
+  canReadBalance: boolean;
+}) {
+  const { t } = useUserTranslation();
+  const wallet = useUserWallet(userId, open && canReadBalance);
+  const [page, setPage] = useState(1);
+  const [snapshot, setSnapshot] = useState<string>();
+  const query = useQuery({
+    queryKey: [
+      "admin-users",
+      "entries",
+      userId,
+      page,
+      snapshot,
+      canReadBalance
+    ],
+    enabled: open,
+    queryFn: () => api.users.entries(userId, { page, page_size: 10, snapshot })
+  });
+  useEffect(() => {
+    if (!open) {
+      setPage(1);
+      setSnapshot(undefined);
+    }
+  }, [open, userId]);
+  return (
+    <Modal
+      open={open}
+      onCancel={onClose}
+      title={t("bills_title")}
+      footer={null}
+      width={720}
+      wrapClassName="user-ledger-modal"
+      centered
+    >
+      <div className="user-ledger-summary">
+        <div>
+          <span>{t("current_balance")}</span>
+          <strong>
+            {wallet.isPending ? "…" : (wallet.data?.balance ?? "-")}
+            <small>{t("coin_unit")}</small>
+          </strong>
+        </div>
+        <span>
+          {t("ledger_summary", { count: query.data?.pagination.total ?? 0 })}
+        </span>
+      </div>
+      {query.isError ? (
+        <Alert
+          type="error"
+          title={t("bills_failed")}
+          action={
+            <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
+          }
+        />
+      ) : (
+        <Table
+          tableId="user-coin-bills"
+          locale={{ emptyText: <TableEmptyState message={t("bills_empty")} /> }}
+          rowKey="id"
+          size="small"
+          loading={query.isPending}
+          dataSource={query.data?.items ?? []}
+          columns={[
+            {
+              title: t("time"),
+              dataIndex: "created_at",
+              render: (value: string) => dayjs(value).format("YYYY-MM-DD HH:mm")
+            },
+            {
+              title: t("delta"),
+              dataIndex: "delta",
+              render: (value: string) => (
+                <span
+                  className={
+                    value.startsWith("-")
+                      ? "user-ledger-negative"
+                      : "user-ledger-positive"
+                  }
+                >
+                  {value.startsWith("-") ? (
+                    <ArrowDownLeft size={14} />
+                  ) : (
+                    <ArrowUpRight size={14} />
+                  )}
+                  <span aria-hidden="true">
+                    {value.startsWith("-") ? "−" : "+"}
+                  </span>
+                  <span>{value.startsWith("-") ? value.slice(1) : value}</span>
+                </span>
+              )
+            },
+            ...(canReadBalance
+              ? [{ title: t("balance"), dataIndex: "balance_after" }]
+              : []),
+            {
+              title: t("source"),
+              dataIndex: "source_type",
+              render: (value: string) => sourceLabel(value, t)
+            }
+          ]}
+          pagination={{
+            current: page,
+            pageSize: 10,
+            total: query.data?.pagination.total ?? 0,
+            showSizeChanger: false,
+            onChange: (next) => {
+              setSnapshot(query.data?.snapshot);
+              setPage(next);
+            }
+          }}
+        />
+      )}
+    </Modal>
+  );
+}
+
+function IdentityPreviewModal({
+  userId,
+  userName,
+  open,
+  onClose
+}: {
+  userId: string;
+  userName?: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useUserTranslation();
+  const query = useIdentityDocuments(userId, open);
+  const [selectedId, setSelectedId] = useState<string>();
+  const [images, setImages] = useState<
+    Record<string, { url?: string; failed?: boolean }>
+  >({});
+  const imagesRef = useRef(images);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const files = useMemo(() => identityFiles(query.data ?? []), [query.data]);
+  useEffect(() => {
+    if (!open) {
+      setSelectedId(undefined);
+      setImages((current) => {
+        Object.values(current).forEach((image) => {
+          if (image.url) URL.revokeObjectURL(image.url);
+        });
+        return {};
+      });
+      return;
+    }
+    const activeIds = new Set(files.map((file) => file.id));
+    setImages((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const [fileId, image] of Object.entries(current)) {
+        if (activeIds.has(fileId)) continue;
+        if (image.url) URL.revokeObjectURL(image.url);
+        delete next[fileId];
+        changed = true;
+      }
+      return changed ? next : current;
+    });
+    if (selectedId && activeIds.has(selectedId)) return;
+    setSelectedId(files[0]?.id);
+  }, [files, open, selectedId]);
+  useEffect(() => {
+    if (!open || !files.length) return;
+    const pending = files.filter((file) => !images[file.id]);
+    if (!pending.length) return;
+    const controller = new AbortController();
+    void Promise.all(
+      pending.map(async (file) => {
+        try {
+          const blob = await api.users.identityFile(userId, file.id, {
+            signal: controller.signal
+          });
+          return [file.id, { url: URL.createObjectURL(blob) }] as const;
+        } catch {
+          if (controller.signal.aborted) return [file.id, {}] as const;
+          return [file.id, { failed: true }] as const;
+        }
+      })
+    ).then((loaded) => {
+      if (!controller.signal.aborted)
+        setImages((current) => ({ ...current, ...Object.fromEntries(loaded) }));
+    });
+    return () => controller.abort();
+  }, [files, images, open, retryNonce, userId]);
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+  useEffect(
+    () => () => {
+      Object.values(imagesRef.current).forEach((image) => {
+        if (image.url) URL.revokeObjectURL(image.url);
+      });
+    },
+    []
+  );
+  const selected = files.find((file) => file.id === selectedId) ?? files[0];
+  const selectedImage = selected ? images[selected.id] : undefined;
+  const labelFor = (file: CertificationFile) =>
+    file.kind === "id_front" ? t("id_front") : t("id_back");
+  const retry = (file: CertificationFile) => {
+    setImages((current) => {
+      const next = { ...current };
+      if (next[file.id]?.url) URL.revokeObjectURL(next[file.id]!.url!);
+      delete next[file.id];
+      return next;
+    });
+    setRetryNonce((value) => value + 1);
+  };
+  return (
+    <Modal
+      open={open}
+      onCancel={onClose}
+      title={`${t("identity_title")} · ${userName ?? ""}`.trim()}
+      footer={null}
+      width={760}
+      wrapClassName="user-identity-modal"
+      centered
+    >
+      {query.isError ? (
+        <Alert
+          type="error"
+          title={t("identity_failed")}
+          action={
+            <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
+          }
+        />
+      ) : query.isPending ? (
+        <Spin description={t("identity_loading")} />
+      ) : !files.length ? (
+        <Empty description={t("identity_empty")} />
+      ) : (
+        <div className="user-identity-preview">
+          <div className="user-identity-stage">
+            <div className="user-identity-stage-topline">
+              <span>{selected ? labelFor(selected) : t("identity_title")}</span>
+              <span>{t("identity_subtitle")}</span>
+            </div>
+            <div className="user-identity-image-stage">
+              {selectedImage?.url ? (
+                <Image
+                  src={selectedImage.url}
+                  alt={labelFor(selected!)}
+                  preview
+                />
+              ) : selectedImage?.failed ? (
+                <div className="user-identity-image-failed">
+                  <Typography.Text type="danger">
+                    {t("resource_failed")}
+                  </Typography.Text>
+                  <Button size="small" onClick={() => retry(selected!)}>
+                    {t("reload_image")}
+                  </Button>
+                </div>
+              ) : (
+                <Spin description={t("identity_loading")} />
+              )}
+            </div>
+            <p className="user-identity-note">{t("identity_preview_note")}</p>
+          </div>
+          <div
+            className="user-identity-thumbnails"
+            role="list"
+            aria-label={t("identity_title")}
+          >
+            {files.map((file) =>
+              (() => {
+                const image = images[file.id];
+                return (
+                  <button
+                    key={file.id}
+                    type="button"
+                    role="listitem"
+                    className={file.id === selected?.id ? "is-selected" : ""}
+                    onClick={() => setSelectedId(file.id)}
+                    aria-label={labelFor(file)}
+                    aria-pressed={file.id === selected?.id}
+                  >
+                    {image?.url ? (
+                      <img src={image.url} alt="" />
+                    ) : (
+                      <span>{file.kind === "id_front" ? "正" : "背"}</span>
+                    )}
+                    <small>{labelFor(file)}</small>
+                  </button>
+                );
+              })()
+            )}
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+export function UserResources({
+  userId,
+  userName
+}: {
+  userId: string;
+  userName?: string;
+}) {
+  const { t } = useUserTranslation();
+  const canReadBalance = usePermission("users.read_coin_balance");
+  const canReadEntries = usePermission("users.read_coin_entries");
+  const canReadIdentity = usePermission("users.read_identity");
+  const [billsOpen, setBillsOpen] = useState(false);
+  const [identityOpen, setIdentityOpen] = useState(false);
+  if (!canReadBalance && !canReadEntries && !canReadIdentity) return null;
+  return (
+    <section className="user-resources" aria-labelledby="user-resources-title">
+      <div className="user-resources-heading">
+        <div>
+          <h2 id="user-resources-title">{t("resource_title")}</h2>
+          <p>{t("resource_subtitle")}</p>
+        </div>
+      </div>
+      <div className="user-resource-grid">
+        {(canReadBalance || canReadEntries) && (
+          <WalletResourceCard
+            userId={userId}
+            canReadBalance={canReadBalance}
+            canReadEntries={canReadEntries}
+            onOpenBills={() => setBillsOpen(true)}
+          />
+        )}
+        {canReadIdentity && (
+          <IdentityResourceCard
+            userId={userId}
+            onOpen={() => setIdentityOpen(true)}
+          />
+        )}
+      </div>
+      {canReadEntries && (
+        <BillsModal
+          userId={userId}
+          open={billsOpen}
+          onClose={() => setBillsOpen(false)}
+          canReadBalance={canReadBalance}
+        />
+      )}
+      {canReadIdentity && (
+        <IdentityPreviewModal
+          userId={userId}
+          userName={userName}
+          open={identityOpen}
+          onClose={() => setIdentityOpen(false)}
+        />
+      )}
+    </section>
+  );
+}
 
 export function UserRegistrationRegion({ userId }: { userId: string }) {
   const { t } = useUserTranslation();
@@ -31,12 +575,12 @@ export function UserRegistrationRegion({ userId }: { userId: string }) {
     return query.error instanceof HttpError && query.error.status === 403 ? (
       <span>{t("no_permission")}</span>
     ) : (
-      <Space size={8}>
-        <span>{t("resource_failed")}</span>
+      <span className="user-region-error">
+        {t("resource_failed")}{" "}
         <Button size="small" onClick={() => void query.refetch()}>
           {t("retry")}
         </Button>
-      </Space>
+      </span>
     );
   if (query.isPending) return <Spin size="small" />;
   return query.data.status === "resolved"
@@ -44,236 +588,4 @@ export function UserRegistrationRegion({ userId }: { userId: string }) {
     : query.data.status === "not_recorded"
       ? t("not_recorded")
       : t("unknown");
-}
-
-function IdentityImage({
-  userId,
-  file
-}: {
-  userId: string;
-  file: CertificationFile;
-}) {
-  const { t } = useUserTranslation();
-  const [image, setImage] = useState<{ url?: string; failed?: boolean }>();
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    let url: string | undefined;
-    void api.users
-      .identityFile(userId, file.id, { signal: controller.signal })
-      .then((blob) => {
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        setImage({ url });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setImage({ failed: true });
-      });
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [userId, file.id, attempt]);
-  const label = file.kind === "id_front" ? t("id_front") : t("id_back");
-  return (
-    <div>
-      {label}
-      <div>
-        {image?.url ? (
-          <Image src={image.url} alt={label} width={180} />
-        ) : image?.failed ? (
-          <Button onClick={() => setAttempt(attempt + 1)}>
-            {t("reload_image")}
-          </Button>
-        ) : (
-          <Spin />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Wallet({ userId }: { userId: string }) {
-  const { t } = useUserTranslation();
-  const query = useQuery({
-    queryKey: ["admin-users", "wallet", userId],
-    staleTime: 0,
-    gcTime: 0,
-    queryFn: () => api.users.wallet(userId)
-  });
-  if (query.isError)
-    return (
-      <RetryAlert
-        title={t("balance_failed")}
-        retryLabel={t("retry")}
-        onRetry={() => void query.refetch()}
-      />
-    );
-  return query.isPending ? (
-    <Spin />
-  ) : (
-    <span>
-      {t("coin_balance", {
-        balance: query.data.balance,
-        count: query.data.balance === "1" ? 1 : 2
-      })}
-    </span>
-  );
-}
-
-function Entries({ userId }: { userId: string }) {
-  const { t } = useUserTranslation();
-  const canBalance = usePermission("users.read_coin_balance");
-  const [page, setPage] = useState(1);
-  const [snapshot, setSnapshot] = useState<string>();
-  const query = useQuery({
-    queryKey: ["admin-users", "entries", userId, page, snapshot, canBalance],
-    queryFn: () => api.users.entries(userId, { page, page_size: 10, snapshot })
-  });
-  if (query.isError)
-    return (
-      <RetryAlert
-        title={t("bills_failed")}
-        retryLabel={t("retry")}
-        onRetry={() => void query.refetch()}
-      />
-    );
-  return (
-    <Table
-      tableId="user-coin-bills"
-      locale={{ emptyText: <TableEmptyState message={t("bills_empty")} /> }}
-      rowKey="id"
-      size="small"
-      loading={query.isPending}
-      dataSource={query.data?.items ?? []}
-      columns={[
-        {
-          title: t("time"),
-          dataIndex: "created_at",
-          render: (value: string) => dayjs(value).format("YYYY-MM-DD HH:mm")
-        },
-        { title: t("delta"), dataIndex: "delta" },
-        ...(canBalance
-          ? [{ title: t("balance"), dataIndex: "balance_after" }]
-          : [])
-      ]}
-      pagination={{
-        current: page,
-        pageSize: 10,
-        total: query.data?.pagination.total ?? 0,
-        showSizeChanger: false,
-        onChange: (next) => {
-          setSnapshot(query.data?.snapshot);
-          setPage(next);
-        }
-      }}
-    />
-  );
-}
-
-function IdentityDocuments({ userId }: { userId: string }) {
-  const { t } = useUserTranslation();
-  const query = useQuery({
-    queryKey: ["admin-users", "identity", userId],
-    staleTime: 0,
-    gcTime: 0,
-    queryFn: () => api.users.identityDocuments(userId)
-  });
-  if (query.isError)
-    return (
-      <RetryAlert
-        title={t("identity_failed")}
-        retryLabel={t("retry")}
-        onRetry={() => void query.refetch()}
-      />
-    );
-  if (query.isPending) return <Spin />;
-  return query.data.length ? (
-    <Space wrap>
-      {query.data.map((file) => (
-        <IdentityImage key={file.id} userId={userId} file={file} />
-      ))}
-    </Space>
-  ) : (
-    <Empty description={t("identity_empty")} />
-  );
-}
-
-export function UserResources({ userId }: { userId: string }) {
-  const { t } = useUserTranslation();
-  const balance = usePermission("users.read_coin_balance");
-  const entries = usePermission("users.read_coin_entries");
-  const identity = usePermission("users.read_identity");
-  const [opened, setOpened] = useState<string[]>([]);
-  const resources = [
-    {
-      key: "balance",
-      title: t("wallet_title"),
-      viewLabel: t("view_wallet"),
-      allowed: balance,
-      content: <Wallet userId={userId} />
-    },
-    {
-      key: "entries",
-      title: t("bills_title"),
-      viewLabel: t("view_bills"),
-      allowed: entries,
-      content: <Entries userId={userId} />
-    },
-    {
-      key: "identity",
-      title: t("identity_title"),
-      viewLabel: t("view_identity"),
-      allowed: identity,
-      content: <IdentityDocuments userId={userId} />
-    }
-  ];
-  const allowedResources = resources.filter((resource) => resource.allowed);
-  if (!allowedResources.length) return null;
-  return (
-    <Card size="small" title={t("resources_title")}>
-      <div className="user-management-resource-list">
-        {allowedResources.map((r) => {
-          const isOpen = opened.includes(r.key);
-          return (
-            <div className="user-management-resource" key={r.key}>
-              <div className="user-management-resource-row">
-                <span>{r.title}</span>
-                <Button
-                  type="link"
-                  size="small"
-                  aria-label={r.viewLabel}
-                  aria-expanded={isOpen}
-                  onClick={() =>
-                    setOpened((current) =>
-                      isOpen
-                        ? current.filter((key) => key !== r.key)
-                        : [...current, r.key]
-                    )
-                  }
-                >
-                  <span>{isOpen ? t("collapse") : t("view_short")}</span>
-                  <span className="sr-only">{r.viewLabel}</span>
-                  <ChevronDown
-                    size={14}
-                    aria-hidden="true"
-                    className={
-                      isOpen
-                        ? "user-management-resource-chevron-open"
-                        : undefined
-                    }
-                  />
-                </Button>
-              </div>
-              {isOpen && (
-                <div className="user-management-resource-content">
-                  {r.content}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </Card>
-  );
 }

@@ -111,7 +111,9 @@ export const userMessages = {
   resources_title: ["账户与证件", "帳戶與證件", "Account and documents"],
   view_wallet: ["查看天生币余额", "檢視天生幣餘額", "View coin balance"],
   view_bills: ["查看天生币账单", "檢視天生幣帳單", "View coin transactions"],
+  view_bills_short: ["查看账单", "檢視帳單", "View transactions"],
   view_identity: ["查看身份证件", "檢視身分證件", "View identity documents"],
+  view_identity_short: ["查看证件", "檢視證件", "View documents"],
   view_short: ["查看", "檢視", "View"],
   collapse: ["收起", "收起", "Collapse"],
   edit_title: ["编辑用户", "編輯使用者", "Edit user"],
@@ -205,7 +207,59 @@ export const userMessages = {
     "{{balance}} 天生币",
     "{{balance}} 天生幣",
     "{{balance}} coins"
-  ]
+  ],
+  resource_title: ["账户资源", "帳戶資源", "Account resources"],
+  resource_subtitle: [
+    "余额、账单和身份证件分开查看",
+    "餘額、帳單和身分證件分開檢視",
+    "Review balance, transactions and identity documents separately"
+  ],
+  wallet_description: ["实时账户余额", "即時帳戶餘額", "Live account balance"],
+  coin_unit: ["天生币", "天生幣", "coins"],
+  balance_live: [
+    "按权限实时读取",
+    "依權限即時讀取",
+    "Read live with permission"
+  ],
+  balance_hidden: [
+    "余额权限未开启",
+    "餘額權限未開啟",
+    "Balance permission is unavailable"
+  ],
+  identity_loading: [
+    "正在读取证件信息",
+    "正在讀取身分證件資訊",
+    "Loading identity documents"
+  ],
+  identity_count: [
+    "已提交 · {{count}} 份证件图片",
+    "已提交 · {{count}} 份身分證件圖片",
+    "Submitted · {{count}} identity images"
+  ],
+  identity_none: ["未提交证件", "尚未提交身分證件", "No documents submitted"],
+  identity_description: [
+    "原件仅在预览时读取",
+    "原件僅在預覽時讀取",
+    "Original files load only when previewed"
+  ],
+  identity_subtitle: ["按权限显示", "依權限顯示", "Shown by permission"],
+  identity_preview_note: [
+    "点击缩略图切换人像面与国徽面，图片加载失败时可在原位重试。",
+    "點擊縮圖切換正面與背面，圖片載入失敗時可在原位重試。",
+    "Select a thumbnail to switch sides. Failed images can be retried in place."
+  ],
+  current_balance: ["当前余额", "目前餘額", "Current balance"],
+  ledger_summary: [
+    "共 {{count}} 条 · 仅展示余额变动",
+    "共 {{count}} 筆 · 僅展示餘額變動",
+    "{{count}} entries · balance changes only"
+  ],
+  source: ["来源", "來源", "Source"],
+  source_system: ["系统奖励", "系統獎勵", "System reward"],
+  source_reward: ["奖励", "獎勵", "Reward"],
+  source_purchase: ["购买", "購買", "Purchase"],
+  source_transfer: ["转账", "轉帳", "Transfer"],
+  source_forfeit: ["账户结算", "帳戶結算", "Account settlement"]
 } as const;
 export type UserMessageKey = keyof typeof userMessages;
 export type UserTranslation = (
