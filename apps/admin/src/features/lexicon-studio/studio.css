@@ -41,7 +41,8 @@
 :is(.lexicon-studio, .studio-drawer) .ui-btn-text {
   border-radius: var(--ui-border-radius);
 }
-:is(.lexicon-studio, .studio-drawer) .ui-btn-text:not(:disabled):hover {
+:is(.lexicon-studio, .studio-drawer)
+  .ui-btn-text:not(:disabled, [aria-pressed="true"]):hover {
   color: var(--ui-color-text);
   background: var(--ui-color-fill-secondary);
 }
@@ -189,6 +190,13 @@
 .studio-file {
   background: var(--ui-color-fill-secondary);
 }
+/* 主按钮与会话行共用高亮，右侧菜单仍有自己的命中反馈。 */
+:is(.lexicon-studio, .studio-drawer)
+  .studio-row
+  > .ui-btn-text:first-child:hover {
+  color: inherit;
+  background: transparent;
+}
 .studio-row[data-current="true"] > .ui-btn:first-child {
   font-weight: var(--ui-font-weight-medium);
 }
@@ -258,7 +266,7 @@
   font-weight: var(--ui-font-weight-regular);
 }
 .studio-save-row .ui-btn:not(:disabled) {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   border-color: var(--ui-color-primary-border);
 }
 .studio-replacement {
@@ -344,7 +352,7 @@
   min-height: var(--ui-control-height-sm);
 }
 .studio-author svg {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   width: 19px;
   height: 19px;
   stroke-width: 2;
@@ -456,13 +464,13 @@
 }
 .studio-actions .ui-btn[aria-pressed="true"] {
   background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 .studio-actions .studio-adopt {
   margin-left: var(--ui-space-2);
 }
 .studio-reply[data-kind="template"] .studio-adopt {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   background: var(--ui-color-primary-bg);
 }
 .studio-busy {
@@ -616,7 +624,7 @@
 }
 .studio-composer .studio-current {
   background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   max-width: 100%;
   min-height: var(--ui-control-height-sm);
 }
@@ -644,55 +652,10 @@
   gap: var(--ui-space-3);
   margin-bottom: var(--ui-space-1);
 }
-.studio-pictures {
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  gap: var(--ui-space-2);
-  flex-wrap: wrap;
-}
 .studio-upload .studio-pictures {
   min-width: 0;
   overflow: auto;
   flex-wrap: nowrap;
-}
-.studio-picture {
-  position: relative;
-  flex-shrink: 0;
-}
-.studio-picture > .ui-btn:first-child {
-  display: block;
-  background: var(--ui-color-fill-alter);
-  padding: 0;
-  overflow: hidden;
-  width: 68px;
-  height: 64px;
-  border: 1px solid var(--ui-color-border-secondary);
-  border-radius: var(--ui-border-radius-lg);
-}
-.studio-picture > .ui-btn:first-child span {
-  display: contents;
-}
-.studio-picture img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.studio-picture .ui-btn + .ui-btn {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  border-radius: 50%;
-  width: var(--ui-control-height-sm);
-  height: var(--ui-control-height-sm);
-  min-height: 0;
-  padding: 0;
-  box-shadow: var(--ui-shadow-xs);
-}
-.studio-picture .ui-btn + .ui-btn svg {
-  width: 14px;
-  height: 14px;
 }
 .studio-reading .studio-picture > .ui-btn:first-child {
   width: 132px;
@@ -717,25 +680,6 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.studio-picture-preview {
-  width: 100%;
-  max-height: 72vh;
-  object-fit: contain;
-  display: block;
-}
-.studio-drop {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  z-index: 1;
-  border: 1px dashed var(--ui-color-primary);
-  border-radius: inherit;
-  background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary);
-}
-
 .studio-top .ui-btn .lucide,
 .studio-bar .ui-btn .lucide,
 .studio-author .lucide,
@@ -1125,11 +1069,6 @@
   overflow-wrap: anywhere;
   font: inherit;
 }
-.studio-trial-old {
-  background: var(--ui-color-fill-alter);
-  padding: var(--ui-space-3);
-  border-radius: var(--ui-border-radius);
-}
 .studio-scopes {
   border-top: 1px solid var(--ui-color-border-secondary);
   margin-top: var(--ui-space-2);
@@ -1156,7 +1095,7 @@
   background: var(--ui-color-primary-bg);
 }
 .studio-row[data-current="true"] .studio-version {
-  color: var(--ui-color-primary-active);
+  color: var(--ui-color-primary-ink);
 }
 .studio-prompt[data-initial="true"]
   .studio-upload
@@ -1316,6 +1255,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ui-space-3);
 }
+.studio-trial-old,
 .studio-diff-pair > div {
   padding: var(--ui-space-3);
   background: var(--ui-color-fill-alter);
@@ -1483,7 +1423,7 @@
 }
 .studio-entry-link:hover,
 .studio-entry-link:focus-visible {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1580,53 +1520,6 @@
 .studio-skill-line > span.studio-local {
   margin-inline-start: auto;
 }
-.studio-skill-options {
-  display: grid;
-  max-height: min(40vh, 340px);
-  overflow-y: auto;
-  padding-block: var(--ui-space-1);
-  border-bottom: 1px solid var(--ui-color-border-secondary);
-  margin-bottom: var(--ui-space-2);
-}
-.studio-skill-options .ui-btn {
-  justify-content: flex-start;
-  width: 100%;
-  padding-inline: var(--ui-space-2);
-  min-height: var(--ui-control-height-lg);
-  gap: var(--ui-space-2);
-  text-align: left;
-}
-.studio-skill-options .ui-btn[aria-selected="true"] {
-  background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary);
-}
-.studio-skill-options .ui-btn:hover {
-  background: var(--ui-color-fill-secondary);
-}
-.studio-skill-options .ui-btn .studio-skill-description {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.studio-skill-options .studio-skill-name {
-  flex: 0 0 8em;
-}
-.studio-skill-options .studio-skill-command {
-  flex-shrink: 0;
-}
-.studio-skill-command {
-  margin-inline-start: auto;
-  font-variant-numeric: tabular-nums;
-}
-.studio-skill-description,
-.studio-skill-command {
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-regular);
-}
-.studio-skill-name {
-  font-weight: var(--ui-font-weight-semibold);
-}
 .studio-skill-options svg,
 .studio-active-skill svg {
   width: 16px;
@@ -1634,7 +1527,7 @@
 }
 .studio-skill-line .studio-active-skill {
   background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 .studio-plan-rules {
   white-space: pre-wrap;
@@ -1745,7 +1638,7 @@
 .studio-effort-labels .ui-btn[aria-pressed="true"],
 .studio-effort strong,
 .studio-model-option svg {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 .studio-actions .studio-reply-usage,
 .studio-trials .studio-reply-usage {

@@ -484,7 +484,7 @@ function V3MeaningsSlot({
           action={
             <Flex gap="small">
               <Button onClick={() => setPendingIntent(undefined)}>
-                {t("cancel_spaced")}
+                {t("cancel")}
               </Button>
               <Button onClick={() => void confirmAndSave()}>
                 {t("confirm_impact_complete")}

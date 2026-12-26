@@ -1,3 +1,4 @@
+import { CheckListPicker } from "@tsz/ui/admin/controls";
 import { useRef, useState } from "react";
 import type {
   LexiconTaxonomy,
@@ -6,10 +7,16 @@ import type {
   NextMeaning
 } from "@tsz/types";
 import { MeaningEmptyState } from "./MeaningEmptyState";
-import { Alert, Button, Skeleton, Space, Tag } from "@tsz/ui/admin/display";
-import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
-import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { ChevronDown, Languages, Plus, Trash2 } from "lucide-react";
+import {
+  Alert,
+  Button,
+  Skeleton,
+  Space,
+  RetryAlert
+} from "@tsz/ui/admin/display";
+import { Input, Select } from "@tsz/ui/admin/forms";
+import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Languages, Plus, Trash2 } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import {
@@ -37,85 +44,22 @@ function TaxonomyPicker({
   onChange: (ids: string[]) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
-  const [open, setOpen] = useState(false);
-  const all =
-    options.length > 0 && options.every((option) => values.includes(option.id));
-  const namesById = new Map(
-    options.map((option) => [
-      option.id,
-      i18n.language.startsWith("en") ? option.name_en : option.name_zh
-    ])
-  );
-  const missing = values.some((id) => !namesById.has(id));
-  const selectedNames = values.map((id) => ({
-    id,
-    name: namesById.get(id) ?? t("eq_unavailable_tag")
-  }));
   return (
-    <Popover
-      title={label}
-      trigger="click"
-      open={open}
-      onOpenChange={setOpen}
-      placement="bottomLeft"
-      content={
-        <div className="lexicon-next-taxonomy-options">
-          <Checkbox
-            aria-label={`${label} ${t("eq_general")}`}
-            checked={all}
-            indeterminate={!all && values.length > 0}
-            disabled={disabled || !options.length || missing}
-            onChange={(event) =>
-              onChange(
-                event.target.checked ? options.map((option) => option.id) : []
-              )
-            }
-          >
-            {t("eq_general")}
-          </Checkbox>
-          {options.map((option) => (
-            <Checkbox
-              key={option.id}
-              checked={values.includes(option.id)}
-              disabled={disabled || missing}
-              onChange={(event) =>
-                onChange(
-                  event.target.checked
-                    ? [...values, option.id]
-                    : values.filter((id) => id !== option.id)
-                )
-              }
-            >
-              {namesById.get(option.id)}
-            </Checkbox>
-          ))}
-          <Button size="small" onClick={() => setOpen(false)}>
-            {t("eq_close")}
-          </Button>
-        </div>
-      }
-    >
-      <Button
-        className="lexicon-next-taxonomy-trigger"
-        aria-label={label}
-        aria-description={
-          selectedNames.map(({ name }) => name).join(", ") || undefined
-        }
-        disabled={disabled || !options.length || missing}
-        aria-expanded={open}
-      >
-        {selectedNames.length ? (
-          <span className="lexicon-next-equivalent-tokens">
-            {selectedNames.map(({ id, name }) => (
-              <Tag key={id}>{name}</Tag>
-            ))}
-          </span>
-        ) : (
-          t("eq_unselected")
-        )}
-        <ChevronDown aria-hidden size={14} />
-      </Button>
-    </Popover>
+    <CheckListPicker
+      className="lexicon-next-taxonomy-trigger"
+      label={label}
+      value={values}
+      options={options.map((item) => ({
+        value: item.id,
+        label: i18n.language.startsWith("en") ? item.name_en : item.name_zh
+      }))}
+      disabled={disabled}
+      onChange={onChange}
+      allText={t("eq_general")}
+      closeText={t("eq_close")}
+      placeholder={t("eq_unselected")}
+      unavailableText={t("eq_unavailable_tag")}
+    />
   );
 }
 
@@ -248,18 +192,18 @@ export function EquivalentRows({
     >
       <div className="lexicon-next-equivalents">
         {catalogError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("eq_catalog_error")}
-            action={<Button onClick={onRetry}>{t("eq_retry")}</Button>}
+            retryLabel={t("eq_retry")}
+            onRetry={onRetry}
           />
         )}
         {loading && <Skeleton active paragraph={{ rows: 1 }} />}
         {missing && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("eq_catalog_missing")}
-            action={<Button onClick={onRetry}>{t("eq_retry")}</Button>}
+            retryLabel={t("eq_retry")}
+            onRetry={onRetry}
           />
         )}
         {catalog && !catalog.registers.length && !catalog.domains.length && (

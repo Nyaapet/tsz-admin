@@ -26,62 +26,6 @@
   height: 18px;
   border-inline-start: 1px solid var(--review-line);
 }
-.review-pronunciation,
-.review-legacy {
-  display: grid;
-  grid-template-columns: clamp(154px, 16cqi, 202px) minmax(0, 1fr);
-  align-items: center;
-  min-width: 0;
-  padding: 17px 0 19px;
-  border-top: 1px solid var(--review-line);
-}
-.review-pronunciation:is(.has-options, .folded) {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
-}
-.review-pronunciation.folded {
-  padding-block: 10px;
-}
-.review-form-select {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-}
-.review-pronunciation:is(.has-options, .folded) .review-form-select {
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-.review-form-select .ui-segmented {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.review-workspace .review-form-select h2,
-.review-workspace .review-legacy h2 {
-  font-size: var(--ui-font-size-section);
-  font-weight: var(--ui-font-weight-semibold);
-  line-height: 1;
-}
-.review-form-select h2 .ui-btn {
-  background: none;
-  padding: 0;
-  gap: 8px;
-  min-height: 23px;
-  height: auto;
-  font: inherit;
-}
-.review-form-select h2 .ui-btn svg {
-  color: var(--review-muted);
-}
-.review-pronunciation .ui-segmented-item {
-  min-height: 26px;
-  height: 26px;
-  padding-inline: 11px;
-  font-size: var(--ui-font-size-compact);
-}
 .review-form-strip {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

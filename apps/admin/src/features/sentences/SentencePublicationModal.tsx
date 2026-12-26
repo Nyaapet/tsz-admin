@@ -10,7 +10,14 @@ import {
 } from "../dictionary/i18n/editor";
 import { useCallback, useRef, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Alert, Button, List, Space, Typography } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  List,
+  Space,
+  Typography,
+  RetryAlert
+} from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { HttpError } from "@tsz/api-client";
 import type { SharedSentence, SentencePublication } from "@tsz/types";
@@ -225,14 +232,10 @@ export function SentencePublicationModal({
               </Typography.Text>
             )}
             {impact.isError && (
-              <Alert
-                type="error"
+              <RetryAlert
                 title={t("panel_could_not_load_impact_confirmation")}
-                action={
-                  <Button onClick={() => void impact.refetch()}>
-                    {t("panel_try_again")}
-                  </Button>
-                }
+                retryLabel={t("panel_try_again")}
+                onRetry={() => void impact.refetch()}
               />
             )}
             {impact.data && (
@@ -267,14 +270,10 @@ export function SentencePublicationModal({
         {action === "history" && (
           <>
             {history.isError && (
-              <Alert
-                type="error"
+              <RetryAlert
                 title={t("panel_could_not_load_publication_history")}
-                action={
-                  <Button onClick={() => void history.refetch()}>
-                    {t("panel_try_again")}
-                  </Button>
-                }
+                retryLabel={t("panel_try_again")}
+                onRetry={() => void history.refetch()}
               />
             )}
             <List

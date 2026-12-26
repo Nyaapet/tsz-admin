@@ -1,3 +1,4 @@
+import { FilterForm } from "@tsz/ui/admin/editor";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   useCoinTranslation,
@@ -211,52 +212,41 @@ function Management({ profile }: { profile: AdminProfile }) {
     selected.account_status === "active";
   const searchPanel = (
     <Flex vertical gap={16}>
-      <Card className="admin-filter-card" size="small">
-        <Form
-          className="admin-filter-form"
-          colon={false}
-          form={searchForm}
-          layout="inline"
-
-          initialValues={{ owner_type: "user" }}
-          onFinish={(v) => {
-            setSelected(undefined);
-            setSearch({ ...v, search: v.search.trim(), page: 1 });
-          }}
-        >
-          <Form.Item name="owner_type" label={t("owner_type")}>
-            <Select
-              style={{ width: 140 }}
-              options={[
-                { value: "user", label: t("user") },
-                { value: "admin", label: t("admin") }
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            name="search"
-            label={t("account_search")}
-            rules={[
-              {
-                required: true,
-                whitespace: true,
-                message: <CoinText message="search_required" />
-              }
+      <FilterForm
+        form={searchForm}
+        initialValues={{ owner_type: "user" }}
+        onFinish={(v) => {
+          setSelected(undefined);
+          setSearch({ ...v, search: v.search.trim(), page: 1 });
+        }}
+        actions={
+          <Button htmlType="submit" type="primary" icon={<SearchIcon />}>
+            {t("find")}
+          </Button>
+        }
+      >
+        <Form.Item name="owner_type" label={t("owner_type")}>
+          <Select
+            options={[
+              { value: "user", label: t("user") },
+              { value: "admin", label: t("admin") }
             ]}
-          >
-            <Input
-              placeholder={t("search_placeholder")}
-              style={{ width: 300 }}
-              maxLength={200}
-            />
-          </Form.Item>
-          <Form.Item className="admin-filter-actions">
-            <Button htmlType="submit" type="primary" icon={<SearchIcon />}>
-              {t("find")}
-            </Button>
-          </Form.Item>
-        </Form>
-      </Card>
+          />
+        </Form.Item>
+        <Form.Item
+          name="search"
+          label={t("account_search")}
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: <CoinText message="search_required" />
+            }
+          ]}
+        >
+          <Input placeholder={t("search_placeholder")} maxLength={200} />
+        </Form.Item>
+      </FilterForm>
       {search && (
         <Card size="small">
           {accounts.isError ? (
@@ -501,6 +491,7 @@ function Management({ profile }: { profile: AdminProfile }) {
       <PageHeader title={t("management")} />
       <Typography.Text type="secondary">{t("management_help")}</Typography.Text>
       <Tabs
+        variant="pill"
         tabBarExtraContent={
           <Button icon={<RotateCwIcon />} onClick={() => void refresh()}>
             {t("refresh_records")}

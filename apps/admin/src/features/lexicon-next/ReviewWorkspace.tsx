@@ -1,4 +1,9 @@
 import {
+  DirectoryBadge,
+  ReviewLayout,
+  ReviewDirectory
+} from "@tsz/ui/admin/editor";
+import {
   useEffect,
   useRef,
   useState,
@@ -7,16 +12,20 @@ import {
   type ComponentProps
 } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
   CircleAlert,
   Clock3,
   Pencil,
-  Search,
   SlidersHorizontal,
   VolumeX
 } from "lucide-react";
-import { Alert, Button, Card, Empty, Tag } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  Tag,
+  RetryAlert
+} from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import type {
   NextDraft,
@@ -83,9 +92,9 @@ function reviewGloss(meaning: MeaningView, target: string) {
 export function ReviewGrade({ level }: { level?: string }) {
   const grade = CEFR_LEVELS.find((g) => g === level);
   return level ? (
-    <Tag className="meaning-grade" color={grade ? cefrColor(grade) : undefined}>
-      <span>{level}</span>
-    </Tag>
+    <DirectoryBadge color={grade ? cefrColor(grade) : undefined}>
+      {level}
+    </DirectoryBadge>
   ) : null;
 }
 function forMeaning(
@@ -145,7 +154,7 @@ export function ReviewWorkspace({
     posOverride ?? selected?.part_of_speech ?? draft.form_editor?.pos[0]?.pos;
   const detail = useRef<HTMLDivElement>(null);
   const wordInput = useRef<ComponentRef<typeof Input>>(null);
-  const nav = useRef<HTMLElement>(null);
+
   const focusCard = () => {
     const el = detail.current;
     if (!el) return;
@@ -245,16 +254,7 @@ export function ReviewWorkspace({
       ].some((x) => x?.toLocaleLowerCase().includes(term))
   );
   const active = current ? items[view.meanings.indexOf(current)] : undefined;
-  const k = matches.findIndex((row) => row === active);
-  useEffect(() => {
-    const list = nav.current,
-      button = list?.querySelector("[aria-current]");
-    if (!list || !button) return;
-    const r = button.getBoundingClientRect(),
-      b = list.getBoundingClientRect();
-    if (r.top < b.top) list.scrollTop += r.top - b.top;
-    else if (r.bottom > b.bottom) list.scrollTop += r.bottom - b.bottom;
-  }, [k, term]);
+
   const errors = [...new Set(view.grammar_issues?.map((x) => x.message))];
   const statusText = published
     ? t("review_frozen")
@@ -340,14 +340,10 @@ export function ReviewWorkspace({
             </FormTypeLabelsProvider>
           </Card>
           {props.grammarCatalogStatus === "error" && (
-            <Alert
-              type="error"
+            <RetryAlert
               title={t("next_editor_grammar_catalog_failed")}
-              action={
-                <Button onClick={props.retryGrammarCatalog}>
-                  {t("retry")}
-                </Button>
-              }
+              retryLabel={t("retry")}
+              onRetry={() => props.retryGrammarCatalog?.()}
             />
           )}
           {!!errors.length && (
@@ -363,121 +359,77 @@ export function ReviewWorkspace({
               }
             />
           )}
-          <div className={"review-columns" + (single ? " is-single" : "")}>
-            {!single && (
-              <Card className="review-directory">
-                <h2>
-                  {t("review_meaning_index")}{" "}
-                  <small>
-                    {term ? matches.length + " / " : ""}
-                    {items.length}
-                  </small>
-                </h2>
-                {items.length >= 8 && (
-                  <Input
-                    type="search"
-                    prefix={<Search size={15} />}
-                    placeholder={t("meaning_search")}
-                    aria-label={t("meaning_search")}
-                    allowClear
-                    value={search}
-                    onChange={(e) => filter(e.target.value)}
-                  />
-                )}
-                <nav ref={nav} aria-label={t("review_meaning_index")}>
-                  <ol>
-                    {matches.map(
-                      ({
-                        m,
-                        index,
-                        pos,
-                        gloss,
-                        problem,
-                        pending,
-                        count,
-                        warn,
-                        label
-                      }) => (
-                        <li key={m.id}>
-                          <Button
-                            type="text"
-                            aria-label={t("review_meaning", {
-                              index: index + 1
-                            })}
-                            title={[gloss, pos, m.level, label]
-                              .filter(Boolean)
-                              .join(" · ")}
-                            aria-current={
-                              m === current ? "location" : undefined
-                            }
-                            onClick={() => choose(m.id, false)}
-                          >
-                            <span className="review-ordinal">{index + 1}</span>
-                            <strong>{gloss}</strong>
-                            <ReviewGrade level={m.level} />
-                            <span className="review-note">
-                              {pos} ·{" "}
-                              {count === undefined
-                                ? t("review_restricted_examples")
-                                : t("meaning_example_count", { count })}
-                            </span>
-                            {label && (
-                              <span
-                                className={
-                                  "review-flag " +
-                                  (problem
-                                    ? "needs"
-                                    : pending
-                                      ? "wait"
-                                      : "notice")
-                                }
-                              >
-                                {warn?.field === "audio_assets" &&
-                                !problem &&
-                                !pending ? (
-                                  <VolumeX />
-                                ) : pending && !problem ? (
-                                  <Clock3 />
-                                ) : (
-                                  <CircleAlert />
-                                )}
-                                {label}
-                              </span>
-                            )}
-                          </Button>
-                        </li>
+          <ReviewLayout
+            directory={
+              !single && (
+                <ReviewDirectory
+                  title={t("review_meaning_index")}
+                  total={items.length}
+                  activeId={current?.id}
+                  search={search}
+                  onSearch={filter}
+                  onSelect={(id) => choose(id, false)}
+                  labels={{
+                    search: t("meaning_search"),
+                    empty: t("meaning_no_match"),
+                    previous: t("review_previous"),
+                    next: t("review_next"),
+                    previousLabel: t("review_prev_meaning"),
+                    nextLabel: t("review_next_meaning")
+                  }}
+                  items={matches.map(
+                    ({
+                      m,
+                      index,
+                      pos,
+                      gloss,
+                      problem,
+                      pending,
+                      count,
+                      warn,
+                      label
+                    }) => ({
+                      id: m.id,
+                      index,
+                      title: gloss,
+                      label: t("review_meaning", { index: index + 1 }),
+                      tooltip: [gloss, pos, m.level, label]
+                        .filter(Boolean)
+                        .join(" · "),
+                      badge: <ReviewGrade level={m.level} />,
+                      note: (
+                        <>
+                          {pos} ·{" "}
+                          {count === undefined
+                            ? t("review_restricted_examples")
+                            : t("meaning_example_count", { count })}
+                        </>
+                      ),
+                      flag: label && (
+                        <span
+                          className={
+                            "review-flag " +
+                            (problem ? "needs" : pending ? "wait" : "notice")
+                          }
+                        >
+                          {warn?.field === "audio_assets" &&
+                          !problem &&
+                          !pending ? (
+                            <VolumeX />
+                          ) : pending && !problem ? (
+                            <Clock3 />
+                          ) : (
+                            <CircleAlert />
+                          )}
+                          {label}
+                        </span>
                       )
-                    )}
-                  </ol>
-                  {!matches.length && (
-                    <Empty description={t("meaning_no_match")} />
+                    })
                   )}
-                </nav>
-                <div className="review-dir-foot">
-                  <Button
-                    type="text"
-                    disabled={k <= 0}
-                    aria-label={t("review_prev_meaning")}
-                    onClick={() => choose(matches[k - 1]!.m.id, false)}
-                  >
-                    <ChevronLeft />
-                    {t("review_previous")}
-                  </Button>
-                  <span>
-                    {k < 0 ? "—" : k + 1} / {matches.length}
-                  </span>
-                  <Button
-                    type="text"
-                    disabled={k < 0 || k >= matches.length - 1}
-                    aria-label={t("review_next_meaning")}
-                    onClick={() => choose(matches[k + 1]!.m.id, false)}
-                  >
-                    {t("review_next")}
-                    <ChevronRight />
-                  </Button>
-                </div>
-              </Card>
-            )}
+                />
+              )
+            }
+          >
             {active && selected ? (
               <Card
                 ref={detail}
@@ -541,7 +493,7 @@ export function ReviewWorkspace({
                 <Empty description={t("panel_no_meanings_or_examples_yet")} />
               </Card>
             )}
-          </div>
+          </ReviewLayout>
         </section>
       </PronunciationPreviewProvider>
     </EntryDialectContext.Provider>

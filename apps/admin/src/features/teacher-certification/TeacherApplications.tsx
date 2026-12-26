@@ -22,7 +22,8 @@ import {
   Space,
   Spin,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Drawer, Modal } from "@tsz/ui/admin/overlays";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
@@ -293,14 +294,10 @@ function ApplicationQueue() {
         {detail.isPending ? (
           <Spin />
         ) : detail.isError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={<TeacherError error={detail.error} />}
-            action={
-              <Button onClick={() => void detail.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void detail.refetch()}
           />
         ) : application ? (
           <Space orientation="vertical" size="large" style={{ width: "100%" }}>

@@ -63,8 +63,6 @@
 .review-versions,
 .review-form-tools,
 .review-footer,
-.review-dir-foot,
-.review-flag,
 .review-detail h2,
 .review-detail .ui-card-extra,
 .review-form-tabs,
@@ -173,196 +171,11 @@
   position: absolute;
   left: 0;
 }
-.review-columns {
-  display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: var(--ui-space-5);
-  align-items: stretch;
-}
-.review-columns.is-single {
-  grid-template-columns: minmax(0, 1fr);
-}
-.review-directory.ui-card {
-  position: relative;
-  overflow: hidden;
-  min-height: 392px;
-}
-.review-directory > .ui-card-body {
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  inset: 0;
-  padding: 0;
-}
-.review-workspace .review-directory h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  font-size: var(--ui-font-size-dashboard-section);
-  line-height: 26px;
-  font-weight: var(--ui-font-weight-semibold);
-  margin: 0;
-  padding: 19px 22px 13px;
-}
 .review-workspace small,
 .review-drawer small {
   font-size: var(--ui-font-size-compact);
   color: var(--review-muted);
   font-weight: var(--ui-font-weight-regular);
-}
-.review-directory nav {
-  overflow: auto;
-  min-height: 0;
-  flex: 1;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-.review-directory ol {
-  list-style: none;
-  margin: 0;
-  padding: 2px 10px 10px;
-}
-.review-directory li + li {
-  margin-top: var(--ui-space-1);
-}
-.review-directory .ui-input-affix-wrapper {
-  margin: 0 var(--ui-space-4) var(--ui-space-2);
-  width: auto;
-  background: var(--ui-color-fill-alter);
-  flex: none;
-}
-.review-directory nav .ui-btn-text {
-  display: grid;
-  position: relative;
-  width: 100%;
-  height: auto;
-  min-height: 76px;
-  padding: 10px 13px;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  align-content: center;
-  gap: 6px 7px;
-  text-align: left;
-  justify-items: start;
-  border: 0;
-  border-radius: var(--ui-border-radius-lg);
-  font-weight: var(--ui-font-weight-medium);
-  line-height: 20px;
-  outline-offset: -3px;
-}
-.review-directory nav .ui-btn-text[aria-current] {
-  background: var(--ui-color-lexicon-selection);
-  color: var(--ui-color-link);
-}
-.review-directory nav [aria-current]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: var(--ui-border-radius-full);
-  background: var(--ui-color-link);
-}
-.review-ordinal {
-  grid-area: 1/1;
-  justify-self: center;
-  color: var(--review-muted);
-  font-size: var(--ui-font-size-compact);
-}
-.review-directory nav strong {
-  grid-area: 1/2;
-  font-size: var(--ui-font-size-topbar-name);
-  font-weight: var(--ui-font-weight-semibold);
-}
-.review-note {
-  grid-area: 2/2;
-  font-size: var(--ui-font-size-compact);
-  color: var(--review-muted);
-  font-weight: var(--ui-font-weight-regular);
-}
-.review-directory nav strong,
-.review-note {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.review-directory nav .meaning-grade {
-  grid-area: 1/3;
-  justify-self: end;
-}
-.review-flag {
-  grid-area: 2/3;
-  font-size: var(--ui-font-size-sm);
-  gap: 4px;
-  color: var(--ui-color-warning);
-  justify-self: end;
-}
-.review-flag.needs {
-  color: var(--ui-color-error);
-}
-.review-flag.notice {
-  color: var(--review-muted);
-}
-.review-flag svg {
-  width: 13px;
-  height: 13px;
-}
-.review-directory [aria-current] :is(.review-ordinal, .review-note) {
-  color: var(--ui-color-link);
-}
-.review-workspace .meaning-grade.ui-tag {
-  display: inline-block;
-  min-width: 30px;
-  text-align: center;
-  line-height: 21px;
-  padding: 0 7px;
-  font-size: var(--ui-font-size-sm);
-  border: 0;
-  border-radius: var(--ui-border-radius-dashboard-tag);
-  font-weight: var(--ui-font-weight-semibold);
-  background: color-mix(
-    in srgb,
-    currentColor 10%,
-    var(--ui-color-bg-container)
-  );
-}
-.review-workspace .meaning-grade > span {
-  color: color-mix(in srgb, currentColor 54%, var(--ui-color-text));
-}
-[data-dashboard-theme="dark"] .review-workspace .meaning-grade.ui-tag {
-  background: color-mix(
-    in srgb,
-    currentColor 22%,
-    var(--ui-color-bg-container)
-  );
-}
-[data-dashboard-theme] .review-directory [aria-current] .meaning-grade {
-  background: var(--ui-color-bg-container);
-}
-.review-dir-foot {
-  justify-content: space-between;
-  border-top: 1px solid var(--review-line);
-  padding: 10px 15px;
-  min-height: 55px;
-  flex: none;
-  color: var(--review-muted);
-  font-size: var(--ui-font-size-compact);
-}
-.review-dir-foot .ui-btn {
-  font-size: inherit;
-  min-height: 30px;
-  padding-inline: 6px;
-  gap: 5px;
-  border-radius: var(--ui-border-radius-dashboard-control);
-}
-.review-dir-foot .ui-btn:enabled {
-  color: var(--review-muted);
-}
-.review-dir-foot .ui-btn:enabled:hover {
-  color: var(--ui-color-link);
 }
 .review-drawer .ui-drawer-body,
 .review-drawer .ui-drawer-header,
@@ -450,33 +263,6 @@
     --review-inset: 18px;
     gap: 14px;
   }
-  .review-columns:not(.is-single) {
-    grid-template-columns: 226px minmax(0, 1fr);
-    gap: 14px;
-  }
-  .review-directory.ui-card {
-    min-height: 355px;
-  }
-  .review-workspace .review-directory h2 {
-    padding: 14px 16px 9px;
-  }
-  .review-directory nav ol {
-    padding-inline: 8px;
-    padding-bottom: 6px;
-  }
-  .review-directory nav .ui-btn-text {
-    min-height: 67px;
-    grid-template-columns: 15px minmax(0, 1fr) auto;
-    gap: 5px 6px;
-    padding-inline: 9px;
-  }
-  .review-note {
-    font-size: var(--ui-font-size-sm);
-  }
-  .review-dir-foot {
-    padding: 6px 10px;
-    min-height: 47px;
-  }
   .review-identity {
     min-height: 60px;
     padding: 10px 0;
@@ -487,22 +273,8 @@
   }
 }
 @container word-creation-content (max-width:850px) {
-  .review-columns:not(.is-single) {
-    grid-template-columns: 208px minmax(0, 1fr);
-  }
-  .review-dir-foot {
-    padding-inline: 8px;
-  }
   .review-scope > .ui-card-body {
     grid-template-columns: 1fr;
-  }
-}
-@container word-creation-content (max-width:600px) {
-  .review-columns:not(.is-single) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .review-directory.ui-card {
-    min-height: 260px;
   }
 }
 .review-workspace .ui-segmented-item[aria-checked="true"] {

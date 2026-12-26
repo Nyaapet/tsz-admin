@@ -46,7 +46,8 @@ import {
   Collapse,
   Empty,
   Space,
-  Spin
+  Spin,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Segmented } from "@tsz/ui/admin/forms";
 import { App, Modal, Drawer } from "@tsz/ui/admin/overlays";
@@ -549,39 +550,31 @@ function EntryLoader({
     return <Spin aria-label={t("next_editor_opening")} />;
   if (metadata.isError)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         title={t("next_editor_state_failed")}
         description={failure(metadata.error, t)}
-        action={
-          <Button onClick={() => void metadata.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void metadata.refetch()}
       />
     );
   if (query.error)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         showIcon
         title={t("next_editor_open_failed")}
         description={failure(query.error, t)}
-        action={
-          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void query.refetch()}
       />
     );
   if (draftSchema.isError)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         showIcon
         title={t("next_editor_compatibility_unknown")}
         description={t("next_editor_compatibility_unknown_help")}
-        action={
-          <Button onClick={() => void draftSchema.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void draftSchema.refetch()}
       />
     );
   if (

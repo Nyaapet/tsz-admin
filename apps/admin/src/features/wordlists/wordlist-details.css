@@ -1,0 +1,11 @@
+.wordlist-detail-item {
+  margin-block-end: var(--ui-space-4);
+  overflow-wrap: anywhere;
+}
+.wordlist-detail-label {
+  margin-block-end: var(--ui-space-3);
+}
+.wordlist-entry {
+  padding-block: var(--ui-space-4);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}

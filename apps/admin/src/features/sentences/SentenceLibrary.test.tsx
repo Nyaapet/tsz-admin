@@ -491,6 +491,31 @@ it("批量选择显示数量并可取消，草稿删除仍先确认", async () =
   expect(api.sentences.delete).not.toHaveBeenCalled();
 });
 
+it("回收站批量操作保留已发布引用限制，清空后焦点回到本页全选", async () => {
+  auth.role = "super_admin";
+  vi.mocked(api.sentences.list).mockResolvedValue({
+    items: [
+      fixture(),
+      { ...fixture(), id: "linked", current_publication_id: "publication" }
+    ],
+    total: 2
+  });
+  show(undefined, true);
+  const selectPage = await screen.findByRole("checkbox", { name: "选择本页" });
+  fireEvent.click(selectPage);
+  const selection = within(screen.getByRole("group", { name: "例句批量操作" }));
+  expect(selection.getByRole("status")).toHaveTextContent("已选 2 条");
+  expect(selection.getByRole("button", { name: "恢复所选" })).toBeEnabled();
+  expect(
+    selection.getByRole("button", { name: "永久删除所选" })
+  ).toBeDisabled();
+  fireEvent.click(selection.getByRole("button", { name: "取消选择" }));
+  expect(selectPage).toHaveFocus();
+  expect(screen.queryByRole("group", { name: "例句批量操作" })).toBeNull();
+  expect(api.sentences.delete).not.toHaveBeenCalled();
+  expect(api.sentences.untrash).not.toHaveBeenCalled();
+});
+
 it("垃圾桶固定查询并隐藏编辑发布，恢复携带当前版本", async () => {
   auth.role = "super_admin";
   const item = fixture();

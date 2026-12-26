@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { Button, Space, Alert, Skeleton } from "@tsz/ui/admin/display";
+import {
+  Button,
+  Space,
+  Alert,
+  Skeleton,
+  RetryAlert
+} from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
 import type { NextStudioDocument } from "@tsz/types";
 import { baseName, decode, effectiveRules, type Template } from "./model";
@@ -66,12 +72,10 @@ export function TemplatePicker({
       {expanded && (
         <Space direction="vertical">
           {failed ? (
-            <Alert
-              type="error"
+            <RetryAlert
               title={t("loadFailed")}
-              action={
-                <Button onClick={() => setFailed(false)}>{t("retry")}</Button>
-              }
+              retryLabel={t("retry")}
+              onRetry={() => setFailed(false)}
             />
           ) : templates ? (
             [

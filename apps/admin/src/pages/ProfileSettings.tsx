@@ -1,4 +1,5 @@
 import { useAdminTranslation } from "@/i18n";
+import { SettingRow } from "@tsz/ui/admin/controls";
 import { Button, Card, PageHeader, Tabs } from "@tsz/ui/admin/display";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -35,13 +36,12 @@ export function ProfileSettingsPage() {
         aria-labelledby="settings-security-title"
         title={<h2 id="settings-security-title">{t("settings_security")}</h2>}
       >
-        <div className="settings-row">
-          <div className="settings-row__label">{t("login_password")}</div>
+        <SettingRow title={t("login_password")}>
           <Button onClick={() => navigate("/change-password")}>
             {t("account_change_password")}{" "}
             <ArrowUpRightIcon aria-hidden="true" />
           </Button>
-        </div>
+        </SettingRow>
       </Card>
     </div>
   );
@@ -50,6 +50,7 @@ export function ProfileSettingsPage() {
       <PageHeader title={t("account_settings")} />
       {isSuper && profile ? (
         <Tabs
+          variant="pill"
           key={profile.id}
           className="profile-settings__tabs"
           tabPlacement="top"

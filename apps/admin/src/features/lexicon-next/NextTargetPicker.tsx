@@ -3,13 +3,13 @@ import type { SentenceTarget } from "@tsz/types";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Alert,
   Button,
   Empty,
   Flex,
   Spin,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { useAuthStore } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
@@ -107,19 +107,11 @@ export function NextTargetPicker({
       )}
       {loading && <Spin aria-label={t("next_component_searching")} />}
       {error && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={error.message}
-          action={
-            <Button
-              onClick={() =>
-                void (matches.isError
-                  ? matches.refetch()
-                  : selectedEntry.refetch())
-              }
-            >
-              {t("retry")}
-            </Button>
+          retryLabel={t("retry")}
+          onRetry={() =>
+            void (matches.isError ? matches.refetch() : selectedEntry.refetch())
           }
         />
       )}

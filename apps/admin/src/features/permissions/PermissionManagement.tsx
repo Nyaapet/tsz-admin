@@ -7,10 +7,11 @@ import {
   accessLabelSearchText
 } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
+import { SelectionBar, FilterForm } from "@tsz/ui/admin/editor";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { XIcon, PlusIcon, RotateCwIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Drawer, Modal } from "@tsz/ui/admin/overlays";
+import { App, Drawer, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import {
   Alert,
   Breadcrumb,
@@ -20,7 +21,9 @@ import {
   Flex,
   Space,
   Tag,
-  Typography
+  Typography,
+  CopyableText,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import {
   Checkbox,
@@ -36,11 +39,12 @@ import type { Dayjs } from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HttpError } from "@tsz/api-client";
 import type { PermissionTag, UnifiedPermissionCatalog } from "@tsz/types";
-import { CopyableText } from "@/components/CopyableText";
+
 import { api } from "@/lib/auth";
 import { PermissionChangeDialog } from "./PermissionChangeDialog";
 import { MODULE_LABELS, permissionModules } from "./labels";
-import { tagTextColor } from "./tagColors";
+import { PermissionLabel } from "./PermissionLabel";
+
 const KIND_LABELS: Record<string, string> = {
   page: "页面",
   action: "操作",
@@ -181,10 +185,11 @@ function BatchTargets({
               onChange={setPage}
             />
           </Flex>
-          <Flex justify="space-between" align="center" gap={12} wrap>
-            <Typography.Text>
-              {t("selected_people_limit", { count: selected.length })}
-            </Typography.Text>
+          <SelectionBar
+            variant="inset"
+            label={t("selected_admins")}
+            count={t("selected_people_limit", { count: selected.length })}
+          >
             <Button
               type="primary"
               disabled={!selected.length || selected.length > 100}
@@ -192,7 +197,7 @@ function BatchTargets({
             >
               {t("next_confirm_permission_changes")}
             </Button>
-          </Flex>
+          </SelectionBar>
         </Flex>
       }
     >
@@ -595,96 +600,97 @@ export function PermissionManagement() {
         title={t("permission_management")}
         breadcrumb={<Breadcrumb items={[{ title: t("user_management") }]} />}
       />
-      <Card className="admin-filter-card" size="small">
-        <Form className="admin-filter-form" colon={false} layout="inline">
-          <Form.Item label={t("keyword")}>
-            <Input
-              placeholder={t("permission_name_description")}
-              allowClear
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ width: 240 }}
-            />
-          </Form.Item>
-          <Form.Item label={t("module")}>
-            <Select
-              aria-label={t("module")}
-              allowClear
-              placeholder={t("all")}
-              value={module}
-              onChange={setModule}
-              style={{ width: 160 }}
-              options={[
-                ...new Set(
-                  catalog.data?.permissions.flatMap(permissionModules) ?? []
-                )
-              ].map((value) => ({
-                value,
-                label: accessLabel(MODULE_LABELS[value] ?? value, t)
-              }))}
-            />
-          </Form.Item>
-          <Form.Item label={t("permission_tags")}>
-            <Select
-              aria-label={t("permission_tags")}
-              mode="multiple"
-              allowClear
-              placeholder={t("all")}
-              value={tagFilter}
-              onChange={setTagFilter}
-              style={{ width: 200 }}
-              options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
-            />
-          </Form.Item>
-          <Form.Item className="admin-filter-actions">
-            <Button
-              icon={<RotateCwIcon />}
-              onClick={() => {
-                setSearch("");
-                setModule(undefined);
-                setTagFilter([]);
-              }}
-            >
-              {t("reset")}
-            </Button>
-          </Form.Item>
-        </Form>
-      </Card>
+      <FilterForm
+        actions={
+          <Button
+            icon={<RotateCwIcon />}
+            onClick={() => {
+              setSearch("");
+              setModule(undefined);
+              setTagFilter([]);
+            }}
+          >
+            {t("reset")}
+          </Button>
+        }
+      >
+        <Form.Item label={t("keyword")}>
+          <Input
+            placeholder={t("permission_name_description")}
+            allowClear
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </Form.Item>
+        <Form.Item label={t("module")}>
+          <Select
+            aria-label={t("module")}
+            allowClear
+            placeholder={t("all")}
+            value={module}
+            onChange={setModule}
+
+            options={[
+              ...new Set(
+                catalog.data?.permissions.flatMap(permissionModules) ?? []
+              )
+            ].map((value) => ({
+              value,
+              label: accessLabel(MODULE_LABELS[value] ?? value, t)
+            }))}
+          />
+        </Form.Item>
+        <Form.Item label={t("permission_tags")}>
+          <Select
+            aria-label={t("permission_tags")}
+            mode="multiple"
+            allowClear
+            placeholder={t("all")}
+            value={tagFilter}
+            onChange={setTagFilter}
+
+            options={tags.map((tag) => ({
+              value: tag.id,
+              label: tag.name
+            }))}
+          />
+        </Form.Item>
+      </FilterForm>
       <Card size="small">
         {catalog.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             title={t("could_not_load_permissions_9d864c")}
             description={<AdminRequestError error={catalog.error} />}
             style={{ marginBottom: 12 }}
-            action={
-              <Button size="small" onClick={() => void catalog.refetch()}>
-                {t("try_again")}
-              </Button>
-            }
+            retryLabel={t("try_again")}
+            onRetry={() => void catalog.refetch()}
+            retrySize="small"
           />
         )}
         <Table
           toolbar={
             <Space wrap>
-              <Typography.Text type="secondary">
-                {t("selected_count", { count: selected.length })}
-              </Typography.Text>
-              <Button
-                type="primary"
-                disabled={!selected.length}
-                onClick={() => setBatchAction("grant")}
+              <SelectionBar
+                variant="inset"
+                label={t("batch_permissions")}
+                count={t("selected_count", { count: selected.length })}
               >
-                {t("grant_access_in_bulk")}
-              </Button>
-              <Button
-                danger
-                disabled={!selected.length}
-                onClick={() => setBatchAction("revoke")}
-              >
-                {t("revoke_access")}
-              </Button>
+                <Button
+                  type="primary"
+                  disabled={!selected.length}
+                  onClick={() => setBatchAction("grant")}
+                >
+                  {t("grant_access_in_bulk")}
+                </Button>
+                <Button
+                  danger
+                  disabled={!selected.length}
+                  onClick={() => setBatchAction("revoke")}
+                >
+                  {t("revoke_access")}
+                </Button>
+              </SelectionBar>
               <Button onClick={() => openTagManager()}>
                 {t("manage_tags")}
               </Button>
@@ -798,33 +804,12 @@ export function PermissionManagement() {
                     align="center"
                     gap={4}
                     wrap={false}
+                    className="permission-labels"
                     style={{ minWidth: 0, whiteSpace: "nowrap" }}
                   >
                     {visibleTags.map((tag) => (
-                      <Tag
-                        key={tag.id}
-                        color={tag.color === "default" ? undefined : tag.color}
-                        style={{
-                          marginInlineEnd: 0,
-                          maxWidth: visibleTags.length === 2 ? 94 : 180,
-                          minWidth: 0,
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          color: tagTextColor(tag.color)
-                        }}
-                      >
-                        <span
-                          title={tag.name}
-                          style={{
-                            minWidth: 0,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap"
-                          }}
-                        >
-                          {tag.name}
-                        </span>
+                      <PermissionLabel key={tag.id} color={tag.color}>
+                        <span title={tag.name}>{tag.name}</span>
                         <button
                           type="button"
                           aria-label={t("remove_permission_tag", {
@@ -840,23 +825,11 @@ export function PermissionManagement() {
                             event.stopPropagation();
                             queueTagChange(tag, [p.key], false);
                           }}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            width: 16,
-                            height: 16,
-                            padding: 0,
-                            border: 0,
-                            background: "transparent",
-                            color: "inherit",
-                            cursor: busy ? "not-allowed" : "pointer"
-                          }}
+                          className="permission-label-remove"
                         >
-                          <XIcon style={{ fontSize: 10 }} />
+                          <XIcon size={12} aria-hidden />
                         </button>
-                      </Tag>
+                      </PermissionLabel>
                     ))}
                     {remainingTags.length > 0 ? (
                       <Button
@@ -871,7 +844,7 @@ export function PermissionManagement() {
                           .join(t("list_separator"))}
                         disabled={busy}
                         onClick={() => openTagManager(p.key)}
-                        style={{ paddingInline: 2 }}
+                        className="permission-label-more"
                       >
                         +{remainingTags.length}
                       </Button>
@@ -888,7 +861,7 @@ export function PermissionManagement() {
                         })}
                         disabled={busy}
                         onClick={() => openTagManager(p.key)}
-                        style={{ paddingInline: 2, minWidth: 24 }}
+                        className="permission-label-more"
                       />
                     )}
                   </Flex>
@@ -999,16 +972,9 @@ export function PermissionManagement() {
                         queueTagChange(tag, tagTargets, event.target.checked)
                       }
                     >
-                      <Tag
-                        color={tag.color === "default" ? undefined : tag.color}
-                        style={{
-                          marginInlineStart: 4,
-                          marginInlineEnd: 0,
-                          color: tagTextColor(tag.color)
-                        }}
-                      >
+                      <PermissionLabel color={tag.color}>
                         {tag.name}
-                      </Tag>
+                      </PermissionLabel>
                       {tagTargets.length > 1 && (
                         <Typography.Text
                           type="secondary"
@@ -1019,12 +985,9 @@ export function PermissionManagement() {
                       )}
                     </Checkbox>
                   ) : (
-                    <Tag
-                      color={tag.color === "default" ? undefined : tag.color}
-                      style={{ color: tagTextColor(tag.color) }}
-                    >
+                    <PermissionLabel color={tag.color}>
                       {tag.name}
-                    </Tag>
+                    </PermissionLabel>
                   );
                 }
               },
@@ -1079,11 +1042,8 @@ export function PermissionManagement() {
         }
         okButtonProps={{ danger: !pendingTagChange?.checked }}
         cancelText={t("cancel")}
-        cancelButtonProps={{ disabled: busy }}
-        closable={!busy}
-        mask={{ closable: !busy }}
-        keyboard={!busy}
-        confirmLoading={busy}
+
+        {...pendingModalProps(busy)}
         onCancel={() => {
           if (!busy) setPendingTagChange(undefined);
         }}
@@ -1127,12 +1087,9 @@ export function PermissionManagement() {
           )}
           okText={t("delete")}
           cancelText={t("cancel")}
-          confirmLoading={busy}
+          {...pendingModalProps(busy)}
           okButtonProps={{ danger: true }}
-          cancelButtonProps={{ disabled: busy }}
-          closable={!busy}
-          keyboard={!busy}
-          mask={{ closable: !busy }}
+
           onCancel={() => {
             if (!busy) setDeletingTag(undefined);
           }}
@@ -1158,11 +1115,8 @@ export function PermissionManagement() {
         title={editingTag === "new" ? t("create_tag") : t("edit_tag")}
         okText={t("save")}
         cancelText={t("cancel")}
-        confirmLoading={busy}
-        cancelButtonProps={{ disabled: busy }}
-        closable={!busy}
-        mask={{ closable: !busy }}
-        keyboard={!busy}
+        {...pendingModalProps(busy)}
+
         onCancel={() => {
           if (!busy) setEditingTag(undefined);
         }}

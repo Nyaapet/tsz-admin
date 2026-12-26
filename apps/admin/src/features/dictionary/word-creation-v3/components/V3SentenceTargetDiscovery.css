@@ -1,5 +1,5 @@
 .v3-sentence-target-discovery {
-  border-color: #d9e6f5;
+  border-color: var(--wizard-line, #d9e6f5);
   border-radius: 16px;
   box-shadow: 0 10px 28px rgb(30 76 128 / 6%);
 }
@@ -26,9 +26,12 @@
 .v3-sentence-target-discovery-action,
 .v3-sentence-target-discovery-manual {
   padding: 14px var(--ui-space-4);
-  border: 1px solid #dce8f7;
+  border: 1px solid var(--wizard-line, #dce8f7);
   border-radius: var(--ui-border-radius-lg);
-  background: linear-gradient(135deg, #f6faff 0%, #fbfdff 100%);
+  background: var(
+    --wizard-raised,
+    linear-gradient(135deg, #f6faff 0%, #fbfdff 100%)
+  );
 }
 
 .v3-sentence-target-discovery-tokens {
@@ -37,7 +40,7 @@
   gap: var(--ui-space-2);
   margin-top: 14px;
   padding: var(--ui-space-3);
-  border: 1px solid #e4eaf1;
+  border: 1px solid var(--wizard-line, #e4eaf1);
   border-radius: 10px;
   background: var(--ui-color-bg-container);
 }
@@ -52,8 +55,8 @@
   font-family: inherit;
   font-size: var(--ui-font-size);
   line-height: 20px;
-  color: #2d3748;
-  background: #f1f4f8;
+  color: var(--wizard-ink, #2d3748);
+  background: var(--wizard-raised, #f1f4f8);
   cursor: pointer;
   transition:
     border-color 160ms ease,
@@ -63,9 +66,9 @@
 }
 
 .v3-sentence-target-discovery-tokens button:hover {
-  border-color: #8abcf0;
-  color: #005bb8;
-  background: #eef6ff;
+  border-color: var(--wizard-line, #8abcf0);
+  color: var(--wizard-accent, #005bb8);
+  background: var(--wizard-selected, #eef6ff);
 }
 
 .v3-sentence-target-discovery-tokens button:focus-visible,
@@ -86,7 +89,7 @@
   min-height: 32px;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid #e4eaf1;
+  border-top: 1px solid var(--wizard-line, #e4eaf1);
 }
 
 .v3-sentence-target-discovery-status {
@@ -116,7 +119,7 @@
   width: 100%;
   padding: 10px var(--ui-space-3);
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--wizard-line, #e2e8f0);
   border-radius: 10px;
   color: var(--ui-color-text);
   text-align: left;
@@ -126,13 +129,13 @@
 
 .v3-sentence-target-discovery-occurrences button:hover {
   border-color: var(--ui-color-primary-border);
-  background: #f7fbff;
+  background: var(--wizard-raised, #f7fbff);
 }
 
 .v3-sentence-target-discovery-occurrences button[aria-current="true"] {
   border-color: var(--ui-color-primary-border);
-  color: #005bb8;
-  background: #eaf4ff;
+  color: var(--wizard-accent, #005bb8);
+  background: var(--wizard-selected, #eaf4ff);
   box-shadow: inset 3px 0 0 var(--ui-color-primary);
 }
 
@@ -145,7 +148,7 @@
 
 .v3-sentence-target-discovery-occurrences button small {
   flex: none;
-  color: #7a8699;
+  color: var(--wizard-muted, #7a8699);
 }
 
 .v3-sentence-target-discovery-occurrence-detail {
@@ -154,9 +157,9 @@
   gap: var(--ui-space-3);
   min-width: 0;
   padding: 14px;
-  border: 1px solid #dfe7f1;
+  border: 1px solid var(--wizard-line, #dfe7f1);
   border-radius: var(--ui-border-radius-lg);
-  background: #fbfcfe;
+  background: var(--wizard-surface, #fbfcfe);
 }
 
 .v3-sentence-target-discovery-occurrence-detail:focus-visible {
@@ -166,7 +169,7 @@
 
 .v3-sentence-target-discovery-components {
   padding: var(--ui-space-2) 10px;
-  border: 1px solid #e6edf5;
+  border: 1px solid var(--wizard-line, #e6edf5);
   border-radius: 9px;
   background: var(--ui-color-bg-container);
 }
@@ -259,7 +262,7 @@
 
 /* resolve 命中的那一行：原来挂一个「命中」标签，占宽且把词形文本挤窄，改成只换文字颜色。 */
 .v3-component-usage-cascader .v3-component-usage-matched-form {
-  color: #d48806;
+  color: var(--wizard-warning, #d48806);
 }
 
 /* 候选词条行：词面与「草稿」标签并排，标签不撑高行。 */

@@ -398,14 +398,12 @@ export const lexiconListMessages = {
     "Refresh the list and confirm again"
   ],
   retry: ["重试", "重試", "Try again"],
-  retry_spaced: ["重 试", "重 試", "Try again"],
   revision_missing: [
     "词条缺少并发版本信息，请刷新列表后重试",
     "詞條缺少並行版本資訊，請重新整理清單後重試",
     "This entry is missing revision information. Refresh the list and try again."
   ],
   restore: ["恢复", "恢復", "Restore"],
-  restore_spaced: ["恢 复", "恢 復", "Restore"],
   restore_title: [
     "恢复「{{label}}」？",
     "恢復「{{label}}」？",

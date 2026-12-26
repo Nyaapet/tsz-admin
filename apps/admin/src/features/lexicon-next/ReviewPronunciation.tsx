@@ -1,5 +1,6 @@
+import { ReviewFilters } from "@tsz/ui/admin/editor";
 import { createContext, useContext, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Layers, ListTree } from "lucide-react";
+import { Layers, ListTree } from "lucide-react";
 import {
   expandFormContents,
   regionalVariants,
@@ -354,141 +355,126 @@ export function ReviewPronunciation({
       {spellingChanged && (
         <Alert type="warning" title={t("review_spelling_changed")} />
       )}
-      <section
-        aria-label={t("review_forms_title")}
-        className={
-          "review-pronunciation" +
-          (groups.length > 1 || distinct || parts.length > 2
-            ? " has-options"
-            : "") +
-          (collapsed ? " folded" : "")
+      <ReviewFilters
+        title={t("review_forms_title")}
+        collapsed={collapsed}
+        onToggle={() => collapse(!collapsed)}
+        wide={groups.length > 1 || distinct || parts.length > 2}
+        filters={
+          <>
+            {parts.length > 1 ? (
+              <Segmented
+                aria-label={t("review_form_pos")}
+                value={pos.pos}
+                options={parts.map((p) => ({
+                  value: p.pos,
+                  label: posName(p.pos) + " " + p.forms.length
+                }))}
+                onChange={(v) => {
+                  setGroup(undefined);
+                  selectPos(v);
+                  collapse(false);
+                }}
+              />
+            ) : (
+              <Tag>{posName(pos.pos)}</Tag>
+            )}
+            {groups.length > 1 && group && (
+              <Segmented
+                aria-label={t("review_group_scope")}
+                value={group.id}
+                options={groups.map((g) => ({
+                  value: g.id,
+                  label: groupLabel(g)
+                }))}
+                onChange={(id) => {
+                  const g = groups.find((g) => g.id === id);
+                  const m = draft.meanings.find(
+                    (m) =>
+                      m.part_of_speech === pos.pos &&
+                      g &&
+                      appliesToMeaning(g, m.form_group_ids)
+                  );
+                  if (m && m.id !== meaning?.id) selectMeaning(m.id);
+                  setGroup({ id, meaningId: m?.id ?? meaning?.id });
+                }}
+              />
+            )}
+            {distinct && (
+              <Segmented
+                aria-label={t("forms_dialect")}
+                value={current}
+                options={options}
+                onChange={(v) => selectAccent(v === "uk" ? "en-GB" : "en-US")}
+              />
+            )}
+          </>
         }
       >
-        <div className="review-form-select">
-          <h2>
-            <Button
-              type="text"
-              aria-expanded={!collapsed}
-              onClick={() => collapse(!collapsed)}
-            >
-              {t("review_forms_title")}
-              {collapsed ? <ChevronDown /> : <ChevronUp />}
-            </Button>
-          </h2>
-          {parts.length > 1 ? (
-            <Segmented
-              aria-label={t("review_form_pos")}
-              value={pos.pos}
-              options={parts.map((p) => ({
-                value: p.pos,
-                label: posName(p.pos) + " " + p.forms.length
-              }))}
-              onChange={(v) => {
-                setGroup(undefined);
-                selectPos(v);
-                collapse(false);
-              }}
-            />
-          ) : (
-            <Tag>{posName(pos.pos)}</Tag>
-          )}
-          {groups.length > 1 && group && (
-            <Segmented
-              aria-label={t("review_group_scope")}
-              value={group.id}
-              options={groups.map((g) => ({
-                value: g.id,
-                label: groupLabel(g)
-              }))}
-              onChange={(id) => {
-                const g = groups.find((g) => g.id === id);
-                const m = draft.meanings.find(
-                  (m) =>
-                    m.part_of_speech === pos.pos &&
-                    g &&
-                    appliesToMeaning(g, m.form_group_ids)
-                );
-                if (m && m.id !== meaning?.id) selectMeaning(m.id);
-                setGroup({ id, meaningId: m?.id ?? meaning?.id });
-              }}
-            />
-          )}
-          {distinct && (
-            <Segmented
-              aria-label={t("forms_dialect")}
-              value={current}
-              options={options}
-              onChange={(v) => selectAccent(v === "uk" ? "en-GB" : "en-US")}
-            />
-          )}
-        </div>
-        {!collapsed &&
-          (forms.length ? (
-            <ul className="review-form-strip">
-              {forms.map((form) => {
-                const variants = regionalVariants(
-                    form.regional_variants,
-                    current
-                  ),
-                  v = variants[0],
-                  r = v?.pronunciations[0];
-                const label = formName(form.form_type);
-                const count = variants.reduce(
-                  (sum, x) => sum + x.pronunciations.length,
-                  0
-                );
-                return (
-                  <li key={form.id}>
-                    <span className="review-form-type">
-                      {label}
-                      {form.ordinal && <sup>{form.ordinal}</sup>}
-                    </span>
-                    <div className="review-form-spelling">
-                      <strong className="tsz-words">
-                        {v?.spelling || "—"}
-                      </strong>
-                      <Transcription text={r?.dict_phonetic ?? ""} />
-                      {(count > 1 || variants.length > 1) && (
-                        <Button
-                          type="link"
-                          size="small"
-                          onClick={() => {
-                            selectSide(current);
-                            show("voices");
-                          }}
-                        >
-                          {t("review_reading_count", { count })}
-                        </Button>
-                      )}
-                    </div>
-                    <div className="review-form-plays">
-                      {v && r ? (
-                        (v.dialect === "common"
-                          ? (["uk", "us"] as const)
-                          : [current]
-                        ).map((a) => (
-                          <Reading
-                            key={a}
-                            label={[label, form.ordinal, v.spelling]
-                              .filter(Boolean)
-                              .join(" ")}
-                            reading={r}
-                            variant={v}
-                            side={a}
-                          />
-                        ))
-                      ) : (
-                        <small>{t("no_pronunciation")}</small>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <Empty description={t("review_forms_empty")} />
-          ))}
-      </section>
+        {forms.length ? (
+          <ul className="review-form-strip">
+            {forms.map((form) => {
+              const variants = regionalVariants(
+                  form.regional_variants,
+                  current
+                ),
+                v = variants[0],
+                r = v?.pronunciations[0];
+              const label = formName(form.form_type);
+              const count = variants.reduce(
+                (sum, x) => sum + x.pronunciations.length,
+                0
+              );
+              return (
+                <li key={form.id}>
+                  <span className="review-form-type">
+                    {label}
+                    {form.ordinal && <sup>{form.ordinal}</sup>}
+                  </span>
+                  <div className="review-form-spelling">
+                    <strong className="tsz-words">{v?.spelling || "—"}</strong>
+                    <Transcription text={r?.dict_phonetic ?? ""} />
+                    {(count > 1 || variants.length > 1) && (
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => {
+                          selectSide(current);
+                          show("voices");
+                        }}
+                      >
+                        {t("review_reading_count", { count })}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="review-form-plays">
+                    {v && r ? (
+                      (v.dialect === "common"
+                        ? (["uk", "us"] as const)
+                        : [current]
+                      ).map((a) => (
+                        <Reading
+                          key={a}
+                          label={[label, form.ordinal, v.spelling]
+                            .filter(Boolean)
+                            .join(" ")}
+                          reading={r}
+                          variant={v}
+                          side={a}
+                        />
+                      ))
+                    ) : (
+                      <small>{t("no_pronunciation")}</small>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <Empty description={t("review_forms_empty")} />
+        )}
+      </ReviewFilters>
       {legacy.length > 0 && <ReviewForms rows={legacy} />}
       <Drawer
         title={t(panel === "forms" ? "review_forms" : "review_voices")}

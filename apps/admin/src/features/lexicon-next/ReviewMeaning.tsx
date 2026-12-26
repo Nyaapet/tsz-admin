@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Alert, Button, Tag } from "@tsz/ui/admin/display";
+import { Button, Tag, RetryAlert } from "@tsz/ui/admin/display";
 import { Segmented } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
@@ -542,12 +542,10 @@ export function ReviewMeaning({
         }
       >
         {tags.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("eq_catalog_error")}
-            action={
-              <Button onClick={() => void tags.refetch()}>{t("retry")}</Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void tags.refetch()}
           />
         )}
         {panel === "attributes" && (

@@ -24,7 +24,8 @@ import {
   Flex,
   Skeleton,
   Space,
-  Tag
+  Tag,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
@@ -87,12 +88,10 @@ function SentenceResource({
   if (query.isPending) return <Skeleton active paragraph={{ rows: 2 }} />;
   if (query.isError)
     return (
-      <Alert
-        type="error"
+      <RetryAlert
         title={query.error.message}
-        action={
-          <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void query.refetch()}
       />
     );
   const source = query.data;
@@ -127,14 +126,10 @@ function SentenceResource({
           {variant.metadata && (
             <>
               {catalog.isError && (
-                <Alert
-                  type="error"
+                <RetryAlert
                   title={t("next_sentence_catalog_failed")}
-                  action={
-                    <Button onClick={() => void catalog.refetch()}>
-                      {t("retry")}
-                    </Button>
-                  }
+                  retryLabel={t("retry")}
+                  onRetry={() => void catalog.refetch()}
                 />
               )}
               <Space wrap>
@@ -309,12 +304,10 @@ function SentencePicker({
         </div>
         {selectionError && <Alert type="error" title={selectionError} />}
         {query.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={query.error.message}
-            action={
-              <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void query.refetch()}
           />
         )}
         {!query.isError && (

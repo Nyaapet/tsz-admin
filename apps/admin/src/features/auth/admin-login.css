@@ -51,6 +51,18 @@
   color: var(--login-paper-ink);
 }
 
+[data-dashboard-theme="dark"] .admin-login {
+  background: color-mix(
+    in srgb,
+    var(--ui-color-brand-deep) 38%,
+    var(--ui-color-bg-layout)
+  );
+}
+[data-dashboard-theme="dark"] .admin-login__mark {
+  color: var(--ui-color-text-light-solid);
+  background: var(--ui-color-dashboard-action);
+}
+
 .admin-login__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 440px;
@@ -394,4 +406,11 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* 重新验证弹窗继承词库和首页的主题，主按钮始终保留白字深底。 */
+[data-dashboard-theme="dark"]:not([data-admin-skin])
+  .admin-login__submit:enabled:hover {
+  background: var(--ui-color-dashboard-action);
+  border-color: var(--ui-color-dashboard-action);
 }

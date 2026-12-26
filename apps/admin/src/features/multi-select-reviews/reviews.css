@@ -15,11 +15,10 @@
   font-variant-numeric: tabular-nums;
 }
 .msr-layout {
-  display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
-  align-items: start;
   gap: var(--ui-space-4);
 }
+.msr-page .admin-table-toolbar h2,
 .msr-page .ui-card-head-title h2 {
   margin: 0;
   font-size: var(--ui-font-size-section);
@@ -69,7 +68,7 @@
 .msr-prompt mark {
   padding: 0 var(--ui-space-1);
   border-radius: var(--ui-border-radius-sm);
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
   background: var(--ui-color-primary-bg);
 }
 .msr-options {
@@ -84,13 +83,11 @@
   border-radius: var(--ui-border-radius);
 }
 .msr-source summary {
-  color: var(--ui-color-primary);
-  cursor: pointer;
   width: fit-content;
 }
-.msr-source summary:focus-visible {
-  outline: 2px solid var(--ui-color-primary);
-  outline-offset: 2px;
+.msr-page summary:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: var(--ui-focus-offset);
 }
 .msr-text,
 .msr-note {
@@ -137,6 +134,10 @@
   gap: var(--ui-space-1);
   justify-items: start;
 }
+.msr-suggestions-toggle[aria-expanded="true"] {
+  color: var(--ui-color-primary-ink);
+  background: var(--ui-color-selected);
+}
 .msr-pair .msr-stack {
   padding: var(--ui-space-4);
   background: var(--ui-color-fill-alter);
@@ -144,7 +145,7 @@
 }
 .msr-page summary {
   cursor: pointer;
-  color: var(--ui-color-primary);
+  color: var(--ui-color-primary-ink);
 }
 
 @media (max-width: 900px) {

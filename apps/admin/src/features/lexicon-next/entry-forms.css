@@ -2,16 +2,8 @@
 @import "./forms-voice.css";
 /* 词形和词义的配音窗口通过 portal 共用口音颜色。 */
 body:has(.lexicon-next-forms, .lexicon-meaning-editor, .review-workspace) {
-  --forms-uk: #1c65ce;
-  --forms-us: #b73b78;
-}
-body[data-dashboard-theme="dark"]:has(
-    .lexicon-next-forms,
-    .lexicon-meaning-editor,
-    .review-workspace
-  ) {
-  --forms-uk: #7db6ff;
-  --forms-us: #f592bf;
+  --forms-uk: var(--ui-color-accent-uk);
+  --forms-us: var(--ui-color-accent-us);
 }
 .lexicon-next-forms {
   --word-uk: var(--forms-uk);
@@ -141,55 +133,6 @@ body[data-dashboard-theme="dark"]:has(
 }
 .lexicon-next-forms .v3-form-group-list {
   gap: var(--ui-space-5);
-}
-.lexicon-next-editor.lexicon-next-forms .v3-form-group-card {
-  overflow: clip;
-  border-radius: var(--ui-border-radius-dashboard);
-}
-.lexicon-next-forms .v3-form-group-card.ui-card > .ui-card-head {
-  padding: 0 var(--ui-space-6);
-  min-height: 62px;
-  background: transparent;
-  border: 0;
-}
-.lexicon-next-forms .v3-form-group-card .v3-form-group-heading {
-  font-size: var(--ui-font-size-dashboard-section);
-  font-weight: var(--ui-font-weight-semibold);
-  letter-spacing: -0.015em;
-}
-.lexicon-next-forms .v3-form-group-card .ui-card-extra .ui-btn {
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-medium);
-  border-radius: var(--ui-border-radius-full);
-  box-shadow: none;
-  min-height: var(--ui-control-height);
-}
-.lexicon-next-forms
-  .v3-form-group-card
-  .ui-card-extra
-  .ui-btn:not(.ui-btn-icon-only) {
-  padding-inline: var(--ui-space-3);
-}
-.lexicon-next-forms
-  .v3-form-group-card
-  > .ui-card-head
-  .ui-card-extra
-  .ui-btn:first-child:not(.ui-btn-icon-only) {
-  color: var(--ui-color-link);
-  border-color: var(--word-line);
-}
-.lexicon-next-forms
-  .v3-form-group-card
-  .ui-card-extra
-  .ui-btn-ghost:not([aria-haspopup]):not(:hover) {
-  border-color: transparent;
-  color: var(--ui-color-text-secondary);
-}
-.lexicon-next-forms .v3-form-group-card > .ui-card-body {
-  padding: 0 var(--ui-space-6);
-}
-.lexicon-next-forms .v3-form-group-card > .ui-card-body > .ui-flex {
-  padding-bottom: var(--ui-space-3);
 }
 .lexicon-next-forms .v3-form-overview {
   padding: 0;
@@ -384,12 +327,6 @@ body[data-dashboard-theme="dark"]:has(
   background: var(--ui-color-dashboard-action);
 }
 @container word-creation-content (max-width:1140px) {
-  .lexicon-next-forms .v3-form-group-card > .ui-card-body {
-    padding-inline: var(--ui-space-3);
-  }
-  .lexicon-next-forms .v3-form-group-card.ui-card > .ui-card-head {
-    padding-inline: var(--ui-space-4);
-  }
   .lexicon-next-forms
     .v3-form-overview
     .ui-table.ui-table-small

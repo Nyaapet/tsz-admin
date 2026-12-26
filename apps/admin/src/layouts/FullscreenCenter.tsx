@@ -9,14 +9,17 @@ import type { ReactNode } from "react";
  */
 export function FullscreenCenter({
   children,
+  theme,
   vertical = false
 }: {
   children: ReactNode;
+  theme?: "light" | "dark";
   vertical?: boolean;
 }) {
   const token = adminTokens;
   return (
     <div
+      data-dashboard-theme={theme}
       style={{
         minHeight: "100vh",
         display: "flex",

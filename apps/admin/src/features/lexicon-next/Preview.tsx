@@ -20,7 +20,7 @@ import {
 } from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { Alert, Button, Card, Empty } from "@tsz/ui/admin/display";
+import { Alert, Card, Empty, RetryAlert } from "@tsz/ui/admin/display";
 import type {
   NextDefinition,
   NextDraft,
@@ -379,12 +379,10 @@ export function Preview({
             </div>
           </Card>
           {view.grammar_structures && grammarCatalogStatus === "error" && (
-            <Alert
-              type="error"
+            <RetryAlert
               title={t("next_editor_grammar_catalog_failed")}
-              action={
-                <Button onClick={retryGrammarCatalog}>{t("retry")}</Button>
-              }
+              retryLabel={t("retry")}
+              onRetry={() => retryGrammarCatalog?.()}
             />
           )}
           {warnings.length > 0 && (

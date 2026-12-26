@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { tagTextColor } from "./tagColors";
+import { customTagTint } from "./tagColors";
 
 describe("自定义标签颜色", () => {
-  it("antd 浅色填充上的自定义颜色始终使用深色文字", () => {
-    expect(tagTextColor("#FFFFFF")).toBe("#000");
-    expect(tagTextColor("#000000")).toBe("#000");
-    expect(tagTextColor("#FF0000")).toBe("#000");
-    expect(tagTextColor("blue")).toBeUndefined();
+  it.each(["#FFFFFF", "#000000", "#Ff0000"])("保留有效底色 %s", (color) => {
+    expect(customTagTint(color)).toBe(color);
   });
+  it.each(["blue", "default", "#fff", "#12345678", undefined])(
+    "预设或无效值 %s 沿用普通标签",
+    (color) => {
+      expect(customTagTint(color)).toBeUndefined();
+    }
+  );
 });

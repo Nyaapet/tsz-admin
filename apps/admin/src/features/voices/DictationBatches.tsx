@@ -13,8 +13,10 @@ import {
   Result,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
+import { FilePicker } from "@tsz/ui/admin/controls";
 import { InputNumber } from "@tsz/ui/admin/forms";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { AdminTable } from "@/components/AdminTable";
@@ -86,8 +88,7 @@ function ReadError({
   const missing =
     error instanceof HttpError && [404, 405, 501].includes(error.status);
   return (
-    <Alert
-      type="error"
+    <RetryAlert
       title={t(
         detail && error instanceof HttpError && error.status === 404
           ? "dictation_not_found"
@@ -95,7 +96,8 @@ function ReadError({
             ? "dictation_missing"
             : "dictation_read_error"
       )}
-      action={<Button onClick={retry}>{t("try_again")}</Button>}
+      retryLabel={t("try_again")}
+      onRetry={retry}
     />
   );
 }
@@ -172,17 +174,13 @@ function BatchList({ account }: { account: string }) {
             onApproved={() => void list.refetch()}
           />
         )}
-        <input
-          hidden
-          type="file"
-          accept=".csv,text/csv"
+        <FilePicker
           ref={input}
+          accept=".csv,text/csv"
           aria-label={t("dictation_import")}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file && list.isSuccess && !create.isPending)
-              submit(file, crypto.randomUUID());
+          disabled={!list.isSuccess || create.isPending}
+          onFiles={([file]) => {
+            if (file) submit(file, crypto.randomUUID());
           }}
         />
         <Button

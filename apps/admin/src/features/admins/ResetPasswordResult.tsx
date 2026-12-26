@@ -61,7 +61,7 @@ export function ResetPasswordResult({ password, adminName, onClose }: Props) {
               fontFamily: "monospace",
               padding: "8px 12px",
               background: "var(--ui-color-fill-alter)",
-              borderRadius: 8,
+              borderRadius: "var(--ui-border-radius)",
               margin: "0 0 12px",
               userSelect: "all"
             }}

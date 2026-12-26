@@ -77,7 +77,8 @@ import {
   PageHeader,
   Space,
   Alert,
-  Skeleton
+  Skeleton,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Input, Checkbox } from "@tsz/ui/admin/forms";
 import { Modal, Popconfirm } from "@tsz/ui/admin/overlays";
@@ -1037,19 +1038,13 @@ function Workspace({ account }: { account: string }) {
         />
       )}
       {readError && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("loadFailed")}
           closable
           onClose={cancelOpen}
-          action={
-            <Button
-              onClick={() =>
-                readError === "page" ? void more() : void openRemote(readError)
-              }
-            >
-              {t("retry")}
-            </Button>
+          retryLabel={t("retry")}
+          onRetry={() =>
+            readError === "page" ? void more() : void openRemote(readError)
           }
         />
       )}

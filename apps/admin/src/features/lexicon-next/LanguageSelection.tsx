@@ -20,7 +20,7 @@ import {
   useSearchParams
 } from "react-router-dom";
 import { Select } from "@tsz/ui/admin/forms";
-import { Alert, Button, Spin } from "@tsz/ui/admin/display";
+import { Alert, Spin, RetryAlert } from "@tsz/ui/admin/display";
 import type { AdminLexiconLanguages, NextLanguageCapability } from "@tsz/types";
 import { useAuthStore } from "@/lib/auth";
 import { accountLanguagePreferences } from "./accountLanguagePreferences";
@@ -260,15 +260,11 @@ export function LexiconLanguages({
     </div>
   );
   const readError = account.status === "error" && loadedScope === scopeKey && (
-    <Alert
-      type="error"
+    <RetryAlert
       title={t("next_editor_language_read_failed")}
       description={account.error}
-      action={
-        <Button onClick={() => void refreshAccount()}>
-          {t("next_editor_language_retry_read")}
-        </Button>
-      }
+      retryLabel={t("next_editor_language_retry_read")}
+      onRetry={() => void refreshAccount()}
     />
   );
   if (!ready || (!accountReady && needsRestore))
@@ -290,15 +286,11 @@ export function LexiconLanguages({
       )}
       {readError}
       {account.error && account.status !== "error" && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("next_editor_language_save_failed")}
           description={account.error}
-          action={
-            <Button onClick={() => accountLanguagePreferences.retry()}>
-              {t("next_editor_language_retry_save")}
-            </Button>
-          }
+          retryLabel={t("next_editor_language_retry_save")}
+          onRetry={() => accountLanguagePreferences.retry()}
         />
       )}
       {children}

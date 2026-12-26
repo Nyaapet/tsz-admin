@@ -64,39 +64,36 @@ function Queue({
       >
         {t("profile")} · {t("batch", { run: batch })}
       </PageHeader>
-      <Card
-        role="region"
-        aria-labelledby="msr-list"
-        title={<h2 id="msr-list">{t(data.owner ? "list" : "todo")}</h2>}
-        extra={
-          data.owner && (
-            <Select<PrivateReviewState>
-              className="msr-filter"
-              aria-label={t("status")}
-              allowClear
-              placeholder={t("status")}
-              options={[
-                "draft",
-                "submitted",
-                "approved",
-                "published",
-                "returned",
-                "withdrawn",
-                "superseded"
-              ].map((value) => ({
-                value,
-                label: t(value as PrivateReviewState)
-              }))}
-              value={filter}
-              onChange={(v) => {
-                setFilter(v);
-                setPage(1);
-              }}
-            />
-          )
-        }
-      >
+      <Card role="region" aria-labelledby="msr-list" size="small">
         <AdminTable<ReviewSummary>
+          toolbar={<h2 id="msr-list">{t(data.owner ? "list" : "todo")}</h2>}
+          toolbarExtra={
+            data.owner && (
+              <Select<PrivateReviewState>
+                className="msr-filter"
+                aria-label={t("status")}
+                allowClear
+                placeholder={t("status")}
+                options={[
+                  "draft",
+                  "submitted",
+                  "approved",
+                  "published",
+                  "returned",
+                  "withdrawn",
+                  "superseded"
+                ].map((value) => ({
+                  value,
+                  label: t(value as PrivateReviewState)
+                }))}
+                value={filter}
+                onChange={(v) => {
+                  setFilter(v);
+                  setPage(1);
+                }}
+              />
+            )
+          }
           tableId="private-multi-select-review"
           rowKey="id"
           dataSource={rows}

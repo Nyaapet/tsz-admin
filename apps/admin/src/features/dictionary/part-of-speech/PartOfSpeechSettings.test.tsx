@@ -336,11 +336,11 @@ describe("PartOfSpeechSettings", () => {
     });
     renderSettings();
     expect(screen.getByText("新增基本词性").closest("button")).toBeDisabled();
-    for (const button of screen.getAllByText("修 改", {
+    for (const button of screen.getAllByText("修改", {
       selector: "button span"
     }))
       expect(button.closest("button")).toBeDisabled();
-    for (const button of screen.getAllByText("删 除", {
+    for (const button of screen.getAllByText("删除", {
       selector: "button span"
     }))
       expect(button.closest("button")).toBeDisabled();
@@ -361,7 +361,7 @@ describe("PartOfSpeechSettings", () => {
     expect(within(nounRow).getByText("名")).toBeVisible();
     expect(within(nounRow).getByText("noun")).toBeVisible();
     const referencedDelete = within(nounRow)
-      .getByText("删 除")
+      .getByText("删除")
       .closest("button")!;
     expect(referencedDelete).toBeDisabled();
     expect(referencedDelete.parentElement).toHaveAttribute(
@@ -373,23 +373,23 @@ describe("PartOfSpeechSettings", () => {
     expect(within(particleRow).getByText("0 项")).toBeVisible();
     // 动词没有词条引用但还挂着 5 项细分词性：同样禁删并说明先删细分词性。
     const verbRow = screen.getByText("动词").closest("tr")!;
-    const verbDelete = within(verbRow).getByText("删 除").closest("button")!;
+    const verbDelete = within(verbRow).getByText("删除").closest("button")!;
     expect(verbDelete).toBeDisabled();
     expect(verbDelete.parentElement).toHaveAttribute(
       "data-tooltip",
       "还有 5 项细分词性，请先删除细分词性"
     );
     expect(
-      within(particleRow).getByText("删 除").closest("button")
+      within(particleRow).getByText("删除").closest("button")
     ).toBeEnabled();
     expect(
-      within(particleRow).getByText("删 除").closest("button")?.parentElement
+      within(particleRow).getByText("删除").closest("button")?.parentElement
     ).not.toHaveAttribute("data-tooltip");
 
     fireEvent.click(screen.getByText("新增基本词性"));
     expect(screen.getByText("新增基本词性表单")).toBeVisible();
 
-    fireEvent.click(within(particleRow).getByText("修 改"));
+    fireEvent.click(within(particleRow).getByText("修改"));
     expect(screen.getByText("修改-particle")).toBeVisible();
   });
 
@@ -476,7 +476,7 @@ describe("PartOfSpeechSettings", () => {
 
     fireEvent.click(section("基本词性")!);
     const particleRow = screen.getByText("小品词").closest("tr")!;
-    fireEvent.click(within(particleRow).getByText("修 改"));
+    fireEvent.click(within(particleRow).getByText("修改"));
     fireEvent.click(screen.getByText("模拟保存基本词性"));
     expect(await screen.findByText("基本词性已更新")).toBeInTheDocument();
     fireEvent.click(screen.getByText("关闭基本词性表单"));
@@ -491,7 +491,7 @@ describe("PartOfSpeechSettings", () => {
   it("搜索和重置把中文关键词传给目录查询", async () => {
     renderSettings();
 
-    fireEvent.click(screen.getByText("搜 索"));
+    fireEvent.click(screen.getByText("搜索"));
     await waitFor(() =>
       expect(mock.queries.at(-1)).toMatchObject({ q: undefined, page: 1 })
     );
@@ -499,7 +499,7 @@ describe("PartOfSpeechSettings", () => {
     fireEvent.change(screen.getByLabelText("关键词"), {
       target: { value: "  名词  " }
     });
-    fireEvent.click(screen.getByText("搜 索"));
+    fireEvent.click(screen.getByText("搜索"));
     await waitFor(() =>
       expect(mock.queries.at(-1)).toMatchObject({ q: "名词", page: 1 })
     );
@@ -507,12 +507,12 @@ describe("PartOfSpeechSettings", () => {
     fireEvent.change(screen.getByLabelText("关键词"), {
       target: { value: "" }
     });
-    fireEvent.click(screen.getByText("搜 索"));
+    fireEvent.click(screen.getByText("搜索"));
     await waitFor(() =>
       expect(mock.queries.at(-1)).toMatchObject({ q: undefined, page: 1 })
     );
 
-    fireEvent.click(screen.getByText("重 置"));
+    fireEvent.click(screen.getByText("重置"));
     await waitFor(() =>
       expect(mock.queries.at(-1)).toMatchObject({ q: undefined, page: 1 })
     );
@@ -592,13 +592,13 @@ describe("PartOfSpeechSettings", () => {
   it("未引用基本词性二次确认后删除", async () => {
     renderSettings();
     const particleRow = screen.getByText("小品词").closest("tr")!;
-    fireEvent.click(within(particleRow).getByText("删 除"));
+    fireEvent.click(within(particleRow).getByText("删除"));
 
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getAllByText("删除基本词性“小品词”？").length
     ).toBeGreaterThan(0);
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
 
     await waitFor(() =>
       expect(mock.remove).toHaveBeenCalledWith({
@@ -624,7 +624,7 @@ describe("PartOfSpeechSettings", () => {
     renderSettings();
 
     const row = screen.getByText("小品词").closest("tr")!;
-    const remove = within(row).getByText("删 除").closest("button")!;
+    const remove = within(row).getByText("删除").closest("button")!;
     expect(remove).toBeDisabled();
     expect(remove.parentElement).toHaveAttribute(
       "data-tooltip",
@@ -662,9 +662,9 @@ describe("PartOfSpeechSettings", () => {
     mock.remove.mockRejectedValueOnce(new HttpError(409, "服务异常", [], code));
     renderSettings();
     const particleRow = screen.getByText("小品词").closest("tr")!;
-    fireEvent.click(within(particleRow).getByText("删 除"));
+    fireEvent.click(within(particleRow).getByText("删除"));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(mock.refetch).toHaveBeenCalledTimes(1);
@@ -683,9 +683,9 @@ describe("PartOfSpeechSettings", () => {
     );
     renderSettings();
     const particleRow = screen.getByText("小品词").closest("tr")!;
-    fireEvent.click(within(particleRow).getByText("删 除"));
+    fireEvent.click(within(particleRow).getByText("删除"));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
     expect(
       await screen.findByText("英文全称与已有基本词性过于接近，请调整英文全称")
     ).toBeInTheDocument();
@@ -713,9 +713,9 @@ describe("PartOfSpeechSettings", () => {
     );
     renderSettings();
     const particleRow = screen.getByText("小品词").closest("tr")!;
-    fireEvent.click(within(particleRow).getByText("删 除"));
+    fireEvent.click(within(particleRow).getByText("删除"));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
     expect(
       await screen.findByText("内部标识冲突，请重新提交")
     ).toBeInTheDocument();
@@ -725,9 +725,9 @@ describe("PartOfSpeechSettings", () => {
     mock.remove.mockRejectedValueOnce("unknown");
     renderSettings();
     const particleRow = screen.getByText("小品词").closest("tr")!;
-    fireEvent.click(within(particleRow).getByText("删 除"));
+    fireEvent.click(within(particleRow).getByText("删除"));
     const dialog = await screen.findByRole("dialog");
-    fireEvent.click(within(dialog).getByText("删 除"));
+    fireEvent.click(within(dialog).getByText("删除"));
 
     expect(await screen.findByText("操作失败")).toBeInTheDocument();
     expect(mock.refetch).toHaveBeenCalledTimes(1);
@@ -762,7 +762,7 @@ describe("PartOfSpeechSettings", () => {
     renderSettings();
 
     expect(screen.getByText("词性配置加载失败")).toBeVisible();
-    fireEvent.click(screen.getByText("重 试"));
+    fireEvent.click(screen.getByText("重试"));
     expect(mock.refetch).toHaveBeenCalledTimes(1);
   });
 
@@ -775,7 +775,7 @@ describe("PartOfSpeechSettings", () => {
     expect(screen.getByText("基本词性目录加载失败")).toBeVisible();
     expect(screen.getByLabelText("所属基本词性")).toBeDisabled();
     expect(screen.getByText("新增细分词性").closest("button")).toBeDisabled();
-    fireEvent.click(screen.getByText("重 试"));
+    fireEvent.click(screen.getByText("重试"));
     expect(mock.catalogRefetch).toHaveBeenCalledTimes(1);
   });
 
@@ -816,11 +816,11 @@ it("基本词性编辑不开放细分词性新增，普通管理员即使持有�
   });
   renderSettings();
   expect(screen.getByText("新增基本词性").closest("button")).toBeEnabled();
-  for (const button of screen.getAllByText("修 改", {
+  for (const button of screen.getAllByText("修改", {
     selector: "button span"
   }))
     expect(button.closest("button")).toBeEnabled();
-  for (const button of screen.getAllByText("删 除", {
+  for (const button of screen.getAllByText("删除", {
     selector: "button span"
   }))
     expect(button.closest("button")).toBeDisabled();
@@ -841,7 +841,7 @@ it("已经打开的目录删除确认随四语切换更新，原名与精确 ID/
   );
   const view = render(content("zh-Hans"));
   const row = screen.getByText("小品词").closest("tr")!;
-  fireEvent.click(within(row).getByText("删 除"));
+  fireEvent.click(within(row).getByText("删除"));
   const dialog = await screen.findByRole("dialog");
   for (const locale of ["en-GB", "zh-Hant", "en-US"] as const) {
     view.rerender(content(locale));

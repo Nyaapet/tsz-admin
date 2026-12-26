@@ -1,6 +1,7 @@
 import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
 import { Button, Card } from "@tsz/ui/admin/display";
 import { useAdminTranslation } from "@/i18n";
+import { useStandaloneAppearance } from "@/layouts/useStandaloneAppearance";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
 import "./admin-boot-connection.css";
 
@@ -15,6 +16,7 @@ export function AdminBootConnection({
   retrying: boolean;
   onRetry: () => void;
 }) {
+  useStandaloneAppearance();
   const { t } = useAdminTranslation();
   const state = refreshUnconfirmed
     ? "sign_in"

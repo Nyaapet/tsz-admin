@@ -1,0 +1,476 @@
+/* 仅在宿主选择此外观后统一控件尺寸和表面。弹层也继承相同变量。 */
+[data-admin-skin="apple"] {
+  color: var(--ui-color-text);
+  accent-color: var(--ui-color-primary);
+  -webkit-font-smoothing: antialiased;
+  font-family: var(--ui-font-family);
+}
+[data-admin-skin="apple"] .ui-card {
+  box-shadow: var(--ui-shadow-surface);
+}
+[data-admin-skin="apple"]
+  .ui-btn:is(.ui-btn-default, .ui-btn-primary):not(.ui-btn-ghost) {
+  box-shadow: var(--ui-shadow-control);
+  font-weight: var(--ui-font-weight-medium);
+}
+[data-admin-skin="apple"]
+  .ui-btn-default:not(
+    :hover,
+    :active,
+    :disabled,
+    .ui-btn-dangerous,
+    .ui-btn-ghost,
+    [aria-pressed="true"]
+  ) {
+  background: var(--ui-color-bg-raised);
+}
+[data-admin-skin="apple"]
+  .ui-btn:disabled:not(.ui-btn-loading, .ui-btn-primary) {
+  color: var(--ui-color-text-disabled);
+  opacity: 0.76;
+}
+/* 同一个表面承载悬停和选中。切换只换底色和文字色，不改字重或尺寸。 */
+[data-admin-skin="apple"] {
+  &
+    :where(
+      .ui-btn-default:not(.ui-btn-ghost, .ui-btn-dangerous)
+    )[aria-pressed="true"] {
+    color: var(--ui-color-primary-ink);
+    border-color: var(--ui-color-primary-border);
+    background: var(--ui-color-selected);
+  }
+
+  & .ui-segmented,
+  & .ui-tabs-pill > .ui-tabs-nav .ui-tabs-nav-list,
+  & [data-editor-steps][data-variant="segmented"] {
+    border-radius: var(--ui-border-radius-group);
+  }
+  & .ui-segmented-group {
+    gap: 0;
+  }
+  & .ui-segmented .ui-segmented-item.tsz-radio-group-item {
+    border-radius: var(--ui-border-radius);
+    min-height: 28px;
+    font-size: var(--ui-font-size-compact);
+    font-weight: var(--ui-font-weight-medium);
+    color: var(--ui-color-text-secondary);
+    padding-inline: var(--segmented-item-inset, var(--ui-space-3));
+    &:enabled[aria-checked="false"]:hover {
+      color: var(--ui-color-text);
+      background: var(--ui-color-fill-secondary);
+    }
+    &[aria-checked="true"] {
+      color: var(--ui-color-text);
+      background: var(--ui-color-dashboard-thumb);
+      box-shadow: var(--ui-shadow-dashboard-thumb);
+    }
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  & .ui-tabs-tab > .ui-tabs-tab-btn,
+  & [data-editor-steps][data-variant="segmented"] [data-editor-step] strong {
+    font-weight: var(--ui-font-weight-medium);
+  }
+  & .ui-tabs-pill > .ui-tabs-nav {
+    & .ui-tabs-tab-active > .ui-tabs-tab-btn {
+      --tab-background: var(--ui-color-dashboard-thumb);
+      color: var(--ui-color-text);
+    }
+    &
+      .ui-tabs-tab:not(.ui-tabs-tab-disabled)
+      :is(
+        .ui-tabs-tab-btn:not(:has([data-tab-surface])),
+        [data-tab-surface]
+      ):hover {
+      background: var(--tab-background, var(--ui-color-fill-secondary));
+    }
+    & .ui-tabs-tab-btn:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+  &
+    [data-editor-steps][data-variant="segmented"]
+    [data-editor-step]:enabled:not([aria-current]):hover {
+    background: var(--ui-color-fill-secondary);
+  }
+}
+[data-admin-skin="apple"] .tsz-switch {
+  min-width: 40px;
+  height: 24px;
+}
+[data-admin-skin="apple"] .tsz-switch:enabled:hover {
+  box-shadow: var(--ui-shadow-switch-hover);
+}
+[data-admin-skin="apple"] .tsz-switch-thumb {
+  width: 20px;
+  height: 20px;
+}
+[data-admin-skin="apple"] .tsz-switch[data-state="checked"] .tsz-switch-thumb {
+  inset-inline-start: calc(100% - 22px);
+}
+[data-admin-skin="apple"] .tsz-slider-track {
+  height: 4px;
+  background: var(--ui-color-fill-secondary);
+}
+[data-admin-skin="apple"] .tsz-slider-thumb {
+  width: 18px;
+  height: 18px;
+  border-color: var(--ui-color-border-secondary);
+  box-shadow: var(--ui-shadow-dashboard-thumb);
+}
+[data-admin-skin="apple"]
+  .tsz-slider:not([data-disabled]):hover
+  .tsz-slider-thumb {
+  border-color: var(--ui-color-link);
+}
+/* 弹层也可能挂在 body 下，菜单、日期和选择器共用相同的状态优先级。 */
+[data-admin-skin="apple"] {
+  &
+    :is(
+      .ui-drawer-container,
+      .ui-modal-container,
+      .ui-dropdown-container,
+      .ui-dropdown-menu,
+      .ui-popover-container,
+      .ui-select-dropdown,
+      .ui-picker-panel-container,
+      .ui-color-picker-popover
+    ) {
+    background: var(--ui-color-bg-raised);
+  }
+  &
+    :is(
+      .ui-dropdown-container,
+      .ui-popover-container,
+      .ui-select-dropdown,
+      .ui-picker-panel-container
+    ) {
+    border-radius: var(--ui-border-radius-group);
+  }
+  & .ui-tooltip-container {
+    color: var(--ui-color-bg-container);
+    border-radius: var(--ui-border-radius);
+  }
+  &
+    :is(
+      .ui-select-item-option,
+      .ui-cascader-menu-item,
+      .ui-dropdown-menu-item,
+      .ui-dropdown-menu-submenu-title,
+      .ui-tabs-dropdown-menu-item
+    ) {
+    border-radius: var(--ui-border-radius);
+  }
+  & .ui-select-item-option,
+  & .ui-cascader-menu-item {
+    font-weight: var(--ui-font-weight-medium);
+  }
+  & .ui-dropdown-menu-item:focus-visible {
+    outline: var(--ui-focus-ring);
+    outline-offset: -2px;
+  }
+  & .ui-cascader-menu-item-disabled:hover {
+    background: transparent;
+  }
+  & .ui-select-item-option.ui-select-item-option-selected,
+  &
+    .ui-cascader-menu-item:is(
+      .ui-cascader-menu-item-active,
+      [aria-checked="true"]
+    ),
+  & .studio-skill-options .ui-btn[aria-selected="true"] {
+    background: var(--ui-color-selected);
+    color: var(--ui-color-primary-ink);
+  }
+
+  &
+    :is(
+      .ui-picker-cell-inner,
+      .ui-picker-time-panel-cell,
+      .ui-picker-header button
+    ) {
+    border-radius: var(--ui-border-radius-inner);
+  }
+  & .ui-picker-cell:hover .ui-picker-cell-inner,
+  & .ui-picker-time-panel-cell:not(.ui-picker-time-panel-cell-disabled):hover,
+  & .ui-picker-header button:enabled:hover {
+    background: var(--ui-color-fill-secondary);
+  }
+  &
+    .ui-picker-cell:is(
+      .ui-picker-cell-selected,
+      .ui-picker-cell-range-start,
+      .ui-picker-cell-range-end
+    )
+    .ui-picker-cell-inner {
+    color: var(--ui-color-text-light-solid);
+    background: var(--ui-color-primary);
+  }
+  &
+    .ui-picker-time-panel-column
+    .ui-picker-time-panel-cell.ui-picker-time-panel-cell-selected {
+    color: var(--ui-color-primary-ink);
+    background: var(--ui-color-selected);
+  }
+}
+[data-admin-skin="apple"] .ui-drawer-title {
+  font-weight: var(--ui-font-weight-semibold);
+}
+[data-admin-skin="apple"] :is(.ui-tag, .ui-badge) {
+  font-variant-numeric: tabular-nums;
+}
+[data-admin-skin="apple"] .ui-tag {
+  padding-inline: var(--ui-space-2);
+  line-height: 22px;
+  border-radius: var(--ui-border-radius-dashboard-tag);
+  font-weight: var(--ui-font-weight-medium);
+}
+
+[data-admin-skin="apple"][data-dashboard-theme="dark"] .tsz-slider-range {
+  background: var(--ui-color-link);
+}
+[data-admin-skin="apple"] [data-editor-step]:disabled {
+  cursor: not-allowed;
+  color: var(--ui-color-text-disabled);
+}
+[data-admin-skin="apple"] [data-editor-step][aria-current="step"]:disabled {
+  color: var(--ui-color-text-secondary);
+}
+
+/* 输入框为步进按钮预留空间，移入和聚焦时后缀不移动。 */
+[data-admin-skin="apple"] {
+  & .ui-input-number:has(.ui-input-number-suffix) {
+    width: 8em;
+  }
+  & .ui-input-number .ui-input-number-actions {
+    display: flex;
+    flex: none;
+    visibility: hidden;
+  }
+  &
+    .ui-input-number:not(
+      .ui-input-number-disabled,
+      .ui-input-number-readonly
+    ):is(:hover, :focus-within)
+    .ui-input-number-actions {
+    visibility: visible;
+  }
+  & .ui-input-number-action {
+    width: var(--ui-space-4);
+    line-height: 1;
+    text-align: center;
+    border-radius: var(--ui-border-radius-sm);
+    &[aria-disabled="true"] {
+      color: var(--ui-color-text-disabled);
+      cursor: not-allowed;
+    }
+    &:not([aria-disabled="true"]):hover {
+      background: var(--ui-color-fill-secondary);
+    }
+  }
+  & .ui-input-search-button:enabled:hover {
+    background: var(--ui-color-fill-secondary);
+  }
+  & :is(.ui-input-password-icon, .ui-input-clear-icon, .ui-icon-action) {
+    border-radius: var(--ui-border-radius-inner);
+    &:enabled:hover {
+      background: var(--ui-color-fill-secondary);
+    }
+  }
+
+  & :is(.ui-select-clear, .ui-picker-clear) {
+    border-radius: var(--ui-border-radius-inner);
+    &:hover {
+      color: var(--ui-color-primary-ink);
+    }
+  }
+  & .ui-input-password-icon[aria-pressed="true"] {
+    background: var(--ui-color-selected);
+    color: var(--ui-color-primary-ink);
+  }
+  & .ui-radio-button-wrapper {
+    &:not(
+        .ui-radio-button-wrapper-disabled,
+        .ui-radio-button-wrapper-checked
+      ):hover {
+      background: var(--ui-color-fill-secondary);
+    }
+    &.ui-radio-button-wrapper-checked {
+      background: var(--ui-color-selected);
+    }
+    &:focus-within:not(:has(:focus-visible)) {
+      outline: none;
+    }
+  }
+  &
+    .ui-checkbox-wrapper:hover
+    .ui-checkbox-input:enabled[data-state="unchecked"],
+  & .ui-radio-wrapper:hover .ui-radio-input:enabled[aria-checked="false"] {
+    border-color: var(--ui-color-link);
+  }
+
+  & .ui-collapse,
+  & .ui-collapse-header,
+  & .ui-float-btn-square {
+    border-radius: var(--ui-border-radius);
+  }
+  & .ui-collapse-header:focus-visible {
+    outline-offset: -3px;
+  }
+  & .ui-collapse-item-disabled > .ui-collapse-header {
+    cursor: not-allowed;
+    color: var(--ui-color-text-disabled);
+  }
+  &
+    .ui-collapse-item:not(.ui-collapse-item-disabled)
+    > .ui-collapse-header:hover {
+    background: var(--ui-color-fill-secondary);
+  }
+  & .ui-float-btn:enabled:hover {
+    color: var(--ui-color-primary-ink);
+    border-color: var(--ui-color-primary-border);
+  }
+}
+
+/* 目录的手柄跟随整行底色，静态进度行不提供悬停反馈。 */
+[data-admin-skin="apple"] {
+  &
+    .ui-tabs-pill
+    [data-tab-surface]
+    .word-sort-drag-handle.ui-btn:is(:enabled:hover, :focus-visible),
+  & .meaning-index .ui-btn.meaning-grip:hover,
+  &
+    .ui-progress-checklist.v3-product-progress-list
+    .word-creation-progress-row:not(button:enabled, [aria-current]):hover {
+    background: transparent;
+  }
+  & .ui-progress-checklist .word-creation-progress-row,
+  & .ui-result-grid > [role="row"]:first-child {
+    border-radius: var(--ui-border-radius);
+  }
+  & .word-meaning-section-title {
+    border-radius: var(--ui-border-radius-inner);
+  }
+  & .word-meaning-section-bar:not(.word-meaning-section-card *) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+    min-height: var(--ui-control-height);
+    padding-inline: var(--ui-space-2);
+    border-radius: var(--ui-border-radius);
+    cursor: pointer;
+    &:hover {
+      background: var(--ui-color-fill-secondary);
+    }
+  }
+}
+
+/* 表头、悬停和选中行只圆两端。保留分隔线占位，避免悬停时改变行高。 */
+[data-admin-skin="apple"]
+  .ui-table:not(.ui-table-bordered)
+  table:not(:has(> tbody > tr > [rowspan])) {
+  & > .ui-table-thead > tr:only-child > th,
+  & > .ui-table-tbody > .ui-table-row > .ui-table-cell-row-hover,
+  &
+    > .ui-table-tbody
+    > .ui-table-row:is(
+      .ui-table-row-active,
+      :has(> .ui-table-selection-cell [aria-checked="true"])
+    )
+    > .ui-table-cell {
+    /* 固定列会叠在滚动内容上，同一行使用一致的不透明底色。 */
+    background-color: color-mix(
+      in srgb,
+      var(--ui-color-text) 5%,
+      var(--ui-color-bg-container)
+    );
+    border-bottom-color: var(--ui-color-bg-container);
+    &:first-child {
+      border-start-start-radius: var(--ui-border-radius);
+      border-end-start-radius: var(--ui-border-radius);
+    }
+    &:last-child {
+      border-start-end-radius: var(--ui-border-radius);
+      border-end-end-radius: var(--ui-border-radius);
+    }
+  }
+  &
+    > .ui-table-tbody
+    > .ui-table-row:has(
+      + .ui-table-row > .ui-table-cell-row-hover,
+      + .ui-table-row-active,
+      + .ui-table-row > .ui-table-selection-cell [aria-checked="true"]
+    )
+    > .ui-table-cell {
+    border-bottom-color: transparent;
+  }
+  &
+    > .ui-table-tbody
+    > .ui-table-row:is(
+      .ui-table-row-active,
+      :has(> .ui-table-selection-cell [aria-checked="true"])
+    )
+    > .ui-table-cell {
+    background-color: var(--ui-color-selected);
+  }
+}
+
+/* 固定列覆盖滚动内容时，分界线和外角随固定列停留在视口边缘。 */
+[data-admin-skin="apple"] .ui-table:not(.ui-table-bordered) {
+  & .ui-table-cell-fix-end-shadow-show::before,
+  & .ui-table-cell-fix-start-shadow-show::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    border-inline-start: 1px solid var(--ui-color-border-secondary);
+    pointer-events: none;
+  }
+  & .ui-table-cell-fix-end-shadow-show::before {
+    inset-inline-start: 0;
+  }
+  & .ui-table-cell-fix-start-shadow-show::before {
+    inset-inline-end: 0;
+  }
+  & .ui-table-cell-fix:is(:first-child, :last-child)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    outline: var(--ui-border-radius) solid var(--ui-color-bg-container);
+    clip-path: inset(0);
+    pointer-events: none;
+  }
+}
+
+/* 选中和悬停共用页码外框，多位页码可以加宽。 */
+[data-admin-skin="apple"] .ui-pagination {
+  & > li:not(.ui-pagination-total-text, .ui-pagination-options) {
+    min-width: var(--ui-control-height);
+  }
+
+  & > .ui-pagination-item {
+    font-weight: var(--ui-font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & > li[tabindex]:focus-visible {
+    outline: var(--ui-focus-ring);
+    outline-offset: -1px;
+  }
+
+  & > li.ui-pagination-item-active[tabindex] {
+    background-color: var(--ui-color-primary-bg);
+  }
+
+  &.ui-pagination-disabled > li:not(.ui-pagination-item-active):hover,
+  & > li.ui-pagination-item-disabled:hover {
+    background-color: transparent;
+  }
+}

@@ -7,6 +7,7 @@ import type {
   WithdrawalScope
 } from "@tsz/types";
 import { Alert, Button, PageHeader, Tag } from "@tsz/ui/admin/display";
+import { SplitPane } from "@tsz/ui/admin/controls";
 import { Form, Select, Checkbox } from "@tsz/ui/admin/forms";
 import { App } from "@tsz/ui/admin/overlays";
 import { useReviewText } from "./i18n";
@@ -320,151 +321,159 @@ export function Detail({
       <Form
         layout="vertical"
         colon={false}
-        className="msr-layout"
+
         disabled={pending}
       >
-        <div className="msr-stack">
-          {owner && state === "draft" && (
-            <Section id="msr-submit" title={t("send")}>
-              {reviewers.length ? (
-                <Form.Item label={t("reviewer")} required>
-                  <Select<string>
-                    aria-label={t("reviewer")}
-                    value={reviewer}
-                    placeholder={t("pick")}
-                    onChange={(v) => {
+        <SplitPane
+          className="msr-layout"
+          align="start"
+          side="end"
+          aside={<Evidence sheet={material} />}
+        >
+          <div className="msr-stack">
+            {owner && state === "draft" && (
+              <Section id="msr-submit" title={t("send")}>
+                {reviewers.length ? (
+                  <Form.Item label={t("reviewer")} required>
+                    <Select<string>
+                      aria-label={t("reviewer")}
+                      value={reviewer}
+                      placeholder={t("pick")}
+                      onChange={(v) => {
+                        action.reset();
+                        setReviewer(v);
+                        if (preferred) setPreferred(v);
+                      }}
+                      options={reviewers.map((r) => ({
+                        value: r.id,
+                        label:
+                          r.display_name +
+                          (reviewers.some(
+                            (x) =>
+                              x.id !== r.id && x.display_name === r.display_name
+                          )
+                            ? " · " + r.id.slice(-6)
+                            : "")
+                      }))}
+                    />
+                  </Form.Item>
+                ) : (
+                  <Alert type="warning" title={t("no_reviewer")} />
+                )}
+                {!!submitReviewer && (
+                  <Checkbox
+                    checked={!!preferred}
+                    disabled={pending}
+                    onChange={(e) =>
+                      setPreferred(e.target.checked ? reviewer : undefined)
+                    }
+                  >
+                    {t("reuse_reviewer")}
+                  </Checkbox>
+                )}
+              </Section>
+            )}
+            {record.review_comment && (
+              <Alert
+                type={state === "returned" ? "warning" : "info"}
+                title={t("comment")}
+                description={record.review_comment}
+              />
+            )}
+            <Rationale
+              changes={record.changes}
+              sheet={material}
+              proposal={proposal}
+              disabled={pending}
+              checked={reviewing ? checked : undefined}
+              toggle={
+                reviewing
+                  ? (i) => {
                       action.reset();
-                      setReviewer(v);
-                      if (preferred) setPreferred(v);
-                    }}
-                    options={reviewers.map((r) => ({
-                      value: r.id,
-                      label:
-                        r.display_name +
-                        (reviewers.some(
-                          (x) =>
-                            x.id !== r.id && x.display_name === r.display_name
-                        )
-                          ? " · " + r.id.slice(-6)
-                          : "")
-                    }))}
-                  />
-                </Form.Item>
-              ) : (
-                <Alert type="warning" title={t("no_reviewer")} />
-              )}
-              {!!submitReviewer && (
-                <Checkbox
-                  checked={!!preferred}
-                  disabled={pending}
-                  onChange={(e) =>
-                    setPreferred(e.target.checked ? reviewer : undefined)
-                  }
-                >
-                  {t("reuse_reviewer")}
-                </Checkbox>
-              )}
-            </Section>
-          )}
-          {record.review_comment && (
-            <Alert
-              type={state === "returned" ? "warning" : "info"}
-              title={t("comment")}
-              description={record.review_comment}
+                      setChecked((prev) =>
+                        prev.includes(i)
+                          ? prev.filter((n) => n !== i)
+                          : [...prev, i]
+                      );
+                    }
+                  : undefined
+              }
             />
-          )}
-          <Rationale
-            changes={record.changes}
-            sheet={material}
-            proposal={proposal}
-            disabled={pending}
-            checked={reviewing ? checked : undefined}
-            toggle={
-              reviewing
-                ? (i) => {
+            {reviewing && (
+              <Section id="msr-verdict" title={t("review")}>
+                <p className="msr-muted">{t("comment_hint")}</p>
+                {workspace.recommendations_enabled && (
+                  <Form.Item label={t("review_dispute")}>
+                    <Select<string>
+                      allowClear
+                      aria-label={t("review_dispute")}
+                      value={dispute}
+                      options={material.distractors.map((o) => ({
+                        label: o.spelling + " · " + o.definition,
+                        value: o.source.definition_id
+                      }))}
+                      onChange={(v) => {
+                        action.reset();
+                        setDispute(v);
+                      }}
+                    />
+                  </Form.Item>
+                )}
+                {dispute && <Alert type="warning" title={t("concern")} />}
+                <Note
+                  label={t("comment")}
+                  value={comment}
+                  onChange={(v) => {
                     action.reset();
-                    setChecked((prev) =>
-                      prev.includes(i)
-                        ? prev.filter((n) => n !== i)
-                        : [...prev, i]
-                    );
-                  }
-                : undefined
-            }
-          />
-          {reviewing && (
-            <Section id="msr-verdict" title={t("review")}>
-              <p className="msr-muted">{t("comment_hint")}</p>
-              {workspace.recommendations_enabled && (
-                <Form.Item label={t("review_dispute")}>
-                  <Select<string>
-                    allowClear
-                    aria-label={t("review_dispute")}
-                    value={dispute}
-                    options={material.distractors.map((o) => ({
-                      label: o.spelling + " · " + o.definition,
-                      value: o.source.definition_id
-                    }))}
-                    onChange={(v) => {
-                      action.reset();
-                      setDispute(v);
-                    }}
-                  />
-                </Form.Item>
-              )}
-              {dispute && <Alert type="warning" title={t("concern")} />}
-              <Note
-                label={t("comment")}
-                value={comment}
-                onChange={(v) => {
-                  action.reset();
-                  setComment(v);
-                }}
-                disabled={pending}
-              />
-            </Section>
-          )}
-          {canWithdraw && (
-            <Section id="msr-withdraw" title={t("withdrawn_label")}>
-              {(state === "published" || record.can_escalate_withdrawal) && (
-                <Form.Item label={t("scope")}>
-                  <Select<WithdrawalScope>
-                    aria-label={t("scope")}
-                    value={scope}
-                    onChange={(v) => {
-                      action.reset();
-                      setScope(v);
-                    }}
-                    options={(["ordinary", "combination", "structure"] as const)
-                      .filter(
-                        (value) =>
-                          value !== "ordinary" ||
-                          !record.can_escalate_withdrawal
+                    setComment(v);
+                  }}
+                  disabled={pending}
+                />
+              </Section>
+            )}
+            {canWithdraw && (
+              <Section id="msr-withdraw" title={t("withdrawn_label")}>
+                {(state === "published" || record.can_escalate_withdrawal) && (
+                  <Form.Item label={t("scope")}>
+                    <Select<WithdrawalScope>
+                      aria-label={t("scope")}
+                      value={scope}
+                      onChange={(v) => {
+                        action.reset();
+                        setScope(v);
+                      }}
+                      options={(
+                        ["ordinary", "combination", "structure"] as const
                       )
-                      .map((value) => ({ value, label: t(value) }))}
-                  />
-                </Form.Item>
-              )}
-              <Note
-                label={t("reason")}
-                value={reason}
-                onChange={(v) => {
-                  action.reset();
-                  setReason(v);
-                }}
-                disabled={pending}
-              />
-              <Button
-                danger
-                disabled={!reason.trim() || pending}
-                onClick={withdraw}
-              >
-                {t("withdraw")}
-              </Button>
-            </Section>
-          )}
-        </div>
-        <Evidence sheet={material} />
+                        .filter(
+                          (value) =>
+                            value !== "ordinary" ||
+                            !record.can_escalate_withdrawal
+                        )
+                        .map((value) => ({ value, label: t(value) }))}
+                    />
+                  </Form.Item>
+                )}
+                <Note
+                  label={t("reason")}
+                  value={reason}
+                  onChange={(v) => {
+                    action.reset();
+                    setReason(v);
+                  }}
+                  disabled={pending}
+                />
+                <Button
+                  danger
+                  disabled={!reason.trim() || pending}
+                  onClick={withdraw}
+                >
+                  {t("withdraw")}
+                </Button>
+              </Section>
+            )}
+          </div>
+        </SplitPane>
       </Form>
     </>
   );

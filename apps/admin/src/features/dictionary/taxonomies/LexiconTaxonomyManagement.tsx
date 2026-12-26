@@ -11,13 +11,13 @@ import type {
   LexiconTaxonomyKind
 } from "@tsz/types";
 import {
-  Alert,
   Breadcrumb,
   Button,
   Card,
   Flex,
   PageHeader,
-  Space
+  Space,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Form, Input, InputNumber } from "@tsz/ui/admin/forms";
 import { App } from "@tsz/ui/admin/overlays";
@@ -122,7 +122,7 @@ export function LexiconTaxonomyManagement({
       title: t("taxonomy_delete", { name: item.name_zh }),
       content: t("taxonomy_delete_help"),
       okText: t("delete"),
-      cancelText: t("cancel_spaced"),
+      cancelText: t("cancel"),
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
@@ -166,7 +166,7 @@ export function LexiconTaxonomyManagement({
             disabled={!canEdit}
             onClick={() => showForm(item)}
           >
-            {t("edit_spaced")}
+            {t("edit")}
           </Button>
           <Button
             size="small"
@@ -220,13 +220,12 @@ export function LexiconTaxonomyManagement({
       </Card>
       <Card size="small">
         {list.isError ? (
-          <Alert
+          <RetryAlert
             showIcon
-            type="error"
+
             title={t("taxonomy_failed")}
-            action={
-              <Button onClick={() => void list.refetch()}>{t("retry")}</Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void list.refetch()}
           />
         ) : (
           <AdminTable<LexiconTaxonomy>
@@ -271,8 +270,8 @@ export function LexiconTaxonomyManagement({
       <LexiconEditorModal
         open={open}
         title={t(editing ? "taxonomy_edit" : "taxonomy_add", { kind: label })}
-        okText={t("save_spaced")}
-        cancelText={t("cancel_spaced")}
+        okText={t("save")}
+        cancelText={t("cancel")}
         confirmLoading={save.isPending}
         okButtonProps={{ disabled: !canEdit }}
         cancelButtonProps={{ disabled: save.isPending }}

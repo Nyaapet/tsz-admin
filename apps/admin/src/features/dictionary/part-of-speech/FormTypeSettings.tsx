@@ -11,7 +11,8 @@ import {
   Card,
   Flex,
   Space,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Tooltip } from "@tsz/ui/admin/overlays";
 import { Form, Select, Switch } from "@tsz/ui/admin/forms";
@@ -181,8 +182,8 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
         <ContentText message="delete_form" params={{ name: item.name_zh }} />
       ),
       content: <ContentText message="delete_form_help" />,
-      okText: <ContentText message="delete_spaced" />,
-      cancelText: <ContentText message="cancel_spaced" />,
+      okText: <ContentText message="delete" />,
+      cancelText: <ContentText message="cancel" />,
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
@@ -219,9 +220,9 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
     {
       title: t("links"),
       dataIndex: "usage_count",
-      width: 100,
+      width: 132,
       render: (count: number) =>
-        count ? `${t("entries", { count })}` : t("no_links")
+        count ? t("entries", { count }) : t("no_links")
     },
     {
       key: "创建人",
@@ -250,7 +251,7 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
               setOpen(true);
             }}
           >
-            {t("edit_spaced")}
+            {t("edit")}
           </Button>
           <Tooltip
             title={
@@ -269,7 +270,7 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
               }
               onClick={() => remove(item)}
             >
-              {t("delete_spaced")}
+              {t("delete")}
             </Button>
           </Tooltip>
         </Space>
@@ -286,24 +287,19 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
             catalog.isError ? t("form_catalog_failed") : t("forms_unsupported")
           }
           action={
-            <Button onClick={() => void catalog.refetch()}>
-              {t("retry_spaced")}
-            </Button>
+            <Button onClick={() => void catalog.refetch()}>{t("retry")}</Button>
           }
         />
       )}
 
       <Card size="small">
         {list.isError && (
-          <Alert
+          <RetryAlert
             showIcon
-            type="error"
+
             title={t("forms_failed")}
-            action={
-              <Button onClick={() => void list.refetch()}>
-                {t("retry_spaced")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void list.refetch()}
             style={{ marginBottom: 12 }}
           />
         )}
@@ -396,8 +392,8 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
         open={open}
         title={editing ? t("edit_form") : t("add_form")}
         width={800}
-        okText={editing ? t("save_spaced") : t("create_spaced")}
-        cancelText={t("cancel_spaced")}
+        okText={editing ? t("save") : t("create")}
+        cancelText={t("cancel")}
         okButtonProps={{ disabled: !canEdit }}
         confirmLoading={save.isPending}
         onOk={() => form.submit()}

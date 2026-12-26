@@ -353,8 +353,8 @@ it.each(["lexicon_settings.edit_forms", "lexicon_settings.delete"])(
     ];
     setup();
     const row = (await screen.findByText("测试词形")).closest("tr")!;
-    const edit = within(row).getByText("修 改").closest("button");
-    const remove = within(row).getByText("删 除").closest("button");
+    const edit = within(row).getByText("修改").closest("button");
+    const remove = within(row).getByText("删除").closest("button");
     if (key === "lexicon_settings.delete") {
       expect(edit).toBeDisabled();
       expect(remove).toBeEnabled();

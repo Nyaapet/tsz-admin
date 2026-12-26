@@ -231,6 +231,8 @@ it("刷新失败不展示旧账本或伪造空账本，可重试恢复", async (
   vi.mocked(api.aiLedger.costs).mockRejectedValueOnce(new Error("unavailable"));
   fireEvent.click(screen.getByRole("button", { name: "刷新 AI 账本" }));
   await screen.findByText("AI 账本暂时不可用");
+  expect(screen.getByText("调用明细")).toBeVisible();
+  expect(screen.getByText("全部调用")).toBeVisible();
   expect(screen.queryByText("已响应")).not.toBeInTheDocument();
   expect(
     screen.queryByText("暂无符合条件的模型调用记录")

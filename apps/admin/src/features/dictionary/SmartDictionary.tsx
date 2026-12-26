@@ -22,7 +22,8 @@ import {
   PageHeader,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import {
   App,
@@ -755,7 +756,7 @@ export function SmartDictionary({
         />
       ),
       content: t("restore_help"),
-      okText: restoring ? t("restore_spaced") : t("archive"),
+      okText: restoring ? t("restore") : t("archive"),
       okButtonProps: { danger: !restoring },
       cancelText: t("cancel"),
       onOk: () =>
@@ -844,7 +845,7 @@ export function SmartDictionary({
         ? t("restore_selected_title", { count: selectedKeys.length })
         : t("archive_selected_title", { count: selectedKeys.length }),
       content: t("restore_batch_help"),
-      okText: restoring ? t("restore_spaced") : t("archive"),
+      okText: restoring ? t("restore") : t("archive"),
       okButtonProps: { danger: !restoring },
       cancelText: t("cancel"),
       onOk: () =>
@@ -962,8 +963,8 @@ export function SmartDictionary({
       render: ({ levels }) => (
         <Space size={[4, 4]} wrap>
           {levels.map((lv) => (
-            <Tag key={lv} color={cefrLevelColor(lv)} style={{ margin: 0 }}>
-              {lv}
+            <Tag key={lv} className="word-level-tag" color={cefrLevelColor(lv)}>
+              <span>{lv}</span>
             </Tag>
           ))}
         </Space>
@@ -1385,17 +1386,14 @@ export function SmartDictionary({
         )}
 
         {listQuery.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             style={{ marginBottom: 12 }}
             title={t("list_failed")}
             description={listQuery.error.message}
-            action={
-              <Button size="small" onClick={() => void listQuery.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void listQuery.refetch()}
+            retrySize="small"
           />
         )}
 
@@ -1411,7 +1409,7 @@ export function SmartDictionary({
                 size="small"
                 onClick={() => void partOfSpeechCatalog.refetch()}
               >
-                {t("retry_spaced")}
+                {t("retry")}
               </Button>
             }
           />
@@ -1483,7 +1481,7 @@ export function SmartDictionary({
                     loading={archiveBatch.isPending || restoreBatch.isPending}
                     onClick={transitionSelected}
                   >
-                    {showRestoreAction ? t("restore_spaced") : t("archive")}
+                    {showRestoreAction ? t("restore") : t("archive")}
                     {selectedKeys.length > 0 ? `(${selectedKeys.length})` : ""}
                   </Button>
                 )}

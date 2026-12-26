@@ -85,7 +85,7 @@ export const publishingWorkspaceMessages = {
     "發布歷史載入失敗",
     "Could not load publication history"
   ],
-  publication_retry: ["重 试", "重 試", "Retry"],
+  publication_retry: ["重试", "重試", "Retry"],
   publication_refresh_failed: [
     "刷新最新词条与发布历史失败",
     "重新整理最新詞條與發布歷史失敗",
@@ -194,7 +194,7 @@ export const publishingWorkspaceMessages = {
     "關閉發布詳情",
     "Close publication details"
   ],
-  publication_close: ["关 闭", "關 閉", "Close"],
+  publication_close: ["关闭", "關閉", "Close"],
   publication_restore: ["恢复到草稿", "恢復到草稿", "Restore to draft"],
   assistant_revision: [
     "词条版本已更新，请核对当前编辑后重新提问。",

@@ -14,7 +14,8 @@ import {
   Flex,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { Pagination } from "@tsz/ui/admin/table";
@@ -242,14 +243,10 @@ export function WordSentences({
             </Typography.Text>
           )}
           {query.isError && (
-            <Alert
-              type="error"
+            <RetryAlert
               title={t("panel_could_not_load_examples")}
-              action={
-                <Button onClick={() => void query.refetch()}>
-                  {t("panel_try_again")}
-                </Button>
-              }
+              retryLabel={t("panel_try_again")}
+              onRetry={() => void query.refetch()}
             />
           )}
           {query.isSuccess && !rows.length && !query.isFetching && (

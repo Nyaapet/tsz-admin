@@ -31,7 +31,8 @@ import {
   Flex,
   Spin,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Modal } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
@@ -967,11 +968,12 @@ export function V3PublicationHistory({
   if (loading) return <Spin aria-label={t("publication_loading")} />;
   if (listError) {
     return (
-      <Alert
+      <RetryAlert
         showIcon
-        type="error"
+
         title={t("publication_load_failed")}
-        action={<Button onClick={retry}>{t("publication_retry")}</Button>}
+        retryLabel={t("publication_retry")}
+        onRetry={retry}
       />
     );
   }

@@ -91,6 +91,7 @@ export const sentenceMessages = {
   reset: ["重置", "重設", "Reset"],
   load_failed: ["例句加载失败", "例句載入失敗", "Could not load sentences"],
   retry: ["重试", "重試", "Retry"],
+  batch_sentences: ["例句批量操作", "例句批次操作", "Bulk sentence actions"],
   publish_selected: ["发布所选", "發布所選", "Publish selected"],
   restore_selected: ["恢复所选", "恢復所選", "Restore selected"],
   delete_selected: [

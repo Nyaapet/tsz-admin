@@ -1,6 +1,6 @@
 import { ChartNoAxesColumn } from "lucide-react";
 import { useEffect, useState, useId } from "react";
-import { Button, Alert, Skeleton } from "@tsz/ui/admin/display";
+import { Button, Alert, Skeleton, RetryAlert } from "@tsz/ui/admin/display";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { Select } from "@tsz/ui/admin/forms";
 import { HttpError } from "@tsz/api-client";
@@ -193,19 +193,13 @@ export function EstimateDialog({
             <small>{t("contextEmpty")}</small>
           </>
         ) : problem ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t(problem)}
-            action={
-              <Button
-                onClick={() => {
-                  setProblem(undefined);
-                  setAttempt((n) => n + 1);
-                }}
-              >
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => {
+              setProblem(undefined);
+              setAttempt((n) => n + 1);
+            }}
           />
         ) : !reply ? (
           <Skeleton active />

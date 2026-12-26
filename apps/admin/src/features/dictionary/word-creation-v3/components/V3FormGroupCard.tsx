@@ -1,3 +1,4 @@
+import { EditorGroup } from "@tsz/ui/admin/editor";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import type { OpenFormContent } from "./formAccentEditors";
 import { FormQuestionContext } from "./formQuestionContext";
@@ -13,7 +14,7 @@ import {
   CirclePlusIcon,
   SettingsIcon
 } from "lucide-react";
-import { Alert, Button, Card, Empty, Flex } from "@tsz/ui/admin/display";
+import { Alert, Button, Empty } from "@tsz/ui/admin/display";
 import { Dropdown, Popconfirm, Popover } from "@tsz/ui/admin/overlays";
 import type {
   DraftFormsStepContentV3,
@@ -400,32 +401,29 @@ export function V3FormGroupCard({
   const isEmptyOverview = hasOverview && isEmpty;
 
   return (
-    <Card
-      className="v3-form-group-card word-form-card word-form-group-card"
-      data-empty-overview={isEmptyOverview || undefined}
+    <EditorGroup
+      legacy
+      className="word-form-card word-form-group-card"
       data-group-id={group.id}
       data-v3-node-id={group.id}
-      size="small"
-      title={
-        <span className="v3-form-group-heading">
-          {t("form_group_heading", { group: groupIndex + 1 })}
-          {isEmptyOverview ? (
-            <span className="v3-form-group-count">
-              · {t("empty_form_group_count")}
-            </span>
-          ) : null}
-        </span>
-      }
-      extra={
-        <Flex
-          align="center"
-          gap="small"
-          wrap
-          className="v3-form-group-scope"
-          data-v3-field="scope"
-          data-v3-node-id={group.id}
-          tabIndex={-1}
-        >
+      title={t("form_group_heading", { group: groupIndex + 1 })}
+      empty={isEmptyOverview}
+      count={isEmptyOverview ? t("empty_form_group_count") : undefined}
+      actionProps={{
+        "data-v3-field": "scope",
+        "data-v3-node-id": group.id,
+        tabIndex: -1
+      }}
+      bodyId={bodyId}
+      collapsed={collapsed}
+      onToggle={() => setCollapsed((value) => !value)}
+      toggleLabel={t("toggle_form_group", {
+        action: collapsed ? t("expand") : t("collapse"),
+        group: groupIndex + 1
+      })}
+      toggleText={collapsed ? t("expand") : t("collapse")}
+      actions={
+        <>
           <Dropdown
             disabled={formTypeOptions.length === 0}
             menu={{
@@ -493,23 +491,10 @@ export function V3FormGroupCard({
               </Button>
             </Popover>
           ) : null}
-          {!isEmptyOverview ? (
-            <Button
-              type="text"
-              size="small"
-              className="v3-form-group-menu word-form-card-toggle-state"
-              aria-label={t("toggle_form_group", {
-                action: collapsed ? t("expand") : t("collapse"),
-                group: groupIndex + 1
-              })}
-              aria-controls={bodyId}
-              aria-expanded={!collapsed}
-              onClick={() => setCollapsed((value) => !value)}
-            >
-              {collapsed ? t("expand") : t("collapse")}
-              {collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
-            </Button>
-          ) : null}
+        </>
+      }
+      more={
+        <>
           {onDelete || hasOverview ? (
             <ColumnSettings
               columns={columns.columns}
@@ -581,11 +566,11 @@ export function V3FormGroupCard({
               </Dropdown>
             </ColumnSettings>
           ) : null}
-        </Flex>
+        </>
       }
     >
-      {!collapsed && !isEmptyOverview ? (
-        <Flex id={bodyId} vertical>
+      {() => (
+        <>
           <div className="word-form-rules">{dialectControl}</div>
           {isEmpty ? <Empty description={t("empty_form_group")} /> : null}
           {onEditContent && sharedCounts ? (
@@ -678,8 +663,8 @@ export function V3FormGroupCard({
               );
             })
           )}
-        </Flex>
-      ) : null}
-    </Card>
+        </>
+      )}
+    </EditorGroup>
   );
 }

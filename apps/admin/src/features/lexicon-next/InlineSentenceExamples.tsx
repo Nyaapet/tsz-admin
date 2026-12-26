@@ -1,3 +1,5 @@
+import { AudioPlayButton, CheckList } from "@tsz/ui/admin/controls";
+
 import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useReloadProtection } from "@tsz/shared/recovery";
@@ -23,22 +25,22 @@ import type {
   SharedSentenceAnnotation
 } from "@tsz/types";
 import { MeaningEmptyState } from "./MeaningEmptyState";
-import { Alert, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
 import {
-  Checkbox,
-  Input,
-  InputNumber,
-  Select,
-  Slider
-} from "@tsz/ui/admin/forms";
+  Alert,
+  Button,
+  Card,
+  Space,
+  Tag,
+  RetryAlert
+} from "@tsz/ui/admin/display";
+import { Input, InputNumber, Select, Slider } from "@tsz/ui/admin/forms";
 import { App, Popover } from "@tsz/ui/admin/overlays";
 import {
   ChevronDown,
   MessageSquareText,
   Pencil,
   Plus,
-  Trash2,
-  Volume2
+  Trash2
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { canAdminResourceAction } from "@tsz/shared/auth";
@@ -122,37 +124,23 @@ function Taxonomy({
         open={open}
         onOpenChange={setOpen}
         content={
-          <div className="lexicon-next-taxonomy-options">
-            <Checkbox
-              checked={all}
-              indeterminate={!all && values.length > 0}
-              disabled={disabled || !options.length}
-              onChange={(e) =>
-                onChange(e.target.checked ? options.map((v) => v.id) : [])
-              }
-            >
-              {showNames ? t("lex_all_tags") : t("next_sentence_all_general")}
-            </Checkbox>
-            {options.map((v) => (
-              <Checkbox
-                key={v.id}
-                checked={values.includes(v.id)}
-                disabled={disabled}
-                onChange={(e) =>
-                  onChange(
-                    e.target.checked
-                      ? [...values, v.id]
-                      : values.filter((id) => id !== v.id)
-                  )
-                }
-              >
-                {localizedCatalogName(v, i18n.language)}
-              </Checkbox>
-            ))}
+          <CheckList
+            label={label}
+            value={values}
+            options={options.map((item) => ({
+              value: item.id,
+              label: localizedCatalogName(item, i18n.language)
+            }))}
+            disabled={disabled}
+            allText={
+              showNames ? t("lex_all_tags") : t("next_sentence_all_general")
+            }
+            onChange={onChange}
+          >
             <Button size="small" onClick={() => setOpen(false)}>
               {t("next_sentence_confirm_selection")}
             </Button>
-          </div>
+          </CheckList>
         }
       >
         <Button
@@ -368,10 +356,10 @@ function InlineSentenceCard({
         </div>
         <Space.Compact block>
           {changed ? (
-            <Button
-              icon={<Volume2 />}
+            <AudioPlayButton
               disabled
-              aria-label={t("next_sentence_pending_save")}
+              onPlay={() => {}}
+              label={t("next_sentence_pending_save")}
             />
           ) : (
             <PronunciationPreviewControls
@@ -410,14 +398,10 @@ function InlineSentenceCard({
           </Button>
         </Space.Compact>
         {catalog.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("next_sentence_catalog_failed")}
-            action={
-              <Button onClick={() => void catalog.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void catalog.refetch()}
           />
         )}
         <div className="next-sentence-taxonomies">

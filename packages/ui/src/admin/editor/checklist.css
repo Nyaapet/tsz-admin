@@ -1,0 +1,201 @@
+.ui-progress-checklist .word-creation-progress-row {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  color: var(--ui-color-text);
+  text-align: start;
+
+  user-select: none;
+}
+.ui-progress-checklist button.word-creation-progress-row:enabled {
+  cursor: pointer;
+}
+.ui-progress-checklist .word-progress-label {
+  overflow-wrap: anywhere;
+}
+.ui-progress-checklist .v3-product-progress-panel-inner {
+  font-size: var(--ui-font-size-compact);
+}
+.v3-product-progress-list :is(.word-progress-done, .word-progress-index) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: var(--ui-font-size-sm);
+  line-height: 1;
+}
+
+.v3-product-progress-list .word-progress-done {
+  color: var(--ui-color-text-secondary);
+  background: var(--ui-color-fill-secondary);
+}
+
+.v3-product-progress-list .word-progress-index {
+  color: var(--ui-color-text-secondary);
+  background: var(--ui-color-fill-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.v3-product-progress-list
+  .word-creation-progress-row[aria-current="step"]
+  :is(.word-progress-done, .word-progress-index) {
+  color: var(--ui-color-text-light-solid);
+  background: var(--ui-color-primary);
+}
+
+.v3-product-progress-list .word-progress-label {
+  color: var(--ui-color-text);
+  font-weight: var(--ui-font-weight-regular);
+}
+
+.v3-product-progress-trailing {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  justify-self: end;
+  color: var(--ui-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.v3-product-progress-list
+  .word-creation-progress-row
+  .v3-product-progress-trailing
+  > .ui-typography {
+  min-width: 0;
+  padding: 0;
+  color: var(--ui-color-text-tertiary);
+  font-size: var(--ui-font-size-sm);
+  background: transparent;
+  border-radius: 0;
+}
+
+.ui-progress-checklist.v3-product-progress-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.v3-product-progress-group {
+  min-width: 0;
+}
+
+.ui-progress-checklist.v3-product-progress-list .word-creation-progress-row {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 40px;
+  padding: var(--ui-space-2);
+  font-size: var(--ui-font-size-compact);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-border-radius-editor-tab);
+  transition: background-color 160ms ease;
+}
+
+.ui-progress-checklist.v3-product-progress-list
+  .word-creation-progress-row:hover {
+  background: var(--ui-color-fill-quaternary);
+}
+
+.v3-product-progress-list .word-creation-progress-row:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-progress-checklist.v3-product-progress-list
+  .word-creation-progress-row[aria-current="step"] {
+  background: var(--ui-color-primary-bg);
+}
+
+.v3-product-progress-list
+  .word-creation-progress-row[aria-current="step"]
+  .word-progress-label {
+  color: var(--ui-color-primary-ink);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.v3-product-progress-chevron {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--ui-color-text-description);
+  transition: transform var(--ui-motion-duration-slow, 0.3s);
+}
+
+.v3-product-progress-chevron::before,
+.v3-product-progress-chevron::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 6px;
+  height: 1.5px;
+  background: currentColor;
+  border-radius: var(--ui-border-radius);
+  content: "";
+  transition: transform var(--ui-motion-duration-slow, 0.3s)
+    var(--ui-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+}
+
+.v3-product-progress-chevron::before {
+  transform: rotate(-45deg) translateX(2.5px);
+}
+
+.v3-product-progress-chevron::after {
+  transform: rotate(45deg) translateX(-2.5px);
+}
+
+.word-creation-progress-row[aria-expanded="true"] .v3-product-progress-chevron {
+  transform: translateY(-2px);
+}
+
+.word-creation-progress-row[aria-expanded="true"]
+  .v3-product-progress-chevron::before {
+  transform: rotate(45deg) translateX(2.5px);
+}
+
+.word-creation-progress-row[aria-expanded="true"]
+  .v3-product-progress-chevron::after {
+  transform: rotate(-45deg) translateX(-2.5px);
+}
+
+.v3-product-progress-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms ease,
+    opacity 160ms ease;
+}
+
+.v3-product-progress-panel[data-expanded="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.v3-product-progress-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v3-product-progress-list .word-creation-progress-row,
+  .v3-product-progress-chevron,
+  .v3-product-progress-chevron::before,
+  .v3-product-progress-chevron::after,
+  .v3-product-progress-panel {
+    transition: none;
+  }
+}
+
+.ui-progress-checklist .v3-product-progress-panel-inner:not(:has(> ul)) {
+  color: var(--ui-color-text-secondary);
+  padding-inline: 40px var(--ui-space-2);
+}
+.ui-progress-checklist
+  .v3-product-progress-panel[data-expanded="true"]
+  .v3-product-progress-panel-inner:not(:has(> ul)) {
+  padding-block: var(--ui-space-2);
+}

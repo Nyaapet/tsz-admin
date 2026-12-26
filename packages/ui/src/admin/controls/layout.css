@@ -1,0 +1,87 @@
+:where(.ui-split-pane) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-5);
+  min-width: 0;
+}
+:where(.ui-split-pane:not([data-single])) {
+  grid-template-columns: var(--pane-width, minmax(180px, 26%)) minmax(0, 1fr);
+}
+:where(.ui-split-pane[data-side="end"]:not([data-single])) {
+  grid-template-columns: minmax(0, 1fr) var(--pane-width, minmax(180px, 26%));
+}
+:where(.ui-split-pane[data-align="start"]) {
+  align-items: start;
+}
+:where(.ui-split-pane) > * {
+  min-width: 0;
+}
+@container (max-width:600px) {
+  :where(.ui-split-pane:not([data-single])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+:where(.ui-result-grid) > :where([role="row"]) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-height: 54px;
+  padding-inline: var(--ui-space-3);
+  overflow-wrap: anywhere;
+}
+:where(.ui-result-grid) > :where([role="row"]:first-child) {
+  min-height: 38px;
+  background: var(--ui-color-fill-alter);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  border-radius: var(--ui-border-radius-topbar);
+}
+:where(.ui-result-grid) > :where([role="row"]:nth-child(n + 3)) {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.ui-setting-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-control-height-lg);
+  gap: var(--ui-space-4);
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: var(--ui-space-2);
+  padding-block: var(--ui-space-4);
+}
+.ui-setting-row + .ui-setting-row {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.ui-setting-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--ui-font-weight-medium);
+}
+.ui-setting-label label {
+  cursor: pointer;
+}
+.ui-setting-note {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+  font-weight: var(--ui-font-weight-regular);
+  margin-top: 2px;
+}
+.ui-setting-value {
+  min-width: 0;
+  max-width: 100%;
+}
+.ui-setting-action {
+  flex: none;
+}
+:where(.ui-split-pane) {
+  container: split-panel / inline-size;
+}
+@container split-panel (max-width:600px) {
+  :where(.ui-split-pane) > * {
+    grid-column: 1/-1;
+  }
+}

@@ -5,7 +5,8 @@ import {
   coinSourceLabel
 } from "@/features/coins/i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { DisclosureButton } from "@tsz/ui/admin/controls";
 import {
   Button,
   Card,
@@ -17,7 +18,7 @@ import {
 } from "@tsz/ui/admin/display";
 import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
-import { ChevronDownIcon, SearchIcon, ChevronUpIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import type { Dayjs } from "dayjs";
 import type {
   CoinOperationsQuery,
@@ -74,6 +75,7 @@ export function OperationHistory({
 }) {
   const { t } = useCoinTranslation();
   const [form] = Form.useForm<Filters>();
+  const moreFiltersId = useId();
   const [more, setMore] = useState(false);
   const [detailId, setDetailId] = useState<string>();
   const detail = data?.items.find((row) => row.id === detailId);
@@ -147,17 +149,17 @@ export function OperationHistory({
                 {t("query")}
               </Button>
               <Button onClick={reset}>{t("reset")}</Button>
-              <Button
-                type="link"
-                icon={more ? <ChevronUpIcon /> : <ChevronDownIcon />}
-                onClick={() => setMore(!more)}
-                aria-expanded={more}
-              >
-                {more ? t("fewer_filters") : t("more_filters")}
-              </Button>
+              <DisclosureButton
+                expanded={more}
+                onExpandedChange={setMore}
+                controls={moreFiltersId}
+                expandText={t("more_filters")}
+                collapseText={t("fewer_filters")}
+              />
             </Space>
           </div>
           <div
+            id={moreFiltersId}
             className="coins-more-filters"
             hidden={!more}
             aria-hidden={!more}

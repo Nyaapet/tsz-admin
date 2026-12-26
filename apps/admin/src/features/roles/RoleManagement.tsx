@@ -17,15 +17,16 @@ import {
   Flex,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
-import { App, Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { App, Modal, Tooltip, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import type { AdminRole, PermissionKey } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
-import { GatedButton } from "@/components/GatedButton";
+import { GatedButton } from "@tsz/ui/admin/controls";
 import {
   useDeleteRole,
   useInvalidateRoles,
@@ -207,12 +208,9 @@ export function RoleManagement() {
           title={t("delete_role_title", { name: deleting.name })}
           okText={t("delete")}
           cancelText={t("cancel")}
-          confirmLoading={deleteRole.isPending}
+          {...pendingModalProps(deleteRole.isPending)}
           okButtonProps={{ danger: true }}
-          cancelButtonProps={{ disabled: deleteRole.isPending }}
-          closable={!deleteRole.isPending}
-          keyboard={!deleteRole.isPending}
-          mask={{ closable: !deleteRole.isPending }}
+
           onCancel={() => {
             if (!deleteRole.isPending) setDeleting(undefined);
           }}
@@ -243,17 +241,14 @@ export function RoleManagement() {
 
       <Card size="small">
         {listQuery.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             style={{ marginBottom: 12 }}
             title={t("could_not_load_roles")}
             description={listQuery.error.message}
-            action={
-              <Button size="small" onClick={() => void listQuery.refetch()}>
-                {t("try_again")}
-              </Button>
-            }
+            retryLabel={t("try_again")}
+            onRetry={() => void listQuery.refetch()}
+            retrySize="small"
           />
         )}
 

@@ -1,7 +1,7 @@
 import { clipStudioText } from "./text";
 import { useState, useRef } from "react";
 import { BookOpen } from "lucide-react";
-import { Alert, Button, Space, Empty } from "@tsz/ui/admin/display";
+import { Button, Space, Empty, RetryAlert } from "@tsz/ui/admin/display";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { Input } from "@tsz/ui/admin/forms";
 import { Link } from "react-router-dom";
@@ -109,14 +109,10 @@ export function EntryPicker({
           </Space.Compact>
         )}
         {error && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t(error)}
-            action={
-              <Button onClick={() => void search(page.current)}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void search(page.current)}
           />
         )}
         {rows && !rows.length && (

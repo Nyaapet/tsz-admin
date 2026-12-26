@@ -2,7 +2,7 @@ import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catal
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { NextSentenceVariant } from "@tsz/types";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Card } from "@tsz/ui/admin/display";
+import { Button, Card, RetryAlert } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 
@@ -45,12 +45,10 @@ export function SentenceMetadataFields({
       }
     >
       {catalog.isError && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("next_sentence_catalog_failed")}
-          action={
-            <Button onClick={() => void catalog.refetch()}>{t("retry")}</Button>
-          }
+          retryLabel={t("retry")}
+          onRetry={() => void catalog.refetch()}
         />
       )}
       <div className="next-sentence-fields">

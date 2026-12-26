@@ -1,0 +1,47 @@
+.studio-skill-options {
+  display: grid;
+  max-height: min(40vh, 340px);
+  overflow-y: auto;
+  padding-block: var(--ui-space-1);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+  margin-bottom: var(--ui-space-2);
+}
+.studio-skill-options .ui-btn {
+  justify-content: flex-start;
+  width: 100%;
+  padding-inline: var(--ui-space-2);
+  min-height: var(--ui-control-height-lg);
+  gap: var(--ui-space-2);
+  text-align: left;
+}
+.studio-skill-options .ui-btn[aria-selected="true"] {
+  background: var(--ui-color-primary-bg);
+  color: var(--ui-color-primary-ink);
+}
+.studio-skill-options .ui-btn:hover {
+  background: var(--ui-color-fill-secondary);
+}
+.studio-skill-options .ui-btn .studio-skill-description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-skill-options .studio-skill-name {
+  flex: 0 0 8em;
+}
+.studio-skill-options .studio-skill-command {
+  flex-shrink: 0;
+}
+.studio-skill-command {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.studio-skill-description,
+.studio-skill-command {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-regular);
+}
+.studio-skill-name {
+  font-weight: var(--ui-font-weight-semibold);
+}

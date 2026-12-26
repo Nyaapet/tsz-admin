@@ -250,11 +250,18 @@ it("name filters and reset clear both visible and collapsed conditions", async (
   fireEvent.change(screen.getByPlaceholderText("输入姓名或账号编号"), {
     target: { value: " 张小明 " }
   });
-  fireEvent.click(screen.getByText("更多筛选"));
-  fireEvent.change(screen.getByPlaceholderText("输入姓名或操作人编号"), {
-    target: { value: " 王老师 " }
-  });
+  const toggle = screen.getByRole("button", { name: "更多筛选" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(toggle);
+  const actor = screen.getByPlaceholderText("输入姓名或操作人编号");
+  const panel = document.getElementById(
+    toggle.getAttribute("aria-controls") ?? ""
+  );
+  expect(panel).toContainElement(actor);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  fireEvent.change(actor, { target: { value: " 王老师 " } });
   fireEvent.click(screen.getByText("收起筛选"));
+  expect(panel).not.toBeVisible();
   fireEvent.click(screen.getByText(/^查\s*询$/, { selector: "button span" }));
   await waitFor(() =>
     expect(api.coinManagement.operations).toHaveBeenLastCalledWith(

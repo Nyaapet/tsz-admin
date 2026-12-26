@@ -361,6 +361,7 @@ type SegmentedProps<V extends string | number> = Omit<
   name?: string;
   dir?: "ltr" | "rtl";
   size?: string;
+  variant?: "default" | "surface";
   onChange?: (v: V) => void;
 };
 export function Segmented<V extends string | number = string>({
@@ -370,6 +371,7 @@ export function Segmented<V extends string | number = string>({
   disabled,
   name,
   size,
+  variant = "default",
   className = "",
   onChange,
   ...props
@@ -394,7 +396,7 @@ export function Segmented<V extends string | number = string>({
         setLocal(selected.value);
         onChange?.(selected.value);
       }}
-      className={`ui-segmented ui-segmented-${size ?? "middle"} ${className}`}
+      className={`ui-segmented ui-segmented-${size ?? "middle"} ${variant === "surface" ? "ui-segmented-surface" : ""} ${className}`}
     >
       <div className="ui-segmented-group">
         {options.map((item) => {

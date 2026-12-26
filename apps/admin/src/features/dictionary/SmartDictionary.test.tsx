@@ -2140,7 +2140,7 @@ describe("SmartDictionary", () => {
     await screen.findAllByText("恢复「first」？");
     fireEvent.click(
       screen
-        .getAllByText("恢 复", { exact: true })
+        .getAllByText("恢复", { exact: true })
         .map((item) => item.closest("button"))
         .find((item) => item?.closest(".ui-modal"))!
     );
@@ -2292,7 +2292,7 @@ describe("SmartDictionary", () => {
     expect(screen.queryByText("移入垃圾桶")).toBeNull();
     expect(
       screen
-        .getAllByText("恢 复", { exact: true })
+        .getAllByText("恢复", { exact: true })
         .map((item) => item.closest("button"))
         .find((item) => !item?.classList.contains("ui-btn-link"))
     ).toBeTruthy();
@@ -2647,7 +2647,7 @@ describe("SmartDictionary", () => {
     await screen.findAllByText("恢复「first」？");
     fireEvent.click(
       screen
-        .getAllByText("恢 复", { exact: true })
+        .getAllByText("恢复", { exact: true })
         .map((item) => item.closest("button"))
         .find((item) => item?.closest(".ui-modal"))!
     );
@@ -2696,7 +2696,7 @@ describe("SmartDictionary", () => {
       const rowRestore = screen.getByLabelText("恢复「first」");
       fireEvent.click(rowRestore);
       fireEvent.click(
-        (await screen.findAllByText("恢 复", { exact: true }))
+        (await screen.findAllByText("恢复", { exact: true }))
           .map((item) => item.closest("button"))
           .find((item) => item?.closest(".ui-modal"))!
       );
@@ -2760,12 +2760,12 @@ describe("SmartDictionary", () => {
       .closest("tr")!
       .querySelector("[role='checkbox']")!;
     fireEvent.click(firstCheckbox);
-    await screen.findByText("恢 复(1)");
+    await screen.findByText("恢复(1)");
     fireEvent.click(secondCheckbox);
 
-    fireEvent.click(await screen.findByText("恢 复(2)"));
+    fireEvent.click(await screen.findByText("恢复(2)"));
     fireEvent.click(
-      (await screen.findAllByText("恢 复", { exact: true }))
+      (await screen.findAllByText("恢复", { exact: true }))
         .map((item) => item.closest("button"))
         .find((item) => item?.closest(".ui-modal"))!
     );
@@ -2811,9 +2811,9 @@ describe("SmartDictionary", () => {
     );
     const checkbox = container.querySelector("tbody [role='checkbox']")!;
     fireEvent.click(checkbox);
-    fireEvent.click(screen.getByText("恢 复(1)"));
+    fireEvent.click(screen.getByText("恢复(1)"));
     fireEvent.click(
-      (await screen.findAllByText("恢 复", { exact: true }))
+      (await screen.findAllByText("恢复", { exact: true }))
         .map((item) => item.closest("button"))
         .find((item) => item?.closest(".ui-modal"))!
     );
@@ -2821,7 +2821,7 @@ describe("SmartDictionary", () => {
 
     fireEvent.click(checkbox);
     await act(async () => resolveGet({ word: first }));
-    await waitFor(() => expect(screen.queryByText("恢 复(1)")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("恢复(1)")).toBeNull());
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(screen.queryByText("恢复前需要确认同名公开范围")).toBeNull();
   });

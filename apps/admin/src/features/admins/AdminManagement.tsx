@@ -1,3 +1,4 @@
+import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
 import {
   useAccessTranslation,
   AccessText,
@@ -8,7 +9,7 @@ import { TableEmptyState } from "@/components/TableEmptyState";
 import { useReloadProtection } from "@tsz/shared/recovery";
 // 管理员管理（super_admin 专属）：列表、筛选、验证码建号，以及行操作（启禁用 / 重置密码）。
 // 全对接真实接口；超管账号不可被互操作（后端 403），整行操作按钮前端先置灰。
-import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -18,15 +19,16 @@ import {
   Flex,
   PageHeader,
   Space,
-  Tag
+  Tag,
+  RetryAlert
 } from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import dayjs from "dayjs";
 import { useState } from "react";
 import type { Admin, AdminLevel, AdminListQuery } from "@tsz/types";
-import { GatedButton } from "@/components/GatedButton";
+import { GatedButton } from "@tsz/ui/admin/controls";
 import {
   useAdminList,
   useUpdateAdmin,
@@ -297,16 +299,14 @@ export function AdminManagement() {
           }
           okText={confirmation.kind === "reset" ? t("reset") : statusVerb}
           cancelText={t("cancel")}
-          confirmLoading={actionPending}
-          cancelButtonProps={{ disabled: actionPending }}
+          {...pendingModalProps(actionPending)}
+
           okButtonProps={{
             danger:
               confirmation.kind === "reset" ||
               confirmation.record.status === "active"
           }}
-          closable={!actionPending}
-          keyboard={!actionPending}
-          mask={{ closable: !actionPending }}
+
           onCancel={() => {
             if (!actionPending) setConfirmation(undefined);
           }}
@@ -348,71 +348,48 @@ export function AdminManagement() {
         breadcrumb={<Breadcrumb items={[{ title: t("user_management") }]} />}
       />
 
-      <Card className="admin-filter-card" size="small">
-        <Form
-          className="admin-filter-form"
-          colon={false}
-          form={form}
-          layout="inline"
-          onFinish={applyFilters}
-        >
-          <Form.Item name="phone" label={t("phone_number")}>
-            <Input
-              placeholder={t("phone_number_contains")}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Form.Item>
-          <Form.Item name="display_name" label={t("display_name")}>
-            <Input
-              placeholder={t("display_name_contains")}
-              allowClear
-              style={{ width: 160 }}
-            />
-          </Form.Item>
-          <Form.Item name="role" label={t("access_level")}>
-            <Select
-              placeholder={t("all")}
-              allowClear
-              style={{ width: 150 }}
-              options={ADMIN_LEVEL_OPTIONS.map((option) => ({
-                ...option,
-                label: accessLabel(option.label, t)
-              }))}
-            />
-          </Form.Item>
-          <Form.Item className="admin-filter-actions">
-            <Space>
-              <Button type="primary" icon={<SearchIcon />} htmlType="submit">
-                {t("search")}
-              </Button>
-              <Button
-                icon={<RotateCwIcon />}
-                onClick={() => {
-                  form.resetFields();
-                  applyFilters({});
-                }}
-              >
-                {t("reset")}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      </Card>
+      <FilterForm
+        form={form}
+        onFinish={applyFilters}
+        actions={
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={() => {
+              form.resetFields();
+              applyFilters({});
+            }}
+          />
+        }
+      >
+        <Form.Item name="phone" label={t("phone_number")}>
+          <Input placeholder={t("phone_number_contains")} allowClear />
+        </Form.Item>
+        <Form.Item name="display_name" label={t("display_name")}>
+          <Input placeholder={t("display_name_contains")} allowClear />
+        </Form.Item>
+        <Form.Item name="role" label={t("access_level")}>
+          <Select
+            placeholder={t("all")}
+            allowClear
+            options={ADMIN_LEVEL_OPTIONS.map((option) => ({
+              ...option,
+              label: accessLabel(option.label, t)
+            }))}
+          />
+        </Form.Item>
+      </FilterForm>
 
       <Card size="small">
         {listQuery.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             showIcon
             style={{ marginBottom: 12 }}
             title={t("could_not_load_administrators")}
             description={listQuery.error.message}
-            action={
-              <Button size="small" onClick={() => void listQuery.refetch()}>
-                {t("try_again")}
-              </Button>
-            }
+            retryLabel={t("try_again")}
+            onRetry={() => void listQuery.refetch()}
+            retrySize="small"
           />
         )}
 

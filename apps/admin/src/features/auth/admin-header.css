@@ -53,7 +53,8 @@
   justify-content: flex-start;
   min-height: var(--ui-control-height-comfortable);
   gap: var(--ui-space-3);
-  padding-inline: var(--ui-space-1);
+  margin-inline: calc(-1 * var(--ui-space-2));
+  padding-inline: var(--ui-space-3);
   font-weight: var(--ui-font-weight-medium);
 }
 .admin-header-actions .ui-btn svg {
@@ -94,6 +95,6 @@
   color: var(--ui-color-text-secondary);
 }
 .admin-header-release button:hover {
-  color: var(--ui-color-primary);
+  color: var(--ui-color-link);
   background: var(--ui-color-primary-bg);
 }

@@ -11,6 +11,7 @@ import type {
   ReviewMaterial
 } from "@tsz/types";
 import { Alert, Button, Card, PageHeader } from "@tsz/ui/admin/display";
+import { SplitPane } from "@tsz/ui/admin/controls";
 import { Form, Select } from "@tsz/ui/admin/forms";
 import { App } from "@tsz/ui/admin/overlays";
 import { reviewQuestions } from "@/lib/auth";
@@ -329,40 +330,46 @@ export function Composer({
         <Alert title={t("comment")} description={previous.review_comment} />
       )}
       {sheet && proposal ? (
-        <Form layout="vertical" colon={false} className="msr-layout">
-          <div className="msr-stack">
-            {(recommended || enableReplace) && current && (
-              <AdjustOptions
-                batch={batch}
-                current={current}
+        <Form layout="vertical" colon={false}>
+          <SplitPane
+            className="msr-layout"
+            align="start"
+            side="end"
+            aside={<Evidence sheet={sheet} />}
+          >
+            <div className="msr-stack">
+              {(recommended || enableReplace) && current && (
+                <AdjustOptions
+                  batch={batch}
+                  current={current}
+                  disabled={busy}
+                  changed={replaceOption}
+                  pending={setSwapping}
+                  flagged={(id) => {
+                    setFlagged((prev) => [...prev, id]);
+                    void client.invalidateQueries({ queryKey, exact: true });
+                    save.reset();
+                  }}
+                />
+              )}
+              {held ? (
+                <Alert title={t("flagged")} type="warning" />
+              ) : replaced ? (
+                <Alert title={t("replaced")} type="info" />
+              ) : (
+                !valid && <Alert title={t("need_notes")} type="info" />
+              )}
+              <Rationale
+                sheet={sheet}
+                proposal={proposal}
                 disabled={busy}
-                changed={replaceOption}
-                pending={setSwapping}
-                flagged={(id) => {
-                  setFlagged((prev) => [...prev, id]);
-                  void client.invalidateQueries({ queryKey, exact: true });
+                edit={(next) => {
                   save.reset();
+                  setProposal(next);
                 }}
               />
-            )}
-            {held ? (
-              <Alert title={t("flagged")} type="warning" />
-            ) : replaced ? (
-              <Alert title={t("replaced")} type="info" />
-            ) : (
-              !valid && <Alert title={t("need_notes")} type="info" />
-            )}
-            <Rationale
-              sheet={sheet}
-              proposal={proposal}
-              disabled={busy}
-              edit={(next) => {
-                save.reset();
-                setProposal(next);
-              }}
-            />
-          </div>
-          <Evidence sheet={sheet} />
+            </div>
+          </SplitPane>
         </Form>
       ) : catalog.isError ? (
         <Failure error={catalog.error} retry={() => void catalog.refetch()} />

@@ -217,6 +217,7 @@ export function Table<T extends object>({
     const titleProps = rowSelection.getTitleCheckboxProps?.();
     viewColumns.unshift({
       key: "row-selection",
+      className: "ui-table-selection-cell",
       width: 40,
       align: "center",
       fixed:

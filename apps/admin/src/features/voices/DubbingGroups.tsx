@@ -7,6 +7,7 @@ import {
   voiceLabel,
   type VoiceMessageValue
 } from "./i18n";
+import { AudioPlayButton } from "@tsz/ui/admin/controls";
 import { speechAccentGroup } from "@tsz/shared";
 import {
   ArrowDownIcon,
@@ -14,7 +15,6 @@ import {
   Trash2Icon,
   PencilIcon,
   GripVerticalIcon,
-  Volume2Icon,
   PlusIcon
 } from "lucide-react";
 import {
@@ -36,7 +36,8 @@ import {
   PageHeader,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Modal, Popconfirm } from "@tsz/ui/admin/overlays";
 import { Checkbox, Form, Input, Select } from "@tsz/ui/admin/forms";
@@ -702,6 +703,7 @@ export function DubbingGroups({
                               <Input
                                 aria-label={`${sideName(side, t)} ${index + 1} ${t("recommendation_name")}`}
                                 value={item.name}
+                                title={item.name}
                                 maxLength={40}
                                 onChange={(event) =>
                                   updateSide(group.id, side, (items) =>
@@ -722,19 +724,18 @@ export function DubbingGroups({
                               className="dubbing-item-voice"
                               title={issue ?? undefined}
                             >
-                              <Button
+                              <AudioPlayButton
                                 type="text"
                                 size="small"
-                                aria-label={t("audition_side", {
+                                label={t("audition_side", {
                                   side: sideName(side, t),
                                   name: item.name
                                 })}
                                 className={`voice-accent-${accent}`}
-                                icon={<Volume2Icon aria-hidden />}
                                 disabled={
                                   !auditionAllowed || !canAudition || !!issue
                                 }
-                                onClick={() => voice && onAudition(voice, item)}
+                                onPlay={() => voice && onAudition(voice, item)}
                               />
                               <span className="dubbing-side-identity">
                                 {voice ? (
@@ -886,13 +887,11 @@ export function DubbingGroups({
   }
 
   const listError = groups.isError && (
-    <Alert
-      type="error"
+    <RetryAlert
       showIcon
       title={t("could_not_load_groups_try_again")}
-      action={
-        <Button onClick={() => void groups.refetch()}>{t("try_again")}</Button>
-      }
+      retryLabel={t("try_again")}
+      onRetry={() => void groups.refetch()}
     />
   );
   if (!groups.data) return renderPage(listError || <Card loading />);

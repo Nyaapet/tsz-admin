@@ -42,7 +42,7 @@ import {
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { PencilIcon } from "lucide-react";
 import { flushSync } from "react-dom";
-import { Alert, Button, Space, Spin } from "@tsz/ui/admin/display";
+import { Alert, Button, Space, Spin, RetryAlert } from "@tsz/ui/admin/display";
 import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
 import { message } from "@tsz/ui/admin/overlays";
 import {
@@ -1472,19 +1472,16 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
         </span>
       )}
       {!expanded && automaticAudio.error != null && (
-        <Alert
-          type="error"
+        <RetryAlert
           showIcon
           title={
             automaticAudio.error instanceof Error
               ? automaticAudio.error.message
               : t("panel_final_audio_generation_failed")
           }
-          action={
-            <Button size="small" onClick={() => void automaticAudio.retry()}>
-              {t("panel_retry_final_audio")}
-            </Button>
-          }
+          retryLabel={t("panel_retry_final_audio")}
+          onRetry={() => void automaticAudio.retry()}
+          retrySize="small"
         />
       )}
       {!editing && defaultVoice?.key === defaultKey && defaultVoice.error && (

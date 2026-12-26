@@ -6,17 +6,20 @@ import { useSortableRows, type SortableRowsController } from "../sortableRows";
 
 export function RelationSortScope<T>({
   items,
+  getKey,
   scopeId,
   onChange,
   children
 }: {
   items: readonly T[];
+  getKey: (item: T) => string;
   scopeId: string;
   onChange: (next: T[]) => void;
   children: (sorting: SortableRowsController) => ReactNode;
 }) {
   const sorting = useSortableRows({
     items,
+    getKey,
     scopeId,
     dragType: "application/x-tsz-v3-relations",
     onChange

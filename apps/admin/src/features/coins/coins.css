@@ -9,7 +9,7 @@
   margin-bottom: 0;
 }
 .coins-filter-actions {
-  padding-top: 30px;
+  align-self: end;
 }
 .coins-more-filters:not([hidden]) {
   display: grid;
@@ -38,7 +38,6 @@
   }
   .coins-filter-actions {
     grid-column: 1 / -1;
-    padding-top: 0;
   }
 }
 @media (max-width: 720px) {

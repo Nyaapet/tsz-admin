@@ -8,8 +8,7 @@ import {
   type ReactNode
 } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
-import { Button } from "@tsz/ui/components/button";
-import { Button as AdminButton, Skeleton } from "@tsz/ui/admin/display";
+import { Button, Skeleton } from "@tsz/ui/admin/display";
 import { Checkbox, Select } from "@tsz/ui/admin/forms";
 import { AdminTableToolbar } from "@/components/AdminTable";
 import { ColumnSettings } from "@/components/ColumnSettings";
@@ -453,21 +452,9 @@ export function WordListTable<Row extends { id: string }>({
                   …
                 </button>
               )}
-              {library ? (
-                <AdminButton type="text" {...pageProps}>
-                  {number}
-                </AdminButton>
-              ) : (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="compact"
-                  className="rounded-lg"
-                  {...pageProps}
-                >
-                  {number}
-                </Button>
-              )}
+              <Button type="text" {...pageProps}>
+                {number}
+              </Button>
             </Fragment>
           );
         })}

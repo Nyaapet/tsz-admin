@@ -14,7 +14,8 @@ import {
   PageHeader,
   Skeleton,
   Space,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
@@ -30,6 +31,7 @@ import dayjs from "dayjs";
 import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
 import { entryNameLabel } from "@/features/dictionary/presentation";
 import { AdminRequestError } from "@/components/AdminRequestError";
+import { FilterForm } from "@tsz/ui/admin/editor";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
@@ -380,166 +382,12 @@ function SentenceLibraryWorkspace({
           )
         }
       />
-      <Card className="admin-filter-card" size="small">
-        <Form
-          className="admin-filter-form"
-          layout="inline"
-          colon={false}
-          onFinish={() =>
-            setSearch(
-              input,
-              canBrowseEntries ? selectedEntry?.value : undefined
-            )
-          }
-        >
-          <Form.Item label={t("keyword")}>
-            <Input
-              aria-label={t("keyword_label")}
-              placeholder={t("next_keyword_placeholder")}
-              value={input.keyword}
-              maxLength={200}
-              onChange={(event) =>
-                setInput({ ...input, keyword: event.target.value })
-              }
-            />
-          </Form.Item>
-          {canBrowseEntries && (
-            <Form.Item label={t("next_referencing_entries")}>
-              <Flex
-                vertical
-                onKeyDownCapture={(event) => {
-                  // The popup actions participate in the normal tab order.
-                  if (event.key === "Tab" && showEntryCandidates)
-                    event.stopPropagation();
-                }}
-              >
-                <Select<EntryOption | undefined>
-                  id={entryPickerId}
-                  aria-label={t("next_referencing_entries")}
-                  showAction={["focus"]}
-                  placeholder={t("next_referencing_entry_placeholder")}
-                  labelInValue
-                  allowClear
-                  virtual={false}
-                  value={selectedEntry}
-                  options={entryOptions}
-                  showSearch={{
-                    searchValue: entrySearch,
-                    onSearch: (value) => {
-                      setEntrySearch(value.slice(0, 200));
-                      if (!value.trim()) setSearchArchivedEntries(false);
-                    },
-                    filterOption: false
-                  }}
-                  loading={
-                    showEntryCandidates &&
-                    (!searchEntries || entryCandidates.isFetching)
-                  }
-                  notFoundContent={
-                    !showEntryCandidates
-                      ? null
-                      : searchEntries && entryCandidates.isError
-                        ? t("next_references_failed")
-                        : undefined
-                  }
-                  getPopupContainer={(anchor) =>
-                    anchor.parentElement ?? document.body
-                  }
-                  popupRender={(menu) => (
-                    <>
-                      {menu}
-                      {showEntryCandidates && (
-                        <Flex
-                          gap="small"
-                          wrap
-                          onMouseDown={(event) => event.preventDefault()}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ")
-                              event.stopPropagation();
-                          }}
-                        >
-                          <Button
-                            type="link"
-                            size="small"
-                            onClick={() => {
-                              setSearchArchivedEntries(!searchArchivedEntries);
-                              focusEntryPicker();
-                            }}
-                          >
-                            {t(
-                              searchArchivedEntries
-                                ? "next_search_active_entries"
-                                : "next_search_archived_entries"
-                            )}
-                          </Button>
-                          {searchEntries && entryCandidates.hasNextPage && (
-                            <Button
-                              type="link"
-                              size="small"
-                              loading={entryCandidates.isFetchingNextPage}
-                              onClick={() => {
-                                focusEntryPicker();
-                                void entryCandidates.fetchNextPage({
-                                  cancelRefetch: false
-                                });
-                              }}
-                            >
-                              {t(
-                                entryCandidates.isFetchNextPageError
-                                  ? "next_retry_more_entries"
-                                  : "next_load_more_entries"
-                              )}
-                            </Button>
-                          )}
-                        </Flex>
-                      )}
-                    </>
-                  )}
-                  onChange={(entry) => {
-                    setSelectedEntry(entry);
-                    setEntrySearch("");
-                    setSearchArchivedEntries(false);
-                  }}
-                />
-              </Flex>
-            </Form.Item>
-          )}
-          <Form.Item label={t("next_dialect")}>
-            <Select
-              aria-label={t("next_dialect")}
-              value={input.target}
-              options={[
-                { value: "all", label: t("next_all_dialects") },
-                ...dialects.map((value) => ({
-                  value,
-                  label: dialectLabel(value)
-                }))
-              ]}
-              onChange={(target) => setInput({ ...input, target })}
-            />
-          </Form.Item>
-          <Form.Item label={t("next_medium")}>
-            <Select
-              aria-label={t("next_medium")}
-              value={input.medium}
-              options={(["zh-Hans", "zh-Hant"] as const).map((value) => ({
-                value,
-                label: mediumLabel(value)
-              }))}
-              onChange={(medium) => setInput({ ...input, medium })}
-            />
-          </Form.Item>
-          <Form.Item label={t("level")}>
-            <Select
-              aria-label={t("level_filter")}
-              value={input.level}
-              placeholder={t("next_all_levels")}
-              allowClear
-              options={sentenceLevels.map((value) => ({ value, label: value }))}
-              onChange={(level) => setInput({ ...input, level })}
-            />
-          </Form.Item>
-          <Space>
+      <FilterForm
+        onFinish={() =>
+          setSearch(input, canBrowseEntries ? selectedEntry?.value : undefined)
+        }
+        actions={
+          <>
             <Button
               htmlType="submit"
               icon={<SearchIcon />}
@@ -550,18 +398,167 @@ function SentenceLibraryWorkspace({
             <Button icon={<RotateCwIcon />} onClick={reset}>
               {t("reset")}
             </Button>
-          </Space>
-        </Form>
-      </Card>
+          </>
+        }
+      >
+        <Form.Item label={t("keyword")}>
+          <Input
+            aria-label={t("keyword_label")}
+            placeholder={t("next_keyword_placeholder")}
+            value={input.keyword}
+            maxLength={200}
+            onChange={(event) =>
+              setInput({ ...input, keyword: event.target.value })
+            }
+          />
+        </Form.Item>
+        {canBrowseEntries && (
+          <Form.Item label={t("next_referencing_entries")}>
+            <Flex
+              vertical
+              onKeyDownCapture={(event) => {
+                // The popup actions participate in the normal tab order.
+                if (event.key === "Tab" && showEntryCandidates)
+                  event.stopPropagation();
+              }}
+            >
+              <Select<EntryOption | undefined>
+                id={entryPickerId}
+                aria-label={t("next_referencing_entries")}
+                showAction={["focus"]}
+                placeholder={t("next_referencing_entry_placeholder")}
+                labelInValue
+                allowClear
+                virtual={false}
+                value={selectedEntry}
+                options={entryOptions}
+                showSearch={{
+                  searchValue: entrySearch,
+                  onSearch: (value) => {
+                    setEntrySearch(value.slice(0, 200));
+                    if (!value.trim()) setSearchArchivedEntries(false);
+                  },
+                  filterOption: false
+                }}
+                loading={
+                  showEntryCandidates &&
+                  (!searchEntries || entryCandidates.isFetching)
+                }
+                notFoundContent={
+                  !showEntryCandidates
+                    ? null
+                    : searchEntries && entryCandidates.isError
+                      ? t("next_references_failed")
+                      : undefined
+                }
+                getPopupContainer={(anchor) =>
+                  anchor.parentElement ?? document.body
+                }
+                popupRender={(menu) => (
+                  <>
+                    {menu}
+                    {showEntryCandidates && (
+                      <Flex
+                        gap="small"
+                        wrap
+                        onMouseDown={(event) => event.preventDefault()}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ")
+                            event.stopPropagation();
+                        }}
+                      >
+                        <Button
+                          type="link"
+                          size="small"
+                          onClick={() => {
+                            setSearchArchivedEntries(!searchArchivedEntries);
+                            focusEntryPicker();
+                          }}
+                        >
+                          {t(
+                            searchArchivedEntries
+                              ? "next_search_active_entries"
+                              : "next_search_archived_entries"
+                          )}
+                        </Button>
+                        {searchEntries && entryCandidates.hasNextPage && (
+                          <Button
+                            type="link"
+                            size="small"
+                            loading={entryCandidates.isFetchingNextPage}
+                            onClick={() => {
+                              focusEntryPicker();
+                              void entryCandidates.fetchNextPage({
+                                cancelRefetch: false
+                              });
+                            }}
+                          >
+                            {t(
+                              entryCandidates.isFetchNextPageError
+                                ? "next_retry_more_entries"
+                                : "next_load_more_entries"
+                            )}
+                          </Button>
+                        )}
+                      </Flex>
+                    )}
+                  </>
+                )}
+                onChange={(entry) => {
+                  setSelectedEntry(entry);
+                  setEntrySearch("");
+                  setSearchArchivedEntries(false);
+                }}
+              />
+            </Flex>
+          </Form.Item>
+        )}
+        <Form.Item label={t("next_dialect")}>
+          <Select
+            aria-label={t("next_dialect")}
+            value={input.target}
+            options={[
+              { value: "all", label: t("next_all_dialects") },
+              ...dialects.map((value) => ({
+                value,
+                label: dialectLabel(value)
+              }))
+            ]}
+            onChange={(target) => setInput({ ...input, target })}
+          />
+        </Form.Item>
+        <Form.Item label={t("next_medium")}>
+          <Select
+            aria-label={t("next_medium")}
+            value={input.medium}
+            options={(["zh-Hans", "zh-Hant"] as const).map((value) => ({
+              value,
+              label: mediumLabel(value)
+            }))}
+            onChange={(medium) => setInput({ ...input, medium })}
+          />
+        </Form.Item>
+        <Form.Item label={t("level")}>
+          <Select
+            aria-label={t("level_filter")}
+            value={input.level}
+            placeholder={t("next_all_levels")}
+            allowClear
+            options={sentenceLevels.map((value) => ({
+              value,
+              label: value
+            }))}
+            onChange={(level) => setInput({ ...input, level })}
+          />
+        </Form.Item>
+      </FilterForm>
       <Card size="small">
         {list.isError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("load_failed")}
             description={<AdminRequestError error={list.error} />}
-            action={
-              <Button onClick={() => void list.refetch()}>{t("retry")}</Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void list.refetch()}
           />
         ) : list.isPending ? (
           <Skeleton active paragraph={{ rows: 4 }} />
@@ -612,26 +609,18 @@ function SentenceLibraryWorkspace({
         onClose={close}
       >
         {detailId && detail.isError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("load_failed")}
             description={<AdminRequestError error={detail.error} />}
-            action={
-              <Button onClick={() => void detail.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void detail.refetch()}
           />
         ) : editing && capability.isError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("next_editor_unavailable")}
             description={<AdminRequestError error={capability.error} />}
-            action={
-              <Button onClick={() => void capability.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void capability.refetch()}
           />
         ) : (detailId && detail.isPending) ||
           (editing && capability.isPending) ? (

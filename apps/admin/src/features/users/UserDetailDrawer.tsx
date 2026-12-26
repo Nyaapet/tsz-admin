@@ -1,12 +1,19 @@
 import { useUserTranslation } from "./i18n";
 // 详情资料按权限展示；余额、账单、证件分别按需请求。
-import { Avatar, Badge, Descriptions, Space, Tag } from "@tsz/ui/admin/display";
+import {
+  Avatar,
+  Badge,
+  Descriptions,
+  Space,
+  Tag,
+  CopyableText
+} from "@tsz/ui/admin/display";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import { UserIcon } from "lucide-react";
 import dayjs from "dayjs";
 import type { AdminUser } from "@tsz/types";
 import { UserRegistrationRegion, UserResources } from "./UserResources";
-import { CopyableText } from "@/components/CopyableText";
+
 import { usePermission } from "@/lib/auth";
 import { RevokeTeacherButton } from "@/features/teacher-certification/RevokeTeacherButton";
 import { roleLabel, ROLE_TAG_COLOR, levelColor } from "./labels";

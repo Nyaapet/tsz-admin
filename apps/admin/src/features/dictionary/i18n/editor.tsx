@@ -811,7 +811,6 @@ export const lexiconEditorMessages = {
     "儲存前請確認詞形影響",
     "Confirm form impact before saving"
   ],
-  cancel_spaced: ["取 消", "取 消", "Cancel"],
   confirm_impact_complete: [
     "确认影响并完成",
     "確認影響並完成",

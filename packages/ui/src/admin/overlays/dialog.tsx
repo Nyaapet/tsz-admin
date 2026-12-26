@@ -52,6 +52,17 @@ function CancelBtn() {
   return <Button {...actions.cancel} />;
 }
 
+/** 仅供提交期间需要锁定所有退出方式的确认框使用。 */
+export function pendingModalProps(pending: boolean) {
+  return {
+    confirmLoading: pending,
+    cancelButtonProps: { disabled: pending },
+    closable: !pending,
+    mask: { closable: !pending },
+    keyboard: !pending
+  } satisfies ModalProps;
+}
+
 export function Modal({
   open,
   onCancel,

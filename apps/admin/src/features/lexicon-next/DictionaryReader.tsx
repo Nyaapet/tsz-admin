@@ -1,26 +1,13 @@
-import {
-  useLayoutEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode
-} from "react";
-import {
-  BookOpen,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronUp,
-  FileText,
-  List
-} from "lucide-react";
-import { Button, Card, Tag } from "@tsz/ui/admin/display";
+import { useId, useState, type ReactNode } from "react";
+import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
+import { Button, Tag } from "@tsz/ui/admin/display";
 import type { NextDetectionResult, NextDictionaryMatch } from "@tsz/types";
 import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { dictionaryMatchPosLabel } from "./dictionaryPosLabel";
 import { dictionaryTags } from "./dictionaryLabels";
+import { ComparisonReader } from "@tsz/ui/admin/editor";
 import "./dictionary-reader.css";
 
 const initialCount = 3;
@@ -98,7 +85,7 @@ function DictionaryDetail({
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
   return (
-    <div className="dictionary-detail" tabIndex={0}>
+    <>
       <div className="dictionary-term">
         <strong className="tsz-words">{match.term}</strong>
         <Tag>{pos}</Tag>
@@ -129,7 +116,7 @@ function DictionaryDetail({
           </dl>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -146,15 +133,6 @@ export function DictionaryReader({
   const catalog = usePartOfSpeechCatalog();
   const label = usePartOfSpeechLabel();
   const { matches } = detection;
-  const [selected, select] = useState<string>();
-  const [compare, setCompare] = useState(false);
-  const uid = useId();
-  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const index = Math.max(
-    0,
-    matches.findIndex((m) => m.id === selected)
-  );
-  const current = matches[index];
   const pos = (m: NextDictionaryMatch) =>
     dictionaryMatchPosLabel(
       m.part_of_speech,
@@ -165,150 +143,47 @@ export function DictionaryReader({
         (item) => item.source_code === m.part_of_speech
       )
     );
-  // 只调整目录自己的滚动位置，避免把整个编辑页面带走。
-  const list = useRef<HTMLDivElement>(null);
-  const scrollTop = useRef(0);
-  useLayoutEffect(() => {
-    const container = list.current;
-    const tab = tabs.current[index];
-    if (!container || !tab) return;
-    container.scrollTop = scrollTop.current;
-    const bottom = tab.offsetTop + tab.offsetHeight;
-    if (tab.offsetTop < container.scrollTop)
-      container.scrollTop = tab.offsetTop;
-    else if (bottom > container.scrollTop + container.clientHeight)
-      container.scrollTop = bottom - container.clientHeight;
-    scrollTop.current = container.scrollTop;
-  }, [compare, index]);
-  const move = (to: number, focus = false) => {
-    const n = (to + matches.length) % matches.length;
-    select(matches[n]!.id);
-    if (focus) tabs.current[n]?.focus({ preventScroll: true });
-  };
-  if (!current) return null;
   return (
-    <Card className="dictionary-reader">
-      <div className="dictionary-sidebar">
-        <div className="dictionary-bar">
-          <h2>{t(compare ? "reader_draft" : "next_editor_dictionary")}</h2>
-          <span className="dictionary-muted">
-            {compare
-              ? t("reader_unsaved")
-              : t("next_editor_dictionary_match_count", {
-                  count: matches.length
-                })}
-          </span>
-        </div>
-        {compare ? (
-          <div key="draft" className="dictionary-draft">
-            {draft}
-          </div>
-        ) : (
-          <div
-            className="dictionary-tabs"
-            ref={list}
-            onScroll={(e) => {
-              scrollTop.current = e.currentTarget.scrollTop;
-            }}
-            role="tablist"
-            aria-label={t("reader_matches")}
-            aria-orientation="vertical"
-          >
-            {matches.map((match, i) => {
-              const title = pos(match) || t("reader_match", { number: i + 1 });
-              const excerpt =
-                match.glosses[0] ||
-                match.forms[0]?.text ||
-                match.phonetics[0]?.ipa ||
-                t("reader_no_gloss");
-              return (
-                <Button
-                  ref={(el) => {
-                    tabs.current[i] = el;
-                  }}
-                  key={match.id}
-                  type="text"
-                  role="tab"
-                  id={uid + i}
-                  tabIndex={i === index ? 0 : -1}
-                  aria-selected={i === index}
-                  aria-controls={uid + "-panel"}
-                  title={excerpt}
-                  onClick={() => select(match.id)}
-                  onKeyDown={(e) => {
-                    const to = {
-                      ArrowDown: i + 1,
-                      ArrowUp: i - 1,
-                      Home: 0,
-                      End: matches.length - 1
-                    }[e.key];
-                    if (to === undefined) return;
-                    e.preventDefault();
-                    move(to, true);
-                  }}
-                >
-                  <span className="dictionary-item-label">
-                    {match.term !== detection.surface && (
-                      <strong className="tsz-words">{match.term}</strong>
-                    )}
-                    <b>{title}</b>
-                    {match.glosses.length > 1 && (
-                      <small>
-                        {t("reader_count", { count: match.glosses.length })}
-                      </small>
-                    )}
-                    {i === index && <ChevronRight size={14} aria-hidden />}
-                  </span>
-                  <span className="dictionary-excerpt">{excerpt}</span>
-                </Button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <div
-        className="dictionary-pane"
-        role={compare ? "region" : "tabpanel"}
-        id={uid + "-panel"}
-        aria-label={compare ? t("next_editor_dictionary") : undefined}
-        aria-labelledby={compare ? undefined : uid + index}
-      >
-        <div className="dictionary-bar">
-          <div className="dictionary-pager">
-            <Button
-              size="small"
-              aria-label={t("reader_prev")}
-              icon={<ChevronLeft aria-hidden />}
-              onClick={() => move(index - 1)}
-            />
-            <span aria-live="polite">
-              {index + 1} / {matches.length}
+    <ComparisonReader
+      title={t("next_editor_dictionary")}
+      comparison={draft}
+      summary={t("next_editor_dictionary_match_count", {
+        count: matches.length
+      })}
+      labels={{
+        comparison: t("reader_draft"),
+        note: t("reader_unsaved"),
+        list: t("reader_matches"),
+        previous: t("reader_prev"),
+        next: t("reader_next"),
+        back: t("reader_return"),
+        compare: t("reader_compare")
+      }}
+      items={matches.map((match, i) => ({
+        id: match.id,
+        title: pos(match) || t("reader_match", { number: i + 1 }),
+        prefix: match.term !== detection.surface && (
+          <strong className="tsz-words">{match.term}</strong>
+        ),
+        count:
+          match.glosses.length > 1 &&
+          t("reader_count", { count: match.glosses.length }),
+        excerpt:
+          match.glosses[0] ||
+          match.forms[0]?.text ||
+          match.phonetics[0]?.ipa ||
+          t("reader_no_gloss"),
+        detail: <DictionaryDetail match={match} pos={pos(match)} />,
+        footer: (
+          <>
+            <BookOpen aria-hidden size={15} />
+            {snapshot && <Tag>{t("next_editor_creation_snapshot")}</Tag>}
+            <span>
+              {match.source_name} · {match.source_version}
             </span>
-            <Button
-              size="small"
-              aria-label={t("reader_next")}
-              icon={<ChevronRight aria-hidden />}
-              onClick={() => move(index + 1)}
-            />
-          </div>
-          <Button
-            className="dictionary-compare"
-            aria-pressed={compare}
-            icon={compare ? <List aria-hidden /> : <FileText aria-hidden />}
-            onClick={() => setCompare(!compare)}
-          >
-            {t(compare ? "reader_return" : "reader_compare")}
-          </Button>
-        </div>
-        <DictionaryDetail key={current.id} match={current} pos={pos(current)} />
-      </div>
-      <footer className="dictionary-source">
-        <BookOpen aria-hidden size={15} />
-        {snapshot && <Tag>{t("next_editor_creation_snapshot")}</Tag>}
-        <span>
-          {current.source_name} · {current.source_version}
-        </span>
-      </footer>
-    </Card>
+          </>
+        )
+      }))}
+    />
   );
 }

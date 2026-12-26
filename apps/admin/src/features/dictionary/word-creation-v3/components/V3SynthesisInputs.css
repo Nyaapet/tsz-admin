@@ -35,7 +35,7 @@
   > .word-pronunciation-row:focus-within
   > .word-pronunciation-label,
 .word-synthesis-candidate:focus-within > .word-pronunciation-label {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 
 .word-pronunciation-synthesis {
@@ -100,7 +100,7 @@
 }
 
 .word-synthesis-ups-toggle[aria-expanded="true"] {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 
 .word-synthesis-ups-fields {
@@ -517,7 +517,7 @@
 
 .word-synthesis-source-option
   > .word-pronunciation-play-action[data-playback-dialect="uk"] {
-  color: var(--ui-color-primary);
+  color: var(--wizard-accent, var(--ui-color-primary));
 }
 .word-synthesis-source-option
   > .word-pronunciation-play-action[data-playback-dialect="us"] {

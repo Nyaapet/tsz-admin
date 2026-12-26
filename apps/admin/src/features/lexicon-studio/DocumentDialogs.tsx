@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Button, Alert, Skeleton } from "@tsz/ui/admin/display";
+import { Button, Alert, Skeleton, RetryAlert } from "@tsz/ui/admin/display";
 import { Modal, Popconfirm } from "@tsz/ui/admin/overlays";
 import { useStudioT } from "./messages";
 import { decode, type Studio, type Thread } from "./model";
@@ -235,20 +235,14 @@ export function ConflictDialog({
     >
       <p>{t("conflictHint")}</p>
       {failed && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t(latest ? "branchError" : "loadFailed")}
-          action={
-            <Button
-              onClick={() => {
-                setFailed(false);
-                if (latest) void copy();
-                else setAttempt((n) => n + 1);
-              }}
-            >
-              {t("retry")}
-            </Button>
-          }
+          retryLabel={t("retry")}
+          onRetry={() => {
+            setFailed(false);
+            if (latest) void copy();
+            else setAttempt((n) => n + 1);
+          }}
         />
       )}
       {!latest && !failed && <Skeleton active />}

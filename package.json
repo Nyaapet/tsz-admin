@@ -21,6 +21,7 @@
     "test:shared-package": "node --test scripts/shared-package.test.mjs",
     "ci:api-preflight": "node deploy/preflight-api-contract.mjs",
     "prepare": "lefthook install || true",
+    "ui:preview": "pnpm --filter @tsz/admin exec vite --host 127.0.0.1 --port 4317 --strictPort",
     "dev": "pnpm --filter @tsz/admin dev",
     "dev:test": "pnpm --filter @tsz/admin dev:test",
     "test:cov": "pnpm check:node && vitest run --coverage --maxWorkers=2",

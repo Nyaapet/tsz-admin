@@ -1,3 +1,4 @@
+import { FilePicker, FileDropZone } from "@tsz/ui/admin/controls";
 import { clipStudioText } from "./text";
 import { ImageStrip } from "./ImageStrip";
 import { collectImages, isImage, type LocalImage } from "./images";
@@ -8,7 +9,7 @@ import {
   type ReactNode,
   type RefObject
 } from "react";
-import { Button, Alert, Space } from "@tsz/ui/admin/display";
+import { Button, Space, RetryAlert } from "@tsz/ui/admin/display";
 import { Input } from "@tsz/ui/admin/forms";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { FileText, Plus, X, BookmarkPlus } from "lucide-react";
@@ -136,55 +137,25 @@ export function References({
   const [page, setPage] = useState(0);
   const item = pending[page];
   const entryExcerpt = !!entry || !!(item && entryLabel(item.name));
-  const [dragging, setDragging] = useState(false);
   return (
-    <div
+    <FileDropZone
       className="studio-composer"
-      data-dragging={dragging}
-      onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
-          setDragging(false);
-      }}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) {
-          e.preventDefault();
-          if (!disabled) setDragging(true);
-        }
-      }}
-      onDrop={(e) => {
-        setDragging(false);
-        if (e.dataTransfer.files.length) {
-          e.preventDefault();
-          void add([...e.dataTransfer.files], true);
-        }
-      }}
-      onPaste={(e) => {
-        if (e.clipboardData.files.length) {
-          e.preventDefault();
-          void add([...e.clipboardData.files]);
-        }
-      }}
+      hint={t("attachmentHint")}
+      disabled={disabled}
+      onFiles={(files, method) => void add(files, method === "drop")}
     >
-      {dragging && <div className="studio-drop">{t("attachmentHint")}</div>}
-      <input
+      <FilePicker
         ref={input}
-        type="file"
         accept={importDocument ? fileTypes + ",.pages" : fileTypes}
         multiple
-        hidden
-        onChange={(e) => {
-          void add([...(e.target.files ?? [])]);
-          e.target.value = "";
-        }}
+        onFiles={(files) => void add(files)}
       />
       {issue && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t(issue)}
           description={issue === "badFile" ? t("limit") : undefined}
-          action={
-            <Button onClick={() => input.current?.click()}>{t("retry")}</Button>
-          }
+          retryLabel={t("retry")}
+          onRetry={() => input.current?.click()}
         />
       )}
       {reading && <div role="status">{t("reading")}</div>}
@@ -380,6 +351,6 @@ export function References({
           </Space>
         )}
       </Modal>
-    </div>
+    </FileDropZone>
   );
 }

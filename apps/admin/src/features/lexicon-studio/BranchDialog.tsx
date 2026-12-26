@@ -1,6 +1,6 @@
 import { clipStudioText } from "./text";
 import { useState } from "react";
-import { Button, Alert } from "@tsz/ui/admin/display";
+import { RetryAlert } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { Modal } from "@tsz/ui/admin/overlays";
 import { useStudioT } from "./messages";
@@ -135,10 +135,10 @@ export function BranchDialog({
           </>
         )}
         {failed && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("branchError")}
-            action={<Button onClick={() => void submit()}>{t("retry")}</Button>}
+            retryLabel={t("retry")}
+            onRetry={() => void submit()}
           />
         )}
       </div>

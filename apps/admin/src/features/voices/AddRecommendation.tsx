@@ -6,7 +6,7 @@ import {
 import { speechAccentGroup } from "@tsz/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { AdminSpeechVoice, AdminVoiceParameters } from "@tsz/types";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
+import { Alert, Button, Space, RetryAlert } from "@tsz/ui/admin/display";
 import { Form, Select } from "@tsz/ui/admin/forms";
 import { useEffect, useState } from "react";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
@@ -130,14 +130,10 @@ export function AddRecommendation({
   return (
     <div>
       {groups.isError && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("could_not_load_groups")}
-          action={
-            <Button onClick={() => void groups.refetch()}>
-              {t("try_again")}
-            </Button>
-          }
+          retryLabel={t("try_again")}
+          onRetry={() => void groups.refetch()}
         />
       )}
       <Form component="div" layout="vertical">

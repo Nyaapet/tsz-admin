@@ -101,9 +101,11 @@ it("旧后端无批次 API 时关闭导入，手动重试恢复", async () => {
   mount(false);
   expect(await screen.findByText(/当前后端/)).toBeInTheDocument();
   expect(button("导入候选 CSV")).toBeDisabled();
+  expect(screen.getByLabelText("导入候选 CSV")).toBeDisabled();
   fireEvent.click(button("重试"));
   expect(await screen.findByText("暂无补音批次")).toBeInTheDocument();
   expect(button("导入候选 CSV")).toBeEnabled();
+  expect(screen.getByLabelText("导入候选 CSV")).toBeEnabled();
 });
 it("详情找不到批次时提示检查访问权限，保留列表的旧版提示", async () => {
   vi.spyOn(api.dictationBatches, "get").mockRejectedValue(

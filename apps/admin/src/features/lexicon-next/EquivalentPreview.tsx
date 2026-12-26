@@ -2,7 +2,7 @@ import { Tooltip } from "@tsz/ui/admin/overlays";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { NextEquivalent } from "@tsz/types";
-import { EmptyState, Alert, Button } from "@tsz/ui/admin/display";
+import { EmptyState, RetryAlert } from "@tsz/ui/admin/display";
 import { Select } from "@tsz/ui/admin/forms";
 import { api } from "@/lib/auth";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
@@ -54,18 +54,12 @@ export function EquivalentPreview({
   return (
     <div className="lexicon-next-equivalents">
       {catalog.isError && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("eq_catalog_error")}
-          action={
-            <Button
-              onClick={() => {
-                void catalog.refetch();
-              }}
-            >
-              {t("eq_retry")}
-            </Button>
-          }
+          retryLabel={t("eq_retry")}
+          onRetry={() => {
+            void catalog.refetch();
+          }}
         />
       )}
       <div className="lexicon-next-equivalent-domain">

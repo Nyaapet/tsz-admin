@@ -32,7 +32,7 @@ import type {
   NextPublicationState,
   NextPublishInput
 } from "@tsz/types";
-import { Alert, Button, Tag } from "@tsz/ui/admin/display";
+import { Alert, Button, Tag, RetryAlert } from "@tsz/ui/admin/display";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import {
   isSentenceReviewIssue,
@@ -661,17 +661,15 @@ export function PublicationPanel({
       )}
       <div className="lexicon-publication">
         {stateError ? (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("next_editor_read_publication_failed")}
             description={
               stateError instanceof Error
                 ? stateError.message
                 : t("next_editor_simple_request_failed")
             }
-            action={
-              <Button onClick={() => void onRefresh()}>{t("retry")}</Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void onRefresh()}
           />
         ) : viewingSnapshot && loading ? (
           <p role="status">{t("next_editor_read_publication")}</p>

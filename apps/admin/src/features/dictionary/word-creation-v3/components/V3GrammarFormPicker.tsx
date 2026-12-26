@@ -780,7 +780,7 @@ function V3GrammarFormPickerLegacy({
             onCancel?.();
           }}
         >
-          {t("cancel_spaced")}
+          {t("cancel")}
         </Button>
         <Button
           type="primary"

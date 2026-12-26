@@ -1,8 +1,9 @@
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
+import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { useRef, useState } from "react";
-import { Trash2Icon, RotateCwIcon, SearchIcon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -14,7 +15,8 @@ import {
   Result,
   Space,
   Tag,
-  Typography
+  Typography,
+  RetryAlert
 } from "@tsz/ui/admin/display";
 import { DatePicker, Form, Input, Select, Switch } from "@tsz/ui/admin/forms";
 import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
@@ -155,95 +157,79 @@ function Management({ adminId }: { adminId: string }) {
           />
         }
       />
-      <Card className="admin-filter-card" size="small">
-        <Form
-          className="admin-filter-form"
-          colon={false}
-          form={form}
-          layout="inline"
-
-          onFinish={(values) =>
-            setQuery({
-              page: 1,
-              page_size: query.page_size,
-              q: values.q?.trim(),
-              public: values.public,
-              review_state: values.review_state,
-              recommended: values.recommended,
-              created_from: values.dates?.[0].startOf("day").toISOString(),
-              created_before: values.dates?.[1]
-                .add(1, "day")
-                .startOf("day")
-                .toISOString()
-            })
-          }
-        >
-          <Form.Item name="q" label={t("keyword")}>
-            <Input
-              aria-label={t("search_wordlists")}
-              maxLength={100}
-              placeholder={t("wordlist_search_placeholder")}
-              style={{ width: 180 }}
-              allowClear
-            />
-          </Form.Item>
-          <Form.Item name="public" label={t("visibility")}>
-            <Select
-              aria-label={t("visibility")}
-              style={{ width: 120 }}
-              allowClear
-              placeholder={t("all")}
-              options={[
-                { value: true, label: t("public") },
-                { value: false, label: t("private") }
-              ]}
-            />
-          </Form.Item>
-          <Form.Item name="review_state" label={t("review_state")}>
-            <Select
-              aria-label={t("review_state")}
-              style={{ width: 140 }}
-              allowClear
-              placeholder={t("all")}
-              options={Object.entries(reviewLabels).map(([value, label]) => ({
-                value,
-                label: value === "none" ? t("not_applied") : label
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="recommended" label={t("recommended")}>
-            <Select
-              aria-label={t("recommended")}
-              style={{ width: 120 }}
-              allowClear
-              placeholder={t("all")}
-              options={[
-                { value: true, label: t("yes") },
-                { value: false, label: t("no") }
-              ]}
-            />
-          </Form.Item>
-          <Form.Item name="dates" label={t("created_at")}>
-            <DatePicker.RangePicker />
-          </Form.Item>
-          <Form.Item className="admin-filter-actions">
-            <Space>
-              <Button type="primary" icon={<SearchIcon />} htmlType="submit">
-                {t("search")}
-              </Button>
-              <Button
-                icon={<RotateCwIcon />}
-                onClick={() => {
-                  form.resetFields();
-                  setQuery({ page: 1, page_size: 20 });
-                }}
-              >
-                {t("reset")}
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
-      </Card>
+      <FilterForm
+        form={form}
+        onFinish={(values) =>
+          setQuery({
+            page: 1,
+            page_size: query.page_size,
+            q: values.q?.trim(),
+            public: values.public,
+            review_state: values.review_state,
+            recommended: values.recommended,
+            created_from: values.dates?.[0].startOf("day").toISOString(),
+            created_before: values.dates?.[1]
+              .add(1, "day")
+              .startOf("day")
+              .toISOString()
+          })
+        }
+        actions={
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={() => {
+              form.resetFields();
+              setQuery({ page: 1, page_size: 20 });
+            }}
+          />
+        }
+      >
+        <Form.Item name="q" label={t("keyword")}>
+          <Input
+            aria-label={t("search_wordlists")}
+            maxLength={100}
+            placeholder={t("wordlist_search_placeholder")}
+            allowClear
+          />
+        </Form.Item>
+        <Form.Item name="public" label={t("visibility")}>
+          <Select
+            aria-label={t("visibility")}
+            allowClear
+            placeholder={t("all")}
+            options={[
+              { value: true, label: t("public") },
+              { value: false, label: t("private") }
+            ]}
+          />
+        </Form.Item>
+        <Form.Item name="review_state" label={t("review_state")}>
+          <Select
+            aria-label={t("review_state")}
+            allowClear
+            placeholder={t("all")}
+            options={Object.entries(reviewLabels).map(([value, label]) => ({
+              value,
+              label: value === "none" ? t("not_applied") : label
+            }))}
+          />
+        </Form.Item>
+        <Form.Item name="recommended" label={t("recommended")}>
+          <Select
+            aria-label={t("recommended")}
+            allowClear
+            placeholder={t("all")}
+            options={[
+              { value: true, label: t("yes") },
+              { value: false, label: t("no") }
+            ]}
+          />
+        </Form.Item>
+        <Form.Item name="dates" label={t("created_at")}>
+          <DatePicker.RangePicker />
+        </Form.Item>
+      </FilterForm>
       <Card size="small">
         {error && (
           <Alert
@@ -254,18 +240,22 @@ function Management({ adminId }: { adminId: string }) {
           />
         )}
         {result.isError && (
-          <Alert
-            type="error"
+          <RetryAlert
             title={t("wordlists_failed")}
-            action={
-              <Button onClick={() => void result.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void result.refetch()}
           />
         )}
         <Table<AdminWordlist>
           tableId="wordlists"
+          toolbar={
+            result.data &&
+            !result.isError && (
+              <strong aria-live="polite">
+                {t("total", { count: result.data.pagination.total })}
+              </strong>
+            )
+          }
           locale={{
             emptyText: (
               <TableEmptyState

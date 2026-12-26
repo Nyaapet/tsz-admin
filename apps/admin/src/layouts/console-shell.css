@@ -7,6 +7,19 @@
   background: var(--ui-color-bg-layout);
 }
 
+/* 词单和例句的正文与详情浮层共用语法标注色。 */
+body[data-admin-skin="apple"][data-dashboard-theme="dark"]
+  :is(.tsz-ve-readonly, .tsz-ve-field) {
+  --tsz-ve-role-function: var(--ui-color-text);
+  --tsz-ve-role-core: var(--ui-color-link);
+  --tsz-ve-role-grammar-text: var(--ui-color-text-secondary);
+}
+
+/* 工作台和新版词库的文字提示也会挂在页面外层。 */
+[data-dashboard-theme="dark"] .ui-tooltip-container {
+  color: var(--ui-color-bg-container);
+}
+
 .console-workspace {
   min-width: 0;
 }

@@ -469,13 +469,12 @@ export const contentMessages = {
     "此操作無法復原。",
     "This action cannot be undone."
   ],
-  delete_spaced: ["删 除", "刪 除", "Delete"],
-  cancel_spaced: ["取 消", "取 消", "Cancel"],
+  cancel: ["取消", "取消", "Cancel"],
   part_deleted: ["基本词性已删除", "基本詞性已刪除", "Part of speech deleted"],
   sort_order: ["序号", "序號", "Sort order"],
   links: ["关联", "關聯", "Links"],
   no_links: ["无关联", "無關聯", "No links"],
-  edit_spaced: ["修 改", "修 改", "Edit"],
+  edit: ["修改", "修改", "Edit"],
   parts_settings: ["词性配置", "詞性設定", "Part of speech settings"],
   lexicon: ["词库管理", "詞庫管理", "Lexicon"],
   word: ["单词", "單詞", "Word"],
@@ -486,14 +485,11 @@ export const contentMessages = {
     "中文 / 英文 / 編碼 / 縮寫",
     "Chinese / English / code / abbreviation"
   ],
-  search_spaced: ["搜 索", "搜 尋", "Search"],
-  reset_spaced: ["重 置", "重 設", "Reset"],
   parts_failed: [
     "词性配置加载失败",
     "詞性設定載入失敗",
     "Could not load part of speech settings"
   ],
-  retry_spaced: ["重 试", "重 試", "Retry"],
   add_part: ["新增基本词性", "新增基本詞性", "Add part of speech"],
   no_parts: ["暂无基本词性", "暫無基本詞性", "No basic parts of speech"],
   catalog_failed: [
@@ -538,8 +534,8 @@ export const contentMessages = {
   add_form: ["新增词形变化", "新增詞形變化", "Add form type"],
   no_forms: ["暂无词形变化", "暫無詞形變化", "No form types"],
   edit_form: ["修改词形变化", "修改詞形變化", "Edit form type"],
-  save_spaced: ["保 存", "儲 存", "Save"],
-  create_spaced: ["新 建", "新 建", "Create"],
+  save: ["保存", "儲存", "Save"],
+  create: ["新建", "新建", "Create"],
   base_default: [
     "原形始终作为默认模版",
     "原形一律作為預設範本",

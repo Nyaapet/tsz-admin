@@ -5,7 +5,7 @@ import type {
   NextDialectUsage,
   NextDraft
 } from "@tsz/types";
-import { Alert, Button } from "@tsz/ui/admin/display";
+import { Button, RetryAlert } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented, Select } from "@tsz/ui/admin/forms";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useAuthStore } from "@/lib/auth";
@@ -204,18 +204,10 @@ function PairPicker({
         <span>{t("dialect_pair_mark")}</span>
       )}
       {(results.isError || candidate.isError) && (
-        <Alert
-          type="error"
+        <RetryAlert
           title={t("dialect_pair_load_error")}
-          action={
-            <Button
-              onClick={() =>
-                void (results.isError ? results : candidate).refetch()
-              }
-            >
-              {t("retry")}
-            </Button>
-          }
+          retryLabel={t("retry")}
+          onRetry={() => void (results.isError ? results : candidate).refetch()}
         />
       )}
       <div className="meaning-pair-actions">
