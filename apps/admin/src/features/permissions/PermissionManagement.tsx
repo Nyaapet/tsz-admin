@@ -58,6 +58,7 @@ import { api } from "@/lib/auth";
 import { PermissionChangeDialog } from "./PermissionChangeDialog";
 import { MODULE_LABELS, permissionModules } from "./labels";
 import { PermissionLabel } from "./PermissionLabel";
+import "./permission-management.css";
 
 const KIND_LABELS: Record<string, string> = {
   page: "permission_kind_page",
@@ -1302,47 +1303,59 @@ export function PermissionManagement() {
       <Drawer
         open={managingTags}
         title={t("manage_tags")}
-        size={640}
+        size="min(640px, 100vw)"
         className="permission-tags-drawer"
         onClose={() => {
           setManagingTags(false);
           setTagTargetKey(undefined);
         }}
       >
-        <Flex vertical gap={16}>
-          <Typography.Text type="secondary">
-            {t(
-              "tags_only_categorize_permissions_and_do_not_change_administrator_"
-            )}
-          </Typography.Text>
+        <Flex vertical gap={16} className="permission-tags-content">
+          <div className="permission-tags-note">
+            <TagsIcon size={16} aria-hidden="true" />
+            <Typography.Text type="secondary">
+              {t(
+                "tags_only_categorize_permissions_and_do_not_change_administrator_"
+              )}
+            </Typography.Text>
+          </div>
           {tagTargets.length > 0 && (
-            <Flex justify="space-between" align="center" gap={12} wrap>
-              <Typography.Text strong>
+            <div className="permission-tags-scope">
+              <Typography.Text strong className="permission-tags-scope-title">
                 {tagTargetKey
                   ? t("configure_tags_title", {
                       permission: permissionLabels[tagTargetKey] ?? tagTargetKey
                     })
                   : t("selected_permission_count", { count: selected.length })}
               </Typography.Text>
-              <Typography.Text type="secondary">
+              <Typography.Text
+                type="secondary"
+                className="permission-tags-scope-help"
+              >
                 {t("select_then_confirm")}
               </Typography.Text>
-            </Flex>
+            </div>
           )}
 
           <Input
+            className="permission-tags-search"
             aria-label={t("search_tags")}
             placeholder={t("search_tags")}
             allowClear
+            prefix={<SearchIcon size={16} aria-hidden="true" />}
+            size="large"
             value={tagSearch}
             onChange={(event) => setTagSearch(event.target.value)}
           />
           <Table<PermissionTag>
             toolbar={
-              <>
-                <Typography.Text strong>{t("tags_183f96")}</Typography.Text>
+              <div className="permission-tags-table-toolbar">
+                <Typography.Text strong className="permission-tags-table-title">
+                  {t("tags_183f96")}
+                </Typography.Text>
                 <Button
                   type="primary"
+                  icon={<PlusIcon />}
                   disabled={busy}
                   onClick={() => {
                     setEditingTag("new");
@@ -1353,10 +1366,12 @@ export function PermissionManagement() {
                 >
                   {t("create_tag")}
                 </Button>
-              </>
+              </div>
             }
 
             tableId="permission-tags"
+            showColumnSettings={false}
+            className="permission-tags-table"
             locale={{
               emptyText: (
                 <TableEmptyState
@@ -1412,9 +1427,9 @@ export function PermissionManagement() {
               {
                 key: "操作",
                 title: t("actions"),
-                width: 160,
+                width: 120,
                 render: (_, tag) => (
-                  <Space size={4}>
+                  <Space size={12} className="permission-tags-row-actions">
                     <Button
                       type="link"
                       size="small"
