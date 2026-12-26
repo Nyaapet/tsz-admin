@@ -10,7 +10,9 @@ import {
   type InterfaceLanguageView
 } from "@/features/settings/InterfaceLanguage";
 import { ArrowRightIcon } from "lucide-react";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
+import { Alert, Button as AdminButton, Space } from "@tsz/ui/admin/display";
+import { Button as UIAction, Input as UIInput } from "@nyaapet/ui";
+import "@nyaapet/ui/styles.css";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -308,15 +310,15 @@ export function AdminLoginForm({
               onFinish={() => void handleLogin()}
             >
               <Form.Item label={t("login_phone")} htmlFor="admin-login-phone">
-                <Input
+                <UIInput
                   id="admin-login-phone"
-                  size="large"
                   placeholder={t("login_phone_placeholder")}
                   autoComplete="username"
                   inputMode="tel"
                   readOnly={Boolean(reauthenticateAs)}
                   value={account}
                   onChange={(e) => onAccountChange(e.target.value)}
+                  className="admin-login__ui-input"
                 />
               </Form.Item>
 
@@ -349,7 +351,7 @@ export function AdminLoginForm({
                     value={code}
                     onChange={(e) => onCodeChange(e.target.value)}
                   />
-                  <Button
+                  <AdminButton
                     className="admin-login__send-code"
                     htmlType="button"
                     onClick={() => void handleSendCode()}
@@ -360,7 +362,7 @@ export function AdminLoginForm({
                       : sending
                         ? t("login_sending")
                         : t("login_send_code")}
-                  </Button>
+                  </AdminButton>
                 </Space.Compact>
               </Form.Item>
 
@@ -381,16 +383,14 @@ export function AdminLoginForm({
                 />
               )}
 
-              <Button
+              <UIAction
                 className={
                   loading
                     ? "admin-login__submit admin-login__submit--busy"
                     : "admin-login__submit"
                 }
-                type="primary"
-                htmlType="submit"
-                block
-                size="large"
+                type="submit"
+                variant="primary"
                 loading={loading}
                 disabled={!canSubmit}
               >
@@ -402,7 +402,7 @@ export function AdminLoginForm({
                     <ArrowRightIcon aria-hidden />
                   </>
                 )}
-              </Button>
+              </UIAction>
             </Form>
           </div>
 
