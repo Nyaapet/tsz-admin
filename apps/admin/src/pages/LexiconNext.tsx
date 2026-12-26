@@ -2421,7 +2421,13 @@ function EntryEditor({
       onOverviewOpen={() => setOverviewOpened(true)}
       publicationStatus={entryStatus}
       showFormsHeading={!formEditorAvailable}
-      draft={reviewSnapshot ? publishedVersion?.snapshot.draft : draft}
+      draft={
+        reviewSnapshot
+          ? publishedVersion?.snapshot.draft
+          : step === "preview"
+            ? reviewDraft
+            : draft
+      }
       languageSearch={languageSearch}
       step={step}
       onStepChange={

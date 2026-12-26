@@ -4131,6 +4131,15 @@ describe("新版词库手工闭环", () => {
     );
     expect(pane.queryByText("语法结构尚未完整配置")).toBeNull();
     expect(pane.getByText("暂无词义与例句")).toBeVisible();
+    fireEvent.click(button("展开词条概览"));
+    const overview = within(screen.getByRole("dialog", { name: "词条概览" }));
+    for (const name of ["多维词义", "语法结构", "语义区间"]) {
+      fireEvent.click(overview.getByRole("button", { name: "展开" + name }));
+      expect(
+        overview.getByRole("region", { name: name + "摘要" })
+      ).toHaveTextContent("0 项");
+    }
+    fireEvent.click(overview.getByRole("button", { name: "收起词条概览" }));
     fireEvent.change(pane.getByRole("textbox", { name: "词条" }), {
       target: { value: "centres" }
     });
