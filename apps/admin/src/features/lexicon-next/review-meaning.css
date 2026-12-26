@@ -397,6 +397,26 @@
 .review-example-accent .ui-segmented-item:focus:not(:focus-visible) {
   outline: none;
 }
+.review-part:has(.review-example-accent) {
+  container: review-examples / inline-size;
+}
+@container review-examples (max-width: 530px) {
+  .next-sentence-fields:has(> .review-example-accent) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--ui-space-3);
+  }
+  .next-sentence-fields:has(> .review-example-accent)
+    > :is(.review-example-accent, label) {
+    row-gap: 6px;
+  }
+  .review-example-accent .ui-segmented-group {
+    width: 100%;
+  }
+  .review-example-accent .ui-segmented-item {
+    flex: 1;
+    padding-inline: var(--ui-space-1);
+  }
+}
 .review-drawer
   .next-sentence-fields:not(:has(> .review-example-accent))
   + [role="group"] {
