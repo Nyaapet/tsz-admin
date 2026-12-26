@@ -30,6 +30,11 @@ export const CONSOLE_HEADER_Z_INDEX = 100;
 // 按路由优先级识别词库下的独立页面，避免 :entryId 吞掉工作台或审核页。
 const consoleRoutes = Object.values(ADMIN_PAGE_ROUTES);
 
+export type ConsoleOutletContext = Pick<
+  ReturnType<typeof useDashboardTheme>,
+  "theme"
+>;
+
 export function ConsoleLayout() {
   const { t } = useAdminTranslation();
   const rootContext = useOutletContext<RootOutletContext | undefined>();
@@ -110,7 +115,7 @@ export function ConsoleLayout() {
                   </DictionaryPartOfSpeechLabels>
                 </DictionaryFormTypeLabels>
               ) : (
-                <Outlet />
+                <Outlet context={{ theme } satisfies ConsoleOutletContext} />
               )}
             </BusinessPermissionGuard>
           </main>

@@ -8,7 +8,7 @@ import {
   within
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { resourceRecoveryScript } from "@tsz/shared/recovery";
 import type { AdminWordlist } from "@tsz/types";
@@ -531,18 +531,26 @@ it("delete impact failure is visible and does not strand the confirmation", asyn
 });
 
 it("review queue defaults to pending and filters on the server", async () => {
+  const scrollIntoView = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => {
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+  });
   mount(<ReviewsPage />);
   await screen.findByText("待审词表");
   expect(api.wordlists.management).toHaveBeenLastCalledWith(
     { page: 1, page_size: 20, review_state: "pending" },
     expect.anything()
   );
-  fireEvent.mouseDown(screen.getByRole("combobox", { name: "审核状态" }));
-  fireEvent.click(
-    await screen.findByText("审核通过", {
-      selector: ".ui-select-item-option-content"
-    })
-  );
+  const status = screen.getByRole("combobox", { name: "审核状态" });
+  fireEvent.keyDown(status, { key: "Enter" });
+  const approved = await screen.findByRole("option", { name: "审核通过" });
+  fireEvent.keyDown(await screen.findByRole("option", { name: "待审核" }), {
+    key: "ArrowDown"
+  });
+  await waitFor(() => expect(approved).toHaveFocus());
+  fireEvent.keyDown(approved, { key: "Enter" });
+  expect(api.wordlists.management).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: /搜\s*索/ }));
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
@@ -554,6 +562,35 @@ it("review queue defaults to pending and filters on the server", async () => {
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
       { page: 1, page_size: 20, review_state: "pending" },
+      expect.anything()
+    )
+  );
+});
+
+it("审核队列仅在提交时查询，清除关键字后可继续输入", async () => {
+  mount(<ReviewsPage />);
+  await screen.findByText("待审词表");
+  const keyword = screen.getByRole("textbox", { name: "搜索词表" });
+  fireEvent.change(keyword, { target: { value: "  作者  " } });
+  expect(api.wordlists.management).toHaveBeenCalledTimes(1);
+  const search = screen.getByRole("button", { name: /搜\s*索/ });
+  expect(search).toHaveAttribute("type", "submit");
+  fireEvent.submit(search.closest("form")!);
+  await waitFor(() =>
+    expect(api.wordlists.management).toHaveBeenLastCalledWith(
+      { page: 1, page_size: 20, review_state: "pending", q: "作者" },
+      expect.anything()
+    )
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "清除" }));
+  expect(keyword).toHaveValue("");
+  expect(keyword).toHaveFocus();
+  expect(api.wordlists.management).toHaveBeenCalledTimes(2);
+  fireEvent.click(search);
+  await waitFor(() =>
+    expect(api.wordlists.management).toHaveBeenLastCalledWith(
+      { page: 1, page_size: 20, review_state: "pending", q: "" },
       expect.anything()
     )
   );
