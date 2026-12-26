@@ -356,7 +356,20 @@ function IdentityPreviewModal({
       });
       return;
     }
-    if (!selectedId && files[0]) setSelectedId(files[0].id);
+    const activeIds = new Set(files.map((file) => file.id));
+    setImages((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const [fileId, image] of Object.entries(current)) {
+        if (activeIds.has(fileId)) continue;
+        if (image.url) URL.revokeObjectURL(image.url);
+        delete next[fileId];
+        changed = true;
+      }
+      return changed ? next : current;
+    });
+    if (selectedId && activeIds.has(selectedId)) return;
+    setSelectedId(files[0]?.id);
   }, [files, open, selectedId]);
   useEffect(() => {
     if (!open || !files.length) return;
