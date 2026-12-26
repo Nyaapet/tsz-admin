@@ -83,7 +83,7 @@ function shortUserId(value: string): string {
 
 function UserIdCopy({ value }: { value: string }) {
   return (
-    <Typography.Text ellipsis={{ tooltip: value }} copyable>
+    <Typography.Text ellipsis={{ tooltip: value }} copyable={{ text: value }}>
       {shortUserId(value)}
     </Typography.Text>
   );
@@ -100,7 +100,7 @@ export function UserManagement() {
 
   const [filterResetKey, setFilterResetKey] = useState(0);
   const [compactTable, setCompactTable] = useState(
-    () => typeof window !== "undefined" && window.innerWidth <= 1100
+    () => typeof window !== "undefined" && window.innerWidth <= 1210
   );
   const [filters, setFilters] = useState<UserFilterValues>({});
   const [role, setRole] = useState<UserRoleTab>("all");
@@ -111,7 +111,7 @@ export function UserManagement() {
   const [openActionUserId, setOpenActionUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    const update = () => setCompactTable(window.innerWidth <= 1100);
+    const update = () => setCompactTable(window.innerWidth <= 1210);
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, []);
