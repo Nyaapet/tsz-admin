@@ -20,6 +20,7 @@ export const reviewMessages = {
   review_audio_pending: ["待准备", "待準備", "Not prepared"],
   review_audio_busy: ["准备中", "準備中", "Preparing"],
   review_restricted_examples: ["例句受限", "例句受限", "Examples restricted"],
+  review_example_accent: ["例句口音", "例句口音", "Example accent"],
   review_sentence_count: ["{{count}} 条", "{{count}} 條", "{{count}}"],
   review_follow_notice: [
     "{{accent}}跟读尚不可用",
