@@ -19,7 +19,8 @@ import { ChartNoAxesColumnIcon, CheckIcon, Table2Icon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { useAuthStore } from "@/lib/auth";
-import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
+import type { ConsoleOutletContext } from "@/layouts/ConsoleLayout";
+import { useOutletContext } from "react-router-dom";
 import { Button as UIAction, Theme } from "@nyaapet/ui";
 import "@nyaapet/ui/styles.css";
 import type { CSSProperties, ReactNode } from "react";
@@ -38,14 +39,15 @@ function WeekButton({
   children,
   pressed,
   onClick,
+  theme,
   "aria-label": ariaLabel
 }: {
   children: ReactNode;
   pressed: boolean;
   onClick: () => void;
+  theme?: "light" | "dark";
   "aria-label"?: string;
 }) {
-  const { theme } = useDashboardTheme(true);
   return (
     <Theme mode={theme ?? "system"} style={dashboardUiStyle}>
       <UIAction
@@ -78,6 +80,7 @@ export function ContentTrend({
   generatedAt?: string;
   children?: React.ReactNode;
 }) {
+  const { theme } = useOutletContext<ConsoleOutletContext | undefined>() ?? {};
   const reducedMotion =
     !window.matchMedia ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -194,6 +197,7 @@ export function ContentTrend({
                     <WeekButton
                       onClick={() => setSelectedWeek(point.week_start)}
                       pressed={point.week_start === selected?.week_start}
+                      theme={theme}
                     >
                       {point.week_start}
                       {point.week_start === selected?.week_start && (
@@ -314,6 +318,7 @@ export function ContentTrend({
             aria-label={t("view_week", { date: point.week_start })}
             pressed={point.week_start === selected?.week_start}
             onClick={() => setSelectedWeek(point.week_start)}
+            theme={theme}
           >
             {point.week_start.slice(5).replace("-", ".")}
           </WeekButton>
