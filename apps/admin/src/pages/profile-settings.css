@@ -10,22 +10,22 @@
   gap: var(--ui-space-4);
 }
 
-.profile-settings__tabs > .ui-tabs-nav {
+.profile-settings__tabs > .ny-ui-tabs-nav {
   margin-bottom: var(--ui-space-5);
 }
 
-.profile-settings .ui-card-head-title h2 {
+.profile-settings .ny-ui-card-head-title h2 {
   margin: 0;
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-semibold);
   line-height: var(--ui-line-height);
 }
 
-.profile-settings .ui-card-head {
+.profile-settings .ny-ui-card-head {
   padding: var(--ui-space-4) var(--ui-space-6);
 }
 
-.profile-settings .ui-card-body {
+.profile-settings .ny-ui-card-body {
   padding: var(--ui-space-2) var(--ui-space-6);
 }
 
@@ -214,8 +214,8 @@
   .profile-settings {
     gap: var(--ui-space-5);
   }
-  .profile-settings .ui-card-head,
-  .profile-settings .ui-card-body {
+  .profile-settings .ny-ui-card-head,
+  .profile-settings .ny-ui-card-body {
     padding-inline: var(--ui-space-4);
   }
   .settings-provider__summary {

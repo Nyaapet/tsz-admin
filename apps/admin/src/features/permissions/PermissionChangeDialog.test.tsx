@@ -95,7 +95,8 @@ describe("单人/批量权限精确预览提交", () => {
       request_id: "r",
       targets: []
     });
-    const { committed } = mount({ expectedVersions: { a: 3 } });
+    const { client, committed } = mount({ expectedVersions: { a: 3 } });
+    const reload = vi.spyOn(client, "invalidateQueries");
     await screen.findByText("自动补齐：words.access、words.edit");
     expect(read).toHaveBeenCalledWith({
       catalog_version: "v1",
@@ -117,6 +118,20 @@ describe("单人/批量权限精确预览提交", () => {
         }
       ]
     });
+    const summaryInvalidation = reload.mock.calls
+      .map(([filters]) => filters)
+      .find((filters) => typeof filters?.predicate === "function");
+    expect(summaryInvalidation).toBeDefined();
+    expect(
+      summaryInvalidation!.predicate!({
+        queryKey: ["admin-admins", "permission-summary", ["a", "b"]]
+      } as never)
+    ).toBe(true);
+    expect(
+      summaryInvalidation!.predicate!({
+        queryKey: ["admin-admins", "list", { page: 1 }]
+      } as never)
+    ).toBe(false);
   });
 
   it("修改他人权限仅回读业务查询，不用targets覆盖当前超管profile或role", async () => {

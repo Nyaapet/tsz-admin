@@ -1,7 +1,7 @@
 import { useAccessTranslation, AccessText } from "../permissions/i18n";
 // 新建管理员弹窗（super_admin）：新账号手机号/昵称 + 当前超管手机确认码。
 // 密码由后端生成、等级恒为 admin，前端不再收集；创建成功把一次性临时密码交父级展示。
-// 校验对齐 openapi CreateAdminRequest：昵称禁 < > 及控制字符、手机 5–20 位。
+// 校验对齐 Rust CreateAdminRequest：昵称禁 < > 及控制字符、手机号为大陆 11 位号码。
 import { App, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Button } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
@@ -10,6 +10,7 @@ import type { CreateAdminInput } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useCreateAdmin, useRequestCreateAdminCode } from "./api";
+import "./admin-management.css";
 import { isAdminVerificationCode } from "../auth/verification-code";
 
 interface FormValues {
@@ -154,7 +155,7 @@ export function CreateAdminModal({
       <Form
         form={form}
         layout="vertical"
-        style={{ marginTop: 12 }}
+        className="admin-create-form"
         onValuesChange={(changed, values) => {
           setHasInput(Object.values(values).some(Boolean));
           setFieldErrors((current) => ({
@@ -180,15 +181,12 @@ export function CreateAdminModal({
               message: <AccessText message="enter_a_phone_number" />
             },
             {
-              min: 5,
-              max: 20,
-              message: (
-                <AccessText message="phone_numbers_must_be_5_20_characters" />
-              )
+              pattern: /^1[3-9]\d{9}$/,
+              message: "请输入有效的 11 位大陆手机号"
             }
           ]}
         >
-          <Input placeholder={t("phone_number_for_sign_in")} allowClear />
+          <Input placeholder="用于登录的 11 位手机号" allowClear />
         </Form.Item>
         <Form.Item
           name="display_name"
@@ -241,7 +239,7 @@ export function CreateAdminModal({
         >
           <Input
             placeholder={t(
-              "code_sent_to_the_current_super_administrator_s_phone"
+              "6_digit_code_sent_to_the_current_super_administrator_s_phone"
             )}
             maxLength={6}
             inputMode="numeric"

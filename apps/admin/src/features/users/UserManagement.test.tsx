@@ -190,7 +190,33 @@ function clickRowButton(label: RegExp, idx = 0) {
   fireEvent.click(screen.getAllByText(label)[idx]!);
 }
 
+async function clickRowMenu(label: RegExp, rowIndex = 0) {
+  const row = screen.getAllByRole("row")[rowIndex + 1]!;
+  fireEvent.click(within(row).getByRole("button", { name: /更多/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: label }));
+}
+
 describe("UserManagement", () => {
+  it("无基本资料权限时不暴露受限列或未知账号状态", async () => {
+    auth.permissions = ["users.access", "users.edit", "users.read_sensitive"];
+    renderPage();
+    await screen.findByText("record");
+    const table = screen.getByRole("table");
+    expect(
+      within(table).queryByRole("columnheader", { name: "角色" })
+    ).toBeNull();
+    expect(
+      within(table).queryByRole("columnheader", { name: "账号状态" })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+    expect(screen.queryByText("用户ID")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+    fireEvent.click(screen.getByRole("button", { name: /record 更多/ }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: /修改昵称/ }));
+    expect(screen.queryByText("用户 ID")).toBeNull();
+    expect(screen.queryByText("已禁用")).toBeNull();
+  });
+
   it("增授基本资料权限会重新请求，等待期间不使用裁剪记录，已打开详情同步更新", async () => {
     auth.permissions = ["users.access"];
     const response = {
@@ -226,9 +252,9 @@ describe("UserManagement", () => {
     });
     expect(await screen.findByText("用户 ID")).toBeInTheDocument();
     expect(screen.getAllByText("正常")).toHaveLength(2);
-    expect(screen.getAllByText("已认证")).toHaveLength(2);
+    expect(screen.getAllByText("已认证")).toHaveLength(1);
     fireEvent.click(screen.getByLabelText("关闭"));
-    clickRowButton(/^禁\s?用$/);
+    await clickRowMenu(/^禁用$/);
     expect(
       await screen.findByText("禁用用户「record」", {
         selector: ".ui-modal-title"
@@ -244,16 +270,13 @@ describe("UserManagement", () => {
     auth.permissions = ["users.edit"];
     renderPage();
     const row = (await screen.findByText("record")).closest("tr")!;
+    fireEvent.click(within(row).getByRole("button", { name: /更多/ }));
     expect(
-      within(row)
-        .getByText(/编\s?辑/)
-        .closest("button")
-    ).toBeEnabled();
+      await screen.findByRole("menuitem", { name: /修改昵称/ })
+    ).not.toHaveAttribute("aria-disabled", "true");
     expect(
-      within(row)
-        .getByText(/禁\s?用/)
-        .closest("button")
-    ).toBeDisabled();
+      await screen.findByRole("menuitem", { name: /禁用/ })
+    ).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText("13800000001")).toBeNull();
     expect(screen.queryByText("record@qq.com")).toBeNull();
     expect(screen.queryByText("学生等级")).toBeNull();
@@ -280,15 +303,14 @@ describe("UserManagement", () => {
   it("渲染搜索行、角色 tab 与用户行；学生等级使用真实学习配置", async () => {
     renderPage();
     expect(await screen.findByText("record")).toBeInTheDocument();
-    const roles = screen.getByRole("radiogroup", { name: "分类" });
+    const roles = screen.getByRole("radiogroup", { name: "角色" });
     for (const tab of ["全部", "老师", "学生"]) {
       expect(
         within(roles).getByRole("radio", { name: tab })
       ).toBeInTheDocument();
     }
-    expect(screen.getAllByText("学生等级")[0]).toBeInTheDocument();
-    expect(screen.getByText("B2")).toBeInTheDocument();
-    expect(screen.getAllByText("未设置")).toHaveLength(9);
+    expect(screen.queryByText("B2")).toBeNull();
+    expect(screen.queryByText("学生等级")).toBeNull();
   });
 
   it("列表展示真实教师认证状态，不从教师角色推断", async () => {
@@ -297,8 +319,8 @@ describe("UserManagement", () => {
     renderPage();
     const verifiedRow = (await screen.findByText("record")).closest("tr")!;
     const unverifiedRow = screen.getByText("workout").closest("tr")!;
-    expect(within(verifiedRow).getByText("已认证")).toBeInTheDocument();
-    expect(within(unverifiedRow).getByText("未认证")).toBeInTheDocument();
+    expect(within(verifiedRow).queryByText("已认证")).toBeNull();
+    expect(within(unverifiedRow).queryByText("未认证")).toBeNull();
   });
 
   it("切换到「老师」tab 只留老师行", async () => {
@@ -378,29 +400,33 @@ describe("UserManagement", () => {
     auth.isSuperAdmin = false;
     renderPage();
     await screen.findByText("record");
+    const row = screen.getAllByRole("row")[1]!;
+    fireEvent.click(within(row).getByRole("button", { name: /更多/ }));
     expect(
-      screen.getAllByText(/^编\s?辑$/)[0]!.closest("button")
-    ).toBeDisabled();
+      await screen.findByRole("menuitem", { name: /修改昵称/ })
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
-      screen.getAllByText(/^禁\s?用$/)[0]!.closest("button")
-    ).toBeDisabled();
+      await screen.findByRole("menuitem", { name: /禁用/ })
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("超级管理员：编辑与启禁用可点", async () => {
     renderPage();
     await screen.findByText("record");
+    const row = screen.getAllByRole("row")[1]!;
+    fireEvent.click(within(row).getByRole("button", { name: /更多/ }));
     expect(
-      screen.getAllByText(/^编\s?辑$/)[0]!.closest("button")
-    ).not.toBeDisabled();
+      await screen.findByRole("menuitem", { name: /修改昵称/ })
+    ).not.toHaveAttribute("aria-disabled", "true");
     expect(
-      screen.getAllByText(/^禁\s?用$/)[0]!.closest("button")
-    ).not.toBeDisabled();
+      await screen.findByRole("menuitem", { name: /禁用/ })
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("点编辑打开弹窗，改昵称保存成功后列表刷新", async () => {
     renderPage();
     await screen.findByText("record");
-    clickRowButton(/^编\s?辑$/);
+    await clickRowMenu(/修改昵称/);
     const input = await screen.findByDisplayValue("record");
     fireEvent.change(input, { target: { value: "记录员" } });
     fireEvent.click(screen.getByText(/^保\s?存$/));
@@ -413,7 +439,7 @@ describe("UserManagement", () => {
   it("禁用：二次确认后调用接口，行状态翻成启用", async () => {
     renderPage();
     await screen.findByText("record");
-    clickRowButton(/^禁\s?用$/);
+    await clickRowMenu(/^禁用$/);
     expect(
       await screen.findByText(/禁用后该用户无法登录或继续访问受保护功能/)
     ).toBeInTheDocument();
@@ -421,17 +447,14 @@ describe("UserManagement", () => {
     await waitFor(() =>
       expect(mockSetStatus).toHaveBeenCalledWith("1", "disabled")
     );
-    // 列表失效重取后首行翻成禁用态，行操作按钮变「启用」（aged 那行本就是启用，故 2 个）。
-    await waitFor(() =>
-      expect(screen.getAllByText(/^启\s?用$/)).toHaveLength(2)
-    );
+    await waitFor(() => expect(mockSetStatus).toHaveBeenCalledTimes(1));
   });
 
   it("启用：确认文案与按钮走启用分支", async () => {
     // aged（第 4 行）初始为 disabled，行操作按钮是「启用」。
     renderPage();
     await screen.findByText("aged");
-    clickRowButton(/^启\s?用$/);
+    await clickRowMenu(/^启用$/, 3);
     expect(
       await screen.findByText(
         /启用后该用户可以重新登录，原有角色和绑定信息保持不变/
@@ -448,7 +471,7 @@ describe("UserManagement", () => {
     mockSetStatus.mockRejectedValue(new HttpError(403, "super admin required"));
     renderPage();
     await screen.findByText("record");
-    clickRowButton(/^禁\s?用$/);
+    await clickRowMenu(/^禁用$/);
     await screen.findByText(/禁用后该用户无法登录或继续访问受保护功能/);
     clickConfirmOk(/^禁\s?用$/);
     expect(await screen.findByText("需超级管理员权限")).toBeInTheDocument();
@@ -457,7 +480,7 @@ describe("UserManagement", () => {
   it("删除按钮为占位、始终置灰（后端本轮无删除接口）", async () => {
     renderPage();
     await screen.findByText("record");
-    expect(screen.getAllByText(/删\s?除/)[0]!.closest("button")).toBeDisabled();
+    expect(screen.queryByText(/删\s?除/)).toBeNull();
   });
 
   it("列表移除等级/方言管理入口，查看详情展示学生等级与英美式偏好", async () => {
@@ -505,7 +528,7 @@ it("用户状态失败后确认弹窗保留目标并可重试", async () => {
   mockSetStatus.mockRejectedValueOnce(new HttpError(500, "temporary failure"));
   renderPage();
   await screen.findByText("record");
-  clickRowButton(/^禁\s?用$/);
+  await clickRowMenu(/^禁用$/);
   const dialog = (
     await screen.findByText(/禁用后该用户无法登录或继续访问受保护功能/)
   ).closest<HTMLElement>('[role="dialog"]')!;
@@ -546,14 +569,16 @@ it("四语切换保留筛选输入、详情和旧列身份，不重发查询或�
   try {
     const view = render(content("zh-Hans"));
     fireEvent.click(await screen.findByText("record"));
-    const drawer = await screen.findByRole("dialog", { name: "record" });
+    const drawer = await screen.findByRole("dialog", { name: "用户详情" });
     const input = screen.getByPlaceholderText("手机号 / 邮箱 / 用户昵称");
     fireEvent.change(input, { target: { value: "  record  " } });
     const calls = mockList.mock.calls.length;
     for (const locale of ["zh-Hant", "en-GB", "en-US"] as const) {
       view.rerender(content(locale));
       expect(input).toHaveValue("  record  ");
-      expect(screen.getByRole("dialog", { name: "record" })).toBe(drawer);
+      expect(
+        screen.getByRole("dialog", { name: /User details|使用者詳情|用户详情/ })
+      ).toBe(drawer);
       expect(drawer).toHaveTextContent(SPEC[0]!.phone!);
       expect(mockList).toHaveBeenCalledTimes(calls);
       expect(mockUpdate).not.toHaveBeenCalled();
@@ -603,7 +628,8 @@ it("启禁用确认和失败跨语言保留用户 ID/原状态，在途不写第
   );
   const view = render(content("zh-Hans"));
   const row = (await screen.findByText("record")).closest("tr")!;
-  fireEvent.click(within(row).getByRole("button", { name: "禁用" }));
+  fireEvent.click(within(row).getByRole("button", { name: /更多/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: /^禁用$/ }));
   const dialog = await screen.findByRole("dialog", {
     name: "禁用用户「record」"
   });

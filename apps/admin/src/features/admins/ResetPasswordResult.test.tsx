@@ -55,6 +55,18 @@ describe("ResetPasswordResult", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("关闭一次性密码弹窗前要求确认，避免误丢密码", async () => {
+    const onClose = vi.fn();
+    renderModal({ password: "abc123456789", onClose });
+
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(await screen.findByText("关闭后无法再次查看")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "仍要关闭" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("复制成功给出成功提示", async () => {
     mockCopy.mockResolvedValue(true);
     renderModal({ password: "Kd7mNpQ2rXt9", onClose: vi.fn() });

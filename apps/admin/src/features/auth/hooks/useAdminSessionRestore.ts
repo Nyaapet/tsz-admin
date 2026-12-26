@@ -1,11 +1,13 @@
 import { useSessionRecovery } from "@tsz/shared/auth";
-import { authRuntime } from "@/lib/auth";
+import { authRuntime, isAdminMockMode } from "@/lib/auth";
 import { env } from "@/lib/env";
 
+const mockRestoreSession = async () => undefined;
+
 export function useAdminSessionRestore() {
-  const restore =
-    import.meta.env.DEV && env.ADMIN_PERMISSION_MOCK
-      ? async () => undefined
+  const restoreSession =
+    isAdminMockMode || (import.meta.env.DEV && env.ADMIN_PERMISSION_MOCK)
+      ? mockRestoreSession
       : authRuntime.restoreSession;
-  return useSessionRecovery(restore, authRuntime.store.getState);
+  return useSessionRecovery(restoreSession, authRuntime.store.getState);
 }

@@ -77,7 +77,7 @@
 | ------------------------ | -------------------------------------------------------------------- | ---------------------------------------- |
 | 页面标题、日期、页级操作 | `PageHeader`（`title` / `actions` / `children` 作元信息）            | 自写 `h1`、`Typography.Title` 当页面标题 |
 | 内容分区                 | `Card`（`title` 内放 `h2`，`extra` 放链接或计数）                    | 自写带边框的 `div` / `section`           |
-| 列表                     | `AdminTable`（含列设置、工具栏、窄屏处理）                           | 裸 `Table` 加自定义工具栏                |
+| 管理列表                 | `AdminTable`（含列设置、工具栏、窄屏处理）                           | 裸 `Table` 加自定义工具栏                |
 | 筛选                     | 常显筛选用 `FilterForm`，展开式用 `SearchFilters`，沿用既有提交时机  | 改成逐键请求                             |
 | 普通表单                 | `@tsz/ui/admin/forms` 的 `Form` 与控件                               | 原生 `input` / `select`                  |
 | 连体控件                 | `Space.Compact`（输入 + 按钮、播放 + 输入）                          | 绝对定位把按钮叠进输入框                 |
@@ -93,6 +93,8 @@
 | 请求失败                 | 单次重试用 `RetryAlert`，复合操作用 `Alert`                          | 只弹 toast、显示为空数据                 |
 | 无权限                   | `Result status="403"` 或 `BusinessPermissionGuard`                   | 静默隐藏整页                             |
 
+`AdminTable` 用于页面级管理列表，包含筛选、列设置、批量操作、分页或固定列。详情抽屉内的关联结果、编辑器里的嵌入表格、审核内容中的专用对照表和需要独立布局的业务表可以继续使用基础 `Table` 或语义化 `<table>`。这类表格仍必须复用表格变量、空状态、加载状态和分页器，不得复制管理列表工具栏。
+
 #### 词表审核筛选试点
 
 仅 [Reviews.tsx](src/pages/Reviews.tsx) 的 `ReviewQueue` 筛选区可引入 `@nyaapet/ui` 和 `@nyaapet/ui/styles.css`。保留 `@tsz/ui/admin/editor` 的 `FilterForm` 和 `@tsz/ui/admin/forms` 的 `Form.Item`。关键词和审核状态分别使用试点包的 `Input` 和 `Select`，`Theme` 跟随控制台明暗偏好。
@@ -102,6 +104,18 @@
 #### 认证表单试点
 
 仅 AdminLoginForm.tsx 的手机号输入和登录主按钮可使用 @nyaapet/ui 的 Input、Button 和样式入口。验证码按钮、密码可见性、后台 Form、Alert、Space 和鉴权逻辑仍使用现有后台实现。ChangePassword、个人设置和其他业务页面不在此例外内。
+
+#### 账号设置按钮试点
+
+仅 `ProfileSettings.tsx` 的偏好、安全卡片和页面标签页可使用 `@nyaapet/ui` 的 `Button`、`Card`、`Tabs` 和样式入口。AI 账号、模型、权限、鉴权和设置数据仍由现有业务组件负责。其他后台页面继续使用 `@tsz/ui/admin/*`。
+
+#### 404 状态页试点
+
+仅 `NotFound.tsx` 的通用 `Result` 展示可使用 `@nyaapet/ui` 的 `Result` 和样式入口。独立外观偏好、路由处理和返回首页的 `Link` 仍由现有后台实现负责。其他状态页和业务页面继续使用 `@tsz/ui/admin/*`。
+
+#### 路由错误兜底试点
+
+仅 `RouteError.tsx` 的通用 `Result` 和错误页操作按钮可使用 `@nyaapet/ui` 的 `Result`、`Button` 和样式入口。`useRouteError`、资源错误判断、刷新保护、首页整页跳转和错误详情截断仍由现有页面负责。其他错误页和业务页面继续使用 `@tsz/ui/admin/*`。
 
 ### 2.3 通用组件与独立预览
 

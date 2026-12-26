@@ -10,7 +10,8 @@ vi.mock("@/lib/auth", async () => {
     useAuthStore: authRuntime.store,
     tokens: authRuntime.tokens,
     clearSession: authRuntime.clearSession,
-    api: authRuntime.api
+    api: authRuntime.api,
+    isAdminMockMode: false
   };
 });
 import { useAuthStore } from "@/lib/auth";
