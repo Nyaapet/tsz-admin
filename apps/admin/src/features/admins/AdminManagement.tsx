@@ -113,6 +113,13 @@ export function AdminManagement() {
   const statusVerb =
     confirmation?.record.status === "active" ? t("disable") : t("enable");
 
+  // 创建成功会先关闭建号弹窗，再在下一微任务打开密码交接弹窗。
+  // 两个 rc-dialog 同帧切换时，真实浏览器的关闭动画可能把新弹窗一并隐藏。
+  const handleAdminCreated = (result: { password: string; name: string }) => {
+    setCreateOpen(false);
+    queueMicrotask(() => setResetResult(result));
+  };
+
   const applyFilters = (values: FilterValues) => {
     setFilters({
       ...values,
@@ -679,7 +686,7 @@ export function AdminManagement() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onPendingChange={setCreatePending}
-        onCreated={(result) => setResetResult(result)}
+        onCreated={handleAdminCreated}
       />
       <ResetPasswordResult
         password={resetResult?.password ?? null}
