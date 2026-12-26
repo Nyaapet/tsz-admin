@@ -13,6 +13,7 @@ import {
   Spin,
   RetryAlert
 } from "@tsz/ui/admin/display";
+import { ChevronDown } from "lucide-react";
 import type { CertificationFile } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { api, usePermission } from "@/lib/auth";
@@ -228,20 +229,51 @@ export function UserResources({ userId }: { userId: string }) {
     }
   ];
   return (
-    <Space orientation="vertical" style={{ width: "100%", marginTop: 16 }}>
-      {resources
-        .filter((r) => r.allowed)
-        .map((r) => (
-          <Card key={r.key} size="small" title={r.title}>
-            {opened.includes(r.key) ? (
-              r.content
-            ) : (
-              <Button onClick={() => setOpened([...opened, r.key])}>
-                {r.viewLabel}
-              </Button>
-            )}
-          </Card>
-        ))}
-    </Space>
+    <Card size="small" title={t("resources_title")}>
+      <div className="user-management-resource-list">
+        {resources
+          .filter((r) => r.allowed)
+          .map((r) => {
+            const isOpen = opened.includes(r.key);
+            return (
+              <div className="user-management-resource" key={r.key}>
+                <div className="user-management-resource-row">
+                  <span>{r.title}</span>
+                  <Button
+                    type="link"
+                    size="small"
+                    aria-label={r.viewLabel}
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setOpened((current) =>
+                        isOpen
+                          ? current.filter((key) => key !== r.key)
+                          : [...current, r.key]
+                      )
+                    }
+                  >
+                    <span>{isOpen ? t("collapse") : t("view_short")}</span>
+                    <span className="sr-only">{r.viewLabel}</span>
+                    <ChevronDown
+                      size={14}
+                      aria-hidden="true"
+                      className={
+                        isOpen
+                          ? "user-management-resource-chevron-open"
+                          : undefined
+                      }
+                    />
+                  </Button>
+                </div>
+                {isOpen && (
+                  <div className="user-management-resource-content">
+                    {r.content}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+      </div>
+    </Card>
   );
 }

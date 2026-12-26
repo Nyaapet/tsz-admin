@@ -51,7 +51,7 @@ it("isolates admin refresh cookies between dev servers on the same host", async 
     const setCookie = (value: string) => {
       res.setHeader(
         "set-cookie",
-        `${cookieName}=${value}; Path=${apiPath}; HttpOnly; SameSite=Lax`
+        `${cookieName}=${value}; Path=${apiPath}; HttpOnly; SameSite=Lax; Secure`
       );
     };
     if (req.url === `${apiPath}/login`) {

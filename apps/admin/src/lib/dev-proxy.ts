@@ -76,11 +76,19 @@ export function buildAdminDevProxy(
           const cookies = response.headers["set-cookie"];
           if (!cookies) return;
           const scopedName = devCookieName(request.socket.localPort);
+          const insecureDevRequest = !(
+            request.socket as { encrypted?: boolean }
+          ).encrypted;
           response.headers["set-cookie"] = cookies.flatMap((cookie) => {
             if (!cookie.startsWith(`${ADMIN_REFRESH_COOKIE}=`)) return [cookie];
-            return scopedName
-              ? [scopedName + cookie.slice(ADMIN_REFRESH_COOKIE.length)]
-              : [];
+            if (!scopedName) return [];
+            const rewritten =
+              scopedName + cookie.slice(ADMIN_REFRESH_COOKIE.length);
+            return [
+              insecureDevRequest
+                ? rewritten.replace(/;\s*Secure\b/giu, "")
+                : rewritten
+            ];
           });
         });
       }

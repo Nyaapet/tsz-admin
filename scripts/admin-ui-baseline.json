@@ -165,13 +165,7 @@
   "apps/admin/src/features/teacher-certification/TeacherApplications.tsx": {
     "inline-visual-style": 2
   },
-  "apps/admin/src/features/users/EditUserModal.tsx": {
-    "inline-visual-style": 1
-  },
   "apps/admin/src/features/users/UserManagement.tsx": {
-    "inline-visual-style": 2
-  },
-  "apps/admin/src/features/users/UserResources.tsx": {
     "inline-visual-style": 1
   },
   "apps/admin/src/features/voices/dubbing-groups.css": {

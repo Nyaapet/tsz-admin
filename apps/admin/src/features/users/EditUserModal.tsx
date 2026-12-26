@@ -19,6 +19,7 @@ interface Props {
 export function EditUserModal({ user, onClose }: Props) {
   const { t } = useUserTranslation();
   const allowed = usePermission("users.edit");
+  const canReadSensitive = usePermission("users.read_sensitive");
   const { message } = App.useApp();
   const [form] = Form.useForm<{ display_name: string }>();
   const updateUser = useUpdateUser();
@@ -54,6 +55,7 @@ export function EditUserModal({ user, onClose }: Props) {
   return (
     <Modal
       open={!!user}
+      classNames={{ container: "user-management-edit-modal" }}
       title={t("edit_title")}
       okText={t("save")}
       cancelText={t("cancel")}
@@ -63,10 +65,28 @@ export function EditUserModal({ user, onClose }: Props) {
       onCancel={onClose}
       destroyOnHidden
     >
+      {user && (
+        <div className="user-management-edit-target">
+          <div className="user-management-edit-target-name">
+            {user.display_name}
+            <span>
+              {user.status === "active" ? t("active") : t("disabled")}
+            </span>
+          </div>
+          {canReadSensitive && (user.phone || user.email) && (
+            <div className="user-management-edit-target-contact">
+              {user.phone ?? user.email}
+            </div>
+          )}
+          <div className="user-management-edit-target-id">
+            {t("user_id_spaced")} {user.id}
+          </div>
+        </div>
+      )}
       <Form
         form={form}
         layout="vertical"
-        style={{ marginTop: 12 }}
+        className="user-management-edit-form"
         onValuesChange={(_, values) =>
           setChanged(values.display_name !== user?.display_name)
         }

@@ -147,8 +147,7 @@ describe("UserDetailDrawer", () => {
     expect(screen.getByText(label)).toBeInTheDocument();
     expect(screen.getByText("已禁用")).toBeInTheDocument();
     // 师生合一：教师仍展示自己作为学生时的等级。
-    expect(screen.getByText("学生")).toBeInTheDocument();
-    expect(screen.getByText("老师")).toBeInTheDocument();
+    expect(screen.getByText("学生 / 老师")).toBeInTheDocument();
   });
 
   it.each([true, false])("展示教师认证状态：%s", (verified) => {
