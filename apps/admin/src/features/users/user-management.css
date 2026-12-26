@@ -397,13 +397,22 @@
 .user-management-drawer-teacher .ui-btn {
   min-height: var(--ui-control-height-sm);
   padding-inline: 0;
+  border-color: transparent;
+  border-radius: var(--ui-border-radius);
+  background: transparent;
   color: var(--ui-color-error);
   font-size: var(--ui-font-size-compact);
 }
 
 .user-management-drawer-teacher .ui-btn:hover {
+  border-color: transparent;
   background: transparent;
   color: var(--ui-color-error-hover);
+}
+
+.user-management-drawer-teacher .ui-btn:focus-visible {
+  border-color: transparent;
+  background: var(--ui-color-error-bg);
 }
 
 .user-management-resource-list {
