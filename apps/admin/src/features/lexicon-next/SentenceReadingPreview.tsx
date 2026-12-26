@@ -385,16 +385,27 @@ export function SentenceReadingPreview({
     registers,
     domains
   ]);
-  const level =
+  const ungraded = rows.filter((row) => !sentenceLevels.includes(row.level));
+  const canShowAll =
+    review && (levels.selectable.length > 1 || ungraded.length > 0);
+  const selectedGrade =
     selected?.context === context && levels.selectable.includes(selected.level)
       ? selected.level
-      : levels.preferred;
-  const sorted = level
-    ? sortExamples(rows.filter((row) => row.level === level))
-    : [];
-  const ungraded = rows.filter(
-    (row) => !sentenceLevels.some((grade) => grade === row.level)
-  );
+      : undefined;
+  const level = selectedGrade ?? (review ? undefined : levels.preferred);
+  // 第 4 步按关联顺序列出阅读范围内的例句，只有主动选择等级才缩小范围。
+  const examples =
+    review && !level
+      ? rows.filter(
+          (row) =>
+            levels.selectable.includes(row.level) ||
+            !sentenceLevels.includes(row.level)
+        )
+      : sortExamples(rows.filter((row) => row.level === level));
+  if (review && preferredVariant) {
+    const index = examples.findIndex((row) => row.id === preferredVariant);
+    if (index > 0) examples.unshift(...examples.splice(index, 1));
+  }
   const firstEditable =
     onEditLevel &&
     ungraded.find((row) => {
@@ -406,7 +417,6 @@ export function SentenceReadingPreview({
           : canAdminResourceAction(actor, "sentences", "edit", source.owner_id))
       );
     });
-  const examples = review ? [...sorted, ...ungraded] : sorted;
   const pageContext = JSON.stringify([
     context,
     level,
@@ -506,21 +516,10 @@ export function SentenceReadingPreview({
       row.translations
     ]);
   };
-  // 自动切换口音时保留选中项和等级栏，和手动切换后的预览一致。
-  if (
-    compact &&
-    target === defaultTarget &&
-    !dialect &&
-    sorted.length &&
-    !ungraded.length
-  ) {
-    const row =
-      variants.find((v) => v.id === preferredVariant) ??
-      variants[0] ??
-      sorted[0]!;
+  const compactRow = (row: NextSentenceVariant) => {
     const key = translationScope(row);
     return (
-      <div className="review-sentence" aria-label={t("next_sentence_preview")}>
+      <div className="review-sentence" key={row.id}>
         <PronunciationPreviewControls
           size="small"
           pronunciationId={row.id}
@@ -573,72 +572,82 @@ export function SentenceReadingPreview({
         </small>
       </div>
     );
-  }
+  };
+  // 筛选掉未分级行也不能收起筛选器，否则无法取消筛选。
+  const summary =
+    compact &&
+    variants.length > 0 &&
+    variants.every((row) => sentenceLevels.includes(row.level));
+  const summaryOnly = summary && target === defaultTarget && !dialect;
   const gradeOptions = review ? levels.available : sentenceLevels;
+  const activeGrade = level ?? (canShowAll ? undefined : levels.preferred);
   const showAccent =
     review &&
     allVariants.some(
       (v) => v.locale !== defaultTarget && v.content.text.trim()
     );
-  const body = (
-    <div aria-label={t("next_sentence_preview")}>
-      <div className="next-sentence-fields">
-        {showAccent && (
-          <div className="review-example-accent">
-            <span>{t("review_example_accent")}</span>
-            <Segmented
-              aria-label={t("review_example_accent")}
-              value={target}
-              onChange={setDialect}
-              options={["en-GB", "en-US"].map((value) => ({
-                value,
-                label: t(value === "en-GB" ? "dialect_uk" : "dialect_us")
-              }))}
-            />
-          </div>
-        )}
-        <label>
-          {t("next_sentence_reading_level")}
-          <Select
-            aria-label={t("next_sentence_reading_level")}
-            value={reading}
-            options={sentenceLevels.map((value) => ({
+  const fields = (
+    <div className="next-sentence-fields">
+      {showAccent && (
+        <div className="review-example-accent">
+          <span>{t("review_example_accent")}</span>
+          <Segmented
+            aria-label={t("review_example_accent")}
+            value={target}
+            onChange={setDialect}
+            options={["en-GB", "en-US"].map((value) => ({
               value,
-              label: value
+              label: t(value === "en-GB" ? "dialect_uk" : "dialect_us")
             }))}
-            onChange={setReading}
+          />
+        </div>
+      )}
+      <label>
+        {t("next_sentence_reading_level")}
+        <Select
+          aria-label={t("next_sentence_reading_level")}
+          value={reading}
+          options={sentenceLevels.map((value) => ({
+            value,
+            label: value
+          }))}
+          onChange={setReading}
+        />
+      </label>
+      {(["registers", "domains"] as const).map((kind) => (
+        <label key={kind}>
+          {kind === "registers"
+            ? t("next_sentence_register")
+            : t("next_sentence_domain")}
+          <Select
+            mode="multiple"
+            aria-label={t("next_sentence_filter_label", {
+              label: t(
+                kind === "registers"
+                  ? "next_sentence_register"
+                  : "next_sentence_domain"
+              )
+            })}
+            value={kind === "registers" ? registers : domains}
+            placeholder={t("next_sentence_all")}
+            loading={catalog.isPending}
+            disabled={!catalog.data}
+            options={
+              catalog.data?.[kind].map((row) => ({
+                value: row.id,
+                label: localizedCatalogName(row, i18n.language)
+              })) ?? []
+            }
+            onChange={kind === "registers" ? setRegisters : setDomains}
           />
         </label>
-        {(["registers", "domains"] as const).map((kind) => (
-          <label key={kind}>
-            {kind === "registers"
-              ? t("next_sentence_register")
-              : t("next_sentence_domain")}
-            <Select
-              mode="multiple"
-              aria-label={t("next_sentence_filter_label", {
-                label: t(
-                  kind === "registers"
-                    ? "next_sentence_register"
-                    : "next_sentence_domain"
-                )
-              })}
-              value={kind === "registers" ? registers : domains}
-              placeholder={t("next_sentence_all")}
-              loading={catalog.isPending}
-              disabled={!catalog.data}
-              options={
-                catalog.data?.[kind].map((row) => ({
-                  value: row.id,
-                  label: localizedCatalogName(row, i18n.language)
-                })) ?? []
-              }
-              onChange={kind === "registers" ? setRegisters : setDomains}
-            />
-          </label>
-        ))}
-      </div>
-      {catalog.isError && (
+      ))}
+    </div>
+  );
+  const body = (
+    <div aria-label={t("next_sentence_preview")}>
+      {!summaryOnly && fields}
+      {!summaryOnly && catalog.isError && (
         <Alert
           type="error"
           title={t("next_sentence_catalog_failed")}
@@ -647,12 +656,25 @@ export function SentenceReadingPreview({
           }
         />
       )}
-      {gradeOptions.length > 0 && (
-        <Space wrap role="group" aria-label={t("next_sentence_level")}>
+      {gradeOptions.length > 0 && (!summaryOnly || canShowAll) && (
+        <Space
+          className="next-sentence-grades"
+          wrap
+          role="group"
+          aria-label={t("next_sentence_level")}
+        >
+          {canShowAll && (
+            <Button
+              aria-pressed={!level}
+              onClick={() => setSelected(undefined)}
+            >
+              {t("next_sentence_all")}
+            </Button>
+          )}
           {gradeOptions.map((grade) => (
             <Button
               key={grade}
-              aria-pressed={level === grade}
+              aria-pressed={activeGrade === grade}
               disabled={!levels.selectable.includes(grade)}
               onClick={() => setSelected({ context, level: grade })}
             >
@@ -680,7 +702,7 @@ export function SentenceReadingPreview({
           }
         />
       )}
-      {!sorted.length && !ungraded.length && (
+      {!examples.length && !ungraded.length && (
         <Empty
           description={
             variants.length
@@ -694,6 +716,7 @@ export function SentenceReadingPreview({
         />
       )}
       {examples.slice(0, shown).map((row) => {
+        if (summary) return compactRow(row);
         const source = sentenceByVariant.get(row.id)!;
         const scope = translationScope(row);
         return (

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
@@ -288,12 +294,111 @@ it.each([
     ).toBeVisible();
     expect(screen.getByText("first example.")).toBeVisible();
     expect(screen.getByText("first译文50")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "A2 · 1" }));
     expect(screen.getByText("second example.")).toBeVisible();
+    expect(screen.getByText("second译文50")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "全部", pressed: true })
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "A2 · 1" }));
+    expect(screen.queryByText("first example.")).toBeNull();
+    expect(screen.queryByText("first译文50")).toBeNull();
+    expect(screen.getByText("second example.")).toBeVisible();
+    expect(screen.getByText("second译文50")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "全部" }));
+    expect(screen.getByText("first译文50")).toBeVisible();
     expect(screen.getByText("second译文50")).toBeVisible();
     expect(requests.sentence).not.toHaveBeenCalled();
   }
 );
+
+it.each(["A1", "A2"])(
+  "Step 4 当前口音的多条例句同时预览，每条独立切换译文，第二条 %s",
+  (grade) => {
+    const first = resource("first", "A1");
+    const second = resource("second", grade);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SentenceReadingPreview
+          review
+          compact
+          ids={["first", "second"]}
+          target="en-GB"
+          medium="zh-Hans"
+          resources={{ first, second }}
+          preferredVariant="variant-second"
+          preferredTranslation="second-0"
+          requests={
+            {
+              equivalentCatalog: vi.fn(async () => ({
+                registers: [],
+                domains: []
+              }))
+            } as unknown as LexiconNextRequests
+          }
+        />
+      </QueryClientProvider>
+    );
+    expect(screen.getByText("first example.")).toBeVisible();
+    expect(screen.getByText("first译文50")).toBeVisible();
+    expect(screen.getByText("second example.")).toBeVisible();
+    expect(screen.getByText("second译文0")).toBeVisible();
+    expect(screen.getAllByTestId("player")).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole("button", { name: "切换译文" })[0]!);
+    expect(screen.queryByText("second译文0")).toBeNull();
+    expect(screen.getByText("first译文50")).toBeVisible();
+  }
+);
+
+it("全部等级遵守阅读上限，筛掉未分级例句后仍可继续调整筛选", async () => {
+  const low = resource("low", "A1");
+  const high = resource("high", "B1");
+  const pending = resource("pending", "");
+  low.draft.variants[0]!.metadata = {
+    register_ids: ["r1"],
+    domain_ids: [],
+    sources: []
+  };
+  const requests = {
+    equivalentCatalog: vi.fn(async () => ({
+      registers: [{ id: "r1", name_zh: "口语", name_en: "Spoken" }],
+      domains: []
+    }))
+  } as unknown as LexiconNextRequests;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SentenceReadingPreview
+        review
+        compact
+        ids={["low", "high", "pending"]}
+        target="en-GB"
+        medium="zh-Hans"
+        resources={{ low, high, pending }}
+        requests={requests}
+      />
+    </QueryClientProvider>
+  );
+  const choose = async (name: string, option: string) => {
+    const box = screen.getByRole("combobox", { name });
+    await waitFor(() => expect(box).toBeEnabled());
+    fireEvent.mouseDown(box);
+    fireEvent.click(
+      await screen.findByText(option, {
+        selector:
+          ".ui-select-dropdown:not(.ui-select-dropdown-hidden) .ui-select-item-option-content"
+      })
+    );
+  };
+  expect(screen.getByText("high译文50")).toBeVisible();
+  expect(screen.getByText("pending译文50")).toBeVisible();
+  await choose("英语阅读水平", "A1");
+  expect(screen.queryByText("high译文50")).toBeNull();
+  expect(screen.getByText("low译文50")).toBeVisible();
+  expect(screen.getByText("pending译文50")).toBeVisible();
+  await choose("筛选语体色彩", "口语");
+  expect(screen.queryByText("pending译文50")).toBeNull();
+  expect(screen.getByRole("combobox", { name: "筛选语体色彩" })).toBeVisible();
+  expect(screen.getByText("low译文50")).toBeVisible();
+});
 
 it.each([true, false])(
   "仅有美式未分级例句时直接显示原文、译文及来源，保留手动口音选择，摘要 %s",
