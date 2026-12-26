@@ -1170,6 +1170,29 @@ it("审计抽屉独立展示所查权限状态列", async () => {
         resource_id: "a",
         request_id: "request-1",
         metadata: { grant: ["words.edit"], revoke: [] }
+      },
+      {
+        id: "audit-2",
+        occurred_at: "2026-12-26T12:01:00Z",
+        actor_admin_id: "a",
+        action: "admin.permission_tags.items",
+        resource_type: "permission_tag",
+        resource_id: "tag-1",
+        request_id: "request-2",
+        metadata: {
+          before: { permissions: ["words.access"] },
+          after: { permissions: ["words.access", "words.edit"] }
+        }
+      },
+      {
+        id: "audit-3",
+        occurred_at: "2026-12-26T12:02:00Z",
+        actor_admin_id: "a",
+        action: "admin.permission_tags.rename",
+        resource_type: "permission_tag",
+        resource_id: "tag-1",
+        request_id: "request-3",
+        metadata: null
       }
     ],
     total: 1,
@@ -1186,4 +1209,10 @@ it("审计抽屉独立展示所查权限状态列", async () => {
   expect(
     within(drawer).getByRole("columnheader", { name: "调整内容" })
   ).toBeInTheDocument();
+  const permissionFilter = within(drawer).getAllByRole("searchbox")[1]!;
+  fireEvent.change(permissionFilter, { target: { value: "words.edit" } });
+  fireEvent.keyDown(permissionFilter, { key: "Enter", code: "Enter" });
+  await waitFor(() =>
+    expect(within(drawer).getAllByText("已变更")).toHaveLength(2)
+  );
 });

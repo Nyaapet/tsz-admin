@@ -8,6 +8,7 @@ import { loadEnv } from "vite";
 // 从而把测试配置并入本文件——@ 别名与 plugins 只此一处，避免三处（vite/vitest/tsconfig）漂移。
 import { defineConfig } from "vitest/config";
 import {
+  assertAdminPermissionMockAllowed,
   assertAdminTtsMockAllowed,
   parseBooleanEnvFlag
 } from "./src/lib/env-flags.ts";
@@ -65,9 +66,15 @@ export default defineConfig(({ mode, command }) => {
     "VITE_ADMIN_TTS_MOCK",
     false
   );
+  const adminPermissionMock = parseBooleanEnvFlag(
+    buildEnv.VITE_ADMIN_PERMISSION_MOCK,
+    "VITE_ADMIN_PERMISSION_MOCK",
+    false
+  );
 
   // production mode 禁止携带 mock；仅 tshb-test 的显式 test mode 构建可用于验收。
   assertAdminTtsMockAllowed(adminTtsMock, production, mode);
+  assertAdminPermissionMockAllowed(adminPermissionMock, production, mode);
 
   // dev 代理只在启动开发服务器（command === "serve"）时需要；`vite build` 产出的是纯
   // 静态包，不经这个代理，故其相关校验也不应耦合进构建成败——只在 serve 时构建代理。

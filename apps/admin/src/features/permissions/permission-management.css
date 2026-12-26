@@ -496,8 +496,57 @@
   gap: var(--ui-space-3);
 }
 
+/* 审计筛选遵循 Apple 控件节奏，搜索框和动作按钮保持独立间距。 */
+.permission-audit-drawer .permission-audit-filter-search {
+  width: 300px;
+  gap: var(--ui-space-2);
+  border-radius: 0;
+}
+
+.permission-audit-drawer .permission-audit-filter-search .ui-input,
+.permission-audit-drawer
+  .permission-audit-filter-search
+  .ui-input-affix-wrapper,
+.permission-audit-drawer
+  .permission-audit-filter-search
+  .ui-input-search-button {
+  border-radius: var(--ui-border-radius-dashboard-control);
+}
+
+.permission-audit-drawer .permission-audit-filter-search .ui-input,
+.permission-audit-drawer
+  .permission-audit-filter-search
+  .ui-input-affix-wrapper {
+  min-width: 0;
+  flex: 1 1 auto;
+  border-inline-end: 1px solid var(--ui-color-border);
+}
+
+.permission-audit-drawer
+  .permission-audit-filter-search
+  .ui-input-search-button {
+  border-inline-start: 1px solid var(--ui-color-border);
+  background: var(--ui-color-bg-container);
+  color: var(--ui-color-text);
+}
+
+.permission-audit-drawer .permission-audit-filter-search:focus-within {
+  outline: none;
+}
+
+.permission-audit-drawer .ui-table-tbody .ui-table-cell {
+  vertical-align: top;
+}
+
+@media (max-width: 850px) {
+  .permission-audit-drawer .permission-audit-filter-search {
+    width: min(100%, 300px);
+  }
+}
+
 .permission-audit-change {
-  min-width: 220px;
+  width: 220px;
+  min-width: 0;
 }
 
 .permission-audit-change .ui-typography-secondary {

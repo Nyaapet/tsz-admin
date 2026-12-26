@@ -106,6 +106,7 @@ function GrantedAdmins({
       )}
       <Table
         tableId="permission-admins"
+        showColumnSettings={false}
         locale={{
           emptyText: (
             <TableEmptyState message={t("no_administrators_have_access")} />
@@ -537,6 +538,7 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
         toolbar={
           <Space wrap key={filterResetKey}>
             <Input.Search
+              className="permission-audit-filter-search"
               key={filterResetKey}
               placeholder={t("administrator_id")}
               onSearch={(value) => {
@@ -545,6 +547,7 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
               }}
             />
             <Input.Search
+              className="permission-audit-filter-search"
               key={filterResetKey}
               placeholder={t("permission_key")}
               onSearch={(value) => {
@@ -563,6 +566,7 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
         }
 
         tableId="permission-audits"
+        showColumnSettings={false}
         locale={{
           emptyText: (
             <TableEmptyState
@@ -585,6 +589,7 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
         columns={[
           {
             title: t("time"),
+            width: 140,
             dataIndex: "occurred_at",
             render: (value: string) => (
               <Typography.Text>
@@ -594,17 +599,24 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
           },
           {
             title: t("actor"),
+            width: 140,
             dataIndex: "actor_admin_id",
-            render: (value: string) => <CopyableText value={value} />
+            render: (value: string) => (
+              <CopyableText value={value} ellipsis={140} />
+            )
           },
           {
             title: t("target"),
+            width: 140,
             dataIndex: "resource_id",
-            render: (value: string) => <CopyableText value={value} />
+            render: (value: string) => (
+              <CopyableText value={value} ellipsis={140} />
+            )
           },
           {
             key: "调整内容",
             title: t("change_details"),
+            width: 240,
             render: (_, row) => (
               <Flex vertical gap={4} className="permission-audit-change">
                 <Tag>{row.action}</Tag>
@@ -617,8 +629,29 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
           {
             key: "所查权限",
             title: t("permission_change_status"),
+            width: 110,
             render: (_, row) => {
-              const metadata = row.metadata as Record<string, unknown>;
+              const metadata =
+                row.metadata &&
+                typeof row.metadata === "object" &&
+                !Array.isArray(row.metadata)
+                  ? (row.metadata as Record<string, unknown>)
+                  : {};
+              const keysFromMetadata = (value: unknown): string[] => {
+                if (Array.isArray(value))
+                  return value.filter(
+                    (item): item is string => typeof item === "string"
+                  );
+                if (value && typeof value === "object") {
+                  const permissions = (value as { permissions?: unknown })
+                    .permissions;
+                  if (Array.isArray(permissions))
+                    return permissions.filter(
+                      (item): item is string => typeof item === "string"
+                    );
+                }
+                return [];
+              };
               const grant = Array.isArray(metadata.grant)
                 ? metadata.grant.filter(
                     (item): item is string => typeof item === "string"
@@ -629,8 +662,14 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
                     (item): item is string => typeof item === "string"
                   )
                 : [];
+              const before = keysFromMetadata(metadata.before);
+              const after = keysFromMetadata(metadata.after);
               const changed = key
-                ? grant.includes(key) || revoke.includes(key)
+                ? grant.includes(key) ||
+                  revoke.includes(key) ||
+                  (before.length > 0 || after.length > 0
+                    ? before.includes(key) !== after.includes(key)
+                    : false)
                 : undefined;
               return changed === undefined ? (
                 <Typography.Text type="secondary">—</Typography.Text>
@@ -643,8 +682,11 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
           },
           {
             title: t("request"),
+            width: 140,
             dataIndex: "request_id",
-            render: (value: string) => <CopyableText value={value} />
+            render: (value: string) => (
+              <CopyableText value={value} ellipsis={140} />
+            )
           }
         ]}
         pagination={{
@@ -769,6 +811,9 @@ export function PermissionManagement() {
     ])
   );
   const tags = catalog.data?.tags ?? [];
+  const detailsPermission = detailsKey
+    ? catalog.data?.permissions.find((item) => item.key === detailsKey)
+    : undefined;
   const tagTargets = tagTargetKey ? [tagTargetKey] : selected;
   const changeTagMembers = (
     tag: PermissionTag,
@@ -1592,11 +1637,9 @@ export function PermissionManagement() {
           onClose={() => setGrantedKey(undefined)}
         />
       )}
-      {detailsKey && catalog.data && (
+      {detailsPermission && catalog.data && (
         <PermissionDetails
-          permission={catalog.data.permissions.find(
-            (item) => item.key === detailsKey
-          )!}
+          permission={detailsPermission}
           catalog={catalog.data}
           permissionLabels={permissionLabels}
           tags={tags}
