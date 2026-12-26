@@ -4,12 +4,25 @@ import {
   useAccessTranslation,
   AccessText,
   accessLabel,
-  accessLabelSearchText
+  accessLabelSearchText,
+  type AccessKey
 } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
-import { SelectionBar, FilterForm } from "@tsz/ui/admin/editor";
+import { SelectionBar } from "@tsz/ui/admin/editor";
+import { FilterChip } from "@tsz/ui/admin/controls";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { XIcon, PlusIcon, RotateCwIcon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  HistoryIcon,
+  InfoIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCwIcon,
+  SearchIcon,
+  TagsIcon,
+  UsersRoundIcon,
+  XIcon
+} from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { App, Drawer, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import {
@@ -32,7 +45,8 @@ import {
   Form,
   Input,
   Radio,
-  Select
+  Select,
+  Segmented
 } from "@tsz/ui/admin/forms";
 import { Pagination } from "@tsz/ui/admin/table";
 import type { Dayjs } from "dayjs";
@@ -46,19 +60,14 @@ import { MODULE_LABELS, permissionModules } from "./labels";
 import { PermissionLabel } from "./PermissionLabel";
 
 const KIND_LABELS: Record<string, string> = {
-  page: "页面",
-  action: "操作",
-  scope: "范围"
+  page: "permission_kind_page",
+  action: "permission_kind_action",
+  scope: "permission_kind_scope"
 };
 const RISK_LABELS: Record<string, string> = {
-  low: "低",
-  medium: "中",
-  high: "高"
-};
-const RISK_COLORS: Record<string, string> = {
-  low: "green",
-  medium: "orange",
-  high: "red"
+  low: "低风险",
+  medium: "中风险",
+  high: "高风险"
 };
 const TAG_COLORS = [
   { value: "default", label: "默认" },
@@ -88,6 +97,7 @@ function GrantedAdmins({
     <Drawer
       open
       size={640}
+      className="permission-granted-drawer"
       title={t("administrators_with_access")}
       onClose={onClose}
     >
@@ -163,6 +173,7 @@ function BatchTargets({
       open
       fillHeight
       size={800}
+      className="permission-target-drawer"
       title={
         action === "grant"
           ? t("grant_access_in_bulk_select_administrators")
@@ -320,6 +331,176 @@ function BatchTargets({
   );
 }
 
+function PermissionDetails({
+  permission,
+  catalog,
+  permissionLabels,
+  tags,
+  onClose,
+  onViewAdmins,
+  onManageTags
+}: {
+  permission: NonNullable<UnifiedPermissionCatalog["permissions"]>[number];
+  catalog: UnifiedPermissionCatalog;
+  permissionLabels: Record<string, string>;
+  tags: PermissionTag[];
+  onClose: () => void;
+  onViewAdmins: () => void;
+  onManageTags: () => void;
+}) {
+  const { t } = useAccessTranslation();
+  const dependent = catalog.permissions.filter((item) =>
+    item.requires.includes(permission.key)
+  );
+  const indirect = permission.requires.flatMap((key) => {
+    const required = catalog.permissions.find((item) => item.key === key);
+    return required?.requires ?? [];
+  });
+  const permissionTags = tags.filter((tag) =>
+    tag.permissions.includes(permission.key)
+  );
+  return (
+    <Drawer
+      open
+      size={640}
+      title={accessLabel(permission.label, t)}
+      onClose={onClose}
+      className="permission-details-drawer"
+      footer={
+        <Space>
+          <Button icon={<TagsIcon />} onClick={onManageTags}>
+            {t("manage_tags")}
+          </Button>
+          <Button
+            type="primary"
+            icon={<UsersRoundIcon />}
+            onClick={onViewAdmins}
+          >
+            {t("view_administrators")}
+          </Button>
+        </Space>
+      }
+    >
+      <Flex vertical gap={20} className="permission-details">
+        <Flex align="center" gap={8} wrap>
+          <span className={`permission-risk-label is-${permission.risk_level}`}>
+            <span aria-hidden="true" />
+            {accessLabel(
+              RISK_LABELS[permission.risk_level] ?? permission.risk_level,
+              t
+            )}
+          </span>
+          <Typography.Text type="secondary">
+            {permissionModules(permission)
+              .map((key) => accessLabel(MODULE_LABELS[key] ?? key, t))
+              .join(" / ")}
+          </Typography.Text>
+          <Typography.Text type="secondary">
+            {t((KIND_LABELS[permission.kind] ?? permission.kind) as AccessKey)}
+          </Typography.Text>
+        </Flex>
+        {permission.description !== permission.label && (
+          <Typography.Paragraph>
+            {accessLabel(permission.description, t)}
+          </Typography.Paragraph>
+        )}
+        {permission.kind === "scope" && (
+          <Alert type="info" showIcon title={t("permission_scope_notice")} />
+        )}
+        <div className="permission-detail-facts">
+          <div>
+            <Typography.Text type="secondary">
+              {t("permission_identifier")}
+            </Typography.Text>
+            <Typography.Text copyable className="permission-key">
+              {permission.key}
+            </Typography.Text>
+          </div>
+          <div>
+            <Typography.Text type="secondary">{t("tags")}</Typography.Text>
+            <Flex gap={8} wrap>
+              {permissionTags.length ? (
+                permissionTags.map((tag) => (
+                  <PermissionLabel key={tag.id} color={tag.color}>
+                    {tag.name}
+                  </PermissionLabel>
+                ))
+              ) : (
+                <Typography.Text type="secondary">{t("none")}</Typography.Text>
+              )}
+            </Flex>
+          </div>
+        </div>
+        <section>
+          <Typography.Title level={3}>
+            {t("required_permissions_label")}
+          </Typography.Title>
+          <div className="permission-detail-list">
+            {permission.requires.length ? (
+              permission.requires.map((key) => (
+                <div key={key}>
+                  <span>{permissionLabels[key] ?? key}</span>
+                  <Typography.Text type="secondary">
+                    {accessLabel(
+                      MODULE_LABELS[
+                        catalog.permissions.find((item) => item.key === key)
+                          ?.module_key ?? ""
+                      ] ?? "",
+                      t
+                    )}
+                  </Typography.Text>
+                </div>
+              ))
+            ) : (
+              <Typography.Text type="secondary">{t("none")}</Typography.Text>
+            )}
+            {indirect.length > 0 && (
+              <Typography.Text type="secondary">
+                {t("indirect_dependency")} ·{" "}
+                {indirect
+                  .map((key) => permissionLabels[key] ?? key)
+                  .join(t("list_separator"))}
+              </Typography.Text>
+            )}
+          </div>
+        </section>
+        <section>
+          <Typography.Title level={3}>
+            {t("dependent_permissions")}{" "}
+            <Typography.Text type="secondary">
+              {t("permission_count", { count: dependent.length })}
+            </Typography.Text>
+          </Typography.Title>
+          <div className="permission-detail-list">
+            {dependent.length ? (
+              dependent.map((item) => (
+                <div key={item.key}>
+                  <span>{permissionLabels[item.key] ?? item.label}</span>
+                  <Typography.Text type="secondary">
+                    {accessLabel(
+                      MODULE_LABELS[item.module_key] ?? item.module_key,
+                      t
+                    )}
+                  </Typography.Text>
+                </div>
+              ))
+            ) : (
+              <Typography.Text type="secondary">
+                {t("no_dependent_permissions")}
+              </Typography.Text>
+            )}
+          </div>
+          {dependent.length > 0 && (
+            <Typography.Paragraph type="secondary">
+              {t("permission_dependency_summary")}
+            </Typography.Paragraph>
+          )}
+        </section>
+      </Flex>
+    </Drawer>
+  );
+}
+
 function PermissionAudits({ onClose }: { onClose: () => void }) {
   const { t } = useAccessTranslation();
   const [filterResetKey, setFilterResetKey] = useState(0);
@@ -345,6 +526,7 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
     <Drawer
       open
       size={960}
+      className="permission-audit-drawer"
       title={t("permission_and_tag_change_history")}
       onClose={onClose}
     >
@@ -401,15 +583,68 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
         refreshing={query.isRefetching}
         dataSource={query.data?.items ?? []}
         columns={[
-          { title: t("time"), dataIndex: "occurred_at" },
-          { title: t("actor"), dataIndex: "actor_admin_id" },
-          { title: t("actions"), dataIndex: "action" },
-          { title: t("target"), dataIndex: "resource_id" },
-          { title: t("request"), dataIndex: "request_id" },
+          {
+            title: t("time"),
+            dataIndex: "occurred_at",
+            render: (value: string) => (
+              <Typography.Text>
+                {value.replace("T", " ").replace("Z", "")}
+              </Typography.Text>
+            )
+          },
+          {
+            title: t("actor"),
+            dataIndex: "actor_admin_id",
+            render: (value: string) => <CopyableText value={value} />
+          },
+          {
+            title: t("target"),
+            dataIndex: "resource_id",
+            render: (value: string) => <CopyableText value={value} />
+          },
           {
             key: "调整内容",
             title: t("change_details"),
-            render: (_, row) => JSON.stringify(row.metadata)
+            render: (_, row) => (
+              <Flex vertical gap={4} className="permission-audit-change">
+                <Tag>{row.action}</Tag>
+                <Typography.Text type="secondary" ellipsis>
+                  {JSON.stringify(row.metadata)}
+                </Typography.Text>
+              </Flex>
+            )
+          },
+          {
+            key: "所查权限",
+            title: t("permission_change_status"),
+            render: (_, row) => {
+              const metadata = row.metadata as Record<string, unknown>;
+              const grant = Array.isArray(metadata.grant)
+                ? metadata.grant.filter(
+                    (item): item is string => typeof item === "string"
+                  )
+                : [];
+              const revoke = Array.isArray(metadata.revoke)
+                ? metadata.revoke.filter(
+                    (item): item is string => typeof item === "string"
+                  )
+                : [];
+              const changed = key
+                ? grant.includes(key) || revoke.includes(key)
+                : undefined;
+              return changed === undefined ? (
+                <Typography.Text type="secondary">—</Typography.Text>
+              ) : (
+                <Tag color={changed ? "green" : "default"}>
+                  {t(changed ? "permission_changed" : "permission_unchanged")}
+                </Tag>
+              );
+            }
+          },
+          {
+            title: t("request"),
+            dataIndex: "request_id",
+            render: (value: string) => <CopyableText value={value} />
           }
         ]}
         pagination={{
@@ -434,10 +669,14 @@ export function PermissionManagement() {
   });
   const [search, setSearch] = useState("");
   const [module, setModule] = useState<string>();
+  const [kind, setKind] = useState<string>();
+  const [risk, setRisk] = useState<string>();
   const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [showDescription, setShowDescription] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [batchAction, setBatchAction] = useState<"grant" | "revoke">();
   const [grantedKey, setGrantedKey] = useState<string>();
+  const [detailsKey, setDetailsKey] = useState<string>();
   const [managingTags, setManagingTags] = useState(false);
   const [tagTargetKey, setTagTargetKey] = useState<string>();
   const [tagSearch, setTagSearch] = useState("");
@@ -578,6 +817,8 @@ export function PermissionManagement() {
   const rows = (catalog.data?.permissions ?? []).filter(
     (permission) =>
       (!module || permissionModules(permission).includes(module)) &&
+      (!kind || permission.kind === kind) &&
+      (!risk || permission.risk_level === risk) &&
       (!search ||
         `${permission.key} ${accessLabelSearchText(permission.label)} ${accessLabelSearchText(permission.description)}`
           .toLowerCase()
@@ -589,74 +830,144 @@ export function PermissionManagement() {
             tag.permissions.includes(permission.key)
         ))
   );
+  const filteredOutSelected = selected.filter(
+    (key) => !rows.some((permission) => permission.key === key)
+  ).length;
   const openTagManager = (permissionKey?: string) => {
     setTagTargetKey(permissionKey);
     setTagSearch("");
     setManagingTags(true);
   };
+  const modules = new Set(
+    (catalog.data?.permissions ?? []).flatMap(permissionModules)
+  );
+  const riskLabel = (value: string) =>
+    accessLabel(RISK_LABELS[value] ?? value, t);
+  const kindLabel = (value: string) =>
+    t((KIND_LABELS[value] ?? value) as AccessKey);
+  const resetFilters = () => {
+    setSearch("");
+    setModule(undefined);
+    setKind(undefined);
+    setRisk(undefined);
+    setTagFilter([]);
+  };
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical gap={16} className="permission-library">
       <PageHeader
+        className="permission-heading"
         title={t("permission_management")}
         breadcrumb={<Breadcrumb items={[{ title: t("user_management") }]} />}
-      />
-      <FilterForm
         actions={
+          <Space wrap size={12}>
+            <Button icon={<HistoryIcon />} onClick={() => setAudits(true)}>
+              {t("change_history")}
+            </Button>
+            <Button icon={<TagsIcon />} onClick={() => openTagManager()}>
+              {t("manage_tags")}
+            </Button>
+          </Space>
+        }
+      >
+        <Space size={16} wrap className="permission-stats">
+          <Typography.Text type="secondary">
+            {t("business_modules")}
+            <Typography.Text strong>{modules.size}</Typography.Text>
+          </Typography.Text>
+          <Typography.Text type="secondary">
+            {t("permission_tag_count")}
+            <Typography.Text strong>{tags.length}</Typography.Text>
+          </Typography.Text>
+        </Space>
+      </PageHeader>
+      <Card className="permission-filter-panel" size="small">
+        <div className="permission-filter-types">
+          <Segmented
+            className="permission-segmented"
+            variant="surface"
+            aria-label={t("permission_list")}
+            value={kind ?? "all"}
+            options={(["all", "page", "action", "scope"] as const).map(
+              (value) => ({
+                value,
+                label: `${value === "all" ? t("all_permissions") : kindLabel(value)} ${
+                  (catalog.data?.permissions ?? []).filter(
+                    (permission) => value === "all" || permission.kind === value
+                  ).length
+                }`
+              })
+            )}
+            onChange={(value) => setKind(value === "all" ? undefined : value)}
+          />
+          <div
+            className="permission-risk-filters"
+            role="group"
+            aria-label={t("risk")}
+          >
+            {(["high", "medium", "low"] as const).map((value) => (
+              <FilterChip
+                key={value}
+                icon={
+                  <span
+                    className={`permission-risk-dot is-${value}`}
+                    aria-hidden="true"
+                  />
+                }
+                pressed={risk === value}
+                onPressedChange={(pressed) =>
+                  setRisk(pressed ? value : undefined)
+                }
+              >
+                {riskLabel(value)}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+        <div className="permission-filter-fields">
+          <Form.Item label={t("keyword")} className="permission-keyword-field">
+            <Input.Search
+              placeholder={t("permission_name_description")}
+              allowClear
+              value={search}
+              prefix={<SearchIcon aria-hidden="true" />}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </Form.Item>
+          <Form.Item label={t("module")}>
+            <Select
+              aria-label={t("module")}
+              allowClear
+              placeholder={t("all")}
+              value={module}
+              onChange={setModule}
+              options={[...modules].map((value) => ({
+                value,
+                label: accessLabel(MODULE_LABELS[value] ?? value, t)
+              }))}
+            />
+          </Form.Item>
+          <Form.Item label={t("permission_tags")}>
+            <Select
+              aria-label={t("permission_tags")}
+              mode="multiple"
+              allowClear
+              placeholder={t("all")}
+              value={tagFilter}
+              onChange={setTagFilter}
+              options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
+            />
+          </Form.Item>
           <Button
+            type="text"
             icon={<RotateCwIcon />}
-            onClick={() => {
-              setSearch("");
-              setModule(undefined);
-              setTagFilter([]);
-            }}
+            className="permission-reset"
+            onClick={resetFilters}
           >
             {t("reset")}
           </Button>
-        }
-      >
-        <Form.Item label={t("keyword")}>
-          <Input
-            placeholder={t("permission_name_description")}
-            allowClear
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </Form.Item>
-        <Form.Item label={t("module")}>
-          <Select
-            aria-label={t("module")}
-            allowClear
-            placeholder={t("all")}
-            value={module}
-            onChange={setModule}
-
-            options={[
-              ...new Set(
-                catalog.data?.permissions.flatMap(permissionModules) ?? []
-              )
-            ].map((value) => ({
-              value,
-              label: accessLabel(MODULE_LABELS[value] ?? value, t)
-            }))}
-          />
-        </Form.Item>
-        <Form.Item label={t("permission_tags")}>
-          <Select
-            aria-label={t("permission_tags")}
-            mode="multiple"
-            allowClear
-            placeholder={t("all")}
-            value={tagFilter}
-            onChange={setTagFilter}
-
-            options={tags.map((tag) => ({
-              value: tag.id,
-              label: tag.name
-            }))}
-          />
-        </Form.Item>
-      </FilterForm>
-      <Card size="small">
+        </div>
+      </Card>
+      <Card size="small" className="permission-results-panel">
         {catalog.isError && (
           <RetryAlert
             showIcon
@@ -670,38 +981,58 @@ export function PermissionManagement() {
         )}
         <Table
           toolbar={
-            <Space wrap>
+            selected.length ? (
               <SelectionBar
                 variant="inset"
                 label={t("batch_permissions")}
-                count={t("selected_count", { count: selected.length })}
+                count={
+                  filteredOutSelected
+                    ? t("selected_with_filtered_out", {
+                        count: selected.length,
+                        outside: filteredOutSelected
+                      })
+                    : t("selected_count", { count: selected.length })
+                }
               >
-                <Button
-                  type="primary"
-                  disabled={!selected.length}
-                  onClick={() => setBatchAction("grant")}
-                >
+                <Button type="primary" onClick={() => setBatchAction("grant")}>
+                  <UsersRoundIcon aria-hidden="true" />
                   {t("grant_access_in_bulk")}
                 </Button>
-                <Button
-                  danger
-                  disabled={!selected.length}
-                  onClick={() => setBatchAction("revoke")}
-                >
+                <Button danger onClick={() => setBatchAction("revoke")}>
+                  <MinusIcon aria-hidden="true" />
                   {t("revoke_access")}
                 </Button>
+                <Button type="text" onClick={() => openTagManager()}>
+                  <TagsIcon aria-hidden="true" />
+                  {t("batch_manage_tags")}
+                </Button>
               </SelectionBar>
-              <Button onClick={() => openTagManager()}>
-                {t("manage_tags")}
-              </Button>
-            </Space>
+            ) : (
+              <div className="permission-result-title">
+                <Typography.Title level={2}>
+                  {t("permission_list")}
+                </Typography.Title>
+                <Typography.Text type="secondary">
+                  {t("permission_total", { count: rows.length })}
+                </Typography.Text>
+              </div>
+            )
           }
           toolbarExtra={
-            <Space>
-              <Button onClick={() => setAudits(true)}>
-                {t("change_history")}
+            selected.length ? undefined : (
+              <Button
+                type="text"
+                aria-pressed={showDescription}
+                onClick={() => setShowDescription((value) => !value)}
+              >
+                <InfoIcon aria-hidden="true" />
+                {t(
+                  showDescription
+                    ? "collapse_description"
+                    : "expand_description"
+                )}
               </Button>
-            </Space>
+            )
           }
 
           tableId="permission-catalog"
@@ -709,11 +1040,17 @@ export function PermissionManagement() {
             emptyText: (
               <TableEmptyState
                 message={t("no_permissions")}
-                filtered={!!(search.trim() || module || tagFilter.length)}
+                filtered={
+                  !!(
+                    search.trim() ||
+                    module ||
+                    kind ||
+                    risk ||
+                    tagFilter.length
+                  )
+                }
                 onResetFilters={() => {
-                  setSearch("");
-                  setModule(undefined);
-                  setTagFilter([]);
+                  resetFilters();
                 }}
               />
             )
@@ -732,35 +1069,70 @@ export function PermissionManagement() {
           }}
           columns={[
             {
+              title: t("risk"),
+              width: 92,
+              dataIndex: "risk_level",
+              render: (value: string) => (
+                <span className={`permission-risk-label is-${value}`}>
+                  <span aria-hidden="true" />
+                  {accessLabel(RISK_LABELS[value] ?? value, t)}
+                </span>
+              )
+            },
+            {
               title: t("permission_name"),
               width: 220,
               fixed: "left",
               dataIndex: "label",
-              render: (label: string) => accessLabel(label, t)
+              render: (label: string, permission) => (
+                <div className="permission-name-cell">
+                  <Button
+                    type="text"
+                    className="permission-name-button"
+                    onClick={() => setDetailsKey(permission.key)}
+                  >
+                    {accessLabel(label, t)}
+                    <ChevronRightIcon aria-hidden="true" />
+                  </Button>
+                  {permission.kind === "scope" && (
+                    <Typography.Text type="secondary">
+                      {t("permission_scope_notice")}
+                    </Typography.Text>
+                  )}
+                </div>
+              )
             },
-            {
-              title: t("description_b110d4"),
-              dataIndex: "description",
-              render: (description: string) => accessLabel(description, t),
-              width: 340
-            },
+            ...(showDescription
+              ? [
+                  {
+                    title: t("description_b110d4"),
+                    dataIndex: "description",
+                    render: (description: string) =>
+                      accessLabel(description, t),
+                    width: 340
+                  }
+                ]
+              : []),
             {
               key: "所属板块",
               title: t("module"),
               width: 140,
               render: (_, p) => (
-                <>
-                  <div>
-                    {permissionModules(p)
-                      .map((key) => accessLabel(MODULE_LABELS[key] ?? key, t))
-                      .join(" / ")}
-                  </div>
-                  <Typography.Text type="secondary">
-                    {p.kind === "action"
-                      ? t("permission_kind_action")
-                      : accessLabel(KIND_LABELS[p.kind] ?? p.kind, t)}
-                  </Typography.Text>
-                </>
+                <Typography.Text>
+                  {permissionModules(p)
+                    .map((key) => accessLabel(MODULE_LABELS[key] ?? key, t))
+                    .join(" / ")}
+                </Typography.Text>
+              )
+            },
+            {
+              key: "权限类型",
+              title: t("permission_type"),
+              width: 96,
+              render: (_, p) => (
+                <Typography.Text type="secondary">
+                  {t((KIND_LABELS[p.kind] ?? p.kind) as AccessKey)}
+                </Typography.Text>
               )
             },
             {
@@ -773,16 +1145,6 @@ export function PermissionManagement() {
                     .map((key) => permissionLabels[key] ?? key)
                     .join(t("list_separator")) || t("none")}
                 </span>
-              )
-            },
-            {
-              title: t("risk"),
-              width: 80,
-              dataIndex: "risk_level",
-              render: (risk: string) => (
-                <Tag color={RISK_COLORS[risk]}>
-                  {accessLabel(RISK_LABELS[risk] ?? risk, t)}
-                </Tag>
               )
             },
             {
@@ -870,12 +1232,22 @@ export function PermissionManagement() {
             },
             {
               key: "已授权管理员",
-              title: t("administrators_with_access_845c88"),
+              title: t("actions"),
               width: 160,
               render: (_, p) => (
-                <Button type="link" onClick={() => setGrantedKey(p.key)}>
-                  {t("view_administrators")}
-                </Button>
+                <Space size={8}>
+                  <Button type="link" onClick={() => setGrantedKey(p.key)}>
+                    {t("view_administrators")}
+                  </Button>
+                  <Button
+                    type="text"
+                    aria-label={t("permission_details")}
+                    onClick={() => setDetailsKey(p.key)}
+                  >
+                    {t("permission_details")}
+                    <ChevronRightIcon aria-hidden="true" />
+                  </Button>
+                </Space>
               )
             }
           ]}
@@ -886,6 +1258,7 @@ export function PermissionManagement() {
         open={managingTags}
         title={t("manage_tags")}
         size={640}
+        className="permission-tags-drawer"
         onClose={() => {
           setManagingTags(false);
           setTagTargetKey(undefined);
@@ -1217,6 +1590,25 @@ export function PermissionManagement() {
         <GrantedAdmins
           permissionKey={grantedKey}
           onClose={() => setGrantedKey(undefined)}
+        />
+      )}
+      {detailsKey && catalog.data && (
+        <PermissionDetails
+          permission={catalog.data.permissions.find(
+            (item) => item.key === detailsKey
+          )!}
+          catalog={catalog.data}
+          permissionLabels={permissionLabels}
+          tags={tags}
+          onClose={() => setDetailsKey(undefined)}
+          onViewAdmins={() => {
+            setGrantedKey(detailsKey);
+            setDetailsKey(undefined);
+          }}
+          onManageTags={() => {
+            openTagManager(detailsKey);
+            setDetailsKey(undefined);
+          }}
         />
       )}
       {audits && <PermissionAudits onClose={() => setAudits(false)} />}
