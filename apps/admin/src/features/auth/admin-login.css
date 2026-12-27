@@ -427,6 +427,33 @@
 }
 .admin-login__form {
   --ny-radius: var(--ui-border-radius-lg);
+  --ny-ui-control-height: var(--ui-control-height-lg);
+  --ny-ui-control-height-sm: var(--ui-control-height-sm);
+  --ny-ui-control-height-lg: var(--ui-control-height-lg);
+  --ny-ui-border-radius: var(--ui-border-radius-lg);
+  --ny-ui-border-radius-inner: var(
+    --ui-border-radius-inner,
+    var(--ui-border-radius-sm)
+  );
+  --ny-ui-font-family: var(--ui-font-family);
+  --ny-ui-font-size: var(--ui-font-size);
+  --ny-ui-color-text: var(--ui-color-text);
+  --ny-ui-color-text-secondary: var(--ui-color-text-secondary);
+  --ny-ui-color-text-tertiary: var(--ui-color-text-tertiary);
+  --ny-ui-color-text-disabled: var(--ui-color-text-disabled);
+  --ny-ui-color-bg-raised: var(--ui-color-bg-container);
+  --ny-ui-color-bg-container: var(--ui-color-bg-container);
+  --ny-ui-color-border: var(--ui-color-border);
+  --ny-ui-color-border-secondary: var(--ui-color-border-secondary);
+  --ny-ui-color-fill-secondary: var(--ui-color-fill-secondary);
+  --ny-ui-color-fill-alter: var(--ui-color-fill-alter);
+  --ny-ui-color-bg-disabled: var(--ui-color-bg-disabled);
+  --ny-ui-color-primary: var(--ui-color-primary);
+  --ny-ui-color-primary-ink: var(--ui-color-primary-ink);
+  --ny-ui-color-link: var(--ui-color-link);
+  --ny-ui-color-selected: var(--ui-color-primary-bg);
+  --ny-ui-focus-ring: var(--ui-focus-ring);
+  --ny-ui-control-focus-offset: var(--ui-control-focus-offset);
 }
 .admin-login__submit.ny-button {
   display: flex;
