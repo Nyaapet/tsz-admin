@@ -11,12 +11,29 @@ import type {
 
 export const exampleLevels: CEFRLevel[] = [...CEFR_LEVELS];
 export const sentenceLevels: string[] = exampleLevels;
-export const sentenceStyles = {
+export const legacySentenceStyles = {
   word_for_word: "next_sentence_style_literal",
   balanced_fluency: "next_sentence_style_fluent",
   adapted_creation: "next_sentence_style_adapted"
 } as const;
-export function freedomCategory(value: number) {
+export const sentenceStyles = {
+  ...legacySentenceStyles,
+  metaphrase: "next_sentence_style_metaphrase",
+  paraphrase: "next_sentence_style_paraphrase",
+  transcreation: "next_sentence_style_transcreation",
+  transcreation_pro: "next_sentence_style_transcreation_pro",
+  transcreation_max: "next_sentence_style_transcreation_max"
+} as const;
+export type TranslationFreedomBand =
+  | "metaphrase"
+  | "paraphrase"
+  | "transcreation"
+  | "transcreation_pro"
+  | "transcreation_max";
+export type LegacyTranslationStyle = keyof typeof legacySentenceStyles;
+export function freedomCategory(
+  value: number
+): TranslationFreedomBand | undefined {
   if (
     !Number.isFinite(value) ||
     value < 0 ||
@@ -24,14 +41,49 @@ export function freedomCategory(value: number) {
     Math.abs(value * 10 - Math.round(value * 10)) > 1e-8
   )
     return undefined;
-  return value <= 100 / 3
+  return value <= 30
+    ? "metaphrase"
+    : value <= 60
+      ? "paraphrase"
+      : value <= 80
+        ? "transcreation"
+        : value <= 94
+          ? "transcreation_pro"
+          : "transcreation_max";
+}
+export function legacyStyleForFreedom(
+  value: number
+): LegacyTranslationStyle | undefined {
+  const category = freedomCategory(value);
+  if (!category) return undefined;
+  return category === "metaphrase"
     ? "word_for_word"
-    : value <= 200 / 3
+    : category === "paraphrase"
       ? "balanced_fluency"
       : "adapted_creation";
 }
 export function translationStyle(row: NextSentenceTranslation) {
-  return row.metadata ? freedomCategory(row.metadata.freedom ?? 0) : row.style;
+  if (!row.metadata) return row.style;
+  if (row.metadata.freedom == null) return "word_for_word";
+  return freedomCategory(row.metadata.freedom) ?? row.style;
+}
+export function matchesTranslationBand(
+  row: NextSentenceTranslation,
+  band: TranslationFreedomBand
+) {
+  const style = translationStyle(row);
+  if (band === "metaphrase")
+    return style === "metaphrase" || style === "word_for_word";
+  if (band === "paraphrase")
+    return style === "paraphrase" || style === "balanced_fluency";
+  if (band === "transcreation")
+    return (
+      style === "transcreation" ||
+      style === "transcreation_pro" ||
+      style === "transcreation_max" ||
+      style === "adapted_creation"
+    );
+  return style === band;
 }
 export function normalizeTranslationFreedom(
   row: NextSentenceTranslation
@@ -39,7 +91,7 @@ export function normalizeTranslationFreedom(
   const freedom = row.metadata?.freedom ?? 0;
   return {
     ...row,
-    style: freedomCategory(freedom) ?? row.style,
+    style: legacyStyleForFreedom(freedom) ?? row.style,
     metadata: { ...row.metadata, freedom, sources: row.metadata?.sources ?? [] }
   };
 }
@@ -168,14 +220,14 @@ export function nextTranslation(
       seen,
       missing: undefined
     };
-  const preferred: keyof typeof sentenceStyles | undefined =
+  const preferred: TranslationFreedomBand | undefined =
     clicks === 0
       ? sentenceLevels.indexOf(reading) >= sentenceLevels.indexOf("B1")
-        ? "adapted_creation"
-        : "word_for_word"
+        ? "transcreation"
+        : "metaphrase"
       : undefined;
   const group = preferred
-    ? other.filter((row) => translationStyle(row) === preferred)
+    ? other.filter((row) => matchesTranslationBand(row, preferred))
     : [];
   let unseen = other.filter((row) => !seen.includes(row.id));
   const restart = !group.length && !unseen.length;
@@ -185,7 +237,7 @@ export function nextTranslation(
     row,
     seen: [...(restart ? (current ? [current] : []) : seen), row.id],
     missing:
-      preferred && !rows.some((row) => translationStyle(row) === preferred)
+      preferred && !rows.some((row) => matchesTranslationBand(row, preferred))
         ? preferred
         : undefined
   };

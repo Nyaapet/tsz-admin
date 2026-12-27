@@ -254,9 +254,22 @@ export const nextSentenceMessages = {
     "產生配音並儲存",
     "Generate audio and save"
   ],
-  next_sentence_style_literal: ["直译", "直譯", "Literal"],
-  next_sentence_style_fluent: ["意译", "意譯", "Fluent"],
-  next_sentence_style_adapted: ["创译", "創譯", "Adapted"],
+  next_sentence_style_literal: ["直译", "直譯", "Metaphrase"],
+  next_sentence_style_fluent: ["意译", "意譯", "Paraphrase"],
+  next_sentence_style_adapted: ["创译", "創譯", "Transcreation"],
+  next_sentence_style_metaphrase: ["直译", "直譯", "Metaphrase"],
+  next_sentence_style_paraphrase: ["意译", "意譯", "Paraphrase"],
+  next_sentence_style_transcreation: ["创译", "創譯", "Transcreation"],
+  next_sentence_style_transcreation_pro: [
+    "创译 Pro",
+    "創譯 Pro",
+    "Transcreation Pro"
+  ],
+  next_sentence_style_transcreation_max: [
+    "创译 Max",
+    "創譯 Max",
+    "Transcreation Max"
+  ],
   next_sentence_translation_required: [
     "译文不能为空；不需要的译文请移除",
     "譯文不得留空。請移除不需要的譯文",

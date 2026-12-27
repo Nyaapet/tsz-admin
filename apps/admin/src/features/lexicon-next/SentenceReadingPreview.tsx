@@ -43,6 +43,7 @@ import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import {
   exampleLevelContext,
   examplePreviewLocale,
+  matchesTranslationBand,
   nextTranslation,
   randomTranslation,
   sentenceLevels,
@@ -101,8 +102,8 @@ function TranslationChoice({
   const [initial, setState] = useState<Session>(() => {
     const saved = memory.get(scope);
     if (saved) return saved;
-    const preferred = rows.filter(
-      (row) => translationStyle(row) === "balanced_fluency"
+    const preferred = rows.filter((row) =>
+      matchesTranslationBand(row, "paraphrase")
     );
     const selected =
       rows.find((r) => r.id === preferredTranslation) ??
@@ -112,9 +113,7 @@ function TranslationChoice({
       seen: selected ? [selected.id] : [],
       clicks: 0,
       missing:
-        selected && !preferred.length
-          ? ("balanced_fluency" as const)
-          : undefined
+        selected && !preferred.length ? ("paraphrase" as const) : undefined
     };
     memory.set(scope, initial);
     return initial;

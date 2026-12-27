@@ -73,6 +73,7 @@ import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import {
   freedomCategory,
+  legacyStyleForFreedom,
   sentenceStyles,
   translationStyle,
   sentenceError
@@ -463,7 +464,7 @@ function InlineSentenceCard({
                   v.id === row.id
                     ? {
                         ...v,
-                        style: freedomCategory(freedom ?? 0) ?? v.style,
+                        style: legacyStyleForFreedom(freedom ?? 0) ?? v.style,
                         metadata: {
                           sources: v.metadata?.sources ?? [],
                           freedom: freedom ?? 0

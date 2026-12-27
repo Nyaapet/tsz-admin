@@ -100,8 +100,10 @@ it("等级切换保留译文选择；滑块和键盘只选择已有译文，不�
   const { requests } = setup();
   await screen.findByText("high example.");
   expect(screen.getByText("high译文50")).toBeVisible();
+  expect(screen.getByText("意译")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "切换译文" }));
   expect(screen.getByText("high译文100")).toBeVisible();
+  expect(screen.getByText("创译 Max")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "A1 · 1" }));
   await screen.findByText("low example.");
   fireEvent.click(screen.getByRole("button", { name: "B1 · 1" }));
