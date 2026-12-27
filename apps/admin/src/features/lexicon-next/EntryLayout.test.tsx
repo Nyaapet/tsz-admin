@@ -167,7 +167,7 @@ it("按旧版顺序展示七项，释义和译词按所属词义计数", () => {
   expect(expand("基本词性").getByText("名词")).toBeVisible();
   const meanings = expand("多维词义");
   expect(meanings.getByRole("button").parentElement).toHaveTextContent("2 项");
-  expect(meanings.getByText("中心")).toBeVisible();
+  expect(meanings.getByText("中央")).toBeVisible();
   expect(meanings.getByText("未填写释义")).toBeVisible();
   expect(meanings.getByRole("button")).toHaveAttribute(
     "data-readiness-state",
@@ -346,14 +346,14 @@ it.each([
   );
   fireEvent.click(screen.getByRole("button", { name: "展开词条概览" }));
   const meanings = expand("多维词义");
-  expect(meanings.getByText("中心").closest("li")).toHaveAttribute(
+  expect(meanings.getByText("中央").closest("li")).toHaveAttribute(
     "data-pending",
     "true"
   );
   expect(screen.getByText("4/7")).toBeVisible();
 
   rerender(editor(withBinding(repair)));
-  expect(meanings.getByText("中心").closest("li")).toHaveAttribute(
+  expect(meanings.getByText("中央").closest("li")).toHaveAttribute(
     "data-pending",
     "false"
   );

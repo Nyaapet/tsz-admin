@@ -81,10 +81,10 @@ export type ReviewProps = ComponentProps<typeof Preview> & {
   feedback?: ReviewFeedback;
 };
 type MeaningView = NextEntryView["meanings"][number];
-function reviewGloss(meaning: MeaningView, target: string) {
+export function reviewGloss(meaning: MeaningView, target: string) {
   return [
-    ...meaning.equivalents,
     ...meaning.medium_definitions,
+    ...meaning.equivalents,
     ...preferredLocaleRows(meaning.target_definitions, target),
     ...meaning.target_definitions
   ].find((row) => row.text.trim())?.text;

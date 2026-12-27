@@ -2,7 +2,7 @@ import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/
 import { defaultLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { recommendDefinitionGrammar } from "./definitionSuggestion";
 import { describe, expect, it } from "vitest";
-import type { NextDraft } from "@tsz/types";
+import type { NextDraft, NextMeaning } from "@tsz/types";
 import {
   previewDraft,
   draftProblem,
@@ -12,8 +12,67 @@ import {
   grammarDraftForSave,
   grammarMatchesMeaning,
   grammarSelectMatchesMeaning,
-  normalizeGrammarVariants
+  normalizeGrammarVariants,
+  meaningSummary
 } from "./model";
+
+describe("meaningSummary", () => {
+  it("媒介语有多条释义时取第一条非空释义而不是译词", () => {
+    const meaning: NextMeaning = {
+      id: "meaning",
+      part_of_speech: null,
+      definitions: [
+        { id: "blank", locale: "zh-Hans", text: "  ", style: "definition" },
+        {
+          id: "first",
+          locale: "zh-Hans",
+          text: "第一条释义",
+          style: "definition"
+        },
+        {
+          id: "second",
+          locale: "zh-Hans",
+          text: "第二条释义",
+          style: "definition"
+        }
+      ],
+      equivalents: [{ id: "equivalent", locale: "zh-Hans", text: "译词" }]
+    };
+
+    expect(meaningSummary(meaning, "en-GB", "zh-Hans")).toBe("第一条释义");
+  });
+
+  it("媒介语没有释义时使用媒介语译词作为兜底", () => {
+    const meaning: NextMeaning = {
+      id: "meaning",
+      part_of_speech: null,
+      definitions: [],
+      equivalents: [{ id: "equivalent", locale: "zh-Hans", text: "译词" }]
+    };
+
+    expect(meaningSummary(meaning, "en-GB", "zh-Hans")).toBe("译词");
+  });
+
+  it("媒介语没有释义和译词时回退目标语释义", () => {
+    const meaning: NextMeaning = {
+      id: "meaning",
+      part_of_speech: null,
+      definitions: [
+        {
+          id: "target",
+          locale: "en-GB",
+          text: "target definition",
+          style: "definition"
+        }
+      ],
+      equivalents: []
+    };
+
+    expect(meaningSummary(meaning, "en-GB", "zh-Hans")).toBe(
+      "target definition"
+    );
+  });
+});
 
 it("只为缺失的已配置词性补模板，保留已有内容、共享区间和稳定身份", () => {
   const initial: NextDraft = {
