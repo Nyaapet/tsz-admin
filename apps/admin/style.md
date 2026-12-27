@@ -103,7 +103,7 @@
 
 #### 认证表单试点
 
-仅 AdminLoginForm.tsx 的手机号输入和登录主按钮可使用 @nyaapet/ui 的 Input、Button 和样式入口。验证码按钮、密码可见性、后台 Form、Alert、Space 和鉴权逻辑仍使用现有后台实现。ChangePassword、个人设置和其他业务页面不在此例外内。
+仅 AdminLoginForm.tsx 的手机号、登录密码、验证码输入和验证码/登录按钮可使用 @nyaapet/ui 的 TextInput、Button、Space 和样式入口。后台 Form、Alert 和鉴权逻辑仍使用现有后台实现。ChangePassword、个人设置和其他业务页面不在此例外内。
 
 #### 账号设置按钮试点
 
