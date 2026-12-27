@@ -26,6 +26,8 @@ interface Props {
   headerAction?: ReactNode;
   pageHeading?: ReactNode;
   overviewInHeader?: boolean;
+  showPageHeading?: boolean;
+  detachOverviewContentWhenClosed?: boolean;
   dictionary?: { path: string; label: string; back: string };
   stepLabels?: Partial<
     Record<WordCreationStep, { title: string; subtitle?: string }>
@@ -54,6 +56,8 @@ export function WordCreationLayout({
   pageHeading,
   headerAction,
   overviewInHeader = false,
+  showPageHeading = false,
+  detachOverviewContentWhenClosed = false,
   dictionary,
   stepLabels,
   reachableSteps,
@@ -143,7 +147,7 @@ export function WordCreationLayout({
         content: `word-creation-content${isBasicsStep ? " word-creation-content--basics" : ""}`
       }}
       heading={
-        headerAction || overviewInHeader
+        headerAction || overviewInHeader || showPageHeading
           ? (pageHeading ?? breadcrumb)
           : breadcrumb
       }
@@ -188,6 +192,7 @@ export function WordCreationLayout({
             pageRef={pageRef}
             step={currentStep}
             onOpen={onOverviewOpen}
+            detachWhenClosed={detachOverviewContentWhenClosed}
           >
             {summary}
           </FloatingEntryOverview>

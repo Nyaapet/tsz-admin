@@ -2577,22 +2577,35 @@
   user-select: none;
   cursor: grab;
   box-shadow: var(--ui-shadow-overlay);
+  border: 1px solid var(--ui-color-primary-border);
+  transition:
+    transform var(--ui-motion-duration) var(--ui-motion-easing),
+    box-shadow var(--ui-motion-duration) var(--ui-motion-easing);
 }
 .word-summary-ball.ui-btn svg {
   width: 24px;
   height: 24px;
   pointer-events: none;
 }
+.word-summary-ball.ui-btn:hover:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--ui-shadow-overlay);
+}
 .word-summary-ball.ui-btn.is-dragging {
   cursor: grabbing;
+  transform: scale(0.96);
+}
+.word-summary-ball.ui-btn:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: 3px;
 }
 .word-summary-popover {
   position: fixed;
   z-index: 30;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--ui-color-bg-container);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius-xl);
+  background: var(--ui-color-bg-raised, var(--ui-color-bg-container));
   box-shadow: var(--ui-shadow-overlay);
 }
 .word-summary-popover[hidden] {
@@ -2602,14 +2615,83 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  padding: var(--ui-space-3) var(--ui-space-5);
+  min-height: 56px;
+  padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-3)
+    var(--ui-space-5);
   border-bottom: 1px solid var(--word-line);
 }
+.word-summary-popover-header > strong {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  line-height: var(--ui-line-height-tight);
+}
+.word-summary-popover-header > .ui-btn {
+  width: var(--ui-control-height);
+  min-width: var(--ui-control-height);
+  height: var(--ui-control-height);
+  padding: 0;
+  border-radius: var(--ui-border-radius);
+  color: var(--ui-color-text-secondary);
+  transition:
+    color var(--ui-motion-duration) var(--ui-motion-easing),
+    background-color var(--ui-motion-duration) var(--ui-motion-easing);
+}
+.word-summary-popover-header
+  > .ui-btn:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--ui-color-text);
+  background: var(--ui-color-fill-secondary);
+}
+.word-summary-popover > .word-creation-summary {
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-3);
+  background: transparent;
+}
+.word-summary-popover .word-creation-back {
+  width: fit-content;
+  min-height: var(--ui-control-height);
+  padding-inline: var(--ui-space-2);
+  border-radius: var(--ui-border-radius);
+}
+.word-summary-popover .word-summary-entry-card {
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  background: var(--ui-color-fill-secondary);
+}
+.word-summary-popover .word-summary-progress-title {
+  padding-top: var(--ui-space-1);
+}
+.word-summary-popover .v3-product-progress-list {
+  gap: var(--ui-space-1);
+}
+.word-summary-popover .v3-product-progress-list .word-creation-progress-row {
+  min-height: 36px;
+  padding: var(--ui-space-1) var(--ui-space-2);
+  gap: var(--ui-space-2);
+}
+.word-summary-popover
+  .v3-product-progress-list
+  :is(.word-progress-done, .word-progress-index) {
+  width: 20px;
+  height: 20px;
+}
+.word-summary-popover .v3-product-progress-trailing {
+  gap: var(--ui-space-1);
+}
 .word-summary-popover .word-summary-headword {
-  font-size: 28px;
+  font-size: var(--ui-font-size-title);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .word-summary-popover .word-summary-entry-card > .ui-tag {
   align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-summary-ball.ui-btn,
+  .word-summary-popover-header > .ui-btn {
+    transition: none;
+  }
 }

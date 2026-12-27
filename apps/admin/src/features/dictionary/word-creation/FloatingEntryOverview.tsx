@@ -10,13 +10,14 @@ import {
   type PointerEvent
 } from "react";
 import { createPortal } from "react-dom";
-import { FileTextIcon, XIcon } from "lucide-react";
+import { PanelRightOpen, XIcon } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
 import type { WordCreationStep } from "@tsz/types";
 import { useWorkspaceTranslation } from "../i18n/workspace";
 
 const POSITION_KEY = "tsz:entry-overview-position-v2";
 const SIZE = 54;
+const PANEL_WIDTH = 300;
 const GAP = 16;
 const FOOTER = ".word-step-actions";
 const PORTAL_FOOTER = "body > .v3-step-actions > .word-step-actions";
@@ -28,20 +29,24 @@ export function FloatingEntryOverview({
   children,
   pageRef,
   step,
-  onOpen
+  onOpen,
+  detachWhenClosed = false
 }: {
   children: ReactNode;
   pageRef: RefObject<HTMLDivElement | null>;
   step?: WordCreationStep;
   onOpen?: () => void;
+  detachWhenClosed?: boolean;
 }) {
   const { t } = useWorkspaceTranslation();
   const id = useId();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const contentNode = useRef<HTMLDivElement | null>(null);
   const point = useRef<Point | null>(null);
   const preferredPoint = useRef<Point | null>(null);
+  const userPositioned = useRef(false);
   const drag = useRef<{
     id: number;
     start: Point;
@@ -49,6 +54,7 @@ export function FloatingEntryOverview({
     moved: boolean;
   } | null>(null);
   const suppressClick = useRef(false);
+  if (!contentNode.current) contentNode.current = document.createElement("div");
 
   const findHeader = useCallback(
     () =>
@@ -71,6 +77,7 @@ export function FloatingEntryOverview({
       const panel = panelRef.current;
       if (!button || !panel) return;
       const viewport = window.visualViewport;
+      if (next) userPositioned.current = true;
       const left = (viewport?.offsetLeft ?? 0) + GAP;
       let top = (viewport?.offsetTop ?? 0) + GAP;
       const right = left + (viewport?.width ?? window.innerWidth) - GAP * 2;
@@ -78,15 +85,17 @@ export function FloatingEntryOverview({
       const header = findHeader()?.getBoundingClientRect();
       if (header && header.height > 0 && header.top <= top)
         top = clamp(header.bottom + GAP, top, bottom - SIZE);
-      const footer = findFooters()
-        .map((element) => element.getBoundingClientRect())
-        .find(
-          (rect) => rect.height > 0 && rect.top < bottom && rect.bottom > top
-        );
-      if (footer) {
-        if (footer.top - GAP - top >= SIZE) bottom = footer.top - GAP;
-        else if (bottom - footer.bottom - GAP >= SIZE)
-          top = footer.bottom + GAP;
+      if (!userPositioned.current) {
+        const footer = findFooters()
+          .map((element) => element.getBoundingClientRect())
+          .find(
+            (rect) => rect.height > 0 && rect.top < bottom && rect.bottom > top
+          );
+        if (footer) {
+          if (footer.top - GAP - top >= SIZE) bottom = footer.top - GAP;
+          else if (bottom - footer.bottom - GAP >= SIZE)
+            top = footer.bottom + GAP;
+        }
       }
       const requested = next ??
         preferredPoint.current ?? { x: right - SIZE, y: bottom - SIZE };
@@ -95,10 +104,12 @@ export function FloatingEntryOverview({
         y: clamp(requested.y, top, bottom - SIZE)
       };
       point.current = current;
-      if (next) preferredPoint.current = current;
+      if (next) {
+        preferredPoint.current = current;
+      }
       button.style.left = `${current.x}px`;
       button.style.top = `${current.y}px`;
-      const width = Math.min(340, right - left);
+      const width = Math.min(PANEL_WIDTH, right - left);
       const above = Math.max(0, current.y - top - 8);
       const below = Math.max(0, bottom - current.y - SIZE - 8);
       const showAbove = above >= below;
@@ -124,12 +135,27 @@ export function FloatingEntryOverview({
   useLayoutEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(POSITION_KEY) ?? "null");
-      if (stored && Number.isFinite(stored.x) && Number.isFinite(stored.y))
+      if (stored && Number.isFinite(stored.x) && Number.isFinite(stored.y)) {
         preferredPoint.current = stored;
+        userPositioned.current = true;
+      }
     } catch {
       /* 忽略损坏或不可访问的位置记录。 */
     }
   }, []);
+
+  useEffect(() => {
+    if (!detachWhenClosed) return;
+    const node = contentNode.current;
+    const panel = panelRef.current;
+    if (!node || !panel) return;
+    if (open) {
+      if (node.parentElement !== panel) panel.appendChild(node);
+    } else {
+      node.remove();
+    }
+    return () => node.remove();
+  }, [detachWhenClosed, open]);
 
   useEffect(() => {
     const refresh = () => place();
@@ -198,7 +224,7 @@ export function FloatingEntryOverview({
         shape="circle"
         className="word-summary-ball"
         disabled={false}
-        icon={<FileTextIcon aria-hidden="true" />}
+        icon={<PanelRightOpen aria-hidden="true" />}
         aria-label={t(open ? "overview_close" : "overview_open")}
         aria-expanded={open}
         aria-controls={id}
@@ -279,8 +305,9 @@ export function FloatingEntryOverview({
             onClick={close}
           />
         </header>
-        {children}
+        {detachWhenClosed ? null : children}
       </div>
+      {detachWhenClosed && createPortal(children, contentNode.current!)}
     </div>,
     document.body
   );

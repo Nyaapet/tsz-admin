@@ -27,6 +27,20 @@ it("步骤条显示正确标题且不显示副标题", () => {
   expect(steps.queryByText(/基本词性|目标语言|结构核对/)).toBeNull();
 });
 
+it("词条概览使用可拖动的悬浮球入口", () => {
+  render(
+    <MemoryRouter>
+      <EntryLayout step="basics" exists={false}>
+        正文
+      </EntryLayout>
+    </MemoryRouter>
+  );
+
+  expect(screen.getByRole("button", { name: "展开词条概览" })).toHaveClass(
+    "word-summary-ball"
+  );
+});
+
 const draft: NextDraft = {
   schema_version: 1,
   headword: "centre",

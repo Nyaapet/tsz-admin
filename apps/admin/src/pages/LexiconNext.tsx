@@ -3288,6 +3288,7 @@ function EntryEditor({
         <Modal
           open={blocker.state === "blocked"}
           zIndex={1500}
+          wrapClassName="lexicon-unsaved-modal"
           title={busy ? t("next_editor_busy") : t("next_editor_unsaved")}
           closable={false}
           footer={
