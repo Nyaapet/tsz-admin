@@ -70,6 +70,7 @@ describe("FloatingEntryOverview", () => {
     const { button } = mount();
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(button);
+    expect(screen.getByRole("dialog")).toHaveStyle({ width: "300px" });
     const input = screen.getByRole("textbox", { name: "概览筛选" });
     fireEvent.change(input, { target: { value: "已修改" } });
     input.focus();
@@ -126,6 +127,25 @@ describe("FloatingEntryOverview", () => {
     expect(parseFloat(panel.style.left)).toBeGreaterThanOrEqual(16);
     expect(parseFloat(panel.style.width)).toBeLessThanOrEqual(358);
     expect(within(panel).getByRole("textbox")).toBeVisible();
+  });
+
+  it("手动拖动可以落到底部保存栏区域", () => {
+    const { button } = mount(true);
+    const footer = screen.getByText("保存草稿");
+    vi.spyOn(footer, "getBoundingClientRect").mockReturnValue({
+      top: 500,
+      bottom: 568,
+      height: 68
+    } as DOMRect);
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 568);
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(button).toHaveStyle({ top: "430px" });
+
+    drag(button, { clientX: 500, clientY: 620 });
+    expect(button).toHaveStyle({ top: "498px" });
+    act(() => window.dispatchEvent(new Event("resize")));
+    expect(button).toHaveStyle({ top: "498px" });
   });
 
   it("修正被顶栏挡住的位置，切换步骤时忽略已滚离的底栏", () => {

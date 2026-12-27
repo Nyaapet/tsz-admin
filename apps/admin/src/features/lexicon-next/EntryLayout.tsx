@@ -68,7 +68,8 @@ export function EntryLayout({
           <PageHeader role="presentation" title={title} />
         </div>
       }
-      overviewInHeader
+      showPageHeading
+      detachOverviewContentWhenClosed
       headerAction={headerAction}
       onOverviewOpen={onOverviewOpen}
       currentStep={step}

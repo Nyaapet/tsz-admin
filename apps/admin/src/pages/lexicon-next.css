@@ -245,6 +245,12 @@
   box-shadow: none;
   border-radius: var(--ui-border-radius-lg);
 }
+.lexicon-unsaved-modal .ui-modal-footer .ui-btn {
+  border-radius: var(--ui-border-radius-full);
+}
+.lexicon-unsaved-modal .ui-modal-container {
+  border-radius: var(--ui-border-radius-xl);
+}
 /* 横向留白只由工作区提供，切换步骤时保持标题和正文左边线稳定。 */
 .lexicon-next-workspace .word-creation-content {
   max-width: 1540px;

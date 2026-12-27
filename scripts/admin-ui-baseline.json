@@ -121,7 +121,7 @@
     "raw-font-weight": 18,
     "raw-radius": 31,
     "raw-shadow": 12,
-    "raw-font-size": 13
+    "raw-font-size": 12
   },
   "apps/admin/src/features/lexicon-next/EntryList.tsx": {
     "inline-visual-style": 1
