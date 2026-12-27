@@ -4,6 +4,9 @@ import {
   exampleLevelContext,
   exampleWordCount,
   freedomCategory,
+  legacySentenceStyles,
+  legacyStyleForFreedom,
+  matchesTranslationBand,
   nextTranslation,
   sentenceError,
   sortExamples,
@@ -30,12 +33,30 @@ const example = (
   content: { version: 2, text, annotations: [] },
   translations: []
 });
-it("自由度按连续边界分类，空值默认直译且非法精度不伪造类型", () => {
-  expect([0, 33.3, 33.4, 66.6, 66.7, 100].map(freedomCategory)).toEqual([
-    "word_for_word",
+it("自由度按五档边界分类并保留旧三档写回映射", () => {
+  expect(Object.keys(legacySentenceStyles)).toEqual([
     "word_for_word",
     "balanced_fluency",
+    "adapted_creation"
+  ]);
+  expect(
+    [0, 30, 30.1, 60, 60.1, 80, 80.1, 94, 94.1, 100].map(freedomCategory)
+  ).toEqual([
+    "metaphrase",
+    "metaphrase",
+    "paraphrase",
+    "paraphrase",
+    "transcreation",
+    "transcreation",
+    "transcreation_pro",
+    "transcreation_pro",
+    "transcreation_max",
+    "transcreation_max"
+  ]);
+  expect([0, 50, 70, 90, 99].map(legacyStyleForFreedom)).toEqual([
+    "word_for_word",
     "balanced_fluency",
+    "adapted_creation",
     "adapted_creation",
     "adapted_creation"
   ]);
@@ -45,6 +66,30 @@ it("自由度按连续边界分类，空值默认直译且非法精度不伪造�
   const row = example("one", "A2", "A job.");
   row.translations = [translation("bad", 33.33)];
   expect(sentenceError(row)).toContain("一位小数");
+});
+it("创译类偏好包含 Pro 和 Max，旧三档也能匹配对应五档", () => {
+  expect(
+    matchesTranslationBand(translation("legacy", null), "metaphrase")
+  ).toBe(true);
+  expect(
+    matchesTranslationBand(translation("legacy-creative", 70), "transcreation")
+  ).toBe(true);
+  expect(
+    matchesTranslationBand(
+      translation("legacy-creative-pro", 90),
+      "transcreation"
+    )
+  ).toBe(true);
+  expect(
+    nextTranslation(
+      [translation("pro", 90), translation("max", 99)],
+      "pro",
+      ["pro"],
+      0,
+      "B1",
+      () => 0
+    ).row?.id
+  ).toBe("max");
 });
 it("先按可读等级选择，缺档时就近回退且同距取较低档", () => {
   const rows = [
@@ -97,7 +142,7 @@ it("首次切换按阅读水平选类型，随后不重复，缺类时使用已�
   ).toBe("creative");
   expect(
     nextTranslation(rows.slice(1), "natural", ["natural"], 0, "A2", () => 0)
-  ).toMatchObject({ row: { id: "creative" }, missing: "word_for_word" });
+  ).toMatchObject({ row: { id: "creative" }, missing: "metaphrase" });
   expect(
     nextTranslation(
       [rows[0]!, rows[2]!],

@@ -404,6 +404,51 @@ it("人工自由度保存保留历史元数据，非法精度阻止生成和写�
   ]);
 });
 
+it("详情模式显示五档标签，保存仍写入兼容三档 style", async () => {
+  const input = structuredClone(source);
+  input.draft.variants[0]!.content.text = "A useful example.";
+  input.draft.variants[0]!.translations.push({
+    id: "simplified",
+    locale: "zh-Hans",
+    style: "adapted_creation",
+    content: { version: 2, text: "一个例句。", annotations: [] },
+    metadata: { freedom: 90, sources: [] }
+  });
+  const { saveSentence } = setup(true, input);
+  expect(await screen.findByText("创译 Pro")).toBeVisible();
+  expect(screen.getByRole("button", { name: "编辑创译 Pro" })).toBeVisible();
+  const freedom = screen.getByRole("spinbutton", { name: "译文 1 自由度" });
+  fireEvent.change(freedom, { target: { value: "99" } });
+  expect(await screen.findByText("创译 Max")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "保存例句" }));
+  await waitFor(() => expect(saveSentence).toHaveBeenCalledOnce());
+  expect(saveSentence.mock.calls[0]![1].variant.translations).toEqual([
+    expect.objectContaining({
+      style: "adapted_creation",
+      metadata: expect.objectContaining({ freedom: 99 })
+    })
+  ]);
+});
+
+it("无详情模式保留旧三档编辑标签", async () => {
+  const input = structuredClone(source);
+  input.draft.variants[0]!.content.text = "A useful example.";
+  input.draft.variants[0]!.translations = [
+    {
+      id: "simplified",
+      locale: "zh-Hans",
+      style: "adapted_creation",
+      content: { version: 2, text: "一个例句。", annotations: [] },
+      metadata: { freedom: 90, sources: [] }
+    }
+  ];
+  setup(false, input);
+  expect(screen.getByRole("button", { name: "编辑创译" })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "编辑创译 Pro" })
+  ).not.toBeInTheDocument();
+});
+
 it("例句按短语查询并保存具体词义，用单词工具重开仍显示原短语", async () => {
   const input = structuredClone(source);
   const variant = input.draft.variants[0]!;

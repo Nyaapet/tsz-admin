@@ -53,9 +53,10 @@ const SentenceVoiceEditor = VoiceEditor as unknown as ComponentType<
 import {
   sentenceError,
   sentenceLevels,
+  legacySentenceStyles,
+  legacyStyleForFreedom,
   normalizeTranslationFreedom,
   sentenceStyles,
-  freedomCategory,
   translationStyle
 } from "./sentenceModel";
 import { SentenceMetadataFields } from "./SentenceDetails";
@@ -78,16 +79,22 @@ function newVariant(locale: string): NextSentenceVariant {
 
 function TranslationField({
   value,
+  detailsAvailable,
   disabled,
   onOpenChange,
   onChange
 }: {
   value: NextSentenceTranslation;
+  detailsAvailable: boolean;
   disabled: boolean;
   onOpenChange: (open: boolean) => void;
   onChange: (row: NextSentenceTranslation) => void;
 }) {
   const { t } = useLexiconEditorTranslation();
+  const style = detailsAvailable ? translationStyle(value) : value.style;
+  const label = style
+    ? t(sentenceStyles[style])
+    : t("next_sentence_translation_invalid_freedom");
   const [open, setOpen] = useState(false);
   const [content, setContent] = useState(value.content);
   useReloadProtection(
@@ -107,19 +114,19 @@ function TranslationField({
           onOpenChange(true);
         }}
         aria-label={t("next_editor_edit_label", {
-          label: t(sentenceStyles[value.style])
+          label
         })}
       >
         <RichTextReadOnly
           value={value.content}
           emptyText={t("next_sentence_empty_value", {
-            label: t(sentenceStyles[value.style])
+            label
           })}
         />
       </Button>
       <VoiceEditorModal
         open={open}
-        title={t(sentenceStyles[value.style])}
+        title={label}
         width={800}
         onCancel={() => {
           setOpen(false);
@@ -355,7 +362,8 @@ export function NextSentenceEditor({
                             v.id === row.id
                               ? {
                                   ...v,
-                                  style: freedomCategory(freedom) ?? v.style,
+                                  style:
+                                    legacyStyleForFreedom(freedom) ?? v.style,
                                   metadata: {
                                     sources: v.metadata?.sources ?? [],
                                     freedom
@@ -383,7 +391,7 @@ export function NextSentenceEditor({
                             v.id === row.id
                               ? {
                                   ...v,
-                                  style: freedomCategory(freedom)!,
+                                  style: legacyStyleForFreedom(freedom)!,
                                   metadata: {
                                     sources: v.metadata?.sources ?? [],
                                     freedom
@@ -401,7 +409,7 @@ export function NextSentenceEditor({
                   aria-label={t("next_sentence_translation_style")}
                   value={row.style}
                   disabled={applying}
-                  options={Object.entries(sentenceStyles).map(
+                  options={Object.entries(legacySentenceStyles).map(
                     ([value, label]) => ({
                       value,
                       label: t(label)
@@ -437,6 +445,7 @@ export function NextSentenceEditor({
           </Flex>
           <div className="next-sentence-translation">
             <TranslationField
+              detailsAvailable={detailsAvailable}
               onOpenChange={setTranslationOpen}
               value={row}
               disabled={applying}
