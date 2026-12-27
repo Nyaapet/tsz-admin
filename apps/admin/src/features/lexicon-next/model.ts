@@ -458,9 +458,9 @@ export function meaningSummary(
   spelling?: DefinitionSpelling
 ) {
   const translation =
-    meaning.equivalents.find((row) => row.locale === medium && row.text.trim())
-      ?.text ||
     meaning.definitions.find((row) => row.locale === medium && row.text.trim())
+      ?.text ||
+    meaning.equivalents.find((row) => row.locale === medium && row.text.trim())
       ?.text;
   if (translation) return translation;
   const text = definitionRowsForLocale(meaning.definitions, target).find(

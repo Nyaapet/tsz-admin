@@ -6,13 +6,27 @@ import type { NextDraft } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
 import { MeaningsStep } from "./MeaningsStep";
 
-function setup({ disabled = false, count = 3, groups = false } = {}) {
+function setup({
+  disabled = false,
+  count = 3,
+  groups = false,
+  preferDefinitions = false
+} = {}) {
   const meanings = Array.from({ length: count }, (_, i) => ({
     id: "m" + i,
     level: i === 0 ? "A1" : i === 1 ? "B1" : undefined,
     ...(groups && i === 0 ? { meaning_group_id: "g1" } : {}),
     part_of_speech: "verb",
-    definitions: [],
+    definitions: preferDefinitions
+      ? [
+          {
+            id: "d" + i,
+            locale: "zh-Hans",
+            text: ["释义奔跑", "释义经营", "释义运转"][i] ?? "释义" + i,
+            style: "definition" as const
+          }
+        ]
+      : [],
     equivalents: [
       {
         id: "e" + i,
@@ -91,6 +105,14 @@ const directory = () =>
 const grip = (index: number) =>
   directory().getByRole("button", { name: "拖动词义 " + index });
 const press = (el: HTMLElement, key: string) => fireEvent.keyDown(el, { key });
+it("词义目录和详情标题优先显示媒介语释义", () => {
+  setup({ preferDefinitions: true });
+
+  expect(directory().getByRole("button", { current: true })).toHaveTextContent(
+    "释义奔跑"
+  );
+  expect(screen.getByRole("heading", { name: "释义奔跑" })).toBeVisible();
+});
 it("用拖动把手预览、取消、落位和撤销，保留选择、跨词性位置及最新草稿", () => {
   const { state, ids } = setup();
   const original = ids();
