@@ -338,6 +338,7 @@ function InlineSentenceCard({
             type="text"
             danger
             size="small"
+            className="lexicon-next-meaning-delete"
             aria-label={t("next_sentence_unreference")}
             title={t("next_sentence_unreference")}
             disabled={disabled}
@@ -538,6 +539,7 @@ function InlineSentenceCard({
                     type="text"
                     size="small"
                     danger
+                    className="lexicon-next-meaning-delete"
                     icon={<Trash2 />}
                     aria-label={t("next_sentence_remove_translation_index", {
                       index: index + 1

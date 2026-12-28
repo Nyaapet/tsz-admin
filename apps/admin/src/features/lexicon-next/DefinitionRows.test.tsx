@@ -221,6 +221,87 @@ it("等级、释义方式和正文列保持紧凑横向间距", () => {
   );
 });
 
+it("释义表最后一行保留与普通行一致的底部间距", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/entry-meanings.css"
+      : "apps/admin/src/features/lexicon-next/entry-meanings.css",
+    "utf8"
+  );
+  expect(css).toMatch(
+    /\.meaning-detail \.lexicon-next-definition-table tbody tr:last-child > td\s*\{\s*padding-block-end: var\(--ui-space-2\);/
+  );
+});
+
+it("释义表窄屏由行容器控制垂直内边距", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/entry-meanings.css"
+      : "apps/admin/src/features/lexicon-next/entry-meanings.css",
+    "utf8"
+  );
+  expect(css).toMatch(
+    /@container meaning-step \(max-width: 920px\)[\s\S]*?\.meaning-detail \.lexicon-next-definition-row > td\s*\{\s*padding-block: 0;/
+  );
+});
+
+it("词义编辑区的排序前缀和删除按钮使用统一视觉类", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/pages/lexicon-next.css"
+      : "apps/admin/src/pages/lexicon-next.css",
+    "utf8"
+  );
+  const meaningCss = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/entry-meanings.css"
+      : "apps/admin/src/features/lexicon-next/entry-meanings.css",
+    "utf8"
+  );
+  const sortableRow = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "../../packages/ui/src/admin/editor/SortableTableRow.tsx"
+      : "packages/ui/src/admin/editor/SortableTableRow.tsx",
+    "utf8"
+  );
+  const relationGrid = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/dictionary/word-creation-v3/components/V3RelationsGrid.tsx"
+      : "apps/admin/src/features/dictionary/word-creation-v3/components/V3RelationsGrid.tsx",
+    "utf8"
+  );
+  const relationButton = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/dictionary/word-creation-v3/components/V3RelationSorting.tsx"
+      : "apps/admin/src/features/dictionary/word-creation-v3/components/V3RelationSorting.tsx",
+    "utf8"
+  );
+  expect(css).toMatch(
+    /\.lexicon-next-meanings\s+:is\([\s\S]*?lexicon-next-sort-leading[\s\S]*?\)\s*\{[\s\S]*?gap: var\(--ui-space-1\)(?:\s*!important)?;/
+  );
+  expect(css).toMatch(
+    /\.lexicon-next-meaning-delete\.ui-btn\s*\{[\s\S]*?border-radius: var\(--ui-border-radius-full\);/
+  );
+  expect(css).toMatch(
+    /\.lexicon-next-meaning-delete\.ui-btn:hover:not\(:disabled\)\s*\{[\s\S]*?background: transparent;[\s\S]*?color: var\(--ui-color-error-hover\);/
+  );
+  expect(meaningCss).toMatch(
+    /lexicon-next-sort-leading[\s\S]*?word-grammar-index\s*\{[\s\S]*?background: var\(--ui-color-fill-alter\);/
+  );
+  expect(css).toMatch(
+    /\.word-relations-grid-stacked[\s\S]*?grid-template-columns:[\s\S]*?var\(--ui-control-height\);/
+  );
+  expect(sortableRow).toContain(
+    'className="word-sort-leading lexicon-next-sort-leading"'
+  );
+  expect(relationGrid).toContain(
+    'className="word-relation-index lexicon-next-sort-leading"'
+  );
+  expect(relationButton).toContain(
+    'className="word-relation-delete lexicon-next-meaning-delete"'
+  );
+});
+
 it("释义等级 Popover 关闭后将焦点还给触发器", async () => {
   setup();
   const trigger = screen.getByRole("combobox", { name: "释义 1 等级" });

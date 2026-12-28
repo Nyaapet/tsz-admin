@@ -382,7 +382,7 @@ export function V3RelationsGrid({
                               aria-hidden
                             />
                             <Flex
-                              className="word-relation-index"
+                              className="word-relation-index lexicon-next-sort-leading"
                               align="center"
                               gap={2}
                             >

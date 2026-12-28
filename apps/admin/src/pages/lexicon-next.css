@@ -745,8 +745,103 @@
   padding-top: 0;
   gap: var(--ui-space-2);
 }
-.lexicon-next-meanings .word-relations-grid-stacked > .word-section-add-button {
-  margin: 0;
+.lexicon-next-meanings
+  .word-relations-grid-stacked
+  .word-relation-list
+  > :is(.word-relation-column-heads, .word-relation-row) {
+  grid-template-columns: 50px 112px minmax(0, 1fr) minmax(0, 2fr) var(
+      --ui-control-height
+    );
+}
+.lexicon-next-meanings :is(.lexicon-next-sort-leading, .word-relation-index) {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-1) !important;
+  min-height: var(--ui-control-height);
+}
+.lexicon-next-meanings
+  .lexicon-next-sort-leading
+  .word-sort-drag-handle.ui-btn {
+  width: var(--ui-control-height-sm);
+  min-width: var(--ui-control-height-sm);
+  height: var(--ui-control-height-sm);
+  padding: 0;
+}
+.lexicon-next-meanings .lexicon-next-meaning-delete.ui-btn {
+  width: var(--ui-control-height);
+  min-width: var(--ui-control-height);
+  height: var(--ui-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-border-radius-full);
+  position: static;
+  inset: auto;
+  background: transparent;
+  color: var(--ui-color-error);
+  box-shadow: none;
+}
+.lexicon-next-meanings
+  .lexicon-next-meaning-delete.ui-btn:hover:not(:disabled) {
+  background: transparent;
+  color: var(--ui-color-error-hover);
+}
+.lexicon-next-meanings .lexicon-next-meaning-delete.ui-btn:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: 1px;
+}
+.lexicon-next-meanings
+  .word-relation-row
+  :is(
+    .ui-input-number,
+    .word-relation-tags,
+    .word-relation-meaning > .ui-select,
+    .word-relation-meaning > .ui-input
+  ) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+  border-radius: var(--ui-border-radius);
+  font-size: var(--ui-font-size);
+}
+.lexicon-next-meanings .word-relation-row .ui-input-number input {
+  height: var(--ui-control-height);
+  text-align: end;
+}
+.lexicon-next-meanings .word-relation-row > .word-relation-search {
+  width: 100%;
+  min-width: 0;
+  height: var(--ui-control-height);
+}
+.lexicon-next-meanings
+  .word-relation-row
+  .word-relation-autocomplete.ui-select-customize-input {
+  width: 100%;
+  height: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+}
+.lexicon-next-meanings
+  .word-relation-row
+  .word-relation-autocomplete
+  .ui-input-affix-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--ui-control-height);
+  min-height: var(--ui-control-height);
+  border-radius: var(--ui-border-radius);
+  font-size: var(--ui-font-size);
+}
+.lexicon-next-meanings
+  .word-relation-row
+  .word-relation-autocomplete
+  .ui-input-affix-wrapper:not(
+    .ui-input-affix-wrapper-disabled,
+    .ui-input-status-error,
+    .ui-input-affix-wrapper-status-error
+  ) {
+  background: var(--ui-color-bg-container);
+  border-color: var(--ui-color-border);
 }
 .lexicon-next-meanings .word-relation-card {
   min-width: 0;
@@ -792,7 +887,7 @@
     > :is(.word-relation-column-heads, .word-relation-row) {
     grid-template-columns:
       50px 112px minmax(0, 1fr) minmax(0, 1.5fr) var(--relation-tag-width)
-      24px;
+      var(--ui-control-height);
   }
   .lexicon-next-meanings
     .word-relation-list.has-tags
@@ -812,8 +907,19 @@
     display: none;
   }
   .lexicon-next-meanings .word-relation-row {
-    grid-template-columns: 50px minmax(0, 1fr) 112px var(--ui-control-height-sm);
+    grid-template-columns: 50px minmax(0, 1fr) 112px var(--ui-control-height);
     gap: var(--ui-space-2);
+  }
+  .lexicon-next-meanings
+    .word-relation-row
+    :is(
+      .ui-input-number,
+      .word-relation-autocomplete,
+      .word-relation-meaning > .ui-select,
+      .word-relation-tags
+    ) {
+    height: var(--ui-control-height);
+    min-height: var(--ui-control-height);
   }
   .lexicon-next-meanings .word-relation-row::before {
     content: attr(data-relation-metric);

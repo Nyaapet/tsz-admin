@@ -41,7 +41,7 @@ export function SortableTableRow({
       onDrop={canDrop ? (event) => sorting.handleDrop(event, index) : undefined}
     >
       <td role="cell">
-        <span className="word-sort-leading">
+        <span className="word-sort-leading lexicon-next-sort-leading">
           <SortableDragHandle
             index={index}
             label={label}

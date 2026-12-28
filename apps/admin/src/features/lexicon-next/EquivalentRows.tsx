@@ -441,6 +441,7 @@ export function EquivalentRows({
                           type="link"
                           size="small"
                           danger
+                          className="lexicon-next-meaning-delete"
                           disabled={disabled}
                           aria-label={t("eq_remove", { word: row.text })}
                           icon={<Trash2 aria-hidden size={14} />}

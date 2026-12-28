@@ -42,7 +42,7 @@ export function RelationDeleteButton({
       danger
       size="small"
       type="text"
-      className="word-relation-delete"
+      className="word-relation-delete lexicon-next-meaning-delete"
       onClick={onDelete}
     />
   );

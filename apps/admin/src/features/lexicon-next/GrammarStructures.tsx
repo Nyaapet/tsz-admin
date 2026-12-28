@@ -652,6 +652,7 @@ export function GrammarStructures({
               icon={<Trash2 />}
               type="text"
               danger
+              className="lexicon-next-meaning-delete"
               disabled={disabled || visibleRows.length <= 1}
               aria-label={t("next_editor_delete_grammar", { index: index + 1 })}
               onClick={() => {

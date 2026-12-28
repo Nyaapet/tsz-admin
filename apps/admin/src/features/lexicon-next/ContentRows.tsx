@@ -204,6 +204,7 @@ export function ContentRows({
                 index: index + 1
               })}
               icon={<Trash2 aria-hidden="true" />}
+              className="lexicon-next-meaning-delete"
               danger={grouped}
               type={grouped ? "text" : "default"}
               disabled={disabled}

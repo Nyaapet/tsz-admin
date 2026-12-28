@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { useState } from "react";
 import {
   fireEvent,
@@ -341,4 +342,16 @@ it("通用和独立常见度允许满分，保存、继承及排序保留 100.0"
   expect(suggestedCommonness(100)).toBe("100.0");
   for (const v of ["100.1", "100.00", "000", "0", "-1", "1e2"])
     expect(commonnessUnits(v)).toBeUndefined();
+});
+
+it("常见译词分区保留与其他内容一致的底部留白", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/entry-meanings.css"
+      : "apps/admin/src/features/lexicon-next/entry-meanings.css",
+    "utf8"
+  );
+  expect(css).toMatch(
+    /\.word-meaning-section-card:has\(\.lexicon-next-equivalents\)[\s\S]*?\.word-meaning-section-body-inner\s*> :last-child:not\(:empty\)\s*\{\s*margin-block-end: var\(--ui-space-2\);/
+  );
 });

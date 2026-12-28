@@ -509,6 +509,7 @@ function DefinitionTable({
                     type="link"
                     size="small"
                     danger
+                    className="lexicon-next-meaning-delete"
                     icon={<Trash2 aria-hidden />}
                     aria-label={t("next_editor_delete_label", {
                       label: name
