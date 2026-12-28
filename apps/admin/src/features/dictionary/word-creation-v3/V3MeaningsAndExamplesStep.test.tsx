@@ -2557,7 +2557,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       "utf8"
     );
     expect(lexiconCss).toMatch(
-      /\.lexicon-next-meanings\s+\.word-relations-grid-stacked\s+\.word-relation-list\s*>\s*:is\([^}]*word-relation-row[^}]*\)\s*\{[^}]*grid-template-columns:[^}]*50px[^}]*112px[^}]*minmax\(0, 1fr\)[^}]*minmax\(0, 2fr\)[^}]*var\(\s*--ui-control-height\s*\);/su
+      /\.lexicon-next-meanings\s+:where\(\s*\.word-relations-grid-stacked\s+\.word-relation-list\s*>\s*:is\([^}]*word-relation-row[^}]*\)\s*\)\s*\{[^}]*grid-template-columns:[^}]*50px[^}]*112px[^}]*minmax\(0, 1fr\)[^}]*minmax\(0, 2fr\)[^}]*var\(\s*--ui-control-height\s*\);/su
     );
     for (const selector of [
       ".ui-input-number",
