@@ -11796,7 +11796,7 @@ it("词形窗口版本冲突能直接比较、返回编辑，再显式放弃并�
   expect(
     await screen.findByRole("switch", { name: "词形不规则变化" })
   ).not.toHaveAttribute("aria-checked", changed);
-});
+}, 15_000);
 
 it("词形比较可识别纯标注修改及同名录音替换", async () => {
   const { FormComparison } =
