@@ -98,7 +98,7 @@ async function chooseDomain(name: string) {
   );
 }
 describe("媒介语译词", () => {
-  it("紧凑模式点击译词摘要展开，收起后不变更草稿", () => {
+  it("紧凑模式有译词时默认展开，收起后不变更草稿", () => {
     const update = vi.fn();
     render(
       <EquivalentRows
@@ -122,11 +122,8 @@ describe("媒介语译词", () => {
       />
     );
     const toggle = screen.getByRole("button", { name: "切换中文常见译词" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(screen.getByText("中心、中央"));
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(input()).toBeVisible();
-    expect(toggle).toHaveFocus();
     const collapse = screen.getByRole("button", { name: "收起中文常见译词" });
     expect(collapse.tabIndex).toBe(0);
     fireEvent.click(collapse);
