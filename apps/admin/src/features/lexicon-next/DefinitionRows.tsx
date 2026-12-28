@@ -1,7 +1,7 @@
 import { SortableTableRow } from "@tsz/ui/admin/editor";
 import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { NextDefinition } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
 import { Menu, Popover } from "@tsz/ui/admin/overlays";
@@ -160,8 +160,28 @@ function DefinitionPopoverPicker({
   onChange
 }: DefinitionPopoverPickerProps) {
   const [open, setOpen] = useState(false);
+  const keyboardOpening = useRef(false);
   const selected = options.find((option) => option.value === value);
   const label = selected?.label ?? value;
+  const focusMenu = () => {
+    const item = document.querySelector<HTMLElement>(
+      '.word-definition-picker-popover:not(.ui-popover-hidden) .ui-menu-item[aria-checked="true"]'
+    );
+    (
+      item ??
+      document.querySelector<HTMLElement>(
+        ".word-definition-picker-popover:not(.ui-popover-hidden) .ui-menu-item"
+      )
+    )?.focus();
+  };
+  useEffect(() => {
+    if (!open || !keyboardOpening.current) return;
+    const timer = window.setTimeout(() => {
+      focusMenu();
+      keyboardOpening.current = false;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open]);
   return (
     <Popover
       trigger="click"
@@ -193,9 +213,21 @@ function DefinitionPopoverPicker({
         type="text"
         size="small"
         className="word-definition-picker-trigger"
+        role="combobox"
+        aria-haspopup="menu"
         aria-label={ariaLabel}
+        aria-valuetext={label}
         data-v3-field={dataField}
         disabled={disabled}
+        onKeyDown={(event) => {
+          if (!["ArrowDown", "Enter", " "].includes(event.key)) return;
+          event.preventDefault();
+          if (open) focusMenu();
+          else {
+            keyboardOpening.current = true;
+            setOpen(true);
+          }
+        }}
       >
         {label}
       </Button>

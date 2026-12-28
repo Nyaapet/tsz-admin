@@ -75,6 +75,10 @@
   width: 56px;
   min-width: 56px;
 }
+.lexicon-next-definition-table[data-pre-a1][data-unassessed] th:nth-child(2) {
+  width: 72px;
+  min-width: 72px;
+}
 .lexicon-next-definition-table:lang(en)[data-unassessed] th:nth-child(2) {
   width: 108px;
   min-width: 108px;
@@ -166,6 +170,11 @@
   width: 56px;
   min-width: 56px;
 }
+.lexicon-next-definition-table[data-pre-a1][data-unassessed]
+  :is(th, td):nth-child(2) {
+  width: 72px;
+  min-width: 72px;
+}
 .lexicon-next-definition-table:lang(en)[data-unassessed]
   :is(th, td):nth-child(2) {
   width: 108px;
@@ -250,7 +259,7 @@
     align-items: center;
     grid-template-columns:
       var(--word-leading-width) max-content minmax(0, 1fr)
-      var(--ui-control-height-sm);
+      var(--ui-control-height);
     gap: var(--ui-space-2);
     padding: var(--ui-space-3) var(--ui-space-1);
   }

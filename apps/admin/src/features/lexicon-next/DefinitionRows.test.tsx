@@ -82,7 +82,7 @@ function setup(
 }
 function choose(label: string, text: string) {
   if (label.endsWith("等级") || label.endsWith("方式")) {
-    fireEvent.click(screen.getByRole("button", { name: label }));
+    fireEvent.click(screen.getByRole("combobox", { name: label }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: text }));
     return;
   }
@@ -177,7 +177,7 @@ it("只读不能改字段、增删或键盘排序", () => {
   const draft = setup(true);
   for (const field of screen.getAllByRole("combobox"))
     expect(field).toBeDisabled();
-  for (const field of screen.getAllByRole("button", { name: /等级$|方式$/ }))
+  for (const field of screen.getAllByRole("combobox", { name: /等级$|方式$/ }))
     expect(field).toBeDisabled();
   expect(screen.getByRole("button", { name: "添加释义" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "删除释义 1" })).toBeDisabled();

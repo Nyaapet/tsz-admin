@@ -348,6 +348,8 @@ export function V3PronunciationList({
                                 );
                               preview.classList.remove("is-dragging");
                               preview.classList.add("is-drag-preview");
+                              if (inContentWindow)
+                                preview.setAttribute("data-form-studio", "");
                               preview.style.position = "fixed";
                               preview.style.left = "-10000px";
                               preview.style.top = "-10000px";
@@ -454,7 +456,8 @@ export function V3PronunciationList({
                           type="text"
                         />
                       </div>
-                      {inContentWindow && (
+                      {(inContentWindow ||
+                        (onlineDraft && variant.pronunciations.length > 1)) && (
                         <div className="readnumber">
                           {variant.dialect !== "common" && (
                             <span data-accent={variant.dialect}>

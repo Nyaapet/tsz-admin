@@ -137,6 +137,16 @@
   row-gap: var(--ui-space-3);
   padding: 0;
 }
+@container meaning-step (max-width: 560px) {
+  .lexicon-next-meanings .meaning-fields .word-meaning-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container meaning-step (max-width: 440px) {
+  .lexicon-next-meanings .meaning-fields .word-meaning-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* 覆盖旧版网格给首个等级字段预留的 64px，横排还要容纳标签。 */
 .meaning-detail
   .meaning-fields
@@ -586,7 +596,7 @@
     padding-inline-start: var(--ui-control-height);
   }
 }
-.meaning-detail .word-meaning-section-bar > .ui-typography {
+.meaning-detail .word-meaning-section-title {
   flex-shrink: 0;
 }
 .meaning-detail .word-meaning-section-title-actions .ui-tag {
@@ -634,6 +644,11 @@
 .meaning-detail .next-sentence-section-actions {
   flex-wrap: nowrap;
   align-items: center;
+}
+@container meaning-step (max-width: 700px) {
+  .meaning-detail .next-sentence-section-actions {
+    flex-wrap: wrap;
+  }
 }
 .meaning-removal-dialog .ui-modal-header {
   padding-inline-end: 0;

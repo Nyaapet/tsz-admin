@@ -660,13 +660,13 @@
   .word-meaning-groups-card
   > .ui-card-head
   .ui-card-head-title,
-.lexicon-next-meanings .word-meaning-section-bar > .ui-typography {
+.lexicon-next-meanings .word-meaning-section-title {
   margin: 0;
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-semibold);
   line-height: var(--ui-line-height);
 }
-.lexicon-next-meanings .word-meaning-section-bar > .ui-typography > strong {
+.lexicon-next-meanings .word-meaning-section-title > strong {
   font-weight: inherit;
 }
 .lexicon-next-meanings :is(.word-meaning-groups-card, .lexicon-next-grammar) {
