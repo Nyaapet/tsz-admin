@@ -5,6 +5,12 @@
   color: var(--ui-color-text);
   font-variant-numeric: tabular-nums;
 }
+
+.lexicon-next.lexicon-next-editor.lexicon-meaning-editor
+  .word-pos-tabs
+  > .ui-tabs-nav {
+  margin-bottom: var(--ui-space-3);
+}
 .lexicon-meaning-editor {
   container: meaning-step / inline-size;
 }
@@ -28,7 +34,7 @@
   flex: none;
   font-size: var(--ui-font-size);
   font-weight: var(--ui-font-weight-medium);
-  border-radius: var(--ui-border-radius-dashboard-control);
+  border-radius: var(--ui-border-radius-full);
   gap: var(--ui-space-2);
 }
 .meaning-tools .ui-btn svg,
@@ -69,7 +75,7 @@
   padding: var(--ui-space-4) var(--ui-space-6);
 }
 .meaning-detail.ui-card {
-  padding: 0 var(--meaning-card-inset);
+  padding: 0 var(--ui-space-6);
 }
 .meaning-detail.ui-card > .ui-card-head {
   border: 0;
@@ -104,6 +110,9 @@
   height: var(--ui-control-height);
   border-radius: var(--ui-border-radius-dashboard-control);
 }
+.meaning-detail > .ui-card-head .ui-btn.meaning-properties-toggle {
+  border-radius: var(--ui-border-radius-full);
+}
 .meaning-detail > .ui-card-head .ui-btn.meaning-remove:enabled:hover {
   color: var(--ui-color-error);
   background: var(--ui-color-error-bg);
@@ -121,10 +130,11 @@
   margin-block-end: var(--ui-space-3);
 }
 .lexicon-next-meanings .meaning-fields .word-meaning-meta-grid {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: var(--ui-space-3) var(--ui-space-6);
+  column-gap: var(--ui-space-6);
+  row-gap: var(--ui-space-3);
   padding: 0;
 }
 /* 覆盖旧版网格给首个等级字段预留的 64px，横排还要容纳标签。 */
@@ -136,7 +146,8 @@
   flex: 0 0 auto;
   align-items: center;
   gap: var(--ui-space-2);
-  width: auto;
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
   margin: 0;
 }
@@ -280,15 +291,34 @@
   box-shadow: none;
   min-width: 0;
 }
+.meaning-detail
+  .meaning-fields
+  .word-meaning-section-card.ui-card
+  + .word-meaning-section-card.ui-card {
+  margin-block-start: 0;
+}
 .meaning-fields .word-meaning-section-card.ui-card > .ui-card-head {
   border: 0;
   background: transparent;
-  padding: var(--ui-space-2) 0;
+  min-height: var(--ui-control-height-comfortable);
+  padding: 0;
+}
+.meaning-fields
+  .word-meaning-section-card.is-collapsed.ui-card
+  > .ui-card-head {
+  min-height: var(--ui-control-height-comfortable);
+  padding-block: 0;
 }
 .meaning-fields .word-meaning-section-card .word-meaning-section-bar {
   padding-inline: 0;
   justify-content: flex-start;
+  min-height: var(--ui-control-height-comfortable);
   gap: var(--ui-space-2);
+}
+.meaning-fields
+  .word-meaning-section-card.is-collapsed
+  .word-meaning-section-bar {
+  min-height: var(--ui-control-height-comfortable);
 }
 .meaning-fields .word-meaning-section-card .word-meaning-section-bar .ui-tag {
   background: none;
@@ -306,6 +336,27 @@
 }
 .meaning-fields .word-meaning-section-body-inner > :last-child:not(:empty) {
   margin-block-end: var(--ui-space-2);
+}
+.meaning-detail
+  .meaning-fields
+  .word-meaning-section-card:has(.lexicon-next-definition-table)
+  .word-meaning-section-body-inner
+  > :last-child:not(:empty) {
+  margin-block-end: 0;
+}
+.meaning-detail
+  .meaning-fields
+  > .word-meaning-section-card:has(.lexicon-next-equivalents)
+  .word-meaning-section-body-inner
+  > :last-child:not(:empty) {
+  margin-block-end: var(--ui-space-1);
+}
+.meaning-detail
+  .meaning-fields
+  > .word-meaning-section-card:has(.lexicon-next-equivalents)
+  + .word-meaning-section-bar {
+  border-top: 1px solid var(--word-line);
+  margin-block-start: 0;
 }
 .meaning-fields .word-meaning-section .word-section-add-button.ui-btn {
   border-radius: var(--ui-border-radius-full);
@@ -363,6 +414,12 @@
   .meaning-tools {
     flex-wrap: wrap;
   }
+  .meaning-fields .word-meaning-section-card.ui-card > .ui-card-head {
+    padding-block: var(--ui-space-2);
+  }
+  .meaning-fields .word-meaning-section-bar {
+    flex-wrap: wrap;
+  }
 }
 
 .meaning-detail .word-meaning-section-card .ui-card-head-wrapper {
@@ -381,7 +438,7 @@
 /* 整行可切换，悬停只强调折叠箭头，避免与目录选中态混淆。 */
 .meaning-detail .meaning-fields .word-meaning-section-bar.is-interactive,
 .meaning-detail .meaning-fields .word-meaning-section-bar.is-interactive:hover {
-  min-height: var(--ui-control-height);
+  min-height: var(--ui-control-height-comfortable);
   padding-block: 0;
   border-radius: var(--ui-border-radius);
   background: transparent;
@@ -424,9 +481,8 @@
   display: none;
 }
 .meaning-overview-text {
-  order: 1;
-  margin-inline-start: var(--ui-space-1);
-  padding-inline-start: var(--ui-space-3);
+  margin-inline-start: 0;
+  padding-inline-start: var(--ui-space-2);
   border-inline-start: 1px solid var(--word-line);
   overflow: hidden;
   white-space: nowrap;
@@ -439,12 +495,19 @@
   display: none;
 }
 .meaning-detail .meaning-add-row.ui-btn {
+  border-color: transparent;
   border-radius: var(--ui-border-radius-full);
+  background: transparent;
   font-size: var(--ui-font-size-compact);
   color: var(--ui-color-link);
-  padding-inline: var(--ui-space-3);
+  padding-inline: var(--ui-space-2);
   min-height: var(--ui-control-height);
   box-shadow: none;
+}
+.meaning-detail .meaning-add-row.ui-btn:enabled:hover {
+  border-color: transparent;
+  background: var(--ui-color-primary-bg);
+  color: var(--ui-color-primary-ink);
 }
 .meaning-detail .meaning-add-row.ui-btn:disabled {
   color: var(--ui-color-text-disabled);
@@ -454,10 +517,20 @@
   height: 14px;
 }
 .meaning-detail .lexicon-next-definition-table th {
-  padding-block: 0;
+  padding-block: var(--ui-space-1);
 }
 .meaning-detail .lexicon-next-definition-table td {
-  padding-block: var(--ui-space-1);
+  padding-block: var(--ui-space-2);
+  vertical-align: middle;
+}
+.meaning-detail .lexicon-next-definition-table tbody tr:first-child > td {
+  padding-block-start: var(--ui-space-2);
+}
+.meaning-detail .lexicon-next-definition-table tbody tr:last-child > td {
+  padding-block-end: var(--ui-space-1);
+}
+.meaning-detail .lexicon-next-definition-table td:nth-child(4) {
+  vertical-align: top;
 }
 .meaning-detail .next-sentence-field-heading {
   justify-content: flex-end;
@@ -548,6 +621,19 @@
 }
 .meaning-detail .next-sentence-inline-list {
   gap: var(--ui-space-2);
+}
+
+.meaning-detail
+  .meaning-fields
+  .word-meaning-meta-grid:has(.word-meaning-field-group):has(
+    .word-meaning-field-pos
+  ) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.meaning-detail .next-sentence-section-actions {
+  flex-wrap: nowrap;
+  align-items: center;
 }
 .meaning-removal-dialog .ui-modal-header {
   padding-inline-end: 0;

@@ -81,6 +81,11 @@ function setup(
     JSON.parse(screen.getByLabelText("草稿").textContent!);
 }
 function choose(label: string, text: string) {
+  if (label.endsWith("等级") || label.endsWith("方式")) {
+    fireEvent.click(screen.getByRole("button", { name: label }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: text }));
+    return;
+  }
   fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
   fireEvent.click(
     screen.getByText(text, { selector: ".ui-select-item-option-content" })
@@ -92,7 +97,7 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
   expect(screen.getAllByRole("alert")).toHaveLength(1);
   choose("释义 1 等级", "C2");
   expect(draft()[2]!.level).toBe("A1");
-  choose("释义 1 方式", "整句");
+  choose("释义 1 方式", "整句释义");
   choose("释义 1 语法结构", "不绑定");
   expect(draft()[0]).toMatchObject({
     id: "gb1",
@@ -101,7 +106,7 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
     grammar_unbound: true
   });
   expect(draft()[0]).not.toHaveProperty("grammar_structure_id");
-  choose("释义 1 方式", "分析");
+  choose("释义 1 方式", "分析释义");
   expect(draft()[0]).toMatchObject({ id: "gb1", style: "definition" });
   choose("释义 1 语法结构", "未选择");
   expect(draft()[0]).not.toHaveProperty("grammar_unbound");
@@ -171,6 +176,8 @@ it("共用和历史地区行在两侧都可见，切换不改草稿", () => {
 it("只读不能改字段、增删或键盘排序", () => {
   const draft = setup(true);
   for (const field of screen.getAllByRole("combobox"))
+    expect(field).toBeDisabled();
+  for (const field of screen.getAllByRole("button", { name: /等级$|方式$/ }))
     expect(field).toBeDisabled();
   expect(screen.getByRole("button", { name: "添加释义" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "删除释义 1" })).toBeDisabled();

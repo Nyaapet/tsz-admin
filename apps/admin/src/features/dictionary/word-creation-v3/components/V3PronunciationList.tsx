@@ -293,165 +293,168 @@ export function V3PronunciationList({
                       }
                     }}
                   >
-                    <div className="word-pronunciation-actions">
-                      <Button
-                        aria-label={t("drag_pronunciation", {
-                          index: index + 1
-                        })}
-                        className="word-pronunciation-drag-handle"
-                        disabled={disabled || fields.length < 2}
-                        draggable={!disabled && fields.length > 1}
-                        htmlType="button"
-                        icon={<GripVerticalIcon />}
-                        onDragEnd={() => {
-                          clearDragPreview();
-                          setDraggingIndex(undefined);
-                          setDragOverIndex(undefined);
-                        }}
-                        onDragStart={(event) => {
-                          if (fields.length < 2) {
-                            event.preventDefault();
-                            return;
-                          }
-                          event.dataTransfer.effectAllowed = "move";
-                          event.dataTransfer.setData(
-                            PRONUNCIATION_DRAG_TYPE,
-                            JSON.stringify({ scope: variant.id, index })
-                          );
-                          const row = event.currentTarget.closest<HTMLElement>(
-                            ".word-pronunciation-editor"
-                          );
-                          if (
-                            row &&
-                            typeof event.dataTransfer.setDragImage ===
-                              "function"
-                          ) {
-                            const surface = row.closest<HTMLElement>(
-                              ".word-shared-pronunciation, .word-form-matrix-dialect-cell"
-                            );
+                    <div className="word-pronunciation-heading">
+                      <div className="word-pronunciation-actions">
+                        <Button
+                          aria-label={t("drag_pronunciation", {
+                            index: index + 1
+                          })}
+                          className="word-pronunciation-drag-handle"
+                          disabled={disabled || fields.length < 2}
+                          draggable={!disabled && fields.length > 1}
+                          htmlType="button"
+                          icon={<GripVerticalIcon />}
+                          onDragEnd={() => {
                             clearDragPreview();
-                            const preview = row.cloneNode(true) as HTMLElement;
-                            const rect = row.getBoundingClientRect();
-                            const surfaceColor = surface
-                              ? getComputedStyle(surface).backgroundColor
-                              : "transparent";
-                            preview.setAttribute("aria-hidden", "true");
-                            preview.setAttribute("inert", "");
-                            preview
-                              .querySelectorAll<HTMLElement>("[id]")
-                              .forEach((element) =>
-                                element.removeAttribute("id")
+                            setDraggingIndex(undefined);
+                            setDragOverIndex(undefined);
+                          }}
+                          onDragStart={(event) => {
+                            if (fields.length < 2) {
+                              event.preventDefault();
+                              return;
+                            }
+                            event.dataTransfer.effectAllowed = "move";
+                            event.dataTransfer.setData(
+                              PRONUNCIATION_DRAG_TYPE,
+                              JSON.stringify({ scope: variant.id, index })
+                            );
+                            const row =
+                              event.currentTarget.closest<HTMLElement>(
+                                ".word-pronunciation-editor"
                               );
-                            preview.classList.remove("is-dragging");
-                            preview.classList.add("is-drag-preview");
-                            preview.style.position = "fixed";
-                            preview.style.left = "-10000px";
-                            preview.style.top = "-10000px";
-                            preview.style.width = `${Math.ceil(rect.width)}px`;
-                            preview.style.height = `${Math.ceil(rect.height)}px`;
-                            preview.style.margin = "0";
-                            preview.style.boxSizing = "border-box";
-                            preview.style.overflow = "hidden";
-                            preview.style.opacity = "1";
-                            preview.style.transform = "none";
-                            preview.style.backgroundColor = surfaceColor;
-                            preview.style.border =
-                              "1px solid var(--ui-color-border-secondary)";
-                            preview.style.borderRadius =
-                              "var(--ui-border-radius-lg)";
-                            preview.style.boxShadow = "var(--ui-shadow-sm)";
-                            preview.style.pointerEvents = "none";
-                            const sourceFields = row.querySelectorAll<
-                              | HTMLInputElement
-                              | HTMLTextAreaElement
-                              | HTMLSelectElement
-                            >("input, textarea, select");
-                            const previewFields = preview.querySelectorAll<
-                              | HTMLInputElement
-                              | HTMLTextAreaElement
-                              | HTMLSelectElement
-                            >("input, textarea, select");
-                            sourceFields.forEach((field, fieldIndex) => {
-                              const target = previewFields[fieldIndex];
-                              if (target) target.value = field.value;
-                            });
-                            document.body.appendChild(preview);
-                            dragPreviewRef.current = preview;
-                            event.dataTransfer.setDragImage(preview, 24, 24);
+                            if (
+                              row &&
+                              typeof event.dataTransfer.setDragImage ===
+                                "function"
+                            ) {
+                              const surface = row.closest<HTMLElement>(
+                                ".word-shared-pronunciation, .word-form-matrix-dialect-cell"
+                              );
+                              clearDragPreview();
+                              const preview = row.cloneNode(
+                                true
+                              ) as HTMLElement;
+                              const rect = row.getBoundingClientRect();
+                              const surfaceColor = surface
+                                ? getComputedStyle(surface).backgroundColor
+                                : "transparent";
+                              preview.setAttribute("aria-hidden", "true");
+                              preview.setAttribute("inert", "");
+                              preview
+                                .querySelectorAll<HTMLElement>("[id]")
+                                .forEach((element) =>
+                                  element.removeAttribute("id")
+                                );
+                              preview.classList.remove("is-dragging");
+                              preview.classList.add("is-drag-preview");
+                              preview.style.position = "fixed";
+                              preview.style.left = "-10000px";
+                              preview.style.top = "-10000px";
+                              preview.style.width = `${Math.ceil(rect.width)}px`;
+                              preview.style.height = `${Math.ceil(rect.height)}px`;
+                              preview.style.margin = "0";
+                              preview.style.boxSizing = "border-box";
+                              preview.style.overflow = "hidden";
+                              preview.style.opacity = "1";
+                              preview.style.transform = "none";
+                              preview.style.backgroundColor = surfaceColor;
+                              preview.style.border =
+                                "1px solid var(--ui-color-border-secondary)";
+                              preview.style.borderRadius =
+                                "var(--ui-border-radius-lg)";
+                              preview.style.boxShadow = "var(--ui-shadow-sm)";
+                              preview.style.pointerEvents = "none";
+                              const sourceFields = row.querySelectorAll<
+                                | HTMLInputElement
+                                | HTMLTextAreaElement
+                                | HTMLSelectElement
+                              >("input, textarea, select");
+                              const previewFields = preview.querySelectorAll<
+                                | HTMLInputElement
+                                | HTMLTextAreaElement
+                                | HTMLSelectElement
+                              >("input, textarea, select");
+                              sourceFields.forEach((field, fieldIndex) => {
+                                const target = previewFields[fieldIndex];
+                                if (target) target.value = field.value;
+                              });
+                              document.body.appendChild(preview);
+                              dragPreviewRef.current = preview;
+                              event.dataTransfer.setDragImage(preview, 24, 24);
+                            }
+                            setDraggingIndex(index);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "ArrowUp" && index > 0) {
+                              event.preventDefault();
+                              movePronunciation(index, index - 1);
+                            }
+                            if (
+                              event.key === "ArrowDown" &&
+                              index < fields.length - 1
+                            ) {
+                              event.preventDefault();
+                              movePronunciation(index, index + 1);
+                            }
+                          }}
+                          title={
+                            fields.length > 1
+                              ? t("drag_help")
+                              : t("one_pronunciation")
                           }
-                          setDraggingIndex(index);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "ArrowUp" && index > 0) {
-                            event.preventDefault();
-                            movePronunciation(index, index - 1);
-                          }
-                          if (
-                            event.key === "ArrowDown" &&
-                            index < fields.length - 1
-                          ) {
-                            event.preventDefault();
-                            movePronunciation(index, index + 1);
-                          }
-                        }}
-                        title={
-                          fields.length > 1
-                            ? t("drag_help")
-                            : t("one_pronunciation")
-                        }
-                        size="small"
-                        type="text"
-                      />
-                      <Button
-                        aria-label={t("insert_pronunciation", {
-                          index: index + 1
-                        })}
-                        icon={<CirclePlusIcon />}
-                        onClick={() => {
-                          const next = newReading();
-                          add(next, index + 1);
-                          onChange(
-                            updateVariantPronunciations(
-                              content,
-                              variant.id,
-                              (items) => [
-                                ...items.slice(0, index + 1),
-                                next,
-                                ...items.slice(index + 1)
-                              ]
-                            )
-                          );
-                        }}
-                        size="small"
-                        type="text"
-                      />
-                      <Button
-                        aria-label={t("delete_pronunciation", {
-                          index: index + 1
-                        })}
-                        className="word-pronunciation-remove"
-                        danger
-                        disabled={disabled || fields.length === 1}
-                        icon={<CircleMinusIcon />}
-                        onClick={() => {
-                          remove(index);
-                          onChange(
-                            updateVariantPronunciations(
-                              content,
-                              variant.id,
-                              (items) =>
-                                items.filter(
-                                  (item) => item.id !== pronunciation.id
-                                )
-                            )
-                          );
-                        }}
-                        size="small"
-                        type="text"
-                      />
-                    </div>
-                    <div className="word-pronunciation-content">
-                      {onlineDraft && variant.pronunciations.length > 1 && (
+                          size="small"
+                          type="text"
+                        />
+                        <Button
+                          aria-label={t("insert_pronunciation", {
+                            index: index + 1
+                          })}
+                          icon={<CirclePlusIcon />}
+                          onClick={() => {
+                            const next = newReading();
+                            add(next, index + 1);
+                            onChange(
+                              updateVariantPronunciations(
+                                content,
+                                variant.id,
+                                (items) => [
+                                  ...items.slice(0, index + 1),
+                                  next,
+                                  ...items.slice(index + 1)
+                                ]
+                              )
+                            );
+                          }}
+                          size="small"
+                          type="text"
+                        />
+                        <Button
+                          aria-label={t("delete_pronunciation", {
+                            index: index + 1
+                          })}
+                          className="word-pronunciation-remove"
+                          danger
+                          disabled={disabled || fields.length === 1}
+                          icon={<CircleMinusIcon />}
+                          onClick={() => {
+                            remove(index);
+                            onChange(
+                              updateVariantPronunciations(
+                                content,
+                                variant.id,
+                                (items) =>
+                                  items.filter(
+                                    (item) => item.id !== pronunciation.id
+                                  )
+                              )
+                            );
+                          }}
+                          size="small"
+                          type="text"
+                        />
+                      </div>
+                      {inContentWindow && (
                         <div className="readnumber">
                           {variant.dialect !== "common" && (
                             <span data-accent={variant.dialect}>
@@ -466,6 +469,8 @@ export function V3PronunciationList({
                           {t("ipa_ordinal", { index: index + 1 })}
                         </div>
                       )}
+                    </div>
+                    <div className="word-pronunciation-content">
                       <div className="word-pronunciation-fields word-pronunciation-floating-fields">
                         <div className="word-pronunciation-row">
                           <label

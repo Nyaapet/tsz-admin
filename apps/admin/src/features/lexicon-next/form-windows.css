@@ -112,6 +112,15 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
 [data-form-studio] .v3-content-main {
   padding-bottom: var(--ui-space-4);
 }
+
+.word-content-panel .v3-content-window-body {
+  padding-bottom: var(--ui-space-10);
+}
+
+.word-content-panel > footer:not([hidden]) {
+  background: var(--ui-color-bg-container);
+  box-shadow: var(--ui-shadow-editor-actions);
+}
 [data-form-studio] .v3-content-editor .v3-content-form-row .word-form-matrix {
   border-color: var(--ui-color-border-secondary);
   background: var(--ui-color-bg-container);
@@ -173,19 +182,44 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
   gap: 12px;
   border: 0;
 }
-[data-form-studio] .word-pronunciation-editor + .word-pronunciation-editor {
-  padding-top: 12px;
-  margin-top: 12px;
+[data-form-studio]
+  .word-form-matrix-shared-cell
+  > .word-shared-pronunciation-grid {
+  padding-top: var(--ui-space-3);
   border-top: 1px solid var(--ui-color-border-secondary);
+}
+[data-form-studio] .word-pronunciation-editor + .word-pronunciation-editor {
+  padding-top: var(--ui-space-4);
+  margin-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+
+[data-form-studio] .word-pronunciation-heading {
+  display: contents;
+}
+[data-form-studio] .word-pronunciation-actions {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  margin-top: 0;
+  gap: 4px;
+}
+[data-form-studio] .word-pronunciation-editor .readnumber {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  min-height: var(--ui-control-height);
+}
+[data-form-studio] .word-pronunciation-content {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
 }
 [data-form-studio] .readnumber {
   font-size: var(--ui-font-size-compact);
   font-weight: var(--ui-font-weight-semibold);
-}
-[data-form-studio] .word-pronunciation-actions {
-  align-self: start;
-  margin-top: 34px;
-  gap: 4px;
 }
 [data-form-studio] .v3-content-form-row .word-pronunciation-floating-fields {
   grid-template-columns: 116px minmax(0, 1fr);
@@ -262,17 +296,19 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
   gap: 6px;
 }
 [data-form-studio] .word-pronunciation-content .word-synthesis-source-actions {
-  padding: 10px;
-  gap: 8px;
-  border: 0;
+  padding: var(--ui-space-3);
+  gap: var(--ui-space-1);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius-lg);
   background: var(--ui-color-fill-alter);
 }
 [data-form-studio] .word-synthesis-source-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ui-space-2);
   color: var(--ui-color-text);
-  padding: 0 4px 4px;
+  padding: 0 var(--ui-space-1) var(--ui-space-2);
+  font-weight: var(--ui-font-weight-medium);
 }
 [data-form-studio] .word-synthesis-source-actions > .ui-radio-group {
   gap: 4px;
@@ -324,6 +360,11 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
   border: none;
   border-radius: 50%;
   box-shadow: none;
+}
+[data-form-studio]
+  .word-synthesis-source-actions
+  .word-synthesis-source-option:not(:has(.ui-radio-wrapper-checked)) {
+  color: var(--ui-color-text-secondary);
 }
 [data-form-studio]
   .word-synthesis-source-actions
@@ -421,14 +462,23 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
 [data-form-studio] .v3-content-editor .v3-content-form-row .word-form-matrix {
   overflow: clip;
 }
-[data-form-studio] .word-form-matrix .word-form-matrix-shared-header {
+[data-form-studio].word-content-panel
+  .word-form-matrix
+  .word-form-matrix-shared-header {
   position: sticky;
   top: 0;
   z-index: 4;
+  min-height: 32px;
   background: var(--ui-color-bg-container);
+  box-shadow: var(--ui-shadow-xs);
 }
-[data-form-studio] .word-form-matrix .word-form-matrix-shared-header > span {
-  background: var(--ui-color-fill-alter);
+[data-form-studio].word-content-panel
+  .word-form-matrix
+  .word-form-matrix-shared-header
+  > span {
+  padding-block: var(--ui-space-1);
+  background: transparent;
+  font-size: var(--ui-font-size-compact);
 }
 [data-form-studio] .readnumber span {
   color: var(--form-accent);

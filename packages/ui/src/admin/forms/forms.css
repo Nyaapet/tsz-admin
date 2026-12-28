@@ -484,6 +484,13 @@ textarea.ui-input {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ui-select-full-label .ui-select-content,
+.ui-select-full-label .ui-select-content-value,
+.ui-select-full-label .ui-select-placeholder {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
 .ui-select-clear {
   position: absolute;
   inset-inline-end: 6px;

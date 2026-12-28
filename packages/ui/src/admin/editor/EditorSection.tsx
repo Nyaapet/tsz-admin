@@ -76,42 +76,44 @@ export function EditorSectionTitle({
         onToggle();
       }}
     >
-      <Typography.Text
-        ref={titleRef}
-        strong
-        aria-expanded={!collapsed}
-        aria-label={toggleLabel}
-        className="word-meaning-section-title is-interactive"
-        onClick={onToggle}
-        onKeyDown={(event) => {
-          if (event.target !== event.currentTarget) return;
-          if (event.key !== "Enter" && event.key !== " ") return;
-          event.preventDefault();
-          onToggle();
-        }}
-        role="button"
-        tabIndex={0}
-      >
-        {label}
-      </Typography.Text>
-      <div className="word-meaning-section-title-actions">
-        {extra}
-        <Tag>{`${count} ${unit}`}</Tag>
-        <Button
+      <div className="word-meaning-section-title-group">
+        <Typography.Text
+          ref={titleRef}
+          strong
           aria-expanded={!collapsed}
-          aria-label={actionLabel}
-          className="word-meaning-section-collapse"
-          icon={collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
-          iconPlacement="end"
-          onClick={(event) => {
-            event.stopPropagation();
+          aria-label={toggleLabel}
+          className="word-meaning-section-title is-interactive"
+          onClick={onToggle}
+          onKeyDown={(event) => {
+            if (event.target !== event.currentTarget) return;
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
             onToggle();
           }}
-          size="small"
-          type="text"
+          role="button"
+          tabIndex={0}
         >
-          {actionText}
-        </Button>
+          {label}
+        </Typography.Text>
+        <div className="word-meaning-section-title-actions">
+          <Tag>{`${count} ${unit}`}</Tag>
+          <Button
+            aria-expanded={!collapsed}
+            aria-label={actionLabel}
+            className="word-meaning-section-collapse"
+            icon={collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
+            iconPlacement="end"
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggle();
+            }}
+            size="small"
+            type="text"
+          >
+            {actionText}
+          </Button>
+        </div>
+        {extra}
       </div>
     </div>
   );

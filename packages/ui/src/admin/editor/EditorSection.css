@@ -7,6 +7,13 @@
   justify-content: space-between;
   cursor: pointer;
 }
+
+.word-meaning-section-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
 .word-meaning-section-card .word-meaning-section-bar .ui-tag {
   margin-inline-end: 0;
 }
