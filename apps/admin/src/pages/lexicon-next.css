@@ -720,17 +720,6 @@
   font-weight: var(--ui-font-weight-semibold);
   border-radius: var(--ui-border-radius-sm);
 }
-@container word-creation-content (min-width: 840px) {
-  .lexicon-next-meanings
-    .word-meaning-meta-grid:has(.word-meaning-field-group):has(
-      .word-meaning-field-pos
-    ) {
-    grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) 112px minmax(
-        120px,
-        0.5fr
-      );
-  }
-}
 .lexicon-next-workspace
   :is(
     .lexicon-next-meanings,

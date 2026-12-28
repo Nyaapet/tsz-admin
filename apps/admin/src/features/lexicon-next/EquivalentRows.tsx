@@ -87,13 +87,7 @@ export function EquivalentRows({
   onChange: (patch: Partial<NextMeaning>) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
-  const [collapsed, setCollapsed] = useState(
-    () =>
-      compact &&
-      meaning.equivalents.some(
-        (row) => row.locale === locale && row.text.trim()
-      )
-  );
+  const [collapsed, setCollapsed] = useState(false);
   const [input, setInput] = useState("");
   const [error, setError] = useState<"text" | "count" | undefined>();
   const [domain, setDomain] = useState("");

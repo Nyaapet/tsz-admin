@@ -309,7 +309,7 @@ it("新版接入 V1 拓展词，候选按语言隔离，关联保存回读与预
       </App>
     </QueryClientProvider>
   );
-  fireEvent.click(screen.getByRole("button", { name: "展开拓展词" }));
+  expect(screen.getByRole("button", { name: "收起拓展词" })).toBeVisible();
   for (const type of ["派生词", "近义词", "反义词"]) {
     expect(screen.getByRole("button", { name: "添加" + type })).toBeEnabled();
     expect(screen.queryByText("暂无" + type)).toBeNull();

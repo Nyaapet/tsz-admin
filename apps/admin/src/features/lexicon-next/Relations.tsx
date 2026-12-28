@@ -48,7 +48,6 @@ function useTargets(
 }
 
 export function Relations({
-  compact = false,
   tags,
   assignments = [],
   onTagsChange,
@@ -77,7 +76,7 @@ export function Relations({
   ) => void;
 }) {
   const { t, i18n } = useLexiconEditorTranslation();
-  const [collapsed, setCollapsed] = useState(compact);
+  const [collapsed, setCollapsed] = useState(false);
   const actor = useAuthStore((state) => state.profile?.id);
   const targets = useTargets(rows, requests);
   const relatedSource: RelatedSuggestionsSource = {

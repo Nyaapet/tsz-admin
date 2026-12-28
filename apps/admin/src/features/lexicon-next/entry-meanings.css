@@ -624,10 +624,10 @@
   display: none;
 }
 .meaning-detail .lexicon-next-definition-table th:nth-child(3) {
-  width: 84px;
+  width: 68px;
 }
 .meaning-detail .lexicon-next-definition-table:lang(en) th:nth-child(3) {
-  width: 152px;
+  width: 112px;
 }
 .meaning-detail .next-sentence-inline-list {
   gap: var(--ui-space-2);

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { useState } from "react";
 import {
   fireEvent,
@@ -155,6 +156,71 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
   fireEvent.click(screen.getByRole("button", { name: "删除释义 2" }));
   expect(draft()).toHaveLength(reordered.length);
 });
+it("等级弹层选项间距与标签下拉一致", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/definitions.css"
+      : "apps/admin/src/features/lexicon-next/definitions.css",
+    "utf8"
+  );
+  const itemRule = css.match(
+    /\.word-definition-picker-popover \.ui-menu-item\s*\{([^}]*)\}/
+  )?.[1];
+  expect(itemRule).toContain("min-height: 30px;");
+  expect(itemRule).toContain("padding: 5px 9px;");
+});
+
+it("等级弹层不叠加额外外层留白", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/definitions.css"
+      : "apps/admin/src/features/lexicon-next/definitions.css",
+    "utf8"
+  );
+  expect(css).toMatch(
+    /\.word-definition-picker-popover\s*\{\s*padding: 0;\s*\}/
+  );
+  expect(css).toMatch(
+    /\.word-definition-picker-popover \.ui-popover-container\s*\{[^}]*padding: 0;/
+  );
+  expect(css).toMatch(
+    /\.word-definition-picker-popover \.ui-popover-inner-content\s*\{\s*padding: 0;\s*\}/
+  );
+});
+
+it("等级、释义方式和正文列保持紧凑横向间距", () => {
+  const definitionsCss = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/definitions.css"
+      : "apps/admin/src/features/lexicon-next/definitions.css",
+    "utf8"
+  );
+  const meaningsCss = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/entry-meanings.css"
+      : "apps/admin/src/features/lexicon-next/entry-meanings.css",
+    "utf8"
+  );
+  expect(definitionsCss).not.toMatch(
+    /\.lexicon-next-definition-row > td:is\(:nth-child\(2\), :nth-child\(3\)\)/
+  );
+  expect(definitionsCss).toMatch(
+    /\.lexicon-next-definition-table :is\(th, td\):nth-child\(2\)\s*\{[^}]*width: 34px;[^}]*min-width: 34px;/
+  );
+  expect(definitionsCss).toMatch(
+    /\.lexicon-next-definition-table\[data-pre-a1\] :is\(th, td\):nth-child\(2\)\s*\{[^}]*width: 64px;[^}]*min-width: 64px;/
+  );
+  expect(definitionsCss).toMatch(
+    /\.word-definition-picker-trigger\[data-v3-field="style"\]\s*\{[^}]*padding-inline-start: 0;/
+  );
+  expect(meaningsCss).toMatch(
+    /\.meaning-detail \.lexicon-next-definition-table th:nth-child\(3\)\s*\{\s*width: 68px;/
+  );
+  expect(meaningsCss).toMatch(
+    /\.meaning-detail \.lexicon-next-definition-table:lang\(en\) th:nth-child\(3\)\s*\{\s*width: 112px;/
+  );
+});
+
 it("释义等级 Popover 关闭后将焦点还给触发器", async () => {
   setup();
   const trigger = screen.getByRole("combobox", { name: "释义 1 等级" });

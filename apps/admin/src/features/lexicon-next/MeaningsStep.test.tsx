@@ -615,6 +615,18 @@ it("只读词义总体数据禁用输入、排序和键盘语境切换", async (
   catalog.mockRestore();
 });
 
+it("新版词义元数据不再使用旧版五列网格", () => {
+  const css = readFileSync(
+    process.cwd().endsWith("/apps/admin")
+      ? "src/pages/lexicon-next.css"
+      : "apps/admin/src/pages/lexicon-next.css",
+    "utf8"
+  );
+  expect(css).not.toMatch(
+    /\.lexicon-next-meanings\s+\.word-meaning-meta-grid:has\(\.word-meaning-field-group\):has\(\s*\.word-meaning-field-pos\s*\)\s*\{[^}]*grid-template-columns:\s*64px/
+  );
+});
+
 it("已配置词性默认显示展开的词义与语法模板，切换英美保留同一草稿", async () => {
   const style = document.createElement("style");
   style.textContent = readFileSync(
@@ -856,7 +868,9 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
     ]) {
       expect(screen.getByRole("button", { name })).toBeDisabled();
     }
-    fireEvent.click(screen.getByRole("button", { name: "展开中文常见译词" }));
+    expect(
+      screen.getByRole("button", { name: "收起中文常见译词" })
+    ).toBeVisible();
     expect(
       screen.getByRole("textbox", { name: "批量录入常见译词" })
     ).toBeDisabled();
@@ -885,7 +899,9 @@ it("未指定词性的旧词义保留内容并锁定下方录入，指定词性�
       expect(screen.getByRole("button", { name })).toBeEnabled();
     }
     showEditor("完成");
-    fireEvent.click(screen.getByRole("button", { name: "展开中文常见译词" }));
+    expect(
+      screen.getByRole("button", { name: "收起中文常见译词" })
+    ).toBeVisible();
     expect(
       screen.getByRole("textbox", { name: "批量录入常见译词" })
     ).toBeEnabled();
