@@ -1,15 +1,15 @@
 import { SortableTableRow } from "@tsz/ui/admin/editor";
 import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { NextDefinition } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
+import { Menu, Popover } from "@tsz/ui/admin/overlays";
 
 import { MeaningEmptyState } from "./MeaningEmptyState";
 import { Input, Select } from "@tsz/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
-import { DEFINITION_TEXT_SELECT_PROPS } from "@/features/dictionary/word-creation-v3/definitionTextSelect";
 import {
   reorderVisibleRows,
   useSortableRows
@@ -142,6 +142,110 @@ export function DefinitionRows(props: DefinitionRowsProps) {
   );
 }
 
+interface DefinitionPopoverPickerProps {
+  ariaLabel: string;
+  dataField: string;
+  value: string;
+  options: { value: string; label: string; disabled?: boolean }[];
+  disabled: boolean;
+  onChange: (value: string) => void;
+}
+
+function DefinitionPopoverPicker({
+  ariaLabel,
+  dataField,
+  value,
+  options,
+  disabled,
+  onChange
+}: DefinitionPopoverPickerProps) {
+  const [open, setOpen] = useState(false);
+  const keyboardOpening = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const selected = options.find((option) => option.value === value);
+  const label = selected?.label ?? value;
+  const handleOpenChange = (next: boolean) => {
+    if (next) wasOpen.current = true;
+    else if (wasOpen.current) {
+      wasOpen.current = false;
+      window.setTimeout(() => triggerRef.current?.focus(), 0);
+    }
+    setOpen(next);
+  };
+  const focusMenu = () => {
+    const item = document.querySelector<HTMLElement>(
+      '.word-definition-picker-popover:not(.ui-popover-hidden) .ui-menu-item[aria-checked="true"]'
+    );
+    (
+      item ??
+      document.querySelector<HTMLElement>(
+        ".word-definition-picker-popover:not(.ui-popover-hidden) .ui-menu-item"
+      )
+    )?.focus();
+  };
+  useEffect(() => {
+    if (!open || !keyboardOpening.current) return;
+    const timer = window.setTimeout(() => {
+      focusMenu();
+      keyboardOpening.current = false;
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+  return (
+    <Popover
+      trigger="click"
+      placement="bottomLeft"
+      open={open}
+      onOpenChange={handleOpenChange}
+      disabled={disabled}
+      destroyOnHidden
+      classNames={{ root: "word-definition-picker-popover" }}
+      content={
+        <Menu
+          selectable={false}
+          items={options.map((option) => ({
+            key: option.value || "__empty__",
+            label: option.label,
+            disabled: option.disabled,
+            radioChecked: option.value === value,
+            onClick: () => {
+              if (!option.disabled) {
+                onChange(option.value);
+                handleOpenChange(false);
+              }
+            }
+          }))}
+        />
+      }
+    >
+      <Button
+        type="text"
+        size="small"
+        className="word-definition-picker-trigger"
+        ref={triggerRef}
+        role="combobox"
+        aria-haspopup="menu"
+        aria-label={ariaLabel}
+        aria-valuetext={label}
+        data-v3-field={dataField}
+        disabled={disabled}
+        onKeyDown={(event) => {
+          if (!["ArrowDown", "Enter", " "].includes(event.key)) return;
+          event.preventDefault();
+          if (open) focusMenu();
+          else {
+            keyboardOpening.current = true;
+            handleOpenChange(true);
+          }
+        }}
+      >
+        {label}
+      </Button>
+    </Popover>
+  );
+}
+
 function DefinitionTable({
   rows: visible,
   automaticGrammar,
@@ -177,6 +281,8 @@ function DefinitionTable({
         className="lexicon-next-definition-table"
         lang={i18n.language}
         data-unassessed={visible.some((row) => !row.level) || undefined}
+        data-pre-a1={visible.some((row) => row.level === "Pre-A1") || undefined}
+        data-single-row={visible.length === 1 ? "" : undefined}
         role="table"
         aria-label={label}
       >
@@ -231,12 +337,11 @@ function DefinitionTable({
                 singleItemTitle={t("next_editor_sort_minimum")}
               >
                 <td role="cell">
-                  <Select
-                    {...DEFINITION_TEXT_SELECT_PROPS}
-                    aria-label={t("next_editor_labeled_level", {
+                  <DefinitionPopoverPicker
+                    ariaLabel={t("next_editor_labeled_level", {
                       label: name
                     })}
-                    data-v3-field="level"
+                    dataField="level"
                     value={row.level ?? ""}
                     disabled={disabled}
                     options={[
@@ -244,6 +349,15 @@ function DefinitionTable({
                         value: "",
                         label: t("next_editor_preview_no_level")
                       },
+                      ...(row.level && !editableLevels.includes(row.level)
+                        ? [
+                            {
+                              value: row.level,
+                              label: row.level,
+                              disabled: true
+                            }
+                          ]
+                        : []),
                       ...editableLevels.map((value) => ({
                         value,
                         label: value
@@ -260,31 +374,29 @@ function DefinitionTable({
                 <td role="cell">
                   <div className="lexicon-definition-mode">
                     <span>{t(english ? "english" : "chinese")}</span>
-                    <Select
-                      {...DEFINITION_TEXT_SELECT_PROPS}
-                      labelRender={({ value }) =>
-                        t(
-                          value === "sentence"
-                            ? "sentence_mode"
-                            : "definition_mode"
-                        )
-                      }
-                      aria-label={t("next_editor_labeled_mode", {
+                    <DefinitionPopoverPicker
+                      ariaLabel={t("next_editor_labeled_mode", {
                         label: name
                       })}
+                      dataField="style"
                       value={row.style}
                       disabled={disabled}
                       options={[
                         {
                           value: "definition",
-                          label: t("next_editor_definition_mode")
+                          label: t("definition_mode")
                         },
                         {
                           value: "sentence",
-                          label: t("next_editor_style_sentence")
+                          label: t("sentence_mode")
                         }
                       ]}
-                      onChange={(style) => update({ ...row, style })}
+                      onChange={(style) =>
+                        update({
+                          ...row,
+                          style: style as NextDefinition["style"]
+                        })
+                      }
                     />
                   </div>
                 </td>

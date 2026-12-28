@@ -39,6 +39,7 @@ export type SelectProps<
   size?: "small" | "middle" | "large";
   status?: "error" | "warning" | "";
   variant?: "borderless" | "filled" | "outlined" | "underlined";
+  fullLabel?: boolean;
   onOpenChange?: (open: boolean) => void;
   classNames?: MenuParts<string>;
   styles?: MenuParts<CSSProperties>;
@@ -52,6 +53,7 @@ export function Select<
   size,
   status,
   variant,
+  fullLabel,
   className,
   style,
   onOpenChange,
@@ -77,6 +79,7 @@ export function Select<
         className,
         rootClass,
         variant && `${prefix}-${variant}`,
+        fullLabel && `${prefix}-full-label`,
         status && `${prefix}-status-${status}`,
         size &&
           `${prefix}-${size === "small" ? "sm" : size === "large" ? "lg" : "md"}`

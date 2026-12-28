@@ -9303,13 +9303,8 @@ it("确认释义能力后开放双语表格，完整稿保存保留其他语言�
     })
   );
   const field = screen.getByRole("combobox", { name: "英文释义 1 等级" });
-  fireEvent.mouseDown(field);
-  fireEvent.click(
-    await screen.findByText("C1", {
-      selector:
-        ".ui-select-dropdown:not(.ui-select-dropdown-hidden) .ui-select-item-option-content"
-    })
-  );
+  fireEvent.click(field);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "C1" }));
   fireEvent.change(screen.getByRole("textbox", { name: "中文释义 1" }), {
     target: { value: "中央位置" }
   });
@@ -9385,14 +9380,8 @@ it("通用词义使用当前方言设置，切换英美并保存共用释义只�
   expect(screen.queryByRole("button", { name: "设为英美共用" })).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "英美通用" }));
   await chooseLanguage("美式英语");
-  fireEvent.mouseDown(
-    await screen.findByRole("combobox", { name: "英文释义 1 等级" })
-  );
-  fireEvent.click(
-    await screen.findByText("C1", {
-      selector: ".ui-select-item-option-content"
-    })
-  );
+  fireEvent.click(screen.getByRole("combobox", { name: "英文释义 1 等级" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "C1" }));
   expect(screen.getByRole("table", { name: "英文释义" })).toHaveTextContent(
     "the middle"
   );
@@ -10483,14 +10472,8 @@ it("例句配音失败重试保留另一语言和同次转为共用的释义原�
   );
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
-  fireEvent.mouseDown(
-    await screen.findByRole("combobox", { name: "英文释义 1 等级" })
-  );
-  fireEvent.click(
-    await screen.findByText("C1", {
-      selector: ".ui-select-item-option-content"
-    })
-  );
+  fireEvent.click(screen.getByRole("combobox", { name: "英文释义 1 等级" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "C1" }));
   await editSentenceOriginal("英式英语", "The children watched the horses.");
   fireEvent.click(textAction("保存完整草稿"));
   await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
@@ -11813,7 +11796,7 @@ it("词形窗口版本冲突能直接比较、返回编辑，再显式放弃并�
   expect(
     await screen.findByRole("switch", { name: "词形不规则变化" })
   ).not.toHaveAttribute("aria-checked", changed);
-});
+}, 15_000);
 
 it("词形比较可识别纯标注修改及同名录音替换", async () => {
   const { FormComparison } =

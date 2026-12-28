@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { NextDefinition } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
@@ -81,6 +87,11 @@ function setup(
     JSON.parse(screen.getByLabelText("草稿").textContent!);
 }
 function choose(label: string, text: string) {
+  if (label.endsWith("等级") || label.endsWith("方式")) {
+    fireEvent.click(screen.getByRole("combobox", { name: label }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: text }));
+    return;
+  }
   fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
   fireEvent.click(
     screen.getByText(text, { selector: ".ui-select-item-option-content" })
@@ -92,7 +103,7 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
   expect(screen.getAllByRole("alert")).toHaveLength(1);
   choose("释义 1 等级", "C2");
   expect(draft()[2]!.level).toBe("A1");
-  choose("释义 1 方式", "整句");
+  choose("释义 1 方式", "整句释义");
   choose("释义 1 语法结构", "不绑定");
   expect(draft()[0]).toMatchObject({
     id: "gb1",
@@ -101,7 +112,7 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
     grammar_unbound: true
   });
   expect(draft()[0]).not.toHaveProperty("grammar_structure_id");
-  choose("释义 1 方式", "分析");
+  choose("释义 1 方式", "分析释义");
   expect(draft()[0]).toMatchObject({ id: "gb1", style: "definition" });
   choose("释义 1 语法结构", "未选择");
   expect(draft()[0]).not.toHaveProperty("grammar_unbound");
@@ -144,6 +155,19 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
   fireEvent.click(screen.getByRole("button", { name: "删除释义 2" }));
   expect(draft()).toHaveLength(reordered.length);
 });
+it("释义等级 Popover 关闭后将焦点还给触发器", async () => {
+  setup();
+  const trigger = screen.getByRole("combobox", { name: "释义 1 等级" });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "C2" }));
+  await waitFor(() => expect(trigger).toHaveFocus());
+
+  fireEvent.click(trigger);
+  const option = screen.getByRole("menuitemradio", { name: "B1" });
+  fireEvent.keyDown(option, { key: "Escape" });
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
 it("从空区块添加首条释义并删除后可再次录入，不写入占位数据", () => {
   const draft = setup(false, []);
   expect(screen.queryByText("暂无释义")).toBeNull();
@@ -171,6 +195,8 @@ it("共用和历史地区行在两侧都可见，切换不改草稿", () => {
 it("只读不能改字段、增删或键盘排序", () => {
   const draft = setup(true);
   for (const field of screen.getAllByRole("combobox"))
+    expect(field).toBeDisabled();
+  for (const field of screen.getAllByRole("combobox", { name: /等级$|方式$/ }))
     expect(field).toBeDisabled();
   expect(screen.getByRole("button", { name: "添加释义" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "删除释义 1" })).toBeDisabled();
