@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { NextDefinition } from "@tsz/types";
 import { App } from "@tsz/ui/admin/overlays";
@@ -149,6 +155,19 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
   fireEvent.click(screen.getByRole("button", { name: "删除释义 2" }));
   expect(draft()).toHaveLength(reordered.length);
 });
+it("释义等级 Popover 关闭后将焦点还给触发器", async () => {
+  setup();
+  const trigger = screen.getByRole("combobox", { name: "释义 1 等级" });
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "C2" }));
+  await waitFor(() => expect(trigger).toHaveFocus());
+
+  fireEvent.click(trigger);
+  const option = screen.getByRole("menuitemradio", { name: "B1" });
+  fireEvent.keyDown(option, { key: "Escape" });
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
 it("从空区块添加首条释义并删除后可再次录入，不写入占位数据", () => {
   const draft = setup(false, []);
   expect(screen.queryByText("暂无释义")).toBeNull();

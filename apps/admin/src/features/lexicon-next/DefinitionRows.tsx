@@ -161,8 +161,18 @@ function DefinitionPopoverPicker({
 }: DefinitionPopoverPickerProps) {
   const [open, setOpen] = useState(false);
   const keyboardOpening = useRef(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const selected = options.find((option) => option.value === value);
   const label = selected?.label ?? value;
+  const handleOpenChange = (next: boolean) => {
+    if (next) wasOpen.current = true;
+    else if (wasOpen.current) {
+      wasOpen.current = false;
+      window.setTimeout(() => triggerRef.current?.focus(), 0);
+    }
+    setOpen(next);
+  };
   const focusMenu = () => {
     const item = document.querySelector<HTMLElement>(
       '.word-definition-picker-popover:not(.ui-popover-hidden) .ui-menu-item[aria-checked="true"]'
@@ -187,7 +197,7 @@ function DefinitionPopoverPicker({
       trigger="click"
       placement="bottomLeft"
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       disabled={disabled}
       destroyOnHidden
       classNames={{ root: "word-definition-picker-popover" }}
@@ -202,7 +212,7 @@ function DefinitionPopoverPicker({
             onClick: () => {
               if (!option.disabled) {
                 onChange(option.value);
-                setOpen(false);
+                handleOpenChange(false);
               }
             }
           }))}
@@ -213,6 +223,7 @@ function DefinitionPopoverPicker({
         type="text"
         size="small"
         className="word-definition-picker-trigger"
+        ref={triggerRef}
         role="combobox"
         aria-haspopup="menu"
         aria-label={ariaLabel}
@@ -225,7 +236,7 @@ function DefinitionPopoverPicker({
           if (open) focusMenu();
           else {
             keyboardOpening.current = true;
-            setOpen(true);
+            handleOpenChange(true);
           }
         }}
       >

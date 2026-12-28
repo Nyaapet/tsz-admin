@@ -633,14 +633,6 @@
   gap: var(--ui-space-2);
 }
 
-.meaning-detail
-  .meaning-fields
-  .word-meaning-meta-grid:has(.word-meaning-field-group):has(
-    .word-meaning-field-pos
-  ) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
 .meaning-detail .next-sentence-section-actions {
   flex-wrap: nowrap;
   align-items: center;
