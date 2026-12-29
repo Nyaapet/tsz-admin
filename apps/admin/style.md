@@ -95,43 +95,9 @@
 
 `AdminTable` 用于页面级管理列表，包含筛选、列设置、批量操作、分页或固定列。详情抽屉内的关联结果、编辑器里的嵌入表格、审核内容中的专用对照表和需要独立布局的业务表可以继续使用基础 `Table` 或语义化 `<table>`。这类表格仍必须复用表格变量、空状态、加载状态和分页器，不得复制管理列表工具栏。
 
-#### 词表审核筛选试点
+#### 后台页面组件
 
-仅 [Reviews.tsx](src/pages/Reviews.tsx) 的 `ReviewQueue` 筛选区可引入 `@nyaapet/ui` 和 `@nyaapet/ui/styles.css`。保留 `@tsz/ui/admin/editor` 的 `FilterForm` 和 `@tsz/ui/admin/forms` 的 `Form.Item`。关键词和审核状态分别使用试点包的 `Input` 和 `Select`，`Theme` 跟随控制台明暗偏好。
-
-仅在该筛选区，R9 认可的共享按钮包括试点包的 `Button`，可用它代替 `FilterActions` 实现搜索和重置。搜索提交表单，重置恢复待审核列表，编辑筛选条件时不发请求。表格、详情和审核操作仍用原组件。
-
-#### 认证表单试点
-
-仅 AdminLoginForm.tsx 的手机号、登录密码、验证码输入和验证码/登录按钮可使用 @nyaapet/ui 的 TextInput、Button、Space 和样式入口。后台 Form、Alert 和鉴权逻辑仍使用现有后台实现。ChangePassword、个人设置和其他业务页面不在此例外内。
-
-#### 账号设置按钮试点
-
-仅 `ProfileSettings.tsx` 的偏好、安全卡片和页面标签页可使用 `@nyaapet/ui` 的 `Button`、`Card`、`Tabs` 和样式入口。AI 账号、模型、权限、鉴权和设置数据仍由现有业务组件负责。其他后台页面继续使用 `@tsz/ui/admin/*`。
-
-#### 404 状态页试点
-
-仅 `NotFound.tsx` 的通用 `Result` 展示可使用 `@nyaapet/ui` 的 `Result` 和样式入口。独立外观偏好、路由处理和返回首页的 `Link` 仍由现有后台实现负责。其他状态页和业务页面继续使用 `@tsz/ui/admin/*`。
-
-#### 路由错误兜底试点
-
-仅 `RouteError.tsx` 的通用 `Result` 和错误页操作按钮可使用 `@nyaapet/ui` 的 `Result`、`Button` 和样式入口。`useRouteError`、资源错误判断、刷新保护、首页整页跳转和错误详情截断仍由现有页面负责。其他错误页和业务页面继续使用 `@tsz/ui/admin/*`。
-
-#### 连接状态按钮试点
-
-仅 `AdminConnectionStatus.tsx` 的连接状态触发器和浮层重试按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。断线判断、Popover、Escape 焦点回归、登录整页跳转和重试回调仍由现有组件负责。其他连接控件和业务页面继续使用 `@tsz/ui/admin/*`。
-
-#### 启动连接卡片试点
-
-仅 `AdminBootConnection.tsx` 的状态卡片和恢复按钮可使用 `@nyaapet/ui` 的 `Card`、`Button` 和样式入口。连接状态计算、三态文案、loading、重试回调和整页登录跳转仍由现有组件负责。其他启动控件和业务页面继续使用 `@tsz/ui/admin/*`。
-
-#### 概览周选择按钮试点
-
-仅 `ContentTrend.tsx` 的表格和图表周选择按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。概览数据、选周回调、北京时间计算、图表、分段视图和路由链接仍由现有组件负责。其他后台列表和业务页面继续使用 `@tsz/ui/admin/*`。
-
-#### 表格空态重置按钮试点
-
-仅 `TableEmptyState.tsx` 的筛选重置按钮可使用 `@nyaapet/ui` 的 `Button` 和样式入口。Empty 展示、筛选状态判断和重置回调仍由现有共享组件负责。其他表格控件和业务页面继续使用 `@tsz/ui/admin/*`。
+所有后台页面统一使用 `@tsz/ui/admin/*` 的内部组件。筛选、认证表单、账号设置、状态页、连接状态、启动连接、概览周选择和表格空态均遵循对应的共享组件规范，页面只负责业务数据、文案、权限和回调。
 
 ### 2.3 通用组件与独立预览
 

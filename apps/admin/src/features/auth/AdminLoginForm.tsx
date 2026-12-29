@@ -10,16 +10,8 @@ import {
   type InterfaceLanguageView
 } from "@/features/settings/InterfaceLanguage";
 import { ArrowRightIcon } from "lucide-react";
-import { Alert } from "@tsz/ui/admin/display";
-import {
-  Button as UIAction,
-  LocaleProvider as UILocaleProvider,
-  Space as UISpace,
-  TextInput as UIInput
-} from "@nyaapet/ui";
-import type { Locale as UILocale } from "@nyaapet/ui";
-import "@nyaapet/ui/styles.css";
-import { Form } from "@tsz/ui/admin/forms";
+import { Alert, Button, Space } from "@tsz/ui/admin/display";
+import { Input, Form } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";
@@ -46,20 +38,12 @@ function safeRedirect(raw: string | null): string {
   return "/";
 }
 
-function toUILocale(language: string): UILocale {
-  if (language === "zh-Hant") return "zh-Hant";
-  if (language === "en-GB") return "en-GB";
-  if (language.startsWith("en")) return "en-US";
-  return "zh-Hans";
-}
-
-// antd Form 在此负责「原生提交」（htmlType=submit + onFinish）：让浏览器把这次交互识别为
+// Form 在此负责「原生提交」（htmlType=submit + onFinish）：让浏览器把这次交互识别为
 // 一次登录，从而触发密码管理器的「保存密码」提示（纯 onClick + XHR 的 SPA 登录识别率很低）。
 // 回车由表单隐式提交驱动，不再单挂 onPressEnter，避免与 submit 双触发后端请求。
 // 但 Form 不接管字段状态：
 // 1) 交互沿用「未达标只禁用按钮、不飘红」，用不上 rules 校验（onFinish 里由 canSubmit 兜底）；
-// 2) Form.useWatch 在 antd v6 + React 19 的 jsdom 测试环境下不触发重渲染，
-//    受控 useState 是能被测试覆盖的可靠写法。
+// 2) 受控 useState 是能被测试覆盖的可靠写法。
 export function AdminLoginForm({
   connectionNotice,
   redirectReady = true,
@@ -69,7 +53,7 @@ export function AdminLoginForm({
   redirectReady?: boolean;
   reauthenticateAs?: AdminProfile;
 } = {}) {
-  const { t: translate, i18n } = useAdminTranslation();
+  const { t: translate } = useAdminTranslation();
   const [account, setAccount] = useState(reauthenticateAs?.phone ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -105,7 +89,6 @@ export function AdminLoginForm({
   );
   const pendingView = loading ? submittedView : undefined;
   const t = pendingView?.t ?? translate;
-  const uiLocale = toUILocale(pendingView?.language.locale ?? i18n.language);
   const permissionModelIncompatible = useAuthStore(
     (s) => s.permissionModelIncompatible
   );
@@ -317,106 +300,104 @@ export function AdminLoginForm({
               (!connectionNotice && sessionReturnAccount)) && (
               <Alert type="info" showIcon title={t("auth_expired")} />
             )}
-            <UILocaleProvider locale={uiLocale}>
-              <Form
-                className="admin-login__form"
-                layout="vertical"
-                requiredMark={false}
-                onFinish={() => void handleLogin()}
+            <Form
+              className="admin-login__form"
+              layout="vertical"
+              requiredMark={false}
+              onFinish={() => void handleLogin()}
+            >
+              <Form.Item label={t("login_phone")} htmlFor="admin-login-phone">
+                <Input
+                  id="admin-login-phone"
+                  placeholder={t("login_phone_placeholder")}
+                  autoComplete="username"
+                  inputMode="tel"
+                  readOnly={Boolean(reauthenticateAs)}
+                  value={account}
+                  onChange={(e) => onAccountChange(e.target.value)}
+                />
+              </Form.Item>
+
+              <Form.Item
+                label={t("login_password")}
+                htmlFor="admin-login-password"
               >
-                <Form.Item label={t("login_phone")} htmlFor="admin-login-phone">
-                  <UIInput
-                    id="admin-login-phone"
-                    placeholder={t("login_phone_placeholder")}
-                    autoComplete="username"
-                    inputMode="tel"
-                    readOnly={Boolean(reauthenticateAs)}
-                    value={account}
-                    onChange={(e) => onAccountChange(e.target.value)}
+                <Input.Password
+                  id="admin-login-password"
+                  placeholder={t("login_password_placeholder")}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => onPasswordChange(e.target.value)}
+                />
+              </Form.Item>
+
+              <Form.Item
+                className="admin-login__code-item"
+                label={t("login_code")}
+                htmlFor="admin-login-code"
+              >
+                <Space.Compact block>
+                  <Input
+                    id="admin-login-code"
+                    placeholder={t("login_code_placeholder")}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(e) => onCodeChange(e.target.value)}
                   />
-                </Form.Item>
+                  <Button
+                    className="admin-login__send-code"
+                    htmlType="button"
+                    onClick={() => void handleSendCode()}
+                    disabled={!canSendCode}
+                  >
+                    {countdown > 0
+                      ? t("login_countdown", { seconds: countdown })
+                      : sending
+                        ? t("login_sending")
+                        : t("login_send_code")}
+                  </Button>
+                </Space.Compact>
+              </Form.Item>
 
-                <Form.Item
-                  label={t("login_password")}
-                  htmlFor="admin-login-password"
-                >
-                  <UIInput.Password
-                    id="admin-login-password"
-                    placeholder={t("login_password_placeholder")}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => onPasswordChange(e.target.value)}
-                  />
-                </Form.Item>
-
-                <Form.Item
-                  className="admin-login__code-item"
-                  label={t("login_code")}
-                  htmlFor="admin-login-code"
-                >
-                  <UISpace.Compact block>
-                    <UIInput
-                      id="admin-login-code"
-                      placeholder={t("login_code_placeholder")}
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      value={code}
-                      onChange={(e) => onCodeChange(e.target.value)}
-                    />
-                    <UIAction
-                      className="admin-login__send-code"
-                      type="button"
-                      onClick={() => void handleSendCode()}
-                      disabled={!canSendCode}
-                    >
-                      {countdown > 0
-                        ? t("login_countdown", { seconds: countdown })
-                        : sending
-                          ? t("login_sending")
-                          : t("login_send_code")}
-                    </UIAction>
-                  </UISpace.Compact>
-                </Form.Item>
-
-                {(error || permissionModelIncompatible) && (
-                  <Alert
-                    className="admin-login__alert"
-                    type="error"
-                    title={
-                      permissionModelIncompatible
-                        ? t("auth_upgrade")
-                        : typeof error === "string"
-                          ? error
-                            ? t(error)
-                            : ""
-                          : adminAuthError(error.cause, t, "auth_login_failed")
-                    }
-                    showIcon
-                  />
-                )}
-
-                <UIAction
-                  className={
-                    loading
-                      ? "admin-login__submit admin-login__submit--busy"
-                      : "admin-login__submit"
+              {(error || permissionModelIncompatible) && (
+                <Alert
+                  className="admin-login__alert"
+                  type="error"
+                  title={
+                    permissionModelIncompatible
+                      ? t("auth_upgrade")
+                      : typeof error === "string"
+                        ? error
+                          ? t(error)
+                          : ""
+                        : adminAuthError(error.cause, t, "auth_login_failed")
                   }
-                  type="submit"
-                  variant="primary"
-                  loading={loading}
-                  disabled={!canSubmit}
-                >
-                  {loading ? (
-                    t("login_submitting")
-                  ) : (
-                    <>
-                      {t("login_submit")}
-                      <ArrowRightIcon aria-hidden />
-                    </>
-                  )}
-                </UIAction>
-              </Form>
-            </UILocaleProvider>
+                  showIcon
+                />
+              )}
+
+              <Button
+                className={
+                  loading
+                    ? "admin-login__submit admin-login__submit--busy"
+                    : "admin-login__submit"
+                }
+                htmlType="submit"
+                type="primary"
+                loading={loading}
+                disabled={!canSubmit}
+              >
+                {loading ? (
+                  t("login_submitting")
+                ) : (
+                  <>
+                    {t("login_submit")}
+                    <ArrowRightIcon aria-hidden />
+                  </>
+                )}
+              </Button>
+            </Form>
           </div>
 
           <footer className="admin-login__footer">
