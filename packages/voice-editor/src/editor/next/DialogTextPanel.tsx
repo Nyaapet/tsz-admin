@@ -109,6 +109,7 @@ export function DialogTextPanel({
   const { t } = useVoiceEditorTranslation();
   const [expanded, setExpanded] = useState(false);
   const container = useRef<HTMLDivElement>(null);
+  const [dialogContainer, setDialogContainer] = useState<HTMLElement>();
   const input = () => container.current?.querySelector("textarea");
   const selectionId = useId();
   const [dismissed, setDismissed] = useState(false);
@@ -117,6 +118,11 @@ export function DialogTextPanel({
   );
   const layer = useContext(OverlayLayer);
   const adjusting = Boolean(adjustment);
+  useLayoutEffect(() => {
+    setDialogContainer(
+      container.current?.closest<HTMLElement>('[role="dialog"]') ?? undefined
+    );
+  }, []);
   useLayoutEffect(() => {
     // 成线后收起原生选区，避免下一次输入覆盖刚刚标记的文字。
     const field = container.current?.querySelector("textarea");
@@ -244,9 +250,8 @@ export function DialogTextPanel({
             role="group"
             data-admin-floating=""
             className="tsz-ve-selection-popover"
-            container={container.current?.closest<HTMLElement>(
-              '[role="dialog"]'
-            )}
+            container={dialogContainer}
+            collisionBoundary={dialogContainer}
             style={{ zIndex: layer + 60 }}
             side="bottom"
             sideOffset={6}

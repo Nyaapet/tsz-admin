@@ -133,7 +133,10 @@
 .tsz-ve-selection-popover {
   border: 0;
   width: max-content;
-  max-width: calc(100vw - 24px);
+  max-width: min(
+    var(--radix-popover-content-available-width, 100vw),
+    calc(100vw - 24px)
+  );
   outline: none;
 }
 .tsz-ve-selection-popover > span > svg {
@@ -443,9 +446,7 @@
   gap: var(--ui-space-1);
   flex-wrap: wrap;
 }
-.tsz-ve-selection-popover
-  .tsz-ve-ipa-selection
-  .ui-btn:is(.tsz-ve-tool-toggle, .tsz-ve-grammar-option) {
+.tsz-ve-selection-popover .tsz-ve-ipa-selection .ui-btn {
   color: var(--ui-color-text-light-solid);
   height: 30px;
   border: 1px solid transparent;

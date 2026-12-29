@@ -660,6 +660,34 @@ it("先选两个词再打开连读，选区生成端点并在确认后保存", (
 });
 
 describe("VoiceEditor 标注带", () => {
+  it("选区浮层中的连读按钮使用浮层前景色，避免 Apple 皮肤出现白底白字", () => {
+    const style = document.createElement("style");
+    style.textContent = `${stylesSource}\n${interactionSource}\n${pronunciationSource}\n[data-admin-skin="apple"] .ui-btn-default { background: rgb(255 255 255); border-color: rgb(255 255 255); }`;
+    document.head.append(style);
+    document.body.dataset.adminSkin = "apple";
+    const popover = document.createElement("div");
+    popover.className = "tsz-ve-selection-popover";
+    popover.innerHTML =
+      '<div class="tsz-ve-ipa-selection"><div class="tsz-ve-selection-liaison"><button class="ui-btn ui-btn-default ui-btn-sm">连读起点</button></div></div>';
+    document.body.append(popover);
+    try {
+      const button = popover.querySelector<HTMLButtonElement>(".ui-btn")!;
+      const computed = getComputedStyle(button);
+      expect(computed.backgroundColor).not.toBe("rgb(255, 255, 255)");
+      expect(computed.borderColor).not.toBe("rgb(255, 255, 255)");
+    } finally {
+      style.remove();
+      delete document.body.dataset.adminSkin;
+      popover.remove();
+    }
+  });
+
+  it("选区浮层最大宽度遵守 Radix 提供的弹窗可用宽度", () => {
+    expect(pronunciationSource).toMatch(
+      /\.tsz-ve-selection-popover\s*\{[^}]*max-width:\s*min\(\s*var\(--radix-popover-content-available-width/u
+    );
+  });
+
   it("选中带格式的连读文字时，弧线显示在选区背景上方且不改动内容", () => {
     const style = document.createElement("style");
     style.textContent = `${stylesSource}\n${interactionSource}`;
