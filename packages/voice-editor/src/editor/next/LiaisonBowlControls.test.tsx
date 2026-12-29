@@ -45,6 +45,48 @@ function renderControls(initialBowl: LiaisonBowl = {}, em = 18, gap = 3) {
   return { ...render(<Example />), commit };
 }
 
+it("紧凑连读调节按方向和对象分组，每次只显示一个参数", () => {
+  const commit = vi.fn();
+  const arc = {
+    index: 0,
+    key: "0",
+    d: "",
+    pose: prepareBowl({ x: 5, tipY: 16 }, { x: 60, tipY: 16 }, 18, 15, [], 3, 1)
+  };
+  render(
+    <LiaisonBowlControls
+      compact
+      bowl={{}}
+      arc={arc}
+      target="curve_pct"
+      disabled={false}
+      onTarget={vi.fn()}
+      onPreview={vi.fn()}
+      onCommit={commit}
+    />
+  );
+
+  expect(screen.getByRole("radio", { name: "上下调整" })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "整弧" })).toBeChecked();
+  expect(screen.getByRole("slider", { name: "整弧" })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("slider", { name: "左端点" })
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("radio", { name: "左端点" }));
+  expect(screen.getByRole("slider", { name: "左端点" })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("slider", { name: "整弧" })
+  ).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("radio", { name: "左右调整" }));
+  expect(screen.getByRole("radio", { name: "弧顶" })).toBeChecked();
+  expect(screen.getByRole("slider", { name: "弧顶" })).toBeInTheDocument();
+  expect(
+    screen.queryByRole("slider", { name: "左端点" })
+  ).not.toBeInTheDocument();
+});
+
 it("拖动只预览，松开一次回写；Esc 后直到松开都不回写", () => {
   const { container, commit } = renderControls();
   const track = container.querySelector<HTMLElement>(".ui-slider")!;

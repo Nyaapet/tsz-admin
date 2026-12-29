@@ -1234,6 +1234,8 @@ export const voiceEditorMessages = {
     "Move {{target}} right"
   ],
   bowl_curve: ["整弧", "整弧", "Whole arc"],
+  bowl_vertical: ["上下调整", "上下調整", "Vertical adjustment"],
+  bowl_horizontal: ["左右调整", "左右調整", "Horizontal adjustment"],
   bowl_curve_percent: [
     "整弧调整百分比",
     "整弧調整百分比",

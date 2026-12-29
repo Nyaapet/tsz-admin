@@ -1,4 +1,10 @@
-import { useRef, useState, type ComponentRef, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject
+} from "react";
 import type { LiaisonBowl } from "@tsz/types";
 import { Button } from "@tsz/ui/admin/display";
 import { Input, Segmented, Slider } from "@tsz/ui/admin/forms";
@@ -63,6 +69,14 @@ function LiaisonAdjustmentInput({
     ? t("bowl_tip_range", { min, max })
     : t("bowl_curve_range");
 
+  useEffect(() => {
+    const input = localRef.current?.input;
+    if (!input) return;
+    const cancelDraft = () => setDraft(undefined);
+    input.addEventListener("tsz-cancel-draft", cancelDraft);
+    return () => input.removeEventListener("tsz-cancel-draft", cancelDraft);
+  }, []);
+
   function commit() {
     setDraft(undefined);
     if (!disabled && valid && next !== value) onCommit(next);
@@ -86,6 +100,13 @@ function LiaisonAdjustmentInput({
       suffix={<span aria-hidden="true">{unit}</span>}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
+      onKeyDownCapture={(event) => {
+        if (event.key === "Escape" && draft !== undefined) {
+          event.preventDefault();
+          event.stopPropagation();
+          setDraft(undefined);
+        }
+      }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.stopPropagation();
@@ -117,8 +138,10 @@ export function LiaisonBowlControls(props: Props) {
   const { compact, arc, bowl, preview, target, disabled, onCommit, onTarget } =
     props;
   const { t } = useVoiceEditorTranslation();
+  const [group, setGroup] = useState<"vertical" | "horizontal">("vertical");
+  const [selectedTarget, setSelectedTarget] = useState<BowlTarget>(target);
+  useEffect(() => setSelectedTarget(target), [target]);
   const view = arc?.pose?.(preview ?? bowl ?? {}).view;
-  const blocked = bowlAdjustment(view, target).blocked;
   const targets = [
     { value: "left_tip_pct", label: t("bowl_left") },
     { value: "left_tip_x_pct", label: t("bowl_left_horizontal") },
@@ -128,7 +151,24 @@ export function LiaisonBowlControls(props: Props) {
     { value: "right_tip_x_pct", label: t("bowl_right_horizontal") }
   ] as const;
 
-  const ranges = compact ? targets : targets.filter((x) => x.value === target);
+  const groupTargets = targets.filter((item) =>
+    group === "vertical"
+      ? item.value === "left_tip_pct" ||
+        item.value === "curve_pct" ||
+        item.value === "right_tip_pct"
+      : item.value === "left_tip_x_pct" ||
+        item.value === "apex_pct" ||
+        item.value === "right_tip_x_pct"
+  );
+  const visibleTarget = compact
+    ? groupTargets.some((item) => item.value === selectedTarget)
+      ? selectedTarget
+      : groupTargets[1]!.value
+    : target;
+  const blocked = bowlAdjustment(view, visibleTarget).blocked;
+  const ranges = compact
+    ? groupTargets.filter((item) => item.value === visibleTarget)
+    : targets.filter((x) => x.value === target);
   const controls = ranges.map((item) => (
     <BowlRange
       key={item.value}
@@ -149,11 +189,41 @@ export function LiaisonBowlControls(props: Props) {
           onChange={onTarget}
         />
       )}
-      {compact ? (
-        <div className="tsz-ve-precision-ranges">{controls}</div>
-      ) : (
-        controls
+      {compact && (
+        <Segmented<"vertical" | "horizontal">
+          className="tsz-ve-precision-tabs"
+          size="small"
+          value={group}
+          options={[
+            { value: "vertical", label: t("bowl_vertical") },
+            { value: "horizontal", label: t("bowl_horizontal") }
+          ]}
+          disabled={disabled}
+          onChange={(next) => {
+            setGroup(next);
+            const defaultTarget =
+              next === "vertical" ? "curve_pct" : "apex_pct";
+            setSelectedTarget(defaultTarget);
+            onTarget(defaultTarget);
+          }}
+        />
       )}
+      {compact && (
+        <Segmented<BowlTarget>
+          className="tsz-ve-precision-objects"
+          size="small"
+          value={visibleTarget}
+          options={groupTargets}
+          disabled={disabled}
+          onChange={(next) => {
+            setSelectedTarget(next);
+            onTarget(next);
+          }}
+        />
+      )}
+      <div className={compact ? "tsz-ve-precision-ranges" : undefined}>
+        {controls}
+      </div>
       {!compact && (
         <BowlReset disabled={disabled} bowl={bowl} onCommit={onCommit} />
       )}
