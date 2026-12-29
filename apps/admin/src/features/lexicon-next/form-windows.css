@@ -137,6 +137,17 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
   background: var(--ui-color-bg-container);
   border-color: var(--ui-color-border-secondary);
 }
+[data-form-studio]
+  .word-form-matrix:has(> .word-form-matrix-shared-header:not(.common-only))
+  > .word-form-matrix-shared-cell {
+  padding-inline: var(--ui-space-4);
+}
+[data-form-studio]
+  .word-form-matrix:has(> .word-form-matrix-shared-header:not(.common-only))
+  > .word-form-matrix-shared-cell
+  + .word-form-matrix-shared-cell {
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+}
 [data-form-studio] .word-form-matrix .word-form-matrix-shared-header {
   background: var(--ui-color-fill-alter);
   font-size: var(--ui-font-size-topbar-name);
@@ -152,6 +163,30 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
   justify-content: flex-start;
   gap: 8px;
   padding: 8px 16px;
+}
+[data-form-studio]
+  .word-form-matrix
+  .word-form-matrix-shared-header:not(.common-only)
+  > span {
+  font-weight: var(--ui-font-weight-semibold);
+  border-bottom: 2px solid var(--form-accent);
+  background: color-mix(
+    in srgb,
+    var(--form-accent) 7%,
+    var(--ui-color-bg-container)
+  );
+}
+[data-form-studio]
+  .word-form-matrix
+  .word-form-matrix-shared-header:not(.common-only)
+  > .word-form-matrix-shared-header-uk {
+  --form-accent: var(--forms-uk);
+}
+[data-form-studio]
+  .word-form-matrix
+  .word-form-matrix-shared-header:not(.common-only)
+  > .word-form-matrix-shared-header-us {
+  --form-accent: var(--forms-us);
 }
 [data-form-studio] .word-form-matrix-shared-header.common-only {
   grid-template-columns: 1fr;
@@ -265,6 +300,19 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
 [data-form-studio] .word-pronunciation-style-select {
   min-height: var(--ui-control-height-comfortable);
 }
+[data-form-studio] .word-synthesis-control .ui-input {
+  min-height: var(--ui-control-height-comfortable) !important;
+}
+[data-form-studio] .word-synthesis-control > .ui-btn {
+  height: var(--ui-control-height-comfortable);
+  min-height: var(--ui-control-height-comfortable);
+}
+[data-form-studio].word-content-panel
+  .word-actual-pronunciation-control
+  textarea.v3-voice-text-large-preview.ui-input {
+  font-size: var(--ui-font-size);
+  line-height: var(--ui-line-height-tight);
+}
 @container reading-box (min-width:770px) {
   [data-form-studio] .v3-content-form-row .word-pronunciation-floating-fields {
     grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr);
@@ -297,10 +345,17 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
 }
 [data-form-studio] .word-pronunciation-content .word-synthesis-source-actions {
   padding: var(--ui-space-3);
-  gap: var(--ui-space-1);
+  gap: var(--ui-space-2);
   border: 1px solid var(--ui-color-border-secondary);
   border-radius: var(--ui-border-radius-lg);
   background: var(--ui-color-fill-alter);
+}
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-source-actions
+  > .ui-radio-group {
+  padding-top: var(--ui-space-2);
+  border-top: 1px solid var(--ui-color-border-secondary);
 }
 [data-form-studio] .word-synthesis-source-title {
   display: flex;
@@ -323,7 +378,7 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
   .word-synthesis-source-option {
   padding: 2px 8px;
   gap: 8px;
-  min-height: 36px;
+  min-height: 48px;
 }
 [data-form-studio]
   .word-synthesis-source-actions
@@ -465,8 +520,6 @@ body:has(.forms-voice-modal.tsz-ve-voice-detail)
 [data-form-studio].word-content-panel
   .word-form-matrix
   .word-form-matrix-shared-header {
-  position: sticky;
-  top: 0;
   z-index: 4;
   min-height: 32px;
   background: var(--ui-color-bg-container);

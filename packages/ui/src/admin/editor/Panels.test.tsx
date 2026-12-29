@@ -41,6 +41,30 @@ it("浮窗可用键盘移动、折叠保留输入、Esc 关闭", () => {
   fireEvent.keyDown(handle, { key: "Escape" });
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("浮窗滚动后收起再展开保留位置，并标记滚动边界", () => {
+  render(
+    <FloatingPanel title="滚动" onClose={vi.fn()}>
+      <div>长内容</div>
+    </FloatingPanel>
+  );
+  const body = document.querySelector<HTMLElement>(".v3-content-window-body")!;
+  Object.defineProperties(body, {
+    clientHeight: { configurable: true, value: 300 },
+    scrollHeight: { configurable: true, value: 900 },
+    scrollTop: { configurable: true, writable: true, value: 120 }
+  });
+  fireEvent.scroll(body);
+  expect(body.dataset.scrollState).toBe("middle");
+
+  fireEvent.click(screen.getByRole("button", { name: "收起" }));
+  fireEvent.click(screen.getByRole("button", { name: "展开" }));
+  expect(body.scrollTop).toBe(120);
+
+  body.scrollTop = 600;
+  fireEvent.scroll(body);
+  expect(body.dataset.scrollState).toBe("bottom");
+});
 it("清单无明细时不伪装为可展开按钮，数字零可作为明细", () => {
   render(
     <ProgressChecklist

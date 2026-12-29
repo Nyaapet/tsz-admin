@@ -67,6 +67,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .v3-content-window > footer:not([hidden]) {
   display: flex;
