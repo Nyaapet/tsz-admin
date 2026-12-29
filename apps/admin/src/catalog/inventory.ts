@@ -212,6 +212,14 @@ export const inventory = [
       hint: "autoSize 设置最小和最大行数，超出上限后在输入框内滚动。"
     },
     {
+      id: "InputMigrationShowcase",
+      name: "输入控件整合示例",
+      component: "Input · Input.TextArea · Input.Password · Input.Search",
+      package: "forms",
+      hint: "集中查看 shadcn 输入适配层的前缀、后缀、清空、密码显隐、搜索、自动高度、字数统计、ref 和连体控件行为。",
+      wide: true
+    },
+    {
       id: "InputNumber",
       name: "数字输入",
       package: "forms",

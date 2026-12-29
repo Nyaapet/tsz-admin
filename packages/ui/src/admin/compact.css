@@ -61,3 +61,25 @@
 .ui-input-group > :focus-within {
   z-index: 2;
 }
+
+/* 需要整组反馈时，焦点环落在连体控件外框，避免输入项与按钮各自画一圈。 */
+.ui-space-compact[data-focus-group="true"]:focus-within {
+  outline: none;
+  outline-offset: 0;
+  box-shadow: var(--ui-shadow-focus);
+  border-radius: var(--ui-border-radius);
+}
+
+.ui-space-compact[data-focus-group="true"] > :is(:focus-visible, :focus-within),
+.ui-space-compact[data-focus-group="true"]
+  :is(
+    .ui-input:focus,
+    .ui-input-affix-wrapper:focus-within,
+    .ui-input-number:focus-within,
+    .ui-select-focused,
+    .ui-picker-focused,
+    .ui-picker:focus-within
+  ) {
+  outline: none;
+  outline-offset: 0;
+}

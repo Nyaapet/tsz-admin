@@ -220,6 +220,12 @@ describe("AdminLoginForm — 2FA", () => {
       screen.getByPlaceholderText("请输入验证码")
     );
   });
+  it("登录按钮占满表单宽度", () => {
+    render(<AdminLoginForm />);
+    expect(screen.getByRole("button", { name: LOGIN_BUTTON })).toHaveClass(
+      "ui-btn-block"
+    );
+  });
   // ============================== 发码（2FA 第一步）==============================
 
   it("合法手机号 → 获取验证码可用，点击调 requestLoginCode 并进入倒计时", async () => {
