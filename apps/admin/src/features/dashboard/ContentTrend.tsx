@@ -88,6 +88,30 @@ export function ContentTrend({
   const detailLink = selected
     ? `/lexicon-next?created_from=${selected.week_start}&created_to=${weekEnd(selected.week_start)}&created_timezone=Asia%2FShanghai`
     : "/lexicon-next";
+  const noRecentEntries =
+    !table && (!data.length || data.every((point) => point.value === 0));
+  const weekSelector = (
+    <div
+      className="dashboard-week-selector"
+      role="group"
+      aria-label={t("select_week")}
+      style={{
+        gridTemplateColumns: `repeat(${Math.max(1, data.length)}, minmax(0, 1fr))`
+      }}
+    >
+      {data.map((point) => (
+        <WeekButton
+          key={point.week_start}
+          aria-label={t("view_week", { date: point.week_start })}
+          pressed={point.week_start === selected?.week_start}
+          onClick={() => setSelectedWeek(point.week_start)}
+        >
+          {point.week_start.slice(5).replace("-", ".")}
+        </WeekButton>
+      ))}
+    </div>
+  );
+
   return (
     <Card
       className="dashboard-trend"
@@ -195,8 +219,11 @@ export function ContentTrend({
             </tbody>
           </table>
         </div>
-      ) : !data.length || data.every((point) => point.value === 0) ? (
-        <EmptyState description={t("no_recent_entries")} />
+      ) : noRecentEntries ? (
+        <div className="dashboard-trend-empty">
+          <EmptyState title={t("no_recent_entries")} />
+          {weekSelector}
+        </div>
       ) : (
         <div
           className="dashboard-chart"
@@ -284,26 +311,7 @@ export function ContentTrend({
           </ResponsiveContainer>
         </div>
       )}
-      <div
-        className="dashboard-week-selector"
-        hidden={table}
-        role="group"
-        aria-label={t("select_week")}
-        style={{
-          gridTemplateColumns: `repeat(${Math.max(1, data.length)}, minmax(0, 1fr))`
-        }}
-      >
-        {data.map((point) => (
-          <WeekButton
-            key={point.week_start}
-            aria-label={t("view_week", { date: point.week_start })}
-            pressed={point.week_start === selected?.week_start}
-            onClick={() => setSelectedWeek(point.week_start)}
-          >
-            {point.week_start.slice(5).replace("-", ".")}
-          </WeekButton>
-        ))}
-      </div>
+      {!table && !noRecentEntries && weekSelector}
       {!table && children}
     </Card>
   );

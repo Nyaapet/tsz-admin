@@ -1,4 +1,6 @@
 :where(.tsz-empty-state) {
+  display: grid;
+  gap: var(--ui-space-2, 0.5rem);
   min-inline-size: 0;
   padding-block: var(--ui-space-1, 0.25rem);
   overflow-wrap: anywhere;
@@ -6,6 +8,14 @@
   font-size: var(--ui-font-size-compact, 0.875rem);
   line-height: var(--ui-line-height, 1.5);
 }
-:where(.tsz-empty-description:not(:last-child)) {
-  margin-block-end: var(--ui-space-2, 0.5rem);
+:where(.tsz-empty-title) {
+  color: var(--ui-color-text, rgb(var(--ch-foreground)));
+  font-size: var(--ui-font-size, 0.875rem);
+  font-weight: var(--ui-font-weight-medium, 500);
+}
+:where(.tsz-empty-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2, 0.5rem);
+  align-items: center;
 }
