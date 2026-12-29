@@ -263,14 +263,15 @@ const TextArea = forwardRef<TextAreaRef, TextAreaProps>(function TextArea(
     const element = textAreaRef.current;
     if (!element || !autoSize) return;
     element.style.height = "auto";
-    element.style.overflowY = "hidden";
     const lineHeight =
       Number.parseFloat(getComputedStyle(element).lineHeight) || 20;
     const minRows = typeof autoSize === "object" ? autoSize.minRows : undefined;
     const maxRows = typeof autoSize === "object" ? autoSize.maxRows : undefined;
     const minHeight = minRows ? lineHeight * minRows : 0;
     const maxHeight = maxRows ? lineHeight * maxRows : Number.POSITIVE_INFINITY;
-    element.style.height = `${Math.min(Math.max(element.scrollHeight, minHeight), maxHeight)}px`;
+    const contentHeight = Math.max(element.scrollHeight, minHeight);
+    element.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
+    element.style.height = `${Math.min(contentHeight, maxHeight)}px`;
   }, [autoSize, props.value, uncontrolledValue]);
 
   useImperativeHandle(
@@ -480,6 +481,7 @@ export function InputNumber<T extends NumericValue = number>({
   onChange,
   onStep,
   onKeyDown,
+  onFocus,
   onBlur,
   ...props
 }: InputNumberProps<T>) {
@@ -488,6 +490,10 @@ export function InputNumber<T extends NumericValue = number>({
   const [uncontrolledValue, setUncontrolledValue] = useState<T | null>(
     defaultValue ?? null
   );
+  const [draftText, setDraftText] = useState(
+    defaultValue == null ? "" : String(defaultValue)
+  );
+  const [editing, setEditing] = useState(false);
   const currentValue = value === undefined ? uncontrolledValue : value;
 
   function normalize(next: T | null): T | null {
@@ -518,6 +524,7 @@ export function InputNumber<T extends NumericValue = number>({
   function emit(next: T | null) {
     const normalized = normalize(next);
     if (value === undefined) setUncontrolledValue(normalized);
+    setDraftText(display(normalized));
     onChange?.(normalized);
   }
 
@@ -526,6 +533,7 @@ export function InputNumber<T extends NumericValue = number>({
     const next = normalize((base + (direction === "up" ? step : -step)) as T);
     if (next == null) return;
     if (value === undefined) setUncontrolledValue(next);
+    setDraftText(display(next));
     onChange?.(next);
     onStep?.(next, { offset: step, type: direction });
   }
@@ -537,6 +545,14 @@ export function InputNumber<T extends NumericValue = number>({
       event.preventDefault();
       stepBy(event.key === "ArrowUp" ? "up" : "down");
     }
+  }
+
+  function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
+    const raw = event.target.value;
+    setDraftText(raw);
+    const parsed = parse(raw);
+    if (parsed !== null || raw.trim() === "") onChange?.(normalize(parsed));
+    if (value === undefined && parsed !== null) setUncontrolledValue(parsed);
   }
 
   return (
@@ -556,17 +572,23 @@ export function InputNumber<T extends NumericValue = number>({
           data-shadcn-input="true"
           className="ui-input ui-input-number-input"
           disabled={resolvedDisabled}
-          value={display(currentValue)}
+          value={editing ? draftText : display(currentValue)}
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuenow={
             currentValue == null ? undefined : Number(currentValue)
           }
           role="spinbutton"
-          onChange={(event) => emit(parse(event.target.value))}
+          onChange={handleInputChange}
           onKeyDown={handleKeyDown}
+          onFocus={(event) => {
+            setEditing(true);
+            setDraftText(display(currentValue));
+            onFocus?.(event);
+          }}
           onBlur={(event) => {
             emit(parse(event.target.value));
+            setEditing(false);
             onBlur?.(event);
           }}
         />

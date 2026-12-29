@@ -88,3 +88,33 @@ it("数字输入支持范围、精度和键盘步进", () => {
 
   expect(onChange).toHaveBeenCalledWith(20);
 });
+
+it("文本域超过 autoSize 最大行数后允许内部滚动", () => {
+  const { rerender } = render(
+    <Input.TextArea autoSize={{ minRows: 2, maxRows: 2 }} value="一行" />
+  );
+  const textarea = screen.getByRole("textbox");
+  Object.defineProperty(textarea, "scrollHeight", {
+    configurable: true,
+    value: 200
+  });
+
+  rerender(
+    <Input.TextArea
+      autoSize={{ minRows: 2, maxRows: 2 }}
+      value={"第一行\n第二行\n第三行\n第四行"}
+    />
+  );
+
+  expect(textarea).toHaveStyle({ overflowY: "auto" });
+});
+
+it("数字输入保留小数编辑中间态", () => {
+  render(<InputNumber precision={2} defaultValue={1} aria-label="比例" />);
+  const input = screen.getByRole("spinbutton", { name: "比例" });
+
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "1." } });
+
+  expect(input).toHaveValue("1.");
+});
