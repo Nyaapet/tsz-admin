@@ -3546,8 +3546,10 @@ it.each(["spelling", "grammar", "association"] as const)(
     fireEvent.mouseUp(input);
     fireEvent.select(input);
     fireEvent.click(dialog.getByText("添加连读"));
-    for (const name of ["左端点", "整弧", "右端点"])
-      expect(dialog.getByRole("slider", { name })).toBeInTheDocument();
+    expect(dialog.getByRole("slider", { name: "整弧" })).toBeInTheDocument();
+    expect(dialog.queryByRole("slider", { name: "左端点" })).toBeNull();
+    fireEvent.click(dialog.getByRole("radio", { name: "左端点" }));
+    expect(dialog.getByRole("slider", { name: "左端点" })).toBeInTheDocument();
     fireEvent.click(dialog.getByText("删除连读"));
     expect(dialog.queryByText("删除连读")).toBeNull();
     fireEvent.click(dialog.getByLabelText("上一步"));

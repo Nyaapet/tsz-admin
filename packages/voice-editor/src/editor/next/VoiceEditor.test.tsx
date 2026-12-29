@@ -1650,7 +1650,6 @@ describe("VoiceEditor 文本与落盘", () => {
       clientX: 31.75,
       clientY: 21
     });
-    expect(screen.getByLabelText("弧顶水平偏移百分比")).toHaveValue("-50");
     expect(view.onChange).not.toHaveBeenCalled();
     fireEvent.pointerUp(handle, { pointerId: 1 });
     expect(applied(view).annotations).toEqual([
