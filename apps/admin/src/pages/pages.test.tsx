@@ -213,6 +213,19 @@ describe("admin 页面烟雾测试", () => {
     expect(screen.getByRole("table")).toHaveTextContent("12");
   });
 
+  it("筛选无结果时保留待办范围控件并使用专用空态容器", async () => {
+    renderHome();
+    expect(await screen.findByText("待处理")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("分给我"));
+
+    const emptyText = await screen.findByText("暂无待处理事项");
+    expect(
+      screen.getByRole("radiogroup", { name: "待办范围" })
+    ).toHaveAttribute("data-view", "mine");
+    expect(emptyText.closest(".dashboard-queue-empty")).not.toBeNull();
+  });
+
   it("大额天生币保留精确分组，净投放为正数时明确标识方向", async () => {
     vi.mocked(api.dashboard.overview).mockResolvedValueOnce({
       ...dashboardOverview,

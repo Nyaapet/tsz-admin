@@ -80,3 +80,23 @@ it("空序列保留空状态与数据表入口，不生成虚假数量和跳转"
   fireEvent.click(screen.getByRole("radio", { name: "数据" }));
   expect(screen.getByRole("table")).toBeInTheDocument();
 });
+
+it("无新增时将空态与周选择器收拢到同一内容区", () => {
+  render(
+    <MemoryRouter>
+      <ContentTrend
+        data={[
+          { week_start: "2026-11-23", value: 0 },
+          { week_start: "2026-11-30", value: 0 }
+        ]}
+      />
+    </MemoryRouter>
+  );
+
+  const emptyContent = document.querySelector(".dashboard-trend-empty");
+  expect(emptyContent).not.toBeNull();
+  expect(emptyContent).toContainElement(screen.getByText("近六周暂无新增词条"));
+  expect(emptyContent).toContainElement(
+    screen.getByRole("group", { name: "查看指定周的新增词条" })
+  );
+});

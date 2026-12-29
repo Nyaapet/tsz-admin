@@ -351,7 +351,10 @@ export function WorkPanel({ profile }: { profile: AdminProfile }) {
               }
             >
               {!visible.length ? (
-                <EmptyState description={t("queue_empty")} />
+                <EmptyState
+                  className="dashboard-queue-empty"
+                  title={t("queue_empty")}
+                />
               ) : (
                 <>
                   <div className="dashboard-queue-head" aria-hidden="true">

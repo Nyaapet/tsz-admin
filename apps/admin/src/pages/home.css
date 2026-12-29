@@ -176,6 +176,16 @@
 .dashboard-clear .ui-card-body {
   padding: var(--ui-space-4) var(--ui-space-5);
 }
+.dashboard-queue-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(var(--ui-space-10) * 3);
+  padding: var(--ui-space-6);
+  color: var(--ui-color-text-secondary);
+  text-align: center;
+}
 .dashboard-analytics {
   grid-template-columns: minmax(0, 1.36fr) minmax(440px, 1fr);
   gap: var(--ui-space-5);
@@ -543,6 +553,23 @@
 }
 .dashboard-chart {
   height: 152px;
+}
+
+.dashboard-trend-empty {
+  display: grid;
+  gap: var(--ui-space-3);
+  padding-block: var(--ui-space-3) var(--ui-space-2);
+}
+.dashboard-trend-empty .tsz-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ui-space-10);
+  padding: var(--ui-space-4) var(--ui-space-6);
+  text-align: center;
+}
+.dashboard-trend-empty .dashboard-week-selector {
+  margin-top: 0;
 }
 
 .dashboard-selected-count {
