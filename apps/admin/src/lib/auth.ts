@@ -21,7 +21,7 @@ import {
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
 } from "@tsz/api-client";
-import type { NextSentenceQuery } from "@tsz/types";
+import type { NextSentenceQuery, TeacherApplicationStatus } from "@tsz/types";
 import { interfacePreferences } from "./interface-preferences";
 import { createDictationBulkApproval } from "./dictation-bulk";
 import { installAdminPreviewMock } from "./admin-preview-mock";
@@ -106,6 +106,23 @@ const adminReadClient = createHttpClient({
     if (tokens.getToken())
       void authRuntime.refreshProfile().catch(() => undefined);
   }
+});
+
+// Teacher application search/material summaries are served by the current backend
+// before the bundled frontend-core release is updated.
+Object.assign(api.teacherCertification, {
+  list: (
+    page = 1,
+    pageSize = 20,
+    status?: TeacherApplicationStatus,
+    search?: string
+  ) =>
+    adminReadClient.get<{
+      items: unknown[];
+      total: number;
+    }>(
+      `/teacher-applications?page=${page}&page_size=${pageSize}${status ? `&status=${encodeURIComponent(status)}` : ""}${search?.trim() ? `&search=${encodeURIComponent(search.trim())}` : ""}`
+    )
 });
 
 export const dictationBulkApproval =

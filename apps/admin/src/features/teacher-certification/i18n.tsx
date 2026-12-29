@@ -44,12 +44,17 @@ const messages = {
     "No pending teacher applications"
   ],
   empty: ["暂无教师申请", "暫無教師申請", "No teacher applications"],
+  empty_status: [
+    "当前状态没有教师申请",
+    "目前狀態沒有教師申請",
+    "No applications in this status"
+  ],
   name: ["姓名", "姓名", "Name"],
   contact: ["联系方式", "聯絡方式", "Contact details"],
   submitted: ["提交时间", "提交時間", "Submitted at"],
   status: ["状态", "狀態", "Status"],
   actions: ["操作", "操作", "Actions"],
-  view: ["查看材料", "檢視材料", "View materials"],
+  view: ["查看详情", "檢視詳情", "View details"],
   materials: ["认证资料", "認證資料", "Certification materials"],
   retry: ["重试", "重試", "Retry"],
   statement: ["认证说明", "認證說明", "Certification statement"],
@@ -86,7 +91,38 @@ const messages = {
     "驳回原因不能超过 {{max}} 个字符",
     "駁回原因不能超過 {{max}} 個字元",
     "Rejection reason must not exceed {{max}} characters"
-  ]
+  ],
+  reset_filters: ["重置筛选", "重設篩選", "Reset filters"],
+  search: ["搜索", "搜尋", "Search"],
+  search_action: ["搜索", "搜尋", "Search"],
+  search_placeholder: [
+    "搜索姓名或联系方式",
+    "搜尋姓名或聯絡方式",
+    "Search name or contact"
+  ],
+  empty_search: [
+    "没有匹配的申请",
+    "沒有符合的申請",
+    "No matching applications"
+  ],
+  select_application: [
+    "选择一条申请查看详情",
+    "選擇一項申請檢視詳情",
+    "Select an application to view details"
+  ],
+  queue_complete: [
+    "当前队列已处理完",
+    "目前佇列已處理完畢",
+    "This queue is complete"
+  ],
+  back_to_pending: ["返回待审核队列", "返回待審核佇列", "Back to pending"],
+  previous: ["上一条申请", "上一項申請", "Previous application"],
+  next: ["下一条申请", "下一項申請", "Next application"],
+  review: ["审核", "審核", "Review"],
+  material_restricted: ["待核验", "待核驗", "Verification needed"],
+  detail_title: ["申请详情", "申請詳情", "Application details"],
+  back_to_list: ["返回申请列表", "返回申請列表", "Back to applications"],
+  application_not_found: ["申请不存在", "申請不存在", "Application not found"]
 } as const;
 type TeacherKey = keyof typeof messages;
 const bundle = (column: 0 | 1 | 2) =>
