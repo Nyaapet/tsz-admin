@@ -1,19 +1,28 @@
-import RcInput, {
-  TextArea as RcTextArea,
-  type InputProps as RcInputProps,
-  type TextAreaProps,
-  type InputRef
-} from "@rc-component/input";
-import RcNumber, {
-  type InputNumberProps as RcNumberProps,
-  type ValueType
-} from "@rc-component/input-number";
-import { forwardRef, useRef, useState, type ReactNode } from "react";
+import { Input as ShadcnInput } from "../../components/ui";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type CSSProperties,
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  type TextareaHTMLAttributes
+} from "react";
+import { Eye, EyeOff, X } from "lucide-react";
 import { useFieldDisabled } from "./Form";
 import { useAdminControlSize } from "../context";
 import { useInterfaceTranslation } from "@tsz/shared/i18n/react";
-import { X } from "lucide-react";
-export type { TextAreaRef } from "@rc-component/input";
+
+export type TextAreaRef = {
+  textArea: HTMLTextAreaElement;
+  resizableTextArea: { textArea: HTMLTextAreaElement };
+  focus: () => void;
+  blur: () => void;
+};
 
 type Size = "small" | "middle" | "large";
 type InputStyle = {
@@ -21,13 +30,30 @@ type InputStyle = {
   status?: "error" | "warning" | "";
   variant?: "outlined" | "borderless" | "filled" | "underlined";
 };
-type InputProps = RcInputProps & InputStyle;
+type ClearableProps = {
+  allowClear?: boolean;
+  onClear?: () => void;
+};
+type InputProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "prefix" | "size"
+> &
+  InputStyle &
+  ClearableProps & {
+    prefix?: ReactNode;
+    suffix?: ReactNode;
+    addonBefore?: ReactNode;
+    addonAfter?: ReactNode;
+    onPressEnter?: (event: KeyboardEvent<HTMLInputElement>) => void;
+  };
+
 function fieldClass(
   prefix: string,
   { size, variant, status }: InputStyle,
   className = ""
 ) {
   return [
+    prefix,
     className,
     size &&
       `${prefix}-${size === "small" ? "sm" : size === "large" ? "lg" : "md"}`,
@@ -37,55 +63,279 @@ function fieldClass(
     .filter(Boolean)
     .join(" ");
 }
-function clearControl(clear: RcInputProps["allowClear"], label: string) {
-  return clear === true
-    ? {
-        clearIcon: (
-          <span aria-label={label}>
-            <X size={12} aria-hidden="true" />
-          </span>
-        )
-      }
-    : clear;
+
+function clearValue<T extends HTMLInputElement | HTMLTextAreaElement>(
+  input: T | null,
+  onChange: ((event: ChangeEvent<T>) => void) | undefined,
+  onClear: (() => void) | undefined
+) {
+  if (!input) return;
+  input.value = "";
+  onChange?.({
+    target: input,
+    currentTarget: input
+  } as ChangeEvent<T>);
+  onClear?.();
+  input.focus();
 }
-const TextInput = forwardRef<InputRef, InputProps>(function TextInput(
-  { disabled, size, status, variant, className, allowClear, ...props },
+
+function ClearButton({
+  onClick,
+  label
+}: {
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="ui-input-clear-icon"
+      aria-label={label}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+    >
+      <X size={12} aria-hidden="true" />
+    </button>
+  );
+}
+
+const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
+  {
+    disabled,
+    size,
+    status,
+    variant,
+    className,
+    allowClear,
+    onClear,
+    onPressEnter,
+    onKeyDown,
+    prefix,
+    suffix,
+    addonBefore,
+    addonAfter,
+    value,
+    defaultValue,
+    onChange,
+    ...props
+  },
   ref
 ) {
   const { t } = useInterfaceTranslation();
-  size = useAdminControlSize(size);
-  return (
-    <RcInput
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uncontrolledValue, setUncontrolledValue] = useState(
+    defaultValue === undefined ? "" : String(defaultValue)
+  );
+  const resolvedSize = useAdminControlSize(size);
+  const resolvedDisabled = useFieldDisabled(disabled);
+  const currentValue = value === undefined ? uncontrolledValue : String(value);
+  const hasValue = currentValue.length > 0;
+  const hasAffix = prefix !== undefined || suffix !== undefined || allowClear;
+  const hasAddon = addonBefore !== undefined || addonAfter !== undefined;
+  const inputClassName = fieldClass(
+    "ui-input",
+    { size: resolvedSize, status, variant },
+    className
+  );
+
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    if (value === undefined) setUncontrolledValue(event.target.value);
+    onChange?.(event);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    onKeyDown?.(event);
+    if (event.key === "Enter" && !event.defaultPrevented) onPressEnter?.(event);
+  }
+
+  const input = (
+    <ShadcnInput
       {...props}
-      ref={ref}
-      prefixCls="ui-input"
-      className={fieldClass("ui-input", { size, status, variant }, className)}
-      disabled={useFieldDisabled(disabled)}
-      data-ui-clearable={!!allowClear || undefined}
-      allowClear={clearControl(allowClear, t("actions.clear"))}
+      ref={inputRef}
+      data-shadcn-input="true"
+      className={inputClassName}
+      disabled={resolvedDisabled}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={handleChange}
+      onKeyDown={handleKeyDown}
     />
   );
+
+  let content = input;
+  if (hasAffix) {
+    content = (
+      <span
+        className={[
+          "ui-input-affix-wrapper",
+          "ui-input-shadcn-affix",
+          resolvedSize && `ui-input-affix-wrapper-${resolvedSize}`,
+          status && `ui-input-affix-wrapper-status-${status}`,
+          variant && `ui-input-affix-wrapper-${variant}`,
+          className
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {prefix !== undefined && (
+          <span className="ui-input-prefix">{prefix}</span>
+        )}
+        {input}
+        {allowClear && hasValue && (
+          <ClearButton
+            label={t("actions.clear")}
+            onClick={() => {
+              if (value === undefined) setUncontrolledValue("");
+              clearValue(inputRef.current, onChange, onClear);
+            }}
+          />
+        )}
+        {suffix !== undefined && (
+          <span className="ui-input-suffix">{suffix}</span>
+        )}
+      </span>
+    );
+  }
+
+  if (!hasAddon) return content;
+
+  return (
+    <span className="ui-input-group-wrapper">
+      <span className="ui-input-group">
+        {addonBefore !== undefined && (
+          <span className="ui-input-group-addon">{addonBefore}</span>
+        )}
+        {content}
+        {addonAfter !== undefined && (
+          <span className="ui-input-group-addon">{addonAfter}</span>
+        )}
+      </span>
+    </span>
+  );
 });
-const TextArea = forwardRef<
-  import("@rc-component/input").TextAreaRef,
-  TextAreaProps & Pick<InputStyle, "status">
->(function TextArea(
-  { disabled, status, className, allowClear, ...props },
+
+type TextAreaAutoSize = boolean | { minRows?: number; maxRows?: number };
+type TextAreaCount =
+  | boolean
+  | {
+      formatter?: (info: {
+        value: string;
+        count: number;
+        maxLength?: number;
+      }) => ReactNode;
+    };
+type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "size"> &
+  Pick<InputStyle, "status"> &
+  ClearableProps & {
+    autoSize?: TextAreaAutoSize;
+    showCount?: TextAreaCount;
+    style?: CSSProperties;
+  };
+
+const TextArea = forwardRef<TextAreaRef, TextAreaProps>(function TextArea(
+  {
+    disabled,
+    status,
+    className,
+    allowClear,
+    onClear,
+    onChange,
+    autoSize,
+    showCount,
+    ...props
+  },
   ref
 ) {
   const { t } = useInterfaceTranslation();
-  return (
-    <RcTextArea
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const [uncontrolledValue, setUncontrolledValue] = useState(
+    props.defaultValue === undefined ? "" : String(props.defaultValue)
+  );
+  const resolvedDisabled = useFieldDisabled(disabled);
+  const hasValue =
+    props.value === undefined
+      ? uncontrolledValue.length > 0
+      : String(props.value).length > 0;
+
+  useLayoutEffect(() => {
+    const element = textAreaRef.current;
+    if (!element || !autoSize) return;
+    element.style.height = "auto";
+    element.style.overflowY = "hidden";
+    const lineHeight =
+      Number.parseFloat(getComputedStyle(element).lineHeight) || 20;
+    const minRows = typeof autoSize === "object" ? autoSize.minRows : undefined;
+    const maxRows = typeof autoSize === "object" ? autoSize.maxRows : undefined;
+    const minHeight = minRows ? lineHeight * minRows : 0;
+    const maxHeight = maxRows ? lineHeight * maxRows : Number.POSITIVE_INFINITY;
+    element.style.height = `${Math.min(Math.max(element.scrollHeight, minHeight), maxHeight)}px`;
+  }, [autoSize, props.value, uncontrolledValue]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      get textArea() {
+        return textAreaRef.current as HTMLTextAreaElement;
+      },
+      get resizableTextArea() {
+        return { textArea: textAreaRef.current as HTMLTextAreaElement };
+      },
+      focus: () => textAreaRef.current?.focus(),
+      blur: () => textAreaRef.current?.blur()
+    }),
+    []
+  );
+
+  function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    if (props.value === undefined) setUncontrolledValue(event.target.value);
+    onChange?.(event);
+  }
+
+  const textValue =
+    props.value === undefined ? uncontrolledValue : String(props.value);
+  const count = textValue.length;
+  const countContent =
+    typeof showCount === "object" && showCount.formatter
+      ? showCount.formatter({
+          value: textValue,
+          count,
+          maxLength: props.maxLength
+        })
+      : `${count}${props.maxLength ? `/${props.maxLength}` : ""}`;
+
+  const textarea = (
+    <textarea
       {...props}
-      ref={ref}
-      prefixCls="ui-input"
+      ref={textAreaRef}
       className={fieldClass("ui-input", { status }, className)}
-      classNames={{ textarea: "ui-input ui-input-textarea" }}
-      disabled={useFieldDisabled(disabled)}
-      allowClear={clearControl(allowClear, t("actions.clear"))}
+      disabled={resolvedDisabled}
+      onChange={handleChange}
     />
   );
+
+  if (!allowClear && !showCount) return textarea;
+
+  return (
+    <span className="ui-input-textarea-affix-wrapper">
+      {textarea}
+      {hasValue && (
+        <ClearButton
+          label={t("actions.clear")}
+          onClick={() => {
+            if (props.value === undefined) setUncontrolledValue("");
+            clearValue(textAreaRef.current, onChange, onClear);
+          }}
+        />
+      )}
+      {showCount && (
+        <span className="ui-input-textarea-count">{countContent}</span>
+      )}
+    </span>
+  );
 });
+
 function Password(props: InputProps) {
   const { t } = useInterfaceTranslation();
   const [visible, setVisible] = useState(false);
@@ -106,29 +356,23 @@ function Password(props: InputProps) {
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => setVisible(!visible)}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="1em"
-            height="1em"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          >
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-            {visible && <path d="m3 3 18 18" />}
-          </svg>
+          {visible ? (
+            <EyeOff size={16} aria-hidden="true" />
+          ) : (
+            <Eye size={16} aria-hidden="true" />
+          )}
         </button>
       }
     />
   );
 }
+
 type SearchProps = Omit<InputProps, "onSearch"> & {
   onSearch?: (value: string) => void;
   enterButton?: ReactNode;
   loading?: boolean;
 };
+
 function Search({
   onSearch,
   enterButton,
@@ -143,21 +387,26 @@ function Search({
   ...props
 }: SearchProps) {
   const { t } = useInterfaceTranslation();
-  size = useAdminControlSize(size);
-  const ref = useRef<InputRef>(null);
+  const resolvedSize = useAdminControlSize(size);
+  const ref = useRef<HTMLInputElement>(null);
   const disabled = useFieldDisabled(providedDisabled);
   const search = () => {
-    if (!disabled && !loading) onSearch?.(ref.current?.input?.value ?? "");
+    if (!disabled && !loading) onSearch?.(ref.current?.value ?? "");
   };
   return (
     <span
-      className={`ui-input-search ${fieldClass("ui-input-search", { size, status }, className)}`}
+      className={[
+        "ui-input-search",
+        fieldClass("ui-input-search", { size: resolvedSize, status }, className)
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={style}
     >
       <TextInput
         type="search"
         {...props}
-        size={size}
+        size={resolvedSize}
         status={status}
         ref={ref}
         disabled={disabled}
@@ -188,30 +437,167 @@ function Search({
     </span>
   );
 }
+
 export const Input = Object.assign(TextInput, { TextArea, Password, Search });
-export interface InputNumberProps<T extends ValueType = number> extends Omit<
-  RcNumberProps<T>,
-  "size"
+
+type NumericValue = number | string;
+export interface InputNumberProps<T extends NumericValue = number> extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "value" | "defaultValue" | "onChange" | "size" | "min" | "max" | "step"
 > {
   size?: Size;
   status?: InputStyle["status"];
+  value?: T | null;
+  defaultValue?: T | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  precision?: number;
+  controls?: boolean;
+  suffix?: ReactNode;
+  formatter?: (value: T | null | undefined) => string;
+  parser?: (value: string) => T | null;
+  onChange?: (value: T | null) => void;
+  onStep?: (value: T, info: { offset: number; type: "up" | "down" }) => void;
 }
-export function InputNumber<T extends ValueType = number>({
+
+export function InputNumber<T extends NumericValue = number>({
   size,
   status,
   disabled,
   className,
+  style,
+  suffix,
+  min,
+  max,
+  step = 1,
+  precision,
+  controls = true,
+  value,
+  defaultValue,
+  formatter,
+  parser,
+  onChange,
+  onStep,
+  onKeyDown,
+  onBlur,
   ...props
 }: InputNumberProps<T>) {
-  size = useAdminControlSize(size);
+  const resolvedSize = useAdminControlSize(size);
+  const resolvedDisabled = useFieldDisabled(disabled);
+  const [uncontrolledValue, setUncontrolledValue] = useState<T | null>(
+    defaultValue ?? null
+  );
+  const currentValue = value === undefined ? uncontrolledValue : value;
+
+  function normalize(next: T | null): T | null {
+    if (next == null) return null;
+    const numeric = Number(next);
+    if (!Number.isFinite(numeric)) return null;
+    let result = numeric;
+    if (min !== undefined) result = Math.max(result, min);
+    if (max !== undefined) result = Math.min(result, max);
+    if (precision !== undefined) result = Number(result.toFixed(precision));
+    return result as T;
+  }
+
+  function parse(raw: string): T | null {
+    if (!raw.trim()) return null;
+    if (parser) return normalize(parser(raw));
+    const numeric = Number(raw);
+    return Number.isFinite(numeric) ? normalize(numeric as T) : null;
+  }
+
+  function display(next: T | null): string {
+    if (next == null) return "";
+    if (formatter) return formatter(next);
+    if (precision !== undefined) return Number(next).toFixed(precision);
+    return String(next);
+  }
+
+  function emit(next: T | null) {
+    const normalized = normalize(next);
+    if (value === undefined) setUncontrolledValue(normalized);
+    onChange?.(normalized);
+  }
+
+  function stepBy(direction: "up" | "down") {
+    const base = currentValue == null ? (min ?? 0) : Number(currentValue);
+    const next = normalize((base + (direction === "up" ? step : -step)) as T);
+    if (next == null) return;
+    if (value === undefined) setUncontrolledValue(next);
+    onChange?.(next);
+    onStep?.(next, { offset: step, type: direction });
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    onKeyDown?.(event);
+    if (event.defaultPrevented || resolvedDisabled) return;
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      stepBy(event.key === "ArrowUp" ? "up" : "down");
+    }
+  }
+
   return (
-    <RcNumber<T>
-      {...props}
-      prefixCls="ui-input-number"
-      upHandler="▴"
-      downHandler="▾"
-      className={fieldClass("ui-input-number", { size, status }, className)}
-      disabled={useFieldDisabled(disabled)}
-    />
+    <span
+      className={fieldClass(
+        "ui-input-number",
+        { size: resolvedSize, status },
+        className
+      )}
+      style={style}
+    >
+      <span className="ui-input-number-input-wrap">
+        <ShadcnInput
+          {...props}
+          type="text"
+          inputMode={props.inputMode ?? "decimal"}
+          data-shadcn-input="true"
+          className="ui-input ui-input-number-input"
+          disabled={resolvedDisabled}
+          value={display(currentValue)}
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={
+            currentValue == null ? undefined : Number(currentValue)
+          }
+          role="spinbutton"
+          onChange={(event) => emit(parse(event.target.value))}
+          onKeyDown={handleKeyDown}
+          onBlur={(event) => {
+            emit(parse(event.target.value));
+            onBlur?.(event);
+          }}
+        />
+        {suffix !== undefined && (
+          <span className="ui-input-number-suffix">{suffix}</span>
+        )}
+      </span>
+      {controls && (
+        <span className="ui-input-number-actions" aria-hidden="true">
+          <button
+            type="button"
+            className="ui-input-number-action"
+            tabIndex={-1}
+            disabled={resolvedDisabled}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => stepBy("up")}
+          >
+            ▴
+          </button>
+          <button
+            type="button"
+            className="ui-input-number-action"
+            tabIndex={-1}
+            disabled={resolvedDisabled}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => stepBy("down")}
+          >
+            ▾
+          </button>
+        </span>
+      )}
+    </span>
   );
 }

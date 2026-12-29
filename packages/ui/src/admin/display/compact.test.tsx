@@ -50,3 +50,16 @@ it("组尺寸穿过浮层生效，保留显式覆盖、输入和上层禁用状�
   fireEvent.click(screen.getByRole("button", { name: "执行" }));
   expect(action).toHaveBeenCalledOnce();
 });
+
+it("按需为连体控件提供整组焦点标记", () => {
+  render(
+    <Space.Compact focusGroup>
+      <Input aria-label="账号" />
+      <Button>继续</Button>
+    </Space.Compact>
+  );
+
+  expect(
+    document.querySelector('.ui-space-compact[data-focus-group="true"]')
+  ).toBe(screen.getByLabelText("账号").parentElement);
+});

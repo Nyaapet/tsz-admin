@@ -90,6 +90,8 @@
     --ui-focus-ring: 2px solid var(--ui-color-primary);
     --ui-focus-offset: 2px;
     --ui-control-focus-offset: -2px;
+    --ui-shadow-focus: 0 0 0 4px
+      color-mix(in srgb, var(--ui-color-primary) 15%, transparent);
     --ui-control-height: 32px;
     --ui-control-height-sm: 24px;
     --ui-control-height-lg: 40px;

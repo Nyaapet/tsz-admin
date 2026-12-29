@@ -336,7 +336,7 @@ export function AdminLoginForm({
                 label={t("login_code")}
                 htmlFor="admin-login-code"
               >
-                <Space.Compact block>
+                <Space.Compact block focusGroup>
                   <Input
                     id="admin-login-code"
                     placeholder={t("login_code_placeholder")}
@@ -385,6 +385,7 @@ export function AdminLoginForm({
                 }
                 htmlType="submit"
                 type="primary"
+                block
                 loading={loading}
                 disabled={!canSubmit}
               >

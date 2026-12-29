@@ -92,16 +92,18 @@ export function Space({
 }
 Space.Compact = function Compact({
   block,
+  focusGroup,
   size,
   className = "",
   style,
   ...props
-}: Div & { block?: boolean; size?: Size }) {
+}: Div & { block?: boolean; focusGroup?: boolean; size?: Size }) {
   return (
     <AdminControls componentSize={size}>
       <div
         {...props}
         data-size={size}
+        data-focus-group={focusGroup || undefined}
         className={`ui-space-compact ${className}`}
         style={{
           display: block ? "flex" : "inline-flex",
