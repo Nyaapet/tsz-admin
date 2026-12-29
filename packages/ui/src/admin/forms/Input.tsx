@@ -171,6 +171,10 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
         className={[
           "ui-input-affix-wrapper",
           "ui-input-shadcn-affix",
+          resolvedSize &&
+            `ui-input-${resolvedSize === "small" ? "sm" : resolvedSize === "large" ? "lg" : "md"}`,
+          status && `ui-input-status-${status}`,
+          variant && `ui-input-${variant}`,
           resolvedSize && `ui-input-affix-wrapper-${resolvedSize}`,
           status && `ui-input-affix-wrapper-status-${status}`,
           variant && `ui-input-affix-wrapper-${variant}`,
