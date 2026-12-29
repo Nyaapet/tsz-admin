@@ -5,6 +5,8 @@ import {
   useVoiceAudioTasks,
   useVoiceSave
 } from "../voiceSaveContext";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -42,6 +44,16 @@ import {
   ukUsFormFixture,
   uuidFromInt
 } from "../fixtures";
+
+const formWindowsCss = readFileSync(
+  resolve(
+    process.cwd(),
+    process.cwd().endsWith("/apps/admin")
+      ? "src/features/lexicon-next/form-windows.css"
+      : "apps/admin/src/features/lexicon-next/form-windows.css"
+  ),
+  "utf8"
+);
 
 const backgroundAudio = vi.hoisted(() => ({
   enabled: false,
@@ -386,6 +398,89 @@ it("切换语言保留抽屉未应用输入，显式确认前不写页面草稿"
 });
 
 describe("词形内容弹窗的草稿边界", () => {
+  it("英美共用表头随正文滚动，不吸附到弹层顶部", () => {
+    const sharedHeaderRule =
+      /\[data-form-studio\]\.word-content-panel\s+\.word-form-matrix\s+\.word-form-matrix-shared-header\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+
+    expect(sharedHeaderRule).not.toBe("");
+    expect(sharedHeaderRule).not.toMatch(/position:\s*sticky/u);
+  });
+
+  it("配音来源选项保持一致的行高", () => {
+    const sourceOptionRule =
+      /\[data-form-studio\]\s+\.word-synthesis-source-actions\s+\.word-synthesis-source-option\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+
+    expect(sourceOptionRule).not.toBe("");
+    expect(sourceOptionRule).toMatch(/min-height:\s*48px/u);
+  });
+
+  it("配音来源输入使用舒适控件高度", () => {
+    const sourceInputRule =
+      /\[data-form-studio\]\s+\.word-synthesis-control\s+\.ui-input\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+    const sourceButtonRule =
+      /\[data-form-studio\]\s+\.word-synthesis-control\s*>\s*\.ui-btn\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+
+    expect(sourceInputRule).not.toBe("");
+    expect(sourceInputRule).toMatch(
+      /min-height:\s*var\(--ui-control-height-comfortable\)\s*!important/u
+    );
+    expect(sourceButtonRule).not.toBe("");
+    expect(sourceButtonRule).toMatch(
+      /height:\s*var\(--ui-control-height-comfortable\)/u
+    );
+  });
+
+  it("弹层内实际发音使用紧凑编辑字号", () => {
+    const actualPronunciationRule =
+      /\[data-form-studio\]\.word-content-panel\s+\.word-actual-pronunciation-control\s+textarea\.v3-voice-text-large-preview\.ui-input\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+
+    expect(actualPronunciationRule).not.toBe("");
+    expect(actualPronunciationRule).toMatch(
+      /font-size:\s*var\(--ui-font-size\)/u
+    );
+    expect(actualPronunciationRule).toMatch(
+      /line-height:\s*var\(--ui-line-height-tight\)/u
+    );
+  });
+
+  it("英美两栏和配音来源卡片有清晰分组", () => {
+    const dialectHeaderRule =
+      /\.word-form-matrix\s+\.word-form-matrix-shared-header:not\(\.common-only\)\s+>\s*span\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+    const columnRule =
+      /\.word-form-matrix:has\(\s*>\s*\.word-form-matrix-shared-header:not\(\.common-only\)\s*\)\s*>\s*\.word-form-matrix-shared-cell\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+    const sourceActionsRule =
+      /\[data-form-studio\]\s+\.word-pronunciation-content\s+\.word-synthesis-source-actions\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+    const sourceGroupRule =
+      /\.word-pronunciation-content\s+\.word-synthesis-source-actions\s+>\s*\.ui-radio-group\s*\{([^}]*)\}/su.exec(
+        formWindowsCss
+      )?.[1] ?? "";
+
+    expect(dialectHeaderRule).toMatch(/border-bottom:\s*2px/u);
+    expect(dialectHeaderRule).toMatch(
+      /font-weight:\s*var\(--ui-font-weight-semibold\)/u
+    );
+    expect(columnRule).toMatch(/padding-inline:\s*var\(--ui-space-4\)/u);
+    expect(sourceActionsRule).toMatch(/gap:\s*var\(--ui-space-2\)/u);
+    expect(sourceGroupRule).toMatch(/border-top:\s*1px/u);
+    expect(sourceGroupRule).toMatch(/padding-top:\s*var\(--ui-space-2\)/u);
+  });
+
   it("收起后不提交或丢失输入，展开复用编辑器并应用草稿", async () => {
     const { onConfirm, onCancel } = setup();
     const input = screen.getByRole("textbox", { name: "内容拼写" });

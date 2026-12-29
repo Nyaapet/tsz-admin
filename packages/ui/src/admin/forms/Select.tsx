@@ -9,6 +9,7 @@ import type { PanelProps } from "@rc-component/cascader/es/Panel";
 import type { DefaultOptionType as CascadeOption } from "@rc-component/cascader/es/Cascader";
 import {
   isValidElement,
+  useEffect,
   type CSSProperties,
   type ReactElement,
   type ReactNode
@@ -57,6 +58,7 @@ export function Select<
   className,
   style,
   onOpenChange,
+  onKeyDown,
   disabled,
   suffixIcon,
   allowClear,
@@ -67,6 +69,41 @@ export function Select<
   const prefix = "ui-select";
   const { root: rootStyle, popup: popupStyles, ...parts } = styles ?? {};
   const { root: rootClass, popup: popupClasses, ...classes } = classNames ?? {};
+  useEffect(() => {
+    const handleOptionKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        !(target instanceof HTMLElement) ||
+        target.getAttribute("role") !== "option" ||
+        event.defaultPrevented
+      )
+        return;
+      const list = target.closest('[role="listbox"]');
+      if (!list) return;
+      const options = [
+        ...list.querySelectorAll<HTMLElement>('[role="option"]')
+      ];
+      const current = options.indexOf(target);
+      if (current < 0) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const popup = list.closest<HTMLElement>(".ui-select-dropdown");
+        const visible = popup?.querySelectorAll<HTMLElement>(
+          ".ui-select-item-option"
+        )[current];
+        (visible ?? target).click();
+        return;
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      const next = options[current + (event.key === "ArrowDown" ? 1 : -1)];
+      if (!next) return;
+      event.preventDefault();
+      next.tabIndex = -1;
+      next.focus();
+    };
+    document.addEventListener("keydown", handleOptionKeyDown);
+    return () => document.removeEventListener("keydown", handleOptionKeyDown);
+  }, []);
   return (
     <RcSelect<V, O>
       popupAlign={{
@@ -124,6 +161,7 @@ export function Select<
         )
       }
       onPopupVisibleChange={onOpenChange}
+      onKeyDown={onKeyDown}
       popupClassName={popupClasses?.root}
       popupStyle={popupStyles?.root}
       getPopupContainer={

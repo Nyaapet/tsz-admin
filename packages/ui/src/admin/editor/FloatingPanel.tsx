@@ -53,8 +53,13 @@ export function FloatingPanel({
 
   const id = useId();
   const panel = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
+  const scrollTop = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
+  const [scrollState, setScrollState] = useState<"top" | "middle" | "bottom">(
+    "top"
+  );
   const [horizontalEdge, setHorizontalEdge] = useState<"left" | "right">();
   const point = useRef<Point | undefined>(undefined);
   const moved = useRef(false);
@@ -66,6 +71,25 @@ export function FloatingPanel({
       }
     | undefined
   >(undefined);
+  const syncScrollState = useCallback(() => {
+    const node = body.current;
+    if (!node || node.hidden) return;
+    const maxScrollTop = Math.max(0, node.scrollHeight - node.clientHeight);
+    const currentScrollTop = Math.min(node.scrollTop, maxScrollTop);
+    if (node.scrollTop !== currentScrollTop) node.scrollTop = currentScrollTop;
+    scrollTop.current = currentScrollTop;
+    const next =
+      currentScrollTop <= 1
+        ? "top"
+        : currentScrollTop >= maxScrollTop - 1
+          ? "bottom"
+          : "middle";
+    setScrollState((previous) => (previous === next ? previous : next));
+  }, []);
+  const toggleCollapsed = useCallback(() => {
+    if (!collapsed) scrollTop.current = body.current?.scrollTop ?? 0;
+    setCollapsed((previous) => !previous);
+  }, [collapsed]);
   const place = useCallback(
     (next?: Point) => {
       const node = panel.current;
@@ -159,10 +183,14 @@ export function FloatingPanel({
     };
   }, []);
   useLayoutEffect(() => {
-    const refresh = () => place();
+    const refresh = () => {
+      place();
+      syncScrollState();
+    };
     refresh();
     const observer = new ResizeObserver(refresh);
     if (panel.current) observer.observe(panel.current);
+    if (body.current) observer.observe(body.current);
     window.addEventListener("resize", refresh);
     window.visualViewport?.addEventListener("resize", refresh);
     window.visualViewport?.addEventListener("scroll", refresh);
@@ -172,8 +200,14 @@ export function FloatingPanel({
       window.visualViewport?.removeEventListener("resize", refresh);
       window.visualViewport?.removeEventListener("scroll", refresh);
     };
-  }, [place]);
-  useLayoutEffect(() => place(), [collapsed, place]);
+  }, [place, syncScrollState]);
+  useLayoutEffect(() => {
+    if (!collapsed && body.current) {
+      body.current.scrollTop = scrollTop.current;
+      syncScrollState();
+    }
+    place();
+  }, [collapsed, place, syncScrollState]);
 
   const finishDrag = (event: PointerEvent<HTMLButtonElement>) => {
     if (drag.current?.id !== event.pointerId) return;
@@ -271,7 +305,7 @@ export function FloatingPanel({
             aria-expanded={!collapsed}
             aria-controls={`${id}-body`}
             icon={collapsed ? <ChevronDownIcon /> : <ChevronUpIcon />}
-            onClick={() => setCollapsed(!collapsed)}
+            onClick={toggleCollapsed}
           />
           <Button
             type="text"
@@ -282,11 +316,14 @@ export function FloatingPanel({
           />
         </header>
         <div
+          ref={body}
           id={`${id}-body`}
           className="v3-content-window-body"
+          data-scroll-state={scrollState}
           hidden={collapsed}
           aria-hidden={collapsed}
           inert={collapsed}
+          onScroll={syncScrollState}
         >
           {children}
         </div>

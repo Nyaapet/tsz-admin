@@ -1,14 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { readFile, mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { checkAdminStyles, listAdminStyles } from "./check-admin-ui.mjs";
+import {
+  checkAdminStyles,
+  listAdminComponents,
+  listAdminStyles
+} from "./check-admin-ui.mjs";
 
 const tokens =
   ":root { --ui-color-primary: #2053ff; --ui-control-height: 32px; }";
 
+test("Admin 不依赖外部 UI 组件库", async () => {
+  const [components, packageJson] = await Promise.all([
+    listAdminComponents(new URL("../", import.meta.url)),
+    readFile(new URL("../apps/admin/package.json", import.meta.url), "utf8")
+  ]);
+  const sources = await Promise.all(
+    components.map((file) =>
+      readFile(new URL(`../${file}`, import.meta.url), "utf8")
+    )
+  );
+  assert.equal(packageJson.includes("@nyaapet/ui"), false);
+  assert.equal(
+    sources.some((source) => source.includes("@nyaapet/ui")),
+    false
+  );
+});
 test("允许引用共享变量、具有 fallback 的业务变量和语义配色", () => {
   assert.deepEqual(
     checkAdminStyles(tokens, {
