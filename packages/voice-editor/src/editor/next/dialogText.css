@@ -142,6 +142,117 @@
 .tsz-ve-selection-popover > span > svg {
   fill: var(--selection-background);
 }
+.tsz-ve-precision-popover {
+  container: precision-popover / inline-size;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - var(--ui-space-8)));
+  max-height: calc(100dvh - var(--ui-space-8));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ui-space-2);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius-lg);
+  color: var(--ui-color-text);
+  background: var(--ui-color-bg-container);
+  box-shadow: var(--ui-shadow-overlay);
+  outline: none;
+}
+.tsz-ve-precision-popover > span > svg {
+  fill: var(--ui-color-bg-container);
+  stroke: var(--ui-color-border-secondary);
+}
+.tsz-ve-precision-popover .tsz-ve-precision {
+  gap: var(--ui-space-3);
+}
+.tsz-ve-precision-popover .tsz-ve-precision-tabs {
+  align-self: stretch;
+}
+.tsz-ve-precision-popover .tsz-ve-precision-tabs .ui-segmented-item,
+.tsz-ve-precision-popover .tsz-ve-precision-objects .ui-segmented-item {
+  flex: 1;
+}
+.tsz-ve-precision-popover .tsz-ve-precision-tabs,
+.tsz-ve-precision-popover .tsz-ve-precision-objects {
+  width: 100%;
+}
+.tsz-ve-precision-popover
+  :is(.tsz-ve-precision-tabs, .tsz-ve-precision-objects)
+  .ui-segmented-item {
+  min-height: var(--ui-control-height);
+  padding-inline: var(--ui-space-3);
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-medium);
+  white-space: nowrap;
+}
+.tsz-ve-precision-popover .tsz-ve-precision-ranges {
+  --selection-background: var(--ui-color-fill-alter);
+  display: block;
+  padding: var(--ui-space-3);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  color: var(--ui-color-text);
+  box-shadow: none;
+}
+.tsz-ve-precision-popover .tsz-ve-precision-ranges::before {
+  display: none;
+}
+.tsz-ve-precision-popover .tsz-ve-precision .tsz-ve-bowl-range {
+  padding: 0;
+  border-left: 0;
+}
+.tsz-ve-precision-popover .tsz-ve-bowl-value {
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  grid-template-rows: auto auto;
+  gap: var(--ui-space-2);
+}
+.tsz-ve-precision-popover .tsz-ve-bowl-value > span:first-child {
+  grid-column: 1/-1;
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-medium);
+}
+.tsz-ve-precision-popover .tsz-ve-bowl-value .ui-btn {
+  color: var(--ui-color-text);
+  background: var(--ui-color-fill-secondary);
+  grid-row: 2;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--ui-border-radius);
+}
+.tsz-ve-precision-popover .tsz-ve-bowl-input.ui-input-affix-wrapper {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: var(--ui-control-height);
+  border-color: var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  background: var(--ui-color-bg-container);
+}
+.tsz-ve-precision-popover .tsz-ve-precision .ui-slider {
+  margin-top: var(--ui-space-3);
+}
+@container precision-popover (max-width: 720px) {
+  .tsz-ve-precision-popover .tsz-ve-precision-ranges {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--ui-space-3);
+  }
+  .tsz-ve-precision-popover
+    .tsz-ve-precision
+    .tsz-ve-bowl-range:nth-child(odd) {
+    border-left: 0;
+  }
+  .tsz-ve-precision-popover .tsz-ve-precision .tsz-ve-bowl-value {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tsz-ve-precision-popover
+    .tsz-ve-precision
+    .tsz-ve-bowl-value
+    > :is(.tsz-ve-bowl-input, output) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .tsz-ve-precision-popover .tsz-ve-precision .tsz-ve-bowl-value .ui-btn {
+    width: 100%;
+  }
+}
 .tsz-ve-ipa-selection {
   overflow-y: auto;
   max-height: calc(

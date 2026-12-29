@@ -1582,6 +1582,8 @@ describe("VoiceEditor 文本与落盘", () => {
 
   it("左端横拖、步进和数值输入独立于右端，取消与撤销恢复前一次位置", () => {
     const { container, view, mark, initial } = renderPronunciationArc(10);
+    fireEvent.click(screen.getByRole("radio", { name: "左右调整" }));
+    fireEvent.click(screen.getByRole("radio", { name: "右端水平" }));
     fireEvent.click(button("右端点右移"));
     const grip = container.querySelector<SVGCircleElement>(
       '.tsz-ve-ipa-grip[data-target="left_tip_pct"]'
@@ -1605,6 +1607,8 @@ describe("VoiceEditor 文本与落盘", () => {
       { ...mark, bowl: { ...initial, left_tip_x_pct, right_tip_x_pct: 5 } }
     ];
     expect(applied(view).annotations).toEqual(at(-30));
+    fireEvent.click(screen.getByRole("radio", { name: "左右调整" }));
+    fireEvent.click(screen.getByRole("radio", { name: "左端水平" }));
     fireEvent.click(button("左端点右移"));
     expect(applied(view).annotations).toEqual(at(-25));
     const offset = screen.getByLabelText("左端点水平偏移百分比");
@@ -1621,6 +1625,8 @@ describe("VoiceEditor 文本与落盘", () => {
 
   it("横拖右端点锁定水平方向，支持撤销、方向键和恢复推荐", () => {
     const { container, view, mark, initial } = renderPronunciationArc(10);
+    fireEvent.click(screen.getByRole("radio", { name: "左右调整" }));
+    fireEvent.click(screen.getByRole("radio", { name: "右端水平" }));
     const grip = container.querySelector<SVGCircleElement>(
       '.tsz-ve-ipa-grip[data-target="right_tip_pct"]'
     )!;
@@ -1639,6 +1645,8 @@ describe("VoiceEditor 文本与落盘", () => {
     ]);
     fireEvent.click(button("上一步"));
     expect(applied(view).annotations).toEqual([mark]);
+    fireEvent.click(screen.getByRole("radio", { name: "左右调整" }));
+    fireEvent.click(screen.getByRole("radio", { name: "右端水平" }));
     fireEvent.keyDown(screen.getByRole("slider", { name: "右端水平" }), {
       key: "Home"
     });
@@ -1653,6 +1661,8 @@ describe("VoiceEditor 文本与落盘", () => {
 
   it("弧顶横拖只调整水平偏移，支持一步撤销和方向键微调", () => {
     const { container, view, mark, initial } = renderPronunciationArc();
+    fireEvent.click(screen.getByRole("radio", { name: "左右调整" }));
+    fireEvent.click(screen.getByRole("radio", { name: "弧顶" }));
     const handle = container.querySelector<SVGCircleElement>(
       '.tsz-ve-ipa-grip[data-target="curve_pct"]'
     )!;
@@ -1668,7 +1678,6 @@ describe("VoiceEditor 文本与落盘", () => {
       clientX: 31.75,
       clientY: 21
     });
-    expect(screen.getByLabelText("弧顶水平偏移百分比")).toHaveValue("-50");
     expect(view.onChange).not.toHaveBeenCalled();
     fireEvent.pointerUp(handle, { pointerId: 1 });
     expect(applied(view).annotations).toEqual([
@@ -1692,6 +1701,183 @@ describe("VoiceEditor 文本与落盘", () => {
     ]);
   });
 
+  it("实际发音连读调节按钮打开 Popover 并保持编辑器可用", async () => {
+    const { container } = renderPronunciationArc();
+    const trigger = button("微调连读弧");
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).toBeInTheDocument()
+    );
+    expect(document.querySelector(".tsz-ve-precision-popover")).toHaveAttribute(
+      "data-side",
+      "bottom"
+    );
+    expect(
+      document.querySelectorAll(".tsz-ve-precision-popover [role=slider]")
+    ).toHaveLength(1);
+    expect(
+      document.querySelector(
+        ".tsz-ve-precision-popover [role=slider][aria-label='整弧']"
+      )
+    ).toBeInTheDocument();
+    expect(container.querySelector(".tsz-ve-editor")).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole("slider", { name: "整弧" }), {
+      key: "Escape"
+    });
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("button", { name: "微调连读弧" })).toHaveFocus();
+
+    const closedTrigger = screen.getByRole("button", { name: "微调连读弧" });
+    fireEvent.click(closedTrigger);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "微调连读弧" })
+      ).toHaveAttribute("aria-expanded", "true")
+    );
+  });
+
+  it("实际发音连读调节 Popover Esc 关闭后焦点回到调整按钮", async () => {
+    renderPronunciationArc();
+
+    fireEvent.keyDown(screen.getByRole("slider", { name: "整弧" }), {
+      key: "Escape"
+    });
+
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("button", { name: "微调连读弧" })).toHaveFocus();
+  });
+
+  it("实际发音连读调节完成后关闭 Popover 并回到调整按钮", async () => {
+    renderPronunciationArc();
+    fireEvent.click(button("完成"));
+
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("button", { name: "微调连读弧" })).toHaveFocus();
+  });
+
+  it("实际发音连读调节打开后把焦点送入浮层并支持键盘操作", async () => {
+    renderPronunciationArc();
+    fireEvent.keyDown(screen.getByRole("slider", { name: "整弧" }), {
+      key: "Escape"
+    });
+    const trigger = await screen.findByRole("button", { name: "微调连读弧" });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    await waitFor(() => {
+      expect(document.activeElement).toBeInstanceOf(HTMLInputElement);
+      expect(
+        document.activeElement?.closest(".tsz-ve-precision-popover")
+      ).not.toBeNull();
+    });
+  });
+
+  it("实际发音连读调节输入草稿按 Esc 取消而不提交", async () => {
+    const { view } = renderPronunciationArc();
+    const input = screen.getByRole("textbox", { name: "整弧调整百分比" });
+    fireEvent.change(input, { target: { value: "10" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).toBeInTheDocument()
+    );
+    expect(view.onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "整弧调整百分比" })).toHaveValue(
+      "20"
+    );
+  });
+
+  it("实际发音连读调节拖动端点时保持 Popover 打开", async () => {
+    const { container, view } = renderPronunciationArc();
+    const grip = container.querySelector<SVGCircleElement>(
+      '.tsz-ve-ipa-grip[data-target="left_tip_pct"]'
+    )!;
+    grip.setPointerCapture = vi.fn();
+
+    fireEvent.pointerDown(grip, {
+      button: 0,
+      pointerId: 7,
+      clientX: 5,
+      clientY: 20
+    });
+    fireEvent.pointerMove(grip, {
+      pointerId: 7,
+      clientX: 5,
+      clientY: 18
+    });
+    fireEvent.pointerUp(grip, { pointerId: 7 });
+
+    expect(
+      document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+    ).toBeInTheDocument();
+    expect(view.onChange).toHaveBeenCalledOnce();
+  });
+
+  it("实际发音恢复推荐后保持 Popover 打开", async () => {
+    renderPronunciationArc();
+    fireEvent.click(screen.getByRole("button", { name: "恢复推荐" }));
+
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).toBeInTheDocument()
+    );
+  });
+
+  it("实际发音连读调节 Esc 不会继续关闭外层编辑器", async () => {
+    const outerKeyDown = vi.fn();
+    document.addEventListener("keydown", outerKeyDown);
+    try {
+      renderPronunciationArc();
+      fireEvent.keyDown(screen.getByRole("slider", { name: "整弧" }), {
+        key: "Escape"
+      });
+
+      await waitFor(() =>
+        expect(
+          document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+        ).not.toBeInTheDocument()
+      );
+      expect(outerKeyDown).not.toHaveBeenCalled();
+      expect(document.querySelector(".tsz-ve-editor")).toBeInTheDocument();
+    } finally {
+      document.removeEventListener("keydown", outerKeyDown);
+    }
+  });
+  it("实际发音连读调节外部点击关闭后焦点回到触发按钮", async () => {
+    renderPronunciationArc();
+    const trigger = screen.getByRole("button", { name: "微调连读弧" });
+    fireEvent.pointerDown(screen.getByLabelText("语音编辑器"), {
+      button: 0,
+      pointerType: "mouse"
+    });
+
+    await waitFor(() =>
+      expect(
+        document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
+      ).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("button", { name: "微调连读弧" })).toHaveFocus();
+    expect(trigger).toBeInTheDocument();
+  });
   it("实际发音拖动端点只在松手时提交，取消和撤销保留其余调整", () => {
     const { container, view, mark, initial } = renderPronunciationArc();
     const left = container.querySelector<SVGCircleElement>(

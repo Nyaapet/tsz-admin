@@ -1,5 +1,6 @@
 import {
   useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -8,7 +9,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { OverlayLayer } from "@tsz/ui/admin/overlays";
-import { Popover, PopoverContent, PopoverArrow } from "@tsz/ui/components";
+import {
+  Popover,
+  PopoverContent,
+  PopoverArrow,
+  PopoverTrigger
+} from "@tsz/ui/components";
 import { Button } from "@tsz/ui/admin/display";
 import {
   ChevronDownIcon,
@@ -113,6 +119,8 @@ export function DialogTextPanel({
   const input = () => container.current?.querySelector("textarea");
   const selectionId = useId();
   const [dismissed, setDismissed] = useState(false);
+  const adjustmentTrigger = useRef<HTMLButtonElement>(null);
+  const adjustmentContent = useRef<HTMLDivElement>(null);
   const showSelection = Boolean(
     !dismissed && !readOnly && !adjustment && (annotation || selection)
   );
@@ -159,6 +167,27 @@ export function DialogTextPanel({
     field?.focus({ preventScroll: true });
     field?.setSelectionRange(field.selectionEnd, field.selectionEnd);
   }
+  function finishToTrigger() {
+    onOpenToolChange("text");
+  }
+  function focusAdjustment() {
+    const root = adjustmentContent.current;
+    const target =
+      root?.querySelector<HTMLElement>("input:not(:disabled)") ??
+      root?.querySelector<HTMLElement>(
+        '[role="slider"]:not([aria-disabled="true"])'
+      ) ??
+      root?.querySelector<HTMLElement>("button:not(:disabled)");
+    target?.focus({ preventScroll: true });
+  }
+  useLayoutEffect(() => {
+    if (adjustment) focusAdjustment();
+  }, [adjustment]);
+  useEffect(() => {
+    if (!adjustment) return;
+    const timer = setTimeout(focusAdjustment, 0);
+    return () => clearTimeout(timer);
+  }, [adjustment]);
   const history = (
     <span
       className="tsz-ve-ipa-history"
@@ -289,38 +318,113 @@ export function DialogTextPanel({
             aria-label={t("annotation_toolbar")}
             aria-owns={showSelection ? selectionId : undefined}
           >
-            {adjustment}
             {count !== undefined && (
               <div className="tsz-ve-ipa-actions">
                 <span>
                   <LiaisonIcon />
                   {t("ipa_count", { p0: count })}
                 </span>
-                {adjustment ? (
+                {(adjustment || (count > 0 && !selection)) && (
                   <>
-                    {resetLiaison}
-                    <Button
-                      danger
-                      type="text"
-                      size="small"
-                      icon={<Trash2Icon />}
-                      onClick={onRemoveLiaison}
+                    <Popover
+                      open={Boolean(adjustment)}
+                      onOpenChange={(open) => {
+                        if (!open && adjustment) finishToTrigger();
+                      }}
                     >
-                      {t("ipa_remove")}
-                    </Button>
-                    <Button type="link" size="small" onClick={finish}>
-                      {t("ipa_done")}
-                    </Button>
+                      <PopoverTrigger asChild>
+                        <Button
+                          ref={adjustmentTrigger}
+                          type="link"
+                          size="small"
+                          aria-pressed={Boolean(adjustment)}
+                          onClick={() => {
+                            if (adjustment) finishToTrigger();
+                            else onOpenToolChange("liaison-adjust");
+                          }}
+                        >
+                          {t("adjust_liaison_arc")}
+                        </Button>
+                      </PopoverTrigger>
+                      {adjustment && (
+                        <PopoverContent
+                          ref={adjustmentContent}
+                          role="group"
+                          data-admin-floating=""
+                          className="tsz-ve-pop-overlay tsz-ve-precision-popover"
+                          container={container.current?.closest<HTMLElement>(
+                            '[role="dialog"]'
+                          )}
+                          style={{ zIndex: layer + 60 }}
+                          side="bottom"
+                          align="start"
+                          sideOffset={8}
+                          onOpenAutoFocus={(event) => {
+                            event.preventDefault();
+                            focusAdjustment();
+                          }}
+                          onCloseAutoFocus={(event) => {
+                            event.preventDefault();
+                            const focusTrigger = () =>
+                              adjustmentTrigger.current?.focus({
+                                preventScroll: true
+                              });
+                            focusTrigger();
+                            setTimeout(focusTrigger, 0);
+                          }}
+                          onEscapeKeyDown={(event) => {
+                            if (event.target instanceof HTMLInputElement) {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              event.target.dispatchEvent(
+                                new CustomEvent("tsz-cancel-draft")
+                              );
+                              return;
+                            }
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (adjustment) finishToTrigger();
+                          }}
+                          onInteractOutside={(event) => {
+                            const target = event.target;
+                            if (
+                              target instanceof Element &&
+                              (target.closest(
+                                ".tsz-ve-arc-hit, [data-arc-end], .tsz-ve-ipa-grip"
+                              ) ||
+                                target.closest("[data-admin-floating]"))
+                            )
+                              event.preventDefault();
+                          }}
+                        >
+                          <PopoverArrow width={14} height={7} />
+                          {adjustment}
+                        </PopoverContent>
+                      )}
+                    </Popover>
+                    {adjustment && (
+                      <>
+                        <span data-admin-floating="">{resetLiaison}</span>
+                        <Button
+                          danger
+                          type="text"
+                          size="small"
+                          icon={<Trash2Icon />}
+                          onClick={onRemoveLiaison}
+                        >
+                          {t("ipa_remove")}
+                        </Button>
+                        <Button
+                          type="link"
+                          size="small"
+                          onClick={finishToTrigger}
+                        >
+                          {t("ipa_done")}
+                        </Button>
+                      </>
+                    )}
                   </>
-                ) : count > 0 && !selection ? (
-                  <Button
-                    type="link"
-                    size="small"
-                    onClick={() => onOpenToolChange("liaison-adjust")}
-                  >
-                    {t("adjust_liaison_arc")}
-                  </Button>
-                ) : null}
+                )}
               </div>
             )}
           </div>
