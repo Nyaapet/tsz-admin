@@ -1,16 +1,6 @@
 import { useAdminTranslation } from "@/i18n";
-import type { CSSProperties } from "react";
+import { Button, Card, PageHeader, Tabs } from "@tsz/ui/admin/display";
 import { SettingRow } from "@tsz/ui/admin/controls";
-import { PageHeader } from "@tsz/ui/admin/display";
-import {
-  Button as UIAction,
-  Card as UICard,
-  Tabs as UITabs,
-  Theme
-} from "@nyaapet/ui";
-import "@nyaapet/ui/styles.css";
-import { useOutletContext } from "react-router-dom";
-import type { ConsoleOutletContext } from "@/layouts/ConsoleLayout";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ChatGPTConnection } from "@/features/ai-ledger/ChatGPTConnection";
@@ -21,7 +11,6 @@ import { InterfaceLanguage } from "@/features/settings/InterfaceLanguage";
 
 export function ProfileSettingsPage() {
   const { t } = useAdminTranslation();
-  const { theme } = useOutletContext<ConsoleOutletContext | undefined>() ?? {};
   const profile = useAuthStore((state) => state.profile);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -33,7 +22,7 @@ export function ProfileSettingsPage() {
       : "preferences";
   const preferences = (
     <div className="settings-stack">
-      <UICard
+      <Card
         role="region"
         aria-labelledby="settings-preferences-title"
         title={
@@ -41,91 +30,72 @@ export function ProfileSettingsPage() {
         }
       >
         <InterfaceLanguage />
-      </UICard>
-      <UICard
+      </Card>
+      <Card
         role="region"
         aria-labelledby="settings-security-title"
         title={<h2 id="settings-security-title">{t("settings_security")}</h2>}
       >
         <SettingRow title={t("login_password")}>
-          <UIAction
-            variant="default"
-            onClick={() => navigate("/change-password")}
-          >
+          <Button type="default" onClick={() => navigate("/change-password")}>
             {t("account_change_password")}{" "}
             <ArrowUpRightIcon aria-hidden="true" />
-          </UIAction>
+          </Button>
         </SettingRow>
-      </UICard>
+      </Card>
     </div>
   );
-  const themeStyle = {
-    "--ny-fill": "var(--ui-color-primary)",
-    "--ny-ink": "var(--ui-color-primary-ink)",
-    "--ny-text": "var(--ui-color-text)",
-    "--ny-muted": "var(--ui-color-text-secondary)",
-    "--ny-surface": "var(--ui-color-bg-container)",
-    "--ny-border": "var(--ui-color-border)"
-  } as CSSProperties;
   return (
-    <Theme mode={theme ?? "system"} style={themeStyle}>
-      <div className="profile-settings">
-        <PageHeader title={t("account_settings")} />
-        {isSuper && profile ? (
-          <UITabs
-            variant="pill"
-            key={profile.id}
-            className="profile-settings__tabs"
-            tabPlacement="top"
-            activeKey={section}
-            destroyOnHidden={false}
-            onChange={(key) =>
-              setParams(
-                (previous) => {
-                  const next = new URLSearchParams(previous);
-                  if (key === "preferences") next.delete("section");
-                  else next.set("section", key);
-                  return next;
-                },
-                { replace: true }
+    <div className="profile-settings">
+      <PageHeader title={t("account_settings")} />
+      {isSuper && profile ? (
+        <Tabs
+          variant="pill"
+          key={profile.id}
+          className="profile-settings__tabs"
+          tabPlacement="top"
+          activeKey={section}
+          destroyOnHidden={false}
+          onChange={(key) =>
+            setParams(
+              (previous) => {
+                const next = new URLSearchParams(previous);
+                if (key === "preferences") next.delete("section");
+                else next.set("section", key);
+                return next;
+              },
+              { replace: true }
+            )
+          }
+          items={[
+            {
+              key: "preferences",
+              label: t("settings_preferences_tab"),
+              children: preferences
+            },
+            {
+              key: "accounts",
+              label: t("settings_model_accounts"),
+              children: (
+                <Card aria-label={t("settings_model_accounts")} role="region">
+                  <ChatGPTConnection adminId={profile.id} />
+                </Card>
+              )
+            },
+            {
+              key: "models",
+              label: t("settings_question_model"),
+              children: (
+                <Card aria-label={t("settings_question_model")} role="region">
+                  <AiModels adminId={profile.id} />
+                </Card>
               )
             }
-            items={[
-              {
-                key: "preferences",
-                label: t("settings_preferences_tab"),
-                children: preferences
-              },
-              {
-                key: "accounts",
-                label: t("settings_model_accounts"),
-                children: (
-                  <UICard
-                    aria-label={t("settings_model_accounts")}
-                    role="region"
-                  >
-                    <ChatGPTConnection adminId={profile.id} />
-                  </UICard>
-                )
-              },
-              {
-                key: "models",
-                label: t("settings_question_model"),
-                children: (
-                  <UICard
-                    aria-label={t("settings_question_model")}
-                    role="region"
-                  >
-                    <AiModels adminId={profile.id} />
-                  </UICard>
-                )
-              }
-            ]}
-          />
-        ) : (
-          preferences
-        )}
-      </div>
-    </Theme>
+          ]}
+        />
+      ) : (
+        preferences
+      )}
+    </div>
   );
 }
