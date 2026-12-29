@@ -359,7 +359,7 @@
   > .word-meaning-section-card:has(.lexicon-next-equivalents)
   .word-meaning-section-body-inner
   > :last-child:not(:empty) {
-  margin-block-end: var(--ui-space-1);
+  margin-block-end: var(--ui-space-2);
 }
 .meaning-detail
   .meaning-fields
@@ -537,10 +537,15 @@
   padding-block-start: var(--ui-space-2);
 }
 .meaning-detail .lexicon-next-definition-table tbody tr:last-child > td {
-  padding-block-end: var(--ui-space-1);
+  padding-block-end: var(--ui-space-2);
 }
 .meaning-detail .lexicon-next-definition-table td:nth-child(4) {
   vertical-align: top;
+}
+@container meaning-step (max-width: 920px) {
+  .meaning-detail .lexicon-next-definition-row > td {
+    padding-block: 0;
+  }
 }
 .meaning-detail .next-sentence-field-heading {
   justify-content: flex-end;
@@ -615,7 +620,9 @@
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-sm);
 }
-:is(.meaning-drawer, .meaning-detail) .word-sort-leading .word-grammar-index {
+:is(.meaning-drawer, .meaning-detail)
+  .lexicon-next-sort-leading
+  .word-grammar-index {
   background: var(--ui-color-fill-alter);
   color: var(--ui-color-text-secondary);
   border-color: var(--ui-color-border-secondary);

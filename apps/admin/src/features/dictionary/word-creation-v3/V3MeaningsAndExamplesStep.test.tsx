@@ -2528,6 +2528,102 @@ describe("V3MeaningsAndExamplesStep", () => {
     );
   });
 
+  it("拓展词控件共享高度边框和操作列", () => {
+    const lexiconCss = readFileSync(
+      resolve(
+        process.cwd(),
+        process.cwd().endsWith("/apps/admin")
+          ? "src/pages/lexicon-next.css"
+          : "apps/admin/src/pages/lexicon-next.css"
+      ),
+      "utf8"
+    );
+    const relationGrid = readFileSync(
+      resolve(
+        process.cwd(),
+        process.cwd().endsWith("/apps/admin")
+          ? "src/features/dictionary/word-creation-v3/components/V3RelationsGrid.tsx"
+          : "apps/admin/src/features/dictionary/word-creation-v3/components/V3RelationsGrid.tsx"
+      ),
+      "utf8"
+    );
+    const sortableIndex = readFileSync(
+      resolve(
+        process.cwd(),
+        process.cwd().endsWith("/apps/admin")
+          ? "src/features/dictionary/word-creation-v3/components/V3SortableRowIndex.tsx"
+          : "apps/admin/src/features/dictionary/word-creation-v3/components/V3SortableRowIndex.tsx"
+      ),
+      "utf8"
+    );
+    expect(lexiconCss).toMatch(
+      /\.lexicon-next-meanings\s+:where\(\s*\.word-relations-grid-stacked\s+\.word-relation-list\s*>\s*:is\([^}]*word-relation-row[^}]*\)\s*\)\s*\{[^}]*grid-template-columns:[^}]*50px[^}]*112px[^}]*minmax\(0, 1fr\)[^}]*minmax\(0, 2fr\)[^}]*var\(\s*--ui-control-height\s*\);/su
+    );
+    for (const selector of [
+      ".ui-input-number",
+      ".word-relation-autocomplete",
+      ".word-relation-meaning > .ui-input",
+      ".word-relation-tags"
+    ]) {
+      expect(lexiconCss).toContain(selector);
+    }
+    expect(lexiconCss).toMatch(
+      /\.word-relation-row\s+:is\([\s\S]*?\.ui-input-number[\s\S]*?\.word-relation-tags[\s\S]*?\)\s*\{[\s\S]*?min-height:\s*var\(--ui-control-height\);[\s\S]*?border-radius:\s*var\(--ui-border-radius\);/su
+    );
+    expect(lexiconCss).toMatch(
+      /\.word-relation-row\s+\.word-relation-autocomplete[\s\S]*?\.ui-input-affix-wrapper[\s\S]*?background:\s*var\(--ui-color-bg-container\);[\s\S]*?border-color:\s*var\(--ui-color-border\);/su
+    );
+    expect(lexiconCss).toMatch(
+      /\.word-relation-row\s+\.ui-input-number[\s\S]*?width:\s*100%;[\s\S]*?min-width:\s*0;/su
+    );
+    expect(lexiconCss).toMatch(
+      /\.lexicon-next-meaning-delete\.ui-btn[\s\S]*?position:\s*static;[\s\S]*?inset:\s*auto;/su
+    );
+    expect(lexiconCss).toMatch(
+      /\.word-relation-list\.has-tags[\s\S]*?var\(--ui-control-height\);/su
+    );
+    expect(relationGrid).toContain("gap={2}");
+    expect(sortableIndex).toContain(
+      'className="word-sort-leading lexicon-next-sort-leading"'
+    );
+  });
+
+  it("拓展词控件窄屏换行和状态不改变尺寸", () => {
+    const lexiconCss = readFileSync(
+      resolve(
+        process.cwd(),
+        process.cwd().endsWith("/apps/admin")
+          ? "src/pages/lexicon-next.css"
+          : "apps/admin/src/pages/lexicon-next.css"
+      ),
+      "utf8"
+    );
+    expect(lexiconCss).toMatch(
+      /@container word-creation-content \(max-width: 700px\)[\s\S]*?\.word-relation-row\s*\{[\s\S]*?grid-template-columns:[\s\S]*?var\(--ui-control-height\);/su
+    );
+    expect(lexiconCss).toMatch(
+      /@container word-creation-content \(max-width: 700px\)[\s\S]*?\.word-relation-row[\s\S]*?\.word-relation-search[\s\S]*?\.word-relation-meaning[\s\S]*?\.word-relation-tags[\s\S]*?grid-column:\s*1\s*\/\s*-1;/su
+    );
+    const formsCss = readFileSync(
+      resolve(
+        process.cwd(),
+        process.cwd().endsWith("/apps/admin")
+          ? "../../packages/ui/src/admin/forms/forms.css"
+          : "packages/ui/src/admin/forms/forms.css"
+      ),
+      "utf8"
+    );
+    expect(formsCss).toMatch(
+      /\.ui-input-number:focus-within,[\s\S]*?\.ui-select-focused,[\s\S]*?outline:\s*var\(--ui-focus-ring\);/su
+    );
+    expect(lexiconCss).not.toMatch(
+      /\.word-relation-row[\s\S]*?focus-within[\s\S]*?outline:\s*var\(--ui-focus-ring\);/su
+    );
+    expect(lexiconCss).not.toMatch(
+      /\.word-relation-row\s*>\s*\.ui-btn-dangerous\s*\{[\s\S]*?position:\s*absolute;/su
+    );
+  });
+
   it.each(["近义词", "反义词", "派生词"])(
     "%s可以选择零词义草稿，词面与词义仅保存文本",
     (label) => {

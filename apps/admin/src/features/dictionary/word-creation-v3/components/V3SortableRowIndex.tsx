@@ -11,7 +11,7 @@ export function V3SortableRowIndex({
   indexText?: string;
 }) {
   return (
-    <span className="word-sort-leading">
+    <span className="word-sort-leading lexicon-next-sort-leading">
       <SortableDragHandle {...handle} />
       {indexText ? (
         <span className="word-sort-index-text" aria-label={indexLabel}>
