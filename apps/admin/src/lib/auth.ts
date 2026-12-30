@@ -17,6 +17,7 @@ import {
   createStudioScaleEndpoints,
   createReviewQuestions,
   createLookupIssuesEndpoints,
+  createRecognition,
   getDeepSeekBalance,
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
@@ -138,6 +139,7 @@ export const reviewQuestions = createReviewQuestions(
   readTestResourceRun
 );
 
+export const recognition = createRecognition(adminReadClient);
 export const lookupIssues = createLookupIssuesEndpoints(adminReadClient);
 
 export const lexiconWorkspace = createLexiconWorkspace(

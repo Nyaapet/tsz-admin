@@ -804,6 +804,14 @@ export function PublicationPanel({
                   !synced && <span>{notice}</span>}
               </div>
               <div className="review-actions">
+                {!testRun && canPublish && state?.current && !dirty && (
+                  <Link
+                    className="ui-btn"
+                    to={`/lexicon-next/recognition?entry=${entryId}`}
+                  >
+                    <AdminText message="nav_recognition" />
+                  </Link>
+                )}
                 {testRun && receipt && !dirty && !pending && (
                   <Link
                     className="ui-btn"

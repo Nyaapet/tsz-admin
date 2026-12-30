@@ -2,7 +2,7 @@ import {
   within,
   act,
   fireEvent,
-  render,
+  render as renderView,
   screen,
   waitFor
 } from "@testing-library/react";
@@ -13,7 +13,11 @@ import type {
   NextPublicationPreview,
   NextPublicationState
 } from "@tsz/types";
+import { MemoryRouter } from "react-router-dom";
 import { PublicationPanel } from "./PublicationPanel";
+function render(view: React.ReactElement) {
+  return renderView(view, { wrapper: MemoryRouter });
+}
 
 const state: NextPublicationState = {
   entry_id: "entry",
