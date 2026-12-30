@@ -98,10 +98,13 @@
 :is(
   .dashboard-data-table,
   [data-admin-skin="apple"] .word-table-scroll,
-  .lexicon-library .word-table-scroll
+  .word-table-scroll.lexicon-table
 ) {
   & thead th,
-  & tbody tr:is(:hover, [data-selected]) > td:not([colspan]) {
+  &
+    tbody
+    tr:is(:hover, [data-selected], .ui-table-row-active)
+    > td:not([colspan]) {
     border-block-end-color: transparent;
     &:first-child {
       border-start-start-radius: var(--ui-border-radius-dashboard-control);
@@ -112,7 +115,7 @@
       border-end-end-radius: var(--ui-border-radius-dashboard-control);
     }
   }
-  & tbody tr:has(+ tr:is(:hover, [data-selected])) > td {
+  & tbody tr:has(+ tr:is(:hover, [data-selected], .ui-table-row-active)) > td {
     border-block-end-color: transparent;
   }
 }

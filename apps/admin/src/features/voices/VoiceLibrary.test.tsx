@@ -342,6 +342,18 @@ describe("配音中心", () => {
     expect(screen.queryByText("尚未设置分组推荐")).toBeNull();
   });
 
+  it("分组页音色目录加载失败可单独重试，保留共用文本", async () => {
+    vi.mocked(api.speech.voices).mockRejectedValueOnce(new Error("offline"));
+    mount(false);
+    await screen.findByText("音色列表加载失败，请重试。");
+    const text = screen.getByLabelText("共用试听文本");
+    fireEvent.change(text, { target: { value: "Keep my text." } });
+    fireEvent.click(namedButton("重试"));
+    await waitFor(() =>
+      expect(screen.queryByText("音色列表加载失败，请重试。")).toBeNull()
+    );
+    expect(screen.getByLabelText("共用试听文本")).toHaveValue("Keep my text.");
+  });
   it("分组行用页头下方的共用文本试听，并按所点推荐项生成", async () => {
     vi.mocked(api.speech.groupsV3).mockResolvedValue({
       revision: 1,
@@ -424,6 +436,8 @@ describe("配音中心", () => {
     expect(preview.mock.calls[0]![1]?.aborted).toBe(true);
     const player = await within(audition).findByLabelText("Guy 试听播放器");
     expect(input).toAppearBefore(player);
+    expect(us.closest("tr")).toHaveAttribute("aria-current", "true");
+    expect(uk.closest("tr")).not.toHaveAttribute("aria-current");
     await act(async () => first.resolve(result("old-sonia")));
     expect(player).toBeVisible();
     expect(within(audition).queryByLabelText("Sonia 试听播放器")).toBeNull();
@@ -435,6 +449,23 @@ describe("配音中心", () => {
     fireEvent.change(input, { target: { value: "a".repeat(501) } });
     expect(uk).toBeDisabled();
     expect(us).toBeDisabled();
+    fireEvent.click(namedButton("恢复默认", audition));
+    expect(input).toHaveValue(
+      "Please record the interview before the meeting starts."
+    );
+    expect(us).toBeEnabled();
+    expect(us.closest("tr")).not.toHaveAttribute("aria-current");
+    preview
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(result("guy"));
+    fireEvent.click(us);
+    const retry = await within(audition).findByRole("button", { name: "重试" });
+    expect(preview).toHaveBeenCalledTimes(3);
+    fireEvent.click(retry);
+    expect(
+      await within(audition).findByLabelText("Guy 试听播放器")
+    ).toBeVisible();
+    expect(preview.mock.calls[3]![0]).toEqual(preview.mock.calls[2]![0]);
   });
 
   it("音色库加入推荐后切回工作台，完整草稿仍在且没有提前写入服务器", async () => {
@@ -488,7 +519,9 @@ describe("配音中心", () => {
     expect(within(panel).getByLabelText("英式 1 推荐名称")).toHaveValue(
       "Sonia"
     );
-    expect(within(panel).getByRole("button", { name: "完成" })).toBeEnabled();
+    expect(
+      within(panel).getByRole("button", { name: "保存本组" })
+    ).toBeEnabled();
     expect(save).not.toHaveBeenCalled();
   }, 15000);
   it("音色库切换到分组菜单前确认未保存的听感，取消保留输入", async () => {

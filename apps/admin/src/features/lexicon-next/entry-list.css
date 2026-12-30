@@ -301,56 +301,6 @@
 .lexicon-batch-footer {
   justify-content: space-between;
 }
-.lexicon-library .word-table-scroll {
-  border-block: 0;
-}
-.lexicon-library .word-table thead {
-  background: var(--ui-color-bg-container);
-}
-.lexicon-library .word-table th,
-.lexicon-archive-review .ui-table-thead .ui-table-cell {
-  height: 39px;
-  line-height: 1.5;
-  padding: 0 var(--ui-space-3);
-  background: color-mix(
-    in srgb,
-    var(--ui-color-text-secondary) 6%,
-    var(--ui-color-bg-container)
-  );
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-medium);
-  border: 0;
-}
-.lexicon-library .word-table th:first-child,
-.lexicon-archive-review .ui-table-thead th:first-child {
-  border-radius: var(--ui-border-radius-topbar) 0 0
-    var(--ui-border-radius-topbar);
-}
-.lexicon-library .word-table th:last-child,
-.lexicon-archive-review .ui-table-thead th:last-child {
-  border-radius: 0 var(--ui-border-radius-topbar) var(--ui-border-radius-topbar)
-    0;
-}
-.lexicon-library .word-table td {
-  height: 54px;
-  padding-block: var(--ui-space-2);
-  border-top: 0;
-  border-bottom: 1px solid var(--ui-color-border-secondary);
-}
-.lexicon-library
-  .word-table
-  > tbody
-  > tr:hover:not([data-selected])
-  > td:not([colspan]) {
-  background: color-mix(
-    in srgb,
-    var(--ui-color-link) 4%,
-    var(--ui-color-bg-container)
-  );
-}
-.lexicon-library .word-table > tbody > tr[data-selected] > td {
-  background: var(--lexicon-selected);
-}
 /* 横滚时用面板底色盖住固定列圆角外露出的下一层单元格。 */
 .lexicon-library
   .word-table-scroll:not([data-fit])
@@ -367,26 +317,6 @@
     clip-path: inset(0);
     pointer-events: none;
   }
-}
-.lexicon-library .word-table :is(th, td):first-child:not([data-column-key]) {
-  padding-inline: 0;
-}
-.lexicon-library .word-table .ui-checkbox-wrapper {
-  display: flex;
-}
-.lexicon-library .word-table .ui-checkbox-input {
-  border-radius: var(--ui-border-radius-dashboard-tag);
-  border-color: color-mix(
-    in srgb,
-    var(--ui-color-text-secondary) 40%,
-    transparent
-  );
-}
-.lexicon-library
-  .word-table
-  .ui-checkbox-input:is([aria-checked="true"], [aria-checked="mixed"]) {
-  background: var(--ui-color-dashboard-action);
-  border-color: var(--ui-color-dashboard-action);
 }
 .lexicon-library .word-list-type {
   font-size: var(--ui-font-size-compact);
@@ -526,40 +456,17 @@
   width: 13px;
   height: 13px;
 }
-/* 操作列给菜单按钮留出内边距，窄窗口也保留主操作与菜单之间的间隔。 */
-.lexicon-library .word-table [data-column-key="action"] {
-  padding-inline: var(--ui-space-2) var(--ui-space-1);
-}
-.lexicon-library .word-list-row-actions {
-  justify-content: space-between;
-  gap: var(--ui-space-1);
-}
 .lexicon-library .word-list-primary-actions {
   min-width: 0;
   gap: 14px;
 }
-.lexicon-library .word-list-row-actions .ui-btn,
 .lexicon-library .word-list-pagination {
   font-size: var(--ui-font-size-compact);
 }
-.lexicon-library .lexicon-next-gloss-trigger.ui-btn,
-.lexicon-library .word-list-row-actions .ui-btn {
+.lexicon-library .lexicon-next-gloss-trigger.ui-btn {
   min-height: 28px;
   gap: var(--ui-space-1);
   border-radius: var(--ui-border-radius-dashboard-control);
-}
-.lexicon-library .word-list-more-action .lucide {
-  width: 14px;
-  height: 14px;
-}
-.lexicon-library .word-list-row-actions .word-list-more-action {
-  padding-inline: var(--ui-space-2);
-}
-.lexicon-library
-  .word-list-row-actions
-  .word-list-more-action:enabled:is(:hover, [aria-expanded="true"]) {
-  color: var(--ui-color-link);
-  background: var(--ui-color-fill-secondary);
 }
 .lexicon-library .ui-btn-link,
 .lexicon-archive-review .ui-btn-link {
@@ -592,29 +499,6 @@
   font-weight: var(--ui-font-weight-semibold);
   font-size: var(--ui-font-size-section);
   margin-bottom: var(--ui-space-4);
-}
-
-.lexicon-row-menu .ui-dropdown-container {
-  min-width: 166px;
-  padding: 6px;
-  background: var(--ui-color-dashboard-panel);
-  border-radius: var(--ui-border-radius-lg);
-}
-.lexicon-row-menu .ui-dropdown-menu {
-  padding: 0;
-  background: transparent;
-}
-.lexicon-row-menu .ui-dropdown-menu-item {
-  margin: 0;
-  gap: 10px;
-}
-.lexicon-row-menu .ui-menu-icon svg {
-  width: 16px;
-  height: 16px;
-}
-.lexicon-row-menu .ui-dropdown-menu-item-divider {
-  margin-block: 5px;
-  border-top: 1px solid var(--ui-color-border-secondary);
 }
 
 /* 移入核对框下方保留原列表，方便比较不同释义。 */

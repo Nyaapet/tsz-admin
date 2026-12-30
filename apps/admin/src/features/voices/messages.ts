@@ -26,9 +26,9 @@ const fixedVoiceMessages = {
     "Correct the preview parameters first. Your input has been kept."
   ],
   applied_to_the_group_draft_return_to_the_workspace_and_save_the_g: [
-    "已应用到分组草稿，请回到工作台点击本组“完成”后生效。",
-    "已套用至分組草稿，請回到工作台點擊此組「完成」後生效。",
-    "Applied to the group draft. Return to the workspace and click Done for this group to apply it."
+    "已应用到分组草稿，请到分组配音点击「保存本组」使其生效。",
+    "已套用至分組草稿，請到分組配音點擊「儲存本組」使其生效。",
+    "Applied to the group draft. Click Save group in Group dubbing to apply it."
   ],
   done: ["完成", "完成", "Done"],
   could_not_load_groups: [
@@ -123,9 +123,9 @@ const fixedVoiceMessages = {
     "Recommendation names must be at most 40 characters."
   ],
   this_group_changed_or_its_name_is_in_use_all_drafts_have_been_kep: [
-    "本组已被修改或名称已被使用，全部草稿已保留。请重新载入；取消本组后可按最新配置编辑。",
-    "此組已變更或名稱已被使用，全部草稿已保留。請重新載入；取消此組修改後可依最新設定編輯。",
-    "This group changed or its name is in use. All drafts have been kept. Reload; discard this group’s changes to edit the latest configuration."
+    "本组已被修改或名称已被使用，全部草稿已保留。放弃本组修改后可按最新配置编辑。",
+    "此組已變更或名稱已被使用，全部草稿已保留。放棄此組修改後可依最新設定編輯。",
+    "This group changed or its name is in use. All drafts have been kept. Discard this group’s changes to edit the latest configuration."
   ],
   could_not_save_all_drafts_in_this_group_have_been_kept_try_again: [
     "保存失败，本组全部草稿已保留，请重试。",
@@ -168,11 +168,6 @@ const fixedVoiceMessages = {
   volume: ["音量", "音量", "Volume"],
   review_voices: ["核对声音", "核對聲音", "Review voices"],
   not_selected: ["（未选）", "（未選）", "(not selected)"],
-  scroll_horizontally_to_view_all_dubbing_settings: [
-    "左右滑动查看完整配音",
-    "左右滑動檢視完整配音",
-    "Scroll horizontally to view all dubbing settings"
-  ],
   use_first: ["优先使用", "優先使用", "Use first"],
   selected: ["已选用", "已選用", "Selected"],
   not_selected_834924: ["未选用", "未選用", "Not selected"],
@@ -200,10 +195,100 @@ const fixedVoiceMessages = {
   group_dubbing: ["分组配音", "分組配音", "Group dubbing"],
   lexicon_preview: ["词库预览", "詞庫預覽", "Lexicon preview"],
   add_group: ["新增分组", "新增分組", "Add group"],
-  set_british_and_american_voices_for_each_area_global_defaults_app: [
-    "为各板块设置英美配音，无适用分组时使用全局常用。",
-    "為各模組設定英美配音，無適用分組時使用全域常用。",
-    "Set British and American voices for each area. Global defaults apply when no group matches."
+  selection_status: ["状态", "狀態", "Status"],
+  change_voice: ["更换音色", "更換音色", "Change voice"],
+  close_catalog: ["收起目录", "收起目錄", "Hide catalog"],
+  remove_choice: [
+    "移除已选音色 {{name}}",
+    "移除已選音色 {{name}}",
+    "Remove selected voice {{name}}"
+  ],
+  group_readonly: ["只读模式", "唯讀模式", "Read-only mode"],
+  group_readonly_detail: [
+    "当前账号可以查看分组，编辑需要分组配音权限。",
+    "目前帳號可檢視分組，編輯需要分組配音權限。",
+    "You can view groups. Editing requires group dubbing permission."
+  ],
+  group_revoked: [
+    "编辑权限已撤回，当前草稿已保留。",
+    "編輯權限已撤回，目前草稿已保留。",
+    "Editing access was withdrawn. Your drafts are kept."
+  ],
+  group_gone: [
+    "该分组已被移除，本地草稿仍可查看。",
+    "此組已被移除，仍可檢視本機草稿。",
+    "This group has been removed. Your draft is still available for review."
+  ],
+  newer_group: [
+    "已保存配置有更新。请核对最新版本，放弃本组修改后可按新版本编辑。",
+    "已儲存設定有更新。請核對最新版本，放棄此組修改後可按新版本編輯。",
+    "The saved settings have changed. Check the latest version before discarding this draft and editing again."
+  ],
+  saved_parameters: [
+    "音调 {{pitch}} 半音 · 风格 {{style}} · 强度 {{degree}} · 角色 {{role}}",
+    "音調 {{pitch}} 半音 · 風格 {{style}} · 強度 {{degree}} · 角色 {{role}}",
+    "Pitch {{pitch}} semitones · Style {{style}} · Intensity {{degree}} · Role {{role}}"
+  ],
+  view_saved: ["查看已保存版本", "檢視已儲存版本", "View saved version"],
+  saved_version: ["已保存版本", "已儲存版本", "Saved version"],
+  saved_only: [
+    "仅展示已保存配置，不含本地草稿。",
+    "僅顯示已儲存設定，不含本機草稿。",
+    "Only saved settings are shown. Local drafts are excluded."
+  ],
+  global_in_use: [
+    "该板块没有匹配分组，使用全局常用。",
+    "此模組沒有相符分組，使用全域常用。",
+    "No group matches this area. Using global defaults."
+  ],
+  audio_progress: ["音频更新进度", "音訊更新進度", "Audio update progress"],
+  draft_count_leave: [
+    "离开将丢弃 {{total}} 个分组的草稿，已提交的音频任务不受影响。",
+    "離開將捨棄 {{total}} 個分組的草稿，已提交的音訊任務不受影響。",
+    "Leaving discards drafts for {{total}} groups. Submitted audio jobs are unaffected."
+  ],
+  recommendation_column: ["推荐名称", "推薦名稱", "Name"],
+  volume_column: ["音量", "音量", "Vol."],
+  recommendations_total: ["推荐", "推薦", "Recommendations"],
+  group_stats: ["分组统计", "分組統計", "Group totals"],
+  groups_label: ["分组", "分組", "Groups"],
+  more: ["更多", "更多", "More"],
+  more_recommendation: [
+    "更多操作，{{side}} {{name}}",
+    "更多操作，{{side}} {{name}}",
+    "More actions, {{side}} {{name}}"
+  ],
+  remove_item: ["移除推荐", "移除推薦", "Remove recommendation"],
+  remove_item_help: [
+    "只从本组草稿移除，保存本组后生效。音色库和其他分组不受影响。",
+    "只從本組草稿移除，儲存本組後生效。音色庫與其他分組不受影響。",
+    "This removes the recommendation when you save this group. Other groups and the voice library are unaffected."
+  ],
+  locate_group: ["定位分组", "定位分組", "Go to group"],
+  sort_groups: ["调整分组顺序", "調整分組順序", "Reorder groups"],
+  close_groups: ["关闭", "關閉", "Close"],
+  order_effect: [
+    "分组顺序立即保存，各组草稿保持不变。",
+    "分組順序立即儲存，各組草稿保持不變。",
+    "Group order is saved immediately. Drafts are kept."
+  ],
+  reset_trial: ["恢复默认", "恢復預設", "Reset text"],
+  group_limit: [
+    "最多可添加 5 个普通分组",
+    "最多可新增 5 個一般分組",
+    "Up to 5 custom groups"
+  ],
+  side_limit: ["已达 20 条上限", "已達 20 條上限", "Limit of 20 reached"],
+  group_pending: [
+    "本组修改尚未生效",
+    "本組修改尚未生效",
+    "Changes to this group are not live yet"
+  ],
+  save_group: ["保存本组", "儲存本組", "Save group"],
+  global_usage: [
+    "没有匹配的分组时使用",
+    "沒有相符分組時使用",
+    "Used when no group matches"
   ],
   reload: ["重新载入", "重新載入", "Reload"],
   no_group_recommendations_configured: [
@@ -228,11 +313,6 @@ const fixedVoiceMessages = {
   areas: ["使用板块", "使用模組", "Areas"],
   apply_to_this_group: ["应用到本组", "套用至此組", "Apply to this group"],
   understood: ["知道了", "知道了", "Understood"],
-  preview_saved_recommendations_global_defaults_apply_when_no_group: [
-    "预览已保存的推荐；无适用分组时使用全局常用。",
-    "預覽已儲存的推薦；無適用分組時使用全域常用。",
-    "Preview saved recommendations. Global defaults apply when no group matches."
-  ],
   preview_area: ["预览内容板块", "預覽內容模組", "Preview area"],
   no_recommendations_yet_add_one_first: [
     "暂无推荐，请先添加。",
@@ -1086,14 +1166,14 @@ export const voiceMessages = {
     "{{location}}: this role is unsupported. Restore the default role."
   ],
   editor_status_side: [
-    "调整先存入本组草稿，点击本组“完成”后生效。",
-    "調整先存入此組草稿，點擊此組「完成」後生效。",
-    "Changes stay in this group’s draft and apply when you click Done for this group."
+    "调整先存入本组草稿，点击「保存本组」后生效。",
+    "調整先存入此組草稿，點擊「儲存本組」後生效。",
+    "Changes stay in this group’s draft and apply when you click Save group."
   ],
   editor_status_missing: [
-    "还需选择{{side}}声音，点击本组“完成”后生效。",
-    "仍須選擇{{side}}聲音，點擊此組「完成」後生效。",
-    "Select a {{side}} voice, then click Done for this group to apply it."
+    "还需选择{{side}}声音，点击「保存本组」后生效。",
+    "仍須選擇{{side}}聲音，點擊「儲存本組」後生效。",
+    "Select a {{side}} voice, then click Save group to apply it."
   ],
   preview_parameters: [
     "本次试听：音量 {{volume}}%，{{rate}}×，{{style}}",

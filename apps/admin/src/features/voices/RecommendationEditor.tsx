@@ -3,7 +3,8 @@ import {
   voiceMessage,
   useVoiceMessageState
 } from "./i18n";
-import { useLayoutEffect, useRef, useState } from "react";
+import { DisclosureButton, RemovableTag } from "@tsz/ui/admin/controls";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { speechAccentGroup } from "@tsz/shared";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminSpeechVoice, AdminDubbingRecommendation } from "@tsz/types";
@@ -48,6 +49,7 @@ type RecommendationSubmission =
 export function RecommendationEditor({
   voices,
   initial,
+  groupName,
   side,
   disabled,
   occupiedVoices,
@@ -59,6 +61,7 @@ export function RecommendationEditor({
 }: {
   voices: AdminSpeechVoice[];
   initial: RecommendationSeed;
+  groupName?: string;
   side: DubbingSide;
   disabled: boolean;
   occupiedVoices?: ReadonlyMap<string, number>;
@@ -111,6 +114,8 @@ export function RecommendationEditor({
     !!bulkAdd && availableSelection.length >= bulkAdd.remainingSlots;
   const selectionExceedsCapacity =
     !!bulkAdd && availableSelection.length > bulkAdd.remainingSlots;
+  const catalogId = useId();
+  const [expanded, setExpanded] = useState(false);
   const [searches, setSearches] = useState({ female: "", male: "" });
   const lists = useRef(new Map<string, HTMLDivElement>());
   const positions = useRef(new Map<string, number>());
@@ -352,7 +357,7 @@ export function RecommendationEditor({
       </div>
     );
   const singleFields = (
-    <>
+    <div className="dubbing-edit-fields">
       <Form.Item label={t("recommendation_name")}>
         <Input
           aria-label={t("recommendation_name")}
@@ -374,7 +379,19 @@ export function RecommendationEditor({
       >
         {t("use_recommendation")}
       </Checkbox>
-    </>
+      <div className="dubbing-edit-voice">
+        {voice && <VoiceName voice={voice} />}
+        {voice && (
+          <DisclosureButton
+            controls={catalogId}
+            expanded={expanded}
+            onExpandedChange={setExpanded}
+            expandText={<span>{t("change_voice")}</span>}
+            collapseText={<span>{t("close_catalog")}</span>}
+          />
+        )}
+      </div>
+    </div>
   );
   const content = (
     <Form
@@ -398,6 +415,8 @@ export function RecommendationEditor({
     >
       {!bulkAdd && singleFields}
       <div
+        id={catalogId}
+        hidden={!bulkAdd && !!voice && !expanded}
         className="dubbing-recommendation-catalog"
         role="group"
         aria-label={t("side_catalog", { side: sideName(side, t) })}
@@ -531,52 +550,67 @@ export function RecommendationEditor({
       ? t("recommendation_selection_exceeds_capacity")
       : error);
   const footer = (
-    <div className="dubbing-editor-footer">
-      <div className="dubbing-editor-footer-status">
-        {bulkAdd && (
-          <Typography.Text type="secondary" aria-live="polite">
-            {t("recommendation_selection_count", {
-              selected: availableSelection.length,
-              limit: bulkAdd.remainingSlots
-            })}
+    <>
+      {bulkAdd && availableSelection.length > 0 && (
+        <div className="dubbing-selected-voices">
+          {availableSelection.map((alias) => {
+            const candidate = voicesByAlias.get(alias);
+            if (!candidate) return null;
+            return (
+              <RemovableTag
+                key={alias}
+                label={candidate.display_name}
+                disabled={disabled}
+                removeLabel={t("remove_choice", {
+                  name: candidate.display_name
+                })}
+                onRemove={() => toggleVoice(alias)}
+              />
+            );
+          })}
+        </div>
+      )}
+      <div className="dubbing-editor-footer">
+        <div className="dubbing-editor-footer-status">
+          {bulkAdd && (
+            <Typography.Text type="secondary" aria-live="polite">
+              {t("recommendation_selection_count", {
+                selected: availableSelection.length,
+                limit: bulkAdd.remainingSlots
+              })}
+            </Typography.Text>
+          )}
+          <Typography.Text type="secondary">
+            {t("editor_status_side")}
           </Typography.Text>
-        )}
-        <Typography.Text type="secondary">
-          {t("editor_status_side")}
-        </Typography.Text>
-        {missingAliases.map((alias) => (
-          <Button
-            key={alias}
-            size="small"
-            disabled={disabled}
-            onClick={() => toggleVoice(alias)}
-          >
-            {t("remove_unavailable_selection", {
-              name:
-                voices.find((voice) => voice.alias === alias)?.display_name ??
-                alias
-            })}
+          {missingAliases.map((alias) => (
+            <Button
+              key={alias}
+              size="small"
+              disabled={disabled}
+              onClick={() => toggleVoice(alias)}
+            >
+              {t("remove_unavailable_selection", {
+                name:
+                  voices.find((voice) => voice.alias === alias)?.display_name ??
+                  alias
+              })}
+            </Button>
+          ))}
+          {footerError && (
+            <Typography.Text type="danger" role="alert">
+              {footerError}
+            </Typography.Text>
+          )}
+        </div>
+        <Space>
+          <Button onClick={onCancel}>{t("cancel")}</Button>
+          <Button type="primary" disabled={saveDisabled} onClick={save}>
+            {t(bulkAdd ? "add_to_this_group" : "save_to_this_group")}
           </Button>
-        ))}
-        {footerError && (
-          <Typography.Text type="danger" role="alert">
-            {footerError}
-          </Typography.Text>
-        )}
+        </Space>
       </div>
-      <Space>
-        <Button onClick={onCancel}>{t("cancel")}</Button>
-        <Button
-          type="primary"
-          className="dubbing-accent-action"
-          data-side={side}
-          disabled={saveDisabled}
-          onClick={save}
-        >
-          {t(bulkAdd ? "add_to_this_group" : "save_to_this_group")}
-        </Button>
-      </Space>
-    </div>
+    </>
   );
   return (
     <Drawer
@@ -589,7 +623,9 @@ export function RecommendationEditor({
             })
           : t("new_side_recommendation", { side: sideName(side, t) })
       }
-      size={800}
+      titleNote={groupName}
+      size={bulkAdd ? 640 : 800}
+      fillHeight={!!bulkAdd}
       onClose={onCancel}
       destroyOnHidden
       className="dubbing-editor-drawer"

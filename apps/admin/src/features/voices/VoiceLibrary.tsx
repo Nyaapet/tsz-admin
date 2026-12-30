@@ -10,7 +10,7 @@ import {
 } from "./i18n";
 import type { SsmlDraft } from "@tsz/voice-editor/types";
 import { speechAccentGroup } from "@tsz/shared";
-import { RotateCwIcon } from "lucide-react";
+import { RotateCwIcon, RotateCcwIcon, AudioLinesIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import type {
@@ -42,6 +42,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type CSSProperties
 } from "react";
 import { UNSAFE_DataRouterContext, useBlocker } from "react-router-dom";
@@ -52,6 +53,7 @@ import {
   voiceAccent,
   VoiceCatalogTable
 } from "./VoiceCatalogTable";
+import { DEFAULT_DUBBING_TRIAL_TEXT } from "./DubbingAudition";
 import { DubbingGroups } from "./DubbingGroups";
 import { DubbingDrafts, useDubbingDrafts } from "./DubbingDrafts";
 import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";
@@ -198,9 +200,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const { modal } = App.useApp();
   const [, setGroupsDirty] = useState(false);
   const [groupDrafts] = useDubbingDrafts();
-  const [text, setText] = useState(
-    "Please record the interview before the meeting starts."
-  );
+  const [text, setText] = useState(DEFAULT_DUBBING_TRIAL_TEXT);
   const [selected, setSelected] = useState<AdminSpeechVoice | null>(null);
   const [addingRecommendation, setAddingRecommendation] = useState(false);
   const [recommendationPending, setRecommendationPending] = useState(false);
@@ -767,7 +767,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       {t("refresh_voices")}
     </Button>
   );
-  const auditionPanel = (
+  const auditionPanel = (tools?: ReactNode, retry?: () => void) => (
     <Card size="small" className="voice-library-controls">
       <section
         className="voice-library-audition"
@@ -782,13 +782,16 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
             <Form.Item
               label={
                 <span className="voice-library-audition-label">
+                  {tab === "groups" && <AudioLinesIcon size={18} aria-hidden />}
                   <Typography.Text strong>{t("preview_text")}</Typography.Text>
-                  <Typography.Text
-                    type="secondary"
-                    className="voice-library-audition-count"
-                  >
-                    {textLength} / 500
-                  </Typography.Text>
+                  {tab === "library" && (
+                    <Typography.Text
+                      type="secondary"
+                      className="voice-library-audition-count"
+                    >
+                      {textLength} / 500
+                    </Typography.Text>
+                  )}
                 </span>
               }
               validateStatus={!validText ? "error" : undefined}
@@ -801,6 +804,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
               <div className="voice-library-audition-input">
                 <Input.TextArea
                   aria-label={t("shared_preview_text")}
+                  rows={tab === "groups" ? 1 : undefined}
                   value={text}
                   autoSize={{ minRows: 1, maxRows: 4 }}
                   onChange={(event) => {
@@ -808,11 +812,42 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                     setText(event.target.value);
                   }}
                 />
+                {tab === "groups" && (
+                  <span className="voice-library-audition-count">
+                    {textLength} / 500
+                  </span>
+                )}
               </div>
             </Form.Item>
           </Form>
+          {tab === "groups" && (
+            <div className="dubbing-audition-tools">
+              <Button
+                type="text"
+                icon={<RotateCcwIcon />}
+                onClick={() => {
+                  cancelPreview();
+                  setText(DEFAULT_DUBBING_TRIAL_TEXT);
+                }}
+              >
+                {t("reset_trial")}
+              </Button>
+              {tools}
+            </div>
+          )}
         </div>
-        {!selected && (pendingVoice || error || preview) && previewView()}
+        {!selected &&
+          (pendingVoice || error || preview) &&
+          (error && retry ? (
+            <RetryAlert
+              showIcon
+              title={error}
+              retryLabel={t("try_again")}
+              onRetry={retry}
+            />
+          ) : (
+            previewView()
+          ))}
       </section>
     </Card>
   );
@@ -821,14 +856,12 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       className={`voice-library${tab === "library" ? " voice-library-catalog" : ""}`}
       style={style}
     >
-      {tab === "library" ? (
+      {tab === "library" && (
         <PageHeader
           title={t("voice_library")}
           breadcrumb={<Breadcrumb items={[{ title: t("dubbing_centre") }]} />}
           actions={refreshButton}
         />
-      ) : (
-        <Breadcrumb items={[{ title: t("dubbing_centre") }]} />
       )}
       {router && tab === "library" && (
         <VoiceSettingsNavigationGuard
@@ -859,60 +892,67 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
           }
         />
       )}
-      {tab === "library" && auditionPanel}
-      <Card
-        size="small"
-        className={`voice-library-content${tab === "groups" ? " voice-library-group-content" : ""}`}
-      >
-        {tab === "groups" && (
-          <DubbingGroups
-            auditionPanel={auditionPanel}
-            onDirtyChange={setGroupsDirty}
-            onInvalidatePreview={cancelPreview}
-            voices={voices.data?.items ?? []}
-            canAudition={canGenerate && validText}
-            onAudition={(voice, item) =>
-              void audition(voice, {
-                ...item.parameters,
-                volume_percent: item.parameters.volume_percent ?? 100,
-                style: item.parameters.style ?? ""
-              })
-            }
-          />
-        )}
-        {tab === "library" && (
-          <>
-            {voices.isError ? (
+      {tab === "library" && auditionPanel()}
+      {tab === "groups" ? (
+        <DubbingGroups
+          auditionPanel={auditionPanel}
+          catalogLoading={voices.isPending}
+          catalogError={
+            voices.isError && (
               <RetryAlert
                 showIcon
                 title={t("could_not_load_voices_try_again")}
                 retryLabel={t("try_again")}
                 onRetry={() => void voices.refetch()}
               />
-            ) : (
-              <VoiceCatalogTable
-                canEditMetadata={canEditDescription}
-                metadataEditing={metadataEditing}
-                onMetadataEditorChange={onMetadataEditorChange}
-                voices={voices.data?.items ?? []}
-                metadata={metadata}
-                loading={voices.isPending}
-                settingsPending={library.isPending}
-                canGenerate={canGenerate}
-                validText={validText}
-                isVoiceTextValid={(voice) =>
-                  !voiceTrialIssue(voice, voiceTrial(voice))
-                }
-                trialVoiceAliases={trialVoiceAliases}
-                activeVoice={pendingVoice ?? preview?.voice.alias}
-                pendingVoice={pendingVoice}
-                onAudition={(voice) => void audition(voice)}
-                onDetails={openDetails}
-              />
-            )}
-          </>
-        )}
-      </Card>
+            )
+          }
+          catalogMissing={!voices.data}
+          auditioning={!!pendingVoice || !!preview}
+          onDirtyChange={setGroupsDirty}
+          onInvalidatePreview={cancelPreview}
+          voices={voices.data?.items ?? []}
+          canAudition={canGenerate && validText}
+          onAudition={(voice, item) =>
+            void audition(voice, {
+              ...item.parameters,
+              volume_percent: item.parameters.volume_percent ?? 100,
+              style: item.parameters.style ?? ""
+            })
+          }
+        />
+      ) : (
+        <Card size="small" className="voice-library-content">
+          {voices.isError ? (
+            <RetryAlert
+              showIcon
+              title={t("could_not_load_voices_try_again")}
+              retryLabel={t("try_again")}
+              onRetry={() => void voices.refetch()}
+            />
+          ) : (
+            <VoiceCatalogTable
+              canEditMetadata={canEditDescription}
+              metadataEditing={metadataEditing}
+              onMetadataEditorChange={onMetadataEditorChange}
+              voices={voices.data?.items ?? []}
+              metadata={metadata}
+              loading={voices.isPending}
+              settingsPending={library.isPending}
+              canGenerate={canGenerate}
+              validText={validText}
+              isVoiceTextValid={(voice) =>
+                !voiceTrialIssue(voice, voiceTrial(voice))
+              }
+              trialVoiceAliases={trialVoiceAliases}
+              activeVoice={pendingVoice ?? preview?.voice.alias}
+              pendingVoice={pendingVoice}
+              onAudition={(voice) => void audition(voice)}
+              onDetails={openDetails}
+            />
+          )}
+        </Card>
+      )}
       <Drawer
         className="voice-library-settings"
         style={style}

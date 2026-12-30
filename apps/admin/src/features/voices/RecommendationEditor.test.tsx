@@ -154,6 +154,8 @@ it("固定当前口音，候选支持键盘切换跳过不可用，单条保存�
     libby,
     aria
   ]);
+  expect(screen.queryByRole("radio", { name: "女声 Sonia" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "更换音色" }));
   expect(screen.queryByRole("radio", { name: "Aria 女声" })).toBeNull();
   expect(
     screen.getByRole("radio", { name: "女声 Unavailable" })
@@ -208,6 +210,7 @@ it("切换声音恢复各自参数、试听文本、手动SSML，取消不保存
   });
   fireEvent.click(screen.getByLabelText("试听当前参数"));
   const signal = vi.mocked(api.speech.preview).mock.calls[0]![1]!;
+  fireEvent.click(screen.getByRole("button", { name: "更换音色" }));
   fireEvent.click(screen.getByRole("radio", { name: "女声 Libby" }));
   expect(signal.aborted).toBe(true);
   await act(async () =>
@@ -247,6 +250,7 @@ it("女男目录独立搜索并恢复滚动，搜索和调参不重置另一列"
     sonia,
     { ...libby, alias: "male", display_name: "Male", gender: "male" }
   ]);
+  fireEvent.click(screen.getByRole("button", { name: "更换音色" }));
   const female = screen.getByLabelText("英式女声目录"),
     male = screen.getByLabelText("英式男声目录");
   female.scrollTop = 120;

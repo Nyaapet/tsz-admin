@@ -7,14 +7,12 @@ import {
   voiceLabel,
   type VoiceMessageValue
 } from "./i18n";
-import { AudioPlayButton } from "@tsz/ui/admin/controls";
-import { speechAccentGroup } from "@tsz/shared";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   Trash2Icon,
   PencilIcon,
-  GripVerticalIcon,
+  EyeIcon,
   PlusIcon
 } from "lucide-react";
 import {
@@ -39,9 +37,9 @@ import {
   Typography,
   RetryAlert
 } from "@tsz/ui/admin/display";
-import { App, Modal, Popconfirm } from "@tsz/ui/admin/overlays";
-import { Checkbox, Form, Input, Select } from "@tsz/ui/admin/forms";
-import { useEffect, useState, type ReactNode } from "react";
+import { App, Modal } from "@tsz/ui/admin/overlays";
+import { Form, Input, Select } from "@tsz/ui/admin/forms";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useBlocker } from "react-router-dom";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
@@ -60,7 +58,9 @@ import {
   type DubbingSide
 } from "./dubbing-model";
 import { RecommendationEditor } from "./RecommendationEditor";
-import { VoiceName, VoiceRate, VoiceVolume } from "./VoiceDisplay";
+import { DubbingSavedPreview } from "./DubbingSavedPreview";
+import { GroupStats, GroupNumber, GroupLocator } from "./DubbingOverview";
+import { DubbingRecommendationTable } from "./DubbingRecommendationTable";
 import "./dubbing-groups.css";
 
 const areas = [
@@ -78,13 +78,21 @@ type Editing = {
 
 export function DubbingGroups({
   auditionPanel,
+  auditioning,
+  catalogLoading,
+  catalogError,
+  catalogMissing,
   voices,
   onAudition,
   canAudition,
   onInvalidatePreview,
   onDirtyChange
 }: {
-  auditionPanel: ReactNode;
+  auditionPanel: (tools: ReactNode, retry?: () => void) => ReactNode;
+  auditioning?: boolean;
+  catalogLoading?: boolean;
+  catalogError?: ReactNode;
+  catalogMissing?: boolean;
   voices: AdminSpeechVoice[];
   onAudition: (
     voice: AdminSpeechVoice,
@@ -120,22 +128,22 @@ export function DubbingGroups({
   const [savingId, setSavingId] = useState<string>();
   const [error, setError] = useVoiceMessageState();
   const [saveErrors, setSaveErrors] = useState<
-    Record<string, VoiceMessageValue>
+    Record<string, { message: VoiceMessageValue; conflict: boolean }>
   >({});
   const [saved, setSaved] = useVoiceMessageState();
   const [editing, setEditing] = useState<Editing>();
-  const [dragging, setDragging] = useState<{
-    groupId: string;
-    side: DubbingSide;
-    id: string;
-  }>();
-  const [dropTarget, setDropTarget] = useState<{
-    id: string;
-    after: boolean;
-  }>();
   const [settingsGroup, setSettingsGroup] = useState<DubbingDraft>();
   const [settingsCreating, setSettingsCreating] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const createdGroup = useRef<string | undefined>(undefined);
+  const panelRefs = useRef(new Map<string, HTMLDivElement>());
+  const [auditionTarget, setAuditionTarget] = useState<{
+    groupId: string;
+    side: DubbingSide;
+    item: AdminDubbingRecommendation;
+    voice: AdminSpeechVoice;
+  }>();
+  const [compareId, setCompareId] = useState<string>();
   const [previewArea, setPreviewArea] = useState<string>();
   const [settingsForm] = Form.useForm<{ name: string; areas: string[] }>();
   const saving = !!savingId;
@@ -158,16 +166,17 @@ export function DubbingGroups({
   function change(
     id: string,
     update: (group: DubbingDraft) => DubbingDraft,
-    fallback?: DubbingDraft
+    editingSnapshot?: DubbingDraft
   ) {
     if (!canEdit || savingId === id) return;
     onInvalidatePreview();
     setDrafts((value) => {
       const draft = value[id];
+      // 弹层编辑基于打开时的版本。回读更新后不能用新版 revision 提交旧表单。
       const base =
         draft ??
-        groups.data?.groups.find((group) => group.id === id) ??
-        fallback;
+        editingSnapshot ??
+        groups.data?.groups.find((group) => group.id === id);
       return base
         ? { ...value, [id]: update(draft ?? structuredClone(base)) }
         : value;
@@ -175,10 +184,14 @@ export function DubbingGroups({
     setGroupSaveError(id);
     setSaved(undefined);
   }
-  function setGroupSaveError(id: string, message?: VoiceMessageValue) {
+  function setGroupSaveError(
+    id: string,
+    message?: VoiceMessageValue,
+    conflict = false
+  ) {
     setSaveErrors((value) => {
       const next = { ...value };
-      if (message) next[id] = message;
+      if (message) next[id] = { message, conflict };
       else delete next[id];
       return next;
     });
@@ -274,6 +287,13 @@ export function DubbingGroups({
         draft.revision === 0 && !original
       );
       if (await accept(result)) {
+        const accepted = client
+          .getQueryData<AdminDubbingGroupsV3Response>(groupsKey)
+          ?.groups.find((group) => group.id === id);
+        const submitted = result.groups.find((group) => group.id === id);
+        // 列表可能因其他组更新而更晚。仅在当前组也被取代或删除时保留草稿。
+        if (!accepted || !submitted || accepted.revision !== submitted.revision)
+          return;
         discard(id);
         setSaved(voiceMessage("group_saved", { name: draft.name.trim() }));
       }
@@ -289,7 +309,10 @@ export function DubbingGroups({
               )
             : voiceMessage(
                 "could_not_save_all_drafts_in_this_group_have_been_kept_try_again"
-              )
+              ),
+        cause instanceof HttpError &&
+          cause.status === 409 &&
+          cause.meta?.code !== "duplicate_dubbing_voice"
       );
     } finally {
       setSavingId(undefined);
@@ -364,6 +387,8 @@ export function DubbingGroups({
         <VoiceText message="other_applicable_groups_or_global_defaults_will_be_used_published" />
       ),
       okText: <VoiceText message="delete_group_label" />,
+      okButtonProps: { danger: true },
+      autoFocusButton: "cancel",
       cancelText: <VoiceText message="cancel" />,
       onOk: async () => {
         if (!canEdit || saving) return;
@@ -428,10 +453,6 @@ export function DubbingGroups({
       return next;
     });
   }
-  function finishDrag() {
-    setDragging(undefined);
-    setDropTarget(undefined);
-  }
   const editingGroup =
     editing &&
     (current.find((group) => group.id === editing.group.id) ?? editing.group);
@@ -455,7 +476,7 @@ export function DubbingGroups({
           : [...items, ...recommendations];
         return { ...base, [side]: next };
       },
-      group
+      initial ? group : editingGroup
     );
     setEditing(undefined);
   }
@@ -463,9 +484,16 @@ export function DubbingGroups({
     groups.data?.groups.filter(
       (group) => !group.is_global && group.areas.includes(previewArea ?? "")
     ) ?? [];
-  const previewGroups = matching.length
-    ? matching
-    : (groups.data?.groups.filter((group) => group.is_global) ?? []);
+  const previewGroups =
+    compareId !== undefined
+      ? (groups.data?.groups.filter((group) => group.id === compareId) ?? [])
+      : matching.length
+        ? matching
+        : (groups.data?.groups.filter((group) => group.is_global) ?? []);
+  function closePreview() {
+    setCompareId(undefined);
+    setPreviewArea(undefined);
+  }
   function openSettings(group: DubbingDraft, creating = false) {
     settingsForm.setFieldsValue({ name: group.name, areas: group.areas });
     setSettingsDirty(false);
@@ -478,395 +506,154 @@ export function DubbingGroups({
     setSettingsCreating(false);
     setSettingsGroup(undefined);
   }
-  function recommendations(
-    group: DubbingDraft,
-    editable: boolean,
-    auditionAllowed = true
-  ) {
-    const voiceCounts = {
-      uk: recommendationVoiceCounts(group.uk, voices),
-      us: recommendationVoiceCounts(group.us, voices)
-    };
+  function recommendations(group: DubbingDraft, editable: boolean) {
     return (
-      <div className="dubbing-lists">
-        <Typography.Text type="secondary" className="dubbing-table-scroll-hint">
-          {t("scroll_horizontally_to_view_all_dubbing_settings")}
-        </Typography.Text>
-        <div className="dubbing-lists-scroll" tabIndex={0}>
-          <div className="dubbing-independent-lists">
-            {sides.map((side) => (
-              <section
-                key={side}
-                aria-label={`${group.name} ${sideName(side, t)}`}
-              >
-                <div className="dubbing-list-heading">
-                  <Typography.Text className={`voice-accent-${side}`}>
-                    {sideName(side, t)}
-                  </Typography.Text>
-                  {editable && (
-                    <Button
-                      size="small"
-                      icon={<PlusIcon aria-hidden />}
-                      disabled={
-                        group[side].length >= MAX_RECOMMENDATIONS_PER_SIDE
-                      }
-                      onClick={() => setEditing({ group, side })}
-                    >
-                      {t("add_recommendation")}
-                    </Button>
-                  )}
-                </div>
-                <table
-                  className="dubbing-side-table"
-                  aria-label={t("side_recommendations", {
-                    side: sideName(side, t),
-                    name: group.name
-                  })}
+      <div className="dubbing-independent-lists">
+        {sides.map((side) => (
+          <section key={side} aria-label={`${group.name} ${sideName(side, t)}`}>
+            <div className="dubbing-list-heading">
+              <div className="dubbing-side-summary">
+                <i
+                  aria-hidden="true"
+                  className={`voice-accent-dot voice-accent-${side}`}
+                />
+                <h3>{sideName(side, t)}</h3>
+                <span>
+                  {t("selected")}{" "}
+                  {group[side].filter((item) => item.selected !== false).length}{" "}
+                  / {group[side].length}
+                </span>
+              </div>
+              {canEdit && (
+                <Button
+                  type="link"
+                  data-add-recommendation=""
+                  size="small"
+                  icon={
+                    group[side].length < MAX_RECOMMENDATIONS_PER_SIDE ? (
+                      <PlusIcon aria-hidden />
+                    ) : undefined
+                  }
+                  disabled={
+                    !editable ||
+                    group[side].length >= MAX_RECOMMENDATIONS_PER_SIDE
+                  }
+                  onClick={() => {
+                    onInvalidatePreview();
+                    setEditing({ group, side });
+                  }}
                 >
-                  <thead>
-                    <tr>
-                      <th scope="col">{t("use_recommendation")}</th>
-                      <th scope="col">{t("order")}</th>
-                      <th scope="col">{t("recommendation_name")}</th>
-                      <th scope="col">{t("voice")}</th>
-                      <th scope="col">{t("rate")}</th>
-                      <th scope="col">{t("volume")}</th>
-                      {editable && <th scope="col">{t("actions")}</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group[side].map((item, index) => {
-                      const voice = voices.find(
-                        (voice) => voice.alias === item.voice_alias
-                      );
-                      const issue = recommendationError(
-                        group.name,
-                        side,
-                        item,
-                        voice,
-                        t
-                      );
-                      const duplicate =
-                        (voiceCounts[side].get(
-                          recommendationVoiceIdentity(item.voice_alias, voice)
-                        ) ?? 0) > 1;
-                      const accent = voice
-                        ? speechAccentGroup(voice.locale, voice.accent)
-                        : "other";
-                      const canReorder = editable && group[side].length > 1;
-                      const sameList =
-                        editable &&
-                        dragging?.groupId === group.id &&
-                        dragging.side === side;
-                      const dropPosition =
-                        sameList && dropTarget?.id === item.id
-                          ? dropTarget.after
-                            ? "after"
-                            : "before"
-                          : undefined;
-                      return (
-                        <tr
-                          key={item.id}
-                          data-recommendation-id={item.id}
-                          draggable={canReorder}
-                          className={
-                            sameList && dragging.id === item.id
-                              ? "dubbing-recommendation-dragging"
-                              : undefined
-                          }
-                          data-drop-position={dropPosition}
-                          onDragStart={(event) => {
-                            const control = (
-                              event.target as HTMLElement
-                            ).closest('input, button, a, [role="checkbox"]');
-                            if (
-                              !canReorder ||
-                              (control &&
-                                !control.hasAttribute(
-                                  "data-dubbing-drag-handle"
-                                ))
-                            ) {
-                              event.preventDefault();
-                              return;
-                            }
-                            event.dataTransfer.effectAllowed = "move";
-                            event.dataTransfer.setData("text/plain", item.id);
-                            event.dataTransfer.setDragImage(
-                              event.currentTarget,
-                              24,
-                              24
-                            );
-                            setDragging({
-                              groupId: group.id,
-                              side,
-                              id: item.id
-                            });
-                          }}
-                          onDragEnd={finishDrag}
-                          onDragOver={(event) => {
-                            if (!sameList || dragging.id === item.id) return;
-                            event.preventDefault();
-                            event.dataTransfer.dropEffect = "move";
-                            const rect =
-                              event.currentTarget.getBoundingClientRect();
-                            setDropTarget({
-                              id: item.id,
-                              after: event.clientY > rect.top + rect.height / 2
-                            });
-                          }}
-                          onDragLeave={(event) => {
-                            if (
-                              !event.currentTarget.contains(
-                                event.relatedTarget as Node | null
-                              )
-                            )
-                              setDropTarget(undefined);
-                          }}
-                          onDrop={(event) => {
-                            if (!sameList) return;
-                            event.preventDefault();
-                            const rect =
-                              event.currentTarget.getBoundingClientRect();
-                            moveRecommendation(
-                              group.id,
-                              side,
-                              dragging.id,
-                              item.id,
-                              event.clientY > rect.top + rect.height / 2
-                            );
-                            finishDrag();
-                          }}
-                        >
-                          <td>
-                            <Checkbox
-                              aria-label={t("select_side_recommendation", {
-                                side: sideName(side, t),
-                                name: item.name
-                              })}
-                              disabled={!editable}
-                              checked={item.selected !== false}
-                              onChange={(event) =>
-                                updateSide(group.id, side, (items) =>
-                                  items.map((value) =>
-                                    value.id === item.id
-                                      ? {
-                                          ...value,
-                                          selected: event.target.checked
-                                        }
-                                      : value
-                                  )
-                                )
-                              }
-                            />
-                          </td>
-                          <td>
-                            <div className="dubbing-item-order">
-                              <span>{index + 1}</span>
-                              {editable && (
-                                <Button
-                                  size="small"
-                                  type="text"
-                                  data-dubbing-drag-handle=""
-                                  aria-label={t("drag_recommendation", {
-                                    side: sideName(side, t),
-                                    name: item.name
-                                  })}
-                                  title={t("drag_recommendation_help")}
-                                  icon={<GripVerticalIcon aria-hidden />}
-                                  draggable={canReorder}
-                                  disabled={!canReorder}
-                                  onKeyDown={(event) => {
-                                    const direction =
-                                      event.key === "ArrowUp"
-                                        ? -1
-                                        : event.key === "ArrowDown"
-                                          ? 1
-                                          : 0;
-                                    const target =
-                                      group[side][index + direction];
-                                    if (!direction || !target) return;
-                                    event.preventDefault();
-                                    moveRecommendation(
-                                      group.id,
-                                      side,
-                                      item.id,
-                                      target.id,
-                                      direction > 0
-                                    );
-                                  }}
-                                />
-                              )}
-                            </div>
-                          </td>
-                          <td>
-                            {editable ? (
-                              <Input
-                                aria-label={`${sideName(side, t)} ${index + 1} ${t("recommendation_name")}`}
-                                value={item.name}
-                                title={item.name}
-                                maxLength={40}
-                                onChange={(event) =>
-                                  updateSide(group.id, side, (items) =>
-                                    items.map((value) =>
-                                      value.id === item.id
-                                        ? { ...value, name: event.target.value }
-                                        : value
-                                    )
-                                  )
-                                }
-                              />
-                            ) : (
-                              item.name
-                            )}
-                          </td>
-                          <td>
-                            <div
-                              className="dubbing-item-voice"
-                              title={issue ?? undefined}
-                            >
-                              <AudioPlayButton
-                                type="text"
-                                size="small"
-                                label={t("audition_side", {
-                                  side: sideName(side, t),
-                                  name: item.name
-                                })}
-                                className={`voice-accent-${accent}`}
-                                disabled={
-                                  !auditionAllowed || !canAudition || !!issue
-                                }
-                                onPlay={() => voice && onAudition(voice, item)}
-                              />
-                              <span className="dubbing-side-identity">
-                                {voice ? (
-                                  <VoiceName voice={voice} />
-                                ) : (
-                                  <span>
-                                    {t("unavailable_voice", {
-                                      alias: item.voice_alias
-                                    })}
-                                  </span>
-                                )}
-                              </span>
-                              {editable && (
-                                <Button
-                                  type="text"
-                                  size="small"
-                                  icon={<PencilIcon aria-hidden />}
-                                  aria-label={t("edit_side", {
-                                    side: sideName(side, t),
-                                    name: item.name
-                                  })}
-                                  onClick={() => {
-                                    onInvalidatePreview();
-                                    setEditing({
-                                      group,
-                                      side,
-                                      initial: item
-                                    });
-                                  }}
-                                />
-                              )}
-                            </div>
-                            {issue && (
-                              <Typography.Text
-                                type="danger"
-                                className="dubbing-item-issue"
-                              >
-                                {issue}
-                              </Typography.Text>
-                            )}
-                            {duplicate && (
-                              <Typography.Text
-                                type="danger"
-                                className="dubbing-item-issue"
-                              >
-                                {t("recommendation_duplicate_voice")}
-                              </Typography.Text>
-                            )}
-                          </td>
-                          <td>
-                            <VoiceRate parameters={item.parameters} />
-                          </td>
-                          <td>
-                            <VoiceVolume parameters={item.parameters} />
-                          </td>
-                          {editable && (
-                            <td>
-                              <Space size={0}>
-                                <Popconfirm
-                                  title={t("delete_side_recommendation", {
-                                    side: sideName(side, t),
-                                    name: item.name
-                                  })}
-                                  okText={t("delete")}
-                                  cancelText={t("cancel")}
-                                  onConfirm={() =>
-                                    updateSide(group.id, side, (items) =>
-                                      items.filter(
-                                        (value) => value.id !== item.id
-                                      )
-                                    )
-                                  }
-                                >
-                                  <Button
-                                    type="text"
-                                    size="small"
-                                    danger
-                                    aria-label={t(
-                                      "delete_side_recommendation",
-                                      {
-                                        side: sideName(side, t),
-                                        name: item.name
-                                      }
-                                    )}
-                                    icon={<Trash2Icon aria-hidden />}
-                                  />
-                                </Popconfirm>
-                              </Space>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-                {!group[side].length && (
-                  <EmptyState
-                    description={t("no_side_voices", {
-                      side: sideName(side, t)
-                    })}
-                  />
-                )}
-              </section>
-            ))}
-          </div>
-        </div>
+                  {t(
+                    group[side].length >= MAX_RECOMMENDATIONS_PER_SIDE
+                      ? "side_limit"
+                      : "add_recommendation"
+                  )}
+                </Button>
+              )}
+            </div>
+            <DubbingRecommendationTable
+              group={group}
+              side={side}
+              voices={voices}
+              canEdit={canEdit}
+              editable={editable}
+              canAudition={canAudition}
+              activeId={
+                auditioning &&
+                auditionTarget?.groupId === group.id &&
+                auditionTarget.side === side
+                  ? auditionTarget.item.id
+                  : undefined
+              }
+              onAudition={(voice, item) => {
+                setAuditionTarget({ groupId: group.id, side, item, voice });
+                onAudition(voice, item);
+              }}
+              onEdit={(item) => {
+                onInvalidatePreview();
+                setEditing({ group, side, initial: item });
+              }}
+              onChange={(update) => updateSide(group.id, side, update)}
+              onMove={(id, targetId, after) =>
+                moveRecommendation(group.id, side, id, targetId, after)
+              }
+            />
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  function locateGroup(id: string) {
+    const panel = panelRefs.current.get(id);
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView?.({ block: "start" });
+  }
+
+  function orderControls(group: DubbingDraft) {
+    if (!canEdit || group.is_global) return null;
+    const list = groups.data?.groups ?? [];
+    const index = list.findIndex((item) => item.id === group.id);
+    return (
+      <div className="dubbing-order-controls">
+        {[-1, 1].map((direction) => {
+          const adjacent = list[index + direction];
+          return (
+            <Button
+              key={direction}
+              type="text"
+              size="small"
+              icon={direction < 0 ? <ArrowUpIcon /> : <ArrowDownIcon />}
+              aria-label={t(
+                direction < 0 ? "move_group_up" : "move_group_down",
+                { name: group.name }
+              )}
+              disabled={saving || index < 0 || !adjacent || adjacent.is_global}
+              onClick={() => void reorder(group.id, direction)}
+            />
+          );
+        })}
       </div>
     );
   }
 
   function renderPage(content: ReactNode) {
+    const ready = !!groups.data;
+    // 只有原推荐和目录音色都仍在，才允许用户手动重试同一次试听。
+    const retryAudition =
+      auditionTarget &&
+      canAudition &&
+      voices.includes(auditionTarget.voice) &&
+      current
+        .find((group) => group.id === auditionTarget.groupId)
+        ?.[auditionTarget.side].includes(auditionTarget.item)
+        ? () => onAudition(auditionTarget.voice, auditionTarget.item)
+        : undefined;
+    const draftCount = Object.keys(drafts).length;
+    const full = current.filter((group) => !group.is_global).length >= 5;
     return (
       <div className="dubbing-groups">
         <PageHeader
           className="dubbing-page-heading"
           title={t("group_dubbing")}
           actions={
-            groups.data &&
-            (!groups.isError || dirty) && (
-              <Space wrap>
-                <Button onClick={() => setPreviewArea("word")}>
-                  {t("lexicon_preview")}
-                </Button>
+            ready && (
+              <Space wrap size={12}>
+                {!!current.length && (
+                  <Button
+                    icon={<EyeIcon />}
+                    disabled={catalogMissing}
+                    onClick={() => setPreviewArea("word")}
+                  >
+                    {t("lexicon_preview")}
+                  </Button>
+                )}
                 {canEdit && (
                   <Button
                     type="primary"
-                    icon={<PlusIcon aria-hidden />}
-                    disabled={
-                      saving ||
-                      current.filter((group) => !group.is_global).length >= 5
-                    }
+                    icon={<PlusIcon />}
+                    title={full ? t("group_limit") : undefined}
+                    disabled={saving || full || catalogMissing}
                     onClick={addGroup}
                   >
                     {t("add_group")}
@@ -876,11 +663,57 @@ export function DubbingGroups({
             )
           }
         >
-          {t(
-            "set_british_and_american_voices_for_each_area_global_defaults_app"
-          )}
+          {ready && <GroupStats groups={current} dirtyCount={draftCount} />}
         </PageHeader>
-        {auditionPanel}
+        {ready && !canEdit && (
+          <Alert
+            type={dirty ? "warning" : "info"}
+            showIcon
+            title={t(dirty ? "group_revoked" : "group_readonly")}
+            description={!dirty ? t("group_readonly_detail") : undefined}
+          />
+        )}
+        {ready &&
+          auditionPanel(
+            current.length && !catalogMissing ? (
+              <GroupLocator
+                groups={current}
+                drafts={drafts}
+                onLocate={locateGroup}
+                orderControls={canEdit ? orderControls : undefined}
+              />
+            ) : null,
+            retryAudition
+          )}
+        {blocker.state === "blocked" && (
+          <Modal
+            open
+            title={t("group_changes_have_not_been_saved")}
+            onCancel={() => blocker.reset()}
+            footer={
+              <Space>
+                <Button onClick={() => blocker.reset()}>
+                  {t("continue_editing")}
+                </Button>
+                <Button
+                  danger
+                  disabled={saving}
+                  onClick={() => {
+                    setDrafts({});
+                    blocker.proceed();
+                  }}
+                >
+                  {t("discard_and_leave")}
+                </Button>
+              </Space>
+            }
+          >
+            {draftCount
+              ? t("draft_count_leave", { total: draftCount })
+              : t("leaving_discards_the_current_group_drafts")}
+          </Modal>
+        )}
+        {catalogError}
         {content}
       </div>
     );
@@ -895,35 +728,10 @@ export function DubbingGroups({
     />
   );
   if (!groups.data) return renderPage(listError || <Card loading />);
-  if (listError && !dirty && !editing && !settingsGroup)
-    return renderPage(listError);
+  if (catalogMissing)
+    return renderPage(catalogLoading ? <Card loading /> : listError);
   return renderPage(
     <>
-      {blocker.state === "blocked" && (
-        <Modal
-          open
-          title={t("group_changes_have_not_been_saved")}
-          onCancel={() => blocker.reset()}
-          footer={
-            <Space>
-              <Button onClick={() => blocker.reset()}>
-                {t("continue_editing")}
-              </Button>
-              <Button
-                disabled={saving}
-                onClick={() => {
-                  setDrafts({});
-                  blocker.proceed();
-                }}
-              >
-                {t("discard_and_leave")}
-              </Button>
-            </Space>
-          }
-        >
-          {t("leaving_discards_the_current_group_drafts")}
-        </Modal>
-      )}
       {listError}
       {error && (
         <Alert
@@ -938,154 +746,162 @@ export function DubbingGroups({
       {saved && <Alert type="success" showIcon title={saved} />}
       <div className="dubbing-group-panels">
         {!current.length && (
-          <EmptyState description={t("no_group_recommendations_configured")} />
+          <Card>
+            <EmptyState
+              description={t("no_group_recommendations_configured")}
+            />
+          </Card>
         )}
         {current.map((group, groupIndex) => {
-          const draft = drafts[group.id],
-            editable = canEdit && !saving;
-          const storedIndex = groups.data.groups.findIndex(
-            (g) => g.id === group.id
-          );
+          const draft = drafts[group.id];
+          const persisted = groups.data.groups.find((g) => g.id === group.id);
+          const removed = !persisted && group.revision > 0;
+          const superseded =
+            !!draft && !!persisted && persisted.revision !== draft.revision;
+          const editable = canEdit && !saving && !removed;
+          const saveError = superseded
+            ? { message: voiceMessage("newer_group"), conflict: true }
+            : saveErrors[group.id];
           return (
-            <div key={group.id} className="dubbing-group-entry">
-              <div
-                className="dubbing-group-priority"
-                aria-label={t("group_order", { name: group.name })}
-              >
-                <span className="dubbing-group-number">{groupIndex + 1}</span>
-                {canEdit && !group.is_global && (
-                  <Space size={0}>
-                    {[-1, 1].map((direction) => (
-                      <Button
-                        key={direction}
-                        type="text"
-                        size="small"
-                        icon={
-                          direction < 0 ? (
-                            <ArrowUpIcon aria-hidden />
-                          ) : (
-                            <ArrowDownIcon aria-hidden />
-                          )
-                        }
-                        aria-label={t(
-                          direction < 0 ? "move_group_up" : "move_group_down",
-                          { name: group.name }
-                        )}
-                        disabled={
-                          saving ||
-                          storedIndex < 0 ||
-                          storedIndex + direction < 0 ||
-                          storedIndex + direction >=
-                            groups.data.groups.length ||
-                          groups.data.groups[storedIndex + direction]?.is_global
-                        }
-                        onClick={() => void reorder(group.id, direction)}
-                      />
-                    ))}
-                  </Space>
-                )}
-              </div>
-              <section
-                className="dubbing-group"
-                data-group-id={group.id}
-                aria-label={t("group_settings", { name: group.name })}
-              >
-                <div className="dubbing-group-heading">
-                  <div>
-                    <div className="dubbing-group-title">
-                      <Typography.Title level={3}>
-                        {group.name}
-                      </Typography.Title>
-                      {group.is_global && <Tag>{t("global_fallback")}</Tag>}
-                    </div>
-                    {!group.is_global && (
-                      <div className="dubbing-group-areas">
-                        {group.areas.length ? (
-                          group.areas.map((id) => (
-                            <Tag key={id}>
-                              {areaOptions.find((area) => area.value === id)
-                                ?.label ?? id}
-                            </Tag>
-                          ))
-                        ) : (
-                          <Typography.Text type="secondary">
-                            {t("no_areas_selected")}
-                          </Typography.Text>
-                        )}
-                      </div>
+            <Card
+              key={group.id}
+              role="region"
+              tabIndex={-1}
+              ref={(node) => {
+                if (node) panelRefs.current.set(group.id, node);
+                else panelRefs.current.delete(group.id);
+              }}
+              className="dubbing-group"
+              data-group-id={group.id}
+              aria-label={t("group_settings", { name: group.name })}
+              title={
+                <div className="dubbing-group-title">
+                  <GroupNumber group={group} index={groupIndex} />
+                  <h2>{group.name}</h2>
+                  {draft && <Tag color="warning">{t("unsaved")}</Tag>}
+                  <div className="dubbing-group-areas">
+                    {group.is_global ? (
+                      <>
+                        <Tag>{t("global_fallback")}</Tag>
+                        <Typography.Text type="secondary">
+                          {t("global_usage")}
+                        </Typography.Text>
+                      </>
+                    ) : group.areas.length ? (
+                      group.areas.map((id) => (
+                        <Tag key={id}>
+                          {areaOptions.find((area) => area.value === id)
+                            ?.label ?? id}
+                        </Tag>
+                      ))
+                    ) : (
+                      <Typography.Text type="secondary">
+                        {t("no_areas_selected")}
+                      </Typography.Text>
                     )}
                   </div>
-                  <Space wrap>
-                    {canEdit && !group.is_global && (
-                      <Button
-                        type="text"
-                        icon={<PencilIcon aria-hidden />}
-                        disabled={saving}
-                        onClick={() => openSettings(group)}
-                      >
-                        {t("edit_group")}
-                      </Button>
-                    )}
-                  </Space>
                 </div>
-                {recommendations(group, editable)}
-                {saveErrors[group.id] && (
+              }
+              extra={
+                canEdit &&
+                !group.is_global && (
+                  <div className="dubbing-group-tools">
+                    {orderControls(group)}
+                    <Button
+                      type="text"
+                      size="small"
+                      icon={<PencilIcon />}
+                      disabled={!editable}
+                      onClick={() => openSettings(group)}
+                    >
+                      {t("edit_group")}
+                    </Button>
+                  </div>
+                )
+              }
+            >
+              {removed ? (
+                <Alert
+                  showIcon
+                  type="warning"
+                  title={t("group_gone")}
+                  className="dubbing-group-save-error"
+                />
+              ) : (
+                saveError && (
                   <Alert
                     type="error"
                     showIcon
-                    title={voiceMessageText(saveErrors[group.id], t)}
+                    title={voiceMessageText(saveError.message, t)}
                     className="dubbing-group-save-error"
                     action={
-                      <Button onClick={() => void groups.refetch()}>
-                        {t("reload")}
-                      </Button>
+                      saveError.conflict && persisted ? (
+                        <Button
+                          onClick={() => {
+                            setCompareId(group.id);
+                            void groups.refetch();
+                          }}
+                        >
+                          {t("view_saved")}
+                        </Button>
+                      ) : (
+                        <Button onClick={() => void groups.refetch()}>
+                          {t("reload")}
+                        </Button>
+                      )
                     }
                   />
-                )}
-                {draft && (
-                  <div className="dubbing-group-footer">
-                    <Typography.Text className="dubbing-group-dirty">
-                      {t("unsaved")}
-                    </Typography.Text>
-                    <Space>
-                      <Button
-                        disabled={saving}
-                        onClick={() => {
-                          discard(group.id);
-                          void groups.refetch();
-                        }}
-                      >
-                        {t("cancel")}
-                      </Button>
-                      <Button
-                        type="primary"
-                        loading={savingId === group.id}
-                        disabled={!canEdit || saving}
-                        onClick={() => void save(group.id)}
-                      >
-                        {t("done")}
-                      </Button>
-                    </Space>
-                  </div>
-                )}
-                {canEdit &&
-                  groups.data.groups.some((g) => g.id === group.id) && (
-                    <div className="dubbing-group-updates">
-                      <DubbingAudioUpdates
-                        groupId={group.id}
-                        revision={group.revision}
-                      />
-                    </div>
-                  )}
-              </section>
-            </div>
+                )
+              )}
+              {recommendations(group, editable)}
+              {draft && (
+                <div className="dubbing-group-footer">
+                  <Typography.Text type="secondary">
+                    {t("group_pending")}
+                  </Typography.Text>
+                  <Space>
+                    <Button
+                      type="text"
+                      disabled={saving}
+                      onClick={() => {
+                        discard(group.id);
+                        void groups.refetch();
+                      }}
+                    >
+                      {t("discard_changes_9b7824")}
+                    </Button>
+                    <Button
+                      className="dubbing-group-save"
+                      loading={savingId === group.id}
+                      disabled={!editable || superseded}
+                      onClick={() => void save(group.id)}
+                    >
+                      {t("save_group")}
+                    </Button>
+                  </Space>
+                </div>
+              )}
+              {canEdit && persisted && (
+                <div className="dubbing-group-updates">
+                  <DubbingAudioUpdates
+                    groupId={group.id}
+                    revision={group.revision}
+                  />
+                </div>
+              )}
+            </Card>
           );
         })}
       </div>
       <Modal
         open={!!settingsGroup}
+        width={480}
         title={settingsCreating ? t("create_group") : t("edit_group")}
         onCancel={cancelSettings}
+        afterClose={() => {
+          if (createdGroup.current) locateGroup(createdGroup.current);
+          createdGroup.current = undefined;
+        }}
         footer={null}
         destroyOnHidden
       >
@@ -1096,6 +912,7 @@ export function DubbingGroups({
           onValuesChange={() => setSettingsDirty(true)}
           onFinish={(value) => {
             if (!settingsGroup) return;
+            if (settingsCreating) createdGroup.current = settingsGroup.id;
             change(
               settingsGroup.id,
               (group) => ({
@@ -1168,6 +985,7 @@ export function DubbingGroups({
         <RecommendationEditor
           key={`${editing.group.id}-${editing.initial?.id ?? "new"}-${editing.side}`}
           voices={voices}
+          groupName={editingGroup.name}
           initial={editing.initial ?? {}}
           side={editing.side}
           occupiedVoices={recommendationVoiceCounts(
@@ -1194,44 +1012,41 @@ export function DubbingGroups({
         />
       )}
       <Modal
-        open={previewArea !== undefined}
-        title={t("lexicon_preview")}
-        onCancel={() => setPreviewArea(undefined)}
-        footer={
-          <Button type="primary" onClick={() => setPreviewArea(undefined)}>
-            {t("understood")}
-          </Button>
-        }
-        width={900}
+        open={previewArea !== undefined || compareId !== undefined}
+        title={t(compareId ? "saved_version" : "lexicon_preview")}
+        onCancel={closePreview}
+        destroyOnHidden
+        footer={<Button onClick={closePreview}>{t("understood")}</Button>}
+        width={960}
       >
-        <Typography.Paragraph type="secondary">
-          {t(
-            "preview_saved_recommendations_global_defaults_apply_when_no_group"
-          )}
-        </Typography.Paragraph>
-        <Select
-          aria-label={t("preview_area")}
-          options={areaOptions}
-          value={previewArea}
-          onChange={setPreviewArea}
-          style={{ width: 260 }}
-        />
-        <div className="dubbing-scope-preview">
-          {previewGroups.map((group) => (
-            <section
-              key={group.id}
-              aria-label={t("group_preview", { name: group.name })}
-            >
-              <Typography.Title level={5}>{group.name}</Typography.Title>
-              {recommendations(group, false, false)}
-            </section>
-          ))}
-          {!previewGroups.length && (
-            <EmptyState
-              description={t("no_recommendations_yet_add_one_first")}
+        {compareId === undefined && (
+          <div className="dubbing-preview-area">
+            <Typography.Text strong>{t("applicable_areas")}</Typography.Text>
+            <Select
+              aria-label={t("preview_area")}
+              options={areaOptions}
+              value={previewArea}
+              onChange={setPreviewArea}
             />
-          )}
-        </div>
+          </div>
+        )}
+        <Typography.Text type="secondary">
+          {compareId === undefined &&
+            previewGroups[0]?.is_global &&
+            t("global_in_use")}
+          {t("saved_only")}
+        </Typography.Text>
+        {groups.isFetching ? (
+          <Card loading />
+        ) : (
+          listError || (
+            <DubbingSavedPreview
+              groups={previewGroups}
+              voices={voices}
+              detailAreas={compareId ? areaOptions : undefined}
+            />
+          )
+        )}
       </Modal>
     </>
   );

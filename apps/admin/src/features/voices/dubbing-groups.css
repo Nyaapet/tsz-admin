@@ -1,182 +1,374 @@
-.voice-library-group-content.ui-card {
-  background: transparent;
-  border: 0;
-}
-.voice-library-group-content.ui-card > .ui-card-body {
-  padding: 0;
-}
+/* 与智能词库列表共用页头、表头和操作层级，组内推荐只在本侧排序。 */
 .dubbing-groups {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  --dubbing-pad: var(--ui-space-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-6);
-}
-.dubbing-page-heading {
-  padding-top: var(--ui-space-1);
-}
-.dubbing-page-heading .ui-typography-secondary,
-.dubbing-group .ui-typography-secondary {
-  color: var(--voice-muted, var(--ui-color-text-secondary));
-}
-.dubbing-group-panels {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-4);
-  min-width: 0;
-}
-.dubbing-group-entry {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: var(--ui-space-3);
-  align-items: start;
-  min-width: 0;
-}
-.dubbing-group-priority {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ui-space-2);
-  padding-top: 18px;
-  color: var(--voice-muted, var(--ui-color-text-secondary));
-}
-.dubbing-group-number {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--voice-border, var(--ui-color-border-secondary));
-  border-radius: 50%;
-  background: var(--voice-surface, var(--ui-color-bg-container));
   font-variant-numeric: tabular-nums;
 }
-.dubbing-group {
-  container: dubbing-group / inline-size;
-  min-width: 0;
-  max-width: 1140px;
-  padding: var(--ui-space-4) var(--ui-space-4) 0;
-  border: 1px solid var(--voice-border, var(--ui-color-border-secondary));
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--voice-surface, var(--ui-color-bg-container));
-}
-.dubbing-group-heading {
+.dubbing-page-heading {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-3) 22px;
+  min-height: var(--ui-control-height-lg);
+}
+.dubbing-page-heading .ui-page-header-main {
+  display: contents;
+}
+.dubbing-page-heading .ui-page-header-title {
+  font-size: var(--ui-font-size-dashboard-title);
+  letter-spacing: -0.035em;
+  line-height: 1.32;
+}
+.dubbing-page-heading .ui-page-header-actions {
+  order: 1;
+  margin-inline-start: auto;
+}
+.dubbing-page-heading .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+  border-radius: var(--ui-border-radius-full);
+  padding-inline: var(--ui-space-4);
+  gap: 7px;
+  border-color: var(--ui-color-border-secondary);
+}
+.dubbing-page-heading .ui-btn-primary {
+  border-color: transparent;
+  font-weight: var(--ui-font-weight-semibold);
+}
+.dubbing-page-heading .ui-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.dubbing-stats,
+.dubbing-stats span {
+  display: flex;
+  align-items: center;
   gap: var(--ui-space-4);
 }
-.dubbing-group-heading > .ui-space {
+.dubbing-stats {
   flex-wrap: wrap;
-  justify-content: flex-end;
-  flex-shrink: 0;
+  font-size: var(--ui-font-size-compact);
+  padding-top: var(--ui-space-1);
 }
-.dubbing-group-heading > div {
-  min-width: 0;
+.dubbing-stats span {
+  gap: 7px;
+  white-space: nowrap;
 }
-.dubbing-group-title {
-  display: flex;
-  gap: 10px;
+.dubbing-stats span + span::before {
+  content: "";
+  height: 13px;
+  margin-inline-end: 9px;
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+}
+.dubbing-stats strong {
+  font-size: var(--ui-font-size-topbar-name);
+  font-weight: var(--ui-font-weight-semibold);
+  color: var(--ui-color-text);
+}
+.dubbing-groups .ui-card {
+  border-radius: var(--ui-border-radius-dashboard);
+}
+.dubbing-groups .voice-library-controls > .ui-card-body {
+  padding: 18px var(--dubbing-pad);
+}
+.dubbing-groups .voice-library-audition-text .ui-form-item-row {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--ui-space-4);
+}
+.dubbing-groups .voice-library-audition-label {
+  gap: var(--ui-space-2);
+  white-space: nowrap;
   align-items: center;
-  flex-wrap: wrap;
 }
-.dubbing-group-title h3.ui-typography {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 400;
+.dubbing-groups .voice-library-audition-label .lucide {
+  color: var(--ui-color-primary-ink);
+}
+.dubbing-groups
+  .voice-library-audition-text
+  .voice-library-audition-label
+  strong {
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-semibold);
+  color: var(--ui-color-text);
+}
+.dubbing-groups .voice-library-audition-text .ui-form-item .ui-form-item-label {
+  padding: 0;
+}
+.dubbing-groups .voice-library-audition-input {
+  position: relative;
+}
+.dubbing-groups .voice-library-audition-input textarea.ui-input {
+  padding-inline-end: 86px;
+  resize: none;
+  line-height: 1.45;
+}
+.dubbing-groups .voice-library-audition-count {
+  position: absolute;
+  inset-inline-end: var(--ui-space-3);
+  pointer-events: none;
+  color: var(--ui-color-text-secondary);
+}
+.dubbing-audition-tools,
+.dubbing-group-tools,
+.dubbing-order-controls,
+.dubbing-item-voice,
+.dubbing-item-order,
+.dubbing-group-title,
+.dubbing-group-areas,
+.dubbing-list-heading,
+.dubbing-side-summary,
+.dubbing-group-footer,
+.dubbing-locator-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--ui-space-2);
+}
+.dubbing-audition-tools .ui-btn,
+.dubbing-group-tools .ui-btn {
+  color: var(--ui-color-text-secondary);
+  padding-inline: var(--ui-space-2);
+}
+.dubbing-audition-tools .ui-btn + .ui-btn {
+  color: var(--ui-color-text);
+  padding-inline-end: 0;
+}
+.dubbing-audition-tools:has(.ui-btn + .ui-btn)::before,
+.dubbing-group-tools::before {
+  content: "";
+  height: 14px;
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+  order: 1;
+}
+.dubbing-audition-tools .ui-btn + .ui-btn,
+.dubbing-group-tools > .ui-btn {
+  order: 2;
+}
+.dubbing-audition-tools .lucide,
+.dubbing-group-tools .lucide {
+  width: 15px;
+  height: 15px;
+}
+.dubbing-locator-row {
+  gap: var(--ui-space-3);
+  width: 100%;
+  padding: var(--ui-space-3);
+  text-align: start;
+  white-space: normal;
+}
+.dubbing-locator-name {
+  min-width: 0;
+  flex: 1;
   overflow-wrap: anywhere;
 }
+.dubbing-locator-total,
+.dubbing-order-note {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.dubbing-locator-total {
+  white-space: nowrap;
+}
+.dubbing-group-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-space-4);
+}
+.dubbing-group {
+  scroll-margin-top: 80px;
+  container: dubbing-group / inline-size;
+  padding-inline: var(--dubbing-pad);
+}
+.dubbing-group > .ui-card-head {
+  min-height: 64px;
+  padding: var(--ui-space-3) 0;
+}
+.dubbing-group > .ui-card-body {
+  padding: 0 0 14px;
+}
+.dubbing-group-title,
 .dubbing-group-areas {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: var(--ui-space-2);
-  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-regular);
+}
+.dubbing-group-title {
+  gap: 10px;
+}
+.dubbing-group-title h2 {
+  margin: 0;
+  line-height: 1.5;
+  font-size: var(--ui-font-size-dashboard-section);
+  letter-spacing: -0.015em;
+  font-weight: var(--ui-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.dubbing-group-number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--ui-color-fill-secondary);
+  color: var(--ui-color-text-secondary);
+  border-radius: 50%;
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.dubbing-group-areas {
+  margin-inline-start: var(--ui-space-1);
+  font-size: var(--ui-font-size-compact);
 }
 .dubbing-group-areas .ui-tag {
+  background: var(--ui-color-fill-alter);
+  border-color: transparent;
+  padding: 2px 7px;
+  border-radius: var(--ui-border-radius-dashboard-tag);
+  color: var(--ui-color-text-secondary);
+  white-space: normal;
+}
+.dubbing-group-title .ui-tag {
   margin: 0;
 }
-.dubbing-lists {
-  margin-block: var(--ui-space-3);
+.dubbing-order-controls {
+  gap: var(--ui-space-1);
 }
-.dubbing-table-scroll-hint {
-  display: none;
-  font-size: var(--ui-font-size-sm);
+.dubbing-order-controls .ui-btn {
+  padding: var(--ui-space-1);
 }
-@container dubbing-group (max-width: 1103px) {
-  .dubbing-table-scroll-hint {
-    display: block;
-    margin-bottom: var(--ui-space-2);
-  }
+.dubbing-group-tools > .ui-btn {
+  padding-inline-end: 0;
 }
-.dubbing-lists-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-  overscroll-behavior-x: contain;
+.dubbing-group .ui-card-extra {
+  flex: none;
 }
-.dubbing-lists-scroll:focus-visible,
+.dubbing-independent-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(2 * var(--dubbing-gap, var(--ui-space-6)));
+  position: relative;
+}
+.dubbing-independent-lists::before {
+  content: "";
+  position: absolute;
+  inset: 18px auto var(--ui-space-2) 50%;
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+}
+.dubbing-independent-lists > section {
+  min-width: 0;
+  container: dubbing-side / inline-size;
+}
+.dubbing-list-heading {
+  justify-content: space-between;
+  min-height: 54px;
+  flex-wrap: wrap;
+  padding-block: var(--ui-space-2);
+}
+.dubbing-side-summary {
+  flex-wrap: wrap;
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.dubbing-side-summary h3 {
+  margin: 0;
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-topbar-name);
+  color: var(--ui-color-text);
+}
+.dubbing-side-summary .voice-accent-dot {
+  width: 8px;
+  height: 8px;
+}
+.dubbing-list-heading .ui-btn {
+  padding-inline-end: 0;
+  gap: var(--ui-space-1);
+}
 .dubbing-picker-list:focus-visible {
   outline: var(--ui-focus-ring);
   outline-offset: -2px;
 }
-.dubbing-independent-lists {
+
+/* 两张表并排时只调整字段的列宽和横向留白，纵向密度和行状态跟随词库。 */
+.dubbing-independent-lists .word-table {
+  min-width: 424px;
+}
+.dubbing-independent-lists .word-table [data-column-key] {
+  overflow-wrap: anywhere;
+  padding-inline: var(--ui-space-2);
+}
+.dubbing-independent-lists .word-table [data-column-key="use"],
+.dubbing-independent-lists .word-table [data-column-key="order"] {
+  padding-inline: 1px;
+  text-align: center;
+}
+.dubbing-independent-lists .word-table [data-column-key="use"] {
+  width: 8%;
+}
+.dubbing-independent-lists .word-table [data-column-key="order"] {
+  width: 9%;
+}
+.dubbing-independent-lists .word-table [data-column-key="voice"] {
+  width: 29%;
+}
+.dubbing-independent-lists .word-table [data-column-key="action"] {
+  width: 110px;
+}
+.dubbing-independent-lists:lang(en) .word-table [data-column-key="action"] {
+  width: 122px;
+}
+.dubbing-independent-lists
+  .word-table
+  :is([data-column-key="rate"], [data-column-key="volume"]) {
+  width: 10%;
+  text-align: end;
+  white-space: nowrap;
+  padding-inline: var(--ui-space-1);
+}
+.dubbing-independent-lists .word-table .ui-checkbox-wrapper {
+  justify-content: center;
+}
+/* 由同列宽的文本确定行高，缩放窗口时也完整显示长名称。 */
+.dubbing-name-field {
   display: grid;
-  grid-template-columns: repeat(2, 540px);
-  gap: var(--ui-space-6);
-  width: max-content;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: -5px;
 }
-.dubbing-list-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--ui-space-2);
+.dubbing-name-field::before,
+.dubbing-name-field .dubbing-name.ui-input {
+  grid-area: 1/1;
+  padding: var(--ui-space-1);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.dubbing-side-table {
-  width: 540px;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+.dubbing-name-field::before {
+  content: attr(data-name) " ";
+  visibility: hidden;
+  border: 1px solid transparent;
 }
-.dubbing-side-table th,
-.dubbing-side-table td {
-  text-align: left;
-  padding: var(--ui-space-2) var(--ui-space-1);
-  border-bottom: 1px solid var(--voice-border, var(--ui-color-border-secondary));
-  vertical-align: middle;
+.dubbing-name-field .dubbing-name.ui-input {
+  min-height: 0;
+  height: 100%;
+  resize: none;
 }
-.dubbing-side-table th {
+.dubbing-name-field .dubbing-name.ui-input:not(:focus, :hover) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.dubbing-item-order {
+  flex-direction: row-reverse;
+  justify-content: center;
+  gap: 2px;
+  font-size: var(--ui-font-size-compact);
   color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-sm);
-  font-weight: 400;
-}
-.dubbing-side-table th:nth-child(1) {
-  width: 32px;
-}
-.dubbing-side-table th:nth-child(2) {
-  width: 48px;
-}
-.dubbing-side-table th:nth-child(3) {
-  width: 128px;
-}
-.dubbing-side-table td:nth-child(3) .ui-input:not(:focus) {
-  text-overflow: ellipsis;
-}
-.dubbing-side-table th:nth-child(4) {
-  width: 168px;
-}
-.dubbing-side-table th:nth-child(5) {
-  width: 58px;
-}
-.dubbing-side-table th:nth-child(6) {
-  width: 58px;
-}
-.dubbing-side-table th:nth-child(7) {
-  width: 48px;
-}
-.dubbing-side-table :is(th, td):is(:nth-child(5), :nth-child(6)) {
-  text-align: right;
-  padding-inline-end: var(--ui-space-2);
 }
 .dubbing-item-order > [data-dubbing-drag-handle].ui-btn {
+  padding-inline: 0;
+  width: 20px;
+  min-width: 0;
+  aspect-ratio: auto;
   color: var(--ui-color-text-tertiary);
   user-select: none;
 }
@@ -186,71 +378,177 @@
   background: var(--ui-color-primary-bg);
 }
 .dubbing-item-order > [data-dubbing-drag-handle]:active:not(:disabled),
-.dubbing-side-table .dubbing-recommendation-dragging {
+.dubbing-independent-lists .dubbing-recommendation-dragging {
   cursor: grabbing;
 }
-.dubbing-side-table tr[draggable="true"],
+.dubbing-independent-lists tr[draggable="true"],
 .dubbing-item-order > [data-dubbing-drag-handle]:not(:disabled) {
   cursor: grab;
 }
 .dubbing-recommendation-dragging {
   opacity: 0.5;
 }
-.dubbing-side-table tr[data-drop-position="before"] > td {
-  box-shadow: inset 0 2px 0 var(--ui-color-primary);
+.dubbing-independent-lists .word-table tr[data-drop-position="before"] > td {
+  border-top: 2px solid var(--ui-color-primary);
 }
-.dubbing-side-table tr[data-drop-position="after"] > td {
-  box-shadow: inset 0 -2px 0 var(--ui-color-primary);
+.dubbing-independent-lists .word-table tr[data-drop-position="after"] > td {
+  border-bottom: 2px solid var(--ui-color-primary);
 }
-.dubbing-item-order,
-.dubbing-item-voice {
-  display: flex;
-  align-items: center;
-  min-width: 0;
+.dubbing-item-voice .ui-btn {
+  flex: none;
+  min-height: 28px;
+  width: 28px;
+  border-radius: 50%;
+  padding: 0;
 }
-.dubbing-item-order > span {
-  min-width: 16px;
+.dubbing-item-voice .ui-btn:not(:disabled) {
+  background: color-mix(in srgb, var(--voice-accent) 8%, transparent);
 }
-.dubbing-item-voice > .ui-btn,
-.dubbing-item-order > .ui-btn {
-  flex-shrink: 0;
-  padding-inline: var(--ui-space-1);
+.dubbing-item-voice .ui-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--voice-accent) 17%, transparent);
+}
+.dubbing-item-voice .ui-btn .lucide {
+  width: 16px;
+  height: 16px;
 }
 .dubbing-side-identity {
   min-width: 0;
-  flex: 0 1 auto;
-}
-.dubbing-side-identity,
-.dubbing-item-issue {
   overflow-wrap: anywhere;
+}
+.dubbing-side-identity .ui-voice-display-name {
+  line-height: 1.45;
+}
+.dubbing-side-identity .ui-voice-display-name > strong {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-topbar-name);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.dubbing-side-identity .ui-voice-display-name > :is(strong, small) {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.dubbing-side-identity .ui-voice-display-name > .lucide {
+  color: var(--ui-color-text-secondary);
 }
 .dubbing-item-issue {
   display: block;
   font-size: var(--ui-font-size-sm);
   margin-top: var(--ui-space-1);
+  overflow-wrap: anywhere;
 }
 .dubbing-group-save-error {
-  margin: var(--ui-space-3) 0;
+  margin-top: var(--ui-space-3);
 }
-.dubbing-group-footer {
-  margin-top: auto;
-  padding: var(--ui-space-3) 0;
-  border-top: 1px solid var(--voice-border, var(--ui-color-border-secondary));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3);
+.dubbing-group-footer,
+.dubbing-group-updates:not(:empty) {
+  margin-top: var(--ui-space-2);
+  padding-top: var(--ui-space-3);
+  border-top: 1px solid var(--ui-color-border-secondary);
   font-size: var(--ui-font-size-compact);
 }
-.dubbing-group-dirty {
+.dubbing-group-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.dubbing-group-save.ui-btn:enabled {
+  border-color: var(--ui-color-primary-border);
   color: var(--ui-color-primary-ink);
 }
-.dubbing-group-updates {
-  padding: 0 0 15px;
-  font-size: var(--ui-font-size-sm);
+@media (max-width: 1210px) {
+  .dubbing-groups {
+    --dubbing-pad: var(--ui-space-5);
+    --dubbing-gap: var(--ui-space-3);
+  }
 }
-.dubbing-group-updates:empty {
-  display: none;
+@media (max-width: 990px) {
+  .dubbing-groups {
+    --dubbing-pad: var(--ui-space-4);
+  }
+}
+@media (max-width: 960px) {
+  .dubbing-independent-lists {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-1);
+  }
+  .dubbing-independent-lists::before {
+    display: none;
+  }
+  .dubbing-independent-lists > section + section {
+    border-top: 1px solid var(--ui-color-border-secondary);
+  }
+}
+@container dubbing-side (max-width:565px) {
+  .dubbing-independent-lists
+    .word-table
+    :is([data-column-key="voice"], [data-column-key="name"]) {
+    padding-inline: var(--ui-space-1);
+  }
+  .dubbing-independent-lists .word-table [data-column-key="voice"] {
+    width: 26%;
+  }
+  .dubbing-independent-lists .word-table [data-column-key="action"] {
+    width: 86px;
+    padding-inline: var(--ui-space-1) 0;
+  }
+  .dubbing-independent-lists:lang(en) .word-table [data-column-key="action"] {
+    width: 100px;
+  }
+  .dubbing-independent-lists:lang(en) .word-table [data-column-key="voice"] {
+    width: 24%;
+  }
+  .dubbing-independent-lists
+    .word-table
+    :is([data-column-key="rate"], [data-column-key="volume"]) {
+    width: 10.5%;
+    padding-inline: 2px;
+  }
+  .dubbing-side-identity .ui-voice-display-name {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .dubbing-side-identity .ui-voice-display-name > small {
+    grid-column: 2;
+  }
+  .dubbing-side-identity .ui-voice-display-name > strong {
+    font-size: var(--ui-font-size);
+  }
+  .dubbing-item-voice {
+    gap: var(--ui-space-1);
+  }
+  .dubbing-item-voice .ui-btn {
+    width: 25px;
+    min-height: 25px;
+  }
+  .dubbing-item-order > [data-dubbing-drag-handle].ui-btn {
+    width: 16px;
+  }
+  .dubbing-independent-lists .word-list-row-actions .word-list-more-action {
+    padding-inline: 2px;
+  }
+}
+@container dubbing-group (max-width:720px) {
+  .dubbing-group-title {
+    gap: var(--ui-space-2);
+  }
+  .dubbing-group-areas {
+    margin: 0;
+    flex-basis: 100%;
+  }
+  .dubbing-group .ui-card-head-wrapper {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
+@container voice-library (max-width:700px) {
+  .dubbing-groups .voice-library-audition-text {
+    flex-basis: 100%;
+  }
+  .dubbing-groups .voice-library-audition-row {
+    gap: var(--ui-space-1);
+    justify-content: flex-end;
+  }
 }
 
 .dubbing-settings-footer {
@@ -278,27 +576,6 @@
   --voice-accent: var(--ui-color-text-tertiary);
   color: var(--ui-color-text-tertiary);
 }
-@media (max-width: 700px) {
-  .dubbing-group-entry {
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 6px;
-  }
-  .dubbing-group-priority > .ui-space {
-    flex-direction: column;
-  }
-  .dubbing-group {
-    padding-inline: 15px;
-  }
-  .dubbing-group-heading,
-  .dubbing-group-footer {
-    flex-wrap: wrap;
-  }
-  .dubbing-group-heading > .ui-space,
-  .dubbing-group-footer > .ui-space {
-    flex-wrap: wrap;
-  }
-}
-
 .voice-shared-number {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -308,7 +585,7 @@
 }
 .voice-shared-unit {
   margin-left: 0.2em;
-  font-size: 0.85em;
+  font-size: var(--ui-font-size-sm);
 }
 
 .dubbing-editor-footer {
@@ -392,12 +669,119 @@
   }
 }
 
-/* 口音是业务色；仅当前侧的主要动作使用实色。 */
-.dubbing-accent-action.ui-btn-primary {
-  color: var(--ui-color-white, #fff);
-  font-weight: 600;
+.dubbing-preview-area {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  margin-block-end: var(--ui-space-3);
 }
-.dubbing-accent-action.ui-btn-primary[data-side="us"]:not(:disabled) {
-  background: #d22d8d;
-  border-color: #d22d8d;
+.dubbing-preview-area .ui-select {
+  width: 220px;
+}
+.dubbing-scope-preview section + section {
+  margin-block-start: var(--ui-space-6);
+}
+.dubbing-scope-preview h3 {
+  margin-block: 0 var(--ui-space-2);
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.dubbing-scope-preview .word-table {
+  min-width: 620px;
+}
+.dubbing-scope-preview .word-table [data-column-key] {
+  overflow-wrap: anywhere;
+}
+.dubbing-scope-preview .word-table [data-column-key="accent"] {
+  width: 12%;
+}
+.dubbing-scope-preview .word-table [data-column-key="status"] {
+  width: 14%;
+  text-align: end;
+}
+.dubbing-scope-preview
+  .word-table
+  :is([data-column-key="rate"], [data-column-key="volume"]) {
+  width: 11%;
+  text-align: end;
+}
+.dubbing-scope-preview .ui-voice-display-name > :is(strong, small) {
+  overflow: visible;
+  white-space: normal;
+}
+.dubbing-audio-progress.ui-progress {
+  width: 132px;
+}
+.dubbing-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--ui-space-3) var(--ui-space-5);
+  margin-bottom: var(--ui-space-4);
+}
+.dubbing-edit-fields > .ui-form-item {
+  margin: 0;
+}
+.dubbing-edit-fields > .ui-checkbox-wrapper {
+  align-self: end;
+  min-height: var(--ui-control-height);
+}
+.dubbing-edit-voice {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  padding-block-end: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+.dubbing-edit-voice .ui-btn {
+  flex: none;
+  color: var(--ui-color-primary-ink);
+}
+.dubbing-recommendation-catalog[hidden] {
+  display: none;
+}
+.dubbing-selected-voices {
+  display: flex;
+  gap: var(--ui-space-2);
+  flex-wrap: wrap;
+  max-height: 100px;
+  overflow: auto;
+  padding: var(--ui-space-1);
+  margin-block-end: var(--ui-space-3);
+}
+.dubbing-editor-footer-status {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dubbing-editor-footer > .ui-space {
+  flex: none;
+}
+
+.dubbing-editor-drawer
+  .voice-parameter-panel
+  :is(
+    .voice-parameter-hint.ui-typography,
+    .voice-parameter-muted-status,
+    .ui-input-number-suffix,
+    .voice-library-volume-icon
+  ) {
+  color: var(--ui-color-text-secondary);
+}
+.dubbing-editor-drawer .voice-audition-toolbar {
+  background: var(--ui-color-bg-raised);
+}
+
+.dubbing-preview-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin-bottom: var(--ui-space-3);
+}
+.dubbing-preview-parameters {
+  display: block;
+  font-size: var(--ui-font-size-sm);
+  color: var(--ui-color-text-secondary);
 }
