@@ -219,6 +219,10 @@ span.account-list-name,
   color: var(--ui-color-primary);
 }
 
+.account-list-action-menu .ui-dropdown-container {
+  min-width: 166px;
+}
+
 .account-list-page .ui-table-thead .ui-table-cell {
   height: calc(var(--ui-control-height-comfortable) + var(--ui-space-2));
   padding-block: 0;
@@ -247,7 +251,7 @@ span.account-list-name,
 
 .account-list-page .ui-table-tbody > tr:hover > td,
 .account-list-page .ui-table-tbody > tr:focus-within > td {
-  background: var(--ui-color-fill-alter);
+  background: var(--ui-color-table-fill);
 }
 
 .account-list-page .ui-table-tbody > tr.account-list-row-selected > td,
@@ -257,21 +261,6 @@ span.account-list-name,
   > tr.account-list-row-selected:focus-within
   > td {
   background: var(--ui-color-selected);
-}
-
-.account-list-page .ui-table-cell-fix-left,
-.account-list-page .ui-table-cell-fix-right {
-  background: var(--ui-color-bg-container);
-}
-
-.account-list-page .ui-table-tbody > tr:hover > .ui-table-cell-fix-left,
-.account-list-page .ui-table-tbody > tr:hover > .ui-table-cell-fix-right,
-.account-list-page .ui-table-tbody > tr:focus-within > .ui-table-cell-fix-left,
-.account-list-page
-  .ui-table-tbody
-  > tr:focus-within
-  > .ui-table-cell-fix-right {
-  background: var(--ui-color-fill-alter);
 }
 
 .account-list-page .ui-table-pagination {

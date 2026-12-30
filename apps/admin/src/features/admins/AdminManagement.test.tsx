@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,7 @@ import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import type { Admin } from "@tsz/types";
+import { renderListStyles } from "@/list-layout.test-helper";
 
 vi.mock("@/lib/auth", () => ({
   api: {
@@ -331,6 +333,38 @@ describe("管理员列表", () => {
 });
 
 describe("管理员行操作", () => {
+  it("更多菜单和用户列表一样带图标和分隔符，图标不改变操作名称", async () => {
+    renderPage();
+    await screen.findByText("审核员小王");
+    const menu = within(await openMenu());
+    for (const name of ["编辑昵称", "重置密码", "禁用账号"]) {
+      const item = menu.getByRole("menuitem", { name });
+      expect(
+        item.querySelector('[aria-hidden="true"] svg')
+      ).toBeInTheDocument();
+    }
+    expect(menu.getAllByRole("separator")).toHaveLength(2);
+  });
+
+  it("更多按钮保留焦点时，两侧固定列使用不透明的表格底色", async () => {
+    renderPage();
+    const more = await screen.findByRole("button", {
+      name: /更多操作.*审核员小王/
+    });
+    more.focus();
+    expect(more).toHaveFocus();
+    // 聚焦后再挂载样式，避免 jsdom 复用聚焦前的计算结果。
+    renderListStyles("components/AccountList.css");
+    const row = more.closest("tr")!;
+    const pinned = row.querySelectorAll(".ui-table-cell-fix");
+    expect(pinned).toHaveLength(2);
+    for (const cell of pinned) {
+      expect(getComputedStyle(cell).background).toBe(
+        "var(--ui-color-table-fill)"
+      );
+    }
+  });
+
   it("编辑昵称从更多菜单打开并提交显示名称", async () => {
     vi.mocked(api.admins.update).mockResolvedValue({
       ...plainAdmin,
@@ -445,15 +479,54 @@ describe("管理员行操作", () => {
     expect(screen.getByText("受保护")).toBeInTheDocument();
   });
 
-  it("仅点击或键盘激活更多菜单，普通聚焦不展开", async () => {
+  it("悬停更多直接展开，继续点击保持展开，移出后关闭", async () => {
+    renderPage();
+    const more = await screen.findByRole("button", {
+      name: /更多操作.*审核员小王/
+    });
+    fireEvent.mouseEnter(more);
+    expect(await screen.findByRole("menu")).toBeVisible();
+    fireEvent.click(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    fireEvent.mouseLeave(more);
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  });
+
+  it("从悬停菜单进入编辑，取消后焦点回到对应行且菜单收起", async () => {
+    mockList.mockResolvedValue(listResponse([plainAdmin, disabledAdmin]));
+    renderPage();
+    const more = await screen.findByRole("button", {
+      name: /更多操作.*13900139000/
+    });
+    fireEvent.mouseEnter(more);
+    const edit = await screen.findByRole("menuitem", { name: "编辑昵称" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.mouseLeave(more, { relatedTarget: edit });
+      fireEvent.mouseEnter(edit);
+      fireEvent.click(edit);
+      // 菜单项立即打开弹窗，随后执行浮层的悬停延迟回调。
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      expect(more).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+    const dialog = await screen.findByRole("dialog", { name: "编辑昵称" });
+    expect(within(dialog).getByText("139 0013 9000")).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(more).toHaveFocus());
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("更多按钮普通聚焦不展开，按回车展开", async () => {
     renderPage();
     await screen.findByText("审核员小王");
     const more = screen.getAllByRole("button", { name: /更多操作/ })[0]!;
 
-    fireEvent.focus(more);
+    more.focus();
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
-    fireEvent.click(more);
+    fireEvent.keyDown(more, { key: "Enter" });
     expect(await screen.findByRole("menu")).toBeInTheDocument();
   });
 

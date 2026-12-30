@@ -277,11 +277,13 @@ export function UserManagement() {
           <Dropdown
             placement="bottomRight"
             open={openActionUserId === record.id}
-            onOpenChange={(open) =>
-              setOpenActionUserId(open ? record.id : null)
-            }
+            onOpenChange={(open) => {
+              // 快速选中菜单项时，悬停回调可能晚于弹窗打开。
+              if (open && (editingUser || statusTarget)) return;
+              setOpenActionUserId(open ? record.id : null);
+            }}
             trigger={["hover", "click"]}
-            classNames={{ root: "word-list-action-menu" }}
+            classNames={{ root: "account-list-action-menu" }}
             menu={{
               onClick: ({ domEvent }) => {
                 // 消费菜单的回车键，避免打开弹窗后再触发关闭按钮。

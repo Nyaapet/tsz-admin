@@ -19,7 +19,10 @@ import { GatedButton, RemovableTag } from "@tsz/ui/admin/controls";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   ChevronDownIcon,
+  KeyRound,
   LockKeyholeIcon,
+  MoreHorizontal,
+  Pencil,
   PlusIcon,
   RotateCwIcon,
   SearchIcon
@@ -377,27 +380,32 @@ export function AdminManagement() {
               {t("configure_permissions")}
             </Button>
             <Dropdown
-              trigger={["click"]}
+              trigger={["hover", "click"]}
               placement="bottomRight"
               open={openActionRow === record.id}
-              onOpenChange={(open) =>
-                setOpenActionRow(open ? record.id : undefined)
-              }
-              classNames={{ root: "admin-row-menu" }}
+              onOpenChange={(open) => {
+                // 快速选中菜单项时，悬停回调可能晚于弹窗打开。
+                if (open && (editingAdmin || confirmation)) return;
+                setOpenActionRow(open ? record.id : undefined);
+              }}
+              classNames={{ root: "account-list-action-menu" }}
               menu={{
                 items: [
                   {
                     key: "edit",
                     label: t("edit_name"),
+                    icon: <Pencil size={14} />,
                     onClick: () => beginEdit(record)
                   },
+                  { type: "divider", key: "reset-divider" },
                   {
                     key: "reset",
                     label: t("reset_password"),
+                    icon: <KeyRound size={14} />,
                     onClick: () => confirmResetPassword(record),
                     disabled: secretBusy
                   },
-                  { type: "divider" },
+                  { type: "divider", key: "status-divider" },
                   {
                     key: "status",
                     label: t(
@@ -405,6 +413,7 @@ export function AdminManagement() {
                         ? "disable_account"
                         : "enable_account"
                     ),
+                    icon: <MoreHorizontal size={14} />,
                     danger: record.status === "active",
                     onClick: () => confirmToggleStatus(record)
                   }
@@ -419,14 +428,19 @@ export function AdminManagement() {
               <Button
                 type="text"
                 size="small"
-                onClick={(event) => setDialogTrigger(event.currentTarget)}
+                onMouseEnter={(event) => setDialogTrigger(event.currentTarget)}
                 onKeyDown={(event) => setDialogTrigger(event.currentTarget)}
+                onClick={(event) => {
+                  setDialogTrigger(event.currentTarget);
+                  setOpenActionRow(record.id);
+                }}
                 className="account-list-more"
                 aria-label={`${t("more_actions")} · ${record.display_name} ${record.phone}`}
                 aria-haspopup="menu"
                 aria-expanded={openActionRow === record.id}
               >
-                {t("more")} <ChevronDownIcon aria-hidden="true" />
+                {t("more")}
+                <ChevronDownIcon aria-hidden="true" />
               </Button>
             </Dropdown>
           </div>

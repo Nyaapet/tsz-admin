@@ -448,6 +448,26 @@ describe("UserManagement", () => {
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
+  it("悬停后快速选择启用，确认弹窗打开时更多菜单保持关闭", async () => {
+    renderPage();
+    const more = await screen.findByRole("button", { name: "aged 更多" });
+    fireEvent.mouseEnter(more);
+    const enable = await screen.findByRole("menuitem", { name: "启用" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      fireEvent.mouseEnter(enable);
+      fireEvent.click(enable);
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      expect(more).toHaveAttribute("aria-expanded", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(
+      await screen.findByRole("dialog", { name: "启用账号" })
+    ).toBeVisible();
+    expect(mockSetStatus).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["record", "编辑昵称", "编辑昵称", "正常"],
     ["record", "禁用", "禁用账号", "正常"],
