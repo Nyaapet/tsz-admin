@@ -13,22 +13,28 @@ import {
   AccountListToolbar,
   useCompactAccountTable
 } from "@/components/AccountList";
-import { FilterForm, SelectionBar } from "@tsz/ui/admin/editor";
+import { FilterActions, FilterForm, SelectionBar } from "@tsz/ui/admin/editor";
 import { FilterChip } from "@tsz/ui/admin/controls";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
+  ChevronDown,
   HistoryIcon,
   InfoIcon,
   MinusIcon,
   PlusIcon,
-  RotateCwIcon,
   SearchIcon,
   TagsIcon,
   UsersRoundIcon,
   XIcon
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Drawer, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import {
+  App,
+  Drawer,
+  Dropdown,
+  Modal,
+  pendingModalProps
+} from "@tsz/ui/admin/overlays";
 import {
   Alert,
   Button,
@@ -81,6 +87,81 @@ const TAG_COLORS = [
   { value: "red", label: "红色" },
   { value: "purple", label: "紫色" }
 ] as const;
+
+function PermissionCellText({ children }: { children: string }) {
+  return (
+    <Typography.Text ellipsis={{ rows: 2, tooltip: children }}>
+      {children}
+    </Typography.Text>
+  );
+}
+
+function PermissionRowActions({
+  name,
+  onDetails,
+  onViewAdmins,
+  onManageTags,
+  busy
+}: {
+  name: string;
+  onDetails: () => void;
+  onViewAdmins: () => void;
+  onManageTags: () => void;
+  busy: boolean;
+}) {
+  const { t } = useAccessTranslation();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="account-list-actions">
+      <Button type="link" size="small" onClick={onDetails}>
+        {t("view_details")}
+      </Button>
+      <Dropdown
+        placement="bottomRight"
+        trigger={["hover", "click"]}
+        open={open}
+        onOpenChange={setOpen}
+        classNames={{ root: "word-list-action-menu" }}
+        menu={{
+          items: [
+            {
+              key: "admins",
+              label: t("view_administrators"),
+              icon: <UsersRoundIcon size={14} />,
+              onClick: onViewAdmins
+            },
+            { type: "divider" },
+            {
+              key: "tags",
+              label: t("set_tags"),
+              icon: <TagsIcon size={14} />,
+              disabled: busy,
+              onClick: onManageTags
+            }
+          ],
+          onClick: ({ domEvent }) => {
+            // 菜单项随弹层卸载，抽屉关闭时应回到本行“更多”。
+            if (domEvent.type === "keydown") domEvent.preventDefault();
+            trigger.current?.focus({ preventScroll: true });
+          }
+        }}
+      >
+        <Button
+          ref={trigger}
+          type="text"
+          size="small"
+          className="account-list-more"
+          aria-label={`${name} ${t("more")}`}
+          onClick={() => setOpen(true)}
+        >
+          {t("more")}
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </Dropdown>
+    </div>
+  );
+}
 
 function GrantedAdmins({
   permissionKey,
@@ -701,6 +782,7 @@ export function PermissionManagement() {
   const { message } = App.useApp();
   const client = useQueryClient();
   const compactTable = useCompactAccountTable();
+  const resultCount = useRef<HTMLSpanElement>(null);
   const catalog = useQuery({
     queryKey: ["permission-system", "catalog"],
     queryFn: api.permissionSystem.catalog
@@ -945,10 +1027,17 @@ export function PermissionManagement() {
       }
     >
       <FilterForm
+        onFinish={() => {
+          // 目录即时筛选。提交时整理关键词并将键盘焦点移到匹配数。
+          setSearch(search.trim());
+          resultCount.current?.focus();
+        }}
         actions={
-          <Button icon={<RotateCwIcon />} onClick={resetFilters}>
-            {t("reset")}
-          </Button>
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={resetFilters}
+          />
         }
       >
         <Form.Item label={t("keyword")}>
@@ -1011,7 +1100,7 @@ export function PermissionManagement() {
                   : t("selected_count", { count: selected.length })
               }
             >
-              <Button type="primary" onClick={() => setBatchAction("grant")}>
+              <Button onClick={() => setBatchAction("grant")}>
                 <UsersRoundIcon aria-hidden="true" />
                 {t("grant_access_in_bulk")}
               </Button>
@@ -1034,7 +1123,11 @@ export function PermissionManagement() {
               options={kindOptions}
               onChange={(value) => setKind(value === "all" ? undefined : value)}
               total={
-                catalog.data && t("permission_total", { count: rows.length })
+                catalog.data && (
+                  <span ref={resultCount} tabIndex={-1}>
+                    {t("permission_total", { count: rows.length })}
+                  </span>
+                )
               }
             />
           }
@@ -1150,8 +1243,11 @@ export function PermissionManagement() {
                   {
                     title: t("description_b110d4"),
                     dataIndex: "description",
-                    render: (description: string) =>
-                      accessLabel(description, t),
+                    render: (description: string) => (
+                      <PermissionCellText>
+                        {accessLabel(description, t)}
+                      </PermissionCellText>
+                    ),
                     width: 340
                   }
                 ]
@@ -1161,11 +1257,11 @@ export function PermissionManagement() {
               title: t("module"),
               width: columnWidth(132, 108, 130),
               render: (_, p) => (
-                <Typography.Text>
+                <PermissionCellText>
                   {permissionModules(p)
                     .map((key) => accessLabel(MODULE_LABELS[key] ?? key, t))
                     .join(" / ")}
-                </Typography.Text>
+                </PermissionCellText>
               )
             },
             {
@@ -1181,13 +1277,13 @@ export function PermissionManagement() {
             {
               key: "前置权限",
               title: t("required_permissions_label"),
-              width: columnWidth(170, 94, 170),
+              width: columnWidth(198, 112, 198),
               render: (_, p) => (
-                <span title={p.requires.join(t("list_separator"))}>
+                <PermissionCellText>
                   {p.requires
                     .map((key) => permissionLabels[key] ?? key)
                     .join(t("list_separator")) || t("none")}
-                </span>
+                </PermissionCellText>
               )
             },
             {
@@ -1276,25 +1372,16 @@ export function PermissionManagement() {
             {
               key: "已授权管理员",
               title: t("actions"),
-              width: columnWidth(168, 158, 280),
+              width: columnWidth(140, 140, 204),
               fixed: "right",
               render: (_, p) => (
-                <div className="account-list-actions">
-                  <Button
-                    type="link"
-                    size="small"
-                    onClick={() => setDetailsKey(p.key)}
-                  >
-                    {t("permission_details")}
-                  </Button>
-                  <Button
-                    type="link"
-                    size="small"
-                    onClick={() => setGrantedKey(p.key)}
-                  >
-                    {t("view_administrators")}
-                  </Button>
-                </div>
+                <PermissionRowActions
+                  name={accessLabel(p.label, t)}
+                  onDetails={() => setDetailsKey(p.key)}
+                  onViewAdmins={() => setGrantedKey(p.key)}
+                  onManageTags={() => openTagManager(p.key)}
+                  busy={busy}
+                />
               )
             }
           ]}

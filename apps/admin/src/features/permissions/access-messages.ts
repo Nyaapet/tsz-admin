@@ -356,6 +356,8 @@ const fixedAccessMessages = {
   no_tags_selected: ["未选择标签", "未選擇標籤", "No tags selected"],
   permission_modules: ["权限模块", "權限模組", "Permission modules"],
   permission_details: ["权限明细", "權限明細", "Permission details"],
+  view_details: ["查看详情", "檢視詳情", "View details"],
+  set_tags: ["设置标签", "設定標籤", "Set tags"],
   pending_changes: ["待提交变更", "待提交變更", "Pending changes"],
   no_changes: ["无变更", "無變更", "No changes"],
   preview_changes: ["预览变更", "預覽變更", "Preview changes"],

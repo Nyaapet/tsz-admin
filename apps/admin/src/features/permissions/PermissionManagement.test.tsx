@@ -942,8 +942,21 @@ describe("权限目录、标签和授权人员", () => {
   });
   it("具体权限分页查看管理员，不显示额外的超管提示", async () => {
     mount();
-    const row = await screen.findByText("编辑本人词条");
-    fireEvent.click(within(row.closest("tr")!).getByText("查看管理员"));
+    const more = await screen.findByRole("button", {
+      name: "编辑本人词条 更多"
+    });
+    expect(screen.queryByText("查看管理员")).toBeNull();
+    fireEvent.click(more);
+    const item = await screen.findByRole("menuitem", { name: "查看管理员" });
+    item.focus();
+    expect(
+      fireEvent.keyDown(item, {
+        key: "Enter",
+        code: "Enter",
+        which: 13,
+        keyCode: 13
+      })
+    ).toBe(false);
     const adminName = await screen.findByText("已授权小王");
     expect(screen.getByText("管理员名单")).toBeInTheDocument();
     expect(screen.queryByText("管理员名单 · words.edit")).toBeNull();
@@ -967,6 +980,9 @@ describe("权限目录、标签和授权人员", () => {
         2
       )
     );
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    await waitFor(() => expect(more).toHaveFocus());
+    expect(screen.queryByRole("menu")).toBeNull();
   });
   it("从目录批量授权先选普通管理员，再共用preview而不直接提交", async () => {
     mount();
@@ -1175,6 +1191,61 @@ it("沿用用户管理的页头和筛选卡，权限分类与匹配数放在表�
     .map((header) => header.textContent?.trim());
   expect(headers).toContain("风险");
   expect(headers).toContain("操作");
+});
+
+it("即时筛选后提交搜索会修整关键词并聚焦匹配数，重置恢复全部权限", async () => {
+  mount();
+  await screen.findByText("编辑本人词条");
+  const keyword = screen.getByPlaceholderText("权限名称 / 说明");
+  fireEvent.change(keyword, { target: { value: " 编辑本人词条 " } });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await waitFor(() => expect(keyword).toHaveValue("编辑本人词条"));
+  expect(screen.getByText("共 1 项权限")).toHaveFocus();
+  expect(screen.getByText("编辑本人词条")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
+  expect(keyword).toHaveValue("");
+  expect(screen.getByText("共 3 项权限")).toBeVisible();
+  expect(api.permissionSystem.catalog).toHaveBeenCalledTimes(1);
+});
+
+it("行内查看详情与更多菜单均只操作当前行，保留其他行的勾选", async () => {
+  mount();
+  const row = (await screen.findByText("编辑本人词条")).closest("tr")!;
+  chooseRow("查看用户");
+  fireEvent.click(within(row).getByRole("button", { name: "查看详情" }));
+  const detail = await screen.findByRole("dialog", { name: "编辑本人词条" });
+  expect(within(detail).getByText("words.edit")).toBeVisible();
+  fireEvent.click(within(detail).getByRole("button", { name: "关闭" }));
+  const more = within(row).getByRole("button", { name: "编辑本人词条 更多" });
+  fireEvent.mouseEnter(more);
+  await screen.findByRole("menuitem", { name: "设置标签" });
+  fireEvent.click(more);
+  expect(more).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(screen.getByRole("menuitem", { name: "设置标签" }));
+  expect(await screen.findByText("设置标签 · 编辑本人词条")).toBeVisible();
+  expect(screen.getByText("已选 1 项")).toBeInTheDocument();
+  expect(api.permissionSystem.changeTags).not.toHaveBeenCalled();
+});
+
+it("前置权限和详细说明限制为两行，悬停仍可读到完整的本地化文本", async () => {
+  const description =
+    "编辑词条及其关联例句，包含释义、发音以及完整的用法说明。";
+  vi.mocked(api.permissionSystem.catalog).mockResolvedValue({
+    ...catalog,
+    permissions: catalog.permissions.map((p) =>
+      p.key === "words.edit"
+        ? { ...p, description, requires: ["words.access", "users.access"] }
+        : p
+    )
+  });
+  mount();
+  const row = within((await screen.findByText("编辑本人词条")).closest("tr")!);
+  fireEvent.click(screen.getByRole("button", { name: "展开说明" }));
+  for (const value of ["查看词条、查看用户", description]) {
+    const cell = row.getByText(value);
+    expect(cell).toHaveAttribute("title", value);
+    expect(cell.style.webkitLineClamp).toBe("2");
+  }
 });
 
 it("勾选后仍可切换类型和风险，刷新时保留筛选外的选择并剔除已下线权限", async () => {
