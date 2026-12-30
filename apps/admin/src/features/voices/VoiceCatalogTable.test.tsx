@@ -120,10 +120,11 @@ function visibleControl(label: string) {
   return matches[0]!;
 }
 function resetFilters() {
-  const header = screen.getByRole("columnheader", { name: /^操作/ });
-  fireEvent.click(within(header).getByRole("button", { name: "清除筛选" }));
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
 }
 async function select(label: string, option: string) {
+  if (!screen.queryByRole("combobox", { name: label }))
+    fireEvent.click(screen.getByRole("button", { name: /更多筛选/ }));
   const input = await waitFor(() => visibleControl(label));
   fireEvent.mouseDown(input);
   const content = await waitFor(() => {
@@ -163,7 +164,11 @@ describe("音色目录表格", () => {
     const { container, rerender } = render(table(items, false));
     fireEvent.click(screen.getByTitle("2"));
     expect(names(container)).toEqual(["Voice 11", "Voice 12"]);
+    fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+    expect(screen.getByRole("region", { name: "表格列设置" })).toBeVisible();
     rerender(table(items, true));
+    expect(screen.getByRole("button", { name: "列设置" })).toBeDisabled();
+    expect(screen.queryByRole("region", { name: "表格列设置" })).toBeNull();
     const refreshed = [
       { ...sonia, alias: "new-voice", display_name: "Voice 0" },
       ...items.map((voice) =>
@@ -179,6 +184,8 @@ describe("音色目录表格", () => {
     expect(visibleControl("名称排序")).toBeDisabled();
     expect(visibleControl("年龄排序")).toBeDisabled();
     rerender(table(refreshed, false));
+    expect(screen.getByRole("button", { name: "列设置" })).toBeEnabled();
+    expect(screen.queryByRole("region", { name: "表格列设置" })).toBeNull();
     expect(names(container)).toEqual(["Voice 9", "Voice 10", "Voice 11"]);
     expect(screen.getByRole("searchbox", { name: "搜索音色" })).toBeEnabled();
     expect(screen.getByText("共 13 个音色")).toBeVisible();
@@ -221,12 +228,13 @@ describe("音色目录表格", () => {
       expect(names(container)).toHaveLength(2);
     }
     await select("官方地区", "新加坡");
-    await select("口音归属", "英式");
+    fireEvent.click(screen.getByRole("button", { name: "英式" }));
     expect(names(container)).toEqual(["Luna"]);
   });
 
-  it("表头模型筛选直接应用，清除时重置", async () => {
+  it("展开模型筛选直接应用，清除时重置", async () => {
     const { container } = mount();
+    fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
     expect(screen.getByRole("combobox", { name: "模型" })).toBeVisible();
     await select("模型", "Multilingual");
     expect(names(container)).toEqual(["Ava"]);
@@ -396,6 +404,7 @@ it("下拉检索词在切换语言后仍能匹配默认风格，不改变选择�
     </InterfaceI18nProvider>
   );
   const view = render(content("zh-Hans"));
+  fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
   const input = visibleControl("可选风格");
   fireEvent.mouseDown(input);
   fireEvent.change(input, { target: { value: "默认" } });
@@ -414,4 +423,131 @@ it("下拉检索词在切换语言后仍能匹配默认风格，不改变选择�
   );
   expect(onAudition).not.toHaveBeenCalled();
   expect(onDetails).not.toHaveBeenCalled();
+});
+
+it("独立筛选与单层表头，复选口音并同步命中统计", () => {
+  const { container } = mount([
+    ...voices,
+    { ...sonia, locale: "ja-JP", alias: "other", display_name: "Other" }
+  ]);
+  expect(container.querySelector("thead .ui-select")).toBeNull();
+  const totals = screen.getByLabelText("音色统计");
+  expect(totals).toHaveTextContent("音色5英式2美式2不归类1");
+  fireEvent.click(screen.getByRole("button", { name: "英式" }));
+  expect(totals).toHaveTextContent("音色2英式2美式0不归类0");
+  fireEvent.click(screen.getByRole("button", { name: "美式" }));
+  expect(names(container)).toHaveLength(4);
+  fireEvent.click(screen.getByRole("button", { name: "全部口音" }));
+  expect(names(container)).toHaveLength(5);
+});
+
+it("收起更多筛选保留多值，逐项移除时不清空其他条件", async () => {
+  const { container } = mount();
+  await select("推荐场景", "新闻");
+  await select("推荐场景", "有声书");
+  fireEvent.click(screen.getByRole("button", { name: "收起筛选" }));
+  expect(names(container)).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: /移除.*新闻/ }));
+  expect(names(container)).toEqual(["Ana"]);
+  expect(screen.getByRole("button", { name: /移除.*有声书/ })).toBeVisible();
+});
+
+function openColumnSettings() {
+  const toolbar = screen.getByRole("group", { name: "表格操作" });
+  fireEvent.click(within(toolbar).getByRole("button", { name: "列设置" }));
+  return within(screen.getByRole("region", { name: "表格列设置" }));
+}
+function columnNames() {
+  return screen.getAllByRole("columnheader").map((cell) => cell.textContent);
+}
+const storageKey = "tsz:admin:table-columns:v1:voice-library";
+
+it("与词库复用即时列设置，保留固定首尾列、筛选和排序，重载后能恢复默认", () => {
+  const view = mount();
+  const initial = columnNames();
+  fireEvent.click(visibleControl("名称排序"));
+  fireEvent.change(screen.getByRole("searchbox"), {
+    target: { value: "Sonia" }
+  });
+  const panel = openColumnSettings();
+  expect(panel.queryByRole("checkbox", { name: "音色" })).toBeNull();
+  expect(panel.queryByRole("checkbox", { name: "操作" })).toBeNull();
+  expect(panel.getByText("6 / 10 列")).toBeVisible();
+  fireEvent.click(panel.getByRole("checkbox", { name: "音色 ID" }));
+  expect(columnNames().at(-2)).toBe("音色 ID");
+  fireEvent.keyDown(panel.getByRole("button", { name: "拖动模型排序" }), {
+    key: "ArrowUp"
+  });
+  expect(columnNames().slice(-4)).toEqual([
+    "模型",
+    "推荐场景",
+    "音色 ID",
+    "操作"
+  ]);
+  fireEvent.click(
+    within(panel.getByRole("radiogroup", { name: "模型固定位置" })).getByRole(
+      "radio",
+      { name: "左侧" }
+    )
+  );
+  fireEvent.click(
+    within(
+      panel.getByRole("radiogroup", { name: "口音归属固定位置" })
+    ).getByRole("radio", { name: "右侧" })
+  );
+  const order = columnNames();
+  expect(order.slice(0, 2)).toEqual(["音色", "模型"]);
+  expect(order.slice(-2)).toEqual(["口音归属", "操作"]);
+  expect(names(view.container)).toEqual(["Sonia"]);
+  expect(visibleControl("名称排序").closest("th")).toHaveAttribute(
+    "aria-sort",
+    "ascending"
+  );
+  view.unmount();
+  mount();
+  expect(columnNames()).toEqual(order);
+  expect(screen.getByRole("columnheader", { name: "模型" })).toHaveClass(
+    "ui-table-cell-fix-start"
+  );
+  expect(screen.getByRole("columnheader", { name: "口音归属" })).toHaveClass(
+    "ui-table-cell-fix-end"
+  );
+  fireEvent.click(
+    openColumnSettings().getByRole("button", { name: "恢复默认" })
+  );
+  expect(columnNames()).toEqual(initial);
+  expect(localStorage.getItem(storageKey)).toBeNull();
+});
+
+it("旧版显隐偏好继续有效，固定列超宽时只在当前窗口临时解除吸附", () => {
+  const preferences = JSON.stringify([
+    { key: "id", visible: true, fixed: "left" },
+    { key: "age", visible: false, fixed: false },
+    { key: "description", visible: true, fixed: "right" }
+  ]);
+  localStorage.setItem(storageKey, preferences);
+  const width = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("voice-catalog") ? 650 : 0;
+    });
+  try {
+    const view = mount();
+    expect(columnNames()).not.toContain("年龄组");
+    expect(columnNames()).toContain("音色 ID");
+    expect(openColumnSettings().getByText(/固定列超出可视宽度/)).toBeVisible();
+    expect(
+      screen.getByRole("columnheader", { name: "音色 ID" })
+    ).not.toHaveClass("ui-table-cell-fix-start");
+    expect(localStorage.getItem(storageKey)).toBe(preferences);
+    view.unmount();
+    width.mockRestore();
+    mount();
+    expect(screen.getByRole("columnheader", { name: "音色 ID" })).toHaveClass(
+      "ui-table-cell-fix-start"
+    );
+  } finally {
+    width.mockRestore();
+    localStorage.removeItem(storageKey);
+  }
 });

@@ -4,7 +4,7 @@ import {
   voiceMessage,
   useVoiceMessageState
 } from "./i18n";
-import { PencilIcon } from "lucide-react";
+
 import { useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import { speechAccentGroup } from "@tsz/shared";
@@ -15,9 +15,9 @@ import type {
   VoiceAccent
 } from "@tsz/types";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
-import { App, Tooltip } from "@tsz/ui/admin/overlays";
+import { App, Modal } from "@tsz/ui/admin/overlays";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
 
 export interface MetadataEditorState {
@@ -31,7 +31,7 @@ interface Props {
   field: "description" | "accent";
   disabled: boolean;
   onStateChange?: (id: string, state: MetadataEditorState | null) => void;
-  children: ReactNode;
+  onClose: () => void;
 }
 
 export function VoiceMetadataEditor({
@@ -40,37 +40,14 @@ export function VoiceMetadataEditor({
   field,
   disabled,
   onStateChange,
-  children
+  onClose
 }: Props) {
   const { t } = useVoiceTranslation();
   const accountId = useAuthStore((state) => state.profile?.id);
   const client = useQueryClient();
   const { message } = App.useApp();
   const [form] = Form.useForm<{ value: string }>();
-  const [baseline, setBaseline] = useState<{
-    value: string;
-    revision: number;
-  }>();
-  const [draft, setDraft] = useState("");
-  const [action, setAction] = useState<"save" | "restore" | "reload" | null>(
-    null
-  );
-  const [error, setError] = useVoiceMessageState();
-  const id = `${voice.alias}:${field}`;
-  const label = field === "description" ? t("description") : t("accent");
-  const busy = action !== null;
-  const editing = baseline !== undefined;
-  const dirty = !!baseline && draft !== baseline.value;
-  const queryKey = ["admin-speech-library", accountId];
-  const currentAccount = () =>
-    useAuthStore.getState().profile?.id === accountId;
-
-  useEffect(() => {
-    onStateChange?.(id, editing ? { dirty, busy } : null);
-  }, [id, editing, dirty, busy, onStateChange]);
-  useEffect(() => () => onStateChange?.(id, null), [id, onStateChange]);
-
-  function start(latest: AdminVoiceLibraryItem | undefined) {
+  function snapshot(latest: AdminVoiceLibraryItem | undefined) {
     const accent = speechAccentGroup(
       voice.locale,
       latest?.accent ?? voice.accent
@@ -87,6 +64,30 @@ export function VoiceMetadataEditor({
       field === "description"
         ? (latest?.description_revision ?? 0)
         : (latest?.accent_revision ?? 0);
+    return { value, revision };
+  }
+  const [baseline, setBaseline] = useState(() => snapshot(item));
+  const [confirm, setConfirm] = useState<"restore" | "discard" | "reload">();
+  const [draft, setDraft] = useState(baseline.value);
+  const [action, setAction] = useState<"save" | "restore" | "reload" | null>(
+    null
+  );
+  const [error, setError] = useVoiceMessageState();
+  const id = `${voice.alias}:${field}`;
+  const label = field === "description" ? t("description") : t("accent");
+  const busy = action !== null;
+  const dirty = draft !== baseline.value;
+  const queryKey = ["admin-speech-library", accountId];
+  const currentAccount = () =>
+    useAuthStore.getState().profile?.id === accountId;
+
+  useEffect(() => {
+    onStateChange?.(id, { dirty, busy });
+  }, [id, dirty, busy, onStateChange]);
+  useEffect(() => () => onStateChange?.(id, null), [id, onStateChange]);
+
+  function start(latest: AdminVoiceLibraryItem | undefined) {
+    const { value, revision } = snapshot(latest);
     setBaseline({ value, revision });
     setDraft(value);
     form.setFieldsValue({ value });
@@ -94,7 +95,7 @@ export function VoiceMetadataEditor({
   }
 
   async function save(restore = false) {
-    if (!baseline || busy || disabled) return;
+    if (busy || disabled) return;
     let value = draft;
     if (!restore) {
       try {
@@ -182,7 +183,7 @@ export function VoiceMetadataEditor({
           queryKey: ["admin-speech-voices", accountId]
         });
       }
-      setBaseline(undefined);
+      onClose();
       void message.success(
         field === "accent" ? (
           <VoiceText message="accent_classification_saved" />
@@ -227,47 +228,28 @@ export function VoiceMetadataEditor({
     }
   }
 
-  if (!baseline)
-    return (
-      <div className="voice-catalog-editable">
-        {children}
-        <Tooltip
-          title={
-            field === "accent" && item?.accent_revision == null
-              ? t("accent_classification_cannot_be_changed_for_this_voice_yet")
-              : t("edit_field", { field: label })
-          }
-        >
-          <Button
-            type="text"
-            size="small"
-            icon={<PencilIcon />}
-            aria-label={t("edit_voice_field", {
-              name: voice.display_name,
-              field: label
-            })}
-            disabled={
-              disabled || (field === "accent" && item?.accent_revision == null)
-            }
-            onClick={() => start(item)}
-          />
-        </Tooltip>
-      </div>
-    );
-
+  const discard = confirm === "discard";
+  const restore = confirm === "restore";
   return (
     <Form
       form={form}
+      initialValues={{ value: baseline.value }}
       layout="vertical"
       className="voice-catalog-editor"
       aria-label={t("edit_voice_field", {
         name: voice.display_name,
         field: label
       })}
-      disabled={disabled || busy}
+      disabled={busy}
       onValuesChange={(_, values) => setDraft(values.value)}
       onFinish={() => void save()}
     >
+      <div className="voice-catalog-edit-title">
+        <strong>
+          {t("edit_voice_field", { name: voice.display_name, field: label })}
+        </strong>
+        <span>{t("catalog_public")}</span>
+      </div>
       <Form.Item
         name="value"
         rules={
@@ -293,11 +275,13 @@ export function VoiceMetadataEditor({
       >
         {field === "description" ? (
           <Input.TextArea
+            readOnly={disabled}
             aria-label={t("chinese_description")}
             autoSize={{ minRows: 3, maxRows: 8 }}
           />
         ) : (
           <Select
+            disabled={disabled || busy}
             aria-label={t("current_accent_classification")}
             options={[
               { value: "gb", label: t("british") },
@@ -310,32 +294,64 @@ export function VoiceMetadataEditor({
       <Space size={4} wrap>
         <Button
           size="small"
+          onClick={() => (dirty ? setConfirm("discard") : onClose())}
+        >
+          {t("cancel")}
+        </Button>
+        <Button
+          size="small"
           type="primary"
+          disabled={disabled || busy}
           htmlType="submit"
           loading={action === "save"}
         >
           {field === "description" ? t("save_description") : t("save_accent")}
         </Button>
-        <Button
-          size="small"
-          onClick={() => {
-            setBaseline(undefined);
-            setError(undefined);
-          }}
-        >
-          {t("cancel")}
-        </Button>
         {field === "description" && item?.description_zh != null && (
           <Button
             size="small"
             type="link"
+            disabled={disabled || busy}
             loading={action === "restore"}
-            onClick={() => void save(true)}
+            onClick={() => setConfirm("restore")}
           >
             {t("restore_official_description")}
           </Button>
         )}
       </Space>
+      {confirm && (
+        <Modal
+          open
+          title={t(
+            restore
+              ? "restore_official_description"
+              : discard
+                ? "catalog_discard_public"
+                : "reload"
+          )}
+          okText={t(
+            restore
+              ? "catalog_confirm_restore"
+              : discard
+                ? "discard_changes_9b7824"
+                : "catalog_confirm_reload"
+          )}
+          cancelText={t("continue_editing")}
+          okButtonProps={{
+            disabled: (disabled && restore) || busy,
+            danger: true
+          }}
+          onCancel={() => setConfirm(undefined)}
+          onOk={() => {
+            setConfirm(undefined);
+            if (discard) onClose();
+            else if (restore) void save(true);
+            else void reload();
+          }}
+        >
+          {t(restore ? "catalog_restore_warning" : "catalog_public_warning")}
+        </Modal>
+      )}
       {error && (
         <Alert
           type="error"
@@ -346,7 +362,7 @@ export function VoiceMetadataEditor({
               size="small"
               loading={action === "reload"}
               disabled={busy}
-              onClick={() => void reload()}
+              onClick={() => (dirty ? setConfirm("reload") : void reload())}
             >
               {t("reload")}
             </Button>

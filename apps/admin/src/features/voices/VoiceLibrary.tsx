@@ -3,14 +3,18 @@ import {
   VoiceText,
   voiceMessage,
   useVoiceMessageState,
-  voiceLabel,
   defaultVoiceTranslation,
   type VoiceTranslation,
   type VoiceMessageValue
 } from "./i18n";
 import type { SsmlDraft } from "@tsz/voice-editor/types";
 import { speechAccentGroup } from "@tsz/shared";
-import { RotateCwIcon, RotateCcwIcon, AudioLinesIcon } from "lucide-react";
+import {
+  RotateCwIcon,
+  RotateCcwIcon,
+  AudioLinesIcon,
+  XIcon
+} from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import type {
@@ -20,15 +24,12 @@ import type {
 } from "@tsz/types";
 import {
   Alert,
-  Breadcrumb,
-  PageHeader,
   Button,
   Card,
-  Collapse,
+  Tabs,
   Flex,
   Result,
   Space,
-  Tag,
   Typography,
   RetryAlert
 } from "@tsz/ui/admin/display";
@@ -49,10 +50,12 @@ import { UNSAFE_DataRouterContext, useBlocker } from "react-router-dom";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { api, useAnyPermission, useAuthStore, usePermission } from "@/lib/auth";
 import {
-  accentNames,
-  voiceAccent,
-  VoiceCatalogTable
-} from "./VoiceCatalogTable";
+  VoiceAccentLabel,
+  VoiceCatalogInfo,
+  voiceLocale,
+  voiceModel
+} from "./VoiceCatalogInfo";
+import { type VoicePanel, VoiceCatalogTable } from "./VoiceCatalogTable";
 import { DEFAULT_DUBBING_TRIAL_TEXT } from "./DubbingAudition";
 import { DubbingGroups } from "./DubbingGroups";
 import { DubbingDrafts, useDubbingDrafts } from "./DubbingDrafts";
@@ -79,6 +82,7 @@ import { useReadingPreviewAdapter } from "@/features/dictionary/word-creation-v3
 import { adminVoicePreviewAdapter } from "@/features/dictionary/voice-editor/dataSource";
 import "@tsz/voice-editor/styles.css";
 import "./voice-library.css";
+import "./voice-catalog.css";
 
 interface Parameters extends VoiceParameterValues {
   style_degree?: number;
@@ -178,7 +182,7 @@ export function VoiceLibrary({ view = "groups" }: { view?: VoiceView }) {
 }
 
 function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
-  const { t } = useVoiceTranslation();
+  const { t, i18n } = useVoiceTranslation();
   const token = adminTokens;
   const style = {
     "--voice-fill": token.colorFillAlter,
@@ -202,6 +206,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const [groupDrafts] = useDubbingDrafts();
   const [text, setText] = useState(DEFAULT_DUBBING_TRIAL_TEXT);
   const [selected, setSelected] = useState<AdminSpeechVoice | null>(null);
+  const [panel, setPanel] = useState<VoicePanel>("tune");
   const [addingRecommendation, setAddingRecommendation] = useState(false);
   const [recommendationPending, setRecommendationPending] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
@@ -215,6 +220,9 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const editSession = useRef(0);
   const router = useContext(UNSAFE_DataRouterContext);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const catalogRoot = useRef<HTMLDivElement>(null);
+  const [catalogAudio, setCatalogAudio] = useState<"playing" | "paused">();
+  const [catalogVoice, setCatalogVoice] = useState<string>();
   const [pendingVoice, setPendingVoice] = useState<string | null>(null);
   const [error, setError] = useVoiceMessageState(null);
   const [trialSources, setTrialSources] = useState<
@@ -328,6 +336,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const textLength = Array.from(text).length;
   const validText = text.trim().length > 0 && textLength <= 500;
   function cancelPreview() {
+    setCatalogAudio(undefined);
     controller.current?.abort();
     controller.current = null;
     player.current?.pause();
@@ -450,10 +459,14 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
     }
   }
 
-  function openDetails(voice: AdminSpeechVoice) {
+  function openDetails(
+    voice: AdminSpeechVoice,
+    initialPanel: VoicePanel = "tune"
+  ) {
     if (settingsBusy) return;
     editSession.current += 1;
     cancelPreview();
+    setPanel(initialPanel);
     setSelected(voice);
     setTrialReady(false);
     setAddingRecommendation(false);
@@ -516,7 +529,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       ]);
       if (session === editSession.current) closeSettings();
     } catch {
-      // Invalid parameters remain visible for correction.
+      if (session === editSession.current) setPanel("tune");
     }
   }
 
@@ -567,7 +580,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
         setAddingRecommendation(true);
       }
     } catch {
-      // Keep parameter validation visible in the drawer before opening the dialog.
+      if (session === editSession.current) setPanel("tune");
     }
   }
 
@@ -691,6 +704,22 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
     }
   }
 
+  function requestSettingsReload() {
+    if (!settingsDirty) {
+      void reloadSettings();
+      return;
+    }
+    modal.confirm({
+      title: <VoiceText message="reload_settings" />,
+      content: <VoiceText message="catalog_confirm_reload_notes" />,
+      okText: <VoiceText message="catalog_confirm_reload" />,
+      cancelText: <VoiceText message="continue_editing" />,
+      onOk: () => {
+        void reloadSettings();
+      }
+    });
+  }
+
   function closeSettings() {
     if (settingsBusy) return;
     const close = () => {
@@ -767,108 +796,73 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       {t("refresh_voices")}
     </Button>
   );
-  const auditionPanel = (tools?: ReactNode, retry?: () => void) => (
-    <Card size="small" className="voice-library-controls">
-      <section
-        className="voice-library-audition"
-        aria-label={t("voice_preview")}
+  const retryVoice =
+    error && catalogVoice
+      ? voices.data?.items.find((voice) => voice.alias === catalogVoice)
+      : undefined;
+  function toggleCatalogPreview(voice: AdminSpeechVoice) {
+    if (pendingVoice === voice.alias) {
+      cancelPreview();
+      return;
+    }
+    const audio = player.current;
+    if (
+      preview?.voice.alias === voice.alias &&
+      audio &&
+      catalogAudio &&
+      !audio.error &&
+      Date.parse(preview.expires_at) > Date.now()
+    ) {
+      if (catalogAudio === "playing") audio.pause();
+      else
+        void audio.play().catch(() => {
+          if (player.current === audio) setCatalogAudio(undefined);
+        });
+      return;
+    }
+    setCatalogAudio(undefined);
+    setCatalogVoice(voice.alias);
+    void audition(voice);
+  }
+  function catalogPlayback() {
+    if (selected || !(pendingVoice || preview || error)) return null;
+    if (
+      error &&
+      retryVoice &&
+      canGenerate &&
+      retryVoice.synthesis_available !== false
+    ) {
+      return (
+        <RetryAlert
+          showIcon
+          title={error}
+          retryLabel={t("try_again")}
+          onRetry={() => void audition(retryVoice)}
+        />
+      );
+    }
+    return (
+      <div
+        className="voice-catalog-player"
+        onPlayCapture={() => setCatalogAudio("playing")}
+        onPauseCapture={() => setCatalogAudio("paused")}
+        onEndedCapture={() => setCatalogAudio(undefined)}
+        onErrorCapture={() => setCatalogAudio(undefined)}
       >
-        <div className="voice-library-audition-row">
-          <Form
-            layout="vertical"
-            className="voice-library-audition-text"
-            colon={false}
-          >
-            <Form.Item
-              label={
-                <span className="voice-library-audition-label">
-                  {tab === "groups" && <AudioLinesIcon size={18} aria-hidden />}
-                  <Typography.Text strong>{t("preview_text")}</Typography.Text>
-                  {tab === "library" && (
-                    <Typography.Text
-                      type="secondary"
-                      className="voice-library-audition-count"
-                    >
-                      {textLength} / 500
-                    </Typography.Text>
-                  )}
-                </span>
-              }
-              validateStatus={!validText ? "error" : undefined}
-              help={
-                !validText
-                  ? t("enter_1_500_characters_of_preview_text_4dc82c")
-                  : undefined
-              }
-            >
-              <div className="voice-library-audition-input">
-                <Input.TextArea
-                  aria-label={t("shared_preview_text")}
-                  rows={tab === "groups" ? 1 : undefined}
-                  value={text}
-                  autoSize={{ minRows: 1, maxRows: 4 }}
-                  onChange={(event) => {
-                    cancelPreview();
-                    setText(event.target.value);
-                  }}
-                />
-                {tab === "groups" && (
-                  <span className="voice-library-audition-count">
-                    {textLength} / 500
-                  </span>
-                )}
-              </div>
-            </Form.Item>
-          </Form>
-          {tab === "groups" && (
-            <div className="dubbing-audition-tools">
-              <Button
-                type="text"
-                icon={<RotateCcwIcon />}
-                onClick={() => {
-                  cancelPreview();
-                  setText(DEFAULT_DUBBING_TRIAL_TEXT);
-                }}
-              >
-                {t("reset_trial")}
-              </Button>
-              {tools}
-            </div>
-          )}
-        </div>
-        {!selected &&
-          (pendingVoice || error || preview) &&
-          (error && retry ? (
-            <RetryAlert
-              showIcon
-              title={error}
-              retryLabel={t("try_again")}
-              onRetry={retry}
-            />
-          ) : (
-            previewView()
-          ))}
-      </section>
-    </Card>
-  );
-  return (
-    <div
-      className={`voice-library${tab === "library" ? " voice-library-catalog" : ""}`}
-      style={style}
-    >
-      {tab === "library" && (
-        <PageHeader
-          title={t("voice_library")}
-          breadcrumb={<Breadcrumb items={[{ title: t("dubbing_centre") }]} />}
-          actions={refreshButton}
-        />
-      )}
-      {router && tab === "library" && (
-        <VoiceSettingsNavigationGuard
-          dirty={settingsDirty || metadataDirty}
-          busy={settingsBusy || metadataBusy}
-        />
-      )}
+        {previewView()}
+        {preview && (
+          <Button
+            type="text"
+            icon={<XIcon />}
+            aria-label={t("catalog_close_preview")}
+            onClick={cancelPreview}
+          />
+        )}
+      </div>
+    );
+  }
+  const notices = (
+    <>
       {!canGenerate && (
         <Alert
           type="info"
@@ -892,7 +886,102 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
           }
         />
       )}
-      {tab === "library" && auditionPanel()}
+    </>
+  );
+  const renderAuditionText = (tools?: ReactNode) => (
+    <div className="voice-library-audition-row">
+      <Form
+        layout="vertical"
+        className="voice-library-audition-text"
+        colon={false}
+      >
+        <Form.Item
+          label={
+            <span className="voice-library-audition-label">
+              <AudioLinesIcon size={18} aria-hidden />
+              <Typography.Text strong>{t("preview_text")}</Typography.Text>
+            </span>
+          }
+          validateStatus={!validText ? "error" : undefined}
+          help={
+            !validText
+              ? t("enter_1_500_characters_of_preview_text_4dc82c")
+              : undefined
+          }
+        >
+          <div className="voice-library-audition-input">
+            <Input.TextArea
+              aria-label={t("shared_preview_text")}
+              rows={1}
+              value={text}
+              autoSize={{ minRows: 1, maxRows: 4 }}
+              onChange={(event) => {
+                cancelPreview();
+                setText(event.target.value);
+              }}
+            />
+            <span className="voice-library-audition-count">
+              {textLength} / 500
+            </span>
+          </div>
+        </Form.Item>
+      </Form>
+      <div
+        className={
+          tab === "groups"
+            ? "dubbing-audition-tools"
+            : "voice-catalog-reset-text"
+        }
+      >
+        <Button
+          type="text"
+          icon={<RotateCcwIcon />}
+          onClick={() => {
+            cancelPreview();
+            setText(DEFAULT_DUBBING_TRIAL_TEXT);
+          }}
+        >
+          {t("reset_trial")}
+        </Button>
+        {tools}
+      </div>
+    </div>
+  );
+  const auditionPanel = (tools?: ReactNode, retry?: () => void) => (
+    <Card size="small" className="voice-library-controls">
+      <section
+        className="voice-library-audition"
+        aria-label={t("voice_preview")}
+      >
+        {renderAuditionText(tools)}
+        {!selected &&
+          (pendingVoice || error || preview) &&
+          (error && retry ? (
+            <RetryAlert
+              showIcon
+              title={error}
+              retryLabel={t("try_again")}
+              onRetry={retry}
+            />
+          ) : (
+            previewView()
+          ))}
+      </section>
+    </Card>
+  );
+  return (
+    <div
+      ref={tab === "library" ? catalogRoot : undefined}
+      className={`voice-library${tab === "library" ? " voice-library-catalog" : ""}`}
+      style={style}
+    >
+      {router && tab === "library" && (
+        <VoiceSettingsNavigationGuard
+          dirty={settingsDirty || metadataDirty}
+          busy={settingsBusy || metadataBusy}
+        />
+      )}
+      {tab === "groups" && notices}
       {tab === "groups" ? (
         <DubbingGroups
           auditionPanel={auditionPanel}
@@ -922,76 +1011,91 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
           }
         />
       ) : (
-        <Card size="small" className="voice-library-content">
-          {voices.isError ? (
-            <RetryAlert
-              showIcon
-              title={t("could_not_load_voices_try_again")}
-              retryLabel={t("try_again")}
-              onRetry={() => void voices.refetch()}
-            />
-          ) : (
-            <VoiceCatalogTable
-              canEditMetadata={canEditDescription}
-              metadataEditing={metadataEditing}
-              onMetadataEditorChange={onMetadataEditorChange}
-              voices={voices.data?.items ?? []}
-              metadata={metadata}
-              loading={voices.isPending}
-              settingsPending={library.isPending}
-              canGenerate={canGenerate}
-              validText={validText}
-              isVoiceTextValid={(voice) =>
-                !voiceTrialIssue(voice, voiceTrial(voice))
-              }
-              trialVoiceAliases={trialVoiceAliases}
-              activeVoice={pendingVoice ?? preview?.voice.alias}
-              pendingVoice={pendingVoice}
-              onAudition={(voice) => void audition(voice)}
-              onDetails={openDetails}
-            />
-          )}
-        </Card>
+        <VoiceCatalogTable
+          refreshButton={refreshButton}
+          notices={notices}
+          loadError={
+            voices.isError && (
+              <RetryAlert
+                showIcon
+                title={t("could_not_load_voices_try_again")}
+                retryLabel={t("try_again")}
+                onRetry={() => void voices.refetch()}
+              />
+            )
+          }
+          toolbar={renderAuditionText()}
+          playback={catalogPlayback()}
+          canEditMetadata={canEditDescription}
+          metadataEditing={metadataEditing}
+          metadataUnavailable={library.isError}
+          onMetadataEditorChange={onMetadataEditorChange}
+          voices={voices.data?.items ?? []}
+          metadata={metadata}
+          loading={voices.isPending}
+          settingsPending={library.isPending}
+          canGenerate={canGenerate}
+          validText={validText}
+          isVoiceTextValid={(voice) =>
+            !voiceTrialIssue(voice, voiceTrial(voice))
+          }
+          trialVoiceAliases={trialVoiceAliases}
+          activeVoice={pendingVoice ?? preview?.voice.alias}
+          pendingVoice={pendingVoice}
+          audioState={catalogAudio}
+          onAudition={toggleCatalogPreview}
+          onDetails={openDetails}
+        />
       )}
       <Drawer
-        className="voice-library-settings"
+        className="voice-library-settings voice-catalog-drawer"
         style={style}
         title={t("adjust_voice_label")}
         titleNote={
           selected && (
             <span className="voice-library-settings-voice">
               <VoiceName voice={selected} />
-              <Tag
-                color={
-                  voiceAccent(selected) === "us"
-                    ? "magenta"
-                    : voiceAccent(selected) === "gb"
-                      ? "blue"
-                      : "default"
-                }
-              >
-                {voiceLabel(accentNames[voiceAccent(selected)], t)}
-              </Tag>
+              <VoiceAccentLabel voice={selected} />
+              <Typography.Text type="secondary">
+                {voiceLocale(selected, i18n.language, t)} ·{" "}
+                {voiceModel(selected, t)}
+              </Typography.Text>
             </span>
           )
         }
         open={!!selected}
         onClose={closeSettings}
-        size={1120}
+        afterOpenChange={(open) => {
+          // 保存听感后，当前筛选结果可能已不再包含触发行。
+          if (!open && document.activeElement === document.body)
+            catalogRoot.current
+              ?.querySelector<HTMLInputElement>('input[type="search"]')
+              ?.focus({ preventScroll: true });
+        }}
+        size={640}
+        fillHeight
         destroyOnHidden
         footer={
           selected && (
             <div className="voice-library-settings-footer">
-              {settingsDirty && (
+              {settingsDirty ? (
                 <Typography.Text
                   type="secondary"
                   className="voice-library-footer-status"
                 >
                   {t("listening_notes_are_unsaved")}
                 </Typography.Text>
+              ) : (
+                <Typography.Text
+                  className="voice-library-footer-status"
+                  type="secondary"
+                >
+                  {t("catalog_session")}
+                </Typography.Text>
               )}
               <div className="voice-library-footer-actions">
                 <Button
+                  type={canEditDescription ? "default" : "primary"}
                   title={t("applies_to_this_page_only_resets_on_refresh")}
                   disabled={
                     settingsBusy ||
@@ -1004,6 +1108,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                 </Button>
                 {canEditDescription && (
                   <Button
+                    type="primary"
                     className="voice-trial-recommend"
                     disabled={
                       settingsBusy ||
@@ -1040,7 +1145,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                   <Button
                     disabled={settingsBusy}
                     loading={reloading}
-                    onClick={() => void reloadSettings()}
+                    onClick={requestSettingsReload}
                   >
                     {t("reload_settings")}
                   </Button>
@@ -1103,171 +1208,198 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                 setSaveMessage(null);
               }}
             >
-              <VoiceConfigurationPanel
-                parameters={
-                  <VoiceParameterFields
-                    voice={selected}
-                    disabled={settingsBusy}
-                    volume={formValues?.volume_percent}
-                    style={formValues?.style}
-                    resetDisabled={parametersAreDefault}
-                    onReset={() => {
-                      cancelPreview();
-                      const defaults = initialParameters(selected);
-                      form.setFieldsValue(defaults);
-                      setTrialParameters((current) => ({
-                        ...current,
-                        [selected.alias]: defaults
-                      }));
-                      updateDirty(form.getFieldsValue());
-                      setSaveMessage(null);
-                    }}
-                  />
-                }
-                personal={
-                  <Collapse
-                    ghost
-                    className="voice-library-notes"
-                    items={[
-                      {
-                        key: "notes",
-                        label: t("my_listening_notes"),
-                        extra: (
-                          <Typography.Text
-                            type={settingsDirty ? "warning" : "secondary"}
-                          >
-                            {settingsDirty
-                              ? t("unsaved")
-                              : t("visible_only_to_you")}
-                          </Typography.Text>
-                        ),
-                        forceRender: true,
-                        children: (
-                          <>
-                            <Form.Item
-                              name="notes"
-                              className="voice-library-notes-field"
-                              rules={[
-                                {
-                                  message: (
-                                    <VoiceText message="listening_notes_must_be_at_most_3000_characters" />
-                                  ),
-
-                                  validator: (_, value: string) =>
-                                    Array.from(value ?? "").length <= 3000
-                                      ? Promise.resolve()
-                                      : Promise.reject(
-                                          new Error(
-                                            "listening_notes_must_be_at_most_3000_characters"
-                                          )
-                                        )
+              <Tabs
+                activeKey={panel}
+                onChange={(key) => setPanel(key as VoicePanel)}
+                items={[
+                  {
+                    key: "tune",
+                    label: t("catalog_tuning"),
+                    forceRender: true,
+                    children: (
+                      <VoiceConfigurationPanel
+                        parameters={
+                          <VoiceParameterFields
+                            voice={selected}
+                            disabled={settingsBusy}
+                            volume={formValues?.volume_percent}
+                            style={formValues?.style}
+                            resetDisabled={parametersAreDefault}
+                            onReset={() => {
+                              cancelPreview();
+                              const defaults = initialParameters(selected);
+                              form.setFieldsValue(defaults);
+                              setTrialParameters((current) => ({
+                                ...current,
+                                [selected.alias]: defaults
+                              }));
+                              updateDirty(form.getFieldsValue());
+                              setSaveMessage(null);
+                            }}
+                          />
+                        }
+                        audition={
+                          <VoiceAuditionPanel
+                            key={selected.alias}
+                            voice={selected}
+                            source={selectedTrial!}
+                            canReadWords={canViewWords}
+                            readOnly={settingsBusy}
+                            onValidationChange={setTrialReady}
+                            onSourceChange={(source) => {
+                              cancelPreview();
+                              setTrialSources((current) => ({
+                                ...current,
+                                [selected.alias]: source
+                              }));
+                            }}
+                            canGenerate={canGenerate}
+                            canAudition={
+                              canGenerate &&
+                              trialReady &&
+                              selected.synthesis_available !== false
+                            }
+                            pending={pendingVoice === selected.alias}
+                            onAudition={() => void auditionDraft()}
+                            onCancelPreview={cancelPreview}
+                            preview={
+                              preview
+                                ? {
+                                    result: preview,
+                                    voice: preview.voice,
+                                    parameters: preview.parameters,
+                                    comparison: preview.comparison
+                                  }
+                                : null
+                            }
+                            error={error}
+                            player={player}
+                            adapter={selectedTrialAdapter}
+                            setting={voiceTrialSetting(
+                              selected,
+                              voiceParameters(selected),
+                              outputFormat
+                            )}
+                            registerStop={registerTrialToolsStop}
+                            ssmlDraft={ssmlDrafts[selected.alias]}
+                            onSsmlDraftChange={(draft) =>
+                              setSsmlDrafts((current) => ({
+                                ...current,
+                                [selected.alias]: draft
+                              }))
+                            }
+                            comparisonAction={
+                              <Button
+                                disabled={
+                                  settingsBusy ||
+                                  !canGenerate ||
+                                  !trialReady ||
+                                  !!voiceTrialIssue(selected, selectedTrial!) ||
+                                  selected.synthesis_available === false
                                 }
-                              ]}
-                            >
-                              <Input.TextArea
-                                aria-label={t("my_listening_notes")}
-                                rows={2}
-                                placeholder={t("record_your_listening_notes")}
-                              />
-                            </Form.Item>
-                            <Button
-                              loading={saving === "personal"}
-                              disabled={!library.isSuccess || settingsBusy}
-                              onClick={() => void save()}
-                            >
-                              {t("save_listening_notes")}
-                            </Button>
-                          </>
-                        )
-                      }
-                    ]}
-                  />
-                }
-                audition={
-                  <VoiceAuditionPanel
-                    key={selected.alias}
-                    voice={selected}
-                    source={selectedTrial!}
-                    canReadWords={canViewWords}
-                    readOnly={settingsBusy}
-                    onValidationChange={setTrialReady}
-                    onSourceChange={(source) => {
-                      cancelPreview();
-                      setTrialSources((current) => ({
-                        ...current,
-                        [selected.alias]: source
-                      }));
-                    }}
-                    canGenerate={canGenerate}
-                    canAudition={
-                      canGenerate &&
-                      trialReady &&
-                      selected.synthesis_available !== false
-                    }
-                    pending={pendingVoice === selected.alias}
-                    onAudition={() => void auditionDraft()}
-                    onCancelPreview={cancelPreview}
-                    preview={
-                      preview
-                        ? {
-                            result: preview,
-                            voice: preview.voice,
-                            parameters: preview.parameters,
-                            comparison: preview.comparison
-                          }
-                        : null
-                    }
-                    error={error}
-                    player={player}
-                    adapter={selectedTrialAdapter}
-                    setting={voiceTrialSetting(
-                      selected,
-                      voiceParameters(selected),
-                      outputFormat
-                    )}
-                    registerStop={registerTrialToolsStop}
-                    ssmlDraft={ssmlDrafts[selected.alias]}
-                    onSsmlDraftChange={(draft) =>
-                      setSsmlDrafts((current) => ({
-                        ...current,
-                        [selected.alias]: draft
-                      }))
-                    }
-                    comparisonAction={
-                      <Button
-                        disabled={
-                          settingsBusy ||
-                          !canGenerate ||
-                          !trialReady ||
-                          !!voiceTrialIssue(selected, selectedTrial!) ||
-                          selected.synthesis_available === false
+                                onClick={() =>
+                                  void audition(
+                                    selected,
+                                    settingsBaseline.current ??
+                                      initialParameters(selected),
+                                    voiceMessage("original_parameters")
+                                  )
+                                }
+                              >
+                                {t("preview_original_parameters")}
+                              </Button>
+                            }
+                            sourceAction={
+                              trialSources[selected.alias] && (
+                                <Button
+                                  type="link"
+                                  size="small"
+                                  disabled={settingsBusy}
+                                  onClick={restoreCommonText}
+                                >
+                                  {t("restore_shared_text")}
+                                </Button>
+                              )
+                            }
+                          />
                         }
-                        onClick={() =>
-                          void audition(
-                            selected,
-                            settingsBaseline.current ??
-                              initialParameters(selected),
-                            voiceMessage("original_parameters")
-                          )
-                        }
-                      >
-                        {t("preview_original_parameters")}
-                      </Button>
-                    }
-                    sourceAction={
-                      trialSources[selected.alias] && (
-                        <Button
-                          type="link"
-                          size="small"
-                          disabled={settingsBusy}
-                          onClick={restoreCommonText}
+                      />
+                    )
+                  },
+                  {
+                    key: "notes",
+                    label: t("my_listening_notes"),
+                    forceRender: true,
+                    children: (
+                      <div className="voice-catalog-notes-panel">
+                        {library.isError && (
+                          <RetryAlert
+                            title={t(
+                              "voice_information_and_personal_settings_could_not_be_loaded_you_c"
+                            )}
+                            retryLabel={t("retry_loading_information")}
+                            onRetry={requestSettingsReload}
+                          />
+                        )}
+                        <div className="voice-catalog-note-label">
+                          <strong>{t("my_listening_notes")}</strong>
+                          <Typography.Text type="secondary">
+                            {t("visible_only_to_you")}
+                          </Typography.Text>
+                        </div>
+                        <Form.Item
+                          name="notes"
+                          className="voice-library-notes-field"
+                          rules={[
+                            {
+                              message: (
+                                <VoiceText message="listening_notes_must_be_at_most_3000_characters" />
+                              ),
+
+                              validator: (_, value: string) =>
+                                Array.from(value ?? "").length <= 3000
+                                  ? Promise.resolve()
+                                  : Promise.reject(
+                                      new Error(
+                                        "listening_notes_must_be_at_most_3000_characters"
+                                      )
+                                    )
+                            }
+                          ]}
                         >
-                          {t("restore_shared_text")}
-                        </Button>
-                      )
-                    }
-                  />
-                }
+                          <Input.TextArea
+                            readOnly={!library.isSuccess}
+                            aria-label={t("my_listening_notes")}
+                            rows={6}
+                            placeholder={t("record_your_listening_notes")}
+                          />
+                        </Form.Item>
+                        <div className="voice-catalog-note-label">
+                          <Typography.Text type="secondary">
+                            {Array.from(formValues?.notes ?? "").length} / 3000
+                          </Typography.Text>
+                          <Button
+                            loading={saving === "personal"}
+                            disabled={!library.isSuccess || settingsBusy}
+                            onClick={() => void save()}
+                          >
+                            {t("save_listening_notes")}
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  },
+                  {
+                    key: "info",
+                    label: t("catalog_info"),
+                    children: (
+                      <VoiceCatalogInfo
+                        voice={selected}
+                        info={metadata.get(selected.alias)}
+                      />
+                    )
+                  }
+                ]}
               />
             </Form>
             {canEditDescription && (

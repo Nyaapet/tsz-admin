@@ -422,7 +422,6 @@ const fixedVoiceMessages = {
     "No voices are available. Ask an administrator to check the speech service configuration."
   ],
   actions: ["操作", "操作", "Actions"],
-  clear_filters: ["清除筛选", "清除篩選", "Clear filters"],
   synthesis_is_not_enabled_for_this_voice_or_language_its_capabilit: [
     "当前音色或语种尚未开放合成，能力需验证",
     "目前音色或語言尚未開放合成，能力須驗證",
@@ -453,7 +452,78 @@ const fixedVoiceMessages = {
   name_descending: ["名称倒序", "名稱降冪", "Name descending"],
   age_ascending: ["年龄升序", "年齡升冪", "Age ascending"],
   age_descending: ["年龄倒序", "年齡降冪", "Age descending"],
-  common_voice_filter: ["常用音色筛选", "常用音色篩選", "Filter common voices"],
+  catalog_discard_public: [
+    "放弃音色资料修改？",
+    "放棄音色資料修改？",
+    "Discard voice edits?"
+  ],
+  catalog_public_warning: [
+    "此字段尚未保存，继续会丢弃本次输入。",
+    "此欄位尚未儲存，繼續會捨棄這次輸入。",
+    "Continuing will discard the unsaved changes to this field."
+  ],
+  catalog_stop: [
+    "停止生成 {{name}}",
+    "停止產生 {{name}}",
+    "Stop generating {{name}}"
+  ],
+  catalog_pause: ["暂停试听 {{name}}", "暫停試聽 {{name}}", "Pause {{name}}"],
+  catalog_resume: ["继续试听 {{name}}", "繼續試聽 {{name}}", "Resume {{name}}"],
+  catalog_confirm_reload: ["确认载入", "確認載入", "Reload notes"],
+  catalog_confirm_reload_notes: [
+    "重新载入会替换当前未保存的听感。",
+    "重新載入會取代目前未儲存的聽感。",
+    "Reloading replaces your unsaved listening notes."
+  ],
+  catalog_confirm_restore: ["确认恢复", "確認恢復", "Restore description"],
+  catalog_restore_warning: [
+    "将用官方介绍替换当前中文介绍及未保存的输入。个人听感不受影响。",
+    "將以官方介紹取代目前的中文介紹及未儲存的輸入。個人聽感不受影響。",
+    "The official description will replace the Chinese description and any unsaved edits. Your listening notes will stay unchanged."
+  ],
+  catalog_close_preview: ["关闭试听", "關閉試聽", "Close preview"],
+  catalog_revoked: [
+    "音色资料编辑权限已撤回，未保存的输入已保留。",
+    "音色資料編輯權限已撤回，未儲存的輸入已保留。",
+    "Editing access has been revoked. Your unsaved changes are still available."
+  ],
+  catalog_totals: ["音色统计", "音色統計", "Voice counts"],
+  catalog_locale: ["语言 / 地区", "語言 / 地區", "Language / region"],
+  catalog_description: ["音色介绍", "音色介紹", "Description"],
+  catalog_id: ["音色 ID", "音色 ID", "Voice ID"],
+  catalog_reset: ["重置", "重設", "Reset"],
+  catalog_filters: ["目录筛选", "目錄篩選", "Voice filters"],
+  catalog_more_filters: ["更多筛选", "更多篩選", "More filters"],
+  catalog_less_filters: ["收起筛选", "收起篩選", "Fewer filters"],
+  catalog_remove_filter: [
+    "移除{{filter}}",
+    "移除{{filter}}",
+    "Remove {{filter}}"
+  ],
+  catalog_all_accents: ["全部口音", "全部口音", "All accents"],
+  catalog_more: [
+    "{{name}} 更多操作",
+    "{{name}} 更多操作",
+    "More actions for {{name}}"
+  ],
+  catalog_info: ["音色资料", "音色資料", "Voice details"],
+  catalog_tuning: ["参数与试听", "參數與試聽", "Parameters and preview"],
+  catalog_session: [
+    "试听稿仅本页有效",
+    "試聽稿僅本頁有效",
+    "Preview changes last for this page only"
+  ],
+  catalog_unavailable: [
+    "暂未开放合成",
+    "暫未開放合成",
+    "Synthesis unavailable"
+  ],
+  catalog_traits: ["音色特征", "音色特徵", "Characteristics"],
+  catalog_public: [
+    "有音色查看权限的管理员可见",
+    "有音色檢視權限的管理員可見",
+    "Visible to administrators who can view voices"
+  ],
   search_voices: ["搜索音色", "搜尋音色", "Search voices"],
   search_names_descriptions_or_listening_notes: [
     "搜索名称、介绍或听感",

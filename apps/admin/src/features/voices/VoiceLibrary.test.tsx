@@ -231,9 +231,9 @@ function editDescription() {
 
 function notesInput(container?: HTMLElement) {
   const view = container ? within(container) : screen;
-  const toggle = namedButton("我的听感", container);
-  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
-  return view.getByLabelText("我的听感");
+  const toggle = view.getByRole("tab", { name: /我的听感/ });
+  if (toggle.getAttribute("aria-selected") !== "true") fireEvent.click(toggle);
+  return view.getByRole("textbox", { name: "我的听感" });
 }
 
 function result(name: string): AdminSpeechPreviewResponse {
@@ -934,6 +934,10 @@ describe("配音中心", () => {
     const pending = deferred<{ items: [] }>();
     vi.mocked(api.speech.library).mockImplementationOnce(() => pending.promise);
     fireEvent.click(reload);
+    expect(api.speech.library).toHaveBeenCalledTimes(1);
+    fireEvent.click(await screen.findByRole("button", { name: "确认载入" }));
+    await waitFor(() => expect(api.speech.library).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
     fireEvent.click(within(screen.getByRole("dialog")).getByLabelText("关闭"));
     expect(notesInput()).toHaveValue("不能丢失的笔记");
     expect(screen.getByLabelText("合成语速")).toBeDisabled();
@@ -1004,10 +1008,9 @@ describe("配音中心", () => {
     });
     expect(screen.queryByLabelText("试听 Sonia")).toBeNull();
     expect(screen.getByLabelText("试听 Guy")).toBeEnabled();
-    fireEvent.click(namedButton("常用音色筛选"));
     fireEvent.click(screen.getByLabelText("只看常用"));
     expect(screen.getByText("未找到符合条件的数据")).toBeVisible();
-    fireEvent.click(namedButton("清除筛选"));
+    fireEvent.click(namedButton("重置"));
     expect(screen.getByLabelText("试听 Sonia")).toBeVisible();
     expect(screen.getByLabelText("试听 Guy")).toBeVisible();
   }, 10_000);
@@ -1029,7 +1032,7 @@ describe("配音中心", () => {
       target: { value: "Voice 12" }
     });
     expect(screen.getByLabelText("试听 Voice 12")).toBeVisible();
-    fireEvent.click(namedButton("清除筛选"));
+    fireEvent.click(namedButton("重置"));
     expect(screen.getByLabelText("试听 Voice 1")).toBeVisible();
     expect(screen.queryByLabelText("试听 Voice 12")).toBeNull();
   });
@@ -1182,6 +1185,9 @@ describe("配音中心", () => {
     );
     await screen.findByText(/资料已在其他页面修改/);
     expect(description).toHaveValue("我的介绍草稿");
+    fireEvent.click(namedButton("重新载入"));
+    fireEvent.click(await screen.findByText("继续编辑"));
+    expect(description).toHaveValue("我的介绍草稿");
   });
 
   it("按听感筛选后保存新听感仍保留表格介绍草稿，取消编辑后恢复筛选", async () => {
@@ -1234,6 +1240,10 @@ describe("配音中心", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByLabelText("中文介绍")).toHaveValue("清晰自然");
     fireEvent.click(namedButton(/^取\s*消$/));
+    fireEvent.click(await screen.findByText("继续编辑"));
+    expect(screen.getByLabelText("中文介绍")).toHaveValue("清晰自然");
+    fireEvent.click(namedButton(/^取\s*消$/));
+    fireEvent.click(await screen.findByText("放弃修改"));
     await waitFor(() =>
       expect(screen.queryByLabelText("调节 Sonia 声音")).toBeNull()
     );
@@ -1256,15 +1266,20 @@ describe("配音中心", () => {
       accent_revision: 2
     };
     vi.mocked(api.speech.library).mockResolvedValue({ items: [original] });
-    const saveAccent = vi.spyOn(api.speech, "saveAccent").mockResolvedValue({
+    const pendingAccent =
+      deferred<AdminVoiceLibraryResponse["items"][number]>();
+    const saveAccent = vi
+      .spyOn(api.speech, "saveAccent")
+      .mockReturnValue(pendingAccent.promise);
+    const savedAccent = {
       ...original,
       notes: "过期听感",
       personal_revision: 1,
       description_zh: "过期介绍",
       description_revision: 1,
-      accent: "us",
+      accent: "us" as const,
       accent_revision: 3
-    });
+    };
     mount();
     fireEvent.click(await screen.findByLabelText("编辑 Sonia 口音"));
     const select = labelledControl("当前口音归属");
@@ -1284,6 +1299,10 @@ describe("配音中心", () => {
       items: [{ ...sonia, accent: "us" }, guy]
     });
     fireEvent.click(screen.getByText("保存口音"));
+    await waitFor(() => expect(saveAccent).toHaveBeenCalledTimes(1));
+    expect(select).toBeDisabled();
+    expect(namedButton(/取\s*消/)).toBeDisabled();
+    await act(async () => pendingAccent.resolve(savedAccent));
     await screen.findByText("口音归属已保存。");
     expect(saveAccent).toHaveBeenCalledWith(sonia.alias, {
       accent: "us",
@@ -1304,7 +1323,7 @@ describe("配音中心", () => {
       accent_revision: 3
     });
     const row = screen.getByLabelText("调节 Sonia 声音").closest("tr")!;
-    expect(within(row).getByText("英国")).toBeVisible();
+    expect(within(row).getByText("英语 · 英国")).toBeVisible();
     expect(within(row).getByText("美式")).toBeVisible();
   });
 
@@ -1330,6 +1349,11 @@ describe("配音中心", () => {
     await screen.findByLabelText("调节 Sonia 声音");
     editDescription();
     fireEvent.click(screen.getByText("恢复官方介绍"));
+    expect(restore).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "继续编辑" }));
+    expect(screen.getByLabelText("中文介绍")).toHaveValue("自定义介绍");
+    fireEvent.click(namedButton("恢复官方介绍"));
+    fireEvent.click(await screen.findByRole("button", { name: "确认恢复" }));
     await screen.findByText("已恢复官方介绍。");
     expect(restore).toHaveBeenCalledWith(sonia.alias, { base_revision: 4 });
     expect(api.speech.saveDescription).not.toHaveBeenCalled();
@@ -1662,7 +1686,14 @@ describe("配音中心", () => {
     fireEvent.change(screen.getByLabelText("合成语速"), {
       target: { value: "" }
     });
+    fireEvent.click(screen.getByRole("tab", { name: "音色资料" }));
     fireEvent.click(screen.getByText("加入分组推荐"));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "参数与试听" })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      )
+    );
     expect(await screen.findByText("请输入 0.50 至 1.50 倍速")).toBeVisible();
     expect(screen.queryByLabelText("推荐分组")).toBeNull();
   });
@@ -1812,8 +1843,8 @@ it("切语言保留听感、保存冲突与已打开的放弃确认，不重新�
   const view = render(content("zh-Hans"));
   fireEvent.click(await screen.findByLabelText("调节 Sonia 声音"));
   const notes = notesInput();
-  const notesToggle = namedButton("我的听感");
-  expect(notesToggle).toHaveAttribute("aria-expanded", "true");
+  const notesToggle = screen.getByRole("tab", { name: /我的听感/ });
+  expect(notesToggle).toHaveAttribute("aria-selected", "true");
   fireEvent.change(notes, { target: { value: "保留听感 raw notes" } });
   const calls = [
     vi.mocked(api.speech.voices).mock.calls.length,
@@ -1823,7 +1854,7 @@ it("切语言保留听感、保存冲突与已打开的放弃确认，不重新�
     view.rerender(content(locale));
     expect(notes).toBeInTheDocument();
     expect(notesToggle).toBeInTheDocument();
-    expect(notesToggle).toHaveAttribute("aria-expanded", "true");
+    expect(notesToggle).toHaveAttribute("aria-selected", "true");
     expect(notes).toHaveValue("保留听感 raw notes");
     expect(api.speech.saveSettings).not.toHaveBeenCalled();
     expect([
@@ -1859,4 +1890,145 @@ it("切语言保留听感、保存冲突与已打开的放弃确认，不重新�
   expect(notes).toHaveValue("保留听感 raw notes");
   expect(api.speech.saveSettings).toHaveBeenCalledTimes(1);
   await screen.findByText(/Settings changed in another page/);
+});
+
+it("试听文本恢复默认，抽屉切换资料与听感后保留参数和输入", async () => {
+  mount();
+  const open = await screen.findByLabelText("调节 Sonia 声音");
+  const text = screen.getByLabelText("共用试听文本") as HTMLTextAreaElement;
+  const initial = text.value;
+  fireEvent.change(text, { target: { value: "Something else" } });
+  fireEvent.click(namedButton("恢复默认"));
+  expect(text).toHaveValue(initial);
+  fireEvent.click(open);
+  fireEvent.change(screen.getByLabelText("合成音量"), {
+    target: { value: "75" }
+  });
+  fireEvent.change(notesInput(), { target: { value: "未保存试听笔记" } });
+  fireEvent.click(screen.getByRole("tab", { name: "音色资料" }));
+  expect(screen.getByText(sonia.alias)).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "参数与试听" }));
+  expect(screen.getByLabelText("合成音量")).toHaveValue("75");
+  expect(notesInput()).toHaveValue("未保存试听笔记");
+  expect(api.speech.saveSettings).not.toHaveBeenCalled();
+  expect(api.speech.preview).not.toHaveBeenCalled();
+});
+
+it("目录试听失败可按原音色重试，关闭播放器不清空共用文本", async () => {
+  vi.mocked(api.speech.preview).mockRejectedValueOnce(
+    new HttpError(503, "offline")
+  );
+  mount();
+  const play = await screen.findByLabelText("试听 Sonia");
+  fireEvent.change(screen.getByLabelText("共用试听文本"), {
+    target: { value: "Try again." }
+  });
+  fireEvent.click(play);
+  const retry = await screen.findByRole("button", { name: "重试" });
+  fireEvent.click(retry);
+  await screen.findByLabelText("Sonia 试听播放器");
+  expect(api.speech.preview).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(api.speech.preview).mock.calls[1]![0]).toEqual(
+    vi.mocked(api.speech.preview).mock.calls[0]![0]
+  );
+  fireEvent.click(screen.getByLabelText("关闭试听"));
+  expect(screen.queryByLabelText("Sonia 试听播放器")).toBeNull();
+  expect(screen.getByLabelText("共用试听文本")).toHaveValue("Try again.");
+});
+
+it("同时编辑多个字段，撤销编辑权限保留原稿但禁止提交", async () => {
+  setPermissions(["words.access", "speech.global_dubbing"]);
+  mount();
+  await screen.findByLabelText("调节 Sonia 声音");
+  editDescription();
+  fireEvent.change(screen.getByLabelText("中文介绍"), {
+    target: { value: "保留本地输入" }
+  });
+  fireEvent.click(screen.getByLabelText("编辑 Guy 介绍"));
+  expect(screen.getAllByLabelText("中文介绍")).toHaveLength(2);
+  act(() => setPermissions(["words.access"]));
+  expect(screen.getByDisplayValue("保留本地输入")).toHaveAttribute("readonly");
+  for (const button of screen.getAllByRole("button", { name: "保存介绍" }))
+    expect(button).toBeDisabled();
+  expect(
+    screen.getByText("音色资料编辑权限已撤回，未保存的输入已保留。")
+  ).toBeVisible();
+});
+
+it("音色资料读取失败只暂停依赖资料的编辑，目录重试成功后恢复权限", async () => {
+  setPermissions(["speech.global_dubbing", "words.access", "speech.generate"]);
+  vi.mocked(api.speech.library).mockRejectedValueOnce(new Error("offline"));
+  mount();
+  const retry = await screen.findByText("重试资料");
+  expect(await screen.findByLabelText("试听 Sonia")).toBeEnabled();
+  expect(screen.getByLabelText("编辑 Sonia 介绍")).toBeDisabled();
+  expect(screen.getByLabelText("调节 Sonia 声音")).toBeEnabled();
+  fireEvent.click(retry);
+  await waitFor(() =>
+    expect(screen.getByLabelText("编辑 Sonia 介绍")).toBeEnabled()
+  );
+  expect(api.speech.saveDescription).not.toHaveBeenCalled();
+});
+
+it("资料未加载时可以在抽屉内重试并读回原听感与版本", async () => {
+  vi.mocked(api.speech.library)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({
+      items: [
+        {
+          voice_alias: sonia.alias,
+          description_zh: null,
+          description_revision: 0,
+          parameters: null,
+          notes: "原笔记",
+          personal_revision: 9
+        }
+      ]
+    });
+  mount();
+  await screen.findByText("重试资料");
+  fireEvent.click(await screen.findByLabelText("调节 Sonia 声音"));
+  const dialog = screen.getByRole("dialog");
+  expect(notesInput(dialog)).toHaveAttribute("readonly");
+  fireEvent.click(within(dialog).getByText("重试资料"));
+  await waitFor(() => expect(notesInput(dialog)).toHaveValue("原笔记"));
+  expect(notesInput(dialog)).not.toHaveAttribute("readonly");
+});
+
+it("目录行可取消生成，播放中按同一行暂停或继续而不重复请求", async () => {
+  const pending = deferred<AdminSpeechPreviewResponse>();
+  vi.mocked(api.speech.preview).mockReturnValueOnce(pending.promise);
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, "play")
+    .mockResolvedValue(undefined);
+  mount();
+  fireEvent.click(await screen.findByLabelText("试听 Sonia"));
+  const signal = vi.mocked(api.speech.preview).mock.calls[0]![1]!;
+  fireEvent.click(screen.getByLabelText("停止生成 Sonia"));
+  expect(signal.aborted).toBe(true);
+  await act(async () => pending.resolve(result("cancelled")));
+  fireEvent.click(screen.getByLabelText("试听 Sonia"));
+  const audio = await screen.findByLabelText("Sonia 试听播放器");
+  fireEvent.play(audio);
+  fireEvent.click(screen.getByLabelText("暂停试听 Sonia"));
+  expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
+  fireEvent.pause(audio);
+  fireEvent.click(screen.getByLabelText("继续试听 Sonia"));
+  expect(play).toHaveBeenCalledTimes(1);
+  expect(api.speech.preview).toHaveBeenCalledTimes(2);
+});
+
+it("通过更多菜单打开资料，关闭时回到对应的更多按钮", async () => {
+  mount();
+  const more = await screen.findByLabelText("Sonia 更多操作");
+  fireEvent.click(more);
+  const item = await screen.findByRole("menuitem", { name: "音色资料" });
+  item.focus();
+  fireEvent.click(item);
+  expect(await screen.findByRole("tab", { name: "音色资料" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  fireEvent.click(within(screen.getByRole("dialog")).getByLabelText("关闭"));
+  await waitFor(() => expect(more).toHaveFocus());
 });
