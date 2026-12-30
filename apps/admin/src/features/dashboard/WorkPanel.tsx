@@ -10,7 +10,6 @@ import type { LookupIssueCategory } from "@tsz/api-client";
 import { Button, Card, EmptyState, Tag } from "@tsz/ui/admin/display";
 import { Segmented } from "@tsz/ui/admin/forms";
 import {
-  CheckCheckIcon,
   ChevronRightIcon,
   CircleAlertIcon,
   GraduationCapIcon,
@@ -97,14 +96,14 @@ function FirstItem({ first }: { first?: QueueFirst }) {
   return <time dateTime={first.submittedAt}>{t("submitted", { date })}</time>;
 }
 
-export function WorkPanel({ profile }: { profile: AdminProfile }) {
-  const { t, i18n } = useDashboardTranslation();
+export function useWorkQueues(profile: AdminProfile | null) {
+  const { t } = useDashboardTranslation();
   const { t: nav } = useAdminTranslation();
   const { t: issue } = useLookupIssueText();
-  const [search, setSearch] = useSearchParams();
   const client = useQueryClient();
-  const canLookup = hasAdminPermission(profile, "words.edit");
-  const canReview = hasAdminPermission(profile, "wordlists.review");
+  const canLookup = !!profile && hasAdminPermission(profile, "words.edit");
+  const canReview =
+    !!profile && hasAdminPermission(profile, "wordlists.review");
   const canVerify = hasAdminPermission(profile, "teacherapply.review");
   const queues: Queue[] = [];
   if (canLookup) {
@@ -199,8 +198,8 @@ export function WorkPanel({ profile }: { profile: AdminProfile }) {
     queries: queues.map((queue) => ({
       queryKey: [
         "admin-dashboard",
-        profile.id,
-        profile.permission_version,
+        profile?.id,
+        profile?.permission_version,
         "queue",
         queue.path
       ],
@@ -211,15 +210,30 @@ export function WorkPanel({ profile }: { profile: AdminProfile }) {
       staleTime: 0
     }))
   });
+  const rows = queues.map((queue, i) => ({ ...queue, result: results[i]! }));
+  const allClear =
+    rows.length > 0 &&
+    rows.every(({ result }) => result.isSuccess && result.data.total === 0);
+  return { rows, allClear, canLookup, canReview, canVerify };
+}
+
+export function WorkPanel({
+  profile,
+  queues
+}: {
+  profile: AdminProfile;
+  queues: ReturnType<typeof useWorkQueues>;
+}) {
+  const { t, i18n } = useDashboardTranslation();
+  const { t: nav } = useAdminTranslation();
+  const [search, setSearch] = useSearchParams();
+  const { rows, allClear, canLookup, canReview, canVerify } = queues;
+  const showQueue = rows.length > 0 && !allClear;
   const requested = search.get("scope");
   const scope =
     canLookup && (requested === "mine" || requested === "team")
       ? requested
       : "all";
-  const rows = queues.map((queue, i) => ({ ...queue, result: results[i]! }));
-  const empty = rows.every(
-    ({ result }) => result.isSuccess && result.data.total === 0
-  );
   const visible = rows.filter(
     ({ scope: owner, result }) =>
       (scope === "all" || owner === scope) &&
@@ -272,173 +286,163 @@ export function WorkPanel({ profile }: { profile: AdminProfile }) {
     add("/voices/library", nav("nav_voices"), MicIcon);
   }
   add("/wordlists", nav("nav_wordlists_entries"), "wordlists");
-  if (!links.length && !queues.length) return null;
+  if (!links.length && !showQueue) return null;
 
   return (
     <section
-      className={`dashboard-work${empty || !links.length ? " dashboard-work-wide" : ""}`}
+      className={`dashboard-work${!showQueue || !links.length ? " dashboard-work-wide" : ""}`}
       data-compact={
-        (!empty && visible.length <= 2 && links.length >= 3) || undefined
+        (showQueue && visible.length <= 2 && links.length >= 3) || undefined
       }
       aria-label={t("operations")}
     >
-      {queues.length > 0 &&
-        (empty ? (
-          <Card className="dashboard-clear">
-            <span className="dashboard-queue-clear" role="status">
-              <CheckCheckIcon aria-hidden="true" />
-              {t("queue_empty")}
-            </span>
-          </Card>
-        ) : (
-          <div className="dashboard-queue">
-            <Card
-              role="region"
-              aria-labelledby="queue-title"
-              title={
-                <div className="dashboard-queue-title">
-                  <h2 id="queue-title" className="dashboard-panel-title">
-                    {t("queue")}
-                  </h2>
-                  <span
-                    className={
-                      canLookup && !failed ? "sr-only" : "dashboard-total"
-                    }
-                    role="status"
-                    data-failed={failed || undefined}
-                  >
-                    {failed ? (
+      {showQueue && (
+        <div className="dashboard-queue">
+          <Card
+            role="region"
+            aria-labelledby="queue-title"
+            title={
+              <div className="dashboard-queue-title">
+                <h2 id="queue-title" className="dashboard-panel-title">
+                  {t("queue")}
+                </h2>
+                <span
+                  className={
+                    canLookup && !failed ? "sr-only" : "dashboard-total"
+                  }
+                  role="status"
+                  data-failed={failed || undefined}
+                >
+                  {failed ? (
+                    <>
+                      <CircleAlertIcon aria-hidden="true" />
+                      {t("queue_failed")}
+                    </>
+                  ) : typeof total === "number" ? (
+                    t("queue_count", { count: total })
+                  ) : (
+                    "…"
+                  )}
+                </span>
+              </div>
+            }
+            extra={
+              canLookup && (
+                <Segmented<Scope | "all">
+                  className="dashboard-switch dashboard-scopes"
+                  data-view={scope}
+                  aria-label={t("queue_scope")}
+                  options={(["all", "mine", "team"] as const).map((value) => ({
+                    value,
+                    label: (
                       <>
-                        <CircleAlertIcon aria-hidden="true" />
-                        {t("queue_failed")}
+                        {t(value)}
+                        <span className="dashboard-scope-count">
+                          {countFor(value).toLocaleString(i18n.language)}
+                        </span>
                       </>
-                    ) : typeof total === "number" ? (
-                      t("queue_count", { count: total })
-                    ) : (
-                      "…"
-                    )}
-                  </span>
-                </div>
-              }
-              extra={
-                canLookup && (
-                  <Segmented<Scope | "all">
-                    className="dashboard-switch dashboard-scopes"
-                    data-view={scope}
-                    aria-label={t("queue_scope")}
-                    options={(["all", "mine", "team"] as const).map(
-                      (value) => ({
-                        value,
-                        label: (
-                          <>
-                            {t(value)}
-                            <span className="dashboard-scope-count">
-                              {countFor(value).toLocaleString(i18n.language)}
-                            </span>
-                          </>
-                        )
-                      })
-                    )}
-                    value={scope}
-                    onChange={(value) => {
-                      const next = new URLSearchParams(search);
-                      if (value === "all") next.delete("scope");
-                      else next.set("scope", value);
-                      setSearch(next, { replace: true });
-                    }}
-                  />
-                )
-              }
-            >
-              {!visible.length ? (
-                <EmptyState
-                  className="dashboard-queue-empty"
-                  title={t("queue_empty")}
+                    )
+                  }))}
+                  value={scope}
+                  onChange={(value) => {
+                    const next = new URLSearchParams(search);
+                    if (value === "all") next.delete("scope");
+                    else next.set("scope", value);
+                    setSearch(next, { replace: true });
+                  }}
                 />
-              ) : (
-                <>
-                  <div className="dashboard-queue-head" aria-hidden="true">
-                    <span>{t("item")}</span>
-                    <span>{t("status")}</span>
-                    <span className="dashboard-preview">{t("first")}</span>
-                    <span>{t("scope")}</span>
-                    <span>{t("quantity")}</span>
-                  </div>
-                  <div className="dashboard-links">
-                    {visible.map(
-                      ({
-                        path,
-                        label,
-                        icon: Icon,
-                        scope: owner,
-                        processing,
-                        status,
-                        onOpen,
-                        result
-                      }) => (
-                        <div key={path} className="dashboard-row">
-                          <Link
-                            to={path}
-                            onClick={onOpen}
-                            className="dashboard-link"
+              )
+            }
+          >
+            {!visible.length ? (
+              <EmptyState
+                className="dashboard-queue-empty"
+                title={t("queue_empty")}
+              />
+            ) : (
+              <>
+                <div className="dashboard-queue-head" aria-hidden="true">
+                  <span>{t("item")}</span>
+                  <span>{t("status")}</span>
+                  <span className="dashboard-preview">{t("first")}</span>
+                  <span>{t("scope")}</span>
+                  <span>{t("quantity")}</span>
+                </div>
+                <div className="dashboard-links">
+                  {visible.map(
+                    ({
+                      path,
+                      label,
+                      icon: Icon,
+                      scope: owner,
+                      processing,
+                      status,
+                      onOpen,
+                      result
+                    }) => (
+                      <div key={path} className="dashboard-row">
+                        <Link
+                          to={path}
+                          onClick={onOpen}
+                          className="dashboard-link"
+                        >
+                          <span className="dashboard-queue-label">
+                            <span className="dashboard-link-icon">
+                              <Icon aria-hidden="true" />
+                            </span>
+                            <strong>{label}</strong>
+                          </span>
+                          <Tag color={processing ? "processing" : "warning"}>
+                            {status}
+                          </Tag>
+                          <span
+                            className="dashboard-preview"
+                            data-error={result.isError || undefined}
                           >
-                            <span className="dashboard-queue-label">
-                              <span className="dashboard-link-icon">
-                                <Icon aria-hidden="true" />
-                              </span>
-                              <strong>{label}</strong>
-                            </span>
-                            <Tag color={processing ? "processing" : "warning"}>
-                              {status}
-                            </Tag>
-                            <span
-                              className="dashboard-preview"
-                              data-error={result.isError || undefined}
-                            >
-                              {result.isError ? (
-                                t("read_failed")
-                              ) : result.isPending ? (
-                                <span className="dashboard-placeholder" />
-                              ) : (
-                                <FirstItem first={result.data.first} />
-                              )}
-                            </span>
-                            <span className="dashboard-scope">{t(owner)}</span>
-                            <span className="dashboard-link-count">
-                              {result.isError ? (
-                                "—"
-                              ) : result.isPending ? (
-                                <span className="dashboard-placeholder" />
-                              ) : (
-                                result.data.total.toLocaleString(i18n.language)
-                              )}
-                            </span>
-                            {!result.isError && (
-                              <ChevronRightIcon aria-hidden="true" />
+                            {result.isError ? (
+                              t("read_failed")
+                            ) : result.isPending ? (
+                              <span className="dashboard-placeholder" />
+                            ) : (
+                              <FirstItem first={result.data.first} />
                             )}
-                          </Link>
-                          {result.isError && (
-                            <Button
-                              size="small"
-                              type="link"
-                              loading={result.isFetching}
-                              aria-label={t("retry_queue", {
-                                name: `${label} · ${status}`
-                              })}
-                              onClick={() => void result.refetch()}
-                            >
-                              {t("retry")}
-                            </Button>
+                          </span>
+                          <span className="dashboard-scope">{t(owner)}</span>
+                          <span className="dashboard-link-count">
+                            {result.isError ? (
+                              "—"
+                            ) : result.isPending ? (
+                              <span className="dashboard-placeholder" />
+                            ) : (
+                              result.data.total.toLocaleString(i18n.language)
+                            )}
+                          </span>
+                          {!result.isError && (
+                            <ChevronRightIcon aria-hidden="true" />
                           )}
-                        </div>
-                      )
-                    )}
-                  </div>
-                </>
-              )}
-            </Card>
-          </div>
-        ))}
+                        </Link>
+                        {result.isError && (
+                          <Button
+                            size="small"
+                            type="link"
+                            loading={result.isFetching}
+                            aria-label={t("retry_queue", {
+                              name: `${label} · ${status}`
+                            })}
+                            onClick={() => void result.refetch()}
+                          >
+                            {t("retry")}
+                          </Button>
+                        )}
+                      </div>
+                    )
+                  )}
+                </div>
+              </>
+            )}
+          </Card>
+        </div>
+      )}
       {links.length > 0 && (
         <Card
           role="region"
