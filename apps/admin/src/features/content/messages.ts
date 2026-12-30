@@ -430,18 +430,11 @@ export const contentMessages = {
     "審核紀錄載入失敗",
     "Could not load review history"
   ],
-  loading_reviews: [
-    "读取审核记录…",
-    "讀取審核紀錄…",
-    "Loading review history…"
-  ],
   no_public_review: [
     "尚未提交公开审核",
     "尚未提交公開審核",
     "Not submitted for public review"
   ],
-  no_reviews: ["暂无审核记录", "暫無審核紀錄", "No review history"],
-  submitted_name: ["申请名称", "申請名稱", "Submitted name"],
   submitted_at: ["提交时间", "提交時間", "Submitted at"],
   reviewer: ["审核人", "審核者", "Reviewer"],
   not_provided: ["未提供", "未提供", "Not provided"],
@@ -452,13 +445,15 @@ export const contentMessages = {
   reviewed_at_prefix: ["审核时间：", "審核時間：", "Reviewed at: "],
   review_reason_prefix: ["审核意见：", "審核意見：", "Review comments: "],
   entries_failed: ["词条加载失败", "詞條載入失敗", "Could not load entries"],
-  loading_entries: ["读取词条…", "讀取詞條…", "Loading entries…"],
   audio_unavailable: [
     "语音暂不可用，仍可查看词表内容",
     "語音暫時無法使用，仍可檢視詞表內容",
     "Audio is unavailable. Word list content is still accessible."
   ],
   no_items: ["暂无词项", "暫無詞項", "No entries"],
+  wordlist_author_note: ["作者备注", "作者備註", "Author’s note"],
+  wordlist_british: ["英式", "英式", "UK"],
+  wordlist_american: ["美式", "美式", "US"],
   custom_entry: ["自定义词条", "自訂詞條", "Custom entry"],
   platform_entry: ["平台词条", "平台詞條", "Platform entry"],
   content_unavailable: ["内容不可用", "內容無法使用", "Content unavailable"],

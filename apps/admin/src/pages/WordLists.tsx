@@ -225,7 +225,7 @@ function Management({ adminId }: { adminId: string }) {
       {selected && (
         <WordlistDetails
           key={selected.wordlist.id}
-          list={selected.wordlist}
+          row={selected}
           adminId={adminId}
           onClose={() => setSelected(null)}
         />

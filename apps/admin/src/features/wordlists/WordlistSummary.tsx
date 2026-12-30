@@ -30,11 +30,7 @@ export function WordlistVisibility({ row }: { row: AdminWordlist }) {
     />
   );
 }
-export function WordlistReviewState({
-  state
-}: {
-  state: AdminWordlist["review_state"] | "cancelled";
-}) {
+export function WordlistReviewState({ state }: { state: string }) {
   const { t } = useContentTranslation();
   switch (state) {
     case "none":
@@ -49,6 +45,8 @@ export function WordlistReviewState({
       return <Tag color="error">{t("review_rejected")}</Tag>;
     case "cancelled":
       return <Tag>{t("cancelled")}</Tag>;
+    default:
+      return <Tag>{state}</Tag>;
   }
 }
 export function WordlistTime({ value }: { value: string | null }) {

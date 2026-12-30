@@ -370,13 +370,13 @@ it("management shows one row per review without loading word details or decision
   fireEvent.click(await screen.findByText("审核记录"));
   expect(await screen.findByText("提交名称")).toBeVisible();
   expect(screen.getByText("已驳回")).toBeVisible();
-  expect(screen.getByText("提交名称").closest("tr")).toHaveTextContent(
+  expect(screen.getByText("提交名称").closest("article")).toHaveTextContent(
     "待审核"
   );
-  expect(screen.getByText("旧申请名称").closest("tr")).toHaveTextContent(
+  expect(screen.getByText("旧申请名称").closest("article")).toHaveTextContent(
     "内容不完整"
   );
-  expect(screen.getByText("旧申请名称").closest("tr")).toHaveTextContent(
+  expect(screen.getByText("旧申请名称").closest("article")).toHaveTextContent(
     "审核老师"
   );
   expect(screen.queryByText("提交时冻结的注释")).not.toBeInTheDocument();
@@ -1063,6 +1063,7 @@ it("reads custom and platform words with their own definitions and author notes"
   ).closest("article")!;
   expect(within(custom).getByText("自定义词条")).toBeVisible();
   expect(within(custom).getByText("恍然大悟 思路突然清晰")).toBeVisible();
+  expect(within(custom).getByText("作者备注")).toBeVisible();
   expect(within(custom).getByText("自定义词的作者注")).toBeVisible();
   const platform = screen
     .getByRole("heading", { name: /^clarity$/ })
@@ -1447,4 +1448,66 @@ it("删除末页唯一一条后按回读总页数返回上一页", async () => {
   expect(await screen.findByText("上一页词表")).toBeVisible();
   expect(screen.getByRole("button", { name: "下一页" })).toBeDisabled();
   expect(vi.mocked(api.wordlists.management).mock.lastCall?.[0]?.page).toBe(1);
+});
+
+it("管理详情显示完整 ID、互动统计，分页不串到申请快照，返回当前内容重置到第一页", async () => {
+  const list = {
+    ...row,
+    like_count: 0,
+    tip_amount: "9007199254740993",
+    wordlist: { ...row.wordlist, id: "full-wordlist-id", item_count: 21 }
+  };
+  vi.mocked(api.wordlists.management).mockResolvedValue({
+    items: [list],
+    pagination
+  });
+  vi.mocked(api.wordlists.currentItems).mockImplementation(async (_, q) => ({
+    items: [
+      {
+        entry_id: "item",
+        entry: null,
+        position: 0,
+        author_note: q?.page === 2 ? "最后一条" : "第一条"
+      }
+    ],
+    revision: 4,
+    pagination: { ...pagination, page: q?.page ?? 1, total: 21, total_pages: 2 }
+  }));
+  mount();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /查看「待审词表/ })
+  );
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(drawer.getByText("full-wordlist-id")).toBeVisible();
+  expect(drawer.getByText("点赞 0")).toBeVisible();
+  expect(drawer.getByText("收藏 —")).toBeVisible();
+  expect(drawer.getByText("投币 9007199254740993")).toBeVisible();
+  await drawer.findByText("第一条");
+  fireEvent.click(drawer.getByRole("button", { name: "下一页" }));
+  expect(await drawer.findByText("最后一条")).toBeVisible();
+  expect(drawer.getByText(/21–21.*21 个词条/)).toBeVisible();
+  fireEvent.click(drawer.getByRole("tab", { name: "审核记录" }));
+  await drawer.findByText("提交名称");
+  expect(drawer.queryByRole("button", { name: "下一页" })).toBeNull();
+  expect(api.wordlists.items).not.toHaveBeenCalled();
+  fireEvent.click(drawer.getByRole("tab", { name: "当前内容" }));
+  expect(await drawer.findByText("第一条")).toBeVisible();
+  expect(drawer.queryByText("最后一条")).toBeNull();
+});
+it("审核记录失败后单独重试，不请求快照或展示审核操作", async () => {
+  vi.mocked(api.wordlists.reviews)
+    .mockRejectedValueOnce(new Error("network"))
+    .mockResolvedValueOnce({ withdraw_reason: null, items: [] });
+  mount();
+  fireEvent.click(
+    await screen.findByRole("button", { name: /查看「待审词表/ })
+  );
+  const drawer = within(await screen.findByRole("dialog"));
+  fireEvent.click(drawer.getByRole("tab", { name: "审核记录" }));
+  await drawer.findByText("审核记录加载失败");
+  expect(drawer.queryByText("尚未提交公开审核")).toBeNull();
+  fireEvent.click(drawer.getByRole("button", { name: "重试" }));
+  await drawer.findByText("尚未提交公开审核");
+  expect(api.wordlists.items).not.toHaveBeenCalled();
+  expect(drawer.queryByRole("button", { name: "通过审核" })).toBeNull();
 });

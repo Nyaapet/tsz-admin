@@ -8,11 +8,13 @@ import { api } from "@/lib/auth";
 export function CustomAudio({
   listId,
   requestId,
-  audio
+  audio,
+  compact = false
 }: {
   listId: string;
   requestId?: string;
   audio: WordlistCustomAudio;
+  compact?: boolean;
 }) {
   const { t } = useContentTranslation();
   const [busy, setBusy] = useState<WordlistAudioLocale | null>(null);
@@ -80,12 +82,18 @@ export function CustomAudio({
       {audio.locales.map((locale) => (
         <Button
           key={locale}
+          size={compact ? "small" : "middle"}
+          aria-label={
+            locale === "en-GB" ? t("play_british") : t("play_american")
+          }
           icon={<Volume2Icon />}
           loading={busy === locale}
           disabled={!!busy}
           onClick={() => void play(locale)}
         >
-          {locale === "en-GB" ? t("play_british") : t("play_american")}
+          {locale === "en-GB"
+            ? t(compact ? "wordlist_british" : "play_british")
+            : t(compact ? "wordlist_american" : "play_american")}
         </Button>
       ))}
       {error && (

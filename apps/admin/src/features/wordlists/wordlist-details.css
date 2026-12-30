@@ -9,3 +9,131 @@
   padding-block: var(--ui-space-4);
   border-bottom: 1px solid var(--ui-color-border-secondary);
 }
+
+.wordlist-management-detail {
+  font-variant-numeric: tabular-nums;
+}
+.wordlist-drawer-title,
+.wordlist-history,
+.wordlist-summary {
+  overflow-wrap: anywhere;
+}
+.wordlist-summary > div,
+.wordlist-detail-id,
+.wordlist-detail-footer,
+.wordlist-history-title,
+.wordlist-term {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  flex-wrap: wrap;
+}
+.wordlist-summary > div,
+.wordlist-detail-footer {
+  gap: var(--ui-space-2) var(--ui-space-4);
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.wordlist-summary > div + div {
+  margin-block: var(--ui-space-2) var(--ui-space-5);
+}
+.wordlist-detail-id {
+  margin-inline-end: auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.wordlist-detail-id .wordlists-id {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.wordlist-detail-footer {
+  justify-content: space-between;
+  width: 100%;
+}
+.wordlist-management-detail .ui-tabs {
+  margin-block-end: var(--ui-space-2);
+}
+.wordlist-history article,
+.wordlist-management-detail .wordlist-detail-item {
+  padding-block: var(--ui-space-4);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+  margin: 0;
+}
+.wordlist-management-detail article:last-child {
+  border-bottom: 0;
+}
+.wordlist-history-title strong {
+  font-weight: var(--ui-font-weight-semibold);
+}
+.wordlist-history dl {
+  display: grid;
+  grid-template-columns: 1fr 0.65fr 1fr;
+  gap: var(--ui-space-3);
+  margin: var(--ui-space-3) 0 0;
+}
+.wordlist-history dt,
+.wordlist-review-reason > span,
+.wordlist-ordinal,
+.wordlist-term > span,
+.wordlist-author-note {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.wordlist-history dd {
+  margin: 2px 0 0;
+}
+.wordlist-review-reason {
+  margin-top: var(--ui-space-3);
+  padding: var(--ui-space-4);
+  background: var(--ui-color-fill-alter);
+  border-radius: var(--ui-border-radius-lg);
+  white-space: pre-wrap;
+}
+.wordlist-review-reason > span {
+  display: block;
+  margin-bottom: var(--ui-space-1);
+}
+.wordlist-management-detail .wordlist-detail-item {
+  display: grid;
+  grid-template-columns: minmax(34px, max-content) minmax(0, 1fr);
+  gap: var(--ui-space-2);
+}
+.wordlist-ordinal {
+  padding-top: 5px;
+}
+.wordlist-term {
+  gap: 10px;
+  min-height: 28px;
+}
+.wordlist-term .tsz-words.ui-typography {
+  margin: 0;
+  font-family: var(--tsz-font-words);
+  font-weight: var(--ui-font-weight-bold);
+  font-size: var(--ui-font-size-subheading);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.wordlist-management-detail .wordlist-entry {
+  padding: 0;
+  border: 0;
+  margin-top: var(--ui-space-1);
+}
+.wordlist-management-detail .wordlist-entry > div + div {
+  margin-top: var(--ui-space-2);
+}
+.wordlist-sound {
+  margin-inline-start: auto;
+}
+.wordlist-definition,
+.wordlist-author-note {
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.wordlist-author-note > span:first-child {
+  margin-inline-end: var(--ui-space-3);
+}

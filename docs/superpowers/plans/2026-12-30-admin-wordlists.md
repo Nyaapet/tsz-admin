@@ -44,6 +44,6 @@ Node 24.19.0、pnpm 10.33.0。保留 wordlists 列键、include_stats、expected
 
 **接口**　管理详情使用同一行的 AdminWordlist 统计；reviewMode 保留原始申请和决定。
 
-- [ ] 覆盖详情数值、独立分页、作者备注和审核记录。执行 pnpm --filter @tsz/admin test WordLists CustomAudio，确认旧页面缺少管理摘要。
-- [ ] 实现只读详情、词条行、状态与历史，保留语音、快照及审批权限，更新页面约定。
-- [ ] 重跑 WordLists CustomAudio、UI 检查、类型、lint、构建与全量测试。内置浏览器核对明暗、1440px、1024px、900px、菜单与弹层。原生 hooks 提交。
+- [x] 覆盖详情数值、独立分页、作者备注和审核记录。执行 pnpm --filter @tsz/admin test WordLists CustomAudio，确认旧页面缺少管理摘要。
+- [x] 实现只读详情、词条行、状态与历史，保留语音、快照及审批权限，更新页面约定。
+- [x] 重跑 WordLists CustomAudio、UI 检查、类型、lint、构建与全量测试。内置浏览器核对明暗、1440px、1024px、900px、菜单与弹层。原生 hooks 提交。
