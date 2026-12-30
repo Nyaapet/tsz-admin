@@ -161,7 +161,7 @@ function mount(initial = data(), voices = [uk, us]) {
       element: (
         <DubbingDrafts>
           <DubbingGroups
-            auditionPanel={null}
+            auditionPanel={(tools) => tools}
             voices={voices}
             canAudition
             onAudition={onAudition}
@@ -308,18 +308,53 @@ function versions(
   }));
 }
 async function complete(panel: HTMLElement) {
-  fireEvent.click(button("完成", panel));
+  fireEvent.click(button("保存本组", panel));
   await screen.findByText(/配音已保存。/);
-  expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
-  expect(within(panel).queryByRole("button", { name: "取消" })).toBeNull();
+  expect(within(panel).queryByRole("button", { name: "保存本组" })).toBeNull();
+  expect(within(panel).queryByRole("button", { name: "放弃修改" })).toBeNull();
+}
+async function requestRemove(name: string, table: HTMLElement) {
+  fireEvent.click(button(name.replace("删除", "更多操作，"), table));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "移除推荐" }));
 }
 async function remove(name: string, table: HTMLElement) {
-  fireEvent.click(button(name, table));
+  await requestRemove(name, table);
   fireEvent.click(screen.getByRole("button", { name: /^删除$/ }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 }
 
 describe("按口音独立推荐与逐组草稿", () => {
+  it("全部展开，选用和未保存数量跟随草稿，定位后不改变其他组", async () => {
+    const { onDirtyChange } = mount();
+    expect(screen.getAllByRole("table")).toHaveLength(6);
+    const summary = screen.getByLabelText("分组统计");
+    expect(summary).toHaveTextContent("分组3推荐6已选用6");
+    fireEvent.click(button("定位分组"));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /^B / })
+    );
+    await waitFor(() => expect(groupPanel("B")).toHaveFocus());
+    expect(onDirtyChange).not.toHaveBeenCalledWith(true);
+    fireEvent.click(within(groupPanel("A")).getByLabelText("选用英式 A推荐"));
+    expect(summary).toHaveTextContent("已选用5未保存1");
+    expect(within(groupPanel("A")).getByText("已选用 0 / 1")).toBeVisible();
+    expect(screen.getAllByRole("table")).toHaveLength(6);
+  });
+  it("更多菜单只调整当前侧的草稿顺序", async () => {
+    const initial = data();
+    initial.groups[0]!.uk = versions(initial.groups[0]!.uk[0]!, 2, [
+      uk,
+      ukMale
+    ]);
+    mount(initial, [uk, ukMale, us]);
+    const panel = groupPanel("A");
+    fireEvent.click(button("更多操作，英式 A推荐1", panel));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "下移" }));
+    expect(items(side(panel, "英式"))).toEqual(["a-uk-1", "a-uk-0"]);
+    expect(items(side(panel, "美式"))).toEqual(["a-us"]);
+    expect(button("保存本组", panel)).toBeEnabled();
+    expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
+  });
   it("分组状态返回 404 后仅刷新当前账号的列表一次，保留已移除分组的本地草稿", async () => {
     const { response, read } = mockMissingGroupRead("a");
     const { client, onDirtyChange } = mount();
@@ -420,7 +455,7 @@ describe("按口音独立推荐与逐组草稿", () => {
         .mockReturnValueOnce(refreshed.promise);
       const { client } = mount();
       await rename("B", "B 已保存");
-      fireEvent.click(button("完成", groupPanel("B 已保存")));
+      fireEvent.click(button("保存本组", groupPanel("B 已保存")));
 
       const original = data();
       const renamed = {
@@ -510,8 +545,12 @@ describe("按口音独立推荐与逐组草稿", () => {
     );
     const { client } = mount(initial, [uk, ukMale, ...americanVoices]);
     const panel = groupPanel("A");
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
-    expect(within(panel).queryByRole("button", { name: "取消" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "放弃修改" })
+    ).toBeNull();
     const british = structuredClone(initial.groups[0]!.uk);
     expect(items(side(panel, "英式"))).toEqual(british.map((item) => item.id));
     const american = side(panel, "美式");
@@ -520,7 +559,7 @@ describe("按口音独立推荐与逐组草稿", () => {
       within(side(panel, "英式"))
         .getAllByRole("columnheader")
         .map((node) => node.textContent)
-    ).toEqual(["选用", "顺序", "推荐名称", "音色", "语速", "音量", "操作"]);
+    ).toEqual(["选用", "顺序", "音色", "推荐名称", "语速", "音量", "操作"]);
     dragRecommendation(
       recommendationRow(american, "a-us-2"),
       recommendationRow(american, "a-us-1")
@@ -571,12 +610,14 @@ describe("按口音独立推荐与逐组草稿", () => {
     dragRecommendation(first, recommendationRow(american, original[2]!), true);
     expect(items(american)).toEqual([original[1], original[2], original[0]]);
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
-    expect(button("完成", panel)).toBeEnabled();
+    expect(button("保存本组", panel)).toBeEnabled();
     dragRecommendation(first, recommendationRow(american, original[1]!));
     expect(items(american)).toEqual(original);
-    fireEvent.click(button("取消", panel));
+    fireEvent.click(button("放弃修改", panel));
     expect(items(american)).toEqual(original);
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     const handle = button("拖动排序美式 A推荐1", american);
     handle.focus();
     fireEvent.keyDown(handle, { key: "ArrowDown" });
@@ -586,7 +627,7 @@ describe("按口音独立推荐与逐组草稿", () => {
       key: "ArrowUp"
     });
     expect(items(american)).toEqual([original[1], original[0], original[2]]);
-    fireEvent.click(button("取消", panel));
+    fireEvent.click(button("放弃修改", panel));
     expect(items(american)).toEqual(original);
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
   });
@@ -616,7 +657,9 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(items(american)).toEqual(original);
     expect(items(side(panel, "英式"))).toEqual(["a-uk-0", "a-uk-1"]);
     expect(items(side(groupPanel("B"), "美式"))).toEqual(["b-us-0", "b-us-1"]);
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn() };
     fireEvent.dragStart(source, { dataTransfer });
     act(() => setPermissions(["words.access"]));
@@ -624,7 +667,9 @@ describe("按口音独立推荐与逐组草稿", () => {
     fireEvent.dragEnd(source, { dataTransfer });
     expect(source).toHaveAttribute("draggable", "false");
     expect(items(american)).toEqual(original);
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
   });
   it("单选以音色默认值加入当前侧，取消不产生草稿，完成后可回读", async () => {
@@ -638,7 +683,9 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(screen.queryByRole("checkbox", { name: "男声 Guy" })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "女声 Sonia" }));
     closeDialog();
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     fireEvent.click(button("新增推荐", british));
     const dialog = within(screen.getByRole("dialog"));
     expect(
@@ -773,7 +820,7 @@ describe("按口音独立推荐与逐组草稿", () => {
     const british = side(panel, "英式");
     expect(within(british).getAllByText("同侧音色重复")).toHaveLength(2);
     fireEvent.click(within(british).getByLabelText("选用英式 A推荐2"));
-    fireEvent.click(button("完成", panel));
+    fireEvent.click(button("保存本组", panel));
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
     expect(within(panel).getByText(/本组同侧已使用「Sonia」/)).toBeVisible();
     fireEvent.click(button("修改英式 A推荐2", british));
@@ -844,13 +891,13 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(stored.groups[1]!.name).toBe("B已保存");
     expect(within(groupPanel("A草稿")).getByText("未保存")).toBeVisible();
     const cancelTasks = vi.spyOn(api.speech, "cancelAudioUpdate");
-    fireEvent.click(button("取消", groupPanel("A草稿")));
+    fireEvent.click(button("放弃修改", groupPanel("A草稿")));
     await waitFor(() => expect(groupPanel("A")).toBeVisible());
     expect(
-      within(groupPanel("B已保存")).queryByRole("button", { name: "完成" })
+      within(groupPanel("B已保存")).queryByRole("button", { name: "保存本组" })
     ).toBeNull();
     expect(
-      within(groupPanel("A")).queryByRole("button", { name: "取消" })
+      within(groupPanel("A")).queryByRole("button", { name: "放弃修改" })
     ).toBeNull();
     expect(cancelTasks).not.toHaveBeenCalled();
   });
@@ -869,7 +916,9 @@ describe("按口音独立推荐与逐组草稿", () => {
       target: { value: "0.73" }
     });
     closeDialog();
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     fireEvent.click(button("修改英式 A推荐1", panel));
     expect(screen.getByLabelText("合成语速")).toHaveValue("1.00");
     fireEvent.change(screen.getByLabelText("合成语速"), {
@@ -914,7 +963,9 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(button("保存到本组", screen.getByRole("dialog"))).toBeDisabled();
     expect(dialog.getByLabelText("推荐名称")).toHaveValue("尚未应用的名称");
     closeDialog();
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
   });
   it("删除二次确认取消保留，单侧删空可保存；全局固定末位", async () => {
@@ -927,10 +978,12 @@ describe("按口音独立推荐与逐组草稿", () => {
         node.getAttribute("data-group-id")
       )
     ).toEqual(["a", "b", "global"]);
-    fireEvent.click(button("删除美式 全局常用推荐", panel));
+    await requestRemove("删除美式 全局常用推荐", panel);
     fireEvent.click(screen.getByRole("button", { name: /^取消$/ }));
     expect(items(side(panel, "美式"))).toEqual(["global-us"]);
-    expect(within(panel).queryByRole("button", { name: "完成" })).toBeNull();
+    expect(
+      within(panel).queryByRole("button", { name: "保存本组" })
+    ).toBeNull();
     await remove("删除美式 全局常用推荐", panel);
     await complete(panel);
     expect(stored.groups[2]).toMatchObject({
@@ -993,13 +1046,13 @@ describe("按口音独立推荐与逐组草稿", () => {
     vi.mocked(api.speech.saveIndependentGroup)
       .mockRejectedValueOnce(new Error("network"))
       .mockRejectedValueOnce(new HttpError(409, "conflict"));
-    fireEvent.click(button("完成", groupPanel("A")));
+    fireEvent.click(button("保存本组", groupPanel("A")));
     await screen.findByText(/保存失败，本组全部草稿/);
     const request = vi.mocked(api.speech.saveIndependentGroup).mock
       .calls[0]![0];
-    fireEvent.click(button("完成", groupPanel("B")));
+    fireEvent.click(button("保存本组", groupPanel("B")));
     await screen.findByText(/本组已被修改或名称已被使用/);
-    fireEvent.click(button("取消", groupPanel("B")));
+    fireEvent.click(button("放弃修改", groupPanel("B")));
     expect(groupPanel("A")).toHaveTextContent("保存失败");
     await complete(groupPanel("A"));
     expect(
@@ -1021,9 +1074,9 @@ describe("按口音独立推荐与逐组草稿", () => {
         )
       );
     void client.refetchQueries({ queryKey });
-    fireEvent.click(button("完成", groupPanel("A")));
-    expect(button("取消", groupPanel("A"))).toBeDisabled();
-    expect(button("完成", groupPanel("B"))).toBeDisabled();
+    fireEvent.click(button("保存本组", groupPanel("A")));
+    expect(button("放弃修改", groupPanel("A"))).toBeDisabled();
+    expect(button("保存本组", groupPanel("B"))).toBeDisabled();
     const fresh = data();
     fresh.revision = 9;
     fresh.groups[0]!.revision = 2;
@@ -1033,10 +1086,10 @@ describe("按口音独立推荐与逐组草稿", () => {
     await act(async () => late.resolve(data()));
     expect(client.getQueryData(queryKey)).toEqual(fresh);
     act(() => setPermissions(["words.access"]));
-    expect(button("完成", groupPanel("B"))).toBeDisabled();
-    fireEvent.click(button("取消", groupPanel("B")));
+    expect(button("保存本组", groupPanel("B"))).toBeDisabled();
+    fireEvent.click(button("放弃修改", groupPanel("B")));
     expect(
-      within(groupPanel("B")).queryByRole("button", { name: "完成" })
+      within(groupPanel("B")).queryByRole("button", { name: "保存本组" })
     ).toBeNull();
   });
   it("冲突取消后读取最新服务端配置，不取消已提交任务", async () => {
@@ -1047,11 +1100,11 @@ describe("按口音独立推荐与逐组草稿", () => {
     fireEvent.click(
       within(side(groupPanel("A"), "美式")).getByLabelText("选用美式 A推荐")
     );
-    fireEvent.click(button("完成", groupPanel("A")));
+    fireEvent.click(button("保存本组", groupPanel("A")));
     await screen.findByText(/本组已被修改或名称已被使用/);
     stored.groups[0]!.name = "远端A";
     stored.groups[0]!.revision = 2;
-    fireEvent.click(button("取消", groupPanel("A")));
+    fireEvent.click(button("放弃修改", groupPanel("A")));
     await screen.findByLabelText("远端A 分组配置");
     expect(screen.queryByText(/本组已被修改或名称已被使用/)).toBeNull();
   });

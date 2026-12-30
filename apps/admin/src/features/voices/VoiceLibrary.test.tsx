@@ -424,6 +424,8 @@ describe("配音中心", () => {
     expect(preview.mock.calls[0]![1]?.aborted).toBe(true);
     const player = await within(audition).findByLabelText("Guy 试听播放器");
     expect(input).toAppearBefore(player);
+    expect(us.closest("tr")).toHaveAttribute("aria-current", "true");
+    expect(uk.closest("tr")).not.toHaveAttribute("aria-current");
     await act(async () => first.resolve(result("old-sonia")));
     expect(player).toBeVisible();
     expect(within(audition).queryByLabelText("Sonia 试听播放器")).toBeNull();
@@ -435,6 +437,12 @@ describe("配音中心", () => {
     fireEvent.change(input, { target: { value: "a".repeat(501) } });
     expect(uk).toBeDisabled();
     expect(us).toBeDisabled();
+    fireEvent.click(namedButton("恢复默认", audition));
+    expect(input).toHaveValue(
+      "Please record the interview before the meeting starts."
+    );
+    expect(us).toBeEnabled();
+    expect(us.closest("tr")).not.toHaveAttribute("aria-current");
   });
 
   it("音色库加入推荐后切回工作台，完整草稿仍在且没有提前写入服务器", async () => {
@@ -488,7 +496,9 @@ describe("配音中心", () => {
     expect(within(panel).getByLabelText("英式 1 推荐名称")).toHaveValue(
       "Sonia"
     );
-    expect(within(panel).getByRole("button", { name: "完成" })).toBeEnabled();
+    expect(
+      within(panel).getByRole("button", { name: "保存本组" })
+    ).toBeEnabled();
     expect(save).not.toHaveBeenCalled();
   }, 15000);
   it("音色库切换到分组菜单前确认未保存的听感，取消保留输入", async () => {
