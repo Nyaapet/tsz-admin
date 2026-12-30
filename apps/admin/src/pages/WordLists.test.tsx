@@ -209,9 +209,9 @@ it("词表详情与审核中的释义保留 ExtraBold 用途", () => {
 });
 
 it.each([
-  [true, "是"],
-  [false, "否"],
-  [undefined, "—"]
+  [true, "1含自定义词"],
+  [false, "1"],
+  [undefined, "1自定义词 —"]
 ] as const)(
   "management renders custom-word presence %s as %s",
   async (value, label) => {
@@ -223,7 +223,7 @@ it.each([
     const cells = (await screen.findByText(row.wordlist.name))
       .closest("tr")!
       .querySelectorAll("td");
-    expect(cells[3]).toHaveTextContent(label);
+    expect(cells[2]?.textContent).toBe(label);
     expect(api.wordlists.management).toHaveBeenCalledWith(
       expect.objectContaining({ include_stats: true }),
       expect.objectContaining({ signal: expect.anything() })
@@ -249,8 +249,8 @@ it.each([
       .closest("tr")!
       .querySelectorAll("td");
     expect(screen.queryAllByText("题量")).toHaveLength(0);
-    expect(cells[4]).toHaveTextContent(likeLabel);
-    expect(cells[5]).toHaveTextContent(favoriteLabel);
+    expect(cells[3]).toHaveTextContent(likeLabel);
+    expect(cells[4]).toHaveTextContent(favoriteLabel);
     expect(api.wordlists.currentItems).not.toHaveBeenCalled();
     expect(api.wordlists.items).not.toHaveBeenCalled();
   }
@@ -289,9 +289,9 @@ it("management statistics do not reuse a fresh review-page cache", async () => {
   const cells = (await screen.findByText(row.wordlist.name))
     .closest("tr")!
     .querySelectorAll("td");
-  expect(cells[3]).toHaveTextContent("是");
-  expect(cells[4]).toHaveTextContent("2");
-  expect(cells[5]).toHaveTextContent("1");
+  expect(cells[2]).toHaveTextContent("含自定义词");
+  expect(cells[3]).toHaveTextContent("2");
+  expect(cells[4]).toHaveTextContent("1");
   expect(api.wordlists.management).toHaveBeenCalledTimes(3);
   management.unmount();
   mount(<ReviewsPage />, client);
@@ -1171,3 +1171,100 @@ it.each([WordListsPage, ReviewsPage])(
     await waitFor(() => expect(view).toHaveFocus());
   }
 );
+
+it("默认合并短 ID、时间和自定义词标记，仍能通过原列设置独立显示", async () => {
+  const key = "tsz:admin:table-columns:v1:wordlists";
+  const original = localStorage.getItem(key);
+  onTestFinished(() => {
+    if (original === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, original);
+  });
+  localStorage.removeItem(key);
+  mount();
+  const name = await screen.findByText("待审词表");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(10);
+  expect(name.closest("td")).toHaveTextContent("list");
+  expect(screen.getByText("作者").closest("td")).toHaveTextContent(
+    "2026-10-12"
+  );
+  fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "ID" }));
+  expect(screen.getByRole("columnheader", { name: "ID" })).toBeVisible();
+  expect(name.closest("td")).not.toHaveTextContent("list");
+  expect(screen.getByText("list")).toBeVisible();
+});
+it("待搜索的关键词只在提交时生效，移除私密条件保留其余草稿和未推荐筛选", async () => {
+  mount();
+  await screen.findByText("待审词表");
+  fireEvent.mouseDown(screen.getByLabelText("公开状态"));
+  fireEvent.click(await screen.findByTitle("私密"));
+  fireEvent.mouseDown(screen.getByLabelText("是否推荐"));
+  fireEvent.click(await screen.findByTitle("否"));
+  expect(api.wordlists.management).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  const chip = await screen.findByRole("button", { name: "移除筛选 私密" });
+  expect(api.wordlists.management).toHaveBeenLastCalledWith(
+    expect.objectContaining({ public: false, recommended: false }),
+    expect.anything()
+  );
+  const input = screen.getByLabelText("搜索词表");
+  fireEvent.change(input, { target: { value: "待提交" } });
+  expect(await screen.findByText(/筛选条件已修改/)).toBeVisible();
+  fireEvent.click(chip);
+  await waitFor(() =>
+    expect(api.wordlists.management).toHaveBeenCalledTimes(3)
+  );
+  expect(vi.mocked(api.wordlists.management).mock.lastCall?.[0]).toEqual({
+    include_stats: true,
+    page: 1,
+    page_size: 20,
+    recommended: false
+  });
+  expect(input).toHaveValue("待提交");
+});
+it("首次读取失败不显示空表，重试恢复后刷新失败保留上次结果", async () => {
+  vi.mocked(api.wordlists.management).mockRejectedValueOnce(
+    new Error("offline")
+  );
+  mount();
+  await screen.findByText("词表加载失败");
+  expect(screen.queryByText("暂无词表")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "重试" }));
+  await screen.findByText("待审词表");
+  vi.mocked(api.wordlists.management).mockRejectedValueOnce(
+    new Error("offline")
+  );
+  fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+  expect(await screen.findByText(/刷新失败/)).toBeVisible();
+  expect(screen.getByText("待审词表")).toBeVisible();
+});
+it("无匹配结果的重置保留每页条数，筛选区重置恢复默认", async () => {
+  vi.mocked(api.wordlists.management).mockImplementation(async (query) => ({
+    items: query?.q ? [] : [row],
+    pagination: { ...pagination, total: query?.q ? 0 : 1 }
+  }));
+  mount();
+  await screen.findByText("待审词表");
+  fireEvent.mouseDown(screen.getByLabelText("每页条数"));
+  fireEvent.click(await screen.findByTitle(/50 条/));
+  fireEvent.change(screen.getByLabelText("搜索词表"), {
+    target: { value: "missing" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  await screen.findByText("没有符合筛选条件的词表");
+  fireEvent.click(screen.getByRole("button", { name: "重置筛选" }));
+  await screen.findByText("待审词表");
+  expect(vi.mocked(api.wordlists.management).mock.lastCall?.[0]).toEqual({
+    include_stats: true,
+    page: 1,
+    page_size: 50
+  });
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
+  await waitFor(() =>
+    expect(vi.mocked(api.wordlists.management).mock.lastCall?.[0]).toEqual({
+      include_stats: true,
+      page: 1,
+      page_size: 20
+    })
+  );
+});

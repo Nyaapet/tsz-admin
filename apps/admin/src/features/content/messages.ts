@@ -214,6 +214,52 @@ export const contentMessages = {
     "操作失敗或結果未確認，請重新整理核對最新狀態後重試。",
     "The action failed or its result is unconfirmed. Refresh and check the latest state before retrying."
   ],
+  wordlists_loading: ["正在加载词表", "正在載入詞表", "Loading word lists"],
+  wordlist_results: ["词表列表", "詞表清單", "Word lists"],
+  wordlist_refresh: ["刷新", "重新整理", "Refresh"],
+  wordlist_refresh_failed: [
+    "刷新失败，当前显示上次加载的词表。",
+    "重新整理失敗，目前顯示上次載入的詞表。",
+    "Refresh failed. Showing the previous results."
+  ],
+  wordlist_no_matches: [
+    "没有符合筛选条件的词表",
+    "沒有符合篩選條件的詞表",
+    "No matching word lists"
+  ],
+  wordlist_search_pending: [
+    "筛选条件已修改，搜索后更新列表。",
+    "篩選條件已修改，搜尋後更新清單。",
+    "Search to apply your changes."
+  ],
+  wordlist_filtered: ["筛选结果", "篩選結果", "Filtered"],
+  wordlist_remove_filter: [
+    "移除筛选 {{value}}",
+    "移除篩選 {{value}}",
+    "Remove filter {{value}}"
+  ],
+  wordlist_recommended: ["已推荐", "已推薦", "Recommended"],
+  wordlist_unrecommended: ["未推荐", "未推薦", "Not recommended"],
+  wordlist_recommend: ["推荐", "推薦", "Recommend"],
+  wordlist_readonly: ["仅可查看", "僅可檢視", "View only"],
+  wordlist_recommend_only: [
+    "仅可查看和推荐",
+    "僅可檢視和推薦",
+    "View and recommend only"
+  ],
+  wordlist_recommend_denied: [
+    "没有推荐权限",
+    "沒有推薦權限",
+    "Permission to recommend is required"
+  ],
+  wordlist_unknown_custom: ["自定义词 —", "自訂詞 —", "Custom words —"],
+  wordlist_entry_count: ["词条数", "詞條數", "Entries"],
+  wordlist_total_one: ["共 {{count}} 个", "共 {{count}} 個", "{{count}} list"],
+  wordlist_total_other: [
+    "共 {{count}} 个",
+    "共 {{count}} 個",
+    "{{count}} lists"
+  ],
   wordlists: ["智能词表", "智慧詞表", "Word lists"],
   wordlist_management: ["词表管理", "詞表管理", "Word list management"],
   keyword: ["关键词", "關鍵字", "Keyword"],
@@ -246,9 +292,9 @@ export const contentMessages = {
   wordlist_name: ["词表名称", "詞表名稱", "Word list name"],
   entry_count: ["词条数量", "詞條數量", "Entries"],
   has_custom_words: ["含自定义词", "含自訂詞", "Contains custom words"],
-  likes: ["点赞量", "按讚數", "Likes"],
-  favourites: ["收藏量", "收藏量", "Favourites"],
-  tips: ["投币枚数", "投幣枚數", "Coins contributed"],
+  likes: ["点赞", "按讚", "Likes"],
+  favourites: ["收藏", "收藏", "Favourites"],
+  tips: ["投币", "投幣", "Coins"],
   recommend_public_only: [
     "仅公开词表可推荐",
     "僅公開詞表可推薦",
