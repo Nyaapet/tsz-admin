@@ -286,7 +286,7 @@ export function AdminManagement() {
     {
       title: t("administrator"),
       key: "identity",
-      width: columnWidth(250, 176, 210),
+      width: columnWidth(230, 176, 210),
       fixed: "left",
       ellipsis: true,
       render: (_, record) => (
@@ -306,13 +306,13 @@ export function AdminManagement() {
     {
       title: t("access_level"),
       dataIndex: "role",
-      width: columnWidth(140, 88, 182),
+      width: columnWidth(120, 88, 182),
       render: (role: AdminLevel) => accessLabel(ADMIN_LEVEL_LABEL[role], t)
     },
     {
       title: t("business_permissions"),
       key: "permissions",
-      width: columnWidth(250, 84, 212),
+      width: columnWidth(220, 84, 196),
       render: (_, record) =>
         record.role === "super_admin" ? (
           renderPermissionSummary(record)
@@ -330,7 +330,7 @@ export function AdminManagement() {
     {
       title: t("created_by"),
       dataIndex: "created_by",
-      width: columnWidth(170, 82, 142),
+      width: columnWidth(150, 82, 142),
       ellipsis: true,
       render: (creator: Admin["created_by"]) =>
         creator?.display_name ?? t("system_legacy_data")
@@ -338,13 +338,13 @@ export function AdminManagement() {
     {
       title: t("created_at"),
       dataIndex: "created_at",
-      width: columnWidth(200, 144, 154),
+      width: columnWidth(180, 144, 154),
       render: (value: string) => dayjs(value).format("YYYY-MM-DD HH:mm")
     },
     {
       title: t("account_status"),
       dataIndex: "status",
-      width: columnWidth(120, 72, 126),
+      width: columnWidth(110, 72, 126),
       render: (status: Admin["status"]) => (
         <Badge
           status={status === "active" ? "success" : "default"}

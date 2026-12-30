@@ -1,3 +1,7 @@
+.sentence-library-embedded-title {
+  margin: 0;
+}
+
 .sentence-library-total {
   font-size: var(--ui-font-size-section);
   font-weight: var(--ui-font-weight-semibold);

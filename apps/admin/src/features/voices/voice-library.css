@@ -22,14 +22,11 @@
 
 .voice-library-catalog {
   max-width: none;
+  gap: var(--ui-space-6);
 }
 
 .voice-library-controls > .ui-card-body {
   padding: var(--ui-space-4) var(--ui-space-5);
-}
-
-.voice-library-catalog .voice-library-content > .ui-card-body {
-  padding: var(--ui-space-4);
 }
 
 .voice-library-content > .ui-card-body {
@@ -79,7 +76,7 @@
 .voice-catalog-table .ui-table-thead > tr > th {
   vertical-align: top;
   font-size: var(--ui-font-size-sm);
-  font-weight: 500;
+  font-weight: var(--ui-font-weight-medium);
 }
 
 .voice-catalog-heading {
@@ -102,7 +99,7 @@
 .voice-catalog-play.ui-btn {
   width: 32px;
   height: 32px;
-  font-size: 16px;
+  font-size: var(--ui-font-size-section);
 }
 
 .voice-catalog-identity {
@@ -368,7 +365,7 @@
   align-items: center;
   gap: var(--ui-space-2);
   font-size: var(--ui-font-size);
-  font-weight: 400;
+  font-weight: var(--ui-font-weight-regular);
 }
 
 .voice-library-settings-voice .ui-voice-display-name > strong {
@@ -525,22 +522,22 @@
 }
 .voice-catalog-actions .ui-btn {
   min-height: 30px;
-  border-radius: 6px;
+  border-radius: var(--ui-border-radius-inner, var(--ui-border-radius));
   font-size: var(--ui-font-size-sm);
 }
 .voice-catalog-actions .voice-catalog-play {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  font-size: 15px;
+  font-size: var(--ui-font-size-topbar-name);
 }
 .voice-catalog-name {
   font-size: var(--ui-font-size);
   color: var(--ui-color-text);
 }
 .voice-catalog-tags > .ui-tag {
-  font-size: 11px;
-  border-radius: 4px;
+  font-size: var(--ui-font-size-dashboard-caption);
+  border-radius: var(--ui-border-radius-sm);
 }
 .voice-catalog-footer {
   padding-top: var(--ui-space-5);

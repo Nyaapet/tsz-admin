@@ -181,7 +181,7 @@ export function LexiconTaxonomyManagement({
     }
   ];
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={label}
         breadcrumb={<Breadcrumb items={[{ title: t("lexicon") }]} />}
@@ -196,7 +196,7 @@ export function LexiconTaxonomyManagement({
           </Button>
         }
       />
-      <Card size="small">
+      <Card size="small" className="admin-filter-card">
         <Flex gap={12} wrap>
           <Input.Search
             value={search}

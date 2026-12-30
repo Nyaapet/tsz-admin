@@ -1,6 +1,6 @@
 .lookup-issues-page {
   display: grid;
-  gap: var(--ui-space-6);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .lookup-issues-form {

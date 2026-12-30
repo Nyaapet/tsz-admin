@@ -36,7 +36,7 @@ export function AccountListPage({
   children: ReactNode;
 }) {
   return (
-    <Flex vertical className="account-list-page">
+    <Flex vertical className="admin-list-page account-list-page">
       <PageHeader
         className="account-list-header"
         title={title}

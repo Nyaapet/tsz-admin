@@ -40,10 +40,17 @@ body[data-dashboard-theme="dark"]
 }
 
 .console-shell[data-dashboard-theme] {
-  --dashboard-gutter: max(calc((100% - 1320px) / 2), 4.1667%);
+  --console-content-max-width: var(--ui-layout-workspace-max-width);
+  --dashboard-gutter: max(
+    calc((100% - var(--console-content-max-width)) / 2),
+    4.1667%
+  );
   --console-blue: var(--ui-color-link);
   color: var(--ui-color-text);
   accent-color: var(--ui-color-link);
+}
+.console-shell[data-wide-content="management"] {
+  --console-content-max-width: var(--ui-layout-list-max-width);
 }
 [data-dashboard-theme] .console-content {
   padding-inline: var(--dashboard-gutter);

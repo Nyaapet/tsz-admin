@@ -215,14 +215,7 @@ function BatchTargets({
       }
     >
       <Flex vertical gap={16} style={{ flex: 1, minHeight: 0 }}>
-        <Typography.Paragraph
-          style={{
-            marginBottom: 0,
-            flexShrink: 0,
-            maxHeight: "20%",
-            overflowY: "auto"
-          }}
-        >
+        <Typography.Paragraph className="permission-target-summary">
           {t("selected_permissions", {
             permissions: keys
               .map((key) =>
@@ -899,7 +892,7 @@ export function PermissionManagement() {
     setTagFilter([]);
   };
   return (
-    <Flex vertical gap={16} className="permission-library">
+    <Flex vertical className="admin-list-page permission-library">
       <PageHeader
         className="permission-heading"
         title={t("permission_management")}
@@ -1019,7 +1012,7 @@ export function PermissionManagement() {
             showIcon
             title={t("could_not_load_permissions_9d864c")}
             description={<AdminRequestError error={catalog.error} />}
-            style={{ marginBottom: 12 }}
+            className="admin-list-notice"
             retryLabel={t("try_again")}
             onRetry={() => void catalog.refetch()}
             retrySize="small"
@@ -1414,7 +1407,7 @@ export function PermissionManagement() {
                       {tagTargets.length > 1 && (
                         <Typography.Text
                           type="secondary"
-                          style={{ marginLeft: 8 }}
+                          className="permission-tag-match-count"
                         >
                           {matched}/{tagTargets.length}
                         </Typography.Text>
@@ -1602,22 +1595,19 @@ export function PermissionManagement() {
                   <Radio
                     key={color.value}
                     value={color.value}
-                    style={{ width: 108, marginInlineEnd: 0 }}
+                    style={{ width: 108 }}
                   >
                     <Tag
                       color={
                         color.value === "default" ? undefined : color.value
                       }
-                      style={{ marginInlineEnd: 0 }}
                     >
                       {accessLabel(color.label, t)}
                     </Tag>
                   </Radio>
                 ))}
                 <Flex align="center" gap={8} style={{ width: "100%" }}>
-                  <Radio value="custom" style={{ marginInlineEnd: 0 }}>
-                    {t("custom")}
-                  </Radio>
+                  <Radio value="custom">{t("custom")}</Radio>
                   <ColorPicker
                     aria-label={t("custom_color")}
                     disabled={busy}

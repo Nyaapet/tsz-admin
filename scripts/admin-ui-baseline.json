@@ -19,16 +19,10 @@
   "apps/admin/src/features/console/ConsoleSidebar.tsx": {
     "inline-visual-style": 4
   },
-  "apps/admin/src/features/dictionary/SmartDictionary.tsx": {
-    "inline-visual-style": 4
-  },
   "apps/admin/src/features/dictionary/part-of-speech/FormTypeSettings.tsx": {
-    "inline-visual-style": 4
+    "inline-visual-style": 3
   },
   "apps/admin/src/features/dictionary/part-of-speech/FullNameEnCell.tsx": {
-    "inline-visual-style": 1
-  },
-  "apps/admin/src/features/dictionary/part-of-speech/PartOfSpeechSettings.tsx": {
     "inline-visual-style": 1
   },
   "apps/admin/src/features/dictionary/part-of-speech/PartOfSpeechSharedFields.tsx": {
@@ -123,23 +117,11 @@
     "raw-shadow": 12,
     "raw-font-size": 12
   },
-  "apps/admin/src/features/lexicon-next/EntryList.tsx": {
-    "inline-visual-style": 1
-  },
-  "apps/admin/src/features/permissions/PermissionManagement.tsx": {
-    "inline-visual-style": 6
-  },
   "apps/admin/src/features/roles/AssignRoleModal.tsx": {
     "inline-visual-style": 1
   },
   "apps/admin/src/features/roles/RoleFormModal.tsx": {
     "inline-visual-style": 3
-  },
-  "apps/admin/src/features/roles/RoleManagement.tsx": {
-    "inline-visual-style": 1
-  },
-  "apps/admin/src/features/sentences/SentenceLibrary.tsx": {
-    "inline-visual-style": 1
   },
   "apps/admin/src/features/sentences/WordSentences.css": {
     "raw-font-weight": 1
@@ -157,11 +139,6 @@
     "raw-radius": 2,
     "raw-font-size": 1
   },
-  "apps/admin/src/features/voices/voice-library.css": {
-    "raw-font-weight": 2,
-    "raw-font-size": 3,
-    "raw-radius": 2
-  },
   "apps/admin/src/features/wordlists/wordlist-editor.css": {
     "raw-font-size": 3,
     "raw-radius": 4,
@@ -172,18 +149,8 @@
   "apps/admin/src/layouts/FullscreenCenter.tsx": {
     "inline-visual-style": 1
   },
-  "apps/admin/src/pages/Coins.tsx": {
-    "inline-visual-style": 1
-  },
-  "apps/admin/src/pages/MyCoins.tsx": {
-    "inline-visual-style": 1
-  },
   "apps/admin/src/pages/RouteError.tsx": {
     "inline-visual-style": 2
-  },
-  "apps/admin/src/pages/lexicon-next.css": {
-    "raw-font-size": 4,
-    "raw-font-weight": 1
   },
   "packages/ui/src/admin/display/disclosure.css": {
     "raw-font-weight": 1,

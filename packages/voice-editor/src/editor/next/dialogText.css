@@ -139,6 +139,13 @@
   );
   outline: none;
 }
+/* 深色主题的正文色接近白色，浮层和箭头改用同一块深色表面。 */
+[data-dashboard-theme="dark"] .tsz-ve-selection-popover {
+  --selection-background: var(
+    --ui-color-bg-raised,
+    var(--ui-color-bg-container)
+  );
+}
 .tsz-ve-selection-popover > span > svg {
   fill: var(--selection-background);
 }
@@ -568,6 +575,14 @@
   .ui-btn:is(:hover, [aria-pressed="true"]) {
   background: var(--ui-color-primary);
   color: var(--ui-color-text-light-solid);
+}
+[data-dashboard-theme="dark"]
+  .tsz-ve-selection-popover
+  .tsz-ve-ipa-selection
+  .ui-btn:disabled {
+  color: var(--ui-color-text-disabled);
+  background: transparent;
+  opacity: 1;
 }
 .tsz-ve-selection-popover .tsz-ve-ipa-selection .tsz-ve-pop-swatch {
   outline: 1px solid var(--ui-color-brand-deep-text);

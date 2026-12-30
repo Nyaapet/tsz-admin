@@ -52,6 +52,45 @@ async function chooseAppearance(label: string) {
   fireEvent.click(await screen.findByRole("menuitemradio", { name: label }));
 }
 
+describe("首页与管理列表共用宽屏布局", () => {
+  it.each([
+    "/",
+    "/users/",
+    "/teacher-applications",
+    "/coins",
+    "/sentences/legacy",
+    "/voices/dictation-batches",
+    "/voices/library",
+    "/lexicon-next?status=draft",
+    "/lexicon-next/trash/",
+    "/lexicon-next/lookup-issues",
+    "/words/registers",
+    "/words/domains",
+    "/words/tags",
+    "/settings/parts-of-speech"
+  ])("%s 的顶栏与正文同时使用列表宽度", (path) => {
+    renderLayout(1920, path);
+    const shell = screen.getByRole("main").closest(".console-shell");
+    expect(shell).toContainElement(screen.getByRole("banner"));
+    expect(shell).toHaveAttribute("data-wide-content", "management");
+  });
+
+  it.each([
+    "/lexicon-next/new",
+    "/lexicon-next/entry-id?step=meanings",
+    "/lexicon-next/studio",
+    "/voices",
+    "/voices/dictation-batches?batch=batch-id",
+    "/words/entry-id/v3/wizard/basics",
+    "/settings/profile"
+  ])("%s 保留独立工作区宽度", (path) => {
+    renderLayout(1920, path);
+    expect(
+      screen.getByRole("main").closest(".console-shell")
+    ).not.toHaveAttribute("data-wide-content");
+  });
+});
+
 describe("ConsoleLayout 顶部导航", () => {
   it("三种外观默认跟随系统，手动选择可以回到系统并在重载后继续跟随", async () => {
     const key = "tsz:admin:dashboard-theme";

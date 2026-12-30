@@ -904,7 +904,7 @@ function EntryListContent({
               key={code}
               title={lookup.byCode.has(code) ? posDisplayName(code) : undefined}
             >
-              <Tag style={{ margin: 0 }}>
+              <Tag>
                 <PartOfSpeechAbbreviation lookup={lookup} code={code} />
               </Tag>
             </Tooltip>
@@ -1173,7 +1173,7 @@ function EntryListContent({
   return (
     <div
       ref={listPage}
-      className={`word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library lexicon-library"}`}
+      className={`admin-list-page word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library lexicon-library"}`}
     >
       {referenceEntry && (
         <EntryReferencesDrawer

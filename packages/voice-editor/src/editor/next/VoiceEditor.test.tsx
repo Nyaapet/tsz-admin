@@ -4,6 +4,7 @@ import type { InterfaceLocale } from "@tsz/shared/i18n";
 import stylesSource from "../../styles.css?raw";
 import interactionSource from "./interaction.css?raw";
 import pronunciationSource from "./dialogText.css?raw";
+import { VoiceDialog } from "../dialog";
 import { VoicePanel } from "./ToolPanels";
 import {
   act,
@@ -660,6 +661,44 @@ it("先选两个词再打开连读，选区生成端点并在确认后保存", (
 });
 
 describe("VoiceEditor 标注带", () => {
+  it("例句选区浮层随深色外观改用浮层底色，单字选区的禁用连读仍可读", () => {
+    const style = document.createElement("style");
+    style.textContent = pronunciationSource;
+    document.head.append(style);
+    try {
+      const view = props();
+      render(
+        <div role="dialog" data-admin-skin="apple" data-dashboard-theme="light">
+          <VoiceDialog.Provider value={{ history: null, actions: null }}>
+            <VoiceEditor {...view} textRole="example" />
+          </VoiceDialog.Provider>
+        </div>
+      );
+      selectText(0, 1);
+      const dialog = screen.getByRole("dialog");
+      const add = within(dialog).getByRole("button", { name: "添加连读" });
+      const popover = add.closest(".tsz-ve-selection-popover")!;
+      const background = () =>
+        getComputedStyle(popover).getPropertyValue("--selection-background");
+      const light = background();
+      dialog.dataset.dashboardTheme = "dark";
+      expect(background()).toContain("var(--ui-color-bg-raised");
+      expect(add).toBeDisabled();
+      expect(getComputedStyle(add).color).toBe("var(--ui-color-text-disabled)");
+      expect(getComputedStyle(add).opacity).toBe("1");
+      selectText(2, 8);
+      expect(add).toBeEnabled();
+      expect(getComputedStyle(add).color).toBe(
+        "var(--ui-color-text-light-solid)"
+      );
+      dialog.dataset.dashboardTheme = "light";
+      expect(background()).toBe(light);
+      expect(view.onChange).not.toHaveBeenCalled();
+    } finally {
+      style.remove();
+    }
+  });
+
   it("选区浮层中的连读按钮使用浮层前景色，避免 Apple 皮肤出现白底白字", () => {
     const style = document.createElement("style");
     style.textContent = `${stylesSource}\n${interactionSource}\n${pronunciationSource}\n[data-admin-skin="apple"] .ui-btn-default { background: rgb(255 255 255); border-color: rgb(255 255 255); }`;

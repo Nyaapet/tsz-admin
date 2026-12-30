@@ -263,6 +263,8 @@ async function waitForEntryReady() {
   );
 }
 
+// 在覆盖率模式下，多次切换步骤或重新挂载编辑器的流程可能超过 5 秒。
+// 沿用长流程的 15 秒总时限，单次查询和 waitFor 仍使用默认时限。
 it.each([
   {
     locale: "en-US",
@@ -325,21 +327,31 @@ it.each([
       expect.objectContaining({ expected_revision: 1 })
     );
 
-    fireEvent.click(button(copy.next));
-    expect(button(copy.previous)).toBeVisible();
-    expect(button(copy.full)).toBeDisabled();
+    const action = (name: string) => {
+      const target = textAction(name);
+      expect(target).toHaveAccessibleName(name);
+      return target;
+    };
+    fireEvent.click(action(copy.next));
+    expect(action(copy.previous)).toBeVisible();
+    expect(action(copy.full)).toBeDisabled();
 
     api.save.mockRejectedValueOnce(new HttpError(409, "rejected"));
-    fireEvent.click(button(copy.preview));
+    fireEvent.click(action(copy.preview));
     fireEvent.change(screen.getByRole("textbox", { name: copy.headword }), {
       target: { value: "local centre" }
     });
-    fireEvent.click(button(copy.full));
+    fireEvent.click(action(copy.full));
     expect(await screen.findByText(copy.conflict)).toBeVisible();
-    await waitFor(() => expect(button(copy.compare)).toBeEnabled());
-    fireEvent.click(button(copy.compare));
+    const compare = await waitFor(() => {
+      const target = action(copy.compare);
+      expect(target).toBeEnabled();
+      return target;
+    });
+    fireEvent.click(compare);
     expect(await screen.findByText(copy.dialog)).toBeVisible();
-  }
+  },
+  15_000
 );
 
 it("英文新建词条时检测反馈与确认操作采用英文", async () => {
@@ -2156,18 +2168,15 @@ async function chooseBasicPos(field = "选择基本词性") {
   );
 }
 async function edit(label: string, value: string) {
-  fireEvent.click(
-    stepButton(label.includes("词形") ? /词形与发音/ : /词义与例句/)
-  );
-  if (label.includes("词形")) {
-    if (!screen.queryByRole("textbox", { name: `${label} 1` }))
-      fireEvent.click(button("已有词形"));
-  } else if (!screen.queryByRole("textbox", { name: `${label} 1` })) {
-    fireEvent.click(button(`添加${label}`));
+  const isForm = label.includes("词形");
+  fireEvent.click(stepButton(isForm ? /词形与发音/ : /词义与例句/));
+  const name = `${label} 1`;
+  let input = screen.queryByRole("textbox", { name });
+  if (!input) {
+    fireEvent.click(button(isForm ? "已有词形" : `添加${label}`));
+    input = await screen.findByRole("textbox", { name });
   }
-  fireEvent.change(await screen.findByRole("textbox", { name: `${label} 1` }), {
-    target: { value }
-  });
+  fireEvent.change(input, { target: { value } });
 }
 beforeEach(() => {
   for (const key of Object.keys(sessionStorage)) {
@@ -3885,7 +3894,7 @@ describe("新版词库手工闭环", () => {
     fireEvent.click(button("保存完整草稿"));
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(2));
     expect(api.save.mock.calls[1]![1].draft.meanings[0].id).toBe(meaningId);
-  });
+  }, 15_000);
   it.each([403, 409])(
     "%s 保留本地草稿，409 比较不会覆盖；显式确认才重载",
     async (status) => {
@@ -8057,13 +8066,22 @@ it("只有原形的短语词性可以新增变化组，保存后可重新打开�
   });
   const path = `/lexicon-next/${id}?step=forms`;
   const mounted = mount(api, path);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "新增名词性成分变化组" })
-  );
-  fireEvent.click(button("为第 2 组增加词形"));
+  const addGroup = await screen.findByLabelText("新增名词性成分变化组", {
+    selector: "button"
+  });
+  expect(addGroup).toBeVisible();
+  fireEvent.click(addGroup);
+  const addForm = screen.getByLabelText("为第 2 组增加词形", {
+    selector: "button"
+  });
+  expect(addForm).toBeVisible();
+  fireEvent.click(addForm);
   fireEvent.click(await screen.findByRole("menuitem", { name: "原形" }));
-  const editBase = screen.getAllByRole("button", { name: "编辑原形内容" });
+  const editBase = screen.getAllByLabelText("编辑原形内容", {
+    selector: "button"
+  });
   expect(editBase).toHaveLength(2);
+  expect(editBase[1]).toBeVisible();
   fireEvent.click(editBase[1]!);
   fireEvent.change(
     await screen.findByRole("textbox", { name: "词形英美通用拼写" }),
@@ -8076,17 +8094,17 @@ it("只有原形的短语词性可以新增变化组，保存后可重新打开�
     )
   );
   await waitFor(() => expect(stored.revision).toBe(2));
-  await waitFor(() => expect(button("保存草稿")).toBeDisabled());
+  await waitFor(() => expect(textAction("保存草稿")).toBeDisabled());
   mounted.unmount();
 
   mount(api, path);
   expect(
-    await screen.findByRole("button", { name: "为第 2 组增加词形" })
+    await screen.findByLabelText("为第 2 组增加词形", { selector: "button" })
   ).toBeVisible();
   expect(screen.getByRole("cell", { name: /city centre$/ })).toBeVisible();
   expect(screen.getByRole("cell", { name: /city center$/ })).toBeVisible();
   expect(api.get).toHaveBeenCalledTimes(2);
-});
+}, 15_000);
 
 it("完整保存前清理其他词形中的历史失配富文本", async () => {
   const api = requests();
@@ -8236,7 +8254,7 @@ it("冲突后内容窗口未关闭时禁止重载远端，关闭后才能采纳�
   await waitForEntryReady();
   expect(screen.getByRole("button", { name: "添加词性" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "编辑原形内容" })).toBeNull();
-});
+}, 15_000);
 
 it("整词工作台采纳候选后保存重开，原有词形、出题设置与英文释义保持不变", async () => {
   vi.stubGlobal("crypto", webcrypto);
@@ -8370,7 +8388,7 @@ it("整词工作台采纳候选后保存重开，原有词形、出题设置与�
   await waitForEntryReady();
   fireEvent.click(stepButton(/^词义与例句/));
   expect(await screen.findByDisplayValue("物体或区域的中心位置")).toBeVisible();
-});
+}, 15_000);
 
 it("Step3 按 Step2 词性归类，切换词性与折叠不丢失多语言内容，完整保存保留其他词义", async () => {
   const api = requests();
@@ -8644,7 +8662,7 @@ it("Step3 从标签添加基本词性、排序，Step2 和保存请求沿用同�
     part_of_speech: "verb",
     equivalents: [{ locale: "zh-Hans", text: "集中于" }]
   });
-});
+}, 15_000);
 
 it("Step3 保存后重新打开保留词性顺序和词义，只读时禁用标签操作", async () => {
   const api = requests();

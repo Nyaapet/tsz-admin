@@ -287,7 +287,7 @@ export function PartOfSpeechSettings() {
   ];
 
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={t("parts_settings")}
         className={isSharing ? "form-sharing-settings__page-header" : undefined}
@@ -299,7 +299,6 @@ export function PartOfSpeechSettings() {
           />
         }
       />
-      {/* Tab 自带的上内边距与下外边距会让它和上下块的间距比页面统一的 16px 大，这里归零。 */}
 
       <Tabs
         variant="pill"
@@ -367,7 +366,7 @@ export function PartOfSpeechSettings() {
                 retryLabel={t("retry")}
                 onRetry={() => void list.refetch()}
                 retrySize="small"
-                style={{ marginBottom: 12 }}
+                className="admin-list-notice"
               />
             )}
             <Table<PartOfSpeechConfig>
