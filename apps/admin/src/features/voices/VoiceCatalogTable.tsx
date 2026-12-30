@@ -18,7 +18,8 @@ import {
   EllipsisIcon,
   HeadphonesIcon,
   InfoIcon,
-  PencilIcon
+  PencilIcon,
+  Settings2Icon
 } from "lucide-react";
 import type { AdminSpeechVoice, AdminVoiceLibraryItem } from "@tsz/types";
 import {
@@ -61,7 +62,10 @@ import {
   voiceRoles,
   list
 } from "./VoiceCatalogInfo";
-import { useVoiceCatalogColumns } from "./VoiceCatalogColumns";
+import { AdminControls } from "@tsz/ui/admin/context";
+import { AdminTableToolbar } from "@/components/AdminTable";
+import { ColumnSettings } from "@/components/ColumnSettings";
+import { useColumnSettings } from "@/components/useColumnSettings";
 import { GatedButton } from "@tsz/ui/admin/controls";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { personalityNames, scenarioNames, styleNames } from "./voice-labels";
@@ -154,18 +158,17 @@ export function VoiceCatalogTable({
   const { t, i18n } = useVoiceTranslation();
   const moreButtons = useRef(new Map<string, HTMLButtonElement>());
   const catalogRef = useRef<HTMLElement>(null);
-  const [narrow, setNarrow] = useState(false);
+  const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const node = catalogRef.current;
     if (!node) return;
-    const measure = () =>
-      setNarrow(node.clientWidth > 0 && node.clientWidth < 1150);
+    const measure = () => setWidth(node.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const columnWidths = narrow ? compact : standard;
+  const columnWidths = width > 0 && width < 1150 ? compact : standard;
   const [query, setQuery] = useState("");
   const [commonOnly, setCommonOnly] = useState(false);
   const [sort, setSort] = useState("recommended");
@@ -317,7 +320,7 @@ export function VoiceCatalogTable({
   const [editors, setEditors] = useState<Map<string, Set<EditField>>>(
     new Map()
   );
-  const { visible, control, labels } = useVoiceCatalogColumns(metadataEditing);
+
   const accents = { gb: 0, us: 0, none: 0 };
   for (const row of displayedRows) accents[voiceAccent(row)]++;
   function toggleEditor(alias: string, field: EditField, open: boolean) {
@@ -452,121 +455,113 @@ export function VoiceCatalogTable({
       </div>
     );
   }
-  const columns: TableColumnsType<AdminSpeechVoice> = [
-    {
-      key: "voice",
-      fixed: "left",
-      width: columnWidths.voice,
-      title: (
-        <span className="voice-catalog-sort-heading">
-          {t("voice")}
-          {sortButton("name")}
-        </span>
-      ),
-      onHeaderCell: () => ({ "aria-sort": sortOrder("name") }),
-      render: (_, voice) => {
-        const blocked = voice.synthesis_available === false;
-        const pending = pendingVoice === voice.alias;
-        const state = activeVoice === voice.alias ? audioState : undefined;
-        const [icon, label] = pending
-          ? ([<XIcon />, "catalog_stop"] as const)
-          : state === "playing"
-            ? ([<PauseIcon />, "catalog_pause"] as const)
-            : state === "paused"
-              ? ([<PlayIcon />, "catalog_resume"] as const)
-              : ([<Volume2Icon />, "audition_voice"] as const);
-        return (
-          <div className="voice-catalog-person">
-            <GatedButton
-              className="voice-catalog-play"
-              shape="circle"
-              classNames={{ root: "voice-accent-" + voiceAccent(voice) }}
-              type="text"
-              icon={icon}
-              aria-label={t(label, { name: voice.display_name })}
-              disabled={
-                !canGenerate ||
-                !(isVoiceTextValid?.(voice) ?? validText) ||
-                settingsPending ||
-                blocked
-              }
-              reason={
-                blocked
+  type Column = TableColumnsType<AdminSpeechVoice>[number];
+  const voiceColumn: Column = {
+    key: "voice",
+    fixed: "left",
+    width: columnWidths.voice,
+    title: (
+      <span className="voice-catalog-sort-heading">
+        {t("voice")}
+        {sortButton("name")}
+      </span>
+    ),
+    onHeaderCell: () => ({ "aria-sort": sortOrder("name") }),
+    render: (_, voice) => {
+      const blocked = voice.synthesis_available === false;
+      const pending = pendingVoice === voice.alias;
+      const state = activeVoice === voice.alias ? audioState : undefined;
+      const [icon, label] = pending
+        ? ([<XIcon />, "catalog_stop"] as const)
+        : state === "playing"
+          ? ([<PauseIcon />, "catalog_pause"] as const)
+          : state === "paused"
+            ? ([<PlayIcon />, "catalog_resume"] as const)
+            : ([<Volume2Icon />, "audition_voice"] as const);
+      return (
+        <div className="voice-catalog-person">
+          <GatedButton
+            className="voice-catalog-play"
+            shape="circle"
+            classNames={{ root: "voice-accent-" + voiceAccent(voice) }}
+            type="text"
+            icon={icon}
+            aria-label={t(label, { name: voice.display_name })}
+            disabled={
+              !canGenerate ||
+              !(isVoiceTextValid?.(voice) ?? validText) ||
+              settingsPending ||
+              blocked
+            }
+            reason={
+              blocked
+                ? t(
+                    "synthesis_is_not_enabled_for_this_voice_or_language_its_capabilit"
+                  )
+                : !canGenerate
                   ? t(
-                      "synthesis_is_not_enabled_for_this_voice_or_language_its_capabilit"
+                      "lexicon_viewing_and_speech_generation_permissions_are_required"
                     )
-                  : !canGenerate
-                    ? t(
-                        "lexicon_viewing_and_speech_generation_permissions_are_required"
-                      )
-                    : settingsPending
-                      ? t("loading_personal_voice_settings")
-                      : t("enter_1_500_characters_of_preview_text")
-              }
-              onClick={() => onAudition(voice)}
-            />
-            <div className="voice-catalog-identity">
-              <div className="voice-catalog-name">
-                <Tooltip
-                  title={voice.metadata?.provider_voice_id ?? voice.alias}
-                >
-                  <span>
-                    <VoiceName voice={voice} />
-                  </span>
-                </Tooltip>
-                {voice.is_common && (
-                  <Tooltip title={t("common")}>
-                    <BookmarkIcon
-                      size={14}
-                      role="img"
-                      aria-label={t("common")}
-                    />
-                  </Tooltip>
-                )}
-              </div>
-              {trialVoiceAliases?.has(voice.alias) && (
-                <Tooltip
-                  title={t(
-                    "this_voice_s_preview_draft_is_kept_for_this_page_session"
-                  )}
-                >
-                  <Tag>{t("current_preview")}</Tag>
+                  : settingsPending
+                    ? t("loading_personal_voice_settings")
+                    : t("enter_1_500_characters_of_preview_text")
+            }
+            onClick={() => onAudition(voice)}
+          />
+          <div className="voice-catalog-identity">
+            <div className="voice-catalog-name">
+              <Tooltip title={voice.metadata?.provider_voice_id ?? voice.alias}>
+                <span>
+                  <VoiceName voice={voice} />
+                </span>
+              </Tooltip>
+              {voice.is_common && (
+                <Tooltip title={t("common")}>
+                  <BookmarkIcon size={14} role="img" aria-label={t("common")} />
                 </Tooltip>
               )}
-              {blocked && <Tag color="warning">{t("catalog_unavailable")}</Tag>}
             </div>
+            {trialVoiceAliases?.has(voice.alias) && (
+              <Tooltip
+                title={t(
+                  "this_voice_s_preview_draft_is_kept_for_this_page_session"
+                )}
+              >
+                <Tag>{t("current_preview")}</Tag>
+              </Tooltip>
+            )}
+            {blocked && <Tag color="warning">{t("catalog_unavailable")}</Tag>}
           </div>
-        );
-      }
-    },
+        </div>
+      );
+    }
+  };
+  // 音色与操作是常驻入口，仅中间资料列参与词库的列偏好。
+  const details: (Column & { key: string; title: string; width: number })[] = [
     {
       key: "accent",
-      title: labels.accent,
+      title: t("accent_classification"),
       width: columnWidths.accent,
       render: (_, voice) =>
         editable(voice, "accent", <VoiceAccentLabel voice={voice} />)
     },
     {
       key: "locale",
-      title: labels.locale,
+      title: t("catalog_locale"),
       width: columnWidths.locale,
       render: (_, voice) => voiceLocale(voice, i18n.language, t)
     },
     {
       key: "age",
       width: columnWidths.age,
-      title: (
-        <span className="voice-catalog-sort-heading">
-          {labels.age}
-          {sortButton("age")}
-        </span>
-      ),
+      title: t("age_group"),
       onHeaderCell: () => ({ "aria-sort": sortOrder("age") }),
       render: (_, voice) => voiceAge(voice, t)
     },
     {
       key: "description",
-      title: labels.description,
+      title: t("catalog_description"),
+      width: columnWidths.description,
       render: (_, voice) => {
         const info = metadata.get(voice.alias);
         return (
@@ -587,58 +582,90 @@ export function VoiceCatalogTable({
     },
     {
       key: "scenario",
-      title: labels.scenario,
+      title: t("suggested_scenarios"),
       width: columnWidths.scenario,
       render: (_, voice) =>
         preview(list(voice.metadata?.scenarios, scenarioNames, t))
     },
     {
       key: "model",
-      title: labels.model,
+      title: t("model"),
       width: columnWidths.model,
       render: (_, voice) => preview(voiceModel(voice, t))
     },
     {
       key: "gender",
-      title: labels.gender,
+      title: t("gender"),
       width: 110,
       render: (_, voice) => voiceGender(voice, t)
     },
     {
       key: "style",
-      title: labels.style,
+      title: t("available_styles"),
       width: 178,
       render: (_, voice) =>
         preview(list(["neutral", ...voice.capabilities.styles], styleNames, t))
     },
     {
       key: "role",
-      title: labels.role,
+      title: t("available_roles"),
       width: 150,
       render: (_, voice) => preview(voiceRoles(voice, t))
     },
     {
       key: "id",
-      title: labels.id,
+      title: t("catalog_id"),
       width: 236,
       render: (_, voice) =>
         preview(voice.metadata?.provider_voice_id ?? voice.alias)
-    },
-    {
-      key: "actions",
-      title: t("actions"),
-      fixed: "right",
-      width: columnWidths.actions,
-      render: (_, voice) => actions(voice)
     }
   ];
-  const shown = columns.filter(
-    (column) => column.fixed || visible.has(String(column.key))
+  const actionsColumn: Column = {
+    key: "actions",
+    title: t("actions"),
+    fixed: "right",
+    width: columnWidths.actions,
+    render: (_, voice) => actions(voice)
+  };
+  const preferences = useColumnSettings(
+    "voice-library",
+    details.map(({ key, title }) => ({
+      key,
+      label: title,
+      visible: !["gender", "style", "role", "id"].includes(key),
+      fixed: false
+    }))
   );
-  const minWidth = shown.reduce(
-    (sum, c) => sum + Number(c.width ?? columnWidths.description),
+  const middle: Column[] = preferences.columns
+    .filter((pref) => pref.visible)
+    .map(({ key, fixed }) => {
+      const column = details.find((item) => item.key === key)!;
+      return {
+        ...column,
+        fixed,
+        title:
+          key === "age" ? (
+            <span className="voice-catalog-sort-heading">
+              {column.title}
+              {sortButton("age")}
+            </span>
+          ) : (
+            column.title
+          )
+      };
+    });
+  const shown = [voiceColumn, ...middle, actionsColumn];
+  const minWidth = shown.reduce((sum, column) => sum + Number(column.width), 0);
+  const pinnedWidth = shown.reduce(
+    (sum, column) => (column.fixed ? sum + Number(column.width) : sum),
     0
   );
+  const overflow = width > 0 && minWidth > width && pinnedWidth >= width;
+  // 让未固定的介绍列吸收桌面余量，避免固定列偏移与实际宽度不一致。
+  const fill =
+    middle.find((c) => c.key === "description" && !c.fixed) ??
+    middle.find((c) => !c.fixed);
+  if (fill) fill.width = undefined;
   return (
     <>
       <PageHeader
@@ -692,10 +719,22 @@ export function VoiceCatalogTable({
         }}
       />
       <Card className="voice-catalog-results">
-        <div className="voice-catalog-toolbar">
+        <AdminTableToolbar
+          columnSettings={
+            <AdminControls componentDisabled={metadataEditing || undefined}>
+              <ColumnSettings
+                key={metadataEditing ? "locked" : "ready"}
+                icon={<Settings2Icon />}
+                columns={preferences.columns}
+                onChange={preferences.update}
+                onReset={preferences.reset}
+                fixedOverflow={overflow}
+              />
+            </AdminControls>
+          }
+        >
           {toolbar}
-          {control}
-        </div>
+        </AdminTableToolbar>
         {playback}
         <section
           className="voice-catalog"
@@ -714,7 +753,11 @@ export function VoiceCatalogTable({
                 tableLayout="fixed"
                 scroll={{ x: minWidth }}
                 pagination={false}
-                columns={shown}
+                columns={
+                  overflow
+                    ? shown.map((column) => ({ ...column, fixed: false }))
+                    : shown
+                }
                 dataSource={displayedRows.slice(
                   (currentPage - 1) * pageSize,
                   currentPage * pageSize

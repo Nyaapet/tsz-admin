@@ -491,12 +491,6 @@ const fixedVoiceMessages = {
   catalog_locale: ["语言 / 地区", "語言 / 地區", "Language / region"],
   catalog_description: ["音色介绍", "音色介紹", "Description"],
   catalog_id: ["音色 ID", "音色 ID", "Voice ID"],
-  catalog_apply: ["应用", "套用", "Apply"],
-  catalog_fixed_hint: [
-    "音色和操作固定在两侧。请至少保留一列资料。",
-    "音色和操作固定在兩側。請至少保留一欄資料。",
-    "Voice and actions stay pinned. Keep at least one detail column."
-  ],
   catalog_reset: ["重置", "重設", "Reset"],
   catalog_filters: ["目录筛选", "目錄篩選", "Voice filters"],
   catalog_more_filters: ["更多筛选", "更多篩選", "More filters"],

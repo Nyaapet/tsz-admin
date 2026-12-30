@@ -1,4 +1,4 @@
-/* 仅音色库使用这套目录布局。抽屉和列设置挂载于独立的浮层。 */
+/* 仅音色库使用这套目录布局。 */
 .voice-library-catalog {
   --catalog-pad: var(--ui-space-8);
   font-variant-numeric: tabular-nums;
@@ -38,12 +38,10 @@
 .voice-catalog-accents,
 .voice-catalog-field,
 .voice-catalog-chips,
-.voice-catalog-toolbar,
 .voice-catalog-person,
 .voice-catalog-accent,
 .voice-catalog-actions,
 .voice-catalog-sort-heading,
-.voice-catalog-column-footer,
 .voice-catalog-note-label,
 .voice-catalog-edit-title {
   display: flex;
@@ -87,24 +85,6 @@
 }
 .voice-catalog-accents {
   flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--ui-border-radius-dashboard-icon);
-  background: var(--ui-color-fill-secondary);
-}
-.voice-catalog-accents .ui-btn {
-  min-height: 30px;
-  padding: var(--ui-space-1) 18px;
-  border: 0;
-  background: transparent;
-  color: var(--ui-color-text-secondary);
-  font-weight: var(--ui-font-weight-medium);
-}
-.voice-catalog-accents .ui-btn[aria-pressed="true"] {
-  background: var(--ui-color-dashboard-thumb);
-  color: var(--ui-color-text);
-  font-weight: var(--ui-font-weight-semibold);
-  box-shadow: var(--ui-shadow-dashboard-thumb);
 }
 .voice-catalog-filters .word-search-main {
   grid-template-columns:
@@ -129,17 +109,17 @@
   min-height: 0;
 }
 .voice-catalog-filters .word-search-actions .ui-btn,
-.voice-catalog-toolbar .ui-btn {
+.voice-catalog-results .admin-table-toolbar .ui-btn {
   color: var(--ui-color-text-secondary);
   padding-inline: var(--ui-space-2);
 }
 .voice-catalog-filters .word-search-actions .word-search-toggle,
-.voice-catalog-toolbar > .ui-btn {
+.voice-catalog-results .admin-table-toolbar-settings {
   position: relative;
   margin-inline-start: var(--ui-space-3);
 }
 .voice-catalog-filters .word-search-toggle::before,
-.voice-catalog-toolbar > .ui-btn::before {
+.voice-catalog-results .admin-table-toolbar-settings::before {
   content: "";
   position: absolute;
   inset-inline-start: -11px;
@@ -152,47 +132,81 @@
 .voice-catalog-results > .ui-card-body {
   padding: 0 var(--catalog-pad) var(--ui-space-4);
 }
-.voice-catalog-toolbar {
+.voice-catalog-results .admin-table-toolbar {
   min-height: 72px;
+  margin-bottom: 0;
   padding-block: var(--ui-space-4);
+  gap: var(--ui-space-2);
 }
-.voice-catalog-toolbar .voice-library-audition-row {
+.voice-catalog-results .admin-table-toolbar-primary {
+  flex: 1;
+}
+.voice-catalog-results .admin-table-toolbar-settings {
+  display: flex;
+  align-items: center;
+}
+.voice-catalog-results .admin-table-toolbar-settings .ui-btn {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  font-size: var(--ui-font-size-compact);
+}
+.voice-catalog-results
+  .admin-table-toolbar-settings
+  .ui-btn:enabled:is(:hover, [aria-expanded="true"]) {
+  color: var(--ui-color-link);
+  background: var(--ui-color-fill-secondary);
+}
+.voice-catalog-results .admin-table-toolbar .voice-library-audition-row {
   flex: 1;
   min-width: 0;
 }
-.voice-catalog-toolbar .voice-library-audition-text .ui-form-item-row {
+.voice-catalog-results
+  .admin-table-toolbar
+  .voice-library-audition-text
+  .ui-form-item-row {
   flex-direction: row;
   align-items: baseline;
   gap: var(--ui-space-4);
 }
-.voice-catalog-toolbar
+.voice-catalog-results
+  .admin-table-toolbar
   .voice-library-audition-text
   .ui-form-item
   .ui-form-item-label {
   padding: 0;
 }
-.voice-catalog-toolbar .voice-library-audition-label {
+.voice-catalog-results .admin-table-toolbar .voice-library-audition-label {
   gap: var(--ui-space-2);
   white-space: nowrap;
 }
-.voice-catalog-toolbar .voice-library-audition-label .lucide {
+.voice-catalog-results
+  .admin-table-toolbar
+  .voice-library-audition-label
+  .lucide {
   color: var(--ui-color-primary-ink);
 }
-.voice-catalog-toolbar .voice-library-audition-label strong {
+.voice-catalog-results
+  .admin-table-toolbar
+  .voice-library-audition-label
+  strong {
   font-size: var(--ui-font-size);
   font-weight: var(--ui-font-weight-semibold);
   color: var(--ui-color-text);
 }
-.voice-catalog-toolbar .voice-library-audition-input {
+.voice-catalog-results .admin-table-toolbar .voice-library-audition-input {
   position: relative;
 }
-.voice-catalog-toolbar .voice-library-audition-input textarea.ui-input {
+.voice-catalog-results
+  .admin-table-toolbar
+  .voice-library-audition-input
+  textarea.ui-input {
   padding-inline-end: 86px;
   border-radius: var(--ui-border-radius-dashboard-control);
   resize: none;
   line-height: 1.45;
 }
-.voice-catalog-toolbar .voice-library-audition-count {
+.voice-catalog-results .admin-table-toolbar .voice-library-audition-count {
   position: absolute;
   inset-inline-end: var(--ui-space-3);
   pointer-events: none;
@@ -314,18 +328,6 @@
 .voice-catalog-table .voice-catalog-editor .ui-form-item {
   margin: 0;
 }
-.voice-catalog-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ui-space-4);
-  margin-block: var(--ui-space-5);
-}
-.voice-catalog-column-footer {
-  justify-content: flex-end;
-}
-.voice-catalog-column-footer > :first-child {
-  margin-inline-end: auto;
-}
 .voice-catalog-drawer .voice-configuration-layout {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--ui-space-5);
@@ -404,14 +406,13 @@
   }
 }
 @container voice-library (max-width:700px) {
-  .voice-catalog-toolbar {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .voice-catalog-toolbar .voice-library-audition-row {
+  .voice-catalog-results .admin-table-toolbar-primary {
     display: contents;
   }
-  .voice-catalog-toolbar .voice-library-audition-text {
+  .voice-catalog-results .admin-table-toolbar .voice-library-audition-row {
+    display: contents;
+  }
+  .voice-catalog-results .admin-table-toolbar .voice-library-audition-text {
     flex-basis: 100%;
   }
   .voice-catalog-table .voice-catalog-editor,

@@ -4,7 +4,7 @@ import type { AdminSpeechVoice } from "@tsz/types";
 import { Button, Card, Space } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
 import { SearchFilters } from "@tsz/ui/admin/editor";
-import { RemovableTag } from "@tsz/ui/admin/controls";
+import { FilterChip, RemovableTag } from "@tsz/ui/admin/controls";
 import {
   useVoiceTranslation,
   voiceLabel,
@@ -233,35 +233,30 @@ export function VoiceCatalogFilters({
           aria-label={t("accent_classification")}
           className="voice-catalog-accents"
         >
-          <Button
-            type="text"
-            aria-pressed={!selectedAccents.length}
+          <FilterChip
+            pressed={!selectedAccents.length}
             disabled={metadataEditing}
-            onClick={() => selectFilter("accent", [])}
+            onPressedChange={() => selectFilter("accent", [])}
           >
             {t("catalog_all_accents")}
-          </Button>
-          {accentKeys.map((key) => {
-            const active = selectedAccents.includes(key);
-            return (
-              <Button
-                type="text"
-                key={key}
-                disabled={metadataEditing}
-                aria-pressed={active}
-                onClick={() =>
-                  selectFilter(
-                    "accent",
-                    active
-                      ? selectedAccents.filter((item) => item !== key)
-                      : [...selectedAccents, key]
-                  )
-                }
-              >
-                {voiceLabel(accentNames[key], t)}
-              </Button>
-            );
-          })}
+          </FilterChip>
+          {accentKeys.map((key) => (
+            <FilterChip
+              key={key}
+              disabled={metadataEditing}
+              pressed={selectedAccents.includes(key)}
+              onPressedChange={(pressed) =>
+                selectFilter(
+                  "accent",
+                  pressed
+                    ? [...selectedAccents, key]
+                    : selectedAccents.filter((item) => item !== key)
+                )
+              }
+            >
+              {voiceLabel(accentNames[key], t)}
+            </FilterChip>
+          ))}
         </div>
         <Checkbox
           disabled={metadataEditing}
