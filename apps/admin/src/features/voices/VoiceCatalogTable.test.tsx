@@ -120,10 +120,11 @@ function visibleControl(label: string) {
   return matches[0]!;
 }
 function resetFilters() {
-  const header = screen.getByRole("columnheader", { name: /^操作/ });
-  fireEvent.click(within(header).getByRole("button", { name: "清除筛选" }));
+  fireEvent.click(screen.getByRole("button", { name: "重置" }));
 }
 async function select(label: string, option: string) {
+  if (!screen.queryByRole("combobox", { name: label }))
+    fireEvent.click(screen.getByRole("button", { name: /更多筛选/ }));
   const input = await waitFor(() => visibleControl(label));
   fireEvent.mouseDown(input);
   const content = await waitFor(() => {
@@ -221,12 +222,13 @@ describe("音色目录表格", () => {
       expect(names(container)).toHaveLength(2);
     }
     await select("官方地区", "新加坡");
-    await select("口音归属", "英式");
+    fireEvent.click(screen.getByRole("button", { name: "英式" }));
     expect(names(container)).toEqual(["Luna"]);
   });
 
-  it("表头模型筛选直接应用，清除时重置", async () => {
+  it("展开模型筛选直接应用，清除时重置", async () => {
     const { container } = mount();
+    fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
     expect(screen.getByRole("combobox", { name: "模型" })).toBeVisible();
     await select("模型", "Multilingual");
     expect(names(container)).toEqual(["Ava"]);
@@ -396,6 +398,7 @@ it("下拉检索词在切换语言后仍能匹配默认风格，不改变选择�
     </InterfaceI18nProvider>
   );
   const view = render(content("zh-Hans"));
+  fireEvent.click(screen.getByRole("button", { name: "更多筛选" }));
   const input = visibleControl("可选风格");
   fireEvent.mouseDown(input);
   fireEvent.change(input, { target: { value: "默认" } });
@@ -414,4 +417,53 @@ it("下拉检索词在切换语言后仍能匹配默认风格，不改变选择�
   );
   expect(onAudition).not.toHaveBeenCalled();
   expect(onDetails).not.toHaveBeenCalled();
+});
+
+it("独立筛选与单层表头，复选口音并同步命中统计", () => {
+  const { container } = mount([
+    ...voices,
+    { ...sonia, locale: "ja-JP", alias: "other", display_name: "Other" }
+  ]);
+  expect(container.querySelector("thead .ui-select")).toBeNull();
+  const totals = screen.getByLabelText("音色统计");
+  expect(totals).toHaveTextContent("音色5英式2美式2不归类1");
+  fireEvent.click(screen.getByRole("button", { name: "英式" }));
+  expect(totals).toHaveTextContent("音色2英式2美式0不归类0");
+  fireEvent.click(screen.getByRole("button", { name: "美式" }));
+  expect(names(container)).toHaveLength(4);
+  fireEvent.click(screen.getByRole("button", { name: "全部口音" }));
+  expect(names(container)).toHaveLength(5);
+});
+
+it("收起更多筛选保留多值，逐项移除时不清空其他条件", async () => {
+  const { container } = mount();
+  await select("推荐场景", "新闻");
+  await select("推荐场景", "有声书");
+  fireEvent.click(screen.getByRole("button", { name: "收起筛选" }));
+  expect(names(container)).toHaveLength(3);
+  fireEvent.click(screen.getByRole("button", { name: /移除.*新闻/ }));
+  expect(names(container)).toEqual(["Ana"]);
+  expect(screen.getByRole("button", { name: /移除.*有声书/ })).toBeVisible();
+});
+
+it("只配置中间列，取消不生效，应用后能恢复默认", () => {
+  mount();
+  const open = () =>
+    fireEvent.click(screen.getByRole("button", { name: "列设置" }));
+  open();
+  const panel = () => within(screen.getByRole("dialog"));
+  expect(panel().queryByRole("checkbox", { name: "操作" })).toBeNull();
+  const toggle = () =>
+    fireEvent.click(panel().getByRole("checkbox", { name: "音色 ID" }));
+  toggle();
+  fireEvent.click(panel().getByRole("button", { name: /取\s*消/ }));
+  expect(screen.queryByRole("columnheader", { name: "音色 ID" })).toBeNull();
+  open();
+  toggle();
+  fireEvent.click(panel().getByRole("button", { name: /应\s*用/ }));
+  expect(screen.getByRole("columnheader", { name: "音色 ID" })).toBeVisible();
+  open();
+  fireEvent.click(panel().getByRole("button", { name: "恢复默认" }));
+  fireEvent.click(panel().getByRole("button", { name: /应\s*用/ }));
+  expect(screen.queryByRole("columnheader", { name: "音色 ID" })).toBeNull();
 });

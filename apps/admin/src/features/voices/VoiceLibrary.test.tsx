@@ -231,9 +231,9 @@ function editDescription() {
 
 function notesInput(container?: HTMLElement) {
   const view = container ? within(container) : screen;
-  const toggle = namedButton("我的听感", container);
-  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
-  return view.getByLabelText("我的听感");
+  const toggle = view.getByRole("tab", { name: /我的听感/ });
+  if (toggle.getAttribute("aria-selected") !== "true") fireEvent.click(toggle);
+  return view.getByRole("textbox", { name: "我的听感" });
 }
 
 function result(name: string): AdminSpeechPreviewResponse {
@@ -1004,10 +1004,9 @@ describe("配音中心", () => {
     });
     expect(screen.queryByLabelText("试听 Sonia")).toBeNull();
     expect(screen.getByLabelText("试听 Guy")).toBeEnabled();
-    fireEvent.click(namedButton("常用音色筛选"));
     fireEvent.click(screen.getByLabelText("只看常用"));
     expect(screen.getByText("未找到符合条件的数据")).toBeVisible();
-    fireEvent.click(namedButton("清除筛选"));
+    fireEvent.click(namedButton("重置"));
     expect(screen.getByLabelText("试听 Sonia")).toBeVisible();
     expect(screen.getByLabelText("试听 Guy")).toBeVisible();
   }, 10_000);
@@ -1029,7 +1028,7 @@ describe("配音中心", () => {
       target: { value: "Voice 12" }
     });
     expect(screen.getByLabelText("试听 Voice 12")).toBeVisible();
-    fireEvent.click(namedButton("清除筛选"));
+    fireEvent.click(namedButton("重置"));
     expect(screen.getByLabelText("试听 Voice 1")).toBeVisible();
     expect(screen.queryByLabelText("试听 Voice 12")).toBeNull();
   });
@@ -1304,7 +1303,7 @@ describe("配音中心", () => {
       accent_revision: 3
     });
     const row = screen.getByLabelText("调节 Sonia 声音").closest("tr")!;
-    expect(within(row).getByText("英国")).toBeVisible();
+    expect(within(row).getByText("英语 · 英国")).toBeVisible();
     expect(within(row).getByText("美式")).toBeVisible();
   });
 
@@ -1662,7 +1661,14 @@ describe("配音中心", () => {
     fireEvent.change(screen.getByLabelText("合成语速"), {
       target: { value: "" }
     });
+    fireEvent.click(screen.getByRole("tab", { name: "音色资料" }));
     fireEvent.click(screen.getByText("加入分组推荐"));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "参数与试听" })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      )
+    );
     expect(await screen.findByText("请输入 0.50 至 1.50 倍速")).toBeVisible();
     expect(screen.queryByLabelText("推荐分组")).toBeNull();
   });
@@ -1812,8 +1818,8 @@ it("切语言保留听感、保存冲突与已打开的放弃确认，不重新�
   const view = render(content("zh-Hans"));
   fireEvent.click(await screen.findByLabelText("调节 Sonia 声音"));
   const notes = notesInput();
-  const notesToggle = namedButton("我的听感");
-  expect(notesToggle).toHaveAttribute("aria-expanded", "true");
+  const notesToggle = screen.getByRole("tab", { name: /我的听感/ });
+  expect(notesToggle).toHaveAttribute("aria-selected", "true");
   fireEvent.change(notes, { target: { value: "保留听感 raw notes" } });
   const calls = [
     vi.mocked(api.speech.voices).mock.calls.length,
@@ -1823,7 +1829,7 @@ it("切语言保留听感、保存冲突与已打开的放弃确认，不重新�
     view.rerender(content(locale));
     expect(notes).toBeInTheDocument();
     expect(notesToggle).toBeInTheDocument();
-    expect(notesToggle).toHaveAttribute("aria-expanded", "true");
+    expect(notesToggle).toHaveAttribute("aria-selected", "true");
     expect(notes).toHaveValue("保留听感 raw notes");
     expect(api.speech.saveSettings).not.toHaveBeenCalled();
     expect([
@@ -1859,4 +1865,67 @@ it("切语言保留听感、保存冲突与已打开的放弃确认，不重新�
   expect(notes).toHaveValue("保留听感 raw notes");
   expect(api.speech.saveSettings).toHaveBeenCalledTimes(1);
   await screen.findByText(/Settings changed in another page/);
+});
+
+it("试听文本恢复默认，抽屉切换资料与听感后保留参数和输入", async () => {
+  mount();
+  const open = await screen.findByLabelText("调节 Sonia 声音");
+  const text = screen.getByLabelText("共用试听文本") as HTMLTextAreaElement;
+  const initial = text.value;
+  fireEvent.change(text, { target: { value: "Something else" } });
+  fireEvent.click(namedButton("恢复默认"));
+  expect(text).toHaveValue(initial);
+  fireEvent.click(open);
+  fireEvent.change(screen.getByLabelText("合成音量"), {
+    target: { value: "75" }
+  });
+  fireEvent.change(notesInput(), { target: { value: "未保存试听笔记" } });
+  fireEvent.click(screen.getByRole("tab", { name: "音色资料" }));
+  expect(screen.getByText(sonia.alias)).toBeVisible();
+  fireEvent.click(screen.getByRole("tab", { name: "参数与试听" }));
+  expect(screen.getByLabelText("合成音量")).toHaveValue("75");
+  expect(notesInput()).toHaveValue("未保存试听笔记");
+  expect(api.speech.saveSettings).not.toHaveBeenCalled();
+  expect(api.speech.preview).not.toHaveBeenCalled();
+});
+
+it("目录试听失败可按原音色重试，关闭播放器不清空共用文本", async () => {
+  vi.mocked(api.speech.preview).mockRejectedValueOnce(
+    new HttpError(503, "offline")
+  );
+  mount();
+  const play = await screen.findByLabelText("试听 Sonia");
+  fireEvent.change(screen.getByLabelText("共用试听文本"), {
+    target: { value: "Try again." }
+  });
+  fireEvent.click(play);
+  const retry = await screen.findByRole("button", { name: "重试" });
+  fireEvent.click(retry);
+  await screen.findByLabelText("Sonia 试听播放器");
+  expect(api.speech.preview).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(api.speech.preview).mock.calls[1]![0]).toEqual(
+    vi.mocked(api.speech.preview).mock.calls[0]![0]
+  );
+  fireEvent.click(screen.getByLabelText("关闭试听"));
+  expect(screen.queryByLabelText("Sonia 试听播放器")).toBeNull();
+  expect(screen.getByLabelText("共用试听文本")).toHaveValue("Try again.");
+});
+
+it("同时编辑多个字段，撤销编辑权限保留原稿但禁止提交", async () => {
+  setPermissions(["words.access", "speech.global_dubbing"]);
+  mount();
+  await screen.findByLabelText("调节 Sonia 声音");
+  editDescription();
+  fireEvent.change(screen.getByLabelText("中文介绍"), {
+    target: { value: "保留本地输入" }
+  });
+  fireEvent.click(screen.getByLabelText("编辑 Guy 介绍"));
+  expect(screen.getAllByLabelText("中文介绍")).toHaveLength(2);
+  act(() => setPermissions(["words.access"]));
+  expect(screen.getByDisplayValue("保留本地输入")).toHaveAttribute("readonly");
+  for (const button of screen.getAllByRole("button", { name: "保存介绍" }))
+    expect(button).toBeDisabled();
+  expect(
+    screen.getByText("音色资料编辑权限已撤回，未保存的输入已保留。")
+  ).toBeVisible();
 });

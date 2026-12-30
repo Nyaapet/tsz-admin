@@ -453,7 +453,55 @@ const fixedVoiceMessages = {
   name_descending: ["名称倒序", "名稱降冪", "Name descending"],
   age_ascending: ["年龄升序", "年齡升冪", "Age ascending"],
   age_descending: ["年龄倒序", "年齡降冪", "Age descending"],
-  common_voice_filter: ["常用音色筛选", "常用音色篩選", "Filter common voices"],
+  catalog_close_preview: ["关闭试听", "關閉試聽", "Close preview"],
+  catalog_revoked: [
+    "音色资料编辑权限已撤回，未保存的输入已保留。",
+    "音色資料編輯權限已撤回，未儲存的輸入已保留。",
+    "Editing access has been revoked. Your unsaved changes are still available."
+  ],
+  catalog_totals: ["音色统计", "音色統計", "Voice counts"],
+  catalog_locale: ["语言 / 地区", "語言 / 地區", "Language / region"],
+  catalog_description: ["音色介绍", "音色介紹", "Description"],
+  catalog_id: ["音色 ID", "音色 ID", "Voice ID"],
+  catalog_apply: ["应用", "套用", "Apply"],
+  catalog_fixed_hint: [
+    "音色和操作固定在两侧。请至少保留一列资料。",
+    "音色和操作固定在兩側。請至少保留一欄資料。",
+    "Voice and actions stay pinned. Keep at least one detail column."
+  ],
+  catalog_reset: ["重置", "重設", "Reset"],
+  catalog_filters: ["目录筛选", "目錄篩選", "Voice filters"],
+  catalog_more_filters: ["更多筛选", "更多篩選", "More filters"],
+  catalog_less_filters: ["收起筛选", "收起篩選", "Fewer filters"],
+  catalog_remove_filter: [
+    "移除{{filter}}",
+    "移除{{filter}}",
+    "Remove {{filter}}"
+  ],
+  catalog_all_accents: ["全部口音", "全部口音", "All accents"],
+  catalog_more: [
+    "{{name}} 更多操作",
+    "{{name}} 更多操作",
+    "More actions for {{name}}"
+  ],
+  catalog_info: ["音色资料", "音色資料", "Voice details"],
+  catalog_tuning: ["参数与试听", "參數與試聽", "Parameters and preview"],
+  catalog_session: [
+    "试听稿仅本页有效",
+    "試聽稿僅本頁有效",
+    "Preview changes last for this page only"
+  ],
+  catalog_unavailable: [
+    "暂未开放合成",
+    "暫未開放合成",
+    "Synthesis unavailable"
+  ],
+  catalog_traits: ["音色特征", "音色特徵", "Characteristics"],
+  catalog_public: [
+    "有音色查看权限的管理员可见",
+    "有音色檢視權限的管理員可見",
+    "Visible to administrators who can view voices"
+  ],
   search_voices: ["搜索音色", "搜尋音色", "Search voices"],
   search_names_descriptions_or_listening_notes: [
     "搜索名称、介绍或听感",
