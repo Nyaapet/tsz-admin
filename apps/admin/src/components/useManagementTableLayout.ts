@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
-export function useWordlistTableLayout() {
+export function useManagementTableLayout(narrowBelow = 0) {
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [offsetHeader, setOffset] = useState(0);
+  const narrow = width > 0 && width < narrowBelow;
   useLayoutEffect(() => {
     const root = host.current!;
     const topbar = root
@@ -11,7 +12,7 @@ export function useWordlistTableLayout() {
     const tools = root.querySelector<HTMLElement>(".admin-table-toolbar")!;
     const measure = () => {
       const offset = topbar?.offsetHeight ?? 0;
-      tools.style.setProperty("--wordlists-top", offset + "px");
+      root.style.setProperty("--management-top", offset + "px");
       setOffset(offset + tools.offsetHeight);
       setWidth(root.clientWidth);
     };
@@ -21,6 +22,6 @@ export function useWordlistTableLayout() {
     observer.observe(tools);
     if (topbar) observer.observe(topbar);
     return () => observer.disconnect();
-  }, []);
-  return { host, width, offsetHeader };
+  }, [narrow]);
+  return { host, width, offsetHeader, narrow };
 }

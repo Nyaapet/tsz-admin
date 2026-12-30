@@ -1,3 +1,4 @@
+import { isUncertain } from "./model";
 import { AdminRequestError } from "@/components/AdminRequestError";
 import { useAdminModuleTranslation } from "@/i18n";
 import { HttpError } from "@tsz/api-client";
@@ -66,7 +67,7 @@ const errorKeys: Record<string, CoinKey> = {
 };
 export function CoinError({ error }: { error: unknown }) {
   const { t } = useCoinTranslation();
-  const rejected = error instanceof HttpError && error.status < 500;
+  const rejected = error instanceof HttpError && !isUncertain(error);
   const key = rejected ? errorKeys[error.code ?? ""] : undefined;
   if (key) return <>{t(key)}</>;
   return (

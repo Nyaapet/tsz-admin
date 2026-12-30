@@ -1,11 +1,4 @@
-.wordlists {
-  font-variant-numeric: tabular-nums;
-  min-width: 0;
-}
-.wordlists > .ui-card {
-  border-radius: var(--ui-border-radius-dashboard);
-  min-width: 0;
-}
+@import "../../components/ManagementList.css";
 .wordlists-access,
 .wordlists-creator,
 .wordlists-chips,
@@ -26,39 +19,6 @@
     minmax(210px, 1.65fr) minmax(110px, 0.85fr) minmax(125px, 1fr)
     minmax(110px, 0.84fr) minmax(260px, 1.7fr) max-content;
   gap: var(--ui-space-4) var(--ui-space-5);
-}
-.wordlists .ui-filter-fields .ui-form-item-label label {
-  color: var(--ui-color-text);
-  font-size: var(--ui-font-size);
-}
-.wordlists .ui-filter-layout .ui-filter-fields .ui-form-item-row {
-  gap: 6px;
-}
-.wordlists
-  .ui-filter-layout
-  .ui-filter-fields:has(.ui-form-item-label)
-  > .ui-filter-actions {
-  align-self: end;
-  padding: 0;
-  flex-wrap: nowrap;
-  gap: 6px;
-}
-.wordlists
-  .ui-filter-fields
-  :is(.ui-input-affix-wrapper, .ui-picker, .ui-select, .ui-btn) {
-  min-height: 38px;
-}
-.wordlists .ui-filter-fields .ui-btn-default {
-  padding-inline: 18px;
-  font-weight: var(--ui-font-weight-medium);
-}
-.wordlists .ui-filter-fields .ui-btn-default svg {
-  width: 16px;
-  height: 16px;
-}
-.wordlists .ui-filter-fields .ui-btn-text {
-  padding-inline: 10px;
-  color: var(--ui-color-text-secondary);
 }
 .wordlists .ui-filter-fields .wordlists-pending {
   grid-column: 1/-1;
@@ -97,42 +57,6 @@
   }
 }
 
-.wordlists .wordlists-results > .ui-card-body {
-  padding-block: 0;
-}
-.wordlists .wordlists-results .ui-alert {
-  margin-block: var(--ui-space-4);
-}
-.wordlists .admin-table-toolbar {
-  margin: 0;
-  min-height: 62px;
-  padding-block: var(--ui-space-2);
-  position: sticky;
-  top: var(--wordlists-top, 0);
-  z-index: 5;
-  background: var(--ui-color-bg-container);
-}
-.wordlists .admin-table-toolbar-primary {
-  gap: var(--ui-space-3);
-}
-.wordlists .admin-table-toolbar-settings .ui-btn {
-  color: var(--ui-color-text-secondary);
-  border-color: transparent;
-  padding: 0 var(--ui-space-1);
-  font-size: var(--ui-font-size-compact);
-  gap: 7px;
-}
-.wordlists .admin-table-toolbar-settings .ui-btn svg {
-  width: 16px;
-  height: 16px;
-}
-.wordlists .admin-table-toolbar-settings .ui-btn-default:not(:hover) {
-  box-shadow: none;
-  background: none;
-}
-.wordlists .admin-table-toolbar-settings .ui-btn:hover {
-  color: var(--ui-color-link);
-}
 .wordlists-chips {
   flex-wrap: wrap;
   min-width: 0;
@@ -141,43 +65,6 @@
   max-width: 224px;
   font-size: var(--ui-font-size-compact);
   border-radius: var(--ui-border-radius-full);
-}
-.wordlists h2 {
-  font-size: var(--ui-font-size-dashboard-section);
-  letter-spacing: -0.015em;
-  font-weight: var(--ui-font-weight-semibold);
-  margin: 0;
-  color: var(--ui-color-text);
-  line-height: 1.5;
-}
-.wordlists .ui-table-wrapper .ui-table-thead th {
-  height: 39px;
-  font-weight: var(--ui-font-weight-medium);
-  white-space: nowrap;
-}
-.wordlists .ui-table-wrapper .ui-table-cell:not([colspan]) {
-  font-size: var(--ui-font-size-compact);
-  padding: 0 var(--ui-space-3);
-}
-.wordlists .ui-table-wrapper .ui-table-tbody td:not([colspan]) {
-  height: 60px;
-  scroll-margin-top: 178px;
-}
-.wordlists .ui-table-wrapper .ui-table-tbody td[colspan] {
-  padding-block: var(--ui-space-8);
-}
-.wordlists .ui-table-wrapper .ui-table-pagination {
-  margin: 0;
-  min-height: 70px;
-  align-items: center;
-}
-.wordlists .tsz-empty-state {
-  justify-items: center;
-}
-.wordlists .tsz-empty-description {
-  color: var(--ui-color-text);
-  font-weight: var(--ui-font-weight-semibold);
-  font-size: var(--ui-font-size-section);
 }
 .wordlists-cell {
   display: flex;

@@ -17,7 +17,7 @@ import {
   WordlistReviewState,
   WordlistTime
 } from "./WordlistSummary";
-import { useWordlistTableLayout } from "./useWordlistTableLayout";
+import { useManagementTableLayout } from "@/components/useManagementTableLayout";
 
 const tableId = "wordlist-reviews";
 interface Props {
@@ -43,7 +43,7 @@ export function ReviewTable({
   reset
 }: Props) {
   const { t, i18n } = useContentTranslation();
-  const { host, offsetHeader } = useWordlistTableLayout();
+  const { host, offsetHeader } = useManagementTableLayout();
   const en = i18n.language.startsWith("en");
   const state = query.review_state ?? "pending";
   const columns: TableColumnsType<AdminWordlist> = [

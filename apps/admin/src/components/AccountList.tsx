@@ -5,15 +5,15 @@ import { Segmented } from "@tsz/ui/admin/forms";
 import { Tooltip } from "@tsz/ui/admin/overlays";
 import "./AccountList.css";
 
-export function useCompactAccountTable() {
+export function useCompactAccountTable(breakpoint = 1210) {
   const [compactTable, setCompactTable] = useState(
-    () => typeof window !== "undefined" && window.innerWidth <= 1210
+    () => typeof window !== "undefined" && window.innerWidth <= breakpoint
   );
   useEffect(() => {
-    const update = () => setCompactTable(window.innerWidth <= 1210);
+    const update = () => setCompactTable(window.innerWidth <= breakpoint);
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, []);
+  }, [breakpoint]);
 
   return compactTable;
 }

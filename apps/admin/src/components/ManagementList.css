@@ -1,0 +1,114 @@
+.management-list {
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.management-list > .ui-card {
+  border-radius: var(--ui-border-radius-dashboard);
+  min-width: 0;
+}
+.management-list .ui-filter-fields .ui-form-item-label label {
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size);
+}
+.management-list .ui-filter-layout .ui-filter-fields .ui-form-item-row {
+  gap: 6px;
+}
+.management-list
+  .ui-filter-layout
+  .ui-filter-fields:has(.ui-form-item-label)
+  > .ui-filter-actions {
+  align-self: end;
+  padding: 0;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.management-list
+  .ui-filter-fields
+  :is(.ui-input-affix-wrapper, .ui-picker, .ui-select, .ui-btn) {
+  min-height: 38px;
+}
+.management-list .ui-filter-fields .ui-btn-default {
+  padding-inline: 18px;
+  font-weight: var(--ui-font-weight-medium);
+}
+.management-list .ui-filter-fields .ui-btn-default svg {
+  width: 16px;
+  height: 16px;
+}
+.management-list .ui-filter-fields .ui-btn-text {
+  padding-inline: 10px;
+  color: var(--ui-color-text-secondary);
+}
+.management-list .management-results > .ui-card-body {
+  padding-block: 0;
+}
+.management-list .management-results .ui-alert {
+  margin-block: var(--ui-space-4);
+}
+.management-list .admin-table-toolbar {
+  margin: 0;
+  min-height: 62px;
+  padding-block: var(--ui-space-2);
+  position: sticky;
+  top: var(--management-top, 0);
+  z-index: 5;
+  background: var(--ui-color-bg-container);
+}
+.management-list .admin-table-toolbar-primary {
+  gap: var(--ui-space-3);
+}
+.management-list .admin-table-toolbar-settings .ui-btn {
+  color: var(--ui-color-text-secondary);
+  border-color: transparent;
+  padding: 0 var(--ui-space-1);
+  font-size: var(--ui-font-size-compact);
+  gap: 7px;
+}
+.management-list .admin-table-toolbar-settings .ui-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.management-list .admin-table-toolbar-settings .ui-btn-default:not(:hover) {
+  box-shadow: none;
+  background: none;
+}
+.management-list .admin-table-toolbar-settings .ui-btn:hover {
+  color: var(--ui-color-link);
+}
+.management-list h2 {
+  font-size: var(--ui-font-size-dashboard-section);
+  letter-spacing: -0.015em;
+  font-weight: var(--ui-font-weight-semibold);
+  margin: 0;
+  color: var(--ui-color-text);
+  line-height: 1.5;
+}
+.management-list .ui-table-wrapper .ui-table-thead th {
+  height: 39px;
+  font-weight: var(--ui-font-weight-medium);
+  white-space: nowrap;
+}
+.management-list .ui-table-wrapper .ui-table-cell:not([colspan]) {
+  font-size: var(--ui-font-size-compact);
+  padding: 0 var(--ui-space-3);
+}
+.management-list .ui-table-wrapper .ui-table-tbody td:not([colspan]) {
+  height: 60px;
+  scroll-margin-top: 178px;
+}
+.management-list .ui-table-wrapper .ui-table-tbody td[colspan] {
+  padding-block: var(--ui-space-8);
+}
+.management-list .ui-table-wrapper .ui-table-pagination {
+  margin: 0;
+  min-height: 70px;
+  align-items: center;
+}
+.management-list .tsz-empty-state {
+  justify-items: center;
+}
+.management-list .tsz-empty-description {
+  color: var(--ui-color-text);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-section);
+}

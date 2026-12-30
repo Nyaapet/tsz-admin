@@ -1,4 +1,4 @@
-import { useWordlistTableLayout } from "./useWordlistTableLayout";
+import { useManagementTableLayout } from "@/components/useManagementTableLayout";
 import { WordlistActions, type WordlistAction } from "./WordlistActions";
 import { useState, type ReactNode } from "react";
 import type { AdminWordlist, AdminWordlistPage } from "@tsz/types";
@@ -53,7 +53,7 @@ export function WordlistTable({
   onAction
 }: Props) {
   const { t, i18n } = useContentTranslation();
-  const { host, width, offsetHeader } = useWordlistTableLayout();
+  const { host, width, offsetHeader } = useManagementTableLayout();
   const [openRow, setOpenRow] = useState<string | null>(null);
   const compact = width > 0 && width < 1170;
   const hideStats = width > 0 && width < 932;

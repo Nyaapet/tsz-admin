@@ -1,449 +1,357 @@
-import {
-  useCoinTranslation,
-  CoinText,
-  formatCoinAmount,
-  coinSourceLabel
-} from "@/features/coins/i18n";
-import { AdminTable as Table } from "@/components/AdminTable";
 import { useId, useState } from "react";
-import { DisclosureButton } from "@tsz/ui/admin/controls";
-import {
-  Button,
-  Card,
-  Descriptions,
-  Flex,
-  Space,
-  Tag,
-  Typography
-} from "@tsz/ui/admin/display";
-import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import dayjs, { type Dayjs } from "dayjs";
 import { SearchIcon } from "lucide-react";
-import type { Dayjs } from "dayjs";
+import {
+  DisclosureButton,
+  HighlightedText,
+  RemovableTag
+} from "@tsz/ui/admin/controls";
+import { FilterForm } from "@tsz/ui/admin/editor";
+import { Button } from "@tsz/ui/admin/display";
+import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
 import type {
   CoinOperationsQuery,
   ManualCoinOperation,
   ManualCoinOperationPage
 } from "@tsz/types";
-import { TableEmptyState } from "@/components/TableEmptyState";
-import { AccountLabel } from "./AccountLabel";
-import "./coins.css";
+import { AccountLabel, Change, RecordStatus, numberText } from "./AccountLabel";
+import { CoinTable, RowAction } from "./CoinTable";
+import { coinSourceLabel, CoinText, useCoinTranslation } from "./i18n";
 
-type Filters = Pick<
+export type HistoryFilters = Pick<
   CoinOperationsQuery,
   "owner_type" | "owner_search" | "actor_search" | "source_type"
-> & {
-  time?: [Dayjs | null, Dayjs | null] | null;
-};
-function Status({ row }: { row: ManualCoinOperation }) {
-  const { t } = useCoinTranslation();
-  return row.reverses_operation_id ? (
-    <Tag>{t("deducted")}</Tag>
-  ) : row.reversed_by_operation_id ? (
-    <Tag color="orange">{t("status_reversed")}</Tag>
-  ) : (
-    <Tag color="green">{t("status_credited")}</Tag>
-  );
-}
-function Change({ value }: { value: string }) {
-  const { t } = useCoinTranslation();
-  return (
-    <Typography.Text
-      strong
-      type={value.startsWith("-") ? "danger" : "success"}
-      className="coins-amount"
-    >
-      {value.startsWith("-") ? "" : "+"}
-      {formatCoinAmount(value, t)}
-    </Typography.Text>
-  );
-}
-export function OperationHistory({
-  data,
-  loading,
+> & { time?: [Dayjs | null, Dayjs | null] | null };
+type HistoryForm = ReturnType<typeof Form.useForm<HistoryFilters>>[0];
+export function OperationFilters({
+  form,
   filters,
-  onFilter,
-  canReverse,
-  onReverse
+  submit,
+  reset
 }: {
-  data?: ManualCoinOperationPage;
-  loading: boolean;
+  form: HistoryForm;
   filters: CoinOperationsQuery;
-  onFilter: (query: CoinOperationsQuery) => void;
-  canReverse: (row: ManualCoinOperation) => boolean;
-  onReverse: (row: ManualCoinOperation) => void;
+  submit: (f: CoinOperationsQuery) => void;
+  reset: () => void;
 }) {
   const { t } = useCoinTranslation();
-  const [form] = Form.useForm<Filters>();
-  const moreFiltersId = useId();
   const [more, setMore] = useState(false);
-  const [detailId, setDetailId] = useState<string>();
-  const detail = data?.items.find((row) => row.id === detailId);
-  function reset() {
-    form.resetFields();
-    setDetailId(undefined);
-    onFilter({});
-  }
-  const filtered = !!(
-    filters.owner_type ||
-    filters.owner_search ||
-    filters.actor_search ||
-    filters.source_type ||
-    filters.created_from ||
-    filters.created_to
-  );
+  const id = useId();
+  const values = Form.useWatch([], form);
+  const dirty =
+    values &&
+    ((values.owner_search?.trim() || undefined) !== filters.owner_search ||
+      (values.actor_search?.trim() || undefined) !== filters.actor_search ||
+      values.owner_type !== filters.owner_type ||
+      values.source_type !== filters.source_type ||
+      values.time?.[0]?.toISOString() !== filters.created_from ||
+      values.time?.[1]?.toISOString() !== filters.created_to);
   return (
-    <Flex vertical className="admin-list-page">
-      <Card size="small" className="admin-filter-card">
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={(values) => {
-            setDetailId(undefined);
-            onFilter({
-              owner_type: values.owner_type,
-              owner_search: values.owner_search?.trim() || undefined,
-              actor_search: values.actor_search?.trim() || undefined,
-              source_type: values.source_type,
-              created_from: values.time?.[0]?.toISOString(),
-              created_to: values.time?.[1]?.toISOString(),
-              page: 1
-            });
-          }}
-        >
-          <div className="coins-filters">
-            <Form.Item name="owner_search" label={t("account")}>
-              <Input
-                allowClear
-                placeholder={t("owner_placeholder")}
-                maxLength={200}
-              />
-            </Form.Item>
-            <Form.Item name="source_type" label={t("type")}>
-              <Select
-                allowClear
-                placeholder={t("all_types")}
-                options={[
-                  "manual_purchase",
-                  "manual_reward",
-                  "manual_reversal"
-                ].map((value) => ({ value, label: coinSourceLabel(value, t) }))}
-              />
-            </Form.Item>
-            <Form.Item
-              name="time"
-              label={t("time")}
-              rules={[
-                {
-                  validator: (_, value: Filters["time"]) =>
-                    !value || (value[0]?.isValid() && value[1]?.isValid())
-                      ? Promise.resolve()
-                      : Promise.reject(<CoinText message="complete_time" />)
-                }
-              ]}
-            >
-              <DatePicker.RangePicker showTime style={{ width: "100%" }} />
-            </Form.Item>
-            <Space className="coins-filter-actions" wrap>
-              <Button type="primary" htmlType="submit" icon={<SearchIcon />}>
-                {t("query")}
-              </Button>
-              <Button onClick={reset}>{t("reset")}</Button>
-              <DisclosureButton
-                expanded={more}
-                onExpandedChange={setMore}
-                controls={moreFiltersId}
-                expandText={t("more_filters")}
-                collapseText={t("fewer_filters")}
-              />
-            </Space>
-          </div>
-          <div
-            id={moreFiltersId}
-            className="coins-more-filters"
-            hidden={!more}
-            aria-hidden={!more}
-            inert={!more}
-          >
-            <Form.Item name="actor_search" label={t("actor")}>
-              <Input
-                allowClear
-                placeholder={t("actor_placeholder")}
-                maxLength={200}
-              />
-            </Form.Item>
-            <Form.Item name="owner_type" label={t("owner_type")}>
-              <Select
-                allowClear
-                placeholder={t("all_accounts")}
-                options={[
-                  { value: "user", label: t("user") },
-                  { value: "admin", label: t("admin") }
-                ]}
-              />
-            </Form.Item>
-          </div>
-        </Form>
-      </Card>
-      <Card
-        size="small"
-        title={t("history")}
-        extra={
-          <Typography.Text type="secondary">
-            {t("total", { count: data?.pagination.total ?? 0 })}
-          </Typography.Text>
-        }
+    <FilterForm
+      form={form}
+      onFinish={(v) =>
+        submit({
+          owner_search: v.owner_search?.trim() || undefined,
+          actor_search: v.actor_search?.trim() || undefined,
+          owner_type: v.owner_type,
+          source_type: v.source_type,
+          created_from: v.time?.[0]?.toISOString(),
+          created_to: v.time?.[1]?.toISOString(),
+          page: 1
+        })
+      }
+      actions={
+        <>
+          <Button htmlType="submit" icon={<SearchIcon />}>
+            {t("query")}
+          </Button>
+          <Button type="text" onClick={reset}>
+            {t("reset")}
+          </Button>
+          <DisclosureButton
+            expanded={more}
+            onExpandedChange={setMore}
+            controls={id}
+            expandText={t("more_filters")}
+            collapseText={t("fewer_filters")}
+          />
+        </>
+      }
+    >
+      <Form.Item
+        name="owner_search"
+        label={t("account")}
+        getValueProps={(value) => ({ value: value ?? "" })}
       >
-        <Table<ManualCoinOperation>
-          tableId="coin-operations"
-          toolbar={
-            <Typography.Text type="secondary">
-              {t("history_help")}
-            </Typography.Text>
-          }
-          rowKey="id"
-          loading={loading && !data}
-          refreshing={loading && !!data}
-          dataSource={data?.items}
-          scroll={{ x: 1122 }}
-          tableLayout="auto"
-          locale={{
-            emptyText: (
-              <TableEmptyState
-                message={t("no_operations")}
-                filtered={filtered}
-                onResetFilters={reset}
-              />
-            )
-          }}
-          pagination={{
-            current: filters.page ?? 1,
-            pageSize: 20,
-            total: data?.pagination.total ?? 0,
-            showSizeChanger: false,
-            onChange: (page) => {
-              setDetailId(undefined);
-              onFilter({ ...filters, page });
-            }
-          }}
-          columns={[
-            {
-              title: t("time"),
-              dataIndex: "created_at",
-              width: 132,
-              render: (v: string) => {
-                const date = new Date(v);
-                return (
-                  <Flex vertical>
-                    <span>{date.toLocaleDateString("zh-CN")}</span>
-                    <Typography.Text type="secondary">
-                      {date.toLocaleTimeString("zh-CN", { hour12: false })}
-                    </Typography.Text>
-                  </Flex>
-                );
-              }
-            },
-            {
-              key: "账号",
-              title: t("account"),
-              width: 190,
-              render: (_, row) => (
-                <AccountLabel
-                  name={row.owner_display_name}
-                  id={row.owner_id}
-                  type={row.owner_type}
-                />
-              )
-            },
-            {
-              key: "变动",
-              title: t("change"),
-              width: 190,
-              render: (_, row) => (
-                <Flex vertical gap={4}>
-                  <Change value={row.delta} />
-                  <Typography.Text type="secondary">
-                    {coinSourceLabel(row.source_type, t)}
-                  </Typography.Text>
-                </Flex>
-              )
-            },
-            {
-              title: t("reason"),
-              dataIndex: "reason",
-              render: (value: string) => (
-                <div className="coins-reason" title={value}>
-                  {value}
-                </div>
-              )
-            },
-            {
-              key: "操作人",
-              title: t("actor"),
-              width: 170,
-              render: (_, row) => (
-                <AccountLabel name={row.actor_display_name} id={row.actor_id} />
-              )
-            },
-            {
-              key: "状态",
-              title: t("status"),
-              width: 100,
-              render: (_, row) => <Status row={row} />
-            },
-            {
-              key: "操作",
-              title: t("action"),
-              width: 100,
-              fixed: "right",
-              render: (_, row) => (
-                <Button
-                  type="link"
-                  size="small"
-                  onClick={() => setDetailId(row.id)}
-                >
-                  {t("view_details")}
-                </Button>
-              )
-            }
-          ]}
+        <Input
+          allowClear
+          maxLength={200}
+          placeholder={t("owner_placeholder")}
         />
-      </Card>
-      <Drawer
-        title={t("detail_title")}
-        open={!!detail}
-        onClose={() => setDetailId(undefined)}
-        size={640}
-        footer={
-          detail &&
-          !detail.reverses_operation_id &&
-          !detail.reversed_by_operation_id &&
-          canReverse(detail) ? (
-            <Flex justify="flex-end">
-              <Button
-                danger
-                onClick={() => {
-                  setDetailId(undefined);
-                  onReverse(detail);
-                }}
-              >
-                {t("manual_reversal")}
-              </Button>
-            </Flex>
-          ) : null
-        }
+      </Form.Item>
+      <Form.Item name="source_type" label={t("type")}>
+        <Select
+          allowClear
+          placeholder={t("all_types")}
+          options={["manual_purchase", "manual_reward", "manual_reversal"].map(
+            (value) => ({ value, label: coinSourceLabel(value, t) })
+          )}
+        />
+      </Form.Item>
+      <Form.Item
+        name="time"
+        label={t("operation_time")}
+        rules={[
+          {
+            validator: (_, value: HistoryFilters["time"]) =>
+              !value ||
+              (value[0]?.isValid() &&
+                value[1]?.isValid() &&
+                !value[0].isAfter(value[1]))
+                ? Promise.resolve()
+                : Promise.reject(<CoinText message="complete_time" />)
+          }
+        ]}
       >
-        {detail && (
-          <Flex vertical gap={24}>
-            <Flex justify="space-between" align="center">
-              <Change value={detail.delta} />
-              <Status row={detail} />
-            </Flex>
-            <Descriptions
-              column={1}
-              items={[
-                {
-                  key: "owner",
-                  label: t("account"),
-                  children: (
-                    <AccountLabel
-                      fullId
-                      name={detail.owner_display_name}
-                      id={detail.owner_id}
-                      type={detail.owner_type}
-                    />
-                  )
-                },
-                {
-                  key: "actor",
-                  label: t("actor"),
-                  children: (
-                    <AccountLabel
-                      fullId
-                      name={detail.actor_display_name}
-                      id={detail.actor_id}
-                    />
-                  )
-                },
-                {
-                  key: "type",
-                  label: t("type"),
-                  children: coinSourceLabel(detail.source_type, t)
-                },
-                {
-                  key: "time",
-                  label: t("operation_time"),
-                  children: new Date(detail.created_at).toLocaleString("zh-CN")
-                },
-                {
-                  key: "balance",
-                  label: t("operation_balance"),
-                  children: formatCoinAmount(detail.balance_after, t)
-                },
-                {
-                  key: "reason",
-                  label: t("reason"),
-                  children: (
-                    <span className="coins-detail-text">{detail.reason}</span>
-                  )
-                },
-                {
-                  key: "evidence",
-                  label: t("evidence"),
-                  children: (
-                    <span className="coins-detail-text">
-                      {detail.evidence_ref || t("not_provided")}
-                    </span>
-                  )
-                },
-                {
-                  key: "event",
-                  label: detail.reverses_operation_id
-                    ? t("original_id")
-                    : t("event_id"),
-                  children: (
-                    <Typography.Text copyable className="coins-detail-text">
-                      {detail.event_id}
-                    </Typography.Text>
-                  )
-                },
-                {
-                  key: "id",
-                  label: t("record_id"),
-                  children: (
-                    <Typography.Text copyable className="coins-detail-text">
-                      {detail.id}
-                    </Typography.Text>
-                  )
-                },
-                ...(detail.reversed_by_operation_id
-                  ? [
-                      {
-                        key: "reversal",
-                        label: t("reversal_id"),
-                        children: (
-                          <Typography.Text
-                            copyable
-                            className="coins-detail-text"
-                          >
-                            {detail.reversed_by_operation_id}
-                          </Typography.Text>
-                        )
-                      }
-                    ]
-                  : [])
-              ]}
+        <DatePicker.RangePicker
+          showTime
+          onCalendarChange={(v) => {
+            if (v && Boolean(v[0]) !== Boolean(v[1]))
+              form.setFieldValue("time", v);
+          }}
+        />
+      </Form.Item>
+      <div
+        id={id}
+        className="coins-more"
+        hidden={!more}
+        inert={!more}
+        aria-hidden={!more}
+      >
+        <Form.Item
+          name="actor_search"
+          label={t("actor")}
+          getValueProps={(value) => ({ value: value ?? "" })}
+        >
+          <Input
+            allowClear
+            maxLength={200}
+            placeholder={t("actor_placeholder")}
+          />
+        </Form.Item>
+        <Form.Item name="owner_type" label={t("owner_type")}>
+          <Select
+            allowClear
+            placeholder={t("all_accounts")}
+            options={[
+              { value: "user", label: t("user") },
+              { value: "admin", label: t("admin") }
+            ]}
+          />
+        </Form.Item>
+      </div>
+      {dirty && (
+        <div className="coins-pending" role="status">
+          {t("filter_changed")}
+        </div>
+      )}
+    </FilterForm>
+  );
+}
+
+export function OperationHistory({
+  data,
+  filters,
+  form,
+  selected,
+  refreshing,
+  submit,
+  reset,
+  onOpen
+}: {
+  data: ManualCoinOperationPage;
+  filters: CoinOperationsQuery;
+  form: HistoryForm;
+  selected?: string;
+  refreshing: boolean;
+  submit: (f: CoinOperationsQuery) => void;
+  reset: () => void;
+  onOpen: (row: ManualCoinOperation) => void;
+}) {
+  const { t, i18n } = useCoinTranslation();
+  const en = i18n.language.startsWith("en");
+  const large = data.items.some(
+    (r) => r.delta.length > 10 || r.balance_after.length > 10
+  );
+  const tags = (["actor_search", "owner_type"] as const).map((k) => {
+    const label = t(k === "actor_search" ? "actor" : "owner_type");
+    const value =
+      k === "actor_search"
+        ? filters.actor_search
+        : filters.owner_type && t(filters.owner_type);
+    return value ? (
+      <RemovableTag
+        key={k}
+        label={label + " · " + value}
+        removeLabel={t("remove", { label })}
+        onRemove={() => {
+          if (
+            form.getFieldValue(k) === filters[k] ||
+            (k === "actor_search" &&
+              form.getFieldValue(k)?.trim() === filters[k])
+          )
+            form.setFieldValue(k, undefined);
+          submit({ ...filters, [k]: undefined, page: 1 });
+        }}
+      />
+    ) : null;
+  });
+  return (
+    <CoinTable
+      history
+      items={data.items}
+      current={filters.page ?? 1}
+      total={data.pagination.total}
+      filtered={
+        !!(
+          filters.owner_type ||
+          filters.actor_search ||
+          filters.owner_search ||
+          filters.source_type ||
+          filters.created_from ||
+          filters.created_to
+        )
+      }
+      active={selected}
+      rowKey={(r) => r.id}
+      refreshing={refreshing}
+      onReset={reset}
+      onPage={(page) => submit({ ...filters, page })}
+      filters={tags}
+      makeColumns={(compact, narrow) => [
+        {
+          key: "账号",
+          title: t("account"),
+          width: narrow ? 128 : en ? 215 : compact ? 176 : 182,
+          render: (_, r) => (
+            <AccountLabel
+              name={r.owner_display_name}
+              id={r.owner_id}
+              type={narrow ? undefined : r.owner_type}
+              query={filters.owner_search}
             />
-            {!detail.reverses_operation_id &&
-              !detail.reversed_by_operation_id &&
-              canReverse(detail) && (
-                <Typography.Paragraph type="secondary">
-                  {t("reverse_help")}
-                </Typography.Paragraph>
+          )
+        },
+        {
+          key: "source_type",
+          hidden: narrow,
+          title: t("type"),
+          width: en ? 153 : compact ? 79 : large ? 88 : 103,
+          render: (_, r) => coinSourceLabel(r.source_type, t)
+        },
+        {
+          key: "变动",
+          title: t(narrow ? "change" : "change_coins"),
+          align: "right",
+          width: large ? 246 : narrow ? (en ? 142 : 100) : en ? 136 : 119,
+          render: (_, r) => (
+            <>
+              <Change value={r.delta} />
+              {narrow && (
+                <div className="coins-muted">
+                  {coinSourceLabel(r.source_type, t)}
+                </div>
               )}
-          </Flex>
-        )}
-      </Drawer>
-    </Flex>
+            </>
+          )
+        },
+        {
+          key: "balance_after",
+          hidden: narrow,
+          title: t("operation_balance"),
+          align: "right",
+          width: large ? 241 : en ? 165 : compact ? 94 : 108,
+          render: (_, r) => numberText(r.balance_after)
+        },
+        {
+          key: "reason",
+          hidden: narrow,
+          title: t("reason_ref"),
+          className: "coins-reference",
+          width: compact ? 148 : large ? 171 : 232,
+          render: (_, r) => (
+            <div className="coins-cell">
+              <span title={r.reason}>{r.reason}</span>
+              <small title={r.event_id}>
+                {r.reverses_operation_id
+                  ? t("original_short") +
+                    " " +
+                    r.reverses_operation_id.slice(0, 8) +
+                    "…" +
+                    r.reverses_operation_id.slice(-4)
+                  : r.event_id}
+              </small>
+            </div>
+          )
+        },
+        {
+          key: "操作人",
+          hidden: narrow,
+          title: t("actor_time"),
+          width: en ? 173 : compact ? 139 : large ? 147 : 164,
+          render: (_, r) => (
+            <div className="coins-cell">
+              <span title={r.actor_display_name ?? r.actor_id}>
+                <HighlightedText query={filters.actor_search}>
+                  {r.actor_display_name || t("account_missing")}
+                </HighlightedText>
+              </span>
+              <small
+                title={new Date(r.created_at).toLocaleString(i18n.language)}
+              >
+                {dayjs(r.created_at).format("YYYY-MM-DD HH:mm")}
+              </small>
+            </div>
+          )
+        },
+        {
+          key: "created_at",
+          title: t("operation_time"),
+          hidden: true,
+          width: 186,
+          render: (_, r) => dayjs(r.created_at).format("YYYY-MM-DD HH:mm:ss")
+        },
+        {
+          key: "状态",
+          hidden: narrow,
+          title: t("status"),
+          align: "center",
+          width: en ? 110 : compact ? 72 : large ? 76 : 88,
+          render: (_, r) => <RecordStatus row={r} />
+        },
+        {
+          key: "操作",
+          title: t("action"),
+          align: "center",
+          fixed: "right",
+          width: narrow
+            ? en
+              ? 84
+              : 62
+            : en
+              ? 120
+              : compact
+                ? 80
+                : large
+                  ? 84
+                  : 91,
+          render: (_, r) => (
+            <RowAction onClick={() => onOpen(r)}>
+              {t(narrow ? "detail" : "view_details")}
+            </RowAction>
+          )
+        }
+      ]}
+    />
   );
 }

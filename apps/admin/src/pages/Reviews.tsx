@@ -39,7 +39,7 @@ export function ReviewsPage() {
   return allowed && profile ? (
     <ReviewQueue key={profile.id} adminId={profile.id} />
   ) : (
-    <Flex vertical className="admin-list-page wordlists">
+    <Flex vertical className="admin-list-page management-list wordlists">
       <PageHeader
         className="account-list-header"
         title={t("wordlist_reviews")}
@@ -139,7 +139,10 @@ function ReviewQueue({ adminId }: { adminId: string }) {
     void result.refetch();
   };
   return (
-    <Flex vertical className="admin-list-page wordlists reviews-page">
+    <Flex
+      vertical
+      className="admin-list-page management-list wordlists reviews-page"
+    >
       <PageHeader
         className="account-list-header"
         title={t("wordlist_reviews")}
@@ -208,7 +211,7 @@ function ReviewQueue({ adminId }: { adminId: string }) {
       </FilterForm>
       <Card
         size="small"
-        className="wordlists-results"
+        className="management-results"
         role="region"
         aria-label={t("review_queue")}
       >
