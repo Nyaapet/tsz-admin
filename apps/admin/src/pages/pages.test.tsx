@@ -162,7 +162,9 @@ describe("admin 页面烟雾测试", () => {
     fireEvent.change(search, { target: { value: "missing-list" } });
     expect(screen.getByText("暂无待审核词表")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /搜\s*索/ }));
-    expect(await screen.findByText("未找到符合条件的数据")).toBeInTheDocument();
+    expect(
+      await screen.findByText("没有符合筛选条件的词表")
+    ).toBeInTheDocument();
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
       expect.objectContaining({
         q: "missing-list",
@@ -554,7 +556,12 @@ describe("admin 页面烟雾测试", () => {
     fireEvent.click(screen.getByRole("link", { name: /词表审核/ }));
     await waitFor(() =>
       expect(management).toHaveBeenCalledWith(
-        { page: 1, page_size: 20, review_state: "pending" },
+        {
+          page: 1,
+          page_size: 20,
+          review_state: "pending",
+          include_stats: true
+        },
         expect.anything()
       )
     );

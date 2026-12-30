@@ -1,106 +1,183 @@
-import { RotateCwIcon, SearchIcon } from "lucide-react";
-import { FilterForm } from "@tsz/ui/admin/editor";
-import { useContentTranslation } from "@/features/content/i18n";
-import { AdminTable as Table } from "@/components/AdminTable";
-import { TableEmptyState } from "@/components/TableEmptyState";
-import { useEffect, useState } from "react";
-
+import { LockKeyholeIcon, RotateCwIcon, SearchIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { FilterForm } from "@tsz/ui/admin/editor";
 import {
-  Breadcrumb,
-  PageHeader,
+  Alert,
   Button,
   Card,
   Flex,
+  PageHeader,
   Result,
-  RetryAlert
+  RetryAlert,
+  Skeleton
 } from "@tsz/ui/admin/display";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
+import { Form, Input, Segmented } from "@tsz/ui/admin/forms";
 import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
-import { WordlistDetails } from "@/features/wordlists/WordlistDetails";
+import { useContentTranslation } from "@/features/content/i18n";
+import { ReviewDrawer } from "@/features/wordlists/ReviewDrawer";
+import type { Decision } from "@/features/wordlists/ReviewDecision";
+import {
+  initialReviewQuery,
+  reviewQueueKey
+} from "@/features/wordlists/reviewQuery";
+import { ReviewTable } from "@/features/wordlists/ReviewTable";
+import {
+  PendingSearch,
+  reviewKeys,
+  type Filters
+} from "@/features/wordlists/WordlistFilters";
+import "@/components/AccountList.css";
+import "@/features/wordlists/wordlists.css";
 import "./reviews.css";
-
-const initialQuery: WordlistManagementQuery = {
-  page: 1,
-  page_size: 20,
-  review_state: "pending"
-};
-type Filters = Pick<WordlistManagementQuery, "q" | "review_state">;
 
 export function ReviewsPage() {
   const { t } = useContentTranslation();
   const allowed = usePermission("wordlists.access");
   const profile = useAuthStore((s) => s.profile);
   return allowed && profile ? (
-    <ReviewQueue
-      key={`${profile.id}:${profile.permission_version}`}
-      adminId={profile.id}
-    />
+    <ReviewQueue key={profile.id} adminId={profile.id} />
   ) : (
-    <Result status="403" title={t("wordlists_denied")} />
+    <Flex vertical className="admin-list-page wordlists">
+      <PageHeader
+        className="account-list-header"
+        title={t("wordlist_reviews")}
+      />
+      <Card>
+        <Result
+          status="403"
+          title={t("wordlists_denied")}
+          subTitle={t("review_denied_help")}
+        />
+      </Card>
+    </Flex>
   );
 }
 
 function ReviewQueue({ adminId }: { adminId: string }) {
   const { t } = useContentTranslation();
-  const reviewLabels = {
-    none: t("not_submitted"),
-    pending: t("pending"),
-    approved: t("approved"),
-    rejected: t("rejected")
-  };
-
+  const permissionVersion = useAuthStore((s) => s.profile?.permission_version);
+  const [deniedVersion, setDeniedVersion] = useState<
+    typeof permissionVersion | null
+  >(null);
+  const canReview =
+    usePermission("wordlists.review") && deniedVersion !== permissionVersion;
+  const [notice, setNotice] = useState<Decision>();
+  const refreshButton = useRef<HTMLButtonElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<{ index: number; id: string } | undefined>(
+    undefined
+  );
   const [form] = Form.useForm<Filters>();
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] =
+    useState<WordlistManagementQuery>(initialReviewQuery);
   const [selected, setSelected] = useState<AdminWordlist | null>(null);
   const result = useQuery({
-    queryKey: ["admin-wordlists", adminId, "management", query],
+    queryKey: reviewQueueKey(adminId, query),
     queryFn: ({ signal }) => api.wordlists.management(query, { signal })
   });
   useEffect(() => {
     if (!result.isSuccess || result.isFetching) return;
-    const lastPage = Math.max(1, result.data.pagination.total_pages);
-    setQuery((current) =>
-      (current.page ?? 1) > lastPage ? { ...current, page: lastPage } : current
+    const last = Math.max(1, result.data.pagination.total_pages);
+    setQuery((prev) =>
+      (prev.page ?? 1) > last ? { ...prev, page: last } : prev
     );
   }, [result.data, result.isFetching, result.isSuccess]);
+  useEffect(() => {
+    if (
+      selected ||
+      returnFocus.current === undefined ||
+      result.isFetching ||
+      result.isPending
+    )
+      return;
+    if (
+      result.isSuccess &&
+      (query.page ?? 1) > Math.max(1, result.data.pagination.total_pages)
+    )
+      return;
+    const { index, id } = returnFocus.current;
+    const frame = requestAnimationFrame(() => {
+      const buttons =
+        results.current?.querySelectorAll<HTMLButtonElement>(
+          "[data-review-id]"
+        );
+      const target = buttons?.length
+        ? (Array.from(buttons).find(
+            (button) => button.dataset.reviewId === id
+          ) ?? buttons[Math.min(index, buttons.length - 1)])
+        : refreshButton.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView?.({ block: "nearest" });
+      returnFocus.current = undefined;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    selected,
+    result.isFetching,
+    result.isPending,
+    result.isSuccess,
+    result.data,
+    query.page
+  ]);
+  function applyQuery(next: WordlistManagementQuery) {
+    setNotice(undefined);
+    setQuery(next);
+  }
+  function reset() {
+    form.resetFields();
+    applyQuery(initialReviewQuery);
+  }
+  function removeKeyword() {
+    if (form.getFieldValue("q")?.trim() === query.q)
+      form.setFieldValue("q", "");
+    applyQuery({ ...query, q: undefined, page: 1 });
+  }
+  const refresh = () => {
+    setNotice(undefined);
+    void result.refetch();
+  };
   return (
-    <Flex vertical className="admin-list-page">
+    <Flex vertical className="admin-list-page wordlists reviews-page">
       <PageHeader
+        className="account-list-header"
         title={t("wordlist_reviews")}
-        breadcrumb={
-          <Breadcrumb
-            aria-label={t("breadcrumb")}
-            items={[{ title: t("wordlist_management") }]}
-          />
+        actions={
+          <Button
+            ref={refreshButton}
+            icon={<RotateCwIcon />}
+            loading={result.isRefetching}
+            onClick={refresh}
+          >
+            {t("wordlist_refresh")}
+          </Button>
         }
-      />
+      >
+        {!canReview && (
+          <span className="wordlists-access">
+            <LockKeyholeIcon />
+            {t("wordlist_readonly")}
+          </span>
+        )}
+      </PageHeader>
       <FilterForm
         form={form}
         initialValues={{ review_state: "pending" }}
-        onFinish={(values) =>
-          setQuery({
-            page: 1,
+        onFinish={({ q, review_state }: Filters) =>
+          applyQuery({
+            ...initialReviewQuery,
             page_size: query.page_size,
-            q: values.q?.trim(),
-            review_state: values.review_state
+            q: q?.trim() || undefined,
+            review_state
           })
         }
         actions={
           <>
-            <Button type="primary" htmlType="submit">
-              <SearchIcon size={16} aria-hidden="true" />
+            <Button htmlType="submit" icon={<SearchIcon />}>
               {t("search")}
             </Button>
-            <Button
-              htmlType="button"
-              onClick={() => {
-                form.resetFields();
-                setQuery(initialQuery);
-              }}
-            >
-              <RotateCwIcon size={16} aria-hidden="true" />
+            <Button type="text" onClick={reset}>
               {t("reset")}
             </Button>
           </>
@@ -109,114 +186,114 @@ function ReviewQueue({ adminId }: { adminId: string }) {
         <Form.Item
           name="q"
           label={t("keyword")}
-          className="review-keyword-field"
-          getValueProps={(value: string | undefined) => ({
-            value: value ?? ""
-          })}
+          getValueProps={(q?: string) => ({ value: q ?? "" })}
         >
           <Input
             aria-label={t("search_wordlists")}
             maxLength={100}
-            placeholder={t("wordlist_search_placeholder")}
             allowClear
+            placeholder={t("wordlist_search_placeholder")}
           />
         </Form.Item>
         <Form.Item name="review_state" label={t("review_state")}>
-          <Select
+          <Segmented
             aria-label={t("review_state")}
-            options={Object.entries(reviewLabels).map(([value, label]) => ({
-              value,
-              label
-            }))}
+            variant="surface"
+            options={(["pending", "approved", "rejected", "none"] as const).map(
+              (value) => ({ value, label: t(reviewKeys[value]) })
+            )}
           />
         </Form.Item>
+        <PendingSearch form={form} query={query} />
       </FilterForm>
-      <Card size="small">
-        {result.isError && (
-          <RetryAlert
-            title={t("review_wordlists_failed")}
-            retryLabel={t("retry")}
-            onRetry={() => void result.refetch()}
+      <Card
+        size="small"
+        className="wordlists-results"
+        role="region"
+        aria-label={t("review_queue")}
+      >
+        {notice && (
+          <Alert
+            type="success"
+            showIcon
+            closable
+            onClose={() => setNotice(undefined)}
+            title={t(
+              notice.approve
+                ? "review_approved_notice"
+                : "review_rejected_notice",
+              { name: notice.request.name }
+            )}
           />
         )}
-        <Table<AdminWordlist>
-          tableId="wordlist-reviews"
-          locale={{
-            emptyText: (
-              <TableEmptyState
-                message={t("no_pending_wordlists")}
-                filtered={!!query.q || query.review_state !== "pending"}
-                onResetFilters={() => {
-                  form.resetFields();
-                  setQuery(initialQuery);
-                }}
-              />
-            )
-          }}
-          rowKey={(row) => row.wordlist.id}
-          loading={result.isLoading}
-          refreshing={result.isRefetching}
-          dataSource={result.data?.items ?? []}
-          scroll={{ x: 800 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.page_size,
-            total: result.data?.pagination.total ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: [20, 50, 100],
-            onChange: (page, page_size) =>
-              setQuery((q) => ({
-                ...q,
-                page: page_size !== q.page_size ? 1 : page,
-                page_size
-              }))
-          }}
-          columns={[
-            {
-              key: "词表名称",
-              title: t("wordlist_name"),
-              render: (_, row) => row.wordlist.name
-            },
-            {
-              key: "创建人",
-              title: t("creator"),
-              render: (_, row) => row.wordlist.owner_name
-            },
-            {
-              key: "词条数量",
-              title: t("entry_count"),
-              render: (_, row) => row.wordlist.item_count
-            },
-            {
-              key: "审核状态",
-              title: t("review_state"),
-              render: (_, row) => reviewLabels[row.review_state]
-            },
-            {
-              key: "操作",
-              title: t("actions"),
-              fixed: "right",
-              width: 100,
-              render: (_, row) => (
-                <Button
-                  type="link"
-                  size="small"
-                  onClick={() => setSelected(row)}
-                >
-                  {t("view")}
-                </Button>
-              )
-            }
-          ]}
-        />
+        {result.isError && (
+          <RetryAlert
+            showIcon
+            title={t(
+              result.data
+                ? "wordlist_refresh_failed"
+                : "review_wordlists_failed"
+            )}
+            retryLabel={t("retry")}
+            onRetry={refresh}
+          />
+        )}
+        {result.isPending && (
+          <div className="wordlists-loading">
+            <h2>{t("review_queue")}</h2>
+            <div className="wordlists-placeholder" />
+            <div role="status" aria-label={t("wordlists_loading")}>
+              {Array.from({ length: 8 }, (_, index) => (
+                <Skeleton
+                  key={index}
+                  active
+                  title={false}
+                  paragraph={{ rows: 7 }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+        {result.data && (
+          <div ref={results}>
+            <ReviewTable
+              data={result.data}
+              query={query}
+              canReview={canReview}
+              activeId={selected?.wordlist.id}
+              refreshing={result.isRefetching}
+              onOpen={(r) => {
+                setSelected(r);
+                setNotice(undefined);
+                returnFocus.current = {
+                  index: Math.max(0, result.data.items.indexOf(r)),
+                  id: r.wordlist.id
+                };
+              }}
+              onRemove={removeKeyword}
+              reset={reset}
+              onPage={(page, page_size) =>
+                applyQuery({
+                  ...query,
+                  page: page_size === query.page_size ? page : 1,
+                  page_size
+                })
+              }
+            />
+          </div>
+        )}
       </Card>
       {selected && (
-        <WordlistDetails
+        <ReviewDrawer
           key={selected.wordlist.id}
           row={selected}
+          canReview={canReview}
+          onForbidden={() => setDeniedVersion(permissionVersion)}
           adminId={adminId}
-          reviewMode
-          onClose={() => setSelected(null)}
+          onClose={(decision) => {
+            setNotice(decision);
+            setSelected(null);
+          }}
         />
       )}
     </Flex>

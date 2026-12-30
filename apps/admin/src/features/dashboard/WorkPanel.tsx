@@ -1,4 +1,8 @@
 import {
+  initialReviewQuery,
+  reviewQueueKey
+} from "@/features/wordlists/reviewQuery";
+import {
   useQueries,
   useQueryClient,
   type QueryFunction
@@ -150,12 +154,7 @@ export function useWorkQueues(profile: AdminProfile | null) {
       // 只刷新工作台指向的待审首页，保留词表管理的统计缓存与普通返回行为。
       onOpen: () =>
         void client.invalidateQueries({
-          queryKey: [
-            "admin-wordlists",
-            profile.id,
-            "management",
-            { page: 1, page_size: 20, review_state: "pending" }
-          ],
+          queryKey: reviewQueueKey(profile.id, initialReviewQuery),
           exact: true,
           refetchType: "none"
         }),

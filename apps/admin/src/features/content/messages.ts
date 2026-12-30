@@ -320,7 +320,6 @@ export const contentMessages = {
     "{{count}} lists"
   ],
   wordlists: ["智能词表", "智慧詞表", "Word lists"],
-  wordlist_management: ["词表管理", "詞表管理", "Word list management"],
   keyword: ["关键词", "關鍵字", "Keyword"],
   search_wordlists: ["搜索词表", "搜尋詞表", "Search word lists"],
   wordlist_search_placeholder: [
@@ -349,7 +348,6 @@ export const contentMessages = {
   no_wordlists: ["暂无词表", "暫無詞表", "No word lists"],
   next_page: ["下一页", "下一頁", "Next page"],
   wordlist_name: ["词表名称", "詞表名稱", "Word list name"],
-  entry_count: ["词条数量", "詞條數量", "Entries"],
   has_custom_words: ["含自定义词", "含自訂詞", "Contains custom words"],
   likes: ["点赞", "按讚", "Likes"],
   favourites: ["收藏", "收藏", "Favourites"],
@@ -388,11 +386,41 @@ export const contentMessages = {
     "公開後其他使用者可以搜尋和使用此詞表。審核狀態保持不變。",
     "Making this public lets other users find and use this word list. Review status stays the same."
   ],
-  not_submitted: ["未提交审核", "未提交審核", "Not submitted for review"],
+  review_queue: ["审核队列", "審核佇列", "Review queue"],
+  review_total_one: [
+    "共 {{count}} 个词表",
+    "共 {{count}} 個詞表",
+    "{{count}} list"
+  ],
+  review_total_other: [
+    "共 {{count}} 个词表",
+    "共 {{count}} 個詞表",
+    "{{count}} lists"
+  ],
+  review_source: ["词条来源", "詞條來源", "Entry source"],
+  review_platform_only: ["仅平台词条", "僅平台詞條", "Platform only"],
+  review_custom: ["含自定义词", "含自訂詞", "Includes custom"],
+  review_updated: ["更新时间", "更新時間", "Updated"],
+  review_open: ["审核", "審核", "Review"],
+  review_open_named: [
+    "审核「{{name}}」",
+    "審核「{{name}}」",
+    "Review {{name}}"
+  ],
+  review_no_state: [
+    "暂无{{state}}的词表",
+    "暫無{{state}}的詞表",
+    "No lists with status “{{state}}”"
+  ],
+  review_denied_help: [
+    "请联系管理员开通词表查看权限。",
+    "請聯絡管理員開通詞表檢視權限。",
+    "Ask an administrator for word list access."
+  ],
   wordlist_reviews: ["词表审核", "詞表審核", "Word list reviews"],
   review_wordlists_failed: [
-    "审核词表加载失败",
-    "審核詞表載入失敗",
+    "审核队列加载失败",
+    "審核佇列載入失敗",
     "Could not load word lists for review"
   ],
   no_pending_wordlists: [
@@ -421,13 +449,79 @@ export const contentMessages = {
     "The original request may have changed. Close this dialog and review it again."
   ],
   review_uncertain: [
-    "操作失败或结果未确认，请刷新核对；旧审核不会覆盖已修改的内容。",
-    "操作失敗或結果未確認，請重新整理核對；舊審核不會覆蓋已修改的內容。",
-    "The action failed or its result is unconfirmed. Refresh to check; an older review cannot overwrite changed content."
+    "提交结果尚未确认，请先重新查询这次申请。",
+    "送出結果尚未確認，請先重新查詢這次申請。",
+    "The result is unconfirmed. Check this request before trying again."
   ],
-  approve_review: ["通过审核", "通過審核", "Approve"],
+  review_lost: [
+    "你的审核权限已被收回，无法提交。",
+    "你的審核權限已被收回，無法送出。",
+    "You no longer have permission to review this request."
+  ],
+  review_cancelled: [
+    "该申请已取消。请重新核对审核记录。",
+    "該申請已取消。請重新核對審核紀錄。",
+    "This request was cancelled. Check the review history."
+  ],
+  review_back: ["返回审核记录", "返回審核紀錄", "Back to review history"],
+  review_recheck: ["重新核对", "重新核對", "Check again"],
+  review_checked: [
+    "已核对，原申请仍待审核。",
+    "已核對，原申請仍待審核。",
+    "The original request is still pending."
+  ],
+  review_snapshot: ["提交快照", "提交快照", "Submitted snapshot"],
+  snapshot_mismatch: [
+    "快照版本与申请不一致，请重试。",
+    "快照版本與申請不一致，請重試。",
+    "The snapshot version does not match this request. Try again."
+  ],
+  review_version: [
+    "版本 {{version}}",
+    "版本 {{version}}",
+    "Version {{version}}"
+  ],
+  review_submitted_version: [
+    "提交版本 {{version}}",
+    "提交版本 {{version}}",
+    "Submitted version {{version}}"
+  ],
+  review_current_version: [
+    "当前版本 {{version}}",
+    "目前版本 {{version}}",
+    "Current version {{version}}"
+  ],
+  review_submitted: ["提交", "送出", "Submitted"],
+  review_cancelled_at: ["取消时间", "取消時間", "Cancelled at"],
+  review_current_note: [
+    "当前内容仅供对照。请在提交快照中审核。",
+    "目前內容僅供對照。請在提交快照中審核。",
+    "Review the submitted snapshot. The current content is for reference only."
+  ],
+  review_current_readonly: [
+    "当前内容仅供查看",
+    "目前內容僅供檢視",
+    "Current content is read-only"
+  ],
+  review_loading: ["正在加载…", "正在載入…", "Loading…"],
+  review_unavailable: ["无法获取记录", "無法取得紀錄", "History unavailable"],
+  review_missing_content: [
+    "加载后可核对申请",
+    "載入後可核對申請",
+    "Load the content to review this request"
+  ],
+  review_approved_notice: [
+    "已通过「{{name}}」的审核，词表已公开。",
+    "已通過「{{name}}」的審核，詞表已公開。",
+    "Approved and published “{{name}}”."
+  ],
+  review_rejected_notice: [
+    "已驳回「{{name}}」的公开申请。",
+    "已駁回「{{name}}」的公開申請。",
+    "Rejected the request to publish “{{name}}”."
+  ],
+  approve_review: ["通过并公开", "通過並公開", "Approve and publish"],
   reject: ["驳回", "駁回", "Reject"],
-  creator_prefix: ["创建人：", "建立者：", "Creator: "],
   current_content: ["当前内容", "目前內容", "Current content"],
   review_history: ["审核记录", "審核紀錄", "Review history"],
   reviews_failed: [
@@ -445,10 +539,6 @@ export const contentMessages = {
   not_provided: ["未提供", "未提供", "Not provided"],
   reviewed_at: ["审核时间", "審核時間", "Reviewed at"],
   review_reason: ["审核意见", "審核意見", "Review comments"],
-  submitted_name_prefix: ["申请名称：", "申請名稱：", "Submitted name: "],
-  reviewer_prefix: ["审核人：", "審核者：", "Reviewer: "],
-  reviewed_at_prefix: ["审核时间：", "審核時間：", "Reviewed at: "],
-  review_reason_prefix: ["审核意见：", "審核意見：", "Review comments: "],
   entries_failed: ["词条加载失败", "詞條載入失敗", "Could not load entries"],
   audio_unavailable: [
     "语音暂不可用，仍可查看词表内容",
@@ -463,12 +553,29 @@ export const contentMessages = {
   platform_entry: ["平台词条", "平台詞條", "Platform entry"],
   content_unavailable: ["内容不可用", "內容無法使用", "Content unavailable"],
   confirm_approve: [
-    "确认通过审核并公开",
-    "確認通過審核並公開",
-    "Approve and make public"
+    "通过审核并公开词表？",
+    "通過審核並公開詞表？",
+    "Approve and publish this word list?"
   ],
-  reject_wordlist: ["驳回词表", "駁回詞表", "Reject word list"],
-  action_reason: ["操作原因", "操作原因", "Reason"],
+  approve_impact: [
+    "审核通过后，其他用户可以搜索和使用这个词表。",
+    "審核通過後，其他使用者可以搜尋和使用這個詞表。",
+    "Other users will be able to find and use this word list."
+  ],
+  reject_wordlist: [
+    "驳回公开申请",
+    "駁回公開申請",
+    "Reject publication request"
+  ],
+  confirm_rejection: ["确认驳回", "確認駁回", "Confirm rejection"],
+  action_reason: ["驳回原因", "駁回原因", "Reason for rejection"],
+  review_required: ["必填", "必填", "Required"],
+  review_reason_hint: [
+    "说明需要修改的词条和具体问题",
+    "說明需要修改的詞條和具體問題",
+    "Identify the entries and explain what needs to change"
+  ],
+  review_limit: ["已达到字数上限", "已達到字數上限", "Character limit reached"],
   audio_queued: ["语音等待生成", "語音等待產生", "Audio queued"],
   audio_processing: ["语音生成中", "語音產生中", "Generating audio"],
   refunding: ["退款处理中", "退款處理中", "Refund in progress"],
