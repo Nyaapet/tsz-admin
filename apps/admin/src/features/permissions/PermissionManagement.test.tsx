@@ -1144,16 +1144,28 @@ it("目录名称检索跨语言保持相同结果与已选权限，不重新请�
   }
 });
 
-it("以智能词库工作台呈现权限筛选和结果工具栏", async () => {
+it("沿用用户管理的页头和筛选卡，权限分类与匹配数放在表格工具栏", async () => {
   mount();
   await screen.findByText("编辑本人词条");
-  expect(screen.getByText("权限列表")).toBeInTheDocument();
-  expect(screen.getByText(/共 3 项权限/)).toBeInTheDocument();
-  expect(screen.getAllByText("页面").length).toBeGreaterThan(0);
+  const header = screen
+    .getByRole("heading", { name: "权限管理" })
+    .closest(".account-list-header");
+  expect(header).toContainElement(screen.getByRole("button", { name: "刷新" }));
+  expect(header).toContainElement(screen.getByText("变更记录"));
+  expect(header).toContainElement(screen.getByText("标签管理"));
+  const filters = screen
+    .getByPlaceholderText("权限名称 / 说明")
+    .closest(".admin-filter-card");
+  expect(filters).toContainElement(screen.getByLabelText("所属板块"));
+  expect(filters).toContainElement(screen.getByLabelText("权限标签"));
+  expect(filters).toContainElement(screen.getByText("重置"));
+  const toolbar = within(screen.getByRole("group", { name: "表格操作" }));
+  expect(toolbar.getByText("共 3 项权限")).toBeInTheDocument();
   expect(
-    screen.getByRole("radiogroup", { name: "权限列表" })
+    toolbar.getByRole("radiogroup", { name: "权限列表" })
   ).toBeInTheDocument();
-  expect(screen.getByRole("radio", { name: /全部权限/ })).toBeInTheDocument();
+  expect(toolbar.getByRole("radio", { name: "全部权限 3" })).toBeChecked();
+  expect(toolbar.getByRole("radio", { name: "页面 2" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "高风险" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "中风险" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "低风险" })).toBeInTheDocument();
@@ -1163,6 +1175,49 @@ it("以智能词库工作台呈现权限筛选和结果工具栏", async () => {
     .map((header) => header.textContent?.trim());
   expect(headers).toContain("风险");
   expect(headers).toContain("操作");
+});
+
+it("勾选后仍可切换类型和风险，刷新时保留筛选外的选择并剔除已下线权限", async () => {
+  mount();
+  await screen.findByText("编辑本人词条");
+  chooseRow("编辑本人词条");
+  chooseRow("查看用户");
+  fireEvent.click(screen.getByRole("radio", { name: /页面/ }));
+  expect(screen.getByText("共 2 项权限")).toBeInTheDocument();
+  expect(screen.getByText("已选 2 项 · 筛选外 1 项")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "低风险" }));
+  expect(screen.getByText("共 1 项权限")).toBeInTheDocument();
+  vi.mocked(api.permissionSystem.catalog).mockResolvedValueOnce({
+    ...catalog,
+    permissions: catalog.permissions.filter(
+      (permission) => permission.key !== "users.access"
+    )
+  });
+  fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+  await screen.findByText("已选 1 项 · 筛选外 1 项");
+  expect(screen.getByRole("radio", { name: "页面 1" })).toBeChecked();
+  expect(screen.getByRole("button", { name: "低风险" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  expect(screen.getByText("共 1 项权限")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("重置"));
+  const row = screen.getByText("编辑本人词条").closest("tr")!;
+  expect(within(row).getByRole("checkbox")).toBeChecked();
+  expect(screen.getByText("共 2 项权限")).toBeInTheDocument();
+});
+
+it("加载失败只显示错误，重试后恢复权限目录", async () => {
+  vi.mocked(api.permissionSystem.catalog).mockRejectedValueOnce(
+    new Error("请求失败")
+  );
+  mount();
+  await screen.findByText("权限列表加载失败");
+  expect(screen.queryByText("暂无权限")).not.toBeInTheDocument();
+  expect(screen.queryByText("共 0 项权限")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "重试" }));
+  await screen.findByText("编辑本人词条");
+  expect(screen.queryByText("权限列表加载失败")).not.toBeInTheDocument();
 });
 
 it("点击权限名称打开详情抽屉并展示依赖关系", async () => {
