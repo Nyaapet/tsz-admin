@@ -70,7 +70,7 @@ function LiaisonAdjustmentInput({
     : t("bowl_curve_range");
 
   useEffect(() => {
-    const input = localRef.current?.input;
+    const input = localRef.current;
     if (!input) return;
     const cancelDraft = () => setDraft(undefined);
     input.addEventListener("tsz-cancel-draft", cancelDraft);

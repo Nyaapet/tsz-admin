@@ -41,4 +41,4 @@
 
 内置浏览器使用本地模拟数据。1440px 和 960px 下均无页面横向溢出。核对了浅色、深色、跟随系统、三种语言，以及刷新、范围切换、单项重试、只读账号和无入口账号。
 
-`pnpm typecheck` 报错于 `packages/voice-editor/src/editor/next/LiaisonBowlControls.tsx` 第 73 行。语音编辑器的「实际发音连读调节输入草稿按 Esc 取消而不提交」测试也失败。两项均在干净的 `a2c428dd` 上复现。
+初次验收时，`LiaisonBowlControls.tsx` 的类型错误和连读弧输入框的 Esc 取消失败均在主线 `a2c428dd` 上复现。后续修复将取消事件绑定到共享 `Input` 直接返回的原生输入框。内置浏览器验证了从 20 改为 10 后按 Esc 恢复 20，移焦后仍为零次提交，重新输入 10 并按 Enter 仅提交一次。
