@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Card,
+  EmptyState,
   PageHeader,
   Skeleton
 } from "@tsz/ui/admin/display";
@@ -10,12 +11,17 @@ import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminDashboardOverview } from "@tsz/types";
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { ChevronRightIcon, RefreshCwIcon, PlusIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  RefreshCwIcon,
+  PlusIcon
+} from "lucide-react";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { AiCostOverview } from "@/features/dashboard/AiCostOverview";
 import { ContentTrend } from "@/features/dashboard/ContentTrend";
-import { WorkPanel } from "@/features/dashboard/WorkPanel";
+import { useWorkQueues, WorkPanel } from "@/features/dashboard/WorkPanel";
 import { formatAmount } from "@/features/dashboard/display";
 import { CountUp } from "@/features/dashboard/CountUp";
 import { LearningProgress } from "@/features/dashboard/LearningProgress";
@@ -37,6 +43,15 @@ export function HomePage() {
     queryFn: ({ signal }) => api.dashboard.overview({ signal })
   });
   const generatedAt = overview.data?.generated_at;
+  const queues = useWorkQueues(profile);
+  const date =
+    generatedAt &&
+    new Date(generatedAt).toLocaleDateString(i18n.language, {
+      month: "long",
+      day: "numeric",
+      weekday: "long",
+      timeZone: "Asia/Shanghai"
+    });
   return (
     <div className="dashboard">
       <PageHeader
@@ -71,15 +86,19 @@ export function HomePage() {
           </>
         }
       >
-        {generatedAt &&
-          new Date(generatedAt).toLocaleDateString(i18n.language, {
-            month: "long",
-            day: "numeric",
-            weekday: "long",
-            timeZone: "Asia/Shanghai"
-          })}
+        {queues.allClear ? (
+          <>
+            {date}
+            <EmptyState className="dashboard-queue-clear" role="status">
+              <CheckIcon aria-hidden="true" />
+              {t("queue_clear")}
+            </EmptyState>
+          </>
+        ) : (
+          date
+        )}
       </PageHeader>
-      {profile && <WorkPanel profile={profile} />}
+      {profile && <WorkPanel profile={profile} queues={queues} />}
       <section className="dashboard-overview" aria-labelledby="overview-title">
         <div className="dashboard-overview-heading">
           <h2 id="overview-title">{t("overview")}</h2>

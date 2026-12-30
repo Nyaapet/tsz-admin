@@ -77,6 +77,7 @@ export const dashboardMessages = {
     "Beijing time · Weeks start on Monday. Entries include drafts and published content."
   ],
   queue: ["待处理", "待處理", "Pending work"],
+  queue_clear: ["暂无待办", "尚無待辦", "No pending work"],
   queue_empty: ["暂无待处理事项", "尚無待處理事項", "No pending work"],
   queue_scope: ["待办范围", "待辦範圍", "Work scope"],
   item: ["事项", "事項", "Queue"],

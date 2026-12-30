@@ -5,7 +5,8 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor
+  waitFor,
+  within
 } from "@testing-library/react";
 import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -217,13 +218,14 @@ describe("admin 页面烟雾测试", () => {
     renderHome();
     expect(await screen.findByText("待处理")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("分给我"));
+    fireEvent.click(await screen.findByRole("radio", { name: /^分给我\s*0$/ }));
 
     const emptyText = await screen.findByText("暂无待处理事项");
     expect(
       screen.getByRole("radiogroup", { name: "待办范围" })
     ).toHaveAttribute("data-view", "mine");
     expect(emptyText.closest(".dashboard-queue-empty")).not.toBeNull();
+    expect(screen.queryByText("暂无待办")).not.toBeInTheDocument();
   });
 
   it("大额天生币保留精确分组，净投放为正数时明确标识方向", async () => {
@@ -558,18 +560,49 @@ describe("admin 页面烟雾测试", () => {
     );
   });
 
-  it("所有有权处理的队列都确认是零才显示空态", async () => {
-    vi.mocked(api.wordlists.management).mockResolvedValueOnce({
-      items: [],
-      pagination: { page: 1, page_size: 1, total: 0, total_pages: 0 }
-    });
+  it("所有授权队列均为零时在日期后提示暂无待办，刷新出待办后撤掉提示", async () => {
     vi.mocked(api.teacherCertification.list).mockResolvedValueOnce({
       items: [],
       total: 0
     });
     renderHome();
-    expect(await screen.findByText("暂无待处理事项")).toBeInTheDocument();
+    const header = screen.getByRole("banner");
+    expect(screen.queryByText("暂无待办")).not.toBeInTheDocument();
+    expect(await within(header).findByRole("status")).toHaveTextContent(
+      "暂无待办"
+    );
+    expect(header).toHaveTextContent(/10月24日.*暂无待办/);
+    expect(screen.queryByText("暂无待处理事项")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "我创建的草稿" })).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "刷新首页" }));
+    expect(
+      await screen.findByRole("link", { name: /教师申请/ })
+    ).toHaveTextContent("2");
+    expect(screen.queryByText("暂无待办")).not.toBeInTheDocument();
+  });
+
+  it("概览尚未返回且没有工作入口时，页头仍独立显示已确认的待办状态", async () => {
+    const { role, permissions } = smokeProfile;
+    smokeProfile.role = "admin" as never;
+    smokeProfile.permissions = ["teacherapply.access", "teacherapply.review"];
+    vi.mocked(api.dashboard.overview).mockReturnValueOnce(
+      new Promise<never>(() => {})
+    );
+    vi.mocked(api.teacherCertification.list).mockResolvedValueOnce({
+      items: [],
+      total: 0
+    });
+    try {
+      renderHome();
+      const header = screen.getByRole("banner");
+      expect(await within(header).findByText("暂无待办")).toBeVisible();
+      expect(
+        screen.queryByRole("region", { name: "运营与工作入口" })
+      ).not.toBeInTheDocument();
+    } finally {
+      Object.assign(smokeProfile, { role, permissions });
+    }
   });
 
   it("单项失败保留其他队列，不误报合计，支持单独重试", async () => {
@@ -579,6 +612,7 @@ describe("admin 页面烟雾测试", () => {
     vi.mocked(api.teacherCertification.list).mockClear();
     renderHome();
     const retry = await screen.findByRole("button", { name: /重试.*词表审核/ });
+    expect(screen.queryByText("暂无待办")).not.toBeInTheDocument();
     expect(screen.queryByText("暂无待处理事项")).not.toBeInTheDocument();
     expect(screen.queryByText("2 项")).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /^全部\s*—$/ })).toBeChecked();
@@ -609,6 +643,7 @@ describe("admin 页面烟雾测试", () => {
     try {
       renderHome();
       await screen.findByText("累计用户");
+      expect(screen.queryByText("暂无待办")).not.toBeInTheDocument();
       expect(api.teacherCertification.list).not.toHaveBeenCalled();
       expect(api.wordlists.management).not.toHaveBeenCalled();
       expect(lookupIssues.list).not.toHaveBeenCalled();
