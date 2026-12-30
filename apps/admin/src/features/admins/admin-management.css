@@ -52,16 +52,6 @@
   width: 14px;
   height: 14px;
 }
-.admin-row-menu .ui-dropdown-container {
-  min-width: 166px;
-  padding: var(--ui-space-2);
-  background: var(--ui-color-bg-container);
-  border-radius: var(--ui-border-radius-lg);
-  box-shadow: var(--ui-shadow-overlay);
-}
-.admin-row-menu .ui-dropdown-menu-item-divider {
-  margin-block: var(--ui-space-1);
-}
 
 .admin-verification-code .ui-btn {
   flex: none;
