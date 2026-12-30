@@ -2,6 +2,22 @@ import { describe, expect, it } from "vitest";
 import { createAdminPreviewMock } from "./admin-preview-mock";
 
 describe("管理员管理预览 mock", () => {
+  it("账单分页展示不同记录，末页只包含剩余条目", async () => {
+    const { users } = createAdminPreviewMock();
+    const first = await users.entries("preview-user-01", {
+      page: 1,
+      page_size: 10
+    });
+    const last = await users.entries("preview-user-01", {
+      page: 4,
+      page_size: 10,
+      snapshot: first.snapshot
+    });
+    expect(first.items).toHaveLength(10);
+    expect(last.pagination.page).toBe(4);
+    expect(last.items).toHaveLength(1);
+    expect(last.items[0]?.id).not.toBe(first.items[0]?.id);
+  });
   it("本地用户编辑与启禁用仅改变当前预览，列表重读反映结果", async () => {
     const { users } = createAdminPreviewMock();
     const id = "preview-user-01";

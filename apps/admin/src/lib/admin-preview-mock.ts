@@ -250,7 +250,7 @@ export interface AdminPreviewMock {
     update: AdminApi["users"]["update"];
     setStatus: AdminApi["users"]["setStatus"];
     wallet: (id: string) => Promise<unknown>;
-    entries: (id: string, query?: Record<string, unknown>) => Promise<unknown>;
+    entries: AdminApi["users"]["entries"];
     identityDocuments: (id: string) => Promise<CertificationFile[]>;
     identityFile: (id: string, fileId: string) => Promise<Blob>;
     registrationRegion: (id: string) => Promise<unknown>;
@@ -300,6 +300,22 @@ export function createAdminPreviewMock(): AdminPreviewMock {
     previewUser = { ...previewUser, ...change };
     return previewUser;
   };
+  let balance = 41;
+  const ledger = Array.from({ length: 31 }, (_, index) => {
+    const debit = index % 4 === 2;
+    const delta = debit ? -2 : 1;
+    const balanceAfter = balance;
+    balance -= delta;
+    return {
+      id: `preview-entry-${index + 1}`,
+      operation_id: `preview-operation-${index + 1}`,
+      kind: debit ? ("transfer" as const) : ("credit" as const),
+      source_type: debit ? "transfer" : "learning_reward",
+      delta: String(delta),
+      balance_after: String(balanceAfter),
+      created_at: new Date(Date.UTC(2026, 11, 26 - index, 16, 36)).toISOString()
+    };
+  });
   const users: AdminPreviewMock["users"] = {
     update: async (id, { display_name }) => changeUser(id, { display_name }),
     setStatus: async (id, status) => changeUser(id, { status }),
@@ -321,19 +337,19 @@ export function createAdminPreviewMock(): AdminPreviewMock {
       balance: "41",
       status: "open"
     }),
-    entries: async () => ({
-      items: Array.from({ length: 10 }, (_, index) => ({
-        id: `preview-entry-${index + 1}`,
-        operation_id: `preview-operation-${index + 1}`,
-        kind: "credit",
-        source_type: "learning_reward",
-        delta: "1",
-        balance_after: String(41 - index),
-        created_at: `2026-12-${String(26 - index).padStart(2, "0")}T16:36:00Z`
-      })),
-      pagination: { page: 1, page_size: 10, total: 31, total_pages: 4 },
-      snapshot: "preview-snapshot"
-    }),
+    entries: async (_id, { page = 1, page_size = 10 } = {}) => {
+      const start = (page - 1) * page_size;
+      return {
+        items: ledger.slice(start, start + page_size),
+        pagination: {
+          page,
+          page_size,
+          total: ledger.length,
+          total_pages: Math.ceil(ledger.length / page_size)
+        },
+        snapshot: "preview-snapshot"
+      };
+    },
     identityDocuments: async () => previewFiles,
     identityFile: async (_id: string, fileId: string) =>
       new Blob([previewSvg(fileId === "preview-id-back")], {

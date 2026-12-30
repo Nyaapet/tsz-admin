@@ -94,6 +94,8 @@ export const userMessages = {
   bills_empty: ["暂无账单记录", "尚無帳單記錄", "No transactions yet"],
   time: ["时间", "時間", "Time"],
   delta: ["收支", "收支", "Change"],
+  credit: ["收入", "收入", "Credit"],
+  debit: ["支出", "支出", "Debit"],
   balance: ["余额", "餘額", "Balance"],
   identity_failed: [
     "身份证件加载失败",
@@ -200,7 +202,6 @@ export const userMessages = {
     "{{balance}} coins"
   ],
   resource_title: ["账户资源", "帳戶資源", "Account resources"],
-  coin_unit: ["天生币", "天生幣", "coins"],
   balance_live: [
     "按权限实时读取",
     "依權限即時讀取",
@@ -227,11 +228,10 @@ export const userMessages = {
     "原件僅在預覽時讀取",
     "Original files load only when previewed"
   ],
-  identity_subtitle: ["按权限显示", "依權限顯示", "Shown by permission"],
-  identity_preview_note: [
-    "点击缩略图切换人像面与国徽面，图片加载失败时可在原位重试。",
-    "點擊縮圖切換正面與背面，圖片載入失敗時可在原位重試。",
-    "Select a thumbnail to switch sides. Failed images can be retried in place."
+  enlarge_identity: [
+    "放大查看{{side}}",
+    "放大檢視{{side}}",
+    "Enlarge {{side}}"
   ],
   current_balance: ["当前余额", "目前餘額", "Current balance"],
   ledger_summary: [
