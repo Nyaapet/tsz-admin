@@ -204,6 +204,26 @@ describe("权限目录分页", () => {
     expect(await screen.findByText("目录项 13")).toBeVisible();
   });
 
+  it("风险下拉单选后回到首页，清空只移除风险条件", async () => {
+    fireEvent.change(screen.getByPlaceholderText("权限名称 / 说明"), {
+      target: { value: "编辑词条" }
+    });
+    goTo(2);
+    await selectTag("风险", "中风险");
+    expect(screen.getByText("目录项 13")).toBeVisible();
+    expect(screen.getByText("共 11 条")).toBeVisible();
+    await selectTag("风险", "高风险");
+    expect(visibleRows()).toHaveLength(0);
+    const risk = screen.getByRole("combobox", { name: "风险" });
+    fireEvent.click(
+      risk.closest(".ui-select")!.querySelector(".ui-select-clear")!
+    );
+    expect(screen.getByText("共 11 条")).toBeVisible();
+    expect(screen.getByPlaceholderText("权限名称 / 说明")).toHaveValue(
+      "编辑词条"
+    );
+  });
+
   it("刷新后目录缩小时回退到有效末页，恢复数据时不跳回原页", async () => {
     goTo(3);
     vi.mocked(api.permissionSystem.catalog).mockResolvedValueOnce({
@@ -1063,6 +1083,34 @@ describe("权限目录、标签和授权人员", () => {
     await waitFor(() => expect(more).toHaveFocus());
     expect(screen.queryByRole("menu")).toBeNull();
   });
+  it.each(["部分", "全部"])(
+    "刷新时已选权限%s下线会结束本次批量操作，避免以改变后的范围预览",
+    async (scope) => {
+      mount();
+      await screen.findByText("编辑本人词条");
+      if (scope === "部分") chooseRow("编辑本人词条");
+      chooseRow("查看用户");
+      let finish!: (next: UnifiedPermissionCatalog) => void;
+      vi.mocked(api.permissionSystem.catalog).mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+      );
+      fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+      fireEvent.click(screen.getByText("批量授权"));
+      await screen.findByText("普通小王");
+      finish({
+        ...catalog,
+        permissions: catalog.permissions.filter((p) => p.key !== "users.access")
+      });
+      await screen.findByText("共 2 项权限");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      if (scope === "部分") expect(screen.getByText("已选 1 项")).toBeVisible();
+      else expect(screen.queryByText("批量授权")).toBeNull();
+      expect(api.permissionSystem.preview).not.toHaveBeenCalled();
+      expect(api.permissionSystem.commit).not.toHaveBeenCalled();
+    }
+  );
   it("从目录批量授权先选普通管理员，再共用preview而不直接提交", async () => {
     mount();
     await screen.findByText("编辑本人词条");
@@ -1253,14 +1301,9 @@ it("沿用用户管理的页头和筛选卡，权限分类与匹配数放在表�
     .closest(".admin-filter-card");
   expect(filters).toContainElement(screen.getByLabelText("所属板块"));
   expect(filters).toContainElement(screen.getByLabelText("权限标签"));
-  const risk = screen.getByRole("group", { name: "风险" });
+  const risk = screen.getByRole("combobox", { name: "风险" });
   expect(filters).toContainElement(risk);
-  for (const name of ["高风险", "中风险", "低风险"]) {
-    expect(within(risk).getByRole("button", { name })).toHaveAttribute(
-      "aria-pressed",
-      "false"
-    );
-  }
+  expect(screen.queryByRole("button", { name: /^(高|中|低)风险$/ })).toBeNull();
   expect(filters).toContainElement(screen.getByText("重置"));
   const toolbar = within(screen.getByRole("group", { name: "表格操作" }));
   expect(toolbar.getByText("共 3 项权限")).toBeInTheDocument();
@@ -1269,7 +1312,7 @@ it("沿用用户管理的页头和筛选卡，权限分类与匹配数放在表�
   ).toBeInTheDocument();
   expect(toolbar.getByRole("radio", { name: "全部权限 3" })).toBeChecked();
   expect(toolbar.getByRole("radio", { name: "页面 2" })).toBeInTheDocument();
-  expect(toolbar.queryByRole("group", { name: "风险" })).toBeNull();
+  expect(toolbar.queryByRole("combobox", { name: "风险" })).toBeNull();
   expect(toolbar.getByRole("button", { name: "展开说明" })).toBeVisible();
   expect(toolbar.getByRole("button", { name: "列设置" })).toBeVisible();
   const headers = screen
@@ -1342,7 +1385,7 @@ it("勾选后仍可切换类型和风险，刷新时保留筛选外的选择并�
   fireEvent.click(screen.getByRole("radio", { name: /页面/ }));
   expect(screen.getByText("共 2 项权限")).toBeInTheDocument();
   expect(screen.getByText("已选 2 项 · 筛选外 1 项")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "低风险" }));
+  await selectTag("风险", "低风险");
   expect(screen.getByText("共 1 项权限")).toBeInTheDocument();
   vi.mocked(api.permissionSystem.catalog).mockResolvedValueOnce({
     ...catalog,
@@ -1353,12 +1396,13 @@ it("勾选后仍可切换类型和风险，刷新时保留筛选外的选择并�
   fireEvent.click(screen.getByRole("button", { name: "刷新" }));
   await screen.findByText("已选 1 项 · 筛选外 1 项");
   expect(screen.getByRole("radio", { name: "页面 1" })).toBeChecked();
-  expect(screen.getByRole("button", { name: "低风险" })).toHaveAttribute(
-    "aria-pressed",
-    "true"
-  );
+  const risk = screen
+    .getByRole("combobox", { name: "风险" })
+    .closest(".ui-select");
+  expect(risk).toHaveTextContent("低风险");
   expect(screen.getByText("共 1 项权限")).toBeInTheDocument();
   fireEvent.click(screen.getByText("重置"));
+  expect(risk).toHaveTextContent("全部");
   const row = screen.getByText("编辑本人词条").closest("tr")!;
   expect(within(row).getByRole("checkbox")).toBeChecked();
   expect(screen.getByText("共 2 项权限")).toBeInTheDocument();

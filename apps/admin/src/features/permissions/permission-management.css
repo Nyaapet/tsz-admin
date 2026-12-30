@@ -73,15 +73,22 @@
   padding-inline: var(--ui-space-1);
 }
 
-/* 右半栏容不下风险和搜索时，为两组按钮留出完整一行。 */
-@container filter-layout (min-width: 581px) and (max-width: 860px) {
+/* 宽窗口四个筛选项与操作同排，窄窗口按两行对齐。 */
+@media (min-width: 1361px) {
   .account-list-page .permission-filters .ui-filter-layout .ui-filter-fields {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns:
+      minmax(0, 1.5fr) repeat(2, minmax(0, 1.1fr)) minmax(0, 0.85fr)
+      max-content;
+  }
+}
+
+@media (min-width: 681px) and (max-width: 1360px) {
+  .account-list-page .permission-filters .ui-filter-layout .ui-filter-fields {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) max-content;
   }
 
-  .permission-filters .ui-filter-actions {
-    grid-column: 1 / -1;
-    justify-content: space-between;
+  .permission-filters .permission-module-filter {
+    grid-column: span 2;
   }
 }
 
@@ -135,7 +142,6 @@
   margin-block-end: var(--ui-space-4);
 }
 
-.permission-risk-dot,
 .permission-risk-label > span {
   width: 7px;
   height: 7px;
@@ -144,17 +150,14 @@
   background: var(--permission-risk-color);
 }
 
-.permission-risk-dot.is-high,
 .permission-risk-label.is-high {
   --permission-risk-color: var(--ui-color-error);
 }
 
-.permission-risk-dot.is-medium,
 .permission-risk-label.is-medium {
   --permission-risk-color: var(--ui-color-warning);
 }
 
-.permission-risk-dot.is-low,
 .permission-risk-label.is-low {
   --permission-risk-color: var(--ui-color-success);
 }

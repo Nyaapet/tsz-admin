@@ -14,7 +14,6 @@ import {
   useCompactAccountTable
 } from "@/components/AccountList";
 import { FilterActions, FilterForm, SelectionBar } from "@tsz/ui/admin/editor";
-import { FilterChip } from "@tsz/ui/admin/controls";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
   ChevronDown,
@@ -901,6 +900,8 @@ export function PermissionManagement() {
     selected.some((key) => !Object.hasOwn(permissionLabels, key))
   ) {
     setSelected(selected.filter((key) => Object.hasOwn(permissionLabels, key)));
+    // 权限范围已变化，保留有效勾选，由操作者重新发起批量变更。
+    setBatchAction(undefined);
   }
   const tags = catalog.data?.tags ?? [];
   const detailsPermission = detailsKey
@@ -1042,37 +1043,11 @@ export function PermissionManagement() {
           resultCount.current?.focus();
         }}
         actions={
-          <>
-            <Flex gap={8} wrap role="group" aria-label={t("risk")}>
-              {(["high", "medium", "low"] as const).map((value) => (
-                <FilterChip
-                  key={value}
-                  icon={
-                    <span
-                      className={`permission-risk-dot is-${value}`}
-                      aria-hidden="true"
-                    />
-                  }
-                  pressed={risk === value}
-                  onPressedChange={(pressed) =>
-                    applyFilters({
-                      ...filters,
-                      risk: pressed ? value : undefined
-                    })
-                  }
-                >
-                  {riskLabel(value)}
-                </FilterChip>
-              ))}
-            </Flex>
-            <Flex gap={8}>
-              <FilterActions
-                submitLabel={t("search")}
-                resetLabel={t("reset")}
-                onReset={resetFilters}
-              />
-            </Flex>
-          </>
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={resetFilters}
+          />
         }
       >
         <Form.Item label={t("keyword")}>
@@ -1087,7 +1062,7 @@ export function PermissionManagement() {
             }
           />
         </Form.Item>
-        <Form.Item label={t("module")}>
+        <Form.Item label={t("module")} className="permission-module-filter">
           <Select
             aria-label={t("module")}
             allowClear
@@ -1109,6 +1084,19 @@ export function PermissionManagement() {
             value={tagFilter}
             onChange={(value) => applyFilters({ ...filters, tagFilter: value })}
             options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
+          />
+        </Form.Item>
+        <Form.Item label={t("risk")}>
+          <Select
+            aria-label={t("risk")}
+            allowClear
+            placeholder={t("all")}
+            value={risk}
+            onChange={(value) => applyFilters({ ...filters, risk: value })}
+            options={["high", "medium", "low"].map((value) => ({
+              value,
+              label: riskLabel(value)
+            }))}
           />
         </Form.Item>
       </FilterForm>
