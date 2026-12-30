@@ -219,6 +219,16 @@ const fixedVoiceMessages = {
     "此組已被移除，仍可檢視本機草稿。",
     "This group has been removed. Your draft is still available for review."
   ],
+  newer_group: [
+    "已保存配置有更新。请核对最新版本，放弃本组修改后可按新版本编辑。",
+    "已儲存設定有更新。請核對最新版本，放棄此組修改後可按新版本編輯。",
+    "The saved settings have changed. Check the latest version before discarding this draft and editing again."
+  ],
+  saved_parameters: [
+    "音调 {{pitch}} 半音 · 风格 {{style}} · 强度 {{degree}} · 角色 {{role}}",
+    "音調 {{pitch}} 半音 · 風格 {{style}} · 強度 {{degree}} · 角色 {{role}}",
+    "Pitch {{pitch}} semitones · Style {{style}} · Intensity {{degree}} · Role {{role}}"
+  ],
   view_saved: ["查看已保存版本", "檢視已儲存版本", "View saved version"],
   saved_version: ["已保存版本", "已儲存版本", "Saved version"],
   saved_only: [
@@ -237,6 +247,9 @@ const fixedVoiceMessages = {
     "離開將捨棄 {{total}} 個分組的草稿，已提交的音訊任務不受影響。",
     "Leaving discards drafts for {{total}} groups. Submitted audio jobs are unaffected."
   ],
+  recommendation_column: ["推荐名称", "推薦名稱", "Name"],
+  volume_column: ["音量", "音量", "Vol."],
+  recommendations_total: ["推荐", "推薦", "Recommendations"],
   group_stats: ["分组统计", "分組統計", "Group totals"],
   groups_label: ["分组", "分組", "Groups"],
   more_recommendation: [

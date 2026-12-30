@@ -991,6 +991,11 @@ describe("按口音独立推荐与逐组草稿", () => {
       within(panel).queryByRole("button", { name: "保存本组" })
     ).toBeNull();
     await remove("删除美式 全局常用推荐", panel);
+    await waitFor(() =>
+      expect(
+        button("新增推荐", within(panel).getByLabelText("全局常用 美式"))
+      ).toHaveFocus()
+    );
     await complete(panel);
     expect(stored.groups[2]).toMatchObject({
       is_global: true,
@@ -1008,6 +1013,7 @@ describe("按口音独立推荐与逐组草稿", () => {
     });
     fireEvent.click(button("应用到本组", screen.getByRole("dialog")));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(groupPanel("本地新组")).toHaveFocus();
     fireEvent.click(button("上移分组 B"));
     await screen.findByText(/分组顺序已保存/);
     expect(api.speech.saveGroupOrder).toHaveBeenCalledWith({
@@ -1098,10 +1104,70 @@ describe("按口音独立推荐与逐组草稿", () => {
       within(groupPanel("B")).queryByRole("button", { name: "保存本组" })
     ).toBeNull();
   });
+  it("旧保存结果到达前本组已有更高版本时保留草稿供核对", async () => {
+    const { client } = mount();
+    const pending = deferred<AdminDubbingGroupsV3Response>();
+    vi.mocked(api.speech.saveIndependentGroup).mockReturnValueOnce(
+      pending.promise
+    );
+    await rename("A", "我的修改");
+    fireEvent.click(button("保存本组", groupPanel("我的修改")));
+    const newest = data();
+    newest.revision = 8;
+    Object.assign(newest.groups[0]!, { name: "最新配置", revision: 3 });
+    await act(async () => {
+      client.setQueryData(queryKey, newest);
+    });
+    const old = data();
+    old.revision = 7;
+    Object.assign(old.groups[0]!, { name: "我的修改", revision: 2 });
+    await act(async () => pending.resolve(old));
+    expect(screen.queryByText(/配音已保存/)).toBeNull();
+    expect(groupPanel("我的修改")).toHaveTextContent("未保存");
+    expect(button("查看已保存版本", groupPanel("我的修改"))).toBeVisible();
+    expect(client.getQueryData(queryKey)).toEqual(newest);
+  });
+  it.each(["编辑分组", "修改英式 A推荐"])(
+    "%s 过程中远端更新同组不能悄悄采用新版本保存",
+    async (action) => {
+      const { client } = mount();
+      const settings = action === "编辑分组";
+      fireEvent.click(button(action, groupPanel("A")));
+      const field = screen.getByLabelText(settings ? "分组名称" : "推荐名称");
+      fireEvent.change(field, { target: { value: "本地编辑" } });
+      const fresh = data();
+      fresh.revision++;
+      fresh.groups[0]!.revision++;
+      fresh.groups[0]!.name = "同事更新";
+      fresh.groups[0]!.uk[0]!.parameters.rate_percent = 22;
+      await act(async () => {
+        client.setQueryData(queryKey, fresh);
+      });
+      expect(field).toHaveValue("本地编辑");
+      fireEvent.click(
+        button(
+          settings ? "应用到本组" : "保存到本组",
+          screen.getByRole("dialog")
+        )
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      const panel = groupPanel(settings ? "本地编辑" : "A");
+      expect(button("查看已保存版本", panel)).toBeVisible();
+      expect(button("保存本组", panel)).toBeDisabled();
+      expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
+    }
+  );
   it("版本冲突时对照最新保存结果，不覆盖当前组草稿", async () => {
     mount();
     await rename("A", "本地名称");
     stored.groups[0]!.name = "远端名称";
+    stored.groups[0]!.areas = ["meaning"];
+    Object.assign(stored.groups[0]!.uk[0]!.parameters, {
+      pitch_semitones: 3,
+      style: "cheerful",
+      style_degree: 1.3,
+      role: "Girl"
+    });
     stored.revision++;
     vi.mocked(api.speech.saveIndependentGroup).mockRejectedValueOnce(
       new HttpError(409, "conflict")
@@ -1112,6 +1178,10 @@ describe("按口音独立推荐与逐组草稿", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("远端名称")).toBeVisible();
+    expect(dialog).toHaveTextContent("英文释义语句");
+    expect(dialog).toHaveTextContent("3 半音");
+    expect(dialog).toHaveTextContent("1.3");
+    expect(dialog).toHaveTextContent("Girl");
     fireEvent.click(button("知道了", dialog));
     expect(groupPanel("本地名称")).toHaveTextContent("未保存");
   });

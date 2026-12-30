@@ -1,16 +1,19 @@
 import type { AdminSpeechVoice } from "@tsz/types";
 import { EmptyState, Tag } from "@tsz/ui/admin/display";
-import { useVoiceTranslation } from "./i18n";
+import { styleNames } from "./voice-labels";
+import { voiceLabel, useVoiceTranslation } from "./i18n";
 import { sideName, sides, type DubbingDraft } from "./dubbing-model";
 import { VoiceName, VoiceRate, VoiceVolume } from "./VoiceDisplay";
 
 /** 直接读取分组查询的快照。所有推荐按组内次序展示，未选用项也可核对。 */
 export function DubbingSavedPreview({
   groups,
-  voices
+  voices,
+  detailAreas
 }: {
   groups: DubbingDraft[];
   voices: AdminSpeechVoice[];
+  detailAreas?: { value: string; label: string }[];
 }) {
   const { t } = useVoiceTranslation();
   if (!groups.length)
@@ -24,6 +27,18 @@ export function DubbingSavedPreview({
           <h3>
             {group.name} {group.is_global && <Tag>{t("global_fallback")}</Tag>}
           </h3>
+          {detailAreas && !group.is_global && (
+            <div className="dubbing-preview-areas">
+              {group.areas.length
+                ? group.areas.map((id) => (
+                    <Tag key={id}>
+                      {detailAreas.find((area) => area.value === id)?.label ??
+                        id}
+                    </Tag>
+                  ))
+                : t("no_areas_selected")}
+            </div>
+          )}
           <div className="dubbing-lists-scroll">
             <table
               className="dubbing-preview-table"
@@ -54,6 +69,7 @@ export function DubbingSavedPreview({
                       const voice = voices.find(
                         (v) => v.alias === item.voice_alias
                       );
+                      const params = item.parameters;
                       return (
                         <tr key={side + item.id}>
                           <td>
@@ -72,7 +88,25 @@ export function DubbingSavedPreview({
                               })
                             )}
                           </td>
-                          <td>{item.name}</td>
+                          <td>
+                            {item.name}
+                            {detailAreas && (
+                              <small className="dubbing-preview-parameters">
+                                {t("saved_parameters", {
+                                  pitch: params.pitch_semitones,
+                                  style: params.style
+                                    ? voiceLabel(
+                                        styleNames[params.style] ??
+                                          params.style,
+                                        t
+                                      )
+                                    : t("default"),
+                                  degree: params.style_degree ?? "—",
+                                  role: params.role ?? t("default")
+                                })}
+                              </small>
+                            )}
+                          </td>
                           <td>
                             <VoiceRate parameters={item.parameters} />
                           </td>

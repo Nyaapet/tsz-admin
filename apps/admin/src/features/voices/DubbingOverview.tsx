@@ -21,7 +21,7 @@ export function GroupStats({
         <strong>{groups.length}</strong>
       </span>
       <span>
-        {t("recommendation")}
+        {t("recommendations_total")}
         <strong>{rows.length}</strong>
       </span>
       <span>

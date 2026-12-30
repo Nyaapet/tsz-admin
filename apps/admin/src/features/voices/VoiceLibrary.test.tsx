@@ -455,6 +455,17 @@ describe("配音中心", () => {
     );
     expect(us).toBeEnabled();
     expect(us.closest("tr")).not.toHaveAttribute("aria-current");
+    preview
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(result("guy"));
+    fireEvent.click(us);
+    const retry = await within(audition).findByRole("button", { name: "重试" });
+    expect(preview).toHaveBeenCalledTimes(3);
+    fireEvent.click(retry);
+    expect(
+      await within(audition).findByLabelText("Guy 试听播放器")
+    ).toBeVisible();
+    expect(preview.mock.calls[3]![0]).toEqual(preview.mock.calls[2]![0]);
   });
 
   it("音色库加入推荐后切回工作台，完整草稿仍在且没有提前写入服务器", async () => {

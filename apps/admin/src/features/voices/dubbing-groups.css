@@ -483,6 +483,9 @@
 .dubbing-row-actions .ui-btn {
   padding-inline: 2px;
 }
+.dubbing-row-actions:lang(en) .ui-btn {
+  padding-inline: 0;
+}
 .dubbing-row-actions .ui-btn-text {
   color: var(--ui-color-text-secondary);
   width: 22px;
@@ -834,4 +837,16 @@
 }
 .dubbing-editor-drawer .voice-audition-toolbar {
   background: var(--ui-color-bg-raised);
+}
+
+.dubbing-preview-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1);
+  margin-bottom: var(--ui-space-3);
+}
+.dubbing-preview-parameters {
+  display: block;
+  font-size: var(--ui-font-size-sm);
+  color: var(--ui-color-text-secondary);
 }

@@ -767,7 +767,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       {t("refresh_voices")}
     </Button>
   );
-  const auditionPanel = (tools?: ReactNode) => (
+  const auditionPanel = (tools?: ReactNode, retry?: () => void) => (
     <Card size="small" className="voice-library-controls">
       <section
         className="voice-library-audition"
@@ -836,7 +836,18 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
             </div>
           )}
         </div>
-        {!selected && (pendingVoice || error || preview) && previewView()}
+        {!selected &&
+          (pendingVoice || error || preview) &&
+          (error && retry ? (
+            <RetryAlert
+              showIcon
+              title={error}
+              retryLabel={t("try_again")}
+              onRetry={retry}
+            />
+          ) : (
+            previewView()
+          ))}
       </section>
     </Card>
   );

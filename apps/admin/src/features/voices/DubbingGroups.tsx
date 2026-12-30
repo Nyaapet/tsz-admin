@@ -92,7 +92,7 @@ export function DubbingGroups({
   onInvalidatePreview,
   onDirtyChange
 }: {
-  auditionPanel: (tools: ReactNode) => ReactNode;
+  auditionPanel: (tools: ReactNode, retry?: () => void) => ReactNode;
   auditioning?: boolean;
   catalogLoading?: boolean;
   catalogError?: ReactNode;
@@ -148,11 +148,13 @@ export function DubbingGroups({
   const [settingsGroup, setSettingsGroup] = useState<DubbingDraft>();
   const [settingsCreating, setSettingsCreating] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const createdGroup = useRef<string | undefined>(undefined);
   const panelRefs = useRef(new Map<string, HTMLDivElement>());
   const [auditionTarget, setAuditionTarget] = useState<{
     groupId: string;
     side: DubbingSide;
-    id: string;
+    item: AdminDubbingRecommendation;
+    voice: AdminSpeechVoice;
   }>();
   const [compareId, setCompareId] = useState<string>();
   const [previewArea, setPreviewArea] = useState<string>();
@@ -177,16 +179,17 @@ export function DubbingGroups({
   function change(
     id: string,
     update: (group: DubbingDraft) => DubbingDraft,
-    fallback?: DubbingDraft
+    editingSnapshot?: DubbingDraft
   ) {
     if (!canEdit || savingId === id) return;
     onInvalidatePreview();
     setDrafts((value) => {
       const draft = value[id];
+      // 弹层编辑基于打开时的版本。回读更新后不能用新版 revision 提交旧表单。
       const base =
         draft ??
-        groups.data?.groups.find((group) => group.id === id) ??
-        fallback;
+        editingSnapshot ??
+        groups.data?.groups.find((group) => group.id === id);
       return base
         ? { ...value, [id]: update(draft ?? structuredClone(base)) }
         : value;
@@ -297,6 +300,13 @@ export function DubbingGroups({
         draft.revision === 0 && !original
       );
       if (await accept(result)) {
+        const accepted = client
+          .getQueryData<AdminDubbingGroupsV3Response>(groupsKey)
+          ?.groups.find((group) => group.id === id);
+        const submitted = result.groups.find((group) => group.id === id);
+        // 列表可能因其他组更新而更晚。仅在当前组也被取代或删除时保留草稿。
+        if (!accepted || !submitted || accepted.revision !== submitted.revision)
+          return;
         discard(id);
         setSaved(voiceMessage("group_saved", { name: draft.name.trim() }));
       }
@@ -483,7 +493,7 @@ export function DubbingGroups({
           : [...items, ...recommendations];
         return { ...base, [side]: next };
       },
-      group
+      initial ? group : editingGroup
     );
     setEditing(undefined);
   }
@@ -538,6 +548,7 @@ export function DubbingGroups({
               {canEdit && (
                 <Button
                   type="link"
+                  data-add-recommendation=""
                   size="small"
                   icon={
                     group[side].length < MAX_RECOMMENDATIONS_PER_SIDE ? (
@@ -575,9 +586,9 @@ export function DubbingGroups({
                     <th scope="col">{t("use_recommendation")}</th>
                     <th scope="col">{t("order")}</th>
                     <th scope="col">{t("voice")}</th>
-                    <th scope="col">{t("recommendation_name")}</th>
+                    <th scope="col">{t("recommendation_column")}</th>
                     <th scope="col">{t("rate")}</th>
-                    <th scope="col">{t("volume")}</th>
+                    <th scope="col">{t("volume_column")}</th>
                     {canEdit && <th scope="col">{t("actions")}</th>}
                   </tr>
                 </thead>
@@ -620,7 +631,7 @@ export function DubbingGroups({
                           auditioning &&
                           auditionTarget?.groupId === group.id &&
                           auditionTarget.side === side &&
-                          auditionTarget.id === item.id
+                          auditionTarget.item.id === item.id
                             ? true
                             : undefined
                         }
@@ -769,7 +780,8 @@ export function DubbingGroups({
                                 setAuditionTarget({
                                   groupId: group.id,
                                   side,
-                                  id: item.id
+                                  item,
+                                  voice
                                 });
                                 onAudition(voice, item);
                               }}
@@ -947,6 +959,16 @@ export function DubbingGroups({
 
   function renderPage(content: ReactNode) {
     const ready = !!groups.data;
+    // 只有原推荐和目录音色都仍在，才允许用户手动重试同一次试听。
+    const retryAudition =
+      auditionTarget &&
+      canAudition &&
+      voices.includes(auditionTarget.voice) &&
+      current
+        .find((group) => group.id === auditionTarget.groupId)
+        ?.[auditionTarget.side].includes(auditionTarget.item)
+        ? () => onAudition(auditionTarget.voice, auditionTarget.item)
+        : undefined;
     const draftCount = Object.keys(drafts).length;
     const full = current.filter((group) => !group.is_global).length >= 5;
     return (
@@ -1000,7 +1022,8 @@ export function DubbingGroups({
                 onLocate={locateGroup}
                 orderControls={canEdit ? orderControls : undefined}
               />
-            ) : null
+            ) : null,
+            retryAudition
           )}
         {blocker.state === "blocked" && (
           <Modal
@@ -1071,10 +1094,14 @@ export function DubbingGroups({
         )}
         {current.map((group, groupIndex) => {
           const draft = drafts[group.id];
-          const persisted = groups.data.groups.some((g) => g.id === group.id);
+          const persisted = groups.data.groups.find((g) => g.id === group.id);
           const removed = !persisted && group.revision > 0;
+          const superseded =
+            !!draft && !!persisted && persisted.revision !== draft.revision;
           const editable = canEdit && !saving && !removed;
-          const saveError = saveErrors[group.id];
+          const saveError = superseded
+            ? { message: voiceMessage("newer_group"), conflict: true }
+            : saveErrors[group.id];
           return (
             <Card
               key={group.id}
@@ -1186,7 +1213,7 @@ export function DubbingGroups({
                     <Button
                       className="dubbing-group-save"
                       loading={savingId === group.id}
-                      disabled={!editable}
+                      disabled={!editable || superseded}
                       onClick={() => void save(group.id)}
                     >
                       {t("save_group")}
@@ -1211,6 +1238,10 @@ export function DubbingGroups({
         width={480}
         title={settingsCreating ? t("create_group") : t("edit_group")}
         onCancel={cancelSettings}
+        afterClose={() => {
+          if (createdGroup.current) locateGroup(createdGroup.current);
+          createdGroup.current = undefined;
+        }}
         footer={null}
         destroyOnHidden
       >
@@ -1221,6 +1252,7 @@ export function DubbingGroups({
           onValuesChange={() => setSettingsDirty(true)}
           onFinish={(value) => {
             if (!settingsGroup) return;
+            if (settingsCreating) createdGroup.current = settingsGroup.id;
             change(
               settingsGroup.id,
               (group) => ({
@@ -1348,7 +1380,11 @@ export function DubbingGroups({
           <Card loading />
         ) : (
           listError || (
-            <DubbingSavedPreview groups={previewGroups} voices={voices} />
+            <DubbingSavedPreview
+              groups={previewGroups}
+              voices={voices}
+              detailAreas={compareId ? areaOptions : undefined}
+            />
           )
         )}
       </Modal>

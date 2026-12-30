@@ -90,8 +90,13 @@ export function DubbingRecommendationActions({
           onCancel={() => setConfirming(false)}
           unmountFocusTarget={trigger.current}
           onOk={() => {
+            const add = trigger.current
+              ?.closest("section")
+              ?.querySelector<HTMLButtonElement>("[data-add-recommendation]");
             setConfirming(false);
             onRemove();
+            // 确认后该行连同原触发器一起卸载，焦点回到本侧。
+            queueMicrotask(() => add?.focus());
           }}
         >
           {t("remove_item_help")}
