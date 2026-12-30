@@ -113,6 +113,11 @@ export function useCoinSubmission(onSaved: (intent: Intent) => void) {
         setError(e ?? new Error());
         return;
       }
+      // 首次读取还没有缓存时，直接失效会复用写入前的在途请求。
+      const roots = ["admin-coins", "my-coins"].map((key) => ({
+        queryKey: [key]
+      }));
+      await Promise.all(roots.map((filter) => client.cancelQueries(filter)));
       previous.current = null;
       setResumed(false);
       setReason("");
@@ -120,9 +125,7 @@ export function useCoinSubmission(onSaved: (intent: Intent) => void) {
       setError(undefined);
       onSaved(intent);
       await Promise.all(
-        ["admin-coins", "my-coins"].map((k) =>
-          client.invalidateQueries({ queryKey: [k] })
-        )
+        roots.map((filter) => client.invalidateQueries(filter))
       );
     } finally {
       sending.current = false;

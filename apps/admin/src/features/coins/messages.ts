@@ -157,6 +157,16 @@ export const coinMessages = {
   ],
   remove: ["移除{{label}}", "移除{{label}}", "Remove {{label}}"],
   loading: ["正在加载", "正在載入", "Loading"],
+  draft_retained: [
+    "未提交的内容已保留",
+    "未提交的內容已保留",
+    "Your draft has been kept"
+  ],
+  record_not_found: [
+    "原发放记录已不在当前查询结果中。",
+    "原發放記錄已不在目前查詢結果中。",
+    "The original credit is no longer in these results."
+  ],
   account_not_found: [
     "账号已不在查询结果中，请重新查找。",
     "帳號已不在查詢結果中，請重新查找。",

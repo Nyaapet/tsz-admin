@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 import { useCallback, useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LockKeyholeIcon, RotateCwIcon, SearchIcon } from "lucide-react";
 import { FilterForm } from "@tsz/ui/admin/editor";
 import {
@@ -142,14 +142,7 @@ function Management({
   const denied =
     revoked || isForbidden(accounts.error) || isForbidden(operations.error);
   const submit = useCoinSubmission(saved);
-  const {
-    intent,
-    pending,
-    busy,
-    error,
-    close: closeConfirmation,
-    setReason
-  } = submit;
+  const { intent, pending, busy, error, close: closeConfirmation } = submit;
   const stale =
     !busy &&
     intent &&
@@ -175,24 +168,18 @@ function Management({
   }, [client, denied, profile.id]);
   useEffect(() => {
     if (stale) closeConfirmation();
-    if (!busy && !error) {
-      if (operations.isError) {
-        inspect(undefined);
-        setReason("");
-      }
-      if (accounts.isError) {
-        select(undefined);
-        write(initialCredit);
-      }
+    if (!busy && !dirty && !intent) {
+      if (operations.isError) inspect(undefined);
+      if (accounts.isError) select(undefined);
     }
   }, [
     operations.isError,
     accounts.isError,
     stale,
     busy,
-    error,
-    closeConfirmation,
-    setReason
+    dirty,
+    intent,
+    closeConfirmation
   ]);
   if (denied) return <Denied revoked />;
   const held =
@@ -272,8 +259,7 @@ function Management({
   function filter(query: CoinOperationsQuery) {
     inspect(undefined);
     notify(undefined);
-    if (JSON.stringify(filters) === JSON.stringify(query))
-      void operations.refetch();
+    if (hashKey([filters]) === hashKey([query])) void operations.refetch();
     setFilters(query);
   }
   function resetHistory() {
@@ -364,6 +350,12 @@ function Management({
     setSearch(undefined);
     close();
   }
+  // 暂时读不到原目标时，保留草稿和 ID，只允许重新读取或明确放弃。
+  const interrupted =
+    dirty &&
+    !intent &&
+    !busy &&
+    ((selected && !account) || (detailId && !detail));
   const refreshing = history ? operations.isRefetching : accounts.isRefetching;
 
   return (
@@ -534,7 +526,7 @@ function Management({
             onClose={() => notify(undefined)}
           />
         )}
-        {history ? (
+        {interrupted ? null : history ? (
           operations.isError ? (
             <RetryAlert
               showIcon
@@ -636,28 +628,57 @@ function Management({
           editReason={submit.editReason}
         />
       )}
-      {discard && (
+      {interrupted ? (
         <Modal
-          centered
           open
+          centered
           width={480}
           className="coins-confirm"
-          title={t(detail ? "discard_reason" : "discard_credit")}
-          onOk={close}
-          onCancel={() => warn(false)}
+          title={t("draft_retained")}
+          closable={false}
           mask={{ closable: false }}
-          okText={t("discard")}
-          cancelText={t("continue")}
-          okButtonProps={{ danger: true }}
+          keyboard={false}
+          okText={t("retry")}
+          confirmLoading={refreshing}
+          onOk={() => void (selected ? accounts : operations).refetch()}
+          cancelText={t("discard")}
+          onCancel={close}
+          cancelButtonProps={{ danger: true, disabled: refreshing }}
         >
-          {t("discard_note", {
-            name:
-              account?.display_name ||
-              detail?.owner_display_name ||
-              detail?.owner_id ||
-              account?.owner_id
-          })}
+          {t(
+            selected
+              ? accounts.isError
+                ? "accounts_failed"
+                : "account_not_found"
+              : operations.isError
+                ? "refresh_failed"
+                : "record_not_found"
+          )}
         </Modal>
+      ) : (
+        discard && (
+          <Modal
+            centered
+            open
+            width={480}
+            className="coins-confirm"
+            title={t(detail ? "discard_reason" : "discard_credit")}
+            onOk={close}
+            onCancel={() => warn(false)}
+            mask={{ closable: false }}
+            okText={t("discard")}
+            cancelText={t("continue")}
+            okButtonProps={{ danger: true }}
+          >
+            {t("discard_note", {
+              name:
+                account?.display_name ||
+                detail?.owner_display_name ||
+                detail?.owner_id ||
+                account?.owner_id
+            })}
+          </Modal>
+        )
       )}
     </Flex>
   );

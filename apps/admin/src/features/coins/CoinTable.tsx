@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Button, Skeleton } from "@tsz/ui/admin/display";
 import type { TableColumnsType } from "@tsz/ui/admin/table";
-import { AdminTable } from "@/components/AdminTable";
+import { AdminTable, type AdminTableProps } from "@/components/AdminTable";
 import { useColumnSettings } from "@/components/useColumnSettings";
 import { useManagementTableLayout } from "@/components/useManagementTableLayout";
 import { TableEmptyState } from "@/components/TableEmptyState";
@@ -52,31 +52,14 @@ export function CoinTable<Row extends object>({
   filters?: ReactNode;
 }) {
   const { t } = useCoinTranslation();
-  const { host, width, offsetHeader } = useManagementTableLayout();
-  const narrow = width > 0 && width < 650;
+  const { host, width, offsetHeader, narrow } = useManagementTableLayout(650);
   const tableId =
     (history ? "coin-operations" : "coin-accounts") + (narrow ? "-narrow" : "");
   const columns = makeColumns(width > 0 && width <= 1100, narrow);
-  const prefs = useColumnSettings(
-    tableId,
-    columns.map((c) => ({
-      key: String(c.key),
-      label: String(c.title),
-      visible: !c.hidden,
-      fixed: c.fixed === "right" ? "right" : false
-    }))
-  );
-  const min = columns.reduce(
-    (sum, c) =>
-      sum +
-      (prefs.columns.some((x) => x.key === c.key && x.visible)
-        ? Number(c.width)
-        : 0),
-    0
-  );
   return (
     <div ref={host} className="coins-table">
-      <AdminTable<Row>
+      <SizedTable<Row>
+        key={tableId}
         tableId={tableId}
         rowKey={rowKey}
         rowClassName={(r) =>
@@ -87,7 +70,6 @@ export function CoinTable<Row extends object>({
         tableLayout="fixed"
         dataSource={items}
         sticky={{ offsetHeader }}
-        scroll={{ x: min }}
         refreshing={refreshing}
         toolbar={
           <>
@@ -124,6 +106,38 @@ export function CoinTable<Row extends object>({
         }
       />
     </div>
+  );
+}
+// 宽窄布局各自保存列偏好，测宽与表格随 tableId 一起重新挂载。
+function SizedTable<Row extends object>({
+  tableId,
+  columns = [],
+  ...props
+}: AdminTableProps<Row>) {
+  const prefs = useColumnSettings(
+    tableId,
+    columns.map((c) => ({
+      key: String(c.key),
+      label: String(c.title),
+      visible: !c.hidden,
+      fixed: c.fixed === "right" ? "right" : false
+    }))
+  );
+  const min = columns.reduce(
+    (sum, c) =>
+      sum +
+      (prefs.columns.some((x) => x.key === c.key && x.visible)
+        ? Number(c.width)
+        : 0),
+    0
+  );
+  return (
+    <AdminTable<Row>
+      {...props}
+      tableId={tableId}
+      columns={columns}
+      scroll={{ x: min }}
+    />
   );
 }
 export function RowAction({
