@@ -130,7 +130,7 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
   const resolvedDisabled = useFieldDisabled(disabled);
   const currentValue = value === undefined ? uncontrolledValue : String(value);
   const hasValue = currentValue.length > 0;
-  const hasAffix = prefix !== undefined || suffix !== undefined || allowClear;
+  const hasAffix = prefix !== undefined || suffix !== undefined || !!allowClear;
   const hasAddon = addonBefore !== undefined || addonAfter !== undefined;
   const inputClassName = fieldClass(
     "ui-input",
@@ -138,7 +138,8 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
     className
   );
 
-  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement, []);
+  // 增减包裹层时 React 会重建输入节点，搜索和外部聚焦都要指向新节点。
+  useImperativeHandle(ref, () => inputRef.current!, [hasAffix, hasAddon]);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     if (value === undefined) setUncontrolledValue(event.target.value);
@@ -155,6 +156,7 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
       {...props}
       ref={inputRef}
       data-shadcn-input="true"
+      data-ui-clearable={allowClear || undefined}
       className={inputClassName}
       disabled={resolvedDisabled}
       value={value}
@@ -171,6 +173,7 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
         className={[
           "ui-input-affix-wrapper",
           "ui-input-shadcn-affix",
+          resolvedDisabled && "ui-input-affix-wrapper-disabled",
           resolvedSize &&
             `ui-input-${resolvedSize === "small" ? "sm" : resolvedSize === "large" ? "lg" : "md"}`,
           status && `ui-input-status-${status}`,
@@ -187,7 +190,7 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
           <span className="ui-input-prefix">{prefix}</span>
         )}
         {input}
-        {allowClear && hasValue && (
+        {allowClear && hasValue && !resolvedDisabled && !props.readOnly && (
           <ClearButton
             label={t("actions.clear")}
             onClick={() => {
@@ -325,7 +328,7 @@ const TextArea = forwardRef<TextAreaRef, TextAreaProps>(function TextArea(
   return (
     <span className="ui-input-textarea-affix-wrapper">
       {textarea}
-      {hasValue && (
+      {allowClear && hasValue && !resolvedDisabled && !props.readOnly && (
         <ClearButton
           label={t("actions.clear")}
           onClick={() => {
