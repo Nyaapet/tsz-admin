@@ -23,7 +23,7 @@
   min-width: max-content;
 }
 .reviews-page .wordlists-table {
-  scroll-margin-top: var(--wordlists-top, 76px);
+  scroll-margin-top: var(--management-top, 76px);
 }
 .reviews-page .ui-table-wrapper .ui-table-tbody td:not([colspan]) {
   height: 63px;

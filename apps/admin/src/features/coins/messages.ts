@@ -1,4 +1,167 @@
 export const coinMessages = {
+  view: ["查看", "查看", "View"],
+  detail: ["详情", "詳情", "Details"],
+  results: ["查询结果", "查詢結果", "Search results"],
+  account_count_one: [
+    "共 {{count}} 个账号",
+    "共 {{count}} 個帳號",
+    "{{count}} account"
+  ],
+  account_count_other: [
+    "共 {{count}} 个账号",
+    "共 {{count}} 個帳號",
+    "{{count}} accounts"
+  ],
+  no_search: [
+    "查找账号后，可查看余额和收支明细。",
+    "查找帳號後，可查看餘額和收支明細。",
+    "Find an account to view its balance and entries."
+  ],
+  no_match: [
+    "未找到匹配的账号，请核对账号类型和关键词。",
+    "未找到符合的帳號，請核對帳號類型和關鍵字。",
+    "No matching accounts. Check the account type and search term."
+  ],
+  no_records: [
+    "没有符合条件的发放记录",
+    "沒有符合條件的發放記錄",
+    "No matching credits"
+  ],
+  account_status: ["账号状态", "帳號狀態", "Account status"],
+  wallet_status: ["天生币账户", "天生幣帳戶", "Wallet"],
+  wallet_paused: ["已暂停", "已暫停", "Suspended"],
+  wallet_ended: ["已关闭", "已關閉", "Closed"],
+  balance_coins: ["余额（天生币）", "餘額（天生幣）", "Balance (coins)"],
+  change_coins: ["变动（天生币）", "變動（天生幣）", "Change (coins)"],
+  before: ["变动前余额", "變動前餘額", "Previous balance"],
+  reason_ref: ["原因与单号", "原因與單號", "Reason and reference"],
+  actor_time: ["操作人与时间", "操作人與時間", "Operator and time"],
+  business: ["业务信息", "業務資訊", "Transaction details"],
+  issue: ["发放", "發放", "Credit"],
+  issue_tab: ["发放天生币", "發放天生幣", "Credit coins"],
+  ledger: ["账户流水", "帳戶流水", "Ledger"],
+  current: [
+    "当前余额（天生币）",
+    "目前餘額（天生幣）",
+    "Current balance (coins)"
+  ],
+  expected: ["预计余额", "預計餘額", "Expected balance"],
+  overflow: [
+    "预计余额超出范围，请核对数量。",
+    "預計餘額超出範圍，請核對數量。",
+    "The credit would exceed the balance limit. Check the amount."
+  ],
+  self: [
+    "不能向自己的管理员账户发放或撤销天生币。",
+    "不能向自己的管理員帳戶發放或撤銷天生幣。",
+    "You cannot credit or reverse coins on your own administrator account."
+  ],
+  admin_only: [
+    "只有超级管理员可以为其他管理员发放或撤销天生币。",
+    "只有超級管理員可以為其他管理員發放或撤銷天生幣。",
+    "Only super administrators can credit or reverse coins for other administrators."
+  ],
+  read_only: ["仅可查看", "僅可查看", "Read only"],
+  no_credit: [
+    "你没有发放权限，仍可查看余额和收支明细。",
+    "你沒有發放權限，仍可查看餘額和收支明細。",
+    "You can view the balance and entries but cannot credit coins."
+  ],
+  no_reverse: [
+    "你没有撤销这笔发放的权限。",
+    "你沒有撤銷這筆發放的權限。",
+    "You do not have permission to reverse this credit."
+  ],
+  already: [
+    "此笔发放已撤销，不能再次扣回。",
+    "此筆發放已撤銷，不能再次扣回。",
+    "This credit has already been reversed."
+  ],
+  deducted_note: [
+    "这是扣回记录，不能再次撤销。",
+    "這是扣回記錄，不能再次撤銷。",
+    "A reversal cannot be reversed."
+  ],
+  purchase_help: ["输入付款单号", "輸入付款單號", "Payment reference"],
+  reward_help: ["输入奖励发放单号", "輸入獎勵發放單號", "Reward reference"],
+  draft: [
+    "已保留未提交的发放内容",
+    "已保留未提交的發放內容",
+    "Your credit draft has been kept"
+  ],
+  discard_credit: ["放弃本次发放？", "放棄本次發放？", "Discard this credit?"],
+  discard_reason: [
+    "放弃撤销原因？",
+    "放棄撤銷原因？",
+    "Discard the reversal reason?"
+  ],
+  discard_note: [
+    "关闭后将清除为「{{name}}」填写的内容，账户余额不会改变。",
+    "關閉後將清除為「{{name}}」填寫的內容，帳戶餘額不會改變。",
+    "Closing clears the draft for {{name}}. The balance will stay the same."
+  ],
+  discard: ["放弃并关闭", "放棄並關閉", "Discard and close"],
+  continue: ["继续填写", "繼續填寫", "Continue editing"],
+  reward_warning: [
+    "确认后将增加该账号的天生币余额。",
+    "確認後將增加該帳號的天生幣餘額。",
+    "Confirm to add coins to this account."
+  ],
+  pending: ["结果待确认", "結果待確認", "Result unconfirmed"],
+  resume: ["返回原提交", "返回原提交", "Return to submission"],
+  check: ["查看发放记录", "查看發放記錄", "Check credit history"],
+  retry: ["重试", "重試", "Retry"],
+  retry_same: ["原样重试", "原樣重試", "Retry unchanged"],
+  return_detail: ["返回详情", "返回詳情", "Back to details"],
+  return_list: ["返回列表", "返回列表", "Back to list"],
+  filter_changed: [
+    "条件已修改，查询后更新结果。",
+    "條件已修改，查詢後更新結果。",
+    "Search to apply your changes."
+  ],
+  original_short: ["原记录", "原記錄", "Original"],
+  revoked: [
+    "天生币查询权限已失效",
+    "天生幣查詢權限已失效",
+    "Access to coins has been revoked"
+  ],
+  access_help: [
+    "请联系超级管理员开通查询权限。",
+    "請聯絡超級管理員開通查詢權限。",
+    "Contact a super administrator to request access."
+  ],
+  refresh_failed: [
+    "刷新失败，已隐藏上次的发放记录",
+    "重新整理失敗，已隱藏上次的發放記錄",
+    "Refresh failed. Previous credits are hidden."
+  ],
+  deduct_note: [
+    "撤销将扣回全部 {{amount}}，不涉及退款。",
+    "撤銷將扣回全部 {{amount}}，不涉及退款。",
+    "Reversing deducts all {{amount}}. No money will be refunded."
+  ],
+  credited_amount: [
+    "已发放 {{amount}}。",
+    "已發放 {{amount}}。",
+    "Credited {{amount}}."
+  ],
+  reverse_amount: [
+    "已从「{{name}}」扣回 {{amount}}，原发放记录已保留。",
+    "已從「{{name}}」扣回 {{amount}}，原發放記錄已保留。",
+    "Deducted {{amount}} from {{name}}. The original credit was retained."
+  ],
+  entries_retry: [
+    "账户流水暂时无法显示，请重试。",
+    "帳戶流水暫時無法顯示，請重試。",
+    "Cannot show ledger entries. Please retry."
+  ],
+  remove: ["移除{{label}}", "移除{{label}}", "Remove {{label}}"],
+  loading: ["正在加载", "正在載入", "Loading"],
+  account_not_found: [
+    "账号已不在查询结果中，请重新查找。",
+    "帳號已不在查詢結果中，請重新查找。",
+    "This account is no longer in the results. Search again."
+  ],
   breadcrumb: ["面包屑", "麵包屑", "Breadcrumb"],
   forbidden: [
     "你没有操作权限，或正在操作自己的账号，请核对后重试",

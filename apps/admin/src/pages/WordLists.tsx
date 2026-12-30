@@ -127,7 +127,7 @@ function Management({ adminId }: { adminId: string }) {
     );
   }, [result.isSuccess, result.isFetching, result.data]);
   return (
-    <Flex vertical className="admin-list-page wordlists">
+    <Flex vertical className="admin-list-page management-list wordlists">
       <PageHeader
         className="account-list-header"
         title={t("wordlists")}
@@ -151,7 +151,7 @@ function Management({ adminId }: { adminId: string }) {
       </PageHeader>
       {panel}
       <Card
-        className="wordlists-results"
+        className="management-results"
         role="region"
         aria-label={t("wordlist_results")}
         size="small"

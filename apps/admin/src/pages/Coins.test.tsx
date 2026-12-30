@@ -72,9 +72,9 @@ beforeEach(() => {
     pagination: { ...pagination, total: 0 }
   });
 });
-function open(myWallet = false) {
+function open(myWallet = false, retry = false) {
   const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } }
+    defaultOptions: { queries: { retry } }
   });
   const content = (locale: InterfaceLocale) => (
     <InterfaceI18nProvider locale={locale}>
@@ -96,11 +96,9 @@ it("天生币页头、账户查询与发放记录使用相同的页面区块间�
     getComputedStyle(container.querySelector(selector)!.parentElement!).gap;
   expect(gap(".ui-page-header")).toBe("var(--ui-space-6)");
   expect(gap(".admin-filter-card")).toBe(gap(".ui-page-header"));
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   const history = container
-    .querySelector(".coins-filters")!
+    .querySelector(".coins-history .ui-filter-fields")!
     .closest(".ui-card")!.parentElement!;
   expect(getComputedStyle(history).gap).toBe(gap(".ui-page-header"));
 });
@@ -111,7 +109,7 @@ async function prepare() {
     { target: { value: "user1" } }
   );
   fireEvent.click(screen.getByText("查找"));
-  fireEvent.click(await screen.findByText("查看账户"));
+  fireEvent.click(await screen.findByText("发放"));
   fireEvent.change(screen.getByLabelText("天生币数量"), {
     target: { value: "9007199254740993" }
   });
@@ -130,7 +128,7 @@ it("confirmation shows exact target and amount; timeout and unrelated grants pre
   );
   open();
   await prepare();
-  expect(screen.getByText("9,007,199,254,740,993 天生币")).toBeInTheDocument();
+  expect(screen.getByText("+9,007,199,254,740,993")).toBeInTheDocument();
   fireEvent.click(screen.getByText("确认发放"));
   await screen.findByText(/暂时无法确认操作结果/);
   const first = vi.mocked(api.coinManagement.credit).mock.calls[0]![0];
@@ -143,7 +141,7 @@ it("confirmation shows exact target and amount; timeout and unrelated grants pre
       permissions: [...profile.permissions, "users.access"]
     })
   );
-  fireEvent.click(screen.getByText("确认发放"));
+  fireEvent.click(screen.getByText("原样重试"));
   await waitFor(() =>
     expect(api.coinManagement.credit).toHaveBeenCalledTimes(2)
   );
@@ -167,7 +165,7 @@ it("query-only admin cannot credit and loss of access removes private data", asy
     { target: { value: "user1" } }
   );
   fireEvent.click(screen.getByText("查找"));
-  fireEvent.click(await screen.findByText("查看账户"));
+  fireEvent.click(await screen.findByText("收支明细"));
   expect(screen.queryByText("核对并发放")).not.toBeInTheDocument();
   act(() =>
     useAuthStore.getState().setProfile({ ...profile, permissions: [] })
@@ -199,9 +197,7 @@ it("names lead to private details and reversal retries preserve the exact intent
     new HttpError(504, "timeout")
   );
   open();
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   await screen.findByText("张小明");
   expect(screen.getByText("王老师")).toBeInTheDocument();
   expect(screen.queryByText("内部凭据")).not.toBeInTheDocument();
@@ -218,7 +214,7 @@ it("names lead to private details and reversal retries preserve the exact intent
     "[role=dialog]"
   ) as HTMLElement;
   expect(within(modal).getByText("张小明")).toBeInTheDocument();
-  expect(within(modal).getByText("3 天生币")).toBeInTheDocument();
+  expect(within(modal).getByText("-3")).toBeInTheDocument();
   const confirm = within(modal).getByText("确认扣回").closest("button")!;
   expect(confirm).toBeDisabled();
   fireEvent.change(within(modal).getByLabelText("撤销原因"), {
@@ -227,7 +223,7 @@ it("names lead to private details and reversal retries preserve the exact intent
   fireEvent.click(confirm);
   await within(modal).findByText(/暂时无法确认操作结果/);
   const first = vi.mocked(api.coinManagement.reverse).mock.calls[0];
-  fireEvent.click(confirm);
+  fireEvent.click(within(modal).getByText("原样重试"));
   await waitFor(() =>
     expect(api.coinManagement.reverse).toHaveBeenCalledTimes(2)
   );
@@ -243,16 +239,14 @@ it("hides cached records and closes details when refreshing fails", async () => 
     pagination
   });
   open();
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   fireEvent.click(await screen.findByText("查看详情"));
   expect(screen.getByText("内部凭据")).toBeInTheDocument();
   vi.mocked(api.coinManagement.operations).mockRejectedValue(
     new HttpError(503, "unavailable")
   );
-  fireEvent.click(screen.getByText("刷新记录"));
-  await screen.findByText("发放记录加载失败，请重试查询");
+  fireEvent.click(screen.getByText("刷新"));
+  await screen.findByText("刷新失败，已隐藏上次的发放记录");
   expect(screen.queryByText("查看详情")).not.toBeInTheDocument();
   expect(screen.queryByText("内部凭据")).not.toBeInTheDocument();
   expect(
@@ -261,9 +255,7 @@ it("hides cached records and closes details when refreshing fails", async () => 
 });
 it("name filters and reset clear both visible and collapsed conditions", async () => {
   open();
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   fireEvent.change(screen.getByPlaceholderText("输入姓名或账号编号"), {
     target: { value: " 张小明 " }
   });
@@ -314,9 +306,7 @@ it.each([
     pagination
   });
   open();
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   fireEvent.click(await screen.findByText("查看详情"));
   expect(
     within(screen.getByRole("dialog", { hidden: true })).queryByRole("button", {
@@ -354,8 +344,7 @@ it("四语切换保留发放草稿、焦点、冻结确认、在途请求及失�
     .mockRejectedValue(new HttpError(504, "upstream original detail"));
   const view = open();
   await prepare();
-  const confirm = screen.getByRole("dialog");
-  fireEvent.click(within(confirm).getByText("返回修改"));
+  fireEvent.click(screen.getByText("返回修改"));
   const input = screen.getByLabelText("业务单号");
   input.focus();
   const reads = [
@@ -370,7 +359,9 @@ it("四语切换保留发放草稿、焦点、冻结确认、在途请求及失�
     expect(input).toHaveFocus();
   }
   fireEvent.click(screen.getByText("Review credit"));
-  await screen.findByText("Confirm coin credit");
+  const confirm = (
+    await screen.findByText("Confirm coin credit")
+  ).closest<HTMLElement>('[role="dialog"]')!;
   fireEvent.click(screen.getByText("Confirm credit"));
   await waitFor(() =>
     expect(api.coinManagement.credit).toHaveBeenCalledTimes(1)
@@ -378,8 +369,8 @@ it("四语切换保留发放草稿、焦点、冻结确认、在途请求及失�
   const first = vi.mocked(api.coinManagement.credit).mock.calls[0]![0];
   for (const locale of INTERFACE_LOCALES) {
     view.setLocale(locale);
-    expect(screen.getByRole("dialog")).toBe(confirm);
-    expect(within(confirm).getByText(/9,007,199,254,740,993/)).toBeVisible();
+    expect(screen.getAllByRole("dialog")).toContain(confirm);
+    expect(within(confirm).getByText("+9,007,199,254,740,993")).toBeVisible();
     expect(within(confirm).getByText("invoice1")).toBeVisible();
     expect(within(confirm).getByText("verified")).toBeVisible();
     expect(within(confirm).getByText("user1")).toBeVisible();
@@ -408,7 +399,7 @@ it("四语切换保留发放草稿、焦点、冻结确认、在途请求及失�
   expect(within(confirm).getAllByRole("alert").at(-1)).toHaveTextContent(
     "upstream original detail"
   );
-  fireEvent.click(within(confirm).getByText("確認發放"));
+  fireEvent.click(within(confirm).getByText("原樣重試"));
   await waitFor(() =>
     expect(api.coinManagement.credit).toHaveBeenCalledTimes(2)
   );
@@ -469,9 +460,7 @@ it("详情跨语保持身份，撤销在途及已知错误重绘后仍重试原�
       new HttpError(409, "raw known error", [], "coin_insufficient_balance")
     );
   const view = open();
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   fireEvent.click(await screen.findByText("查看详情"));
   const drawer = screen.getByRole("dialog", { hidden: true });
   const reads = vi.mocked(api.coinManagement.operations).mock.calls.length;
@@ -492,7 +481,9 @@ it("详情跨语保持身份，撤销在途及已知错误重绘后仍重试原�
   fireEvent.click(
     within(drawer).getByText("Reverse credit", { selector: "button span" })
   );
-  const modal = screen.getByRole("dialog");
+  const modal = screen
+    .getByLabelText("Reason for reversal")
+    .closest<HTMLElement>('[role="dialog"]')!;
   const reason = within(modal).getByLabelText("Reason for reversal");
   fireEvent.change(reason, { target: { value: "原始冲正原因 centre" } });
   reason.focus();
@@ -522,7 +513,12 @@ it("详情跨语保持身份，撤销在途及已知错误重绘后仍重试原�
   expect(
     within(modal).getByText("此帳號餘額不足，無法扣回此筆天生幣")
   ).toBeVisible();
-  fireEvent.click(within(modal).getByText("確認扣回"));
+  expect(within(modal).queryByText("確認扣回")).toBeNull();
+  fireEvent.click(within(modal).getByText("返回詳情"));
+  fireEvent.click(
+    within(drawer).getByText("撤銷發放", { selector: "button span" })
+  );
+  fireEvent.click(screen.getByText("確認扣回"));
   await waitFor(() =>
     expect(api.coinManagement.reverse).toHaveBeenCalledTimes(2)
   );
@@ -571,9 +567,7 @@ it("操作历史跨语保留未提交筛选、展开、页码和旧列偏好，�
     pagination: { ...pagination, page: q?.page ?? 1, total: 21, total_pages: 2 }
   }));
   const view = open();
-  fireEvent.click(
-    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
-  );
+  fireEvent.click(screen.getByRole("radio", { name: "发放记录" }));
   await screen.findByText("查看详情");
   fireEvent.click(screen.getByRole("button", { name: "下一页" }));
   await waitFor(() =>
@@ -587,7 +581,7 @@ it("操作历史跨语保留未提交筛选、展开、页码和旧列偏好，�
   fireEvent.click(screen.getByText("更多筛选"));
   const actor = screen.getByPlaceholderText("输入姓名或操作人编号");
   fireEvent.change(actor, { target: { value: "原操作人" } });
-  fireEvent.click(screen.getByRole("button", { name: /列设置/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /列设置/ }));
   fireEvent.click(screen.getByRole("checkbox", { name: "状态" }));
   const reads = vi.mocked(api.coinManagement.operations).mock.calls.length;
   for (const locale of INTERFACE_LOCALES) {
@@ -621,4 +615,218 @@ it("操作历史跨语保留未提交筛选、展开、页码和旧列偏好，�
       expect.anything()
     )
   );
+});
+
+it("收支明细与发放共用账户抽屉，来回切换保留金额，误关前允许继续填写", async () => {
+  open();
+  await prepare();
+  fireEvent.click(screen.getByText("返回修改"));
+  const drawer = screen.getByRole("dialog");
+  expect(within(drawer).getByText("预计余额")).toBeVisible();
+  fireEvent.click(within(drawer).getByRole("radio", { name: "收支明细" }));
+  fireEvent.click(within(drawer).getByRole("radio", { name: "发放天生币" }));
+  expect(screen.getByLabelText("业务单号")).toHaveValue("invoice1");
+  fireEvent.click(within(drawer).getByText("取消"));
+  fireEvent.click(screen.getByText("继续填写"));
+  expect(screen.getByLabelText("天生币数量")).toHaveValue("9007199254740993");
+  expect(api.coinManagement.credit).not.toHaveBeenCalled();
+});
+
+it("结果未确认按原账号查记录，回到原提交保留业务单号、目标和幂等键", async () => {
+  vi.mocked(api.coinManagement.credit).mockRejectedValue(
+    new HttpError(504, "timeout")
+  );
+  open();
+  await prepare();
+  fireEvent.click(screen.getByText("确认发放"));
+  fireEvent.click(await screen.findByText("查看发放记录"));
+  await waitFor(() =>
+    expect(api.coinManagement.operations).toHaveBeenLastCalledWith(
+      expect.objectContaining({ owner_type: "user", owner_search: "user1" }),
+      expect.anything()
+    )
+  );
+  expect(screen.getByText(/invoice1/)).toBeVisible();
+  expect(api.coinManagement.credit).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText("返回原提交"));
+  fireEvent.click(screen.getByText("原样重试"));
+  await waitFor(() =>
+    expect(api.coinManagement.credit).toHaveBeenCalledTimes(2)
+  );
+  const calls = vi.mocked(api.coinManagement.credit).mock.calls;
+  expect(calls[1]).toEqual(calls[0]);
+});
+
+it("非手动来源即使缺少撤销关联也不提供扣回操作", async () => {
+  vi.mocked(api.coinManagement.operations).mockResolvedValue({
+    items: [{ ...operation, source_type: "invitation_reward" }],
+    pagination
+  });
+  open();
+  fireEvent.click(screen.getByText("发放记录"));
+  fireEvent.click(await screen.findByText("查看详情"));
+  expect(within(screen.getByRole("dialog")).queryByText("撤销发放")).toBeNull();
+});
+
+it("发放已成功但刷新失败时保留入账回执，隐藏旧余额，重试只读数据", async () => {
+  vi.mocked(api.coinManagement.credit).mockResolvedValue({
+    ...operation,
+    delta: "9007199254740993",
+    balance_after: "9007199254740993"
+  });
+  open();
+  await prepare();
+  vi.mocked(api.coinManagement.accounts).mockRejectedValueOnce(
+    new HttpError(503, "offline")
+  );
+  fireEvent.click(screen.getByText("确认发放"));
+  await screen.findByText("账户查询失败，请重试");
+  expect(screen.getByText(/已发放 9,007,199,254,740,993 天生币/)).toBeVisible();
+  expect(screen.queryByText("收款人")).toBeNull();
+  fireEvent.click(screen.getByText("重试"));
+  await screen.findByText("发放");
+  expect(api.coinManagement.credit).toHaveBeenCalledTimes(1);
+});
+it("回查记录后保留原错误和请求，不能把无关交易当作成功", async () => {
+  vi.mocked(api.coinManagement.operations).mockResolvedValue({
+    items: [operation],
+    pagination
+  });
+  vi.mocked(api.coinManagement.credit).mockRejectedValue(
+    new HttpError(503, "检查订单前请核对流水")
+  );
+  open();
+  await prepare();
+  fireEvent.click(screen.getByText("确认发放"));
+  fireEvent.click(await screen.findByText("查看发放记录"));
+  await screen.findByText("查看详情");
+  fireEvent.click(screen.getByText("返回原提交"));
+  expect(screen.getByRole("alert")).toHaveTextContent("检查订单前请核对流水");
+  expect(api.coinManagement.credit).toHaveBeenCalledTimes(1);
+});
+it("确认前原单已经被撤销时阻止再次扣回", async () => {
+  vi.mocked(api.coinManagement.operations).mockResolvedValue({
+    items: [operation],
+    pagination
+  });
+  open();
+  fireEvent.click(screen.getByText("发放记录"));
+  fireEvent.click(await screen.findByText("查看详情"));
+  fireEvent.click(screen.getByText("撤销发放", { selector: "button span" }));
+  fireEvent.change(screen.getByLabelText("撤销原因"), {
+    target: { value: "重复登记" }
+  });
+  vi.mocked(api.coinManagement.operations).mockResolvedValue({
+    items: [{ ...operation, reversed_by_operation_id: "other" }],
+    pagination
+  });
+  fireEvent.click(screen.getByText("刷新"));
+  await screen.findByText("撤销记录编号");
+  expect(screen.queryByText("确认扣回")).toBeNull();
+  expect(api.coinManagement.reverse).not.toHaveBeenCalled();
+});
+
+it("查询权限失效马上收回详情，不等全局重试", async () => {
+  vi.mocked(api.coinManagement.operations)
+    .mockResolvedValueOnce({ items: [operation], pagination })
+    .mockRejectedValue(new HttpError(403, "denied"));
+  open(false, true);
+  fireEvent.click(screen.getByText("发放记录"));
+  fireEvent.click(await screen.findByText("查看详情"));
+  fireEvent.click(screen.getByText("刷新"));
+  expect(await screen.findByText("天生币查询权限已失效")).toBeVisible();
+  expect(screen.queryByText(operation.evidence_ref)).toBeNull();
+  expect(api.coinManagement.operations).toHaveBeenCalledTimes(2);
+});
+it("粘贴超长金额保留全部数字并拒绝发放，不截断成可用数量", async () => {
+  open();
+  await prepare();
+  fireEvent.click(screen.getByText("返回修改"));
+  const input = screen.getByLabelText<HTMLInputElement>("天生币数量");
+  const amount = "10000000000000000000";
+  expect(input.maxLength < 0 || input.maxLength >= amount.length).toBe(true);
+  fireEvent.change(input, { target: { value: amount } });
+  fireEvent.click(screen.getByText("核对并发放"));
+  expect(input).toHaveValue(amount);
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(screen.queryByText("确认发放天生币")).toBeNull();
+});
+it("入账回读慢时不把旧余额当作新余额", async () => {
+  vi.mocked(api.coinManagement.credit).mockResolvedValue({
+    ...operation,
+    delta: "9007199254740993",
+    balance_after: "9007199254740993"
+  });
+  open();
+  await prepare();
+  vi.mocked(api.coinManagement.accounts).mockImplementation(
+    () => new Promise(() => {})
+  );
+  fireEvent.click(screen.getByText("确认发放"));
+  await screen.findByText(/已发放 9,007,199,254,740,993 天生币/);
+  const drawer = within(screen.getByRole("dialog"));
+  expect(drawer.queryByText("0")).toBeNull();
+  expect(drawer.queryByText("当前余额（天生币）")).toBeNull();
+});
+it("撤销回查不锁住其他记录，改过筛选后重试仍绑定原单和原幂等键", async () => {
+  const other = {
+    ...operation,
+    id: "op2",
+    owner_id: "user2",
+    owner_display_name: "张明",
+    event_id: "reward2"
+  };
+  vi.mocked(api.coinManagement.operations).mockImplementation(async (q) => ({
+    items: q?.owner_search === "张明" ? [other] : [operation, other],
+    pagination: { ...pagination, total: 2 }
+  }));
+  vi.mocked(api.coinManagement.reverse)
+    .mockRejectedValueOnce(new HttpError(504, "timeout"))
+    .mockRejectedValue(
+      new HttpError(409, "insufficient", [], "coin_insufficient_balance")
+    );
+  open();
+  fireEvent.click(screen.getByText("发放记录"));
+  fireEvent.click((await screen.findAllByText("查看详情"))[0]!);
+  fireEvent.click(screen.getByText("撤销发放", { selector: "button span" }));
+  fireEvent.change(screen.getByLabelText("撤销原因"), {
+    target: { value: "原单重复" }
+  });
+  fireEvent.click(screen.getByText("确认扣回"));
+  fireEvent.click(await screen.findByText("查看发放记录"));
+  fireEvent.change(screen.getByPlaceholderText("输入姓名或账号编号"), {
+    target: { value: "张明" }
+  });
+  fireEvent.click(screen.getByText("查询", { selector: "button span" }));
+  await waitFor(() => expect(screen.queryByText("张小明")).toBeNull());
+  fireEvent.click(await screen.findByText("查看详情"));
+  expect(
+    within(screen.getByRole("dialog")).getByText("撤销发放", {
+      selector: "button span"
+    })
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+  fireEvent.click(screen.getByText("返回原提交"));
+  fireEvent.click(screen.getByText("原样重试"));
+  fireEvent.click(await screen.findByText("返回详情"));
+  expect(await screen.findByText("发放记录详情")).toBeVisible();
+  expect(
+    within(screen.getByRole("dialog")).getByText("reward-2026")
+  ).toBeVisible();
+  const calls = vi.mocked(api.coinManagement.reverse).mock.calls;
+  expect(calls[1]).toEqual(calls[0]);
+});
+
+it("原提交恢复时，晚到的账户查询不能在确认框上方挂载抽屉", async () => {
+  vi.mocked(api.coinManagement.credit).mockRejectedValue(
+    new HttpError(504, "timeout")
+  );
+  open();
+  await prepare();
+  fireEvent.click(screen.getByText("确认发放"));
+  fireEvent.click(await screen.findByText("查看发放记录"));
+  fireEvent.click(screen.getByText("返回原提交"));
+  await screen.findByText("收款人", { selector: "td strong" });
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(screen.getByRole("dialog")).toHaveTextContent("原样重试");
 });
