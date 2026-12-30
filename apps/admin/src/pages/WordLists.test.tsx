@@ -120,6 +120,25 @@ beforeEach(() => {
     ]
   });
 });
+it("关键词初始为空，清空后可继续输入且不会切换受控状态或自行提交", async () => {
+  const errors = vi.spyOn(console, "error");
+  onTestFinished(() => {
+    errors.mockRestore();
+  });
+  mount();
+  await screen.findByText("待审词表");
+  const input = screen.getByLabelText("搜索词表");
+  fireEvent.change(input, { target: { value: "第一个词表" } });
+  fireEvent.click(screen.getByRole("button", { name: "清除" }));
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+  fireEvent.change(input, { target: { value: "第二个词表" } });
+  expect(input).toHaveValue("第二个词表");
+  expect(api.wordlists.management).toHaveBeenCalledTimes(1);
+  expect(errors.mock.calls.flat().map(String).join(" ")).not.toMatch(
+    /uncontrolled input|controlled input to be uncontrolled/
+  );
+});
 it.each([WordListsPage, ReviewsPage])(
   "%s 的列表搜索不会拦住版本更新",
   async (Page) => {
@@ -1510,4 +1529,103 @@ it("审核记录失败后单独重试，不请求快照或展示审核操作", a
   await drawer.findByText("尚未提交公开审核");
   expect(api.wordlists.items).not.toHaveBeenCalled();
   expect(drawer.queryByRole("button", { name: "通过审核" })).toBeNull();
+});
+
+it("跨行查看关闭后不会重开上一行的键盘菜单", async () => {
+  const other = {
+    ...row,
+    wordlist: { ...row.wordlist, id: "other", name: "其他词表" }
+  };
+  vi.mocked(api.wordlists.management).mockResolvedValue({
+    items: [row, other],
+    pagination: { ...pagination, total: 2 }
+  });
+  mount();
+  const more = await screen.findByRole("button", {
+    name: "更多操作 · 待审词表"
+  });
+  fireEvent.keyDown(more, { key: "Enter" });
+  await screen.findByRole("menuitem", { name: "删除词表" });
+  fireEvent.click(screen.getByRole("button", { name: "查看「其他词表」" }));
+  const drawer = await screen.findByRole("dialog");
+  fireEvent.click(within(drawer).getByRole("button", { name: "关闭" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("驳回确认绑定原申请和版本，回读换单时禁止把理由交给新申请", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } }
+  });
+  mount(<ReviewsPage />, client);
+  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^驳\s*回$/));
+  const reason = await screen.findByLabelText("操作原因");
+  fireEvent.change(reason, { target: { value: "原申请的理由" } });
+  const confirm = within(reason.closest<HTMLElement>('[role="dialog"]')!);
+  vi.mocked(api.wordlists.reviews).mockResolvedValue({
+    withdraw_reason: null,
+    items: [
+      {
+        id: "new-request",
+        wordlist_id: "list",
+        name: "新申请",
+        submitted_revision: 3,
+        state: "pending",
+        reason: null,
+        created_at: "",
+        decided_at: null
+      }
+    ]
+  });
+  await client.invalidateQueries({
+    queryKey: ["admin-wordlists", "admin", "list", "reviews"]
+  });
+  await screen.findByRole("radio", { name: /新申请/ });
+  expect(confirm.getByText("提交名称")).toBeVisible();
+  expect(confirm.getByRole("button", { name: "确认" })).toBeDisabled();
+  expect(confirm.getByRole("alert")).toHaveTextContent(/重新核对/);
+  expect(reason).toHaveValue("原申请的理由");
+  fireEvent.click(confirm.getByRole("button", { name: "取消" }));
+  fireEvent.click(await screen.findByText(/^驳\s*回$/));
+  expect(await screen.findByLabelText("操作原因")).toHaveValue("");
+  expect(api.wordlists.decision).not.toHaveBeenCalled();
+});
+
+it("后台回读重排审核记录后，确认仍提交已查看的申请和版本", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } }
+  });
+  mount(<ReviewsPage />, client);
+  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText("通过审核"));
+  const confirm = await screen.findByRole("button", { name: "确认" });
+  const record = {
+    id: "request",
+    wordlist_id: "list",
+    name: "提交名称",
+    submitted_revision: 2,
+    state: "pending",
+    reason: null,
+    created_at: "",
+    decided_at: null
+  };
+  vi.mocked(api.wordlists.reviews).mockResolvedValue({
+    withdraw_reason: null,
+    items: [
+      { ...record, id: "new-request", name: "新申请", submitted_revision: 3 },
+      record
+    ]
+  });
+  await client.invalidateQueries({
+    queryKey: ["admin-wordlists", "admin", "list", "reviews"]
+  });
+  await screen.findByRole("radio", { name: /新申请/ });
+  fireEvent.click(confirm);
+  expect(api.wordlists.decision).toHaveBeenCalledWith("list", "request", {
+    expected_revision: 2,
+    approve: true,
+    reason: null
+  });
 });

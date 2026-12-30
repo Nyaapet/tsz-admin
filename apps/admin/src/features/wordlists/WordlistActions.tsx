@@ -54,7 +54,6 @@ export function WordlistActions({
     return () => document.removeEventListener("keydown", close);
   }, [open, onOpenChange]);
   function select(kind: WordlistAction["kind"]) {
-    onOpenChange(false);
     onAction({ kind, row, opener: trigger.current });
   }
   return (
@@ -63,10 +62,7 @@ export function WordlistActions({
         size="small"
         type="link"
         aria-label={t("wordlist_view_named", { name: row.wordlist.name })}
-        onClick={() => {
-          onOpenChange(false);
-          onView(row);
-        }}
+        onClick={() => onView(row)}
       >
         {t("view")}
       </Button>

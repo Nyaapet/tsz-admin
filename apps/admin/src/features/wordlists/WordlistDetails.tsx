@@ -182,13 +182,30 @@ export function WordlistDetails({
   const [tab, setTab] = useState(reviewMode ? "reviews" : "current");
   const [page, setPage] = useState(1);
   const [requestId, setRequestId] = useState<string>();
-  const [action, setAction] = useState<"approve" | "reject" | null>(null);
-  const [reason, setReason] = useState("");
+  const [action, setAction] = useState<{
+    kind: "approve" | "reject";
+    request: AdminWordlistReview;
+  } | null>(null);
+  const [rejection, setRejection] = useState<{
+    id: string;
+    revision: number;
+    text: string;
+  }>();
+  const reason =
+    action?.kind === "reject" &&
+    rejection?.id === action.request.id &&
+    rejection.revision === action.request.submitted_revision
+      ? rejection.text
+      : "";
   const [error, setError] = useState<React.ReactNode>("");
   const [busy, setBusy] = useState(false);
   useReloadProtection(
     "wordlist-review",
-    busy ? "saving" : action === "reject" && reason.trim() ? "dirty" : "clean"
+    busy
+      ? "saving"
+      : action?.kind === "reject" && reason.trim()
+        ? "dirty"
+        : "clean"
   );
   const key = ["admin-wordlists", adminId, list.id];
   const reviews = useQuery({
@@ -199,6 +216,21 @@ export function WordlistDetails({
   const current: AdminWordlistReview | undefined =
     reviews.data?.items.find((r) => r.id === requestId) ??
     reviews.data?.items[0];
+  // 打开确认后锁定看到的申请。回读可重排列表，但不能将操作或理由移给另一条申请。
+  function beginDecision(
+    kind: "approve" | "reject",
+    request: AdminWordlistReview
+  ) {
+    setRequestId(request.id);
+    setAction({ kind, request });
+    setError("");
+  }
+  const staleDecision =
+    !!action &&
+    (reviews.isError ||
+      current?.state !== "pending" ||
+      current.id !== action.request.id ||
+      current.submitted_revision !== action.request.submitted_revision);
   const items = useQuery({
     queryKey: [...key, "items", tab, current?.id, page, list.revision],
     enabled: tab === "current" || (reviewMode && !!current),
@@ -243,26 +275,18 @@ export function WordlistDetails({
     audio.data?.items.map((item) => [item.item_id, item])
   );
   async function decide() {
-    if (
-      !reviewMode ||
-      !canReview ||
-      !current ||
-      current.state !== "pending" ||
-      !action ||
-      busy
-    )
-      return;
-    if (action === "reject" && !reason.trim()) {
+    if (!reviewMode || !canReview || staleDecision || !action || busy) return;
+    if (action.kind === "reject" && !reason.trim()) {
       setError(<ContentText message="reject_reason_required" />);
       return;
     }
     setBusy(true);
     setError("");
     try {
-      await api.wordlists.decision(list.id, current.id, {
-        expected_revision: current.submitted_revision,
-        approve: action === "approve",
-        reason: action === "approve" ? null : reason.trim()
+      await api.wordlists.decision(list.id, action.request.id, {
+        expected_revision: action.request.submitted_revision,
+        approve: action.kind === "approve",
+        reason: action.kind === "approve" ? null : reason.trim()
       });
       await client.invalidateQueries({
         queryKey: ["admin-wordlists", adminId]
@@ -323,19 +347,13 @@ export function WordlistDetails({
                   <Space>
                     <Button
                       type="primary"
-                      onClick={() => {
-                        setAction("approve");
-                        setError("");
-                      }}
+                      onClick={() => beginDecision("approve", current)}
                     >
                       {t("approve_review")}
                     </Button>
                     <Button
                       danger
-                      onClick={() => {
-                        setAction("reject");
-                        setError("");
-                      }}
+                      onClick={() => beginDecision("reject", current)}
                     >
                       {t("reject")}
                     </Button>
@@ -555,29 +573,44 @@ export function WordlistDetails({
       </Drawer>
       <Modal
         title={
-          action === "approve" ? t("confirm_approve") : t("reject_wordlist")
+          action?.kind === "approve"
+            ? t("confirm_approve")
+            : t("reject_wordlist")
         }
         open={!!action}
         {...pendingModalProps(busy)}
 
         okText={t("confirm")}
-        okButtonProps={{ danger: action === "reject" }}
+        okButtonProps={{
+          danger: action?.kind === "reject",
+          disabled: staleDecision || !canReview
+        }}
         onCancel={() => {
           if (!busy) setAction(null);
         }}
         onOk={() => void decide()}
       >
-        <p>{current?.name}</p>
-        {action === "reject" && (
+        <p>{action?.request.name}</p>
+        {action?.kind === "reject" && (
           <Input.TextArea
             aria-label={t("action_reason")}
             disabled={busy}
             maxLength={1000}
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) =>
+              setRejection({
+                id: action.request.id,
+                revision: action.request.submitted_revision,
+                text: e.target.value
+              })
+            }
           />
         )}
-        {error && <Alert type="error" title={error} />}
+        {staleDecision && !busy ? (
+          <Alert type="warning" title={t("review_request_changed")} />
+        ) : (
+          error && <Alert type="error" title={error} />
+        )}
       </Modal>
     </>
   );

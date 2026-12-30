@@ -116,7 +116,13 @@ export function useWordlistFilters(
           </>
         }
       >
-        <Form.Item name="q" label={t("keyword")}>
+        <Form.Item
+          name="q"
+          label={t("keyword")}
+          getValueProps={(value: string | undefined) => ({
+            value: value ?? ""
+          })}
+        >
           <Input
             aria-label={t("search_wordlists")}
             maxLength={100}

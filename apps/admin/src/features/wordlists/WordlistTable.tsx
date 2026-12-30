@@ -221,7 +221,10 @@ export function WordlistTable({
                 checked={r.recommended}
                 disabled={!!reason || !!busy}
                 loading={!activeId && busy === r.wordlist.id}
-                onChange={(checked) => onRecommend(r, checked)}
+                onChange={(checked) => {
+                  setOpenRow(null);
+                  onRecommend(r, checked);
+                }}
               />
             </span>
           </Tooltip>
@@ -240,8 +243,14 @@ export function WordlistTable({
           locked={!!busy || !!activeId}
           canVisibility={canVisibility}
           canDelete={canDelete}
-          onView={onView}
-          onAction={onAction}
+          onView={(row) => {
+            setOpenRow(null);
+            onView(row);
+          }}
+          onAction={(action) => {
+            setOpenRow(null);
+            onAction(action);
+          }}
           onOpenChange={(next) => {
             if (next && (busy || activeId)) return;
             // 上一行延迟到达的离开事件不能关闭下一行的菜单。

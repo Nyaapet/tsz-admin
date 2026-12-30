@@ -415,6 +415,11 @@ export const contentMessages = {
     "請填寫駁回原因",
     "Enter a reason for rejection"
   ],
+  review_request_changed: [
+    "无法确认原申请仍待审核，请关闭后重新核对。",
+    "無法確認原申請仍待審核，請關閉後重新核對。",
+    "The original request may have changed. Close this dialog and review it again."
+  ],
   review_uncertain: [
     "操作失败或结果未确认，请刷新核对；旧审核不会覆盖已修改的内容。",
     "操作失敗或結果未確認，請重新整理核對；舊審核不會覆蓋已修改的內容。",
