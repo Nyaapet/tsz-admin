@@ -1,4 +1,8 @@
-import type { RecognitionDraft, RecognitionItem } from "@tsz/types";
+import type {
+  RecognitionDraft,
+  RecognitionItem,
+  RecognitionDecision
+} from "@tsz/types";
 export const emptyChecks = {
   usage_confirmed: false,
   unique_confirmed: false,
@@ -121,4 +125,26 @@ export function gradeReviewed(
         (!higherSource(target, level) || credible.includes(index))
     )
   );
+}
+
+export function canStage(rows: RecognitionDecision[], id: string) {
+  return rows.length < 50 || rows.some((x) => x.item_id === id);
+}
+export function stagedFor(
+  rows: RecognitionDecision[],
+  item: Pick<RecognitionItem, "id" | "revision">
+) {
+  return rows.find(
+    (x) => x.item_id === item.id && x.revision === item.revision
+  );
+}
+export function canRunScope(
+  entry: string | undefined,
+  id: string,
+  created: { entry?: string; id: string } | undefined
+) {
+  return !entry || (created?.entry === entry && created.id === id);
+}
+export function previousPage(page: number, length: number) {
+  return length === 0 ? Math.max(1, page - 1) : page;
 }

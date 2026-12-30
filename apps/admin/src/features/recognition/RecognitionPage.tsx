@@ -10,7 +10,7 @@ import {
   PageHeader
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { recognition, usePermission, useAuthStore } from "@/lib/auth";
@@ -21,7 +21,13 @@ import type {
   RecognitionDecision
 } from "@tsz/types";
 import { usePracticeText } from "./i18n";
-import { didAdvance } from "./review";
+import {
+  didAdvance,
+  canStage,
+  stagedFor,
+  canRunScope,
+  previousPage
+} from "./review";
 import { categoryName } from "./categories";
 import { RecognitionEditor } from "./Editor";
 import "./practice.css";
@@ -53,6 +59,7 @@ function ReviewWorkspace({ user }: { user?: string }) {
   const qc = useQueryClient();
   const [level, setLevel] = useState<string[]>([]);
   const [filter, setFilter] = useState<string>();
+  const [created, setCreated] = useState<{ entry?: string; id: string }>();
   const [batchId, setBatchId] = useState<string>();
   const [search, setSearch] = useState("");
   const [applied, setApplied] = useState("");
@@ -99,7 +106,19 @@ function ReviewWorkspace({ user }: { user?: string }) {
     queryFn: () => recognition.items(query),
     retry: false
   });
-  const batches = overview.data?.batches ?? [];
+  const batches = (overview.data?.batches ?? []).filter((b) =>
+    canRunScope(entry, b.id, created)
+  );
+  useEffect(() => {
+    if (
+      queue.isSuccess &&
+      !queue.isFetching &&
+      page > 1 &&
+      queue.data.items.length === 0
+    ) {
+      setPage(previousPage(page, queue.data.items.length));
+    }
+  }, [queue.isSuccess, queue.isFetching, queue.data, page]);
   const batch = batches.find((b) => b.id === batchId);
   const grouping = !!batch && batch.group_ready < batch.group_total;
   async function reload() {
@@ -200,11 +219,13 @@ function ReviewWorkspace({ user }: { user?: string }) {
       setFilter(undefined);
       setApplied("");
       setSearch("");
+      setCreated({ entry, id: batch.id });
       setBatchId(batch.id);
       await drain(batch);
     });
   }
   function control(id: string, action: "pause" | "resume" | "retry") {
+    if (!canRunScope(entry, id, created)) return;
     if (running.current) {
       stop.current = true;
       return;
@@ -268,6 +289,7 @@ function ReviewWorkspace({ user }: { user?: string }) {
             {t("onlyEntry")} · {t("refreshEntry")}
           </span>
           <Button
+            disabled={!!busy}
             onClick={() => {
               setParams({});
               setPage(1);
@@ -286,6 +308,7 @@ function ReviewWorkspace({ user }: { user?: string }) {
               <button
                 key={l}
                 type="button"
+                disabled={!!busy}
                 aria-pressed={filter === l}
                 onClick={() => {
                   setPage(1);
@@ -452,6 +475,15 @@ function ReviewWorkspace({ user }: { user?: string }) {
               {t("find")}
             </Button>
           </Space>
+          {busy === "batch" && (
+            <Button
+              onClick={() => {
+                stop.current = true;
+              }}
+            >
+              {t("pause")}
+            </Button>
+          )}
           {batch && (
             <div className="rc-run">
               {batch.use_ai && (
@@ -497,15 +529,6 @@ function ReviewWorkspace({ user }: { user?: string }) {
                 </Space>
                 {canEdit && (
                   <Space>
-                    {busy === "batch" && (
-                      <Button
-                        onClick={() => {
-                          stop.current = true;
-                        }}
-                      >
-                        {t("pause")}
-                      </Button>
-                    )}
                     {!busy && batch.queued + batch.running > 0 && (
                       <Button onClick={() => void control(batch.id, "resume")}>
                         {t("resume")}
@@ -542,6 +565,7 @@ function ReviewWorkspace({ user }: { user?: string }) {
             <Space>
               <Button
                 type="primary"
+                disabled={decision.isPending}
                 onClick={() => {
                   decision.reset();
                   setConfirming(true);
@@ -635,6 +659,7 @@ function ReviewWorkspace({ user }: { user?: string }) {
                 render: (_, i) => (
                   <Button
                     type="link"
+                    disabled={decision.isPending}
                     onClick={() => {
                       decision.reset();
                       setEditor(i);
@@ -651,6 +676,8 @@ function ReviewWorkspace({ user }: { user?: string }) {
       {editor && (
         <RecognitionEditor
           item={editor}
+          staged={stagedFor(staged, editor)}
+          canStage={canStage(staged, editor.id)}
           key={editor.id}
           categories={overview.data?.categories ?? []}
           busy={decision.isPending}
@@ -658,6 +685,7 @@ function ReviewWorkspace({ user }: { user?: string }) {
           close={() => setEditor(undefined)}
           submit={(action, record, note) => {
             if (action === "stage") {
+              if (!canStage(staged, record.item_id)) return;
               setStaged((xs) => [
                 ...xs.filter((x) => x.item_id !== record.item_id),
                 record
@@ -679,8 +707,11 @@ function ReviewWorkspace({ user }: { user?: string }) {
         title={t("confirm")}
         okText={t("approve")}
         cancelText={t("cancel")}
+        {...pendingModalProps(decision.isPending)}
         confirmLoading={decision.isPending}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => {
+          if (!decision.isPending) setConfirming(false);
+        }}
         onOk={() =>
           decision.mutate({
             request_id: crypto.randomUUID(),
@@ -694,6 +725,16 @@ function ReviewWorkspace({ user }: { user?: string }) {
           <div className="rc-row" key={x.item_id}>
             <span>
               {x.draft?.us_sentence} · {x.draft?.short_definition}
+              {x.draft && x.draft.us_sentence !== x.draft.gb_sentence && (
+                <small> · {x.draft.gb_sentence}</small>
+              )}
+              <small>
+                {" "}
+                ·{" "}
+                {x.draft?.distractors
+                  .map((peer) => peer.definition)
+                  .join(" / ")}
+              </small>
             </span>
             <Button
               disabled={decision.isPending}

@@ -3,6 +3,10 @@ import { createHttpClient, createRecognition } from "@tsz/api-client";
 import {
   isReviewReady,
   gradeReviewed,
+  canStage,
+  stagedFor,
+  canRunScope,
+  previousPage,
   emptyChecks,
   substitute,
   hasValidTarget
@@ -142,4 +146,31 @@ it("同组规划的进度变化须继续驱动组题", async () => {
   expect(didAdvance(old, { ...old, group_ready: 2 })).toBe(true);
   expect(didAdvance(old, { ...old, group_failed: 1 })).toBe(true);
   expect(didAdvance(old, old)).toBe(false);
+});
+
+it("按条目与版本恢复暂存，满 50 条时只允许更新已有项目", () => {
+  const rows = Array.from({ length: 50 }, (_, i) => ({
+    item_id: String(i),
+    revision: 1,
+    credible: [1, 2]
+  }));
+  expect(canStage(rows, "50")).toBe(false);
+  expect(canStage(rows, "0")).toBe(true);
+  expect(stagedFor(rows, { id: "3", revision: 1 })).toEqual(rows[3]);
+  expect(stagedFor(rows, { id: "3", revision: 2 })).toBeUndefined();
+});
+it("词条范围只可操作从本词条创建的批次", () => {
+  expect(canRunScope("entry", "history", undefined)).toBe(false);
+  expect(canRunScope("entry", "mine", { entry: "entry", id: "mine" })).toBe(
+    true
+  );
+  expect(canRunScope("next", "mine", { entry: "entry", id: "mine" })).toBe(
+    false
+  );
+  expect(canRunScope(undefined, "history", undefined)).toBe(true);
+});
+it("审核移除末页最后一条时回退到上一页", () => {
+  expect(previousPage(3, 0)).toBe(2);
+  expect(previousPage(1, 0)).toBe(1);
+  expect(previousPage(3, 5)).toBe(3);
 });

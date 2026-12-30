@@ -6,6 +6,11 @@ const messages = {
   scanLeft: ["待扫描", "待掃描", "Unindexed"],
   scanComplete: ["已完成扫描", "已完成掃描", "Index up to date"],
   refresh: ["刷新", "刷新", "Refresh"],
+  stageLimit: [
+    "一次最多提交 50 项，请先提交或移除已暂存的项目。",
+    "一次最多提交 50 項，請先提交或移除已暫存的項目。",
+    "Submit or remove staged items before adding more. Maximum 50."
+  ],
   batchTitle: ["批量补齐", "批量補齊", "Batch enrichment"],
   level: ["词义等级", "詞義等級", "Meaning level"],
   all: ["全部等级", "全部等級", "All levels"],

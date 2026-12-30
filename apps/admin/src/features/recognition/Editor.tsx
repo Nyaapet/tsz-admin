@@ -8,7 +8,7 @@ import type {
   RecognitionItem
 } from "@tsz/types";
 import { Button, Alert, Space, Tag } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Checkbox, Select, Input } from "@tsz/ui/admin/forms";
 import { recognition } from "@/lib/auth";
 import { issueEntryRoute } from "@/features/lookup-issues/issueRoutes";
@@ -27,6 +27,8 @@ import { categoryName } from "./categories";
 
 interface Props {
   item: RecognitionItem;
+  staged?: RecognitionDecision;
+  canStage: boolean;
   categories: string[];
   busy: boolean;
   error: string;
@@ -39,6 +41,8 @@ interface Props {
 }
 export function RecognitionEditor({
   item,
+  staged,
+  canStage,
   categories,
   busy,
   error,
@@ -47,13 +51,22 @@ export function RecognitionEditor({
 }: Props) {
   const { t, i18n } = usePracticeText();
   const source = item.source;
-  const [form, setForm] = useState(() => initialDraft(item));
-  const [checks, setChecks] = useState(emptyChecks);
+  const [form, setForm] = useState(() => staged?.draft ?? initialDraft(item));
+  const [checks, setChecks] = useState(() =>
+    staged
+      ? {
+          credible: staged.credible ?? [],
+          usage_confirmed: !!staged.usage_confirmed,
+          locale_confirmed: !!staged.locale_confirmed,
+          unique_confirmed: !!staged.unique_confirmed
+        }
+      : emptyChecks
+  );
   const [note, setNote] = useState("");
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
   const reviewing = ["review", "failed"].includes(item.status);
-  const writable = reviewing && item.can_edit && !item.stale;
+  const writable = reviewing && item.can_edit && !item.stale && !busy;
   const allowReview = reviewing && item.can_approve && !item.stale;
   const options = useQuery({
     queryKey: ["recognition", "options", source.id, term],
@@ -113,6 +126,7 @@ export function RecognitionEditor({
   ];
   return (
     <Modal
+      {...pendingModalProps(busy)}
       open
       title={
         <Space>
@@ -366,6 +380,7 @@ export function RecognitionEditor({
             ).map(([key, text]) => (
               <Checkbox
                 key={key}
+                disabled={busy}
                 checked={checks[key]}
                 onChange={(e) =>
                   setChecks({ ...checks, [key]: e.target.checked })
@@ -378,6 +393,7 @@ export function RecognitionEditor({
         )}
         {item.note && <p>{item.note}</p>}
         <Input.TextArea
+          disabled={busy}
           aria-label={t("note")}
           placeholder={t("note")}
           rows={2}
@@ -385,6 +401,9 @@ export function RecognitionEditor({
           onChange={(e) => setNote(e.target.value)}
           maxLength={500}
         />
+        {!canStage && allowReview && (
+          <Alert type="warning" title={t("stageLimit")} />
+        )}
         {error && <Alert type="error" title={error} />}
         <div className="rc-row">
           <Space>
@@ -418,7 +437,7 @@ export function RecognitionEditor({
             {allowReview && (
               <>
                 <Button
-                  disabled={busy || !complete || !!note.trim()}
+                  disabled={busy || !complete || !!note.trim() || !canStage}
                   onClick={() => commit("stage")}
                 >
                   {t("pending")}
