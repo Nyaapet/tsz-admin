@@ -38,6 +38,6 @@ Node 24.19.0，pnpm 10.33.0。保留 API 客户端、权限、版本、列键、
 
 **Interfaces:** 抽屉接收队列的 row 和 adminId。决定只提交原始申请 ID 和 submitted_revision，成功通知队列更新焦点与提示。
 
-- [ ] 先测版本、分页、无材料、只读、权限变化、校验、重复提交、回读和末页。运行 pnpm vitest run apps/admin/src/pages/WordLists.test.tsx，确认旧版失败。
-- [ ] 共用词条和分口音语音呈现，接入 NavItem、Tabs、Drawer、Modal 与离开保护。重新运行上述测试至通过。
-- [ ] 提交详情和决定。运行 pnpm check:admin-ui、pnpm typecheck、pnpm lint、pnpm test 和 pnpm build。用内置浏览器核对真实路由与隔离数据，验收重点路径与桌面布局。
+- [x] 先测版本、分页、无材料、只读、权限变化、校验、重复提交、回读和末页。运行 pnpm vitest run apps/admin/src/pages/WordLists.test.tsx，确认旧版失败。
+- [x] 共用词条和分口音语音呈现，接入 NavItem、Tabs、Drawer、Modal 与离开保护。重新运行上述测试至通过。
+- [x] 提交详情和决定。运行 pnpm check:admin-ui、pnpm typecheck、pnpm lint、pnpm test 和 pnpm build。用内置浏览器核对真实路由与隔离数据，验收重点路径与桌面布局。

@@ -20,7 +20,7 @@
 1. 读完本文，打开第 3 节对应页面类型的样板文件，按样板的结构写。
 2. 先找共享组件（第 2 节）。只有共享组件确实不覆盖时，才在页面里写样式；样式值只能来自设计变量。
 3. 只改任务涉及的页面。未改动的老页面不顺手迁移，但改到哪里，哪里就按本文收齐。
-4. 通用设计技能、外部审美建议与本文冲突时，以本文为准。不引入新的配色、字体或营销式排版。除[词表审核筛选试点](#词表审核筛选试点)外，不引入其他组件库。
+4. 通用设计技能、外部审美建议与本文冲突时，以本文为准。不引入新的配色、字体或营销式排版。不引入其他组件库。
 
 ## 1. 硬性规则
 
@@ -328,7 +328,7 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 | 已共用     | [原词条编辑向导](src/pages/WordWizardV3.tsx)                                                                              | `/words/:wordId/v3/wizard/:step`                                                 | `EditorLayout`、`StepNav`、`EditorSection`          | 原向导继续使用步骤守卫、折叠区和离开确认。                                                                                           |
 | 已共用     | [词库工作台](src/features/lexicon-studio/StudioPage.tsx)                                                                  | `/lexicon-next/studio`                                                           | `ImageStrip`、`FilePicker`                          | 保留附件校验、草稿、会话切换与命令执行条件。                                                                                         |
 | 已共用     | [管理员](src/features/admins/AdminManagement.tsx)与[教师认证](src/features/teacher-certification/TeacherApplications.tsx) | `/admins`、`/teacher-applications`                                               | `Table`、`EmptyState`                               | 管理表格已统一。管理员操作、审核决定、材料访问与回收由页面负责。                                                                     |
-| 已共用     | [词单审核](src/pages/Reviews.tsx)与[个人天生币](src/pages/MyCoins.tsx)                                                    | `/reviews`、`/account/coins`                                                     | `Table`、`EmptyState`                               | 使用管理表格及空状态，各自保留审核版本和账本快照分页。                                                                               |
+| 已共用     | [词表审核](src/pages/Reviews.tsx)与[个人天生币](src/pages/MyCoins.tsx)                                                    | `/reviews`、`/account/coins`                                                     | `Table`、`EmptyState`                               | 使用管理表格及空状态，各自保留审核版本和账本快照分页。                                                                               |
 | 已共用     | [语体、行业、标签](src/pages/LexiconTaxonomies.tsx)与[词性配置](src/pages/PartOfSpeechSettings.tsx)                       | `/words/registers`、`/words/domains`、`/words/tags`、`/settings/parts-of-speech` | `Table`、`Form`                                     | 使用管理表格、表单及弹层。保留分类权限、词性子项与版本联动。                                                                         |
 | 保留专用   | [首页](src/pages/Home.tsx)与[后台导航](src/features/console/ConsoleNavigationPanel.tsx)                                   | `/`                                                                              | `Card`、`Segmented`                                 | 继续复用卡片与分段选择。保留趋势图联动、费用首次展开加载、导航链接语义与焦点返回。                                                   |
 | 保留专用   | [音色库](src/features/voices/VoiceCatalogTable.tsx)                                                                       | `/voices/library`                                                                | `Table`、`VoiceDisplayName`                         | 保留固定列、表头排序、弹出筛选及带权限提示的试听。带文字的播放按钮和语音编辑器保持原交互。                                           |
@@ -438,6 +438,8 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 ### 5.5 专用布局
 
 智能词表的名称、创建人、词条数分别附短 ID、创建时间和自定义词标记。列设置单独显示对应字段时不重复展示。宽度不足时优先保留公开状态、审核、推荐和操作，详情仍显示点赞、收藏和投币。筛选区重置恢复每页 20 个，结果区重置保留当前每页条数。公开与删除弹窗使用胶囊形按钮。删除影响读取失败时保留重试和原有确认权限。管理详情只展示审核记录，审核决定留在词表审核页。
+
+词表审核沿用智能词库的页头、筛选和吸顶表格。审核状态用分段选择，与关键词一起搜索后生效。960px 抽屉内按版本选择审核记录，提交快照与当前内容独立加载。只有待审快照可操作，480px 确认框绑定原申请和提交版本。提交结果未确认时先回读，不能直接重发。
 
 智能词库第 3 步为「词义与例句」（Meanings and examples）。一个词义用 `meaning`，多个用 `meanings`。语义区间用 `meaning group`，释义用 `definition`，例句用 `example`。词典原文、词头和用户录入的英文保持原样。
 

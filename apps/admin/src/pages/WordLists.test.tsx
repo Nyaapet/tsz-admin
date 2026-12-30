@@ -15,7 +15,7 @@ import type { AdminWordlist } from "@tsz/types";
 import { browserQueryDefaults } from "@tsz/shared";
 import { WordListsPage } from "./WordLists";
 import { ReviewsPage } from "./Reviews";
-import { WordlistEntryView } from "../features/wordlists/WordlistDetails";
+import { WordlistEntryView } from "../features/wordlists/WordlistItems";
 const permissions = vi.hoisted(() => ({
   allowed: true,
   access: true,
@@ -100,7 +100,7 @@ beforeEach(() => {
     pagination
   });
   vi.mocked(api.wordlists.items).mockResolvedValue({
-    items: [],
+    items: [{ entry_id: "entry", position: 0, entry: null }],
     revision: 2,
     pagination
   });
@@ -404,7 +404,7 @@ it("management shows one row per review without loading word details or decision
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   expect(screen.queryByText("当前词表注释")).not.toBeInTheDocument();
 
-  expect(screen.queryByText("通过审核")).not.toBeInTheDocument();
+  expect(screen.queryByText("通过并公开")).not.toBeInTheDocument();
   expect(screen.queryByText("驳回")).not.toBeInTheDocument();
   expect(api.wordlists.decision).not.toHaveBeenCalled();
 });
@@ -425,8 +425,10 @@ it("review approval uses the submitted snapshot revision instead of the current 
   fireEvent.click(await screen.findByText(/^审\s*核$/));
   expect(await screen.findByText("提交时冻结的注释")).toBeVisible();
   expect(api.wordlists.currentItems).not.toHaveBeenCalled();
-  fireEvent.click(await screen.findByText("通过审核"));
-  fireEvent.click(await screen.findByText(/^确\s*认$/));
+  fireEvent.click(await screen.findByText("通过并公开"));
+  fireEvent.click(
+    within(decisionDialog("通过审核并公开词表？")).getByText("通过并公开")
+  );
   await waitFor(() =>
     expect(api.wordlists.decision).toHaveBeenCalledWith("list", "request", {
       expected_revision: 2,
@@ -748,25 +750,25 @@ it("review readers cannot decide applications", async () => {
   mount(<ReviewsPage />);
   fireEvent.click(await screen.findByText(/^查\s*看$/));
   expect(
-    await screen.findByRole("radio", { name: /待审核.*提交名称/ })
-  ).toBeChecked();
-  expect(screen.queryByText("通过审核")).not.toBeInTheDocument();
+    await screen.findByRole("button", { name: /待审核.*提交名称/ })
+  ).toHaveAttribute("aria-current", "location");
+  expect(screen.queryByText("通过并公开")).not.toBeInTheDocument();
   expect(screen.queryByText("驳回")).not.toBeInTheDocument();
 });
 it("rejection requires a reason and sends the inspected request revision", async () => {
   mount(<ReviewsPage />);
   fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
-  const dialog = (await screen.findByText("驳回词表")).closest<HTMLElement>(
+  const dialog = (await screen.findByText("驳回公开申请")).closest<HTMLElement>(
     '[role="dialog"]'
   )!;
-  fireEvent.click(within(dialog).getByText(/^确\s*认$/));
+  fireEvent.click(within(dialog).getByText("确认驳回"));
   await waitFor(() => expect(screen.getByText("请填写驳回原因")).toBeVisible());
   expect(api.wordlists.decision).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText("操作原因"), {
+  fireEvent.change(screen.getByLabelText("驳回原因"), {
     target: { value: " 内容不完整 " }
   });
-  fireEvent.click(within(dialog).getByText(/^确\s*认$/));
+  fireEvent.click(within(dialog).getByText("确认驳回"));
   await waitFor(() =>
     expect(api.wordlists.decision).toHaveBeenCalledWith("list", "request", {
       expected_revision: 2,
@@ -810,26 +812,21 @@ it("completed review records remain readable without decision controls", async (
   });
   mount(<ReviewsPage />);
   fireEvent.click(await screen.findByText(/^审\s*核$/));
-  expect(await screen.findByText("审核意见：内容不完整")).toBeVisible();
-  expect(
-    await screen.findByText(
-      `审核时间：${new Date("2026-10-17T08:30:00Z").toLocaleString("zh-CN")}`
-    )
-  ).toBeVisible();
-  expect(screen.queryByText("通过审核")).not.toBeInTheDocument();
+  expect(await screen.findByText("内容不完整")).toBeVisible();
+  expect(screen.getByTitle(/2026-10-17/)).toHaveAttribute(
+    "dateTime",
+    "2026-10-17T08:30:00Z"
+  );
+  expect(screen.queryByText("通过并公开")).not.toBeInTheDocument();
   expect(screen.queryByText("驳回")).not.toBeInTheDocument();
-  expect(screen.getByRole("radio", { name: /已驳回.*提交名称/ })).toBeChecked();
-  const approved = screen.getByRole("radio", {
+  const selected = screen.getByRole("button", { name: /已驳回.*提交名称/ });
+  expect(selected).toHaveAttribute("aria-current", "location");
+  const approved = screen.getByRole("button", {
     name: /已通过.*第一版提交名称/
   });
-  expect(
-    screen.queryByRole("button", { name: /已通过.*第一版提交名称/ })
-  ).not.toBeInTheDocument();
   fireEvent.click(approved);
-  expect(approved).toBeChecked();
-  expect(
-    await screen.findByRole("radio", { name: /已通过.*第一版提交名称/ })
-  ).toBeChecked();
+  expect(approved).toHaveAttribute("aria-current", "location");
+  expect(selected).not.toHaveAttribute("aria-current");
   await waitFor(() =>
     expect(api.wordlists.items).toHaveBeenLastCalledWith(
       "list",
@@ -844,13 +841,13 @@ it("failed review decision preserves the dialog and reports an unconfirmed resul
   vi.mocked(api.wordlists.decision).mockRejectedValue(new Error("conflict"));
   mount(<ReviewsPage />);
   fireEvent.click(await screen.findByText(/^审\s*核$/));
-  fireEvent.click(await screen.findByText("通过审核"));
+  fireEvent.click(await screen.findByText("通过并公开"));
   const dialog = (
-    await screen.findByText("确认通过审核并公开")
+    await screen.findByText("通过审核并公开词表？")
   ).closest<HTMLElement>('[role="dialog"]')!;
-  fireEvent.click(within(dialog).getByText(/^确\s*认$/));
+  fireEvent.click(within(dialog).getByText("通过并公开"));
   await waitFor(() =>
-    expect(within(dialog).getByText(/旧审核不会覆盖已修改的内容/)).toBeVisible()
+    expect(within(dialog).getByText(/结果尚未确认/)).toBeVisible()
   );
 });
 
@@ -887,14 +884,22 @@ it.each(["approve", "reject"] as const)(
     await screen.findByText("待审词表");
     fireEvent.click(screen.getByText(/^审\s*核$/));
     fireEvent.click(
-      await screen.findByText(decision === "approve" ? "通过审核" : /^驳\s*回$/)
+      await screen.findByText(
+        decision === "approve" ? "通过并公开" : /^驳\s*回$/
+      )
     );
     if (decision === "reject") {
-      fireEvent.change(screen.getByLabelText("操作原因"), {
+      fireEvent.change(screen.getByLabelText("驳回原因"), {
         target: { value: "内容不完整" }
       });
     }
-    fireEvent.click(screen.getByText(/^确\s*认$/));
+    fireEvent.click(
+      within(
+        decisionDialog(
+          decision === "approve" ? "通过审核并公开词表？" : "驳回公开申请"
+        )
+      ).getByText(decision === "approve" ? "通过并公开" : "确认驳回")
+    );
     await waitFor(() => expect(api.wordlists.decision).toHaveBeenCalled());
     await waitFor(() =>
       expect(api.wordlists.management).toHaveBeenLastCalledWith(
@@ -908,6 +913,11 @@ it.each(["approve", "reject"] as const)(
       )
     );
     expect(await screen.findByText("剩余词表1")).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "审核「剩余词表1」" })
+      ).toHaveFocus()
+    );
     expect(screen.queryByText("待审词表")).not.toBeInTheDocument();
   }
 );
@@ -940,7 +950,7 @@ it("keeps snapshot pagination scoped to the selected application and hides decis
     )
   );
   fireEvent.click(
-    within(drawer).getByRole("radio", { name: /已驳回.*旧申请/ })
+    within(drawer).getByRole("button", { name: /已驳回.*旧申请/ })
   );
   await waitFor(() =>
     expect(api.wordlists.items).toHaveBeenLastCalledWith(
@@ -950,14 +960,14 @@ it("keeps snapshot pagination scoped to the selected application and hides decis
       expect.anything()
     )
   );
-  expect(within(drawer).queryByText("通过审核")).not.toBeInTheDocument();
+  expect(within(drawer).queryByText("通过并公开")).not.toBeInTheDocument();
   fireEvent.click(
-    within(drawer).getByRole("radio", { name: /待审核.*提交名称/ })
+    within(drawer).getByRole("button", { name: /待审核.*提交名称/ })
   );
-  expect(await within(drawer).findByText("通过审核")).toBeVisible();
+  expect(await within(drawer).findByText("通过并公开")).toBeVisible();
   fireEvent.click(within(drawer).getByRole("tab", { name: "当前内容" }));
   await waitFor(() => expect(api.wordlists.currentItems).toHaveBeenCalled());
-  expect(within(drawer).queryByText("通过审核")).not.toBeInTheDocument();
+  expect(within(drawer).queryByText("通过并公开")).not.toBeInTheDocument();
   expect(within(drawer).queryByText("驳回")).not.toBeInTheDocument();
 });
 
@@ -978,7 +988,7 @@ it.each([false, true])(
       ]
     };
     vi.mocked(api.wordlists.currentItems).mockResolvedValue(items);
-    vi.mocked(api.wordlists.items).mockResolvedValue(items);
+    vi.mocked(api.wordlists.items).mockResolvedValue({ ...items, revision: 2 });
     const status = {
       items: [
         {
@@ -1122,13 +1132,13 @@ it("驳回提交等待期间锁定原因，失败后保留原输入", async () =
   mount(<ReviewsPage />);
   fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
-  const reason = screen.getByLabelText("操作原因");
+  const reason = screen.getByLabelText("驳回原因");
   fireEvent.change(reason, { target: { value: "保留的驳回原因" } });
   expect(
     window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
   ).toBe(false);
   const dialog = reason.closest<HTMLElement>('[role="dialog"]')!;
-  fireEvent.click(within(dialog).getByText(/^确\s*认$/));
+  fireEvent.click(within(dialog).getByText("确认驳回"));
   await waitFor(() => expect(api.wordlists.decision).toHaveBeenCalledTimes(1));
   expect(reason).toBeDisabled();
   fail(new Error("temporary failure"));
@@ -1137,9 +1147,7 @@ it("驳回提交等待期间锁定原因，失败后保留原输入", async () =
   expect(
     window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
   ).toBe(false);
-  expect(
-    within(dialog).getByText(/旧审核不会覆盖已修改的内容/)
-  ).toBeInTheDocument();
+  expect(within(dialog).getByText(/结果尚未确认/)).toBeInTheDocument();
 });
 
 it("切换四语保留分页、未提交搜索、列身份与删除确认，只显式确认提交原 revision", async () => {
@@ -1260,13 +1268,15 @@ it("审核确认、已显示错误和原因输入随语言重绘，冻结快照�
   fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByRole("button", { name: /^驳\s*回$/ }));
   fireEvent.click(
-    within(screen.getByText("驳回词表").closest('[role="dialog"]')!).getByRole(
-      "button",
-      { name: /^确\s*认$/ }
-    )
+    within(
+      screen.getByText("驳回公开申请").closest('[role="dialog"]')!
+    ).getByRole("button", { name: "确认驳回" })
   );
   await screen.findByText("请填写驳回原因");
-  const reason = screen.getByLabelText("操作原因");
+  const reason = screen.getByLabelText("驳回原因");
+  view.rerender(content("en-GB"));
+  expect(screen.getByText("Enter a reason for rejection")).toBeVisible();
+  view.rerender(content("zh-Hans"));
   fireEvent.change(reason, { target: { value: "保留原文 reason" } });
   reason.focus();
   const reads = [
@@ -1275,17 +1285,17 @@ it("审核确认、已显示错误和原因输入随语言重绘，冻结快照�
     vi.mocked(api.wordlists.items).mock.calls.length
   ];
   view.rerender(content("en-GB"));
-  expect(screen.getByLabelText("Reason")).toBe(reason);
+  expect(screen.getByLabelText("Reason for rejection")).toBe(reason);
   expect(reason).toHaveValue("保留原文 reason");
   expect(reason).toHaveFocus();
-  expect(screen.getByText("Enter a reason for rejection")).toBeVisible();
+  expect(screen.queryByText("Enter a reason for rejection")).toBeNull();
   expect(
-    screen.getByText("Reject word list").closest('[role="dialog"]')!
+    screen.getByText("Reject publication request").closest('[role="dialog"]')!
   ).toHaveTextContent("提交名称");
   fireEvent.click(
     within(
-      screen.getByText("Reject word list").closest('[role="dialog"]')!
-    ).getByRole("button", { name: "Confirm" })
+      screen.getByText("Reject publication request").closest('[role="dialog"]')!
+    ).getByRole("button", { name: "Confirm rejection" })
   );
   await waitFor(() =>
     expect(api.wordlists.decision).toHaveBeenCalledWith("list", "request", {
@@ -1295,10 +1305,10 @@ it("审核确认、已显示错误和原因输入随语言重绘，冻结快照�
     })
   );
   view.rerender(content("zh-Hant"));
-  expect(screen.getByLabelText("操作原因")).toBe(reason);
+  expect(screen.getByLabelText("駁回原因")).toBe(reason);
   expect(reason).toBeDisabled();
   expect(
-    screen.getByText("駁回詞表").closest('[role="dialog"]')!
+    screen.getByText("駁回公開申請").closest('[role="dialog"]')!
   ).toBeVisible();
   expect(api.wordlists.decision).toHaveBeenCalledTimes(1);
   expect([
@@ -1308,7 +1318,7 @@ it("审核确认、已显示错误和原因输入随语言重绘，冻结快照�
   ]).toEqual(reads);
   finish();
   await waitFor(() =>
-    expect(screen.queryByText("駁回詞表")).not.toBeInTheDocument()
+    expect(screen.queryByText("駁回公開申請")).not.toBeInTheDocument()
   );
 });
 
@@ -1547,7 +1557,7 @@ it("审核记录失败后单独重试，不请求快照或展示审核操作", a
   fireEvent.click(drawer.getByRole("button", { name: "重试" }));
   await drawer.findByText("尚未提交公开审核");
   expect(api.wordlists.items).not.toHaveBeenCalled();
-  expect(drawer.queryByRole("button", { name: "通过审核" })).toBeNull();
+  expect(drawer.queryByRole("button", { name: "通过并公开" })).toBeNull();
 });
 
 it("跨行查看关闭后不会重开上一行的键盘菜单", async () => {
@@ -1580,9 +1590,14 @@ it("驳回确认绑定原申请和版本，回读换单时禁止把理由交给�
   mount(<ReviewsPage />, client);
   fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
-  const reason = await screen.findByLabelText("操作原因");
+  const reason = await screen.findByLabelText("驳回原因");
   fireEvent.change(reason, { target: { value: "原申请的理由" } });
   const confirm = within(reason.closest<HTMLElement>('[role="dialog"]')!);
+  vi.mocked(api.wordlists.items).mockResolvedValueOnce({
+    items: [{ entry_id: "new", position: 0, entry: null }],
+    revision: 3,
+    pagination
+  });
   vi.mocked(api.wordlists.reviews).mockResolvedValue({
     withdraw_reason: null,
     items: [
@@ -1601,14 +1616,14 @@ it("驳回确认绑定原申请和版本，回读换单时禁止把理由交给�
   await client.invalidateQueries({
     queryKey: ["admin-wordlists", "admin", "list", "reviews"]
   });
-  await screen.findByRole("radio", { name: /新申请/ });
+  await screen.findByRole("button", { name: /新申请/ });
   expect(confirm.getByText("提交名称")).toBeVisible();
-  expect(confirm.getByRole("button", { name: "确认" })).toBeDisabled();
+  expect(confirm.queryByRole("button", { name: "确认驳回" })).toBeNull();
   expect(confirm.getByRole("alert")).toHaveTextContent(/重新核对/);
   expect(reason).toHaveValue("原申请的理由");
-  fireEvent.click(confirm.getByRole("button", { name: "取消" }));
+  fireEvent.click(confirm.getByRole("button", { name: "返回审核记录" }));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
-  expect(await screen.findByLabelText("操作原因")).toHaveValue("");
+  expect(await screen.findByLabelText("驳回原因")).toHaveValue("");
   expect(api.wordlists.decision).not.toHaveBeenCalled();
 });
 
@@ -1618,8 +1633,11 @@ it("后台回读重排审核记录后，确认仍提交已查看的申请和版�
   });
   mount(<ReviewsPage />, client);
   fireEvent.click(await screen.findByText(/^审\s*核$/));
-  fireEvent.click(await screen.findByText("通过审核"));
-  const confirm = await screen.findByRole("button", { name: "确认" });
+  fireEvent.click(await screen.findByText("通过并公开"));
+  const confirm = within(decisionDialog("通过审核并公开词表？")).getByRole(
+    "button",
+    { name: "通过并公开" }
+  );
   const record = {
     id: "request",
     wordlist_id: "list",
@@ -1640,7 +1658,8 @@ it("后台回读重排审核记录后，确认仍提交已查看的申请和版�
   await client.invalidateQueries({
     queryKey: ["admin-wordlists", "admin", "list", "reviews"]
   });
-  await screen.findByRole("radio", { name: /新申请/ });
+  await screen.findByRole("button", { name: /新申请/ });
+  await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
   expect(api.wordlists.decision).toHaveBeenCalledWith("list", "request", {
     expected_revision: 2,
@@ -1702,4 +1721,208 @@ it("首次请求失败不显示空队列，重试与刷新失败保留原结果�
   ).toBeVisible();
   expect(screen.getByText("待审词表")).toBeVisible();
   expect(q).toHaveValue("保留");
+});
+
+// rc-dialog 在测试环境给多层浮窗分配相同的标题 ID，按实际标题限定按钮所在的弹窗。
+function decisionDialog(title: string) {
+  return screen.getByText(title).closest<HTMLElement>('[role="dialog"]')!;
+}
+async function openReview() {
+  fireEvent.click(
+    await screen.findByRole("button", { name: "审核「待审词表」" })
+  );
+  return within(await screen.findByRole("dialog", { name: /待审词表/ }));
+}
+it("未申请的词表只读取当前内容，记录暂时失败不会误判为未申请", async () => {
+  vi.mocked(api.wordlists.reviews)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ withdraw_reason: null, items: [] });
+  mount(<ReviewsPage />);
+  const drawer = await openReview();
+  await drawer.findByText("审核记录加载失败");
+  expect(drawer.queryByText("尚未提交公开审核")).toBeNull();
+  expect(api.wordlists.currentItems).not.toHaveBeenCalled();
+  fireEvent.click(drawer.getByRole("button", { name: /重\s*试/ }));
+  await drawer.findByText("尚未提交公开审核");
+  await waitFor(() => expect(api.wordlists.currentItems).toHaveBeenCalled());
+  expect(api.wordlists.items).not.toHaveBeenCalled();
+  expect(drawer.queryByText("通过并公开")).toBeNull();
+});
+it("快照读取失败或版本不符时不能审核，可单独重试", async () => {
+  vi.mocked(api.wordlists.items)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({
+      items: [{ entry_id: "old", position: 0, entry: null }],
+      revision: 1,
+      pagination
+    });
+  mount(<ReviewsPage />);
+  const drawer = await openReview();
+  await drawer.findByText("词条加载失败");
+  expect(drawer.queryByText("通过并公开")).toBeNull();
+  fireEvent.click(drawer.getByRole("button", { name: /重\s*试/ }));
+  await drawer.findByText(/快照版本/);
+  expect(drawer.queryByText("通过并公开")).toBeNull();
+  fireEvent.click(drawer.getByRole("button", { name: /重\s*试/ }));
+  expect(await drawer.findByText("通过并公开")).toBeEnabled();
+});
+it("驳回校验聚焦、同版本草稿和结果不明后单独核对，禁止自动重发", async () => {
+  vi.mocked(api.wordlists.decision).mockRejectedValueOnce(new Error("network"));
+  mount(<ReviewsPage />);
+  const drawer = await openReview();
+  fireEvent.click(await drawer.findByRole("button", { name: /驳\s*回/ }));
+  const reason = screen.getByRole("textbox", { name: "驳回原因" });
+  expect(reason).toHaveAttribute("maxlength", "1000");
+  fireEvent.change(reason, { target: { value: "   " } });
+  fireEvent.click(screen.getByText("确认驳回"));
+  expect(reason).toHaveFocus();
+  fireEvent.change(reason, { target: { value: "核对释义" } });
+  expect(screen.queryByText("请填写驳回原因")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /取\s*消/ }));
+  fireEvent.click(drawer.getByRole("button", { name: /驳\s*回/ }));
+  expect(screen.getByLabelText("驳回原因")).toHaveValue("核对释义");
+  fireEvent.click(screen.getByText("确认驳回"));
+  const check = await screen.findByRole("button", { name: "重新核对" });
+  expect(screen.queryByText("确认驳回")).toBeNull();
+  fireEvent.click(check);
+  await screen.findByText(/原申请仍待审核/);
+  expect(api.wordlists.decision).toHaveBeenCalledTimes(1);
+  expect(api.wordlists.reviews).toHaveBeenCalledTimes(2);
+  expect(screen.getByLabelText("驳回原因")).toHaveValue("核对释义");
+  expect(screen.getByText("确认驳回")).toBeEnabled();
+});
+it("提交结果不明，核对发现已被他人处理就退回只读记录", async () => {
+  const record = (await api.wordlists.reviews("list")).items[0]!;
+  vi.mocked(api.wordlists.decision).mockRejectedValueOnce(new Error("network"));
+  mount(<ReviewsPage />);
+  const drawer = await openReview();
+  fireEvent.click(await drawer.findByText("通过并公开"));
+  const modal = within(decisionDialog("通过审核并公开词表？"));
+  fireEvent.click(modal.getByText("通过并公开"));
+  vi.mocked(api.wordlists.reviews).mockResolvedValue({
+    withdraw_reason: null,
+    items: [{ ...record, state: "approved", reviewer_name: "另一位审核员" }]
+  });
+  fireEvent.click(await modal.findByText("重新核对"));
+  fireEvent.click(await modal.findByText("返回审核记录"));
+  await drawer.findByText(/另一位审核员/);
+  expect(drawer.queryByText("通过并公开")).toBeNull();
+  expect(api.wordlists.decision).toHaveBeenCalledOnce();
+});
+it("权限收回不能继续确认，仍可读取原理由", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } }
+  });
+  const renderPage = () => (
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <FeedbackApp>
+          <ReviewsPage />
+        </FeedbackApp>
+      </QueryClientProvider>
+    </MemoryRouter>
+  );
+  const app = render(renderPage());
+  const drawer = await openReview();
+  fireEvent.click(await drawer.findByRole("button", { name: /驳\s*回/ }));
+  fireEvent.change(screen.getByLabelText("驳回原因"), {
+    target: { value: "核对释义" }
+  });
+  permissions.allowed = false;
+  app.rerender(renderPage());
+  expect(screen.getByText(/审核权限已被收回/)).toBeVisible();
+  expect(screen.getByLabelText("驳回原因")).toHaveValue("核对释义");
+  expect(screen.queryByText("确认驳回")).toBeNull();
+  fireEvent.click(screen.getByText("返回审核记录"));
+  expect(drawer.queryByText("通过并公开")).toBeNull();
+  expect(api.wordlists.decision).not.toHaveBeenCalled();
+});
+
+it("回读审核记录时不把缓存的当前内容作为快照显示", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } }
+  });
+  vi.mocked(api.wordlists.currentItems).mockResolvedValueOnce({
+    items: [
+      {
+        entry_id: "current",
+        position: 0,
+        entry: null,
+        author_note: "只在当前内容出现"
+      }
+    ],
+    revision: 4,
+    pagination
+  });
+  const management = mount(<WordListsPage />, client);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "查看「待审词表」" })
+  );
+  await screen.findByText("只在当前内容出现");
+  management.unmount();
+  vi.mocked(api.wordlists.reviews).mockReturnValueOnce(new Promise(() => {}));
+  mount(<ReviewsPage />, client);
+  const drawer = await openReview();
+  expect(drawer.getByRole("tab", { name: "提交快照" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  expect(drawer.queryByText("只在当前内容出现")).toBeNull();
+  expect(drawer.queryByText("通过并公开")).toBeNull();
+});
+it("提交成功后只刷新队列，切换状态时收起上一次的成功提示", async () => {
+  vi.mocked(api.wordlists.decision).mockResolvedValueOnce(row.wordlist);
+  mount(<ReviewsPage />);
+  const drawer = await openReview();
+  fireEvent.click(await drawer.findByText("通过并公开"));
+  fireEvent.click(
+    within(decisionDialog("通过审核并公开词表？")).getByText("通过并公开")
+  );
+  await screen.findByText(/词表已公开。/);
+  expect(api.wordlists.items).toHaveBeenCalledTimes(1);
+  expect(api.wordlists.management).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("radio", { name: "已通过" }));
+  fireEvent.click(screen.getByRole("button", { name: /搜\s*索/ }));
+  await waitFor(() =>
+    expect(api.wordlists.management).toHaveBeenCalledTimes(3)
+  );
+  expect(screen.queryByText(/词表已公开。/)).toBeNull();
+});
+it("语音失败不阻止查阅快照，局部重试后只显示可用口音与生成状态", async () => {
+  const ids = ["alpha", "beta", "gamma", "delta", "epsilon"];
+  vi.mocked(api.wordlists.items).mockResolvedValueOnce({
+    revision: 2,
+    items: ids.map((word, position) => ({
+      item_id: word,
+      entry_id: null,
+      entry: null,
+      position,
+      custom_word: { word, definition: "释义 " + word }
+    })),
+    pagination: { ...pagination, total: 5 }
+  });
+  vi.mocked(api.wordlists.reviewCustomAudio)
+    .mockRejectedValueOnce(new Error("audio"))
+    .mockResolvedValueOnce({
+      items: (
+        ["ready", "queued", "processing", "refunding", "refunded"] as const
+      ).map((status, i) => ({
+        status,
+        word: ids[i]!,
+        item_id: ids[i]!,
+        job_id: "job" + i,
+        locales: i ? [] : ["en-US"]
+      }))
+    });
+  mount(<ReviewsPage />);
+  const drawer = await openReview();
+  await drawer.findByText(/语音暂不可用/);
+  expect(drawer.getByText("释义 alpha")).toBeVisible();
+  fireEvent.click(drawer.getByRole("button", { name: /重\s*试/ }));
+  await drawer.findByRole("button", { name: "播放美式语音" });
+  expect(drawer.queryByRole("button", { name: "播放英式语音" })).toBeNull();
+  for (const state of ["语音等待生成", "语音生成中", "退款处理中", "已退款"])
+    expect(drawer.getByText(state)).toBeVisible();
+  expect(api.wordlists.items).toHaveBeenCalledTimes(1);
+  expect(api.wordlists.customAudio).not.toHaveBeenCalled();
 });
