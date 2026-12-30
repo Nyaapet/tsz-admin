@@ -1035,17 +1035,44 @@ export function PermissionManagement() {
       }
     >
       <FilterForm
+        className="permission-filters"
         onFinish={() => {
           // 目录即时筛选。提交时整理关键词并将键盘焦点移到匹配数。
           applyFilters({ ...filters, search: search.trim() });
           resultCount.current?.focus();
         }}
         actions={
-          <FilterActions
-            submitLabel={t("search")}
-            resetLabel={t("reset")}
-            onReset={resetFilters}
-          />
+          <>
+            <Flex gap={8} wrap role="group" aria-label={t("risk")}>
+              {(["high", "medium", "low"] as const).map((value) => (
+                <FilterChip
+                  key={value}
+                  icon={
+                    <span
+                      className={`permission-risk-dot is-${value}`}
+                      aria-hidden="true"
+                    />
+                  }
+                  pressed={risk === value}
+                  onPressedChange={(pressed) =>
+                    applyFilters({
+                      ...filters,
+                      risk: pressed ? value : undefined
+                    })
+                  }
+                >
+                  {riskLabel(value)}
+                </FilterChip>
+              ))}
+            </Flex>
+            <Flex gap={8}>
+              <FilterActions
+                submitLabel={t("search")}
+                resetLabel={t("reset")}
+                onReset={resetFilters}
+              />
+            </Flex>
+          </>
         }
       >
         <Form.Item label={t("keyword")}>
@@ -1085,7 +1112,7 @@ export function PermissionManagement() {
           />
         </Form.Item>
       </FilterForm>
-      <Card size="small">
+      <Card size="small" className="permission-results">
         {catalog.isError && (
           <RetryAlert
             showIcon
@@ -1147,42 +1174,16 @@ export function PermissionManagement() {
             />
           }
           toolbarExtra={
-            <>
-              <Flex gap={8} wrap role="group" aria-label={t("risk")}>
-                {(["high", "medium", "low"] as const).map((value) => (
-                  <FilterChip
-                    key={value}
-                    icon={
-                      <span
-                        className={`permission-risk-dot is-${value}`}
-                        aria-hidden="true"
-                      />
-                    }
-                    pressed={risk === value}
-                    onPressedChange={(pressed) =>
-                      applyFilters({
-                        ...filters,
-                        risk: pressed ? value : undefined
-                      })
-                    }
-                  >
-                    {riskLabel(value)}
-                  </FilterChip>
-                ))}
-              </Flex>
-              <Button
-                type="text"
-                aria-pressed={showDescription}
-                onClick={() => setShowDescription((value) => !value)}
-              >
-                <InfoIcon aria-hidden="true" />
-                {t(
-                  showDescription
-                    ? "collapse_description"
-                    : "expand_description"
-                )}
-              </Button>
-            </>
+            <Button
+              type="text"
+              aria-pressed={showDescription}
+              onClick={() => setShowDescription((value) => !value)}
+            >
+              <InfoIcon aria-hidden="true" />
+              {t(
+                showDescription ? "collapse_description" : "expand_description"
+              )}
+            </Button>
           }
           tableId="permission-catalog"
           locale={{

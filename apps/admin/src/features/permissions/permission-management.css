@@ -73,6 +73,64 @@
   padding-inline: var(--ui-space-1);
 }
 
+/* 右半栏容不下风险和搜索时，为两组按钮留出完整一行。 */
+@container filter-layout (min-width: 581px) and (max-width: 860px) {
+  .account-list-page .permission-filters .ui-filter-layout .ui-filter-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .permission-filters .ui-filter-actions {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+
+/* 窗口过窄时仅在分类区内横滚，说明和列设置始终可用。 */
+.permission-results .admin-table-toolbar {
+  flex-wrap: nowrap;
+}
+
+.permission-results .admin-table-toolbar-trailing {
+  flex: none;
+}
+
+.permission-results .account-list-toolbar {
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.permission-results .account-list-toolbar .ui-segmented {
+  flex: none;
+  max-width: none;
+}
+
+/* 四种权限类型按文字宽度排列，给结果数和右侧操作留出空间。 */
+@container (max-width: 860px) {
+  .permission-results .account-list-toolbar {
+    --segmented-item-inset: var(--ui-space-2);
+    gap: var(--ui-space-2);
+  }
+
+  .permission-results .account-list-toolbar .ui-segmented .ui-segmented-item {
+    min-width: 0;
+  }
+}
+
+@container (max-width: 580px) {
+  .permission-results .account-list-toolbar {
+    --segmented-item-inset: var(--ui-space-1);
+  }
+
+  .permission-results .admin-table-toolbar-extra .ui-btn {
+    padding-inline: var(--ui-space-1);
+  }
+
+  .permission-results .admin-table-toolbar-extra .lucide-info {
+    display: none;
+  }
+}
+
 .permission-batch-actions {
   margin-block-end: var(--ui-space-4);
 }

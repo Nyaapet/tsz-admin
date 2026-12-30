@@ -1253,6 +1253,14 @@ it("沿用用户管理的页头和筛选卡，权限分类与匹配数放在表�
     .closest(".admin-filter-card");
   expect(filters).toContainElement(screen.getByLabelText("所属板块"));
   expect(filters).toContainElement(screen.getByLabelText("权限标签"));
+  const risk = screen.getByRole("group", { name: "风险" });
+  expect(filters).toContainElement(risk);
+  for (const name of ["高风险", "中风险", "低风险"]) {
+    expect(within(risk).getByRole("button", { name })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+  }
   expect(filters).toContainElement(screen.getByText("重置"));
   const toolbar = within(screen.getByRole("group", { name: "表格操作" }));
   expect(toolbar.getByText("共 3 项权限")).toBeInTheDocument();
@@ -1261,10 +1269,9 @@ it("沿用用户管理的页头和筛选卡，权限分类与匹配数放在表�
   ).toBeInTheDocument();
   expect(toolbar.getByRole("radio", { name: "全部权限 3" })).toBeChecked();
   expect(toolbar.getByRole("radio", { name: "页面 2" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "高风险" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "中风险" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "低风险" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "展开说明" })).toBeInTheDocument();
+  expect(toolbar.queryByRole("group", { name: "风险" })).toBeNull();
+  expect(toolbar.getByRole("button", { name: "展开说明" })).toBeVisible();
+  expect(toolbar.getByRole("button", { name: "列设置" })).toBeVisible();
   const headers = screen
     .getAllByRole("columnheader")
     .map((header) => header.textContent?.trim());
