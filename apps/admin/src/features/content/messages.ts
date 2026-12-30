@@ -204,15 +204,120 @@ export const contentMessages = {
     "未開通詞表檢視權限",
     "Word list viewing permission is required"
   ],
+  wordlist_recommend_success: [
+    "已推荐词表",
+    "已推薦詞表",
+    "Word list recommended"
+  ],
+  wordlist_unrecommend_success: [
+    "已取消推荐",
+    "已取消推薦",
+    "Recommendation removed"
+  ],
+  wordlist_deleted: ["已删除词表", "已刪除詞表", "Word list deleted"],
+  wordlist_made_private: ["已设为私密", "已設為私密", "Word list made private"],
+  wordlist_made_public: ["已设为公开", "已設為公開", "Word list made public"],
+  wordlist_more: ["更多", "更多", "More"],
+  wordlist_more_named: [
+    "更多操作 · {{name}}",
+    "更多操作 · {{name}}",
+    "More actions for {{name}}"
+  ],
+  wordlist_view_named: [
+    "查看「{{name}}」",
+    "檢視「{{name}}」",
+    "View {{name}}"
+  ],
+  wordlist_entries_one: [
+    "{{count}} 个词条",
+    "{{count}} 個詞條",
+    "{{count}} entry"
+  ],
+  wordlist_entries_other: [
+    "{{count}} 个词条",
+    "{{count}} 個詞條",
+    "{{count}} entries"
+  ],
+  wordlist_private_note: [
+    "用户创建的私密词表不能由后台直接重新公开。",
+    "使用者建立的私密詞表無法由後台直接重新公開。",
+    "Admins cannot directly republish a user’s private word list."
+  ],
+  impact_title: ["学习任务影响", "學習任務影響", "Impact on study tasks"],
+  impact_runs: ["进行中轮次", "進行中輪次", "Active rounds"],
+  impact_tasks: ["涉及任务", "涉及任務", "Tasks with active rounds"],
+  impact_users: ["涉及用户", "涉及使用者", "Users affected"],
+  impact_stopped: ["无法再开始的任务", "無法再開始的任務", "Blocked tasks"],
+  impact_none: [
+    "没有进行中的轮次，也没有将受影响的活动任务。",
+    "沒有進行中的輪次，也沒有受影響的活動任務。",
+    "No active rounds or tasks will be affected."
+  ],
+  impact_private_title: [
+    "私密词表不保留进行中的轮次",
+    "私密詞表不會保留進行中的輪次",
+    "Active rounds will end for this private list"
+  ],
   impact_failed: [
-    "任务影响读取失败；仍可删除，但请先确认当前使用情况。",
-    "無法讀取任務影響；仍可刪除，但請先確認目前使用情況。",
-    "Could not load task impact. Deletion is still available; check current usage first."
+    "任务影响读取失败",
+    "無法讀取任務影響",
+    "Could not load task impact"
+  ],
+  impact_failed_help: [
+    "仍可删除。请先核对词表的使用情况。",
+    "仍可刪除。請先核對詞表的使用情況。",
+    "You can still delete this list. Check current usage first."
   ],
   action_uncertain: [
     "操作失败或结果未确认，请刷新核对最新状态后重试。",
     "操作失敗或結果未確認，請重新整理核對最新狀態後重試。",
     "The action failed or its result is unconfirmed. Refresh and check the latest state before retrying."
+  ],
+  wordlists_loading: ["正在加载词表", "正在載入詞表", "Loading word lists"],
+  wordlist_results: ["词表列表", "詞表清單", "Word lists"],
+  wordlist_refresh: ["刷新", "重新整理", "Refresh"],
+  wordlist_refresh_failed: [
+    "刷新失败，当前显示上次加载的词表。",
+    "重新整理失敗，目前顯示上次載入的詞表。",
+    "Refresh failed. Showing the previous results."
+  ],
+  wordlist_no_matches: [
+    "没有符合筛选条件的词表",
+    "沒有符合篩選條件的詞表",
+    "No matching word lists"
+  ],
+  wordlist_search_pending: [
+    "筛选条件已修改，搜索后更新列表。",
+    "篩選條件已修改，搜尋後更新清單。",
+    "Search to apply your changes."
+  ],
+  wordlist_filtered: ["筛选结果", "篩選結果", "Filtered"],
+  wordlist_remove_filter: [
+    "移除筛选 {{value}}",
+    "移除篩選 {{value}}",
+    "Remove filter {{value}}"
+  ],
+  wordlist_recommended: ["已推荐", "已推薦", "Recommended"],
+  wordlist_unrecommended: ["未推荐", "未推薦", "Not recommended"],
+  wordlist_recommend: ["推荐", "推薦", "Recommend"],
+  wordlist_readonly: ["仅可查看", "僅可檢視", "View only"],
+  wordlist_recommend_only: [
+    "仅可查看和推荐",
+    "僅可檢視和推薦",
+    "View and recommend only"
+  ],
+  wordlist_recommend_denied: [
+    "没有推荐权限",
+    "沒有推薦權限",
+    "Permission to recommend is required"
+  ],
+  wordlist_unknown_custom: ["自定义词 —", "自訂詞 —", "Custom words —"],
+  wordlist_entry_count: ["词条数", "詞條數", "Entries"],
+  wordlist_total_one: ["共 {{count}} 个", "共 {{count}} 個", "{{count}} list"],
+  wordlist_total_other: [
+    "共 {{count}} 个",
+    "共 {{count}} 個",
+    "{{count}} lists"
   ],
   wordlists: ["智能词表", "智慧詞表", "Word lists"],
   wordlist_management: ["词表管理", "詞表管理", "Word list management"],
@@ -246,9 +351,9 @@ export const contentMessages = {
   wordlist_name: ["词表名称", "詞表名稱", "Word list name"],
   entry_count: ["词条数量", "詞條數量", "Entries"],
   has_custom_words: ["含自定义词", "含自訂詞", "Contains custom words"],
-  likes: ["点赞量", "按讚數", "Likes"],
-  favourites: ["收藏量", "收藏量", "Favourites"],
-  tips: ["投币枚数", "投幣枚數", "Coins contributed"],
+  likes: ["点赞", "按讚", "Likes"],
+  favourites: ["收藏", "收藏", "Favourites"],
+  tips: ["投币", "投幣", "Coins"],
   recommend_public_only: [
     "仅公开词表可推荐",
     "僅公開詞表可推薦",
@@ -274,7 +379,7 @@ export const contentMessages = {
     "Loading learning task impact…"
   ],
   make_private_help: [
-    "设为私密后其他用户将无法访问，系统推荐会取消。审核状态保持不变。",
+    "其他用户将无法访问，系统推荐会取消。审核状态保持不变。",
     "設為私密後其他使用者將無法存取，系統推薦會取消。審核狀態保持不變。",
     "Making this private prevents access by other users and removes system recommendations. Review status stays the same."
   ],
@@ -310,6 +415,11 @@ export const contentMessages = {
     "請填寫駁回原因",
     "Enter a reason for rejection"
   ],
+  review_request_changed: [
+    "无法确认原申请仍待审核，请关闭后重新核对。",
+    "無法確認原申請仍待審核，請關閉後重新核對。",
+    "The original request may have changed. Close this dialog and review it again."
+  ],
   review_uncertain: [
     "操作失败或结果未确认，请刷新核对；旧审核不会覆盖已修改的内容。",
     "操作失敗或結果未確認，請重新整理核對；舊審核不會覆蓋已修改的內容。",
@@ -325,18 +435,11 @@ export const contentMessages = {
     "審核紀錄載入失敗",
     "Could not load review history"
   ],
-  loading_reviews: [
-    "读取审核记录…",
-    "讀取審核紀錄…",
-    "Loading review history…"
-  ],
   no_public_review: [
     "尚未提交公开审核",
     "尚未提交公開審核",
     "Not submitted for public review"
   ],
-  no_reviews: ["暂无审核记录", "暫無審核紀錄", "No review history"],
-  submitted_name: ["申请名称", "申請名稱", "Submitted name"],
   submitted_at: ["提交时间", "提交時間", "Submitted at"],
   reviewer: ["审核人", "審核者", "Reviewer"],
   not_provided: ["未提供", "未提供", "Not provided"],
@@ -347,13 +450,15 @@ export const contentMessages = {
   reviewed_at_prefix: ["审核时间：", "審核時間：", "Reviewed at: "],
   review_reason_prefix: ["审核意见：", "審核意見：", "Review comments: "],
   entries_failed: ["词条加载失败", "詞條載入失敗", "Could not load entries"],
-  loading_entries: ["读取词条…", "讀取詞條…", "Loading entries…"],
   audio_unavailable: [
     "语音暂不可用，仍可查看词表内容",
     "語音暫時無法使用，仍可檢視詞表內容",
     "Audio is unavailable. Word list content is still accessible."
   ],
   no_items: ["暂无词项", "暫無詞項", "No entries"],
+  wordlist_author_note: ["作者备注", "作者備註", "Author’s note"],
+  wordlist_british: ["英式", "英式", "UK"],
+  wordlist_american: ["美式", "美式", "US"],
   custom_entry: ["自定义词条", "自訂詞條", "Custom entry"],
   platform_entry: ["平台词条", "平台詞條", "Platform entry"],
   content_unavailable: ["内容不可用", "內容無法使用", "Content unavailable"],
@@ -663,7 +768,6 @@ export const contentMessages = {
   ],
   sort_required: ["请输入序号", "請輸入序號", "Enter the sort order"],
   recommend_named: ["推荐 {{name}}", "推薦 {{name}}", "Recommend {{name}}"],
-  delete_named: ["删除{{name}}", "刪除{{name}}", "Delete {{name}}"],
   delete_part: [
     "删除基本词性“{{name}}”？",
     "刪除基本詞性「{{name}}」？",
@@ -723,9 +827,9 @@ export const contentMessages = {
     "A {{kind}} with this name already exists"
   ],
   impact_active: [
-    "已有 {{runs}} 个进行中轮次（涉及 {{tasks}} 个任务、{{users}} 位用户）可在删除后继续完成；日任务仍受当天窗口限制，长期任务在宽限期内完成。完成后对应任务自动结束，不能再开新一轮。",
-    "已有{{runs}}個進行中輪次（涉及{{tasks}}個任務、{{users}}位使用者）可在刪除後繼續完成；每日任務仍受當天時段限制，長期任務在寬限期內完成。完成後對應任務自動結束，不能再開新一輪。",
-    "Active rounds: {{runs}}; tasks: {{tasks}}; users: {{users}}. These rounds can still be completed after deletion. Daily tasks remain subject to the daily window; long-term tasks must finish within the grace period. Each task then ends automatically and no new round can start."
+    "进行中的轮次可继续完成。日任务限当天有效时段，长期任务限宽限期内。完成后任务结束，不能开启新一轮。",
+    "進行中的輪次可繼續完成。每日任務限當天有效時段，長期任務限寬限期內。完成後任務結束，無法開啟新一輪。",
+    "Active rounds can continue within the daily window or the grace period for long-term tasks. These tasks end after the current round. No new rounds can start."
   ],
   items_one: ["{{count}} 项", "{{count}}項", "{{count}} item"],
   items_other: ["{{count}} 项", "{{count}}項", "{{count}} items"],
@@ -791,13 +895,13 @@ export const contentMessages = {
     "{{count}} tasks referencing this word list without a resumable round will no longer be able to start."
   ],
   impact_private_one: [
-    "该词表当前不是公开状态，删除不会保留在途轮次；{{count}} 个引用该词表的活动任务将无法再开始。",
-    "此詞表目前不是公開狀態，刪除不會保留進行中輪次；{{count}}個引用此詞表的活動任務將無法再開始。",
-    "This word list is not public, so deletion will not preserve active rounds. {{count}} active task referencing it will no longer be able to start."
+    "删除后，引用该词表的 {{count}} 个活动任务将无法再开始。",
+    "刪除後，{{count}}個引用此詞表的活動任務將無法再開始。",
+    "{{count}} active task referencing it will no longer be able to start."
   ],
   impact_private_other: [
-    "该词表当前不是公开状态，删除不会保留在途轮次；{{count}} 个引用该词表的活动任务将无法再开始。",
-    "此詞表目前不是公開狀態，刪除不會保留進行中輪次；{{count}}個引用此詞表的活動任務將無法再開始。",
-    "This word list is not public, so deletion will not preserve active rounds. {{count}} active tasks referencing it will no longer be able to start."
+    "删除后，引用该词表的 {{count}} 个活动任务将无法再开始。",
+    "刪除後，{{count}}個引用此詞表的活動任務將無法再開始。",
+    "{{count}} active tasks referencing it will no longer be able to start."
   ]
 } as const;

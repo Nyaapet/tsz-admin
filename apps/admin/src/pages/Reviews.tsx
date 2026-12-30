@@ -213,7 +213,7 @@ function ReviewQueue({ adminId }: { adminId: string }) {
       {selected && (
         <WordlistDetails
           key={selected.wordlist.id}
-          list={selected.wordlist}
+          row={selected}
           adminId={adminId}
           reviewMode
           onClose={() => setSelected(null)}

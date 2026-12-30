@@ -315,7 +315,7 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 | 本批接入   | [原例句与回收站](src/features/sentences/SentenceLibrary.tsx)                                                              | `/sentences/legacy`、`/sentences/trash`                                          | `FilterForm`、`SelectionBar`、`Table`               | 选择仅作用于当页，切页清空，取消后焦点回到全选框。保留发布、恢复、清理、已发布引用限制和版本校验。                                   |
 | 本批接入   | [多选题审核](src/features/multi-select-reviews/Reviews.tsx)                                                               | `/lexicon-next/multi-select-reviews`                                             | `DisclosureButton`、`DisclosurePanel`、`SplitPane`  | 推荐候选一次只展开一组，收起时卸载。依据与材料保持原有分栏比例，899px 及以下使用单列。原文按字位高亮，保留逐项核实、草稿和离开保护。 |
 | 第二批接入 | [AI 账本](src/pages/AiLedger.tsx)                                                                                         | `/ai-ledger`                                                                     | `FilterForm`、`Table`、`EmptyState`                 | 管理表格使用稳定列标识，按 call_id 展开。保留用途能力判断、UUID 校验、列偏好、余额独立重试及降权卸载。                               |
-| 第二批接入 | [词单管理](src/pages/WordLists.tsx)                                                                                       | `/wordlists`                                                                     | `FilterForm`、`Table`、`Tabs`                       | 五项筛选常显。保留日期边界、原有列偏好、两种重置规则、推荐权限和删除前的影响确认。详情使用胶囊页签。                                 |
+| 第二批接入 | [智能词表](src/pages/WordLists.tsx)                                                                                       | `/wordlists`                                                                     | `FilterForm`、`Table`、`Tabs`                       | 五项筛选常显，提交后生效。保留日期边界、列偏好与两种重置规则。悬停或键盘展开「更多」。详情使用胶囊页签。                             |
 | 第二批接入 | [新版例句库](src/features/lexicon-next/NextSentenceLibrary.tsx)                                                           | `/sentences`                                                                     | `FilterForm`、`Table`、`Drawer`                     | 仅有词库访问权限时显示引用词条条件和列。保留归档检索、口音和译文语言联动、翻页及编辑草稿。                                           |
 | 首批接入   | [用户管理](src/features/users/UserManagement.tsx)                                                                         | `/users`                                                                         | `Segmented`                                         | 分类使用与词库一致的 `surface` 外观。无基本资料权限时隐藏，切换角色回第一页，方向键与点击结果相同。                                  |
 | 首批接入   | [个人设置](src/pages/ProfileSettings.tsx)                                                                                 | `/settings/profile`                                                              | `SettingRow`                                        | 语言和密码使用同一设置行。语言选择关联标签，保留错误重试、改密跳转及管理员专属标签页。紧凑语言菜单保持独立。                         |
@@ -436,6 +436,8 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 - `Card` 标题栏垂直居中；业务增加最小高度时沿用共享规则。
 
 ### 5.5 专用布局
+
+智能词表的名称、创建人、词条数分别附短 ID、创建时间和自定义词标记。列设置单独显示对应字段时不重复展示。宽度不足时优先保留公开状态、审核、推荐和操作，详情仍显示点赞、收藏和投币。筛选区重置恢复每页 20 个，结果区重置保留当前每页条数。公开与删除弹窗使用胶囊形按钮。删除影响读取失败时保留重试和原有确认权限。管理详情只展示审核记录，审核决定留在词表审核页。
 
 智能词库第 3 步为「词义与例句」（Meanings and examples）。一个词义用 `meaning`，多个用 `meanings`。语义区间用 `meaning group`，释义用 `definition`，例句用 `example`。词典原文、词头和用户录入的英文保持原样。
 

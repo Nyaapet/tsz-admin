@@ -1,40 +1,28 @@
-import { useContentTranslation, ContentText } from "@/features/content/i18n";
-import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
-import { AdminTable as Table } from "@/components/AdminTable";
-import { TableEmptyState } from "@/components/TableEmptyState";
-import { useRef, useState } from "react";
-import { Trash2Icon } from "lucide-react";
+import { App } from "@tsz/ui/admin/overlays";
+import { useEffect, useRef, useState } from "react";
+import { LockKeyholeIcon, RotateCwIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
-  Breadcrumb,
-  PageHeader,
   Button,
   Card,
   Flex,
   Result,
-  Space,
-  Tag,
-  Typography,
-  RetryAlert
+  PageHeader,
+  RetryAlert,
+  Skeleton
 } from "@tsz/ui/admin/display";
-import { DatePicker, Form, Input, Select, Switch } from "@tsz/ui/admin/forms";
-import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
-import type { Dayjs } from "dayjs";
-import type {
-  AdminWordlist,
-  WordlistDeleteImpact,
-  WordlistManagementQuery
-} from "@tsz/types";
+import { WordlistConfirmation } from "@/features/wordlists/WordlistConfirmation";
+import type { WordlistAction } from "@/features/wordlists/WordlistActions";
+import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
+import "@/components/AccountList.css";
+import { useContentTranslation } from "@/features/content/i18n";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { WordlistDetails } from "@/features/wordlists/WordlistDetails";
-type Filters = {
-  q?: string;
-  public?: boolean;
-  review_state?: AdminWordlist["review_state"];
-  recommended?: boolean;
-  dates?: [Dayjs, Dayjs];
-};
+import { useWordlistFilters } from "@/features/wordlists/WordlistFilters";
+import { WordlistTable } from "@/features/wordlists/WordlistTable";
+import "@/features/wordlists/wordlists.css";
+
 export function WordListsPage() {
   const { t } = useContentTranslation();
   const allowed = usePermission("wordlists.access");
@@ -50,36 +38,22 @@ export function WordListsPage() {
 }
 function Management({ adminId }: { adminId: string }) {
   const { t } = useContentTranslation();
-  const reviewLabels: Record<string, string> = {
-    none: "—",
-    pending: t("pending"),
-    approved: t("approved"),
-    rejected: t("rejected")
-  };
-
   const client = useQueryClient();
+  const { message } = App.useApp();
   const canDelete = usePermission("wordlists.delete");
   const canVisibility = usePermission("wordlists.visibility");
   const canRecommend = usePermission("wordlists.recommend");
-  const [form] = Form.useForm<Filters>();
+
   const [query, setQuery] = useState<WordlistManagementQuery>({
     page: 1,
     page_size: 20
   });
+  const { tags, panel, resetFilters } = useWordlistFilters(query, setQuery);
   const [selected, setSelected] = useState<AdminWordlist | null>(null);
-  const [action, setAction] = useState<{
-    kind: "visibility" | "delete";
-    row: AdminWordlist;
-  } | null>(null);
+  const [action, setAction] = useState<WordlistAction | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<React.ReactNode>("");
-  const [deleteImpact, setDeleteImpact] = useState<WordlistDeleteImpact | null>(
-    null
-  );
-  const [deleteImpactError, setDeleteImpactError] =
-    useState<React.ReactNode>("");
-  const [deleteImpactLoading, setDeleteImpactLoading] = useState(false);
-  const deleteImpactRequest = useRef(0);
+  const [uncertain, setUncertain] = useState(false);
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const key = ["admin-wordlists", adminId];
   const managementQuery = { ...query, include_stats: true };
   const result = useQuery({
@@ -87,23 +61,6 @@ function Management({ adminId }: { adminId: string }) {
     queryFn: ({ signal }) =>
       api.wordlists.management(managementQuery, { signal })
   });
-  async function openDelete(row: AdminWordlist) {
-    const request = ++deleteImpactRequest.current;
-    setAction({ kind: "delete", row });
-    setDeleteImpact(null);
-    setDeleteImpactError("");
-    setDeleteImpactLoading(true);
-    try {
-      const impact = await api.wordlists.deleteImpact(row.wordlist.id);
-      if (deleteImpactRequest.current === request) setDeleteImpact(impact);
-    } catch {
-      if (deleteImpactRequest.current === request)
-        setDeleteImpactError(<ContentText message="impact_failed" />);
-    } finally {
-      if (deleteImpactRequest.current === request)
-        setDeleteImpactLoading(false);
-    }
-  }
   async function mutate(
     row: AdminWordlist,
     kind: "visibility" | "delete" | "recommend",
@@ -111,7 +68,7 @@ function Management({ adminId }: { adminId: string }) {
   ) {
     if (busy) return;
     setBusy(row.wordlist.id);
-    setError("");
+    setUncertain(false);
     try {
       const { id, revision } = row.wordlist;
       if (kind === "visibility")
@@ -126,415 +83,164 @@ function Management({ adminId }: { adminId: string }) {
           expected_revision: revision,
           recommended: !!checked
         });
-      deleteImpactRequest.current += 1;
-      setAction(null);
-      setDeleteImpact(null);
-      setDeleteImpactError("");
-      setDeleteImpactLoading(false);
-      await client.invalidateQueries({ queryKey: key });
-      if (
-        kind === "delete" &&
-        result.data?.items.length === 1 &&
-        (query.page ?? 1) > 1
-      )
-        setQuery((q) => ({ ...q, page: (q.page ?? 1) - 1 }));
+      void message.success(
+        t(
+          kind === "delete"
+            ? "wordlist_deleted"
+            : kind === "visibility"
+              ? row.wordlist.state === "published"
+                ? "wordlist_made_private"
+                : "wordlist_made_public"
+              : checked
+                ? "wordlist_recommend_success"
+                : "wordlist_unrecommend_success"
+        )
+      );
     } catch {
-      setError(<ContentText message="action_uncertain" />);
+      setUncertain(true);
+    } finally {
       await client.invalidateQueries({ queryKey: key });
       setAction(null);
-    } finally {
       setBusy(null);
+      if (action) {
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) {
+            (action.opener?.isConnected
+              ? action.opener
+              : refreshButton.current
+            )?.focus({ preventScroll: true });
+          }
+        });
+      }
     }
   }
+  const refresh = async () => {
+    const current = await result.refetch();
+    if (current.isSuccess) setUncertain(false);
+  };
+  // 删除或状态变更可能令当前页退出结果集。以服务端回读的总数为准。
+  useEffect(() => {
+    if (!result.isSuccess || result.isFetching) return;
+    const lastPage = Math.max(1, result.data.pagination.total_pages);
+    setQuery((current) =>
+      (current.page ?? 1) > lastPage ? { ...current, page: lastPage } : current
+    );
+  }, [result.isSuccess, result.isFetching, result.data]);
   return (
-    <Flex vertical className="admin-list-page">
+    <Flex vertical className="admin-list-page wordlists">
       <PageHeader
+        className="account-list-header"
         title={t("wordlists")}
-        breadcrumb={
-          <Breadcrumb
-            aria-label={t("breadcrumb")}
-            items={[{ title: t("wordlist_management") }]}
-          />
-        }
-      />
-      <FilterForm
-        form={form}
-        onFinish={(values) =>
-          setQuery({
-            page: 1,
-            page_size: query.page_size,
-            q: values.q?.trim(),
-            public: values.public,
-            review_state: values.review_state,
-            recommended: values.recommended,
-            created_from: values.dates?.[0].startOf("day").toISOString(),
-            created_before: values.dates?.[1]
-              .add(1, "day")
-              .startOf("day")
-              .toISOString()
-          })
-        }
         actions={
-          <FilterActions
-            submitLabel={t("search")}
-            resetLabel={t("reset")}
-            onReset={() => {
-              form.resetFields();
-              setQuery({ page: 1, page_size: 20 });
-            }}
-          />
+          <Button
+            ref={refreshButton}
+            icon={<RotateCwIcon />}
+            loading={result.isRefetching}
+            onClick={refresh}
+          >
+            {t("wordlist_refresh")}
+          </Button>
         }
       >
-        <Form.Item name="q" label={t("keyword")}>
-          <Input
-            aria-label={t("search_wordlists")}
-            maxLength={100}
-            placeholder={t("wordlist_search_placeholder")}
-            allowClear
-          />
-        </Form.Item>
-        <Form.Item name="public" label={t("visibility")}>
-          <Select
-            aria-label={t("visibility")}
-            allowClear
-            placeholder={t("all")}
-            options={[
-              { value: true, label: t("public") },
-              { value: false, label: t("private") }
-            ]}
-          />
-        </Form.Item>
-        <Form.Item name="review_state" label={t("review_state")}>
-          <Select
-            aria-label={t("review_state")}
-            allowClear
-            placeholder={t("all")}
-            options={Object.entries(reviewLabels).map(([value, label]) => ({
-              value,
-              label: value === "none" ? t("not_applied") : label
-            }))}
-          />
-        </Form.Item>
-        <Form.Item name="recommended" label={t("recommended")}>
-          <Select
-            aria-label={t("recommended")}
-            allowClear
-            placeholder={t("all")}
-            options={[
-              { value: true, label: t("yes") },
-              { value: false, label: t("no") }
-            ]}
-          />
-        </Form.Item>
-        <Form.Item name="dates" label={t("created_at")}>
-          <DatePicker.RangePicker />
-        </Form.Item>
-      </FilterForm>
-      <Card size="small">
-        {error && (
+        {!canVisibility && !canDelete && (
+          <span className="wordlists-access">
+            <LockKeyholeIcon />
+            {t(canRecommend ? "wordlist_recommend_only" : "wordlist_readonly")}
+          </span>
+        )}
+      </PageHeader>
+      {panel}
+      <Card
+        className="wordlists-results"
+        role="region"
+        aria-label={t("wordlist_results")}
+        size="small"
+      >
+        {uncertain && (
           <Alert
-            type="error"
-            title={error}
+            type="warning"
+            showIcon
+            title={t("action_uncertain")}
             closable
-            onClose={() => setError("")}
+            onClose={() => setUncertain(false)}
+            action={<Button onClick={refresh}>{t("wordlist_refresh")}</Button>}
           />
         )}
         {result.isError && (
           <RetryAlert
-            title={t("wordlists_failed")}
+            showIcon
+            title={t(
+              result.data ? "wordlist_refresh_failed" : "wordlists_failed"
+            )}
             retryLabel={t("retry")}
-            onRetry={() => void result.refetch()}
+            onRetry={refresh}
           />
         )}
-        <Table<AdminWordlist>
-          tableId="wordlists"
-          toolbar={
-            result.data &&
-            !result.isError && (
-              <strong aria-live="polite">
-                {t("total", { count: result.data.pagination.total })}
-              </strong>
-            )
-          }
-          locale={{
-            emptyText: (
-              <TableEmptyState
-                message={t("no_wordlists")}
-                filtered={
-                  !!query.q ||
-                  query.public !== undefined ||
-                  !!query.review_state ||
-                  query.recommended !== undefined ||
-                  !!query.created_from ||
-                  !!query.created_before
-                }
-                onResetFilters={() => {
-                  form.resetFields();
-                  setQuery({ page: 1, page_size: query.page_size });
-                }}
-              />
-            )
-          }}
-          rowKey={(r) => r.wordlist.id}
-          loading={result.isLoading}
-          refreshing={result.isRefetching}
-          dataSource={result.data?.items ?? []}
-          scroll={{ x: 1800 }}
-          pagination={{
-            current: query.page,
-            pageSize: query.page_size,
-            total: result.data?.pagination.total ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: [20, 50, 100],
-            onChange: (page, page_size) =>
+        {result.isPending && (
+          <div className="wordlists-loading">
+            <h2>{t("wordlist_results")}</h2>
+            <div className="wordlists-placeholder" />
+            <div role="status" aria-label={t("wordlists_loading")}>
+              <div aria-hidden="true">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton
+                    key={i}
+                    active
+                    title={false}
+                    paragraph={{ rows: 10 }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+        {result.data && (
+          <WordlistTable
+            data={result.data}
+            refreshing={result.isRefetching}
+            tags={tags}
+            resetFilters={resetFilters}
+            page={query.page ?? 1}
+            pageSize={query.page_size ?? 20}
+            onPageChange={(page, page_size) =>
               setQuery((q) => ({
                 ...q,
-                page: page_size !== q.page_size ? 1 : page,
+                page: page_size === q.page_size ? page : 1,
                 page_size
               }))
-          }}
-          columns={[
-            {
-              key: "ID",
-              title: "ID",
-              width: 120,
-              render: (_, r) => (
-                <Typography.Text
-                  copyable={{ text: r.wordlist.id }}
-                  title={r.wordlist.id}
-                >
-                  {r.wordlist.id.slice(-8)}
-                </Typography.Text>
-              )
-            },
-            {
-              key: "词表名称",
-              title: t("wordlist_name"),
-              width: 240,
-              render: (_, r) => r.wordlist.name
-            },
-            {
-              key: "词条数量",
-              title: t("entry_count"),
-              width: 90,
-              render: (_, r) => r.wordlist.item_count
-            },
-            {
-              key: "含自定义词",
-              title: t("has_custom_words"),
-              width: 120,
-              render: (_, r) =>
-                r.has_custom_words === undefined
-                  ? "—"
-                  : r.has_custom_words
-                    ? t("yes")
-                    : t("no")
-            },
-            {
-              key: "点赞量",
-              title: t("likes"),
-              width: 80,
-              render: (_, r) => r.like_count ?? "—"
-            },
-            {
-              key: "收藏量",
-              title: t("favourites"),
-              width: 80,
-              render: (_, r) => r.favorite_count ?? "—"
-            },
-            { title: t("tips"), width: 100, dataIndex: "tip_amount" },
-            {
-              key: "公开状态",
-              title: t("visibility"),
-              width: 90,
-              render: (_, r) => (
-                <Tag
-                  color={r.wordlist.state === "published" ? "green" : "default"}
-                >
-                  {r.wordlist.state === "published"
-                    ? t("public")
-                    : t("private")}
-                </Tag>
-              )
-            },
-            {
-              key: "审核状态",
-              title: t("review_state"),
-              width: 110,
-              render: (_, r) => reviewLabels[r.review_state]
-            },
-            {
-              key: "是否推荐",
-              title: t("recommended"),
-              width: 100,
-              render: (_, r) => (
-                <Tooltip
-                  title={
-                    r.wordlist.state !== "published"
-                      ? t("recommend_public_only")
-                      : undefined
-                  }
-                >
-                  <Switch
-                    aria-label={t("recommend_named", { name: r.wordlist.name })}
-                    checked={r.recommended}
-                    loading={busy === r.wordlist.id}
-                    disabled={
-                      !canRecommend ||
-                      !!busy ||
-                      r.wordlist.state !== "published"
-                    }
-                    onChange={(checked) => void mutate(r, "recommend", checked)}
-                  />
-                </Tooltip>
-              )
-            },
-            {
-              key: "创建人",
-              title: t("creator"),
-              width: 130,
-              render: (_, r) => (
-                <>
-                  {r.wordlist.owner_name}
-                  {r.wordlist.owner_user_id === null && (
-                    <Tag>{t("platform")}</Tag>
-                  )}
-                </>
-              )
-            },
-            {
-              key: "创建时间",
-              title: t("created_at"),
-              width: 180,
-              render: (_, r) =>
-                new Date(r.wordlist.created_at).toLocaleString("zh-CN")
-            },
-            {
-              key: "操作",
-              title: t("actions"),
-              fixed: "right",
-              width: 220,
-              render: (_, row) => (
-                <Flex align="center" justify="space-between" gap={8}>
-                  <Space size={4}>
-                    <Button
-                      type="link"
-                      size="small"
-                      onClick={() => setSelected(row)}
-                    >
-                      {t("view")}
-                    </Button>
-                    {(row.wordlist.state === "published" ||
-                      row.wordlist.owner_user_id === null) && (
-                      <Button
-                        type="link"
-                        size="small"
-                        disabled={!canVisibility || !!busy}
-                        onClick={() => setAction({ kind: "visibility", row })}
-                      >
-                        {row.wordlist.state === "published"
-                          ? t("make_private")
-                          : t("make_public")}
-                      </Button>
-                    )}
-                  </Space>
-                  <Tooltip title={t("delete")}>
-                    <span>
-                      <Button
-                        type="link"
-                        size="small"
-                        icon={<Trash2Icon />}
-                        aria-label={t("delete_named", {
-                          name: row.wordlist.name
-                        })}
-                        danger
-                        disabled={!canDelete || !!busy}
-                        onClick={() => void openDelete(row)}
-                      />
-                    </span>
-                  </Tooltip>
-                </Flex>
-              )
             }
-          ]}
-        />
+            canRecommend={canRecommend}
+            busy={busy}
+            activeId={selected?.wordlist.id ?? action?.row.wordlist.id}
+            onRecommend={(row, checked) =>
+              void mutate(row, "recommend", checked)
+            }
+            canVisibility={canVisibility}
+            canDelete={canDelete}
+            onView={setSelected}
+            onAction={setAction}
+          />
+        )}
       </Card>
       {selected && (
         <WordlistDetails
           key={selected.wordlist.id}
-          list={selected.wordlist}
+          row={selected}
           adminId={adminId}
           onClose={() => setSelected(null)}
         />
       )}
-      <Modal
-        title={
-          action?.kind === "delete"
-            ? t("delete_wordlist")
-            : action?.row.wordlist.state === "published"
-              ? t("make_private")
-              : t("make_public")
-        }
-        open={!!action}
-        confirmLoading={!!busy}
-        okText={t("confirm")}
-        okButtonProps={{
-          danger: action?.kind === "delete",
-          disabled: deleteImpactLoading
-        }}
-        onCancel={() => {
-          if (busy) return;
-          deleteImpactRequest.current += 1;
-          setAction(null);
-          setDeleteImpact(null);
-          setDeleteImpactError("");
-          setDeleteImpactLoading(false);
-        }}
-        onOk={() => {
-          if (action) void mutate(action.row, action.kind);
-        }}
-      >
-        <p>{action?.row.wordlist.name}</p>
-        {action?.kind === "delete" ? (
-          <>
-            <p>{t("delete_wordlist_help")}</p>
-            {deleteImpactLoading ? (
-              <p aria-live="polite">{t("loading_impact")}</p>
-            ) : deleteImpactError ? (
-              <p role="alert">{deleteImpactError}</p>
-            ) : deleteImpact ? (
-              action.row.wordlist.state === "published" ? (
-                <div aria-live="polite">
-                  <p>
-                    {t("impact_active", {
-                      runs: deleteImpact.active_run_count,
-                      tasks: deleteImpact.active_task_count,
-                      users: deleteImpact.affected_user_count
-                    })}
-                  </p>
-                  <p>
-                    {t("impact_blocked", {
-                      count: deleteImpact.blocked_task_count
-                    })}
-                  </p>
-                </div>
-              ) : (
-                <p aria-live="polite">
-                  {t("impact_private", {
-                    count: deleteImpact.blocked_task_count
-                  })}
-                </p>
-              )
-            ) : null}
-          </>
-        ) : (
-          <p>
-            {action?.row.wordlist.state === "published"
-              ? t("make_private_help")
-              : t("make_public_help")}
-          </p>
-        )}
-      </Modal>
+      {action && (
+        <WordlistConfirmation
+          adminId={adminId}
+          action={action}
+          busy={!!busy}
+          onCancel={() => {
+            if (!busy) setAction(null);
+          }}
+          onConfirm={() => void mutate(action.row, action.kind)}
+        />
+      )}
     </Flex>
   );
 }
