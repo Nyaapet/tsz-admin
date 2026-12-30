@@ -38,7 +38,7 @@ export const userMessages = {
   user_detail_title: ["用户详情", "使用者詳情", "User details"],
   more_actions: ["更多", "更多", "More"],
   edit: ["编辑", "編輯", "Edit"],
-  edit_name: ["修改昵称", "修改暱稱", "Edit display name"],
+  edit_name: ["编辑昵称", "編輯暱稱", "Edit display name"],
   edit_permission: [
     "需用户编辑权限",
     "需要使用者編輯權限",
@@ -116,7 +116,6 @@ export const userMessages = {
   view_identity_short: ["查看证件", "檢視證件", "View documents"],
   view_short: ["查看", "檢視", "View"],
   collapse: ["收起", "收起", "Collapse"],
-  edit_title: ["编辑用户", "編輯使用者", "Edit user"],
   save: ["保存", "儲存", "Save"],
   saved: ["已保存", "已儲存", "Saved"],
   save_failed: ["保存失败", "儲存失敗", "Could not save"],
@@ -163,25 +162,17 @@ export const userMessages = {
   ],
   total: ["共 {{count}} 条", "共 {{count}} 筆", "Total: {{count}}"],
   user_total: ["共 {{count}} 人", "共 {{count}} 人", "{{count}} users"],
-  disable_title: [
-    "禁用用户「{{name}}」",
-    "停用使用者「{{name}}」",
-    "Disable user “{{name}}”"
-  ],
-  enable_title: [
-    "启用用户「{{name}}」",
-    "啟用使用者「{{name}}」",
-    "Enable user “{{name}}”"
-  ],
+  disable_title: ["禁用账号", "停用帳號", "Disable account"],
+  enable_title: ["启用账号", "啟用帳號", "Enable account"],
   disable_help: [
-    "禁用后该用户无法登录或继续访问受保护功能，原有角色和绑定信息会保留。确认禁用？",
-    "停用後該使用者無法登入或繼續存取受保護功能，原有角色和綁定資訊會保留。確認停用？",
-    "Disabling prevents this user from signing in or accessing protected features. Existing roles and linked contact details are kept. Disable this user?"
+    "禁用后该用户无法登录或继续访问受保护功能。\n原有角色和绑定信息会保留。",
+    "停用後，此使用者將無法登入或繼續存取受保護的功能。\n原有角色和綁定資訊會保留。",
+    "This user will no longer be able to sign in or access protected features. Their roles and linked contact details will be kept."
   ],
   enable_help: [
-    "启用后该用户可以重新登录，原有角色和绑定信息保持不变。确认启用？",
-    "啟用後該使用者可以重新登入，原有角色和綁定資訊保持不變。確認啟用？",
-    "Enabling allows this user to sign in again. Existing roles and linked contact details are kept. Enable this user?"
+    "启用后该用户可以重新登录，原有角色和绑定信息保持不变。",
+    "啟用後，此使用者可以重新登入，原有角色和綁定資訊將保持不變。",
+    "This user will be able to sign in again with the same roles and linked contact details."
   ],
   name_max: [
     "最长 {{max}} 字符",
@@ -209,12 +200,6 @@ export const userMessages = {
     "{{balance}} coins"
   ],
   resource_title: ["账户资源", "帳戶資源", "Account resources"],
-  resource_subtitle: [
-    "余额、账单和身份证件分开查看",
-    "餘額、帳單和身分證件分開檢視",
-    "Review balance, transactions and identity documents separately"
-  ],
-  wallet_description: ["实时账户余额", "即時帳戶餘額", "Live account balance"],
   coin_unit: ["天生币", "天生幣", "coins"],
   balance_live: [
     "按权限实时读取",

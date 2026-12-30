@@ -100,6 +100,20 @@ describe("UserDetailDrawer", () => {
     expect(screen.queryByText("C1")).toBeNull();
     expect(screen.queryByText("美式")).toBeNull();
   });
+  it("按读取权限显示资料分组，不把空状态当作已禁用或未认证", () => {
+    render(
+      <UserDetailDrawer
+        user={{ ...base, status: undefined, teacher_verified: undefined }}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("heading", { name: "账号资料" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "身份与学习" })).toBeVisible();
+    expect(screen.queryByText("已禁用")).toBeNull();
+    expect(screen.queryByText("未认证")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "账户资源" })).toBeNull();
+  });
+
   it("普通管理员只能查看认证状态", () => {
     render(
       <UserDetailDrawer

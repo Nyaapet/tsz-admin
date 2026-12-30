@@ -59,6 +59,12 @@ describe("EditUserModal", () => {
     expect(await screen.findByDisplayValue("Frank")).toBeInTheDocument();
   });
 
+  it("长用户 ID 沿用列表的首尾缩写，悬停仍可核对完整 ID", async () => {
+    const id = "10fc8183-91cc-4d78-baf2-0e5ed77483c3";
+    renderModal(vi.fn(), { ...user, id });
+    expect(await screen.findByTitle(id)).toHaveTextContent("10fc8183…83c3");
+  });
+
   it("保存成功：调用 update、提示已保存、关闭弹窗", async () => {
     const onClose = renderModal();
     const input = await screen.findByDisplayValue("Frank");
@@ -75,6 +81,7 @@ describe("EditUserModal", () => {
     fireEvent.change(input, { target: { value: "   " } });
     fireEvent.click(screen.getByText(/保\s?存/));
     expect(await screen.findByText("请输入用户昵称")).toBeInTheDocument();
+    expect(input).toHaveFocus();
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -125,7 +132,7 @@ describe("EditUserModal", () => {
 
   it("没有选中用户时不渲染弹窗，也不去预填昵称", () => {
     renderModal(vi.fn(), null);
-    expect(screen.queryByText("编辑用户")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue("Frank")).not.toBeInTheDocument();
   });
 });

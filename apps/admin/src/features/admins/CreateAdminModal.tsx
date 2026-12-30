@@ -194,7 +194,7 @@ export function CreateAdminModal({
         initialValues={{ phone: "", display_name: "", code: "" }}
         layout="vertical"
         requiredMark={false}
-        className="admin-account-form"
+        className="account-modal-form"
         onValuesChange={(changed, values) => {
           setHasInput(Object.values(values).some(Boolean));
           setFieldErrors((current) => ({

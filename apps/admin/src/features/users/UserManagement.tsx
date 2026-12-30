@@ -6,6 +6,7 @@ import {
   AccountListToolbar,
   useCompactAccountTable
 } from "@/components/AccountList";
+import { AccountModal } from "@/components/AccountModal";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 // 用户目录按独立权限展示资料；敏感资源在详情中按需读取。
@@ -17,15 +18,9 @@ import {
   Card,
   Tag,
   CopyableText,
-  Typography,
   RetryAlert
 } from "@tsz/ui/admin/display";
-import {
-  App,
-  Dropdown,
-  Modal,
-  pendingModalProps
-} from "@tsz/ui/admin/overlays";
+import { App, Dropdown, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import {
   ChevronDown,
@@ -40,6 +35,7 @@ import type { AdminUser, Role } from "@tsz/types";
 
 import { useAuthStore, usePermission } from "@/lib/auth";
 import { useSetUserStatus, useUserList } from "./api";
+import { UserAccountTarget, UserIdCopy } from "./UserAccountTarget";
 import { EditUserModal } from "./EditUserModal";
 import { roleLabel, levelColor } from "./labels";
 import type { UserFilterValues, UserRoleTab } from "./listQuery";
@@ -53,18 +49,6 @@ function roleTabs(t: ReturnType<typeof useUserTranslation>["t"]) {
     { label: t("role_teacher"), value: "teacher" as const },
     { label: t("role_student"), value: "student" as const }
   ];
-}
-
-function shortUserId(value: string): string {
-  return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
-}
-
-function UserIdCopy({ value }: { value: string }) {
-  return (
-    <Typography.Text ellipsis={{ tooltip: value }} copyable={{ text: value }}>
-      {shortUserId(value)}
-    </Typography.Text>
-  );
 }
 
 export function UserManagement() {
@@ -84,6 +68,9 @@ export function UserManagement() {
   const [pageSize, setPageSize] = useState(10);
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [dialogTrigger, setDialogTrigger] = useState<HTMLButtonElement | null>(
+    null
+  );
   const [openActionUserId, setOpenActionUserId] = useState<string | null>(null);
 
   const listQuery = useUserList({
@@ -309,7 +296,11 @@ export function UserManagement() {
             trigger={["hover", "click"]}
             classNames={{ root: "word-list-action-menu" }}
             menu={{
-              onClick: () => setOpenActionUserId(null),
+              onClick: ({ domEvent }) => {
+                // 消费菜单的回车键，避免打开弹窗后再触发关闭按钮。
+                if (domEvent.type === "keydown") domEvent.preventDefault();
+                setOpenActionUserId(null);
+              },
               items: [
                 {
                   key: "edit",
@@ -347,8 +338,12 @@ export function UserManagement() {
               aria-label={`${record.display_name} ${t("more_actions")}`}
               aria-haspopup="menu"
               aria-expanded={openActionUserId === record.id}
-              onClick={() => setOpenActionUserId(record.id)}
-              onFocus={() => setOpenActionUserId(record.id)}
+              onMouseEnter={(event) => setDialogTrigger(event.currentTarget)}
+              onKeyDown={(event) => setDialogTrigger(event.currentTarget)}
+              onClick={(event) => {
+                setDialogTrigger(event.currentTarget);
+                setOpenActionUserId(record.id);
+              }}
             >
               {t("more_actions")}
               <ChevronDown aria-hidden="true" />
@@ -393,11 +388,11 @@ export function UserManagement() {
       onRefresh={() => void listQuery.refetch()}
     >
       {statusTarget && (
-        <Modal
+        <AccountModal
           open
+          unmountFocusTarget={dialogTrigger}
           title={t(
-            statusTarget.status === "active" ? "disable_title" : "enable_title",
-            { name: statusTarget.display_name }
+            statusTarget.status === "active" ? "disable_title" : "enable_title"
           )}
           okText={verb}
           cancelText={t("cancel")}
@@ -409,14 +404,8 @@ export function UserManagement() {
           }}
           onOk={() => void confirmStatus()}
         >
-          <div className="user-management-action-target">
-            <strong>{statusTarget.display_name}</strong>
-            {canReadBasic && <UserIdCopy value={statusTarget.id} />}
-            {canReadSensitive && (statusTarget.phone || statusTarget.email) && (
-              <span>{statusTarget.phone ?? statusTarget.email}</span>
-            )}
-          </div>
-          <p>
+          <UserAccountTarget user={statusTarget} />
+          <p className="account-action-description">
             {t(
               statusTarget.status === "active" ? "disable_help" : "enable_help"
             )}
@@ -432,7 +421,7 @@ export function UserManagement() {
               }
             />
           )}
-        </Modal>
+        </AccountModal>
       )}
 
       <UserFilters
@@ -517,11 +506,20 @@ export function UserManagement() {
         onClose={() => setDetailUser(null)}
         onEdit={
           canEdit && selectedUser
-            ? () => setEditingUser(selectedUser)
+            ? (event) => {
+                setDialogTrigger(event.currentTarget);
+                setEditingUser(selectedUser);
+              }
             : undefined
         }
       />
-      <EditUserModal user={editingUser} onClose={() => setEditingUser(null)} />
+      {editingUser && (
+        <EditUserModal
+          user={editingUser}
+          returnFocusTo={dialogTrigger}
+          onClose={() => setEditingUser(null)}
+        />
+      )}
     </AccountListPage>
   );
 }

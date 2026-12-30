@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { AccountIdentity } from "./AccountList";
 import { Modal, type ModalProps } from "@tsz/ui/admin/overlays";
 import "./AccountModal.css";
 
@@ -14,5 +16,26 @@ export function AccountModal({
       width={width}
       className={`account-modal ${className}`.trim()}
     />
+  );
+}
+
+export function AccountModalTarget({
+  name,
+  src,
+  status,
+  children
+}: {
+  name: string;
+  src?: string;
+  status?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="account-modal-target">
+      <AccountIdentity name={name} src={src}>
+        {children}
+      </AccountIdentity>
+      {status}
+    </div>
   );
 }

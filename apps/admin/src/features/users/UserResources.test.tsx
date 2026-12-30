@@ -74,6 +74,18 @@ describe("用户资源独立授权", () => {
     expect(screen.queryByText("123456")).toBeNull();
     expect(state.wallet).not.toHaveBeenCalled();
   });
+  it("收回余额权限后，账单仍可打开但不显示先前读取的余额", async () => {
+    state.keys = ["users.read_coin_balance", "users.read_coin_entries"];
+    const result = mount();
+    await screen.findByText("9007199254740993 天生币");
+    state.keys = ["users.read_coin_entries"];
+    result.rerender(result.view());
+    fireEvent.click(screen.getByRole("button", { name: "查看天生币账单" }));
+    expect(await screen.findByText("100")).toBeVisible();
+    expect(screen.queryByText(/9007199254740993/)).toBeNull();
+    expect(screen.queryByText("123456")).toBeNull();
+    expect(state.wallet).toHaveBeenCalledOnce();
+  });
   it("无认证材料显示空态，不请求原件", async () => {
     state.keys = ["users.read_identity"];
     mount();

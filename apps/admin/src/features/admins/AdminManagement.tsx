@@ -9,7 +9,7 @@ import {
   AccountListToolbar,
   useCompactAccountTable
 } from "@/components/AccountList";
-import { AccountModal } from "@/components/AccountModal";
+import { AccountModal, AccountModalTarget } from "@/components/AccountModal";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { FilterForm } from "@tsz/ui/admin/editor";
@@ -68,15 +68,17 @@ function formatPhone(phone: string) {
 function AdminTarget({ admin }: { admin: Admin }) {
   const { t } = useAccessTranslation();
   return (
-    <div className="admin-modal-target">
-      <AccountIdentity name={admin.display_name}>
-        <span className="admin-modal-phone">{formatPhone(admin.phone)}</span>
-      </AccountIdentity>
-      <Badge
-        status={admin.status === "active" ? "success" : "default"}
-        text={t(admin.status === "active" ? "active" : "disabled")}
-      />
-    </div>
+    <AccountModalTarget
+      name={admin.display_name}
+      status={
+        <Badge
+          status={admin.status === "active" ? "success" : "default"}
+          text={t(admin.status === "active" ? "active" : "disabled")}
+        />
+      }
+    >
+      <span className="account-modal-contact">{formatPhone(admin.phone)}</span>
+    </AccountModalTarget>
   );
 }
 
@@ -586,7 +588,7 @@ export function AdminManagement() {
           onOk={() => void confirmAction()}
         >
           <AdminTarget admin={confirmation.record} />
-          <p className="admin-action-description">
+          <p className="account-action-description">
             {t(
               confirmation.kind === "reset"
                 ? "reset_password_effect"
@@ -631,7 +633,7 @@ export function AdminManagement() {
           <Form
             name="admin-edit"
             requiredMark={false}
-            className="admin-account-form"
+            className="account-modal-form"
             form={editForm}
             onFinishFailed={() => editInput.current?.focus()}
             layout="vertical"

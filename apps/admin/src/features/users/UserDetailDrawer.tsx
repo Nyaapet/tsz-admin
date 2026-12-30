@@ -1,7 +1,6 @@
 import { useUserTranslation } from "./i18n";
 // 详情资料按权限展示；余额、账单、证件分别按需请求。
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -9,6 +8,9 @@ import {
   Tag,
   CopyableText
 } from "@tsz/ui/admin/display";
+import { AccountIdentity } from "@/components/AccountList";
+import { Pencil } from "lucide-react";
+import { useId, type MouseEventHandler } from "react";
 import { Drawer } from "@tsz/ui/admin/overlays";
 import dayjs from "dayjs";
 import type { AdminUser } from "@tsz/types";
@@ -17,26 +19,22 @@ import { UserRegistrationRegion, UserResources } from "./UserResources";
 import { usePermission } from "@/lib/auth";
 import { RevokeTeacherButton } from "@/features/teacher-certification/RevokeTeacherButton";
 import { roleLabel, levelColor } from "./labels";
-import "./user-resources.css";
+import "./user-management.css";
 
 interface Props {
   user: AdminUser | null;
   onClose: () => void;
-  onEdit?: () => void;
+  onEdit?: MouseEventHandler<HTMLButtonElement>;
 }
 
 function fmt(t?: string): string {
   return t ? dayjs(t).format("YYYY-MM-DD HH:mm") : "-";
 }
 
-function avatarTone(name: string): number {
-  return (
-    [...name].reduce((sum, character) => sum + character.codePointAt(0)!, 0) % 4
-  );
-}
-
 export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
   const { t } = useUserTranslation();
+  const accountTitle = useId();
+  const learningTitle = useId();
   const canReadBasic = usePermission("users.read_basic");
   const canEdit = usePermission("users.edit");
   const canRevoke = usePermission("teacherapply.revoke");
@@ -102,26 +100,25 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
           {
             key: "roles",
             label: t("roles"),
-            children: (
-              <span className="user-management-drawer-roles">
-                {(user.roles ?? []).map((r) => roleLabel(r, t)).join(" / ") ||
-                  "-"}
-              </span>
-            )
+            children:
+              (user.roles ?? []).map((r) => roleLabel(r, t)).join(" / ") || "-"
           },
           {
             key: "teacher",
             label: t("teacher_certification"),
-            children: (
-              <div className="user-management-drawer-teacher">
-                <Tag color={user.teacher_verified ? "success" : "default"}>
-                  {user.teacher_verified ? t("verified") : t("unverified")}
-                </Tag>
-                {canRevoke && user.teacher_verified && (
-                  <RevokeTeacherButton userId={user.id} onSuccess={onClose} />
-                )}
-              </div>
-            )
+            children:
+              user.teacher_verified === undefined ? (
+                "—"
+              ) : (
+                <div className="user-detail-teacher">
+                  <Tag color={user.teacher_verified ? "success" : "default"}>
+                    {user.teacher_verified ? t("verified") : t("unverified")}
+                  </Tag>
+                  {canRevoke && user.teacher_verified && (
+                    <RevokeTeacherButton userId={user.id} onSuccess={onClose} />
+                  )}
+                </div>
+              )
           },
           {
             key: "level",
@@ -149,51 +146,54 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
     <Drawer
       open={!!user}
       onClose={onClose}
-      rootClassName="user-management-drawer user-detail-drawer"
-      size={680}
+      classNames={{ body: "user-detail-body" }}
+      size={640}
       title={t("user_detail_title")}
     >
       {user && (
         <>
-          <div className="user-management-drawer-person">
-            <Avatar
-              className="user-management-avatar"
-              data-avatar-tone={avatarTone(user.display_name)}
+          <Card size="small" className="user-detail-summary">
+            <AccountIdentity
+              name={user.display_name}
               src={canReadBasic ? user.avatar_url || undefined : undefined}
-              size={52}
             >
-              {user.display_name.trim().slice(0, 1) || "?"}
-            </Avatar>
-            <div className="user-management-drawer-person-copy">
-              <h2>{user.display_name}</h2>
-              <div className="user-management-drawer-person-status">
-                {canReadBasic && (
-                  <Badge
-                    status={user.status === "active" ? "success" : "default"}
-                    text={
-                      user.status === "active" ? t("active") : t("disabled")
-                    }
-                  />
-                )}
-                {user.is_online !== undefined && (
-                  <Badge
-                    status={user.is_online ? "success" : "default"}
-                    text={t(user.is_online ? "online" : "offline")}
-                  />
-                )}
-              </div>
-            </div>
+              {((canReadBasic && user.status) ||
+                user.is_online !== undefined) && (
+                <div className="user-detail-status">
+                  {canReadBasic && user.status && (
+                    <Badge
+                      status={user.status === "active" ? "success" : "default"}
+                      text={t(user.status === "active" ? "active" : "disabled")}
+                    />
+                  )}
+                  {user.is_online !== undefined && (
+                    <Badge
+                      status={user.is_online ? "success" : "default"}
+                      text={t(user.is_online ? "online" : "offline")}
+                    />
+                  )}
+                </div>
+              )}
+            </AccountIdentity>
             {canEdit && onEdit && (
-              <Button type="text" onClick={onEdit}>
+              <Button icon={<Pencil aria-hidden />} onClick={onEdit}>
                 {t("edit_name")}
               </Button>
             )}
-          </div>
-          <Card size="small" title={t("account_profile")}>
+          </Card>
+          <Card
+            size="small"
+            title={<h2 id={accountTitle}>{t("account_profile")}</h2>}
+            aria-labelledby={accountTitle}
+          >
             <Descriptions column={1} size="small" items={accountItems} />
           </Card>
           {learningItems.length > 0 && (
-            <Card size="small" title={t("identity_learning")}>
+            <Card
+              size="small"
+              title={<h2 id={learningTitle}>{t("identity_learning")}</h2>}
+              aria-labelledby={learningTitle}
+            >
               <Descriptions column={1} size="small" items={learningItems} />
             </Card>
           )}

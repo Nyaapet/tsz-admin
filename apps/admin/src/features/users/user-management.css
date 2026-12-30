@@ -1,25 +1,3 @@
-.user-management-avatar {
-  background: var(--ui-color-primary-bg);
-  color: var(--ui-color-primary-ink);
-  font-size: var(--ui-font-size);
-  font-weight: var(--ui-font-weight-semibold);
-}
-
-.user-management-avatar[data-avatar-tone="1"] {
-  background: var(--ui-color-success-bg);
-  color: var(--ui-color-success);
-}
-
-.user-management-avatar[data-avatar-tone="2"] {
-  background: var(--ui-color-warning-bg);
-  color: var(--ui-color-warning);
-}
-
-.user-management-avatar[data-avatar-tone="3"] {
-  background: var(--ui-color-info-bg);
-  color: var(--ui-color-info);
-}
-
 .user-management-roles {
   color: var(--ui-color-text);
   font-size: var(--ui-font-size);
@@ -49,240 +27,102 @@
   font-size: var(--ui-font-size-sm);
 }
 
-.user-management-drawer .ui-drawer-body {
+.user-target-id {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--ui-space-2);
+}
+
+.user-target-id > span:first-child {
+  flex: none;
+}
+
+.user-detail-body {
   display: grid;
   align-content: start;
   gap: var(--ui-space-4);
-  padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-6);
-}
-
-.user-management-drawer .ui-drawer-title {
-  font-size: var(--ui-font-size-title);
-  line-height: var(--ui-line-height-tight);
-}
-
-.user-management-drawer .ui-card {
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--ui-color-fill-alter);
-}
-
-.user-management-drawer .ui-card-body {
-  padding: var(--ui-space-4);
-}
-
-.user-management-drawer .ui-card-head {
-  min-height: auto;
-  padding: var(--ui-space-4) var(--ui-space-4) 0;
-  border-bottom: 0;
-}
-
-.user-management-drawer .ui-card-head-title {
-  font-size: var(--ui-font-size-section);
-  font-weight: var(--ui-font-weight-semibold);
-}
-
-.user-management-drawer-person {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2);
-}
-
-.user-management-drawer-person .ui-avatar {
-  flex: none;
-  font-size: var(--ui-font-size-subheading);
-}
-
-.user-management-drawer-person-copy {
-  min-width: 0;
-  flex: 1;
-}
-
-.user-management-drawer-person-copy h2 {
-  margin: 0;
-  font-size: var(--ui-font-size-heading);
-  font-weight: var(--ui-font-weight-semibold);
-}
-
-.user-management-drawer-person-status {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  margin-top: var(--ui-space-1);
-}
-
-.user-management-drawer-person > .ui-btn {
-  min-height: var(--ui-control-height);
-  padding-inline: var(--ui-space-4);
-  border-radius: var(--ui-border-radius-full);
-  color: var(--ui-color-link);
-  background: var(--ui-color-fill-alter);
-}
-
-.user-management-drawer-person > .ui-btn:hover {
-  background: var(--ui-color-primary-bg);
-}
-
-.user-management-drawer-teacher {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3);
-  padding: var(--ui-space-2) var(--ui-space-3);
-  border-radius: var(--ui-border-radius-dashboard-control);
-  background: var(--ui-color-fill-alter);
-}
-
-.user-management-drawer-teacher .ui-btn {
-  min-height: var(--ui-control-height);
-  padding-inline: var(--ui-space-3);
-  border-color: var(--ui-color-danger-border);
-  border-radius: var(--ui-border-radius-full);
-  background: var(--ui-color-bg-container);
-  color: var(--ui-color-error);
-  font-size: var(--ui-font-size-compact);
-}
-
-.user-management-drawer-teacher .ui-btn:hover {
-  border-color: var(--ui-color-error-border);
-  background: var(--ui-color-error-bg);
-  color: var(--ui-color-error-hover);
-}
-
-.user-management-drawer-teacher .ui-btn:focus-visible {
-  border-color: var(--ui-color-error-border);
-  background: var(--ui-color-error-bg);
-}
-
-.user-management-resource-list {
-  display: grid;
-}
-
-.user-management-resource {
-  padding-block: 2px;
-  border-bottom: 1px solid var(--ui-color-border-secondary);
-}
-
-.user-management-resource:last-child {
-  border-bottom: 0;
-}
-
-.user-management-resource-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ui-space-3);
-  min-height: var(--ui-control-height);
-}
-
-.user-management-resource-row > span {
-  font-size: var(--ui-font-size);
-}
-
-.user-management-resource-row .ui-btn {
-  min-height: var(--ui-control-height-sm);
-  padding-inline: var(--ui-space-2);
-  color: var(--ui-color-link);
-}
-
-.user-management-resource-chevron-open {
-  transform: rotate(180deg);
-}
-
-.user-management-resource-content {
-  padding: var(--ui-space-2) 0 var(--ui-space-1);
-}
-
-.user-management-drawer-title {
-  gap: var(--ui-space-3);
-}
-
-.user-management-drawer-title .ui-avatar {
-  flex: none;
-}
-
-.user-management-drawer .ui-descriptions {
-  font-size: var(--ui-font-size);
-}
-
-.user-management-drawer .ui-descriptions-item-label {
-  flex: 0 0 72px;
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-compact);
-}
-
-.user-management-drawer .ui-descriptions-item {
-  padding-block: 3px;
-}
-
-.user-management-drawer .ui-descriptions-item-content {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.user-management-drawer-roles {
-  color: var(--ui-color-text);
-}
-
-.user-management-edit-modal .ui-modal-content {
-  padding-top: var(--ui-space-2);
-}
-
-.user-management-edit-target {
-  padding: var(--ui-space-4);
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--ui-color-fill-alter);
-}
-
-.user-management-edit-target-name {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  font-size: var(--ui-font-size-section);
-  font-weight: var(--ui-font-weight-semibold);
-}
-
-.user-management-edit-target-name span {
-  padding: 2px var(--ui-space-2);
-  border-radius: var(--ui-border-radius-sm);
-  background: var(--ui-color-success-bg);
-  color: var(--ui-color-success);
-  font-size: var(--ui-font-size-sm);
-  font-weight: var(--ui-font-weight-medium);
-}
-
-.user-management-edit-target-contact,
-.user-management-edit-target-id {
-  margin-top: var(--ui-space-2);
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-compact);
-  overflow-wrap: anywhere;
-}
-
-.user-management-edit-target-id {
-  padding-top: var(--ui-space-2);
-  border-top: 1px solid var(--ui-color-border-secondary);
+  background: var(--ui-color-bg-layout);
   font-variant-numeric: tabular-nums;
 }
 
-.user-management-edit-form {
-  margin-top: var(--ui-space-4);
+.user-detail-body .ui-card-head {
+  padding: var(--ui-space-3) var(--ui-space-4);
 }
 
-.user-management-action-target {
-  display: grid;
-  gap: var(--ui-space-1);
-  margin-bottom: var(--ui-space-3);
-  padding: var(--ui-space-3);
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--ui-color-fill-alter);
-}
-
-.user-management-action-target > strong {
+.user-detail-body .ui-card-head h2 {
+  margin: 0;
+  font-size: var(--ui-font-size-topbar-name);
   font-weight: var(--ui-font-weight-semibold);
 }
 
-.user-management-action-target > :not(strong) {
+.user-detail-body .ui-card-body {
+  padding: var(--ui-space-1) var(--ui-space-4);
+}
+
+.user-detail-summary > .ui-card-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  padding-block: var(--ui-space-3);
+}
+
+.user-detail-summary .account-list-name {
+  font-size: var(--ui-font-size-section);
+}
+
+.user-detail-summary .ui-btn,
+.user-detail-teacher .ui-btn {
+  flex: none;
+  padding-inline: var(--ui-space-4);
+  border-radius: var(--ui-border-radius-full);
+}
+
+.user-detail-status,
+.user-detail-teacher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+
+.user-detail-status {
+  font-size: var(--ui-font-size-compact);
+}
+
+.user-detail-body .ui-descriptions-item {
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  min-height: var(--ui-control-height-comfortable);
+  padding: var(--ui-space-1) 0;
+}
+
+.user-detail-body .ui-descriptions-item + .ui-descriptions-item {
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+
+.user-detail-body .ui-descriptions-item-label {
+  flex: none;
+  max-width: 40%;
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-compact);
+}
+
+.user-detail-body .ui-descriptions-item-content {
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.user-detail-body .ui-typography-with-actions {
+  max-width: 100%;
+}
+
+.user-detail-body .ui-typography-copy {
+  color: var(--ui-color-text-secondary);
+}
+
+.user-detail-teacher {
+  justify-content: flex-end;
 }

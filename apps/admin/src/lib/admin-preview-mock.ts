@@ -246,7 +246,9 @@ export interface AdminPreviewMock {
     commit: (input: PermissionChangeInput) => Promise<PermissionChangeResponse>;
   };
   users: {
-    list: (query?: AdminUserListQuery) => Promise<unknown>;
+    list: AdminApi["users"]["list"];
+    update: AdminApi["users"]["update"];
+    setStatus: AdminApi["users"]["setStatus"];
     wallet: (id: string) => Promise<unknown>;
     entries: (id: string, query?: Record<string, unknown>) => Promise<unknown>;
     identityDocuments: (id: string) => Promise<CertificationFile[]>;
@@ -261,7 +263,7 @@ export function createAdminPreviewMock(): AdminPreviewMock {
     admins.map((item, index) => [item.id, permissionSeed(index)])
   );
   const versions = new Map(admins.map((item) => [item.id, 1]));
-  const previewUser: AdminUser = {
+  let previewUser: AdminUser = {
     id: "preview-user-01",
     display_name: "明亮林麝0693",
     avatar_url: "",
@@ -290,7 +292,17 @@ export function createAdminPreviewMock(): AdminPreviewMock {
   ];
   const previewSvg = (back: boolean) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" rx="28" fill="#dce7f8"/><text x="52" y="84" font-family="system-ui" font-size="32" font-weight="700" fill="#1f3f6d">中华人民共和国</text><text x="52" y="124" font-family="system-ui" font-size="28" fill="#1f3f6d">居民身份证</text><rect x="52" y="170" width="696" height="2" fill="#afc2df"/><text x="52" y="238" font-family="system-ui" font-size="24" fill="#345277">${back ? "国徽面 · 签发机关与有效期" : "人像面 · 明亮林麝0693"}</text><text x="52" y="420" font-family="system-ui" font-size="22" fill="#345277">01a25490-0d0e-720c-9558-670cad3fc65d</text></svg>`;
-  const users = {
+  const changeUser = (
+    id: string,
+    change: Partial<Pick<AdminUser, "display_name" | "status">>
+  ) => {
+    if (id !== previewUser.id) throw new Error("preview user not found");
+    previewUser = { ...previewUser, ...change };
+    return previewUser;
+  };
+  const users: AdminPreviewMock["users"] = {
+    update: async (id, { display_name }) => changeUser(id, { display_name }),
+    setStatus: async (id, status) => changeUser(id, { status }),
     list: async (query: AdminUserListQuery = {}) => ({
       items: [previewUser].filter((item) =>
         query.q ? `${item.display_name}${item.phone}`.includes(query.q) : true

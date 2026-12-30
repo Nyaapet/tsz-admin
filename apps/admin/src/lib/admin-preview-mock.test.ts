@@ -2,6 +2,26 @@ import { describe, expect, it } from "vitest";
 import { createAdminPreviewMock } from "./admin-preview-mock";
 
 describe("管理员管理预览 mock", () => {
+  it("本地用户编辑与启禁用仅改变当前预览，列表重读反映结果", async () => {
+    const { users } = createAdminPreviewMock();
+    const id = "preview-user-01";
+    await users.update(id, { display_name: "本地昵称" });
+    await users.setStatus(id, "disabled");
+    expect((await users.list()).items[0]).toMatchObject({
+      id,
+      display_name: "本地昵称",
+      status: "disabled"
+    });
+    await users.setStatus(id, "active");
+    expect((await users.list()).items[0]?.status).toBe("active");
+    expect(
+      (await createAdminPreviewMock().users.list()).items[0]?.display_name
+    ).toBe("明亮林麝0693");
+    await expect(
+      users.update("unrelated", { display_name: "不应保存" })
+    ).rejects.toThrow();
+  });
+
   it("提供可筛选分页的管理员列表和权限预览", async () => {
     const mock = createAdminPreviewMock();
 

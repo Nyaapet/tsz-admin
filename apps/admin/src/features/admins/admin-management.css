@@ -63,30 +63,12 @@
   margin-block: var(--ui-space-1);
 }
 
-.admin-account-form {
-  display: grid;
-  gap: var(--ui-space-4);
-}
-
-.admin-account-form .ui-form-item {
-  margin-block-end: 0;
-}
-
-.admin-account-form .ui-form-item-row {
-  gap: var(--ui-space-2);
-}
-
-.admin-account-form .ui-form-item-label label {
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-medium);
-}
-
 .admin-verification-code .ui-btn {
   flex: none;
 }
 
-.admin-modal-target,
 .admin-password-field {
+  margin-top: var(--ui-space-4);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -94,32 +76,6 @@
   padding: var(--ui-space-3) var(--ui-space-4);
   border-radius: var(--ui-border-radius-group);
   background: var(--ui-color-fill-alter);
-}
-
-.admin-modal-target {
-  margin-bottom: var(--ui-space-4);
-}
-
-.admin-modal-target .ui-badge {
-  flex: none;
-  font-size: var(--ui-font-size-compact);
-}
-
-.admin-modal-phone {
-  font-size: var(--ui-font-size-sm);
-  color: var(--ui-color-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.admin-action-description {
-  margin: 0;
-  line-height: var(--ui-line-height);
-  white-space: pre-line;
-}
-
-.admin-action-description + .ui-alert,
-.admin-password-field {
-  margin-top: var(--ui-space-4);
 }
 
 .admin-password-value {

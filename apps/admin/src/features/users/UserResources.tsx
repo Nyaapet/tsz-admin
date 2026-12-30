@@ -1,17 +1,19 @@
 import { useUserTranslation } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
   Button,
+  Card,
   Empty,
   Image,
   Spin,
   Typography
 } from "@tsz/ui/admin/display";
+import { SettingRow } from "@tsz/ui/admin/controls";
 import { Modal } from "@tsz/ui/admin/overlays";
 import {
   ArrowDownLeft,
@@ -59,7 +61,7 @@ function useUserWallet(userId: string, enabled: boolean) {
   });
 }
 
-function WalletResourceCard({
+function WalletResourceRow({
   userId,
   canReadBalance,
   canReadEntries,
@@ -73,59 +75,55 @@ function WalletResourceCard({
   const { t } = useUserTranslation();
   const query = useUserWallet(userId, canReadBalance);
   return (
-    <article className="user-resource-card user-resource-card-wallet">
-      <div className="user-resource-card-icon" aria-hidden="true">
-        <Coins size={18} />
-      </div>
-      <div className="user-resource-card-body">
-        <div className="user-resource-card-heading">
-          <div className="user-resource-card-heading-copy">
-            <h3>{t("wallet_title")}</h3>
-            <p>{t("wallet_description")}</p>
-          </div>
-          {!canReadBalance ? null : query.isPending ? (
-            <Spin size="small" />
-          ) : query.isError ? (
+    <SettingRow
+      className="user-resource-row"
+      title={
+        <span className="user-resource-name">
+          <Coins aria-hidden />
+          {t(canReadBalance ? "wallet_title" : "bills_title")}
+        </span>
+      }
+      action={
+        canReadEntries ? (
+          <Button
+            type="link"
+            size="small"
+            onClick={onOpenBills}
+            aria-label={t("view_bills")}
+          >
+            {t("view_bills_short")}
+            <ChevronRight aria-hidden />
+          </Button>
+        ) : undefined
+      }
+    >
+      {canReadBalance &&
+        (query.isPending ? (
+          <Spin size="small" />
+        ) : query.isError ? (
+          <span className="user-resource-error">
+            <Typography.Text type="danger">
+              {t("balance_failed")}
+            </Typography.Text>
             <Button
               type="text"
               size="small"
-              icon={<RefreshCw size={14} />}
+              icon={<RefreshCw />}
               aria-label={t("retry")}
               onClick={() => void query.refetch()}
             />
-          ) : canReadBalance && query.data ? (
-            <div className="user-resource-card-balance">
-              <strong>
-                {t(
-                  query.data.balance === "1"
-                    ? "coin_balance_one"
-                    : "coin_balance_other",
-                  { balance: query.data.balance }
-                )}
-              </strong>
-            </div>
-          ) : null}
-        </div>
-        {query.isError && (
-          <Typography.Text type="danger" className="user-resource-card-error">
-            {t("balance_failed")}
-          </Typography.Text>
-        )}
-        {canReadEntries && (
-          <div className="user-resource-card-footer">
-            <Button
-              type="link"
-              size="small"
-              onClick={onOpenBills}
-              aria-label={t("view_bills")}
-            >
-              {t("view_bills_short")}{" "}
-              <ChevronRight size={14} aria-hidden="true" />
-            </Button>
-          </div>
-        )}
-      </div>
-    </article>
+          </span>
+        ) : (
+          <span>
+            {t(
+              query.data.balance === "1"
+                ? "coin_balance_one"
+                : "coin_balance_other",
+              { balance: query.data.balance }
+            )}
+          </span>
+        ))}
+    </SettingRow>
   );
 }
 
@@ -145,7 +143,7 @@ function identityFiles(files: CertificationFile[]) {
   );
 }
 
-function IdentityResourceCard({
+function IdentityResourceRow({
   userId,
   onOpen
 }: {
@@ -156,47 +154,47 @@ function IdentityResourceCard({
   const query = useIdentityDocuments(userId, true);
   const count = query.data ? identityFiles(query.data).length : undefined;
   return (
-    <article className="user-resource-card user-resource-card-identity">
-      <div className="user-resource-card-icon" aria-hidden="true">
-        <FileBadge size={18} />
-      </div>
-      <div className="user-resource-card-body">
-        <div className="user-resource-card-heading">
-          <div>
-            <h3>{t("identity_title")}</h3>
-            <p className="user-resource-card-status">
-              {query.isPending
-                ? t("identity_loading")
-                : query.isError
-                  ? t("identity_failed")
-                  : count
-                    ? t("identity_count", { count })
-                    : t("identity_none")}
-            </p>
-          </div>
-          {query.isError && (
-            <Button
-              type="text"
-              size="small"
-              icon={<RefreshCw size={14} />}
-              aria-label={t("retry")}
-              onClick={() => void query.refetch()}
-            />
-          )}
-        </div>
-        <div className="user-resource-card-footer">
+    <SettingRow
+      className="user-resource-row"
+      title={
+        <span className="user-resource-name">
+          <FileBadge aria-hidden />
+          {t("identity_title")}
+        </span>
+      }
+      action={
+        <Button
+          type="link"
+          size="small"
+          onClick={onOpen}
+          aria-label={t("view_identity")}
+        >
+          {t("view_identity_short")}
+          <ChevronRight aria-hidden />
+        </Button>
+      }
+    >
+      {query.isError ? (
+        <span className="user-resource-error">
+          <Typography.Text type="danger">
+            {t("identity_failed")}
+          </Typography.Text>
           <Button
-            type="link"
+            type="text"
             size="small"
-            onClick={onOpen}
-            aria-label={t("view_identity")}
-          >
-            {t("view_identity_short")}{" "}
-            <ChevronRight size={14} aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-    </article>
+            icon={<RefreshCw />}
+            aria-label={t("retry")}
+            onClick={() => void query.refetch()}
+          />
+        </span>
+      ) : query.isPending ? (
+        t("identity_loading")
+      ) : count ? (
+        t("identity_count", { count })
+      ) : (
+        t("identity_none")
+      )}
+    </SettingRow>
   );
 }
 
@@ -244,13 +242,15 @@ function BillsModal({
       centered
     >
       <div className="user-ledger-summary">
-        <div>
-          <span>{t("current_balance")}</span>
-          <strong>
-            {wallet.isPending ? "…" : (wallet.data?.balance ?? "-")}
-            <small>{t("coin_unit")}</small>
-          </strong>
-        </div>
+        {canReadBalance && (
+          <div>
+            <span>{t("current_balance")}</span>
+            <strong>
+              {wallet.isPending ? "…" : (wallet.data?.balance ?? "-")}
+              <small>{t("coin_unit")}</small>
+            </strong>
+          </div>
+        )}
         <span>
           {t("ledger_summary", { count: query.data?.pagination.total ?? 0 })}
         </span>
@@ -512,6 +512,7 @@ export function UserResources({
   userName?: string;
 }) {
   const { t } = useUserTranslation();
+  const titleId = useId();
   const canReadBalance = usePermission("users.read_coin_balance");
   const canReadEntries = usePermission("users.read_coin_entries");
   const canReadIdentity = usePermission("users.read_identity");
@@ -519,29 +520,26 @@ export function UserResources({
   const [identityOpen, setIdentityOpen] = useState(false);
   if (!canReadBalance && !canReadEntries && !canReadIdentity) return null;
   return (
-    <section className="user-resources" aria-labelledby="user-resources-title">
-      <div className="user-resources-heading">
-        <div>
-          <h2 id="user-resources-title">{t("resource_title")}</h2>
-          <p>{t("resource_subtitle")}</p>
-        </div>
-      </div>
-      <div className="user-resource-grid">
-        {(canReadBalance || canReadEntries) && (
-          <WalletResourceCard
-            userId={userId}
-            canReadBalance={canReadBalance}
-            canReadEntries={canReadEntries}
-            onOpenBills={() => setBillsOpen(true)}
-          />
-        )}
-        {canReadIdentity && (
-          <IdentityResourceCard
-            userId={userId}
-            onOpen={() => setIdentityOpen(true)}
-          />
-        )}
-      </div>
+    <Card
+      size="small"
+      role="region"
+      aria-labelledby={titleId}
+      title={<h2 id={titleId}>{t("resource_title")}</h2>}
+    >
+      {(canReadBalance || canReadEntries) && (
+        <WalletResourceRow
+          userId={userId}
+          canReadBalance={canReadBalance}
+          canReadEntries={canReadEntries}
+          onOpenBills={() => setBillsOpen(true)}
+        />
+      )}
+      {canReadIdentity && (
+        <IdentityResourceRow
+          userId={userId}
+          onOpen={() => setIdentityOpen(true)}
+        />
+      )}
       {canReadEntries && (
         <BillsModal
           userId={userId}
@@ -558,7 +556,7 @@ export function UserResources({
           onClose={() => setIdentityOpen(false)}
         />
       )}
-    </section>
+    </Card>
   );
 }
 
