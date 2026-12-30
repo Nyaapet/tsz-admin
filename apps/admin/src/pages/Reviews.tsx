@@ -168,7 +168,7 @@ function ReviewQueue({ adminId }: { adminId: string }) {
           applyQuery({
             ...initialReviewQuery,
             page_size: query.page_size,
-            q: q?.trim(),
+            q: q?.trim() || undefined,
             review_state
           })
         }

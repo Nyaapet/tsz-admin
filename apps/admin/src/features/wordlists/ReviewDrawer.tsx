@@ -94,7 +94,10 @@ export function ReviewDrawer({
   const [requestId, select] = useState<string>();
   const [current, showCurrent] = useState(false);
   const [paging, setPaging] = useState({ key: "", page: 1 });
-  const [decision, setDecision] = useState<Decision>();
+  const [decision, setDecision] = useState<Decision & { revoked?: boolean }>();
+  // 同一管理员重新获权也必须重新打开确认，不能恢复一度失效的提交。
+  if (decision && !canReview && !decision.revoked)
+    setDecision({ ...decision, revoked: true });
   const [draft, setDraft] = useState({ key: "", text: "" });
   const [uncertain, setUncertain] = useState<string>();
   const scroll = useRef<HTMLDivElement>(null);
@@ -324,7 +327,7 @@ export function ReviewDrawer({
           decision={decision}
           ownerName={list.owner_name}
           live={live}
-          canReview={canReview}
+          canReview={canReview && !decision.revoked}
           reason={draft.key === key ? draft.text : ""}
           onReason={(text) => setDraft({ key, text })}
           unconfirmed={uncertain === key || reviews.isError}
@@ -338,6 +341,10 @@ export function ReviewDrawer({
           recheck={recheck}
           onForbidden={onForbidden}
           onCancel={() => {
+            if (decision.revoked) {
+              setDraft({ key: "", text: "" });
+              if (canReview) void reviews.refetch();
+            }
             setDecision(undefined);
           }}
           onSuccess={async () => {

@@ -731,14 +731,18 @@ it("审核队列仅在提交时查询，清除关键字后可继续输入", asyn
   expect(keyword).toHaveFocus();
   expect(api.wordlists.management).toHaveBeenCalledTimes(2);
   fireEvent.click(search);
+  await waitFor(() => expect(screen.queryByText(/筛选条件已修改/)).toBeNull());
+  fireEvent.change(keyword, { target: { value: "    " } });
+  fireEvent.click(search);
+  await waitFor(() => expect(screen.queryByText(/筛选条件已修改/)).toBeNull());
+  expect(api.wordlists.management).toHaveBeenCalledTimes(3);
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
       {
         page: 1,
         page_size: 20,
         include_stats: true,
-        review_state: "pending",
-        q: ""
+        review_state: "pending"
       },
       expect.anything()
     )
@@ -1809,34 +1813,48 @@ it("提交结果不明，核对发现已被他人处理就退回只读记录", a
   expect(drawer.queryByText("通过并公开")).toBeNull();
   expect(api.wordlists.decision).toHaveBeenCalledOnce();
 });
-it("权限收回不能继续确认，仍可读取原理由", async () => {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, staleTime: Infinity } }
-  });
-  const renderPage = () => (
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <FeedbackApp>
-          <ReviewsPage />
-        </FeedbackApp>
-      </QueryClientProvider>
-    </MemoryRouter>
-  );
-  const app = render(renderPage());
-  const drawer = await openReview();
-  fireEvent.click(await drawer.findByRole("button", { name: /驳\s*回/ }));
-  fireEvent.change(screen.getByLabelText("驳回原因"), {
-    target: { value: "核对释义" }
-  });
-  permissions.allowed = false;
-  app.rerender(renderPage());
-  expect(screen.getByText(/审核权限已被收回/)).toBeVisible();
-  expect(screen.getByLabelText("驳回原因")).toHaveValue("核对释义");
-  expect(screen.queryByText("确认驳回")).toBeNull();
-  fireEvent.click(screen.getByText("返回审核记录"));
-  expect(drawer.queryByText("通过并公开")).toBeNull();
-  expect(api.wordlists.decision).not.toHaveBeenCalled();
-});
+it.each([false, true])(
+  "权限收回不能继续确认，仍可读取原理由，恢复权限=%s",
+  async (restore) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } }
+    });
+    const renderPage = () => (
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <FeedbackApp>
+            <ReviewsPage />
+          </FeedbackApp>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    const app = render(renderPage());
+    const drawer = await openReview();
+    fireEvent.click(await drawer.findByRole("button", { name: /驳\s*回/ }));
+    fireEvent.change(screen.getByLabelText("驳回原因"), {
+      target: { value: "核对释义" }
+    });
+    permissions.allowed = false;
+    app.rerender(renderPage());
+    expect(screen.getByText(/审核权限已被收回/)).toBeVisible();
+    expect(screen.getByLabelText("驳回原因")).toHaveValue("核对释义");
+    expect(screen.queryByText("确认驳回")).toBeNull();
+    if (restore) {
+      permissions.allowed = true;
+      app.rerender(renderPage());
+      expect(screen.queryByText("确认驳回")).toBeNull();
+      expect(screen.getByLabelText("驳回原因")).toHaveAttribute("readonly");
+    }
+    fireEvent.click(screen.getByText("返回审核记录"));
+    if (restore) {
+      const fresh = await drawer.findByRole("button", { name: /驳\s*回/ });
+      await waitFor(() => expect(fresh).toBeEnabled());
+      fireEvent.click(fresh);
+      expect(screen.getByLabelText("驳回原因")).toHaveValue("");
+    } else expect(drawer.queryByText("通过并公开")).toBeNull();
+    expect(api.wordlists.decision).not.toHaveBeenCalled();
+  }
+);
 
 it("回读审核记录时不把缓存的当前内容作为快照显示", async () => {
   const client = new QueryClient({
