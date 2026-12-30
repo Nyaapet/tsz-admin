@@ -8,27 +8,34 @@ import {
   type AccessKey
 } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
-import { SelectionBar } from "@tsz/ui/admin/editor";
-import { FilterChip } from "@tsz/ui/admin/controls";
+import {
+  AccountListPage,
+  AccountListToolbar,
+  useCompactAccountTable
+} from "@/components/AccountList";
+import { FilterActions, FilterForm, SelectionBar } from "@tsz/ui/admin/editor";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
-  ChevronRightIcon,
+  ChevronDown,
   HistoryIcon,
   InfoIcon,
   MinusIcon,
   PlusIcon,
-  RotateCwIcon,
   SearchIcon,
   TagsIcon,
   UsersRoundIcon,
   XIcon
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Drawer, Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import {
+  App,
+  Drawer,
+  Dropdown,
+  Modal,
+  pendingModalProps
+} from "@tsz/ui/admin/overlays";
 import {
   Alert,
-  Breadcrumb,
-  PageHeader,
   Button,
   Card,
   Flex,
@@ -45,8 +52,7 @@ import {
   Form,
   Input,
   Radio,
-  Select,
-  Segmented
+  Select
 } from "@tsz/ui/admin/forms";
 import { Pagination } from "@tsz/ui/admin/table";
 import type { Dayjs } from "dayjs";
@@ -80,6 +86,81 @@ const TAG_COLORS = [
   { value: "red", label: "红色" },
   { value: "purple", label: "紫色" }
 ] as const;
+
+function PermissionCellText({ children }: { children: string }) {
+  return (
+    <Typography.Text ellipsis={{ rows: 2, tooltip: children }}>
+      {children}
+    </Typography.Text>
+  );
+}
+
+function PermissionRowActions({
+  name,
+  onDetails,
+  onViewAdmins,
+  onManageTags,
+  busy
+}: {
+  name: string;
+  onDetails: () => void;
+  onViewAdmins: () => void;
+  onManageTags: () => void;
+  busy: boolean;
+}) {
+  const { t } = useAccessTranslation();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="account-list-actions">
+      <Button type="link" size="small" onClick={onDetails}>
+        {t("view_details")}
+      </Button>
+      <Dropdown
+        placement="bottomRight"
+        trigger={["hover", "click"]}
+        open={open}
+        onOpenChange={setOpen}
+        classNames={{ root: "word-list-action-menu" }}
+        menu={{
+          items: [
+            {
+              key: "admins",
+              label: t("view_administrators"),
+              icon: <UsersRoundIcon size={14} />,
+              onClick: onViewAdmins
+            },
+            { type: "divider" },
+            {
+              key: "tags",
+              label: t("set_tags"),
+              icon: <TagsIcon size={14} />,
+              disabled: busy,
+              onClick: onManageTags
+            }
+          ],
+          onClick: ({ domEvent }) => {
+            // 菜单项随弹层卸载，抽屉关闭时应回到本行“更多”。
+            if (domEvent.type === "keydown") domEvent.preventDefault();
+            trigger.current?.focus({ preventScroll: true });
+          }
+        }}
+      >
+        <Button
+          ref={trigger}
+          type="text"
+          size="small"
+          className="account-list-more"
+          aria-label={`${name} ${t("more")}`}
+          onClick={() => setOpen(true)}
+        >
+          {t("more")}
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </Dropdown>
+    </div>
+  );
+}
 
 function GrantedAdmins({
   permissionKey,
@@ -695,19 +776,28 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
   );
 }
 
+interface PermissionFilters {
+  search?: string;
+  module?: string;
+  kind?: string;
+  risk?: string;
+  tagFilter?: string[];
+}
+
 export function PermissionManagement() {
-  const { t } = useAccessTranslation();
+  const { t, i18n } = useAccessTranslation();
   const { message } = App.useApp();
   const client = useQueryClient();
+  const compactTable = useCompactAccountTable();
+  const resultCount = useRef<HTMLSpanElement>(null);
   const catalog = useQuery({
     queryKey: ["permission-system", "catalog"],
     queryFn: api.permissionSystem.catalog
   });
-  const [search, setSearch] = useState("");
-  const [module, setModule] = useState<string>();
-  const [kind, setKind] = useState<string>();
-  const [risk, setRisk] = useState<string>();
-  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [filters, setFilters] = useState<PermissionFilters>({});
+  const { search = "", module, kind, risk, tagFilter = [] } = filters;
   const [showDescription, setShowDescription] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [batchAction, setBatchAction] = useState<"grant" | "revoke">();
@@ -804,6 +894,15 @@ export function PermissionManagement() {
       accessLabel(p.label, t)
     ])
   );
+  // 刷新后仅移除完整目录中已下线的权限，筛选外的选择仍用于批量操作。
+  if (
+    catalog.isSuccess &&
+    selected.some((key) => !Object.hasOwn(permissionLabels, key))
+  ) {
+    setSelected(selected.filter((key) => Object.hasOwn(permissionLabels, key)));
+    // 权限范围已变化，保留有效勾选，由操作者重新发起批量变更。
+    setBatchAction(undefined);
+  }
   const tags = catalog.data?.tags ?? [];
   const detailsPermission = detailsKey
     ? catalog.data?.permissions.find((item) => item.key === detailsKey)
@@ -869,6 +968,9 @@ export function PermissionManagement() {
             tag.permissions.includes(permission.key)
         ))
   );
+  const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
+  if (catalog.isSuccess && page > lastPage) setPage(lastPage);
+  // 表格负责分页，其他页中仍匹配的权限不计入“筛选外”。
   const filteredOutSelected = selected.filter(
     (key) => !rows.some((permission) => permission.key === key)
   ).length;
@@ -884,199 +986,196 @@ export function PermissionManagement() {
     accessLabel(RISK_LABELS[value] ?? value, t);
   const kindLabel = (value: string) =>
     t((KIND_LABELS[value] ?? value) as AccessKey);
-  const resetFilters = () => {
-    setSearch("");
-    setModule(undefined);
-    setKind(undefined);
-    setRisk(undefined);
-    setTagFilter([]);
+  const kindOptions = (["all", "page", "action", "scope"] as const).map(
+    (value) => {
+      const label = value === "all" ? t("all_permissions") : kindLabel(value);
+      const count = catalog.data?.permissions.filter(
+        (permission) => value === "all" || permission.kind === value
+      ).length;
+      return {
+        value,
+        label: count === undefined ? label : `${label} ${count}`
+      };
+    }
+  );
+  // 固定列按列宽排版，避免范围说明或英文操作挤占中间的滚动区域。
+  const columnWidth = (regular: number, compact: number, english: number) =>
+    i18n.language.startsWith("en") ? english : compactTable ? compact : regular;
+  const applyFilters = (next: PermissionFilters) => {
+    setFilters(next);
+    setPage(1);
   };
+  const resetFilters = () => applyFilters({});
   return (
-    <Flex vertical className="admin-list-page permission-library">
-      <PageHeader
-        className="permission-heading"
-        title={t("permission_management")}
-        breadcrumb={<Breadcrumb items={[{ title: t("user_management") }]} />}
-        actions={
-          <Space wrap size={12}>
-            <Button icon={<HistoryIcon />} onClick={() => setAudits(true)}>
-              {t("change_history")}
-            </Button>
-            <Button icon={<TagsIcon />} onClick={() => openTagManager()}>
-              {t("manage_tags")}
-            </Button>
+    <AccountListPage
+      title={t("permission_management")}
+      meta={
+        catalog.data && (
+          <Space size={16} wrap>
+            <span>
+              {t("business_modules")} {modules.size}
+            </span>
+            <span>
+              {t("permission_tag_count")} {tags.length}
+            </span>
           </Space>
+        )
+      }
+      refreshLabel={t("refresh")}
+      refreshing={catalog.isFetching}
+      onRefresh={() => void catalog.refetch()}
+      actions={
+        <>
+          <Button icon={<HistoryIcon />} onClick={() => setAudits(true)}>
+            {t("change_history")}
+          </Button>
+          <Button icon={<TagsIcon />} onClick={() => openTagManager()}>
+            {t("manage_tags")}
+          </Button>
+        </>
+      }
+    >
+      <FilterForm
+        className="permission-filters"
+        onFinish={() => {
+          // 目录即时筛选。提交时整理关键词并将键盘焦点移到匹配数。
+          applyFilters({ ...filters, search: search.trim() });
+          resultCount.current?.focus();
+        }}
+        actions={
+          <FilterActions
+            submitLabel={t("search")}
+            resetLabel={t("reset")}
+            onReset={resetFilters}
+          />
         }
       >
-        <Space size={16} wrap className="permission-stats">
-          <Typography.Text type="secondary">
-            {t("business_modules")}
-            <Typography.Text strong>{modules.size}</Typography.Text>
-          </Typography.Text>
-          <Typography.Text type="secondary">
-            {t("permission_tag_count")}
-            <Typography.Text strong>{tags.length}</Typography.Text>
-          </Typography.Text>
-        </Space>
-      </PageHeader>
-      <Card className="permission-filter-panel" size="small">
-        <div className="permission-filter-types">
-          <Segmented
-            className="permission-segmented"
-            variant="surface"
-            aria-label={t("permission_list")}
-            value={kind ?? "all"}
-            options={(["all", "page", "action", "scope"] as const).map(
-              (value) => ({
-                value,
-                label: `${value === "all" ? t("all_permissions") : kindLabel(value)} ${
-                  (catalog.data?.permissions ?? []).filter(
-                    (permission) => value === "all" || permission.kind === value
-                  ).length
-                }`
-              })
-            )}
-            onChange={(value) => setKind(value === "all" ? undefined : value)}
+        <Form.Item label={t("keyword")}>
+          <Input
+            type="search"
+            placeholder={t("permission_name_description")}
+            allowClear
+            value={search}
+            prefix={<SearchIcon aria-hidden="true" />}
+            onChange={(e) =>
+              applyFilters({ ...filters, search: e.target.value })
+            }
           />
-          <div
-            className="permission-risk-filters"
-            role="group"
+        </Form.Item>
+        <Form.Item label={t("module")} className="permission-module-filter">
+          <Select
+            aria-label={t("module")}
+            allowClear
+            placeholder={t("all")}
+            value={module}
+            onChange={(value) => applyFilters({ ...filters, module: value })}
+            options={[...modules].map((value) => ({
+              value,
+              label: accessLabel(MODULE_LABELS[value] ?? value, t)
+            }))}
+          />
+        </Form.Item>
+        <Form.Item label={t("permission_tags")}>
+          <Select
+            aria-label={t("permission_tags")}
+            mode="multiple"
+            allowClear
+            placeholder={t("all")}
+            value={tagFilter}
+            onChange={(value) => applyFilters({ ...filters, tagFilter: value })}
+            options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
+          />
+        </Form.Item>
+        <Form.Item label={t("risk")}>
+          <Select
             aria-label={t("risk")}
-          >
-            {(["high", "medium", "low"] as const).map((value) => (
-              <FilterChip
-                key={value}
-                icon={
-                  <span
-                    className={`permission-risk-dot is-${value}`}
-                    aria-hidden="true"
-                  />
-                }
-                pressed={risk === value}
-                onPressedChange={(pressed) =>
-                  setRisk(pressed ? value : undefined)
-                }
-              >
-                {riskLabel(value)}
-              </FilterChip>
-            ))}
-          </div>
-        </div>
-        <div className="permission-filter-fields">
-          <Form.Item label={t("keyword")} className="permission-keyword-field">
-            <Input.Search
-              placeholder={t("permission_name_description")}
-              allowClear
-              value={search}
-              prefix={<SearchIcon aria-hidden="true" />}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </Form.Item>
-          <Form.Item label={t("module")}>
-            <Select
-              aria-label={t("module")}
-              allowClear
-              placeholder={t("all")}
-              value={module}
-              onChange={setModule}
-              options={[...modules].map((value) => ({
-                value,
-                label: accessLabel(MODULE_LABELS[value] ?? value, t)
-              }))}
-            />
-          </Form.Item>
-          <Form.Item label={t("permission_tags")}>
-            <Select
-              aria-label={t("permission_tags")}
-              mode="multiple"
-              allowClear
-              placeholder={t("all")}
-              value={tagFilter}
-              onChange={setTagFilter}
-              options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
-            />
-          </Form.Item>
-          <Button
-            type="text"
-            icon={<RotateCwIcon />}
-            className="permission-reset"
-            onClick={resetFilters}
-          >
-            {t("reset")}
-          </Button>
-        </div>
-      </Card>
-      <Card size="small" className="permission-results-panel">
+            allowClear
+            placeholder={t("all")}
+            value={risk}
+            onChange={(value) => applyFilters({ ...filters, risk: value })}
+            options={["high", "medium", "low"].map((value) => ({
+              value,
+              label: riskLabel(value)
+            }))}
+          />
+        </Form.Item>
+      </FilterForm>
+      <Card size="small" className="permission-results">
         {catalog.isError && (
           <RetryAlert
             showIcon
             title={t("could_not_load_permissions_9d864c")}
             description={<AdminRequestError error={catalog.error} />}
-            className="admin-list-notice"
             retryLabel={t("try_again")}
             onRetry={() => void catalog.refetch()}
             retrySize="small"
           />
         )}
+        {selected.length > 0 && (
+          <div className="permission-batch-actions">
+            <SelectionBar
+              variant="inset"
+              label={t("batch_permissions")}
+              count={
+                filteredOutSelected
+                  ? t("selected_with_filtered_out", {
+                      count: selected.length,
+                      outside: filteredOutSelected
+                    })
+                  : t("selected_count", { count: selected.length })
+              }
+            >
+              <Button onClick={() => setBatchAction("grant")}>
+                <UsersRoundIcon aria-hidden="true" />
+                {t("grant_access_in_bulk")}
+              </Button>
+              <Button danger onClick={() => setBatchAction("revoke")}>
+                <MinusIcon aria-hidden="true" />
+                {t("revoke_access")}
+              </Button>
+              <Button type="text" onClick={() => openTagManager()}>
+                <TagsIcon aria-hidden="true" />
+                {t("batch_manage_tags")}
+              </Button>
+            </SelectionBar>
+          </div>
+        )}
         <Table
           toolbar={
-            selected.length ? (
-              <SelectionBar
-                variant="inset"
-                label={t("batch_permissions")}
-                count={
-                  filteredOutSelected
-                    ? t("selected_with_filtered_out", {
-                        count: selected.length,
-                        outside: filteredOutSelected
-                      })
-                    : t("selected_count", { count: selected.length })
-                }
-              >
-                <Button type="primary" onClick={() => setBatchAction("grant")}>
-                  <UsersRoundIcon aria-hidden="true" />
-                  {t("grant_access_in_bulk")}
-                </Button>
-                <Button danger onClick={() => setBatchAction("revoke")}>
-                  <MinusIcon aria-hidden="true" />
-                  {t("revoke_access")}
-                </Button>
-                <Button type="text" onClick={() => openTagManager()}>
-                  <TagsIcon aria-hidden="true" />
-                  {t("batch_manage_tags")}
-                </Button>
-              </SelectionBar>
-            ) : (
-              <div className="permission-result-title">
-                <Typography.Title level={2}>
-                  {t("permission_list")}
-                </Typography.Title>
-                <Typography.Text type="secondary">
-                  {t("permission_total", { count: rows.length })}
-                </Typography.Text>
-              </div>
-            )
+            <AccountListToolbar
+              label={t("permission_list")}
+              value={kind ?? "all"}
+              options={kindOptions}
+              onChange={(value) =>
+                applyFilters({
+                  ...filters,
+                  kind: value === "all" ? undefined : value
+                })
+              }
+              total={
+                catalog.data && (
+                  <span ref={resultCount} tabIndex={-1}>
+                    {t("permission_total", { count: rows.length })}
+                  </span>
+                )
+              }
+            />
           }
           toolbarExtra={
-            selected.length ? undefined : (
-              <Button
-                type="text"
-                aria-pressed={showDescription}
-                onClick={() => setShowDescription((value) => !value)}
-              >
-                <InfoIcon aria-hidden="true" />
-                {t(
-                  showDescription
-                    ? "collapse_description"
-                    : "expand_description"
-                )}
-              </Button>
-            )
+            <Button
+              type="text"
+              aria-pressed={showDescription}
+              onClick={() => setShowDescription((value) => !value)}
+            >
+              <InfoIcon aria-hidden="true" />
+              {t(
+                showDescription ? "collapse_description" : "expand_description"
+              )}
+            </Button>
           }
-
           tableId="permission-catalog"
           locale={{
-            emptyText: (
+            emptyText: !catalog.isError && (
               <TableEmptyState
                 message={t("no_permissions")}
                 filtered={
@@ -1088,15 +1187,16 @@ export function PermissionManagement() {
                     tagFilter.length
                   )
                 }
-                onResetFilters={() => {
-                  resetFilters();
-                }}
+                onResetFilters={resetFilters}
               />
             )
           }}
           rowKey="key"
+          rowClassName={(permission) =>
+            permission.key === detailsKey ? "account-list-row-selected" : ""
+          }
           size="middle"
-          scroll={{ x: 1480 }}
+          scroll={{ x: "100%" }}
           loading={catalog.isLoading}
           refreshing={catalog.isRefetching}
           dataSource={rows}
@@ -1109,32 +1209,36 @@ export function PermissionManagement() {
           columns={[
             {
               title: t("risk"),
-              width: 92,
+              width: columnWidth(92, 80, 126),
               dataIndex: "risk_level",
               render: (value: string) => (
                 <span className={`permission-risk-label is-${value}`}>
                   <span aria-hidden="true" />
-                  {accessLabel(RISK_LABELS[value] ?? value, t)}
+                  {riskLabel(value)}
                 </span>
               )
             },
             {
               title: t("permission_name"),
-              width: 220,
+              width: columnWidth(210, 148, 200),
               fixed: "left",
+              ellipsis: true,
               dataIndex: "label",
               render: (label: string, permission) => (
                 <div className="permission-name-cell">
                   <Button
-                    type="text"
-                    className="permission-name-button"
+                    type="link"
+                    className="account-list-name"
+                    title={accessLabel(label, t)}
                     onClick={() => setDetailsKey(permission.key)}
                   >
                     {accessLabel(label, t)}
-                    <ChevronRightIcon aria-hidden="true" />
                   </Button>
                   {permission.kind === "scope" && (
-                    <Typography.Text type="secondary">
+                    <Typography.Text
+                      type="secondary"
+                      title={t("permission_scope_notice")}
+                    >
                       {t("permission_scope_notice")}
                     </Typography.Text>
                   )}
@@ -1146,8 +1250,11 @@ export function PermissionManagement() {
                   {
                     title: t("description_b110d4"),
                     dataIndex: "description",
-                    render: (description: string) =>
-                      accessLabel(description, t),
+                    render: (description: string) => (
+                      <PermissionCellText>
+                        {accessLabel(description, t)}
+                      </PermissionCellText>
+                    ),
                     width: 340
                   }
                 ]
@@ -1155,41 +1262,41 @@ export function PermissionManagement() {
             {
               key: "所属板块",
               title: t("module"),
-              width: 140,
+              width: columnWidth(132, 108, 130),
               render: (_, p) => (
-                <Typography.Text>
+                <PermissionCellText>
                   {permissionModules(p)
                     .map((key) => accessLabel(MODULE_LABELS[key] ?? key, t))
                     .join(" / ")}
-                </Typography.Text>
+                </PermissionCellText>
               )
             },
             {
               key: "权限类型",
               title: t("permission_type"),
-              width: 96,
+              width: columnWidth(80, 56, 80),
               render: (_, p) => (
                 <Typography.Text type="secondary">
-                  {t((KIND_LABELS[p.kind] ?? p.kind) as AccessKey)}
+                  {kindLabel(p.kind)}
                 </Typography.Text>
               )
             },
             {
               key: "前置权限",
               title: t("required_permissions_label"),
-              width: 240,
+              width: columnWidth(198, 112, 198),
               render: (_, p) => (
-                <span title={p.requires.join(t("list_separator"))}>
+                <PermissionCellText>
                   {p.requires
                     .map((key) => permissionLabels[key] ?? key)
                     .join(t("list_separator")) || t("none")}
-                </span>
+                </PermissionCellText>
               )
             },
             {
               key: "标签",
               title: t("tags"),
-              width: 260,
+              width: columnWidth(250, 224, 224),
               render: (_, p) => {
                 const rowTags = tags.filter((tag) =>
                   tag.permissions.includes(p.key)
@@ -1272,25 +1379,31 @@ export function PermissionManagement() {
             {
               key: "已授权管理员",
               title: t("actions"),
-              width: 160,
+              width: columnWidth(140, 140, 204),
+              fixed: "right",
               render: (_, p) => (
-                <Space size={8}>
-                  <Button type="link" onClick={() => setGrantedKey(p.key)}>
-                    {t("view_administrators")}
-                  </Button>
-                  <Button
-                    type="text"
-                    aria-label={t("permission_details")}
-                    onClick={() => setDetailsKey(p.key)}
-                  >
-                    {t("permission_details")}
-                    <ChevronRightIcon aria-hidden="true" />
-                  </Button>
-                </Space>
+                <PermissionRowActions
+                  name={accessLabel(p.label, t)}
+                  onDetails={() => setDetailsKey(p.key)}
+                  onViewAdmins={() => setGrantedKey(p.key)}
+                  onManageTags={() => openTagManager(p.key)}
+                  busy={busy}
+                />
               )
             }
           ]}
-          pagination={false}
+          pagination={{
+            current: page,
+            pageSize,
+            total: rows.length,
+            showSizeChanger: true,
+            showTotal: (count) => t("records_count", { count }),
+            pageSizeOptions: [10, 20, 50],
+            onChange: (nextPage, nextSize) => {
+              setPage(nextSize !== pageSize ? 1 : nextPage);
+              setPageSize(nextSize);
+            }
+          }}
         />
       </Card>
       <Drawer
@@ -1663,6 +1776,6 @@ export function PermissionManagement() {
         />
       )}
       {audits && <PermissionAudits onClose={() => setAudits(false)} />}
-    </Flex>
+    </AccountListPage>
   );
 }
