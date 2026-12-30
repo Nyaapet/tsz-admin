@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { RefObject } from "react";
+import { AdminControls } from "../context";
 import { Input, InputNumber } from "./Input";
 
 it("用 shadcn 输入框保留清空行为并返回焦点", () => {
@@ -23,6 +24,41 @@ it("用 shadcn 输入框保留清空行为并返回焦点", () => {
   );
   expect(onClear).toHaveBeenCalledOnce();
   expect(screen.getByLabelText("名称")).toHaveFocus();
+});
+
+it("只读和继承禁用的输入不能通过清除按钮改值", () => {
+  const fields = (disabled: boolean, readOnly: boolean) => (
+    <AdminControls componentDisabled={disabled}>
+      <Input allowClear defaultValue="词条" readOnly={readOnly} />
+      <Input.TextArea allowClear defaultValue="说明" readOnly={readOnly} />
+    </AdminControls>
+  );
+  const clearButtons = () => screen.queryAllByRole("button", { name: "清除" });
+  const { rerender } = render(fields(false, false));
+  expect(clearButtons()).toHaveLength(2);
+  rerender(fields(true, false));
+  expect(clearButtons()).toHaveLength(0);
+  rerender(fields(false, true));
+  expect(clearButtons()).toHaveLength(0);
+});
+
+it("只启用字数统计时不提供清除按钮", () => {
+  render(<Input.TextArea showCount defaultValue="说明" />);
+  expect(screen.queryByRole("button", { name: "清除" })).toBeNull();
+});
+
+it("搜索框只在启用自定义清除按钮时隐藏原生清除入口", () => {
+  const onSearch = vi.fn();
+  const { rerender } = render(<Input.Search defaultValue="词条" />);
+  expect(screen.getByRole("searchbox")).not.toHaveAttribute(
+    "data-ui-clearable"
+  );
+  rerender(<Input.Search defaultValue="词条" allowClear onSearch={onSearch} />);
+  const input = screen.getByRole("searchbox");
+  expect(input).toHaveAttribute("data-ui-clearable");
+  fireEvent.click(screen.getByRole("button", { name: "清除" }));
+  expect(input).toHaveValue("");
+  expect(onSearch).toHaveBeenCalledExactlyOnceWith("");
 });
 
 it("密码显隐保留可访问名称和输入类型", () => {
@@ -53,6 +89,24 @@ it("搜索输入支持回车和搜索按钮", () => {
 
   expect(onSearch).toHaveBeenNthCalledWith(1, "关键词");
   expect(onSearch).toHaveBeenNthCalledWith(2, "关键词");
+});
+
+it("搜索框切换前缀和附加内容后仍提交当前输入值", () => {
+  const onSearch = vi.fn();
+  const props = { "aria-label": "关键词", onSearch };
+  const { rerender } = render(<Input.Search {...props} />);
+  const input = () => screen.getByRole("searchbox", { name: "关键词" });
+  fireEvent.change(input(), { target: { value: "旧词" } });
+
+  rerender(<Input.Search {...props} prefix="词条" />);
+  fireEvent.change(input(), { target: { value: "新词" } });
+  fireEvent.keyDown(input(), { key: "Enter" });
+  expect(onSearch).toHaveBeenLastCalledWith("新词");
+
+  rerender(<Input.Search {...props} prefix="词条" addonAfter="英文" />);
+  fireEvent.change(input(), { target: { value: "word" } });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+  expect(onSearch).toHaveBeenLastCalledWith("word");
 });
 
 it("文本域 ref 保留 focus 和 resizableTextArea 兼容入口", () => {

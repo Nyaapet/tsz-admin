@@ -1792,6 +1792,7 @@ describe("VoiceEditor 文本与落盘", () => {
     const { view } = renderPronunciationArc();
     const input = screen.getByRole("textbox", { name: "整弧调整百分比" });
     fireEvent.change(input, { target: { value: "10" } });
+    expect(input).toHaveValue("10");
     fireEvent.keyDown(input, { key: "Escape" });
 
     await waitFor(() =>
@@ -1803,6 +1804,8 @@ describe("VoiceEditor 文本与落盘", () => {
     expect(screen.getByRole("textbox", { name: "整弧调整百分比" })).toHaveValue(
       "20"
     );
+    fireEvent.blur(input);
+    expect(view.onChange).not.toHaveBeenCalled();
   });
 
   it("实际发音连读调节拖动端点时保持 Popover 打开", async () => {
