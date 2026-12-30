@@ -340,6 +340,28 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(within(groupPanel("A")).getByText("已选用 0 / 1")).toBeVisible();
     expect(screen.getAllByRole("table")).toHaveLength(6);
   });
+  it("空侧保留词库表头和跨列空态，选用不会变成列表批量选择", () => {
+    const initial = data();
+    initial.groups[0]!.us = [];
+    mount(initial);
+    const panel = groupPanel("A");
+    const empty = within(side(panel, "美式"));
+    expect(empty.getByRole("cell", { name: "尚无美式声音" })).toHaveAttribute(
+      "colspan",
+      "7"
+    );
+    expect(empty.getAllByRole("columnheader")).toHaveLength(7);
+    const british = side(panel, "英式");
+    const check = within(british).getByRole("checkbox", {
+      name: "选用英式 A推荐"
+    });
+    expect(check).toBeChecked();
+    fireEvent.click(check);
+    expect(check).not.toBeChecked();
+    expect(check.closest("tr")).not.toHaveAttribute("data-selected");
+    expect(within(panel).queryByRole("navigation")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "列设置" })).toBeNull();
+  });
   it("更多菜单只调整当前侧的草稿顺序", async () => {
     const initial = data();
     initial.groups[0]!.uk = versions(initial.groups[0]!.uk[0]!, 2, [
@@ -348,7 +370,9 @@ describe("按口音独立推荐与逐组草稿", () => {
     ]);
     mount(initial, [uk, ukMale, us]);
     const panel = groupPanel("A");
-    fireEvent.click(button("更多操作，英式 A推荐1", panel));
+    const more = button("更多操作，英式 A推荐1", panel);
+    expect(more).toHaveTextContent("更多");
+    fireEvent.click(more);
     fireEvent.click(await screen.findByRole("menuitem", { name: "下移" }));
     expect(items(side(panel, "英式"))).toEqual(["a-uk-1", "a-uk-0"]);
     expect(items(side(panel, "美式"))).toEqual(["a-us"]);
@@ -1224,6 +1248,22 @@ describe("按口音独立推荐与逐组草稿", () => {
     fireEvent.click(button("试听英式 A推荐", groupPanel("A")));
     expect(onAudition).toHaveBeenCalledWith(uk, data().groups[0]!.uk[0]);
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
+  });
+  it("词库预览保留缺少的口音提示和只读状态，不影响另一侧数据", () => {
+    const source = data();
+    source.groups[0]!.uk = [];
+    mount(source);
+    fireEvent.click(button("词库预览"));
+    const preview = within(screen.getByRole("dialog")).getByRole("table", {
+      name: "A 词库推荐预览"
+    });
+    expect(
+      within(preview).getByRole("cell", { name: "尚无英式声音" })
+    ).toHaveAttribute("colspan", "6");
+    expect(
+      within(preview).getByRole("row", { name: /美式.*Guy.*A推荐/ })
+    ).toHaveTextContent("已选用");
+    expect(within(preview).queryByRole("textbox")).toBeNull();
   });
   it("预览读取已保存配置，已有草稿不混入", async () => {
     mount();

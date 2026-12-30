@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowUp, ArrowDown, Ellipsis, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, ChevronDown, Trash2 } from "lucide-react";
 import { Button } from "@tsz/ui/admin/display";
 import { Dropdown, Modal } from "@tsz/ui/admin/overlays";
 import { useVoiceTranslation } from "./i18n";
@@ -25,9 +25,10 @@ export function DubbingRecommendationActions({
   const [confirming, setConfirming] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <div className="dubbing-row-actions">
+    <div className="word-list-row-actions">
       <Button
         type="link"
+        className="word-list-row-action"
         size="small"
         aria-label={t("edit_side", { side, name })}
         onClick={onEdit}
@@ -38,6 +39,7 @@ export function DubbingRecommendationActions({
       <Dropdown
         trigger={["hover", "click"]}
         placement="bottomRight"
+        classNames={{ root: "word-list-action-menu lexicon-row-menu" }}
         disabled={disabled || confirming}
         menu={{
           items: [
@@ -74,10 +76,13 @@ export function DubbingRecommendationActions({
           size="small"
           type="text"
           aria-haspopup="menu"
-          icon={<Ellipsis />}
+          className="word-list-more-action"
           disabled={disabled}
           aria-label={t("more_recommendation", { side, name })}
-        />
+        >
+          {t("more")}
+          <ChevronDown />
+        </Button>
       </Dropdown>
       {confirming && (
         <Modal

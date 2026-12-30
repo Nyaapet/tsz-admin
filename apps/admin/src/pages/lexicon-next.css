@@ -130,7 +130,7 @@
     var(--lexicon-header-offset, 0px) + var(--ui-space-10)
   );
 }
-.lexicon-next-workspace .word-table td[colspan] {
+.lexicon-next-workspace .word-list-page--trash .word-table td[colspan] {
   padding-block: var(--ui-space-8);
   text-align: center;
   background: var(--ui-color-bg-container);

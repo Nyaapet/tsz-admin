@@ -113,7 +113,6 @@
 .dubbing-audition-tools,
 .dubbing-group-tools,
 .dubbing-order-controls,
-.dubbing-row-actions,
 .dubbing-item-voice,
 .dubbing-item-order,
 .dubbing-group-title,
@@ -285,88 +284,49 @@
   padding-inline-end: 0;
   gap: var(--ui-space-1);
 }
-.dubbing-lists-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-.dubbing-lists-scroll:focus-visible,
 .dubbing-picker-list:focus-visible {
   outline: var(--ui-focus-ring);
   outline-offset: -2px;
 }
-.dubbing-side-table {
-  width: 100%;
+
+/* 两张表并排时只调整字段的列宽和横向留白，纵向密度和行状态跟随词库。 */
+.dubbing-independent-lists .word-table {
   min-width: 424px;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
-  font-variant-numeric: tabular-nums;
 }
-.dubbing-side-table th,
-.dubbing-side-table td {
-  text-align: start;
-  vertical-align: middle;
+.dubbing-independent-lists .word-table [data-column-key] {
   overflow-wrap: anywhere;
-  padding-inline: 6px;
+  padding-inline: var(--ui-space-2);
 }
-.dubbing-side-table th {
-  height: 37px;
-  background: var(--ui-color-table-fill);
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-medium);
+.dubbing-independent-lists .word-table [data-column-key="use"],
+.dubbing-independent-lists .word-table [data-column-key="order"] {
+  padding-inline: 1px;
+  text-align: center;
 }
-.dubbing-side-table th:first-child {
-  border-radius: var(--ui-border-radius-topbar) 0 0
-    var(--ui-border-radius-topbar);
-}
-.dubbing-side-table th:last-child {
-  border-radius: 0 var(--ui-border-radius-topbar) var(--ui-border-radius-topbar)
-    0;
-}
-.dubbing-side-table td {
-  height: 52px;
-  padding-block: 6px;
-}
-.dubbing-side-table tr:not(:last-child) td {
-  border-bottom: 1px solid var(--ui-color-border-secondary);
-}
-.dubbing-side-table tbody tr:hover {
-  background: var(--ui-color-fill-alter);
-}
-.dubbing-side-table tr[aria-current="true"] {
-  background: var(--ui-color-selected);
-}
-.dubbing-side-table th:nth-child(1) {
+.dubbing-independent-lists .word-table [data-column-key="use"] {
   width: 8%;
 }
-.dubbing-side-table th:nth-child(2) {
+.dubbing-independent-lists .word-table [data-column-key="order"] {
   width: 9%;
 }
-.dubbing-side-table th:nth-child(3) {
-  width: 31%;
+.dubbing-independent-lists .word-table [data-column-key="voice"] {
+  width: 29%;
 }
-.dubbing-side-table th:nth-child(4) {
-  width: auto;
+.dubbing-independent-lists .word-table [data-column-key="action"] {
+  width: 110px;
 }
-.dubbing-side-table :is(th, td):is(:first-child, :nth-child(2), :nth-child(7)) {
-  text-align: center;
-  padding-inline: 1px;
+.dubbing-independent-lists:lang(en) .word-table [data-column-key="action"] {
+  width: 122px;
 }
-.dubbing-side-table :is(th, td):is(:nth-child(5), :nth-child(6)) {
+.dubbing-independent-lists
+  .word-table
+  :is([data-column-key="rate"], [data-column-key="volume"]) {
   width: 10%;
   text-align: end;
   white-space: nowrap;
+  padding-inline: var(--ui-space-1);
 }
-.dubbing-side-table th:nth-child(7) {
-  width: 12%;
-}
-.dubbing-side-table .ui-checkbox-wrapper {
-  vertical-align: middle;
-}
-.dubbing-side-table .ui-checkbox-input {
-  border-radius: var(--ui-border-radius-dashboard-tag);
+.dubbing-independent-lists .word-table .ui-checkbox-wrapper {
+  justify-content: center;
 }
 /* 由同列宽的文本确定行高，缩放窗口时也完整显示长名称。 */
 .dubbing-name-field {
@@ -392,7 +352,7 @@
   height: 100%;
   resize: none;
 }
-.dubbing-side-table .dubbing-name.ui-input:not(:focus, :hover) {
+.dubbing-name-field .dubbing-name.ui-input:not(:focus, :hover) {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -418,20 +378,20 @@
   background: var(--ui-color-primary-bg);
 }
 .dubbing-item-order > [data-dubbing-drag-handle]:active:not(:disabled),
-.dubbing-side-table .dubbing-recommendation-dragging {
+.dubbing-independent-lists .dubbing-recommendation-dragging {
   cursor: grabbing;
 }
-.dubbing-side-table tr[draggable="true"],
+.dubbing-independent-lists tr[draggable="true"],
 .dubbing-item-order > [data-dubbing-drag-handle]:not(:disabled) {
   cursor: grab;
 }
 .dubbing-recommendation-dragging {
   opacity: 0.5;
 }
-.dubbing-side-table tr[data-drop-position="before"] > td {
+.dubbing-independent-lists .word-table tr[data-drop-position="before"] > td {
   border-top: 2px solid var(--ui-color-primary);
 }
-.dubbing-side-table tr[data-drop-position="after"] > td {
+.dubbing-independent-lists .word-table tr[data-drop-position="after"] > td {
   border-bottom: 2px solid var(--ui-color-primary);
 }
 .dubbing-item-voice .ui-btn {
@@ -459,6 +419,7 @@
   line-height: 1.45;
 }
 .dubbing-side-identity .ui-voice-display-name > strong {
+  color: var(--ui-color-text);
   font-size: var(--ui-font-size-topbar-name);
   font-weight: var(--ui-font-weight-semibold);
 }
@@ -475,20 +436,6 @@
   font-size: var(--ui-font-size-sm);
   margin-top: var(--ui-space-1);
   overflow-wrap: anywhere;
-}
-.dubbing-row-actions {
-  gap: 2px;
-  justify-content: center;
-}
-.dubbing-row-actions .ui-btn {
-  padding-inline: 2px;
-}
-.dubbing-row-actions:lang(en) .ui-btn {
-  padding-inline: 0;
-}
-.dubbing-row-actions .ui-btn-text {
-  color: var(--ui-color-text-secondary);
-  width: 22px;
 }
 .dubbing-group-save-error {
   margin-top: var(--ui-space-3);
@@ -532,16 +479,27 @@
   }
 }
 @container dubbing-side (max-width:565px) {
-  .dubbing-side-table :is(th, td) {
+  .dubbing-independent-lists
+    .word-table
+    :is([data-column-key="voice"], [data-column-key="name"]) {
     padding-inline: var(--ui-space-1);
   }
-  .dubbing-side-table th:nth-child(3) {
-    width: 28%;
+  .dubbing-independent-lists .word-table [data-column-key="voice"] {
+    width: 26%;
   }
-  .dubbing-side-table th:nth-child(7) {
-    width: 14%;
+  .dubbing-independent-lists .word-table [data-column-key="action"] {
+    width: 86px;
+    padding-inline: var(--ui-space-1) 0;
   }
-  .dubbing-side-table :is(th, td):is(:nth-child(5), :nth-child(6)) {
+  .dubbing-independent-lists:lang(en) .word-table [data-column-key="action"] {
+    width: 100px;
+  }
+  .dubbing-independent-lists:lang(en) .word-table [data-column-key="voice"] {
+    width: 24%;
+  }
+  .dubbing-independent-lists
+    .word-table
+    :is([data-column-key="rate"], [data-column-key="volume"]) {
     width: 10.5%;
     padding-inline: 2px;
   }
@@ -566,8 +524,8 @@
   .dubbing-item-order > [data-dubbing-drag-handle].ui-btn {
     width: 16px;
   }
-  .dubbing-row-actions {
-    gap: 0;
+  .dubbing-independent-lists .word-list-row-actions .word-list-more-action {
+    padding-inline: 2px;
   }
 }
 @container dubbing-group (max-width:720px) {
@@ -729,49 +687,26 @@
   font-weight: var(--ui-font-weight-semibold);
   overflow-wrap: anywhere;
 }
-.dubbing-preview-table {
-  width: 100%;
+.dubbing-scope-preview .word-table {
   min-width: 620px;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-variant-numeric: tabular-nums;
 }
-.dubbing-preview-table :is(td, th) {
-  text-align: start;
-  padding: var(--ui-space-2) var(--ui-space-3);
+.dubbing-scope-preview .word-table [data-column-key] {
   overflow-wrap: anywhere;
 }
-.dubbing-preview-table th {
-  height: 37px;
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-medium);
-  background: var(--ui-color-table-fill);
-  color: var(--ui-color-text-secondary);
-}
-.dubbing-preview-table th:first-child {
+.dubbing-scope-preview .word-table [data-column-key="accent"] {
   width: 12%;
-  border-radius: var(--ui-border-radius-topbar) 0 0
-    var(--ui-border-radius-topbar);
 }
-.dubbing-preview-table th:last-child {
+.dubbing-scope-preview .word-table [data-column-key="status"] {
   width: 14%;
-  border-radius: 0 var(--ui-border-radius-topbar) var(--ui-border-radius-topbar)
-    0;
-}
-.dubbing-preview-table th:is(:nth-child(4), :nth-child(5)) {
-  width: 11%;
-}
-.dubbing-preview-table :is(th, td):nth-child(n + 4) {
   text-align: end;
 }
-.dubbing-preview-table td {
-  height: 44px;
+.dubbing-scope-preview
+  .word-table
+  :is([data-column-key="rate"], [data-column-key="volume"]) {
+  width: 11%;
+  text-align: end;
 }
-.dubbing-preview-table tr:not(:last-child) td {
-  border-bottom: 1px solid var(--ui-color-border-secondary);
-}
-.dubbing-preview-table .ui-voice-display-name > :is(strong, small) {
+.dubbing-scope-preview .ui-voice-display-name > :is(strong, small) {
   overflow: visible;
   white-space: normal;
 }

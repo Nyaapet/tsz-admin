@@ -10,6 +10,7 @@ import {
 import { ChevronLeftIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
 import { Button, Skeleton } from "@tsz/ui/admin/display";
 import { Checkbox, Select } from "@tsz/ui/admin/forms";
+import { LexiconTable, type LexiconColumn } from "@/components/LexiconTable";
 import { AdminTableToolbar } from "@/components/AdminTable";
 import { ColumnSettings } from "@/components/ColumnSettings";
 import { useColumnSettings } from "@/components/useColumnSettings";
@@ -203,7 +204,7 @@ export function WordListTable<Row extends { id: string }>({
     (sum, col) => sum + (col.fixed === "right" ? col.width : 0),
     0
   );
-  const cells = visible.map((column) => {
+  const tableColumns: LexiconColumn<Row>[] = visible.map((column) => {
     let pin: CSSProperties | undefined;
     if (!overflow && column.fixed === "left") {
       pin = { position: "sticky", left, zIndex: 1 };
@@ -212,7 +213,14 @@ export function WordListTable<Row extends { id: string }>({
       right -= column.width;
       pin = { position: "sticky", right, zIndex: 1 };
     }
-    return { column, pin };
+    return {
+      key: column.key,
+      title: column.title,
+      width: column.width,
+      ellipsis: column.ellipsis,
+      pin,
+      render: (row) => column.render(row, narrow)
+    };
   });
   const checkboxStyle: CSSProperties | undefined = overflow
     ? undefined
@@ -235,6 +243,35 @@ export function WordListTable<Row extends { id: string }>({
       rows.filter((row) => keys.has(row.id))
     );
   };
+
+  if (selection) {
+    tableColumns.unshift({
+      key: "selection",
+      width: selectionWidth,
+      pin: checkboxStyle,
+      title: (
+        <Checkbox
+          aria-label={t("select_page")}
+          style={{ width: "100%", justifyContent: "center" }}
+          checked={count > 0 && count === selectable.length}
+          disabled={!selectable.length}
+          indeterminate={count > 0 && count < selectable.length}
+          onChange={(event) => toggle(selectable, event.target.checked)}
+        />
+      ),
+      render: (row) => (
+        <Checkbox
+          aria-label={t("select_entry", {
+            label: rowLabel(row)
+          })}
+          style={{ width: "100%", justifyContent: "center" }}
+          checked={selection.keys.includes(row.id)}
+          disabled={selection.disabled(row)}
+          onChange={(event) => toggle([row], event.target.checked)}
+        />
+      )
+    });
+  }
 
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, lastPage);
@@ -307,105 +344,31 @@ export function WordListTable<Row extends { id: string }>({
       ) : (
         tools
       )}
-      <div
-        className="word-table-scroll"
-        ref={container}
-        aria-busy={loading}
-        data-fit={
-          library && width >= baseWidth && width > 0 ? "true" : undefined
+      <LexiconTable
+        legacy={!library}
+        scrollRef={container}
+        loading={loading}
+        fit={library && width >= baseWidth && width > 0}
+        width={Math.max(width, baseWidth)}
+        ariaLabel={
+          ariaLabel ??
+          (tableId === "dictionary" ? t("entries") : t("status_archived"))
         }
-      >
-        <table
-          className="word-table"
-          style={{ width: Math.max(width, baseWidth) }}
-          aria-label={
-            ariaLabel ??
-            (tableId === "dictionary" ? t("entries") : t("status_archived"))
-          }
-        >
-          <colgroup>
-            {selection && <col style={{ width: selectionWidth }} />}
-            {cells.map(({ column }) => (
-              <col key={column.key} style={{ width: column.width }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              {selection && (
-                <th scope="col" style={checkboxStyle}>
-                  <Checkbox
-                    aria-label={t("select_page")}
-                    style={{ width: "100%", justifyContent: "center" }}
-                    checked={count > 0 && count === selectable.length}
-                    disabled={!selectable.length}
-                    indeterminate={count > 0 && count < selectable.length}
-                    onChange={(event) =>
-                      toggle(selectable, event.target.checked)
-                    }
-                  />
-                </th>
-              )}
-              {cells.map(({ column, pin }) => (
-                <th
-                  scope="col"
-                  key={column.key}
-                  data-column-key={column.key}
-                  style={pin}
-                >
-                  {column.title}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr
-                key={row.id}
-                data-selected={selection?.keys.includes(row.id) || undefined}
-              >
-                {selection && (
-                  <td style={checkboxStyle}>
-                    <Checkbox
-                      aria-label={t("select_entry", {
-                        label: rowLabel(row)
-                      })}
-                      style={{ width: "100%", justifyContent: "center" }}
-                      checked={selection.keys.includes(row.id)}
-                      disabled={selection.disabled(row)}
-                      onChange={(event) => toggle([row], event.target.checked)}
-                    />
-                  </td>
-                )}
-                {cells.map(({ column, pin }) => (
-                  <td
-                    key={column.key}
-                    data-column-key={library ? column.key : undefined}
-                    style={pin}
-                    className={
-                      column.ellipsis ? "word-cell-ellipsis" : undefined
-                    }
-                  >
-                    {column.render(row, narrow)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {!rows.length && (
-              <tr>
-                <td colSpan={cells.length + (selection ? 1 : 0)}>
-                  {loading && library ? (
-                    <Skeleton active paragraph={{ rows: 4 }} title={false} />
-                  ) : loading ? (
-                    <span role="status">{t("loading_short")}</span>
-                  ) : (
-                    emptyText
-                  )}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+        columns={tableColumns}
+        rows={rows}
+        rowProps={(row) => ({
+          "data-selected": selection?.keys.includes(row.id) || undefined
+        })}
+        emptyText={
+          loading && library ? (
+            <Skeleton active paragraph={{ rows: 4 }} title={false} />
+          ) : loading ? (
+            <span role="status">{t("loading_short")}</span>
+          ) : (
+            emptyText
+          )
+        }
+      />
       <nav className="word-list-pagination" aria-label={t("pagination")}>
         <span>
           {(!library || !loading) && (

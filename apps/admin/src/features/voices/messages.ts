@@ -252,6 +252,7 @@ const fixedVoiceMessages = {
   recommendations_total: ["推荐", "推薦", "Recommendations"],
   group_stats: ["分组统计", "分組統計", "Group totals"],
   groups_label: ["分组", "分組", "Groups"],
+  more: ["更多", "更多", "More"],
   more_recommendation: [
     "更多操作，{{side}} {{name}}",
     "更多操作，{{side}} {{name}}",

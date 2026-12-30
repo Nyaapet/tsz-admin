@@ -50,13 +50,6 @@
   background: var(--word-us);
 }
 
-.word-list-row-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  white-space: nowrap;
-}
-
 .word-list-primary-actions {
   display: flex;
   align-items: center;
@@ -88,10 +81,6 @@
   overflow-wrap: anywhere;
 }
 
-.word-list-row-actions .word-list-row-action.ui-btn-link {
-  padding-inline: 0;
-}
-
 .word-list-row-actions .word-list-row-action.ui-btn-text {
   margin-inline-start: calc(-1 * var(--ui-space-2));
   padding-inline: var(--ui-space-2);
@@ -118,10 +107,6 @@
 
 .word-list-row-actions .word-list-more-action[aria-expanded="true"] {
   color: var(--ui-color-primary);
-}
-
-.word-list-action-menu {
-  max-width: min(280px, calc(100vw - 24px));
 }
 
 .word-list-page {
@@ -408,56 +393,6 @@
   border-radius: var(--ui-border-radius);
   font-size: var(--ui-font-size-sm);
 }
-.word-table-scroll {
-  overflow-x: auto;
-  border-block: 1px solid var(--ui-color-border-secondary);
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-color-border) transparent;
-}
-.word-table {
-  border-spacing: 0;
-  table-layout: fixed;
-  text-align: start;
-}
-.word-table th,
-.word-table td {
-  box-sizing: border-box;
-  text-align: start;
-}
-.word-table th {
-  padding: var(--ui-space-3);
-  color: var(--list-muted);
-  background: var(--ui-color-fill-alter);
-  font-size: var(--ui-font-size-sm);
-  font-weight: var(--ui-font-weight-medium);
-  line-height: var(--ui-line-height-tight);
-}
-.word-table td {
-  padding: var(--ui-space-4) var(--ui-space-3);
-  border-top: 1px solid var(--ui-color-border-secondary);
-  color: var(--ui-color-text-secondary);
-  background: var(--ui-color-bg-container);
-  font-size: var(--ui-font-size-compact);
-  line-height: var(--ui-line-height);
-}
-.word-table tr:hover td {
-  background: var(--ui-color-fill-alter);
-}
-.word-table tr[data-selected] td {
-  background: var(--ui-color-primary-bg);
-}
-.word-table input[type="checkbox"] {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--ui-color-primary);
-  vertical-align: middle;
-}
-.word-cell-ellipsis {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .word-list-name-text {
   color: var(--list-ink);
   font-size: var(--ui-font-size-section);
@@ -482,11 +417,6 @@
 }
 .word-list-empty-value {
   color: var(--ui-color-text-disabled);
-}
-.word-table .ui-tag {
-  border-radius: var(--ui-border-radius-sm);
-  font-size: var(--ui-font-size-sm);
-  line-height: var(--ui-line-height);
 }
 .word-list-primary-actions {
   min-width: 78px;
@@ -620,10 +550,6 @@
   }
   .word-list-results-panel .admin-table-toolbar-primary > div[hidden] {
     display: none;
-  }
-  .word-table td,
-  .word-table th {
-    padding: var(--ui-space-3) 6px;
   }
   .lexicon-next-gloss-trigger.ui-btn {
     --gloss-inset: var(--ui-space-1);

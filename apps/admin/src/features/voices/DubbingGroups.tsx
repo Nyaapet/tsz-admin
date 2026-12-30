@@ -7,14 +7,11 @@ import {
   voiceLabel,
   type VoiceMessageValue
 } from "./i18n";
-import { AudioPlayButton } from "@tsz/ui/admin/controls";
-import { speechAccentGroup } from "@tsz/shared";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   Trash2Icon,
   PencilIcon,
-  GripVerticalIcon,
   EyeIcon,
   PlusIcon
 } from "lucide-react";
@@ -41,7 +38,7 @@ import {
   RetryAlert
 } from "@tsz/ui/admin/display";
 import { App, Modal } from "@tsz/ui/admin/overlays";
-import { Checkbox, Form, Input, Select } from "@tsz/ui/admin/forms";
+import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useBlocker } from "react-router-dom";
@@ -61,10 +58,9 @@ import {
   type DubbingSide
 } from "./dubbing-model";
 import { RecommendationEditor } from "./RecommendationEditor";
-import { VoiceName, VoiceRate, VoiceVolume } from "./VoiceDisplay";
 import { DubbingSavedPreview } from "./DubbingSavedPreview";
 import { GroupStats, GroupNumber, GroupLocator } from "./DubbingOverview";
-import { DubbingRecommendationActions } from "./DubbingRecommendationActions";
+import { DubbingRecommendationTable } from "./DubbingRecommendationTable";
 import "./dubbing-groups.css";
 
 const areas = [
@@ -136,15 +132,6 @@ export function DubbingGroups({
   >({});
   const [saved, setSaved] = useVoiceMessageState();
   const [editing, setEditing] = useState<Editing>();
-  const [dragging, setDragging] = useState<{
-    groupId: string;
-    side: DubbingSide;
-    id: string;
-  }>();
-  const [dropTarget, setDropTarget] = useState<{
-    id: string;
-    after: boolean;
-  }>();
   const [settingsGroup, setSettingsGroup] = useState<DubbingDraft>();
   const [settingsCreating, setSettingsCreating] = useState(false);
   const [settingsDirty, setSettingsDirty] = useState(false);
@@ -466,10 +453,6 @@ export function DubbingGroups({
       return next;
     });
   }
-  function finishDrag() {
-    setDragging(undefined);
-    setDropTarget(undefined);
-  }
   const editingGroup =
     editing &&
     (current.find((group) => group.id === editing.group.id) ?? editing.group);
@@ -524,10 +507,6 @@ export function DubbingGroups({
     setSettingsGroup(undefined);
   }
   function recommendations(group: DubbingDraft, editable: boolean) {
-    const voiceCounts = {
-      uk: recommendationVoiceCounts(group.uk, voices),
-      us: recommendationVoiceCounts(group.us, voices)
-    };
     return (
       <div className="dubbing-independent-lists">
         {sides.map((side) => (
@@ -572,352 +551,33 @@ export function DubbingGroups({
                 </Button>
               )}
             </div>
-            <div className="dubbing-lists-scroll">
-              <table
-                hidden={!group[side].length}
-                className="dubbing-side-table"
-                aria-label={t("side_recommendations", {
-                  side: sideName(side, t),
-                  name: group.name
-                })}
-              >
-                <thead>
-                  <tr>
-                    <th scope="col">{t("use_recommendation")}</th>
-                    <th scope="col">{t("order")}</th>
-                    <th scope="col">{t("voice")}</th>
-                    <th scope="col">{t("recommendation_column")}</th>
-                    <th scope="col">{t("rate")}</th>
-                    <th scope="col">{t("volume_column")}</th>
-                    {canEdit && <th scope="col">{t("actions")}</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {group[side].map((item, index) => {
-                    const voice = voices.find(
-                      (voice) => voice.alias === item.voice_alias
-                    );
-                    const issue = recommendationError(
-                      group.name,
-                      side,
-                      item,
-                      voice,
-                      t
-                    );
-                    const duplicate =
-                      (voiceCounts[side].get(
-                        recommendationVoiceIdentity(item.voice_alias, voice)
-                      ) ?? 0) > 1;
-                    const accent = voice
-                      ? speechAccentGroup(voice.locale, voice.accent)
-                      : "other";
-                    const canReorder = editable && group[side].length > 1;
-                    const sameList =
-                      editable &&
-                      dragging?.groupId === group.id &&
-                      dragging.side === side;
-                    const dropPosition =
-                      sameList && dropTarget?.id === item.id
-                        ? dropTarget.after
-                          ? "after"
-                          : "before"
-                        : undefined;
-                    return (
-                      <tr
-                        key={item.id}
-                        data-recommendation-id={item.id}
-                        draggable={canReorder}
-                        aria-current={
-                          auditioning &&
-                          auditionTarget?.groupId === group.id &&
-                          auditionTarget.side === side &&
-                          auditionTarget.item.id === item.id
-                            ? true
-                            : undefined
-                        }
-                        className={
-                          sameList && dragging.id === item.id
-                            ? "dubbing-recommendation-dragging"
-                            : undefined
-                        }
-                        data-drop-position={dropPosition}
-                        onDragStart={(event) => {
-                          const control = (event.target as HTMLElement).closest(
-                            'input, textarea, button, a, [role="checkbox"]'
-                          );
-                          if (
-                            !canReorder ||
-                            (control &&
-                              !control.hasAttribute("data-dubbing-drag-handle"))
-                          ) {
-                            event.preventDefault();
-                            return;
-                          }
-                          event.dataTransfer.effectAllowed = "move";
-                          event.dataTransfer.setData("text/plain", item.id);
-                          event.dataTransfer.setDragImage(
-                            event.currentTarget,
-                            24,
-                            24
-                          );
-                          setDragging({
-                            groupId: group.id,
-                            side,
-                            id: item.id
-                          });
-                        }}
-                        onDragEnd={finishDrag}
-                        onDragOver={(event) => {
-                          if (!sameList || dragging.id === item.id) return;
-                          event.preventDefault();
-                          event.dataTransfer.dropEffect = "move";
-                          const rect =
-                            event.currentTarget.getBoundingClientRect();
-                          setDropTarget({
-                            id: item.id,
-                            after: event.clientY > rect.top + rect.height / 2
-                          });
-                        }}
-                        onDragLeave={(event) => {
-                          if (
-                            !event.currentTarget.contains(
-                              event.relatedTarget as Node | null
-                            )
-                          )
-                            setDropTarget(undefined);
-                        }}
-                        onDrop={(event) => {
-                          if (!sameList) return;
-                          event.preventDefault();
-                          const rect =
-                            event.currentTarget.getBoundingClientRect();
-                          moveRecommendation(
-                            group.id,
-                            side,
-                            dragging.id,
-                            item.id,
-                            event.clientY > rect.top + rect.height / 2
-                          );
-                          finishDrag();
-                        }}
-                      >
-                        <td>
-                          <Checkbox
-                            aria-label={t("select_side_recommendation", {
-                              side: sideName(side, t),
-                              name: item.name
-                            })}
-                            disabled={!editable}
-                            checked={item.selected !== false}
-                            onChange={(event) =>
-                              updateSide(group.id, side, (items) =>
-                                items.map((value) =>
-                                  value.id === item.id
-                                    ? {
-                                        ...value,
-                                        selected: event.target.checked
-                                      }
-                                    : value
-                                )
-                              )
-                            }
-                          />
-                        </td>
-                        <td>
-                          <div className="dubbing-item-order">
-                            <span>{index + 1}</span>
-                            {editable && (
-                              <Button
-                                size="small"
-                                type="text"
-                                data-dubbing-drag-handle=""
-                                aria-label={t("drag_recommendation", {
-                                  side: sideName(side, t),
-                                  name: item.name
-                                })}
-                                title={t("drag_recommendation_help")}
-                                icon={<GripVerticalIcon aria-hidden />}
-                                draggable={canReorder}
-                                disabled={!canReorder}
-                                onKeyDown={(event) => {
-                                  const direction =
-                                    event.key === "ArrowUp"
-                                      ? -1
-                                      : event.key === "ArrowDown"
-                                        ? 1
-                                        : 0;
-                                  const target = group[side][index + direction];
-                                  if (!direction || !target) return;
-                                  event.preventDefault();
-                                  moveRecommendation(
-                                    group.id,
-                                    side,
-                                    item.id,
-                                    target.id,
-                                    direction > 0
-                                  );
-                                }}
-                              />
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div
-                            className="dubbing-item-voice"
-                            title={issue ?? undefined}
-                          >
-                            <AudioPlayButton
-                              type="text"
-                              size="small"
-                              label={t("audition_side", {
-                                side: sideName(side, t),
-                                name: item.name
-                              })}
-                              className={`voice-accent-${accent}`}
-                              disabled={!canAudition || !!issue || duplicate}
-                              onPlay={() => {
-                                if (!voice) return;
-                                setAuditionTarget({
-                                  groupId: group.id,
-                                  side,
-                                  item,
-                                  voice
-                                });
-                                onAudition(voice, item);
-                              }}
-                            />
-                            <span className="dubbing-side-identity">
-                              {voice ? (
-                                <VoiceName voice={voice} />
-                              ) : (
-                                <span>
-                                  {t("unavailable_voice", {
-                                    alias: item.voice_alias
-                                  })}
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                          {issue && (
-                            <Typography.Text
-                              type="danger"
-                              className="dubbing-item-issue"
-                            >
-                              {issue}
-                            </Typography.Text>
-                          )}
-                          {duplicate && (
-                            <Typography.Text
-                              type="danger"
-                              className="dubbing-item-issue"
-                            >
-                              {t("recommendation_duplicate_voice")}
-                            </Typography.Text>
-                          )}
-                        </td>
-                        <td>
-                          {canEdit ? (
-                            <div
-                              className="dubbing-name-field"
-                              data-name={item.name}
-                            >
-                              <Input.TextArea
-                                rows={1}
-                                disabled={!editable}
-                                className="dubbing-name"
-                                aria-label={`${sideName(side, t)} ${index + 1} ${t("recommendation_name")}`}
-                                value={item.name}
-                                title={item.name}
-                                maxLength={40}
-                                onKeyDown={(event) => {
-                                  if (
-                                    event.key === "Enter" &&
-                                    !event.nativeEvent.isComposing
-                                  )
-                                    event.preventDefault();
-                                }}
-                                onChange={(event) =>
-                                  updateSide(group.id, side, (items) =>
-                                    items.map((value) =>
-                                      value.id === item.id
-                                        ? {
-                                            ...value,
-                                            name: event.target.value.replace(
-                                              /[\r\n]/g,
-                                              ""
-                                            )
-                                          }
-                                        : value
-                                    )
-                                  )
-                                }
-                              />
-                            </div>
-                          ) : (
-                            item.name
-                          )}
-                        </td>
-                        <td>
-                          <VoiceRate parameters={item.parameters} />
-                        </td>
-                        <td>
-                          <VoiceVolume parameters={item.parameters} />
-                        </td>
-                        {canEdit && (
-                          <td>
-                            <DubbingRecommendationActions
-                              name={item.name}
-                              side={sideName(side, t)}
-                              disabled={!editable}
-                              onEdit={() => {
-                                onInvalidatePreview();
-                                setEditing({ group, side, initial: item });
-                              }}
-                              onMoveUp={
-                                index > 0
-                                  ? () =>
-                                      moveRecommendation(
-                                        group.id,
-                                        side,
-                                        item.id,
-                                        group[side][index - 1]!.id,
-                                        false
-                                      )
-                                  : undefined
-                              }
-                              onMoveDown={
-                                index + 1 < group[side].length
-                                  ? () =>
-                                      moveRecommendation(
-                                        group.id,
-                                        side,
-                                        item.id,
-                                        group[side][index + 1]!.id,
-                                        true
-                                      )
-                                  : undefined
-                              }
-                              onRemove={() =>
-                                updateSide(group.id, side, (items) =>
-                                  items.filter((value) => value.id !== item.id)
-                                )
-                              }
-                            />
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {!group[side].length && (
-              <EmptyState
-                description={t("no_side_voices", {
-                  side: sideName(side, t)
-                })}
-              />
-            )}
+            <DubbingRecommendationTable
+              group={group}
+              side={side}
+              voices={voices}
+              canEdit={canEdit}
+              editable={editable}
+              canAudition={canAudition}
+              activeId={
+                auditioning &&
+                auditionTarget?.groupId === group.id &&
+                auditionTarget.side === side
+                  ? auditionTarget.item.id
+                  : undefined
+              }
+              onAudition={(voice, item) => {
+                setAuditionTarget({ groupId: group.id, side, item, voice });
+                onAudition(voice, item);
+              }}
+              onEdit={(item) => {
+                onInvalidatePreview();
+                setEditing({ group, side, initial: item });
+              }}
+              onChange={(update) => updateSide(group.id, side, update)}
+              onMove={(id, targetId, after) =>
+                moveRecommendation(group.id, side, id, targetId, after)
+              }
+            />
           </section>
         ))}
       </div>
