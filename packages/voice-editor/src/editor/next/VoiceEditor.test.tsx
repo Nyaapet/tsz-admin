@@ -1800,7 +1800,10 @@ describe("VoiceEditor 文本与落盘", () => {
         document.querySelector(".tsz-ve-pop-overlay .tsz-ve-precision")
       ).toBeInTheDocument()
     );
-    expect(input).toHaveValue("20");
+    expect(view.onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "整弧调整百分比" })).toHaveValue(
+      "20"
+    );
     fireEvent.blur(input);
     expect(view.onChange).not.toHaveBeenCalled();
   });
