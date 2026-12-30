@@ -16,10 +16,18 @@ import { browserQueryDefaults } from "@tsz/shared";
 import { WordListsPage } from "./WordLists";
 import { ReviewsPage } from "./Reviews";
 import { WordlistEntryView } from "../features/wordlists/WordlistDetails";
-const permissions = vi.hoisted(() => ({ allowed: true, access: true }));
+const permissions = vi.hoisted(() => ({
+  allowed: true,
+  access: true,
+  onlyRecommend: false
+}));
 vi.mock("@/lib/auth", () => ({
   usePermission: (key: string) =>
-    key === "wordlists.access" ? permissions.access : permissions.allowed,
+    key === "wordlists.access"
+      ? permissions.access
+      : permissions.onlyRecommend
+        ? key === "wordlists.recommend"
+        : permissions.allowed,
   useAuthStore: (selector: (s: unknown) => unknown) =>
     selector({ profile: { id: "admin", permission_version: 1 } }),
   api: {
@@ -411,9 +419,106 @@ it("review approval uses the submitted snapshot revision instead of the current 
     1
   );
 });
+async function showActions(name = row.wordlist.name) {
+  const more = await screen.findByRole("button", {
+    name: "更多操作 · " + name
+  });
+  fireEvent.mouseEnter(more);
+  await screen.findByRole("menu");
+  return more;
+}
+async function requestDelete(name = row.wordlist.name) {
+  await showActions(name);
+  fireEvent.click(screen.getByRole("menuitem", { name: "删除词表" }));
+}
+it("更多只由悬停或键盘展开，离开与 Esc 收起，取消后回焦原行", async () => {
+  mount();
+  const more = await screen.findByRole("button", {
+    name: "更多操作 · 待审词表"
+  });
+  fireEvent.click(more);
+  expect(screen.queryByRole("menu")).toBeNull();
+  await showActions();
+  expect(screen.queryByRole("menuitem", { name: "设为公开" })).toBeNull();
+  fireEvent.mouseLeave(more);
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  more.focus();
+  fireEvent.keyDown(more, { key: "ArrowDown" });
+  const action = await screen.findByRole("menuitem", { name: "删除词表" });
+  fireEvent.keyDown(action, { key: "Escape" });
+  expect(more).toHaveFocus();
+  expect(screen.queryByRole("menu")).toBeNull();
+  fireEvent.keyDown(more, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "删除词表" }));
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: "取消"
+    })
+  );
+  await waitFor(() => expect(more).toHaveFocus());
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(api.wordlists.delete).not.toHaveBeenCalled();
+});
+it("快速跨行后只操作当前行，取消的影响请求不能覆盖新结果", async () => {
+  const second = {
+    ...row,
+    wordlist: {
+      ...row.wordlist,
+      id: "second",
+      name: "第二个词表",
+      owner_user_id: null
+    }
+  };
+  vi.mocked(api.wordlists.management).mockResolvedValue({
+    items: [row, second],
+    pagination: { ...pagination, total: 2 }
+  });
+  vi.mocked(api.wordlists.deleteImpact).mockReturnValueOnce(
+    new Promise(() => {})
+  );
+  mount();
+  await requestDelete();
+  const old = vi.mocked(api.wordlists.deleteImpact).mock.calls[0]![1]?.signal;
+  fireEvent.click(screen.getByRole("button", { name: "取消" }));
+  expect(old?.aborted).toBe(true);
+  const first = await showActions();
+  fireEvent.mouseLeave(first);
+  await showActions(second.wordlist.name);
+  await screen.findByRole("menuitem", { name: "设为公开" });
+  fireEvent.click(screen.getByRole("menuitem", { name: "删除词表" }));
+  expect(await screen.findByRole("dialog")).toHaveTextContent("第二个词表");
+  await screen.findByText(/私密词表不保留/);
+  expect(vi.mocked(api.wordlists.deleteImpact).mock.lastCall?.[0]).toBe(
+    "second"
+  );
+});
+it("删除影响可重试，无关联时明确提示，提交中禁止重复操作和退出", async () => {
+  vi.mocked(api.wordlists.deleteImpact)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({
+      active_run_count: 0,
+      active_task_count: 0,
+      affected_user_count: 0,
+      blocked_task_count: 0
+    });
+  vi.mocked(api.wordlists.delete).mockReturnValueOnce(new Promise(() => {}));
+  mount();
+  await requestDelete();
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(await within(dialog).findByRole("button", { name: "重试" }));
+  await within(dialog).findByText(/没有进行中的轮次/);
+  const ok = within(dialog).getByRole("button", { name: "删除词表" });
+  fireEvent.click(ok);
+  expect(ok).toBeDisabled();
+  expect(within(dialog).getByRole("button", { name: "取消" })).toBeDisabled();
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(dialog).toBeVisible();
+  expect(api.wordlists.delete).toHaveBeenCalledTimes(1);
+});
 it("user private lists have no creation, edit or direct publication controls", async () => {
   mount();
   expect(await screen.findByLabelText("推荐 待审词表")).toBeDisabled();
+  await showActions();
   for (const text of ["创建词表", "编 辑", "设为公开"]) {
     expect(screen.queryByText(text)).not.toBeInTheDocument();
   }
@@ -424,9 +529,10 @@ it("published user lists can be hidden without changing review semantics", async
     pagination
   });
   mount();
-  fireEvent.click(await screen.findByText("设为私密"));
+  await showActions();
+  fireEvent.click(screen.getByRole("menuitem", { name: "设为私密" }));
   expect(await screen.findByText(/审核状态保持不变/)).toBeInTheDocument();
-  fireEvent.click(screen.getByText(/^确\s*认$/));
+  fireEvent.click(screen.getByRole("button", { name: "设为私密" }));
   await waitFor(() =>
     expect(api.wordlists.visibility).toHaveBeenCalledWith("list", {
       expected_revision: 4,
@@ -460,18 +566,18 @@ it("read-only administrators cannot create, edit, publish, recommend or delete",
   permissions.allowed = false;
   mount();
   await screen.findByText("待审词表");
-  expect(screen.getByLabelText("删除待审词表")).toBeDisabled();
+  expect(screen.getByLabelText("更多操作 · 待审词表")).toBeDisabled();
   expect(screen.getByLabelText("推荐 待审词表")).toBeDisabled();
 });
 it("failed mutation reports unconfirmed state and refetches", async () => {
   vi.mocked(api.wordlists.delete).mockRejectedValue(new Error("offline"));
   mount();
-  fireEvent.click(await screen.findByLabelText("删除待审词表"));
+  await requestDelete();
   const dialog = await screen.findByRole("dialog");
   expect(
-    await within(dialog).findByText(/该词表当前不是公开状态/)
+    await within(dialog).findByText(/私密词表不保留进行中的轮次/)
   ).toBeInTheDocument();
-  fireEvent.click(within(dialog).getByText(/^确\s*认$/));
+  fireEvent.click(within(dialog).getByRole("button", { name: "删除词表" }));
   expect(await screen.findByText(/操作失败或结果未确认/)).toBeInTheDocument();
   expect(api.wordlists.delete).toHaveBeenCalledWith("list", {
     expected_revision: 4
@@ -487,21 +593,26 @@ it("delete preview explains in-flight and blocked task impact", async () => {
     pagination
   });
   mount();
-  fireEvent.click(await screen.findByLabelText("删除待审词表"));
+  await requestDelete();
   const dialog = await screen.findByRole("dialog");
-  expect(await within(dialog).findByText(/2 个进行中轮次/)).toBeInTheDocument();
+  expect(
+    (await within(dialog).findByText("进行中轮次")).parentElement
+  ).toHaveTextContent("2");
   expect(
     within(dialog).getByText(/1 个引用该词表但没有可继续轮次的任务/)
   ).toBeInTheDocument();
-  expect(api.wordlists.deleteImpact).toHaveBeenCalledWith("list");
+  expect(api.wordlists.deleteImpact).toHaveBeenCalledWith(
+    "list",
+    expect.objectContaining({ signal: expect.anything() })
+  );
 });
 
 it("non-public delete does not promise grace", async () => {
   mount();
-  fireEvent.click(await screen.findByLabelText("删除待审词表"));
+  await requestDelete();
   const dialog = await screen.findByRole("dialog");
   expect(
-    await within(dialog).findByText(/该词表当前不是公开状态/)
+    await within(dialog).findByText(/私密词表不保留进行中的轮次/)
   ).toBeInTheDocument();
   expect(
     within(dialog).queryByText(/可在删除后继续完成/)
@@ -511,8 +622,11 @@ it("non-public delete does not promise grace", async () => {
 it("impact loading can be cancelled", async () => {
   vi.mocked(api.wordlists.deleteImpact).mockReturnValue(new Promise(() => {}));
   mount();
-  fireEvent.click(await screen.findByLabelText("删除待审词表"));
+  await requestDelete();
   const dialog = await screen.findByRole("dialog");
+  expect(
+    within(dialog).getByRole("button", { name: "删除词表" })
+  ).toBeDisabled();
   fireEvent.click(within(dialog).getByRole("button", { name: /取\s*消/ }));
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -522,12 +636,14 @@ it("impact loading can be cancelled", async () => {
 it("delete impact failure is visible and does not strand the confirmation", async () => {
   vi.mocked(api.wordlists.deleteImpact).mockRejectedValue(new Error("offline"));
   mount();
-  fireEvent.click(await screen.findByLabelText("删除待审词表"));
+  await requestDelete();
   const dialog = await screen.findByRole("dialog");
   expect(
     await within(dialog).findByText(/任务影响读取失败/)
   ).toBeInTheDocument();
-  expect(within(dialog).getByText(/^确\s*认$/)).toBeEnabled();
+  expect(
+    within(dialog).getByRole("button", { name: "删除词表" })
+  ).toBeEnabled();
 });
 
 it("review queue defaults to pending and filters on the server", async () => {
@@ -1028,8 +1144,8 @@ it("切换四语保留分页、未提交搜索、列身份与删除确认，只�
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenCalledTimes(2)
   );
-  fireEvent.click(await screen.findByLabelText("删除原文 centre"));
-  await screen.findByText(/已有 2 个进行中轮次/);
+  await requestDelete("原文 centre");
+  await screen.findByText("进行中轮次");
   const input = screen.getByLabelText("搜索词表");
   fireEvent.change(input, { target: { value: "未提交 search" } });
   input.focus();
@@ -1065,7 +1181,7 @@ it("切换四语保留分页、未提交搜索、列身份与删除确认，只�
   ).toMatchObject({ page: 2, include_stats: true });
   fireEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", {
-      name: /^确\s*认$/
+      name: "删除词表"
     })
   );
   await waitFor(() =>
@@ -1161,7 +1277,9 @@ it.each([WordListsPage, ReviewsPage])(
   "%s 关闭详情后焦点回到打开它的查看按钮",
   async (Page) => {
     mount(<Page />);
-    const view = await screen.findByRole("button", { name: "查看" });
+    const view = await screen.findByRole("button", {
+      name: Page === WordListsPage ? "查看「待审词表」" : "查看"
+    });
     view.focus();
     fireEvent.click(view);
     const panel = await screen.findByRole("dialog");
@@ -1267,4 +1385,66 @@ it("无匹配结果的重置保留每页条数，筛选区重置恢复默认", a
       page_size: 20
     })
   );
+});
+
+it("仅允许推荐时不能展开菜单，推荐只写入一次原版本并刷新状态", async () => {
+  const published = {
+    ...row,
+    wordlist: { ...row.wordlist, state: "published" as const }
+  };
+  permissions.onlyRecommend = true;
+  onTestFinished(() => {
+    permissions.onlyRecommend = false;
+  });
+  let recommended = false;
+  vi.mocked(api.wordlists.management).mockImplementation(async () => ({
+    items: [{ ...published, recommended }],
+    pagination
+  }));
+  vi.mocked(api.wordlists.recommend).mockImplementationOnce(async () => {
+    recommended = true;
+    return { ...published, recommended };
+  });
+  mount();
+  expect(await screen.findByText("仅可查看和推荐")).toBeVisible();
+  const more = await screen.findByRole("button", { name: /更多操作/ });
+  expect(more).toBeDisabled();
+  const toggle = screen.getByRole("switch");
+  fireEvent.click(toggle);
+  expect(toggle).toBeDisabled();
+  await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
+  expect(api.wordlists.recommend).toHaveBeenCalledTimes(1);
+  expect(api.wordlists.recommend).toHaveBeenCalledWith("list", {
+    expected_revision: 4,
+    recommended: true
+  });
+  expect(await screen.findByText("已推荐词表")).toBeVisible();
+});
+it("删除末页唯一一条后按回读总页数返回上一页", async () => {
+  let removed = false;
+  const first = {
+    ...row,
+    wordlist: { ...row.wordlist, id: "prev", name: "上一页词表" }
+  };
+  vi.mocked(api.wordlists.management).mockImplementation(async (query) => ({
+    items: query?.page === 2 ? (removed ? [] : [row]) : [first],
+    pagination: {
+      ...pagination,
+      page: query?.page ?? 1,
+      total: removed ? 20 : 21,
+      total_pages: removed ? 1 : 2
+    }
+  }));
+  vi.mocked(api.wordlists.delete).mockImplementationOnce(async () => {
+    removed = true;
+  });
+  mount();
+  await screen.findByText("上一页词表");
+  fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+  await requestDelete();
+  await screen.findByText(/私密词表不保留/);
+  fireEvent.click(screen.getByRole("button", { name: "删除词表" }));
+  expect(await screen.findByText("上一页词表")).toBeVisible();
+  expect(screen.getByRole("button", { name: "下一页" })).toBeDisabled();
+  expect(vi.mocked(api.wordlists.management).mock.lastCall?.[0]?.page).toBe(1);
 });

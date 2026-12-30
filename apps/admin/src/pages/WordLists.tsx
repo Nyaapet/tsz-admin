@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { LockKeyholeIcon, Trash2Icon, RotateCwIcon } from "lucide-react";
+import { App } from "@tsz/ui/admin/overlays";
+import { useEffect, useRef, useState } from "react";
+import { LockKeyholeIcon, RotateCwIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -7,19 +8,15 @@ import {
   Card,
   Flex,
   Result,
-  Space,
   PageHeader,
   RetryAlert,
   Skeleton
 } from "@tsz/ui/admin/display";
-import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
-import type {
-  AdminWordlist,
-  WordlistDeleteImpact,
-  WordlistManagementQuery
-} from "@tsz/types";
+import { WordlistConfirmation } from "@/features/wordlists/WordlistConfirmation";
+import type { WordlistAction } from "@/features/wordlists/WordlistActions";
+import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
 import "@/components/AccountList.css";
-import { useContentTranslation, ContentText } from "@/features/content/i18n";
+import { useContentTranslation } from "@/features/content/i18n";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { WordlistDetails } from "@/features/wordlists/WordlistDetails";
 import { useWordlistFilters } from "@/features/wordlists/WordlistFilters";
@@ -42,6 +39,7 @@ export function WordListsPage() {
 function Management({ adminId }: { adminId: string }) {
   const { t } = useContentTranslation();
   const client = useQueryClient();
+  const { message } = App.useApp();
   const canDelete = usePermission("wordlists.delete");
   const canVisibility = usePermission("wordlists.visibility");
   const canRecommend = usePermission("wordlists.recommend");
@@ -52,19 +50,10 @@ function Management({ adminId }: { adminId: string }) {
   });
   const { tags, panel, resetFilters } = useWordlistFilters(query, setQuery);
   const [selected, setSelected] = useState<AdminWordlist | null>(null);
-  const [action, setAction] = useState<{
-    kind: "visibility" | "delete";
-    row: AdminWordlist;
-  } | null>(null);
+  const [action, setAction] = useState<WordlistAction | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<React.ReactNode>("");
-  const [deleteImpact, setDeleteImpact] = useState<WordlistDeleteImpact | null>(
-    null
-  );
-  const [deleteImpactError, setDeleteImpactError] =
-    useState<React.ReactNode>("");
-  const [deleteImpactLoading, setDeleteImpactLoading] = useState(false);
-  const deleteImpactRequest = useRef(0);
+  const [uncertain, setUncertain] = useState(false);
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const key = ["admin-wordlists", adminId];
   const managementQuery = { ...query, include_stats: true };
   const result = useQuery({
@@ -72,23 +61,6 @@ function Management({ adminId }: { adminId: string }) {
     queryFn: ({ signal }) =>
       api.wordlists.management(managementQuery, { signal })
   });
-  async function openDelete(row: AdminWordlist) {
-    const request = ++deleteImpactRequest.current;
-    setAction({ kind: "delete", row });
-    setDeleteImpact(null);
-    setDeleteImpactError("");
-    setDeleteImpactLoading(true);
-    try {
-      const impact = await api.wordlists.deleteImpact(row.wordlist.id);
-      if (deleteImpactRequest.current === request) setDeleteImpact(impact);
-    } catch {
-      if (deleteImpactRequest.current === request)
-        setDeleteImpactError(<ContentText message="impact_failed" />);
-    } finally {
-      if (deleteImpactRequest.current === request)
-        setDeleteImpactLoading(false);
-    }
-  }
   async function mutate(
     row: AdminWordlist,
     kind: "visibility" | "delete" | "recommend",
@@ -96,7 +68,7 @@ function Management({ adminId }: { adminId: string }) {
   ) {
     if (busy) return;
     setBusy(row.wordlist.id);
-    setError("");
+    setUncertain(false);
     try {
       const { id, revision } = row.wordlist;
       if (kind === "visibility")
@@ -111,27 +83,49 @@ function Management({ adminId }: { adminId: string }) {
           expected_revision: revision,
           recommended: !!checked
         });
-      deleteImpactRequest.current += 1;
-      setAction(null);
-      setDeleteImpact(null);
-      setDeleteImpactError("");
-      setDeleteImpactLoading(false);
-      await client.invalidateQueries({ queryKey: key });
-      if (
-        kind === "delete" &&
-        result.data?.items.length === 1 &&
-        (query.page ?? 1) > 1
-      )
-        setQuery((q) => ({ ...q, page: (q.page ?? 1) - 1 }));
+      void message.success(
+        t(
+          kind === "delete"
+            ? "wordlist_deleted"
+            : kind === "visibility"
+              ? row.wordlist.state === "published"
+                ? "wordlist_made_private"
+                : "wordlist_made_public"
+              : checked
+                ? "wordlist_recommend_success"
+                : "wordlist_unrecommend_success"
+        )
+      );
     } catch {
-      setError(<ContentText message="action_uncertain" />);
+      setUncertain(true);
+    } finally {
       await client.invalidateQueries({ queryKey: key });
       setAction(null);
-    } finally {
       setBusy(null);
+      if (action) {
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) {
+            (action.opener?.isConnected
+              ? action.opener
+              : refreshButton.current
+            )?.focus({ preventScroll: true });
+          }
+        });
+      }
     }
   }
-  const refresh = () => void result.refetch();
+  const refresh = async () => {
+    const current = await result.refetch();
+    if (current.isSuccess) setUncertain(false);
+  };
+  // 删除或状态变更可能令当前页退出结果集。以服务端回读的总数为准。
+  useEffect(() => {
+    if (!result.isSuccess || result.isFetching) return;
+    const lastPage = Math.max(1, result.data.pagination.total_pages);
+    setQuery((current) =>
+      (current.page ?? 1) > lastPage ? { ...current, page: lastPage } : current
+    );
+  }, [result.isSuccess, result.isFetching, result.data]);
   return (
     <Flex vertical className="admin-list-page wordlists">
       <PageHeader
@@ -139,6 +133,7 @@ function Management({ adminId }: { adminId: string }) {
         title={t("wordlists")}
         actions={
           <Button
+            ref={refreshButton}
             icon={<RotateCwIcon />}
             loading={result.isRefetching}
             onClick={refresh}
@@ -161,13 +156,13 @@ function Management({ adminId }: { adminId: string }) {
         aria-label={t("wordlist_results")}
         size="small"
       >
-        {error && (
+        {uncertain && (
           <Alert
             type="warning"
             showIcon
-            title={error}
+            title={t("action_uncertain")}
             closable
-            onClose={() => setError("")}
+            onClose={() => setUncertain(false)}
             action={<Button onClick={refresh}>{t("wordlist_refresh")}</Button>}
           />
         )}
@@ -220,51 +215,13 @@ function Management({ adminId }: { adminId: string }) {
             onRecommend={(row, checked) =>
               void mutate(row, "recommend", checked)
             }
-            actions={(row) => (
-              <Flex align="center" justify="space-between" gap={8}>
-                <Space size={4}>
-                  <Button
-                    type="link"
-                    size="small"
-                    onClick={() => setSelected(row)}
-                  >
-                    {t("view")}
-                  </Button>
-                  {(row.wordlist.state === "published" ||
-                    row.wordlist.owner_user_id === null) && (
-                    <Button
-                      type="link"
-                      size="small"
-                      disabled={!canVisibility || !!busy}
-                      onClick={() => setAction({ kind: "visibility", row })}
-                    >
-                      {row.wordlist.state === "published"
-                        ? t("make_private")
-                        : t("make_public")}
-                    </Button>
-                  )}
-                </Space>
-                <Tooltip title={t("delete")}>
-                  <span>
-                    <Button
-                      type="link"
-                      size="small"
-                      icon={<Trash2Icon />}
-                      aria-label={t("delete_named", {
-                        name: row.wordlist.name
-                      })}
-                      danger
-                      disabled={!canDelete || !!busy}
-                      onClick={() => void openDelete(row)}
-                    />
-                  </span>
-                </Tooltip>
-              </Flex>
-            )}
+            canVisibility={canVisibility}
+            canDelete={canDelete}
+            onView={setSelected}
+            onAction={setAction}
           />
         )}
       </Card>
-
       {selected && (
         <WordlistDetails
           key={selected.wordlist.id}
@@ -273,74 +230,17 @@ function Management({ adminId }: { adminId: string }) {
           onClose={() => setSelected(null)}
         />
       )}
-      <Modal
-        title={
-          action?.kind === "delete"
-            ? t("delete_wordlist")
-            : action?.row.wordlist.state === "published"
-              ? t("make_private")
-              : t("make_public")
-        }
-        open={!!action}
-        confirmLoading={!!busy}
-        okText={t("confirm")}
-        okButtonProps={{
-          danger: action?.kind === "delete",
-          disabled: deleteImpactLoading
-        }}
-        onCancel={() => {
-          if (busy) return;
-          deleteImpactRequest.current += 1;
-          setAction(null);
-          setDeleteImpact(null);
-          setDeleteImpactError("");
-          setDeleteImpactLoading(false);
-        }}
-        onOk={() => {
-          if (action) void mutate(action.row, action.kind);
-        }}
-      >
-        <p>{action?.row.wordlist.name}</p>
-        {action?.kind === "delete" ? (
-          <>
-            <p>{t("delete_wordlist_help")}</p>
-            {deleteImpactLoading ? (
-              <p aria-live="polite">{t("loading_impact")}</p>
-            ) : deleteImpactError ? (
-              <p role="alert">{deleteImpactError}</p>
-            ) : deleteImpact ? (
-              action.row.wordlist.state === "published" ? (
-                <div aria-live="polite">
-                  <p>
-                    {t("impact_active", {
-                      runs: deleteImpact.active_run_count,
-                      tasks: deleteImpact.active_task_count,
-                      users: deleteImpact.affected_user_count
-                    })}
-                  </p>
-                  <p>
-                    {t("impact_blocked", {
-                      count: deleteImpact.blocked_task_count
-                    })}
-                  </p>
-                </div>
-              ) : (
-                <p aria-live="polite">
-                  {t("impact_private", {
-                    count: deleteImpact.blocked_task_count
-                  })}
-                </p>
-              )
-            ) : null}
-          </>
-        ) : (
-          <p>
-            {action?.row.wordlist.state === "published"
-              ? t("make_private_help")
-              : t("make_public_help")}
-          </p>
-        )}
-      </Modal>
+      {action && (
+        <WordlistConfirmation
+          adminId={adminId}
+          action={action}
+          busy={!!busy}
+          onCancel={() => {
+            if (!busy) setAction(null);
+          }}
+          onConfirm={() => void mutate(action.row, action.kind)}
+        />
+      )}
     </Flex>
   );
 }

@@ -1,3 +1,4 @@
+import { WordlistActions, type WordlistAction } from "./WordlistActions";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AdminWordlist, AdminWordlistPage } from "@tsz/types";
 import { Tag } from "@tsz/ui/admin/display";
@@ -27,7 +28,10 @@ interface Props {
   busy: string | null;
   onRecommend: (row: AdminWordlist, checked: boolean) => void;
   activeId?: string;
-  actions: (row: AdminWordlist) => ReactNode;
+  canVisibility: boolean;
+  canDelete: boolean;
+  onView: (row: AdminWordlist) => void;
+  onAction: (action: WordlistAction) => void;
 }
 
 function useTableLayout() {
@@ -67,10 +71,14 @@ export function WordlistTable({
   busy,
   onRecommend,
   activeId,
-  actions
+  canVisibility,
+  canDelete,
+  onView,
+  onAction
 }: Props) {
   const { t, i18n } = useContentTranslation();
   const { host, width, offsetHeader } = useTableLayout();
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const compact = width > 0 && width < 1170;
   const hideStats = width > 0 && width < 932;
   const english = i18n.language.startsWith("en");
@@ -212,7 +220,7 @@ export function WordlistTable({
                 aria-label={t("recommend_named", { name: r.wordlist.name })}
                 checked={r.recommended}
                 disabled={!!reason || !!busy}
-                loading={busy === r.wordlist.id}
+                loading={!activeId && busy === r.wordlist.id}
                 onChange={(checked) => onRecommend(r, checked)}
               />
             </span>
@@ -225,7 +233,28 @@ export function WordlistTable({
       title: t("actions"),
       fixed: "right",
       width: size(148, 121, 148),
-      render: (_, r) => actions(r)
+      render: (_, r) => (
+        <WordlistActions
+          row={r}
+          open={openRow === r.wordlist.id}
+          locked={!!busy || !!activeId}
+          canVisibility={canVisibility}
+          canDelete={canDelete}
+          onView={onView}
+          onAction={onAction}
+          onOpenChange={(next) => {
+            if (next && (busy || activeId)) return;
+            // 上一行延迟到达的离开事件不能关闭下一行的菜单。
+            setOpenRow((previous) =>
+              next
+                ? r.wordlist.id
+                : previous === r.wordlist.id
+                  ? null
+                  : previous
+            );
+          }}
+        />
+      )
     }
   ];
   // 与 AdminTable 共用列偏好，独立列可见时省去主列下方的重复信息。
@@ -254,7 +283,7 @@ export function WordlistTable({
         tableLayout="fixed"
         rowKey={(r) => r.wordlist.id}
         rowClassName={(r) =>
-          r.wordlist.id === activeId ? "ui-table-row-active" : ""
+          r.wordlist.id === (activeId ?? openRow) ? "ui-table-row-active" : ""
         }
         toolbar={
           <>

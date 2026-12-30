@@ -34,9 +34,9 @@ Node 24.19.0、pnpm 10.33.0。保留 wordlists 列键、include_stats、expected
 
 **接口**　点击菜单项传入指定 AdminWordlist 及操作类型，写入始终使用确认时的 revision。
 
-- [ ] 覆盖悬停、键盘、权限、失败重试、锁定和取消。先执行 pnpm --filter @tsz/admin test WordLists，确认旧页面不支持。
-- [ ] 用共享 Dropdown 与 Modal 实现菜单、实际影响、胶囊按钮、提交与回焦。
-- [ ] 重跑 WordLists，确认通过，原生 hooks 提交。
+- [x] 覆盖悬停、键盘、权限、失败重试、锁定和取消。先执行 pnpm --filter @tsz/admin test WordLists，确认旧页面不支持。
+- [x] 用共享 Dropdown 与 Modal 实现菜单、实际影响、胶囊按钮、提交与回焦。
+- [x] 重跑 WordLists，确认通过，原生 hooks 提交。
 
 ## Task 3: 只读详情与验收
 

@@ -300,3 +300,119 @@
 .wordlists .wordlists-loading {
   container-type: inline-size;
 }
+
+.wordlists-menu .ui-dropdown-container {
+  padding: 6px;
+}
+.wordlists-menu .ui-dropdown-menu {
+  padding: 0;
+  background: transparent;
+}
+.wordlists-menu .ui-dropdown-menu-item {
+  gap: 10px;
+  margin: 0;
+}
+.wordlists-menu .ui-dropdown-menu-item-divider {
+  margin-block: 5px;
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+.wordlists-menu .ui-menu-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.wordlists-confirm p {
+  line-height: 1.7;
+  margin: var(--ui-space-4) 0 0;
+}
+.wordlists-confirm h3 {
+  margin: var(--ui-space-5) 0 var(--ui-space-3);
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-semibold);
+}
+.wordlists-subject,
+.wordlists-impact {
+  padding: var(--ui-space-4);
+  background: var(--ui-color-fill-alter);
+  border-radius: var(--ui-border-radius-lg);
+}
+.wordlists-subject strong {
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.wordlists-subject > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2) var(--ui-space-4);
+  font-size: var(--ui-font-size-compact);
+  margin-top: 6px;
+  color: var(--ui-color-text-secondary);
+}
+.wordlists-impact {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.3fr;
+  margin: 0;
+}
+.wordlists-impact > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ui-space-1);
+  padding-inline-end: var(--ui-space-2);
+}
+.wordlists-impact dt {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+.wordlists-impact dd {
+  margin: 0;
+  font-size: var(--ui-font-size-heading);
+  font-weight: var(--ui-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.wordlists-impact > div + div {
+  border-inline-start: 1px solid var(--ui-color-border-secondary);
+  padding-inline-start: var(--ui-space-4);
+}
+.wordlists-impact > div:last-child dd,
+.wordlists-confirm .wordlists-private-note {
+  color: var(--ui-color-warning);
+}
+/* 确认弹窗与智能词库的归档确认框共用按钮尺度。 */
+.wordlists-confirm.ui-modal .ui-modal-footer {
+  gap: 10px;
+  margin-block-start: var(--ui-space-6);
+}
+.wordlists-confirm.ui-modal .ui-modal-footer .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+  padding-inline: 18px;
+  border-radius: var(--ui-border-radius-full);
+  font-weight: var(--ui-font-weight-medium);
+}
+.wordlists-confirm.ui-modal .ui-modal-body .ui-btn {
+  border-radius: var(--ui-border-radius-full);
+  padding-inline: var(--ui-space-3);
+}
+.wordlists-confirm.ui-modal .ui-modal-close {
+  inset-block-start: var(--ui-space-4);
+  inset-inline-end: var(--ui-space-6);
+  border-radius: 50%;
+  background: var(--ui-color-fill-alter);
+}
+.wordlists-confirm.ui-modal .ui-modal-close:hover {
+  background: var(--ui-color-fill-secondary);
+}
+.wordlists .account-list-actions .account-list-more,
+.wordlists-menu .ui-dropdown-container .ui-dropdown-menu-item {
+  border-radius: var(--ui-border-radius-full);
+}
+.wordlists
+  .account-list-actions
+  .account-list-more[aria-expanded="true"]:enabled {
+  color: var(--ui-color-link);
+  background: var(--ui-color-lexicon-selection);
+}
+.wordlists .account-list-actions .account-list-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
