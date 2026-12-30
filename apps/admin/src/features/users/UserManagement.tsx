@@ -12,7 +12,6 @@ import { TableEmptyState } from "@/components/TableEmptyState";
 // 用户目录按独立权限展示资料；敏感资源在详情中按需读取。
 import {
   Alert,
-  Avatar,
   Badge,
   Button,
   Card,
@@ -22,19 +21,14 @@ import {
 } from "@tsz/ui/admin/display";
 import { App, Dropdown, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
-import {
-  ChevronDown,
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  UserIcon
-} from "lucide-react";
+import { ChevronDown, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { useState } from "react";
 import type { AdminUser, Role } from "@tsz/types";
 
 import { useAuthStore, usePermission } from "@/lib/auth";
 import { useSetUserStatus, useUserList } from "./api";
+import { UserAvatar, UserStatus } from "./UserAvatar";
 import { UserAccountTarget, UserIdCopy } from "./UserAccountTarget";
 import { EditUserModal } from "./EditUserModal";
 import { roleLabel, levelColor } from "./labels";
@@ -145,9 +139,7 @@ export function UserManagement() {
       dataIndex: "avatar_url",
       width: 64,
       hidden: true,
-      render: (src: string) => (
-        <Avatar src={src || undefined} icon={<UserIcon />} />
-      )
+      render: (_, record) => <UserAvatar user={record} />
     },
     {
       title: t("user"),
@@ -158,7 +150,7 @@ export function UserManagement() {
       render: (name: string, record) => (
         <AccountIdentity
           name={name}
-          src={canReadBasic ? record.avatar_url || undefined : undefined}
+          avatar={<UserAvatar user={record} />}
           onOpen={() => setDetailUser(record)}
         >
           {canReadBasic && <UserIdCopy value={record.id} />}
@@ -249,22 +241,17 @@ export function UserManagement() {
       dataIndex: "status",
       width: compactTable ? 80 : 120,
       hidden: !canReadBasic,
-      render: (s: AdminUser["status"]) =>
-        s === undefined ? (
-          "—"
-        ) : (
-          <Badge
-            status={s === "active" ? "success" : "default"}
-            text={s === "active" ? t("active") : t("disabled")}
-          />
-        )
+      render: (s: AdminUser["status"]) => (s ? <UserStatus status={s} /> : "—")
     },
     {
       title: t("online_status"),
       dataIndex: "is_online",
       width: compactTable ? 80 : 120,
-      render: (online?: boolean) =>
-        online === undefined ? (
+      // 默认由头像展示，保留独立列供已保存的列偏好和列设置使用。
+      hidden: true,
+      render: (online: boolean | undefined, record) =>
+        typeof online !== "boolean" ||
+        (canReadBasic && record.status === "disabled") ? (
           "—"
         ) : (
           <Badge

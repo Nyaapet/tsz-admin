@@ -21,18 +21,18 @@ export function AccountModal({
 
 export function AccountModalTarget({
   name,
-  src,
+  avatar,
   status,
   children
 }: {
   name: string;
-  src?: string;
+  avatar?: ReactNode;
   status?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="account-modal-target">
-      <AccountIdentity name={name} src={src}>
+      <AccountIdentity name={name} avatar={avatar}>
         {children}
       </AccountIdentity>
       {status}

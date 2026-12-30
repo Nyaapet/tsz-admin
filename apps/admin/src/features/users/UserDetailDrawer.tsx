@@ -1,13 +1,13 @@
 import { useUserTranslation } from "./i18n";
 // 详情资料按权限展示；余额、账单、证件分别按需请求。
 import {
-  Badge,
   Button,
   Card,
   Descriptions,
   Tag,
   CopyableText
 } from "@tsz/ui/admin/display";
+import { UserAvatar, UserStatus } from "./UserAvatar";
 import { AccountIdentity } from "@/components/AccountList";
 import { Pencil } from "lucide-react";
 import { useId, type MouseEventHandler } from "react";
@@ -42,6 +42,9 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
   const canReadRegistrationRegion = usePermission(
     "users.read_registration_region"
   );
+  const status = canReadBasic ? user?.status : undefined;
+  const online = status === "disabled" ? undefined : user?.is_online;
+  const avatar = user && <UserAvatar user={user} />;
   const accountItems = user
     ? [
         ...(canReadBasic
@@ -153,24 +156,12 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
       {user && (
         <>
           <Card size="small" className="user-detail-summary">
-            <AccountIdentity
-              name={user.display_name}
-              src={canReadBasic ? user.avatar_url || undefined : undefined}
-            >
-              {((canReadBasic && user.status) ||
-                user.is_online !== undefined) && (
+            <AccountIdentity name={user.display_name} avatar={avatar}>
+              {(status || typeof online === "boolean") && (
                 <div className="user-detail-status">
-                  {canReadBasic && user.status && (
-                    <Badge
-                      status={user.status === "active" ? "success" : "default"}
-                      text={t(user.status === "active" ? "active" : "disabled")}
-                    />
-                  )}
-                  {user.is_online !== undefined && (
-                    <Badge
-                      status={user.is_online ? "success" : "default"}
-                      text={t(user.is_online ? "online" : "offline")}
-                    />
+                  {status && <UserStatus status={status} />}
+                  {typeof online === "boolean" && (
+                    <span>{t(online ? "online" : "offline")}</span>
                   )}
                 </div>
               )}
@@ -201,6 +192,7 @@ export function UserDetailDrawer({ user, onClose, onEdit }: Props) {
             key={user.id}
             userId={user.id}
             userName={user.display_name}
+            avatar={avatar}
           />
         </>
       )}

@@ -2,7 +2,14 @@ import { useUserTranslation } from "./i18n";
 import { AccountModal, AccountModalTarget } from "@/components/AccountModal";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import dayjs from "dayjs";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -193,17 +200,22 @@ function IdentityResourceRow({
   );
 }
 
+interface ResourceOwner {
+  userId: string;
+  userName?: string;
+  avatar?: ReactNode;
+}
+
 const billsPageSize = 10;
 
 function BillsModal({
   userId,
   userName,
+  avatar,
   open,
   onClose,
   canReadBalance
-}: {
-  userId: string;
-  userName?: string;
+}: ResourceOwner & {
   open: boolean;
   onClose: () => void;
   canReadBalance: boolean;
@@ -250,6 +262,7 @@ function BillsModal({
     >
       <AccountModalTarget
         name={userName || t("user")}
+        avatar={avatar}
         status={
           canReadBalance && (
             <div className="user-ledger-balance">
@@ -346,11 +359,10 @@ function BillsModal({
 function IdentityPreviewModal({
   userId,
   userName,
+  avatar,
   open,
   onClose
-}: {
-  userId: string;
-  userName?: string;
+}: ResourceOwner & {
   open: boolean;
   onClose: () => void;
 }) {
@@ -450,6 +462,7 @@ function IdentityPreviewModal({
     >
       <AccountModalTarget
         name={userName || t("user")}
+        avatar={avatar}
         status={
           files.length > 1 ? (
             <Segmented
@@ -525,13 +538,8 @@ function IdentityPreviewModal({
   );
 }
 
-export function UserResources({
-  userId,
-  userName
-}: {
-  userId: string;
-  userName?: string;
-}) {
+export function UserResources(owner: ResourceOwner) {
+  const { userId } = owner;
   const { t } = useUserTranslation();
   const titleId = useId();
   const canReadBalance = usePermission("users.read_coin_balance");
@@ -563,8 +571,7 @@ export function UserResources({
       )}
       {canReadEntries && (
         <BillsModal
-          userId={userId}
-          userName={userName}
+          {...owner}
           open={billsOpen}
           onClose={() => setBillsOpen(false)}
           canReadBalance={canReadBalance}
@@ -572,8 +579,7 @@ export function UserResources({
       )}
       {canReadIdentity && (
         <IdentityPreviewModal
-          userId={userId}
-          userName={userName}
+          {...owner}
           open={identityOpen}
           onClose={() => setIdentityOpen(false)}
         />

@@ -86,22 +86,28 @@ export function AccountListToolbar<T extends string>({
   );
 }
 
+export function AccountAvatar({ name, src }: { name: string; src?: string }) {
+  return (
+    <Avatar aria-hidden="true" src={src} size="middle">
+      {[...name.trim()][0] ?? "?"}
+    </Avatar>
+  );
+}
+
 export function AccountIdentity({
   name,
-  src,
+  avatar,
   onOpen,
   children
 }: {
   name: string;
-  src?: string;
+  avatar?: ReactNode;
   onOpen?: () => void;
   children?: ReactNode;
 }) {
   return (
     <div className="account-list-identity">
-      <Avatar aria-hidden="true" src={src} size="middle">
-        {[...name.trim()][0] ?? "?"}
-      </Avatar>
+      {avatar ?? <AccountAvatar name={name} />}
       <div className="account-list-identity-copy">
         {onOpen ? (
           <Button

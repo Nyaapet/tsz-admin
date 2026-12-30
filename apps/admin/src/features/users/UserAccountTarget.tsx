@@ -1,7 +1,8 @@
-import { Badge, Typography } from "@tsz/ui/admin/display";
+import { Typography } from "@tsz/ui/admin/display";
 import type { AdminUser } from "@tsz/types";
 import { AccountModalTarget } from "@/components/AccountModal";
 import { usePermission } from "@/lib/auth";
+import { UserAvatar, UserStatus } from "./UserAvatar";
 import { useUserTranslation } from "./i18n";
 import "./user-management.css";
 
@@ -25,15 +26,9 @@ export function UserAccountTarget({ user }: { user: AdminUser }) {
   return (
     <AccountModalTarget
       name={user.display_name}
-      src={canReadBasic ? user.avatar_url || undefined : undefined}
+      avatar={<UserAvatar user={user} />}
       status={
-        canReadBasic &&
-        user.status && (
-          <Badge
-            status={user.status === "active" ? "success" : "default"}
-            text={t(user.status === "active" ? "active" : "disabled")}
-          />
-        )
+        canReadBasic && user.status && <UserStatus status={user.status} />
       }
     >
       {contact && <span className="account-modal-contact">{contact}</span>}

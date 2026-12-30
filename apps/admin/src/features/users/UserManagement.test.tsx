@@ -715,22 +715,105 @@ it("启禁用确认和失败跨语言保留用户 ID/原状态，在途不写第
   expect(mockSetStatus.mock.calls[1]).toEqual(mockSetStatus.mock.calls[0]);
 });
 
-it("区分全站在线人数、行状态和未知状态", async () => {
+it("头像区分在线、离线与未知状态，停用标记优先，并保留全站人数和筛选", async () => {
   const result = fakeList();
   const response = {
     ...result,
     online_count: 21,
     items: result.items
-      .slice(0, 3)
+      .slice(0, 4)
       .map((row, index) =>
-        index === 2 ? row : { ...row, is_online: index === 0 }
+        index === 2 ? row : { ...row, is_online: index !== 1 }
       )
   };
   mockList.mockResolvedValueOnce(response);
   renderPage();
   expect(await screen.findByText("当前在线 21 人")).toBeInTheDocument();
-  expect(screen.getAllByText("在线")).toHaveLength(1);
-  expect(screen.getAllByText("离线")).toHaveLength(1);
+  expect(screen.getByRole("combobox", { name: "在线状态" })).toBeVisible();
+  expect(screen.queryByRole("columnheader", { name: "在线状态" })).toBeNull();
+  expect(screen.getByRole("columnheader", { name: "账号状态" })).toBeVisible();
+  const cell = (name: string) => within(screen.getByText(name).closest("td")!);
+  expect(cell("record").getByRole("img", { name: "在线" })).toBeVisible();
+  expect(cell("workout").getByRole("img", { name: "离线" })).toBeVisible();
+  expect(cell("attitude").queryByRole("img")).toBeNull();
+  expect(cell("aged").getByRole("img", { name: "已禁用" })).toBeVisible();
+  expect(cell("aged").queryByRole("img", { name: "在线" })).toBeNull();
+});
+
+it("旧列设置可以继续显示在线状态，并保留独立头像列的状态提示", async () => {
+  const key = "tsz:admin:table-columns:v1:users";
+  localStorage.setItem(
+    key,
+    JSON.stringify([
+      { key: "is_online", visible: true, fixed: false },
+      { key: "avatar_url", visible: true, fixed: false },
+      { key: "display_name", visible: false, fixed: false }
+    ])
+  );
+  try {
+    mockList.mockResolvedValueOnce({
+      ...fakeList(),
+      online_count: 1,
+      items: [{ ...users[0]!, is_online: true }]
+    });
+    renderPage();
+    expect(
+      await screen.findByRole("columnheader", { name: "在线状态" })
+    ).toBeVisible();
+    expect(screen.getByText("在线")).toBeVisible();
+    expect(screen.getByRole("img", { name: "在线" })).toBeVisible();
+  } finally {
+    localStorage.removeItem(key);
+  }
+});
+
+it("禁用时整枚头像替换为禁止符号，启用后恢复用户原图和在线状态", async () => {
+  const user = users[3]!;
+  user.avatar_url = "/saved-avatar.png";
+  user.is_online = false;
+  renderPage();
+  const cell = (await screen.findByText("aged")).closest("td")!;
+  const disabled = within(cell).getByRole("img", { name: "已禁用" });
+  expect(disabled).toBeVisible();
+  expect(cell.querySelector("img")).toBeNull();
+  await clickRowMenu(/^启用$/, 3);
+  const confirm = await screen.findByRole("dialog", { name: "启用账号" });
+  expect(confirm.querySelector("img")).toBeNull();
+  fireEvent.click(within(confirm).getByRole("button", { name: "启用" }));
+  expect(await within(cell).findByRole("img", { name: "离线" })).toBeVisible();
+  expect(cell.querySelector("img")).toHaveAttribute("src", user.avatar_url);
+});
+
+it("禁用状态跨列表、详情、编辑和启用确认保持一致，未显示过期的在线标记", async () => {
+  users[3]!.is_online = true;
+  renderPage();
+  fireEvent.click(await screen.findByText("aged"));
+  const drawer = await screen.findByRole("dialog", { name: "用户详情" });
+  expect(within(drawer).getByRole("img", { name: "已禁用" })).toBeVisible();
+  expect(within(drawer).queryByText("a")).toBeNull();
+  expect(within(drawer).queryByText("在线")).toBeNull();
+  fireEvent.click(within(drawer).getByRole("button", { name: "编辑昵称" }));
+  const input = await screen.findByDisplayValue("aged");
+  const edit = within(input.closest<HTMLElement>('[role="dialog"]')!);
+  expect(edit.getByRole("img", { name: "已禁用" })).toBeVisible();
+  fireEvent.click(edit.getByRole("button", { name: "取消" }));
+  fireEvent.click(within(drawer).getByRole("button", { name: "关闭" }));
+  await clickRowMenu(/^启用$/, 3);
+  const title = await screen.findByText("启用账号");
+  const confirm = within(title.closest<HTMLElement>('[role="dialog"]')!);
+  expect(confirm.getByRole("img", { name: "已禁用" })).toBeVisible();
+  expect(mockSetStatus).not.toHaveBeenCalled();
+});
+
+it("无基本资料权限时头像不使用缓存头像和禁用状态，在线信息仍按返回值显示", async () => {
+  auth.permissions = ["users.access"];
+  users[3]!.avatar_url = "/test-avatar.png";
+  users[3]!.is_online = false;
+  renderPage();
+  const cell = within((await screen.findByText("aged")).closest("td")!);
+  expect(cell.getByRole("img", { name: "离线" })).toBeVisible();
+  expect(cell.queryByRole("img", { name: "已禁用" })).toBeNull();
+  expect(document.querySelector('img[src="/test-avatar.png"]')).toBeNull();
 });
 
 it("可见时自动刷新，隐藏时暂停，恢复前台后立即重取", async () => {
