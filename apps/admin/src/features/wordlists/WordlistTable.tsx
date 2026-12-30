@@ -1,5 +1,6 @@
+import { useWordlistTableLayout } from "./useWordlistTableLayout";
 import { WordlistActions, type WordlistAction } from "./WordlistActions";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { AdminWordlist, AdminWordlistPage } from "@tsz/types";
 import { Tag } from "@tsz/ui/admin/display";
 import { Switch } from "@tsz/ui/admin/forms";
@@ -34,31 +35,6 @@ interface Props {
   onAction: (action: WordlistAction) => void;
 }
 
-function useTableLayout() {
-  const host = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  const [offsetHeader, setOffset] = useState(0);
-  useLayoutEffect(() => {
-    const root = host.current!;
-    const topbar = root
-      .closest(".console-shell")
-      ?.querySelector<HTMLElement>(".console-topbar");
-    const tools = root.querySelector<HTMLElement>(".admin-table-toolbar")!;
-    const measure = () => {
-      const offset = topbar?.offsetHeight ?? 0;
-      tools.style.setProperty("--wordlists-top", offset + "px");
-      setOffset(offset + tools.offsetHeight);
-      setWidth(root.clientWidth);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    observer.observe(tools);
-    if (topbar) observer.observe(topbar);
-    return () => observer.disconnect();
-  }, []);
-  return { host, width, offsetHeader };
-}
 export function WordlistTable({
   data,
   refreshing,
@@ -77,7 +53,7 @@ export function WordlistTable({
   onAction
 }: Props) {
   const { t, i18n } = useContentTranslation();
-  const { host, width, offsetHeader } = useTableLayout();
+  const { host, width, offsetHeader } = useWordlistTableLayout();
   const [openRow, setOpenRow] = useState<string | null>(null);
   const compact = width > 0 && width < 1170;
   const hideStats = width > 0 && width < 932;

@@ -1,4 +1,107 @@
-/* 关键词字段沿用筛选区搜索框的弹性宽度。 */
-.ui-filter-fields > .review-keyword-field {
-  flex: 2 1 13rem;
+.reviews-page.wordlists .ui-filter-layout .ui-filter-fields {
+  grid-template-columns: minmax(230px, 1.16fr) minmax(390px, 1fr) max-content;
+  gap: var(--ui-space-6);
+}
+.reviews-page .ui-filter-fields .ui-form-item-label label {
+  font-weight: var(--ui-font-weight-medium);
+}
+.reviews-page .ui-filter-fields .ui-input-affix-wrapper {
+  box-sizing: border-box;
+}
+.reviews-page .ui-segmented,
+.reviews-page .ui-segmented-group {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.reviews-page .ui-segmented {
+  min-height: 38px;
+}
+.reviews-page .ui-segmented .ui-segmented-item {
+  flex: 1;
+  min-width: max-content;
+}
+.reviews-page .wordlists-table {
+  scroll-margin-top: var(--wordlists-top, 76px);
+}
+.reviews-page .ui-table-wrapper .ui-table-tbody td:not([colspan]) {
+  height: 63px;
+  font-size: var(--ui-font-size);
+  color: var(--ui-color-text);
+  white-space: nowrap;
+}
+.reviews-page
+  .ui-table-wrapper
+  .ui-table-tbody
+  td.review-source-cell:not([colspan]),
+.reviews-page .ui-table-wrapper .ui-table-thead th.review-source-cell {
+  padding-inline-start: var(--ui-space-10);
+}
+.review-creator {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.review-source,
+.reviews-page .ui-table-cell time {
+  font-size: var(--ui-font-size-compact);
+  color: var(--ui-color-text-secondary);
+}
+.review-source {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+}
+.review-source svg {
+  width: 15px;
+  height: 15px;
+}
+.reviews-page .ui-table .ui-btn-link {
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-medium);
+}
+.reviews-page .wordlists-loading .ui-skeleton {
+  grid-template-columns: 2.2fr 1fr 0.75fr 1.15fr 1.4fr 1fr 0.7fr;
+  height: 63px;
+}
+.reviews-page.wordlists
+  .wordlists-loading
+  .ui-skeleton
+  i:nth-child(n + 4):nth-child(-n + 6) {
+  display: block;
+}
+@container filter-layout (max-width:920px) {
+  .reviews-page.wordlists .ui-filter-layout .ui-filter-fields {
+    grid-template-columns: minmax(180px, 1fr) 390px max-content;
+    gap: var(--ui-space-4);
+  }
+}
+@container filter-layout (max-width:770px) {
+  .reviews-page.wordlists .ui-filter-layout .ui-filter-fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .reviews-page .ui-filter-fields .ui-form-item:first-child {
+    grid-column: 1/-1;
+  }
+}
+@container filter-layout (max-width:580px) {
+  .reviews-page.wordlists .ui-filter-layout .ui-filter-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width:1020px) {
+  .reviews-page
+    .ui-table-wrapper
+    .ui-table-tbody
+    td.review-source-cell:not([colspan]),
+  .reviews-page .ui-table-wrapper .ui-table-thead th.review-source-cell {
+    padding-inline-start: var(--ui-space-4);
+  }
+}
+@container (max-width:860px) {
+  .review-source svg {
+    display: none;
+  }
 }

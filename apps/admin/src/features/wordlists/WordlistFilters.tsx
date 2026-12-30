@@ -10,7 +10,7 @@ import {
   type ContentKey
 } from "@/features/content/i18n";
 
-type Filters = Pick<
+export type Filters = Pick<
   WordlistManagementQuery,
   "q" | "public" | "review_state" | "recommended"
 > & {
@@ -18,7 +18,7 @@ type Filters = Pick<
 };
 type FormState = ReturnType<typeof Form.useForm<Filters>>[0];
 type FilterKey = keyof Filters;
-const reviewKeys: Record<AdminWordlist["review_state"], ContentKey> = {
+export const reviewKeys: Record<AdminWordlist["review_state"], ContentKey> = {
   none: "not_applied",
   pending: "pending",
   approved: "review_approved",
@@ -171,7 +171,7 @@ export function useWordlistFilters(
     )
   };
 }
-function PendingSearch({
+export function PendingSearch({
   form,
   query
 }: {

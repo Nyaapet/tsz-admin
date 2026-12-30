@@ -389,10 +389,41 @@ export const contentMessages = {
     "Making this public lets other users find and use this word list. Review status stays the same."
   ],
   not_submitted: ["未提交审核", "未提交審核", "Not submitted for review"],
+  review_queue: ["审核队列", "審核佇列", "Review queue"],
+  review_total_one: [
+    "共 {{count}} 个词表",
+    "共 {{count}} 個詞表",
+    "{{count}} list"
+  ],
+  review_total_other: [
+    "共 {{count}} 个词表",
+    "共 {{count}} 個詞表",
+    "{{count}} lists"
+  ],
+  review_source: ["词条来源", "詞條來源", "Entry source"],
+  review_platform_only: ["仅平台词条", "僅平台詞條", "Platform only"],
+  review_custom: ["含自定义词", "含自訂詞", "Includes custom"],
+  review_updated: ["更新时间", "更新時間", "Updated"],
+  review_open: ["审核", "審核", "Review"],
+  review_open_named: [
+    "审核「{{name}}」",
+    "審核「{{name}}」",
+    "Review {{name}}"
+  ],
+  review_no_state: [
+    "暂无{{state}}的词表",
+    "暫無{{state}}的詞表",
+    "No lists with status “{{state}}”"
+  ],
+  review_denied_help: [
+    "请联系管理员开通词表查看权限。",
+    "請聯絡管理員開通詞表檢視權限。",
+    "Ask an administrator for word list access."
+  ],
   wordlist_reviews: ["词表审核", "詞表審核", "Word list reviews"],
   review_wordlists_failed: [
-    "审核词表加载失败",
-    "審核詞表載入失敗",
+    "审核队列加载失败",
+    "審核佇列載入失敗",
     "Could not load word lists for review"
   ],
   no_pending_wordlists: [

@@ -422,7 +422,7 @@ it("review approval uses the submitted snapshot revision instead of the current 
     pagination
   });
   mount(<ReviewsPage />);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   expect(await screen.findByText("提交时冻结的注释")).toBeVisible();
   expect(api.wordlists.currentItems).not.toHaveBeenCalled();
   fireEvent.click(await screen.findByText("通过审核"));
@@ -674,17 +674,17 @@ it("review queue defaults to pending and filters on the server", async () => {
   mount(<ReviewsPage />);
   await screen.findByText("待审词表");
   expect(api.wordlists.management).toHaveBeenLastCalledWith(
-    { page: 1, page_size: 20, review_state: "pending" },
+    { page: 1, page_size: 20, include_stats: true, review_state: "pending" },
     expect.anything()
   );
-  const status = screen.getByRole("combobox", { name: "审核状态" });
-  fireEvent.keyDown(status, { key: "Enter" });
-  const approved = await screen.findByRole("option", { name: "审核通过" });
-  fireEvent.keyDown(await screen.findByRole("option", { name: "待审核" }), {
-    key: "ArrowDown"
-  });
-  await waitFor(() => expect(approved).toHaveFocus());
-  fireEvent.keyDown(approved, { key: "Enter" });
+  const status = screen.getByRole("radiogroup", { name: "审核状态" });
+  const pending = within(status).getByRole("radio", { name: "待审核" });
+  pending.focus();
+  fireEvent.keyDown(pending, { key: "ArrowRight" });
+  await waitFor(() =>
+    expect(within(status).getByRole("radio", { name: "已通过" })).toBeChecked()
+  );
+  expect(screen.getByText(/筛选条件已修改/)).toBeVisible();
   expect(api.wordlists.management).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: /搜\s*索/ }));
   await waitFor(() =>
@@ -696,7 +696,7 @@ it("review queue defaults to pending and filters on the server", async () => {
   fireEvent.click(screen.getByRole("button", { name: /重\s*置$/ }));
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
-      { page: 1, page_size: 20, review_state: "pending" },
+      { page: 1, page_size: 20, include_stats: true, review_state: "pending" },
       expect.anything()
     )
   );
@@ -713,7 +713,13 @@ it("审核队列仅在提交时查询，清除关键字后可继续输入", asyn
   fireEvent.submit(search.closest("form")!);
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
-      { page: 1, page_size: 20, review_state: "pending", q: "作者" },
+      {
+        page: 1,
+        page_size: 20,
+        include_stats: true,
+        review_state: "pending",
+        q: "作者"
+      },
       expect.anything()
     )
   );
@@ -725,7 +731,13 @@ it("审核队列仅在提交时查询，清除关键字后可继续输入", asyn
   fireEvent.click(search);
   await waitFor(() =>
     expect(api.wordlists.management).toHaveBeenLastCalledWith(
-      { page: 1, page_size: 20, review_state: "pending", q: "" },
+      {
+        page: 1,
+        page_size: 20,
+        include_stats: true,
+        review_state: "pending",
+        q: ""
+      },
       expect.anything()
     )
   );
@@ -743,7 +755,7 @@ it("review readers cannot decide applications", async () => {
 });
 it("rejection requires a reason and sends the inspected request revision", async () => {
   mount(<ReviewsPage />);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
   const dialog = (await screen.findByText("驳回词表")).closest<HTMLElement>(
     '[role="dialog"]'
@@ -797,7 +809,7 @@ it("completed review records remain readable without decision controls", async (
     ]
   });
   mount(<ReviewsPage />);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   expect(await screen.findByText("审核意见：内容不完整")).toBeVisible();
   expect(
     await screen.findByText(
@@ -831,7 +843,7 @@ it("completed review records remain readable without decision controls", async (
 it("failed review decision preserves the dialog and reports an unconfirmed result", async () => {
   vi.mocked(api.wordlists.decision).mockRejectedValue(new Error("conflict"));
   mount(<ReviewsPage />);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText("通过审核"));
   const dialog = (
     await screen.findByText("确认通过审核并公开")
@@ -873,7 +885,7 @@ it.each(["approve", "reject"] as const)(
     await screen.findByText("剩余词表1");
     fireEvent.click(screen.getByRole("button", { name: "下一页" }));
     await screen.findByText("待审词表");
-    fireEvent.click(screen.getByText(/^查\s*看$/));
+    fireEvent.click(screen.getByText(/^审\s*核$/));
     fireEvent.click(
       await screen.findByText(decision === "approve" ? "通过审核" : /^驳\s*回$/)
     );
@@ -886,7 +898,12 @@ it.each(["approve", "reject"] as const)(
     await waitFor(() => expect(api.wordlists.decision).toHaveBeenCalled());
     await waitFor(() =>
       expect(api.wordlists.management).toHaveBeenLastCalledWith(
-        { page: 1, page_size: 20, review_state: "pending" },
+        {
+          page: 1,
+          page_size: 20,
+          include_stats: true,
+          review_state: "pending"
+        },
         expect.anything()
       )
     );
@@ -910,7 +927,7 @@ it("keeps snapshot pagination scoped to the selected application and hides decis
     pagination: { ...pagination, total: 21, total_pages: 2 }
   });
   mount(<ReviewsPage />);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   await screen.findByText("暂无词项");
   const drawer = screen.getByRole("dialog");
   fireEvent.click(within(drawer).getByRole("button", { name: "下一页" }));
@@ -994,7 +1011,9 @@ it.each([false, true])(
     );
     try {
       mount(review ? <ReviewsPage /> : <WordListsPage />);
-      fireEvent.click(await screen.findByText(/^查\s*看$/));
+      fireEvent.click(
+        await screen.findByText(review ? /^审\s*核$/ : /^查\s*看$/)
+      );
       await screen.findByRole("heading", { name: "phrase" });
       fireEvent.click(
         await screen.findByRole("button", { name: /播放英式语音/ })
@@ -1101,7 +1120,7 @@ it("驳回提交等待期间锁定原因，失败后保留原输入", async () =
     })
   );
   mount(<ReviewsPage />);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
   const reason = screen.getByLabelText("操作原因");
   fireEvent.change(reason, { target: { value: "保留的驳回原因" } });
@@ -1238,7 +1257,7 @@ it("审核确认、已显示错误和原因输入随语言重绘，冻结快照�
     </MemoryRouter>
   );
   const view = render(content("zh-Hans"));
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByRole("button", { name: /^驳\s*回$/ }));
   fireEvent.click(
     within(screen.getByText("驳回词表").closest('[role="dialog"]')!).getByRole(
@@ -1298,7 +1317,7 @@ it.each([WordListsPage, ReviewsPage])(
   async (Page) => {
     mount(<Page />);
     const view = await screen.findByRole("button", {
-      name: Page === WordListsPage ? "查看「待审词表」" : "查看"
+      name: Page === WordListsPage ? "查看「待审词表」" : "审核「待审词表」"
     });
     view.focus();
     fireEvent.click(view);
@@ -1559,7 +1578,7 @@ it("驳回确认绑定原申请和版本，回读换单时禁止把理由交给�
     defaultOptions: { queries: { retry: false, staleTime: Infinity } }
   });
   mount(<ReviewsPage />, client);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText(/^驳\s*回$/));
   const reason = await screen.findByLabelText("操作原因");
   fireEvent.change(reason, { target: { value: "原申请的理由" } });
@@ -1598,7 +1617,7 @@ it("后台回读重排审核记录后，确认仍提交已查看的申请和版�
     defaultOptions: { queries: { retry: false, staleTime: Infinity } }
   });
   mount(<ReviewsPage />, client);
-  fireEvent.click(await screen.findByText(/^查\s*看$/));
+  fireEvent.click(await screen.findByText(/^审\s*核$/));
   fireEvent.click(await screen.findByText("通过审核"));
   const confirm = await screen.findByRole("button", { name: "确认" });
   const record = {
@@ -1628,4 +1647,59 @@ it("后台回读重排审核记录后，确认仍提交已查看的申请和版�
     approve: true,
     reason: null
   });
+});
+
+it("审核列表仅高亮生效关键词，移除后保留另一个未提交的关键词和状态", async () => {
+  vi.mocked(api.wordlists.management).mockResolvedValue({
+    items: [{ ...row, has_custom_words: true }],
+    pagination
+  });
+  mount(<ReviewsPage />);
+  const item = await screen.findByRole("button", { name: "审核「待审词表」" });
+  expect(item.closest("tr")).toHaveTextContent("含自定义词");
+  expect(screen.getByText("共 1 个词表")).toBeVisible();
+  const q = screen.getByLabelText("搜索词表");
+  fireEvent.change(q, { target: { value: "词表" } });
+  fireEvent.click(screen.getByRole("button", { name: /搜\s*索/ }));
+  await screen.findByText("词表", { selector: "mark" });
+  fireEvent.change(q, { target: { value: "作者" } });
+  fireEvent.click(screen.getByRole("radio", { name: "已驳回" }));
+  fireEvent.click(screen.getByRole("button", { name: /移除筛选 词表/ }));
+  await waitFor(() =>
+    expect(api.wordlists.management).toHaveBeenCalledTimes(3)
+  );
+  expect(api.wordlists.management).toHaveBeenLastCalledWith(
+    { page: 1, page_size: 20, include_stats: true, review_state: "pending" },
+    expect.anything()
+  );
+  expect(q).toHaveValue("作者");
+  expect(screen.getByRole("radio", { name: "已驳回" })).toBeChecked();
+  expect(screen.queryByText("词表", { selector: "mark" })).toBeNull();
+});
+
+it("首次请求失败不显示空队列，重试与刷新失败保留原结果和输入", async () => {
+  let fail!: (e: Error) => void;
+  vi.mocked(api.wordlists.management).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      fail = reject;
+    })
+  );
+  mount(<ReviewsPage />);
+  expect(screen.getByRole("status", { name: "正在加载词表" })).toBeVisible();
+  fail(new Error("offline"));
+  expect(await screen.findByText("审核队列加载失败")).toBeVisible();
+  expect(screen.queryByText("暂无待审核词表")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /重\s*试/ }));
+  await screen.findByText("待审词表");
+  const q = screen.getByLabelText("搜索词表");
+  fireEvent.change(q, { target: { value: "保留" } });
+  vi.mocked(api.wordlists.management).mockRejectedValueOnce(
+    new Error("offline")
+  );
+  fireEvent.click(screen.getByRole("button", { name: /刷\s*新/ }));
+  expect(
+    await screen.findByText(/刷新失败，当前显示上次加载的词表/)
+  ).toBeVisible();
+  expect(screen.getByText("待审词表")).toBeVisible();
+  expect(q).toHaveValue("保留");
 });
