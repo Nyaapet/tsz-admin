@@ -6,19 +6,19 @@
   background: var(--ui-color-bg-container);
 }
 .lexicon-next h1 {
-  font-size: 24px;
+  font-size: var(--ui-font-size-title);
   margin: 0;
 }
 .lexicon-next h2 {
-  font-size: 20px;
+  font-size: var(--ui-font-size-heading);
   margin: 0;
 }
 .lexicon-next h3 {
-  font-size: 16px;
+  font-size: var(--ui-font-size-section);
   margin: 0 0 12px;
 }
 .lexicon-next h4 {
-  font-size: 14px;
+  font-size: var(--ui-font-size);
   margin: 0 0 8px;
 }
 .lexicon-next-toolbar,
@@ -93,9 +93,6 @@
 /* 智能词库列表和编辑工作区共用同一套间距，不影响旧词库。 */
 .lexicon-next-workspace > .ui-alert {
   margin-block-end: var(--ui-space-4);
-}
-.lexicon-next-workspace .word-list-page--trash .word-list-heading {
-  margin-bottom: var(--ui-space-5);
 }
 .lexicon-next-workspace .word-list-stats strong {
   font-variant-numeric: tabular-nums;
@@ -627,7 +624,7 @@
 }
 .lexicon-next-grammar-content {
   font-size: var(--ui-font-size);
-  font-weight: 400;
+  font-weight: var(--ui-font-weight-regular);
 }
 .lexicon-next-grammar-empty {
   color: var(--ui-color-text-placeholder);

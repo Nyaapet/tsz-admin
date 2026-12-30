@@ -1,3 +1,4 @@
+import { renderListStyles } from "@/list-layout.test-helper";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -713,6 +714,7 @@ describe("权限目录、标签和授权人员", () => {
         total_pages: 2
       }
     }));
+    renderListStyles("features/permissions/permission-management.css");
     mount();
     await screen.findByText("编辑本人词条");
     chooseRow("编辑本人词条");

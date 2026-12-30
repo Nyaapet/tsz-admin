@@ -363,7 +363,7 @@ export function AdminManagement() {
   ];
 
   return (
-    <div className="admin-management-page">
+    <div className="admin-list-page admin-management-page">
       <PageHeader
         className="admin-management-header"
         title={t("administrators")}
@@ -383,7 +383,7 @@ export function AdminManagement() {
 
       <Card className="admin-filter-card" size="small">
         <Form
-          className="admin-filter-form"
+          className="admin-filter-form admin-account-filters"
           colon={false}
           form={form}
           layout="inline"

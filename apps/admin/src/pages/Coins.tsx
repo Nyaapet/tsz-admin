@@ -211,7 +211,7 @@ function Management({ profile }: { profile: AdminProfile }) {
     selected.status === "open" &&
     selected.account_status === "active";
   const searchPanel = (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <FilterForm
         form={searchForm}
         initialValues={{ owner_type: "user" }}
@@ -465,7 +465,7 @@ function Management({ profile }: { profile: AdminProfile }) {
     </Flex>
   );
   const operationsPanel = (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       {operations.isError && (
         <Alert type="error" title={t("operations_failed")} />
       )}
@@ -487,7 +487,7 @@ function Management({ profile }: { profile: AdminProfile }) {
     </Flex>
   );
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <PageHeader title={t("management")} />
       <Typography.Text type="secondary">{t("management_help")}</Typography.Text>
       <Tabs
@@ -523,7 +523,7 @@ function Management({ profile }: { profile: AdminProfile }) {
         <Alert
           type="info"
           title={t("credit_warning")}
-          style={{ marginBottom: 16 }}
+          className="coins-credit-warning"
         />
         {confirmation && (
           <Descriptions

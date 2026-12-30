@@ -681,12 +681,19 @@ export function DictationBatches() {
   if (!allowed || !account)
     return <Result status="403" title={t("dictation_denied")} />;
   return (
-    <div className="voice-library dictation-batches">
+    <Flex
+      vertical
+      className={
+        id
+          ? "voice-library dictation-batches"
+          : "admin-list-page dictation-batches"
+      }
+    >
       {id ? (
         <BatchDetail key={id} account={account} id={id} />
       ) : (
         <BatchList account={account} />
       )}
-    </div>
+    </Flex>
   );
 }

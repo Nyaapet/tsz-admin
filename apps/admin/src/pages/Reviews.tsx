@@ -66,7 +66,7 @@ function ReviewQueue({ adminId }: { adminId: string }) {
     );
   }, [result.data, result.isFetching, result.isSuccess]);
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={t("wordlist_reviews")}
         breadcrumb={

@@ -29,6 +29,29 @@ export const CONSOLE_HEADER_Z_INDEX = 100;
 
 // 按路由优先级识别词库下的独立页面，避免 :entryId 吞掉工作台或审核页。
 const consoleRoutes = Object.values(ADMIN_PAGE_ROUTES);
+// 首页和列表共用宽度。编辑器、工作台及个人设置保留各自的工作区。
+const workspaceRoutes = new Set<string>([
+  ADMIN_PAGE_ROUTES.profileSettings.path,
+  ADMIN_PAGE_ROUTES.voices.path,
+  ADMIN_PAGE_ROUTES.lexiconStudio.path,
+  ADMIN_PAGE_ROUTES.lexiconNextNew.path,
+  ADMIN_PAGE_ROUTES.wordsNew.path,
+  ADMIN_PAGE_ROUTES.wordsNewV3.path,
+  ADMIN_PAGE_ROUTES.wordWizard.path
+]);
+
+function usesListWidth(
+  route: string,
+  entryId: string | undefined,
+  search: string
+) {
+  // 词条和听写批次的详情与列表共用路由，外框需要跟随当前视图。
+  if (route === ADMIN_PAGE_ROUTES.lexiconNext.path)
+    return !entryId || entryId === "trash";
+  if (route === ADMIN_PAGE_ROUTES.dictationBatches.path)
+    return !new URLSearchParams(search).get("batch");
+  return !workspaceRoutes.has(route);
+}
 
 export type ConsoleOutletContext = Pick<
   ReturnType<typeof useDashboardTheme>,
@@ -39,8 +62,12 @@ export function ConsoleLayout() {
   const { t } = useAdminTranslation();
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
-  const { pathname } = useLocation();
-  const route = matchRoutes(consoleRoutes, pathname)?.[0]?.route.path;
+  const { pathname, search } = useLocation();
+  const match = matchRoutes(consoleRoutes, pathname)?.[0];
+  const route = match?.route.path;
+  const wideContent =
+    pathname === "/" ||
+    (!!route && usesListWidth(route, match?.params.entryId, search));
   const reference =
     pathname === "/" ||
     route === ADMIN_PAGE_ROUTES.lexiconNext.path ||
@@ -66,8 +93,9 @@ export function ConsoleLayout() {
         data-dashboard-theme={theme}
         data-admin-skin={apple ? "apple" : undefined}
         data-studio={
-          pathname.replace(/\/$/, "") === "/lexicon-next/studio" || undefined
+          route === ADMIN_PAGE_ROUTES.lexiconStudio.path || undefined
         }
+        data-wide-content={wideContent ? "management" : undefined}
       >
         <div className="console-workspace">
           <header

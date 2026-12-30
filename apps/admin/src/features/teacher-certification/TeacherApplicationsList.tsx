@@ -95,7 +95,7 @@ export function TeacherApplicationsList() {
   }
 
   return (
-    <Flex vertical gap={16} className="teacher-review-list-page">
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={t("title")}
         breadcrumb={

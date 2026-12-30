@@ -252,7 +252,7 @@ function Ledger({ adminId }: { adminId: string }) {
     </>
   );
   return (
-    <Flex vertical gap={16} className="ai-ledger">
+    <Flex vertical className="admin-list-page ai-ledger">
       <PageHeader
         title={t("title")}
         breadcrumb={

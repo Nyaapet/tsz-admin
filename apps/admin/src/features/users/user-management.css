@@ -1,7 +1,4 @@
 .user-management-page {
-  max-width: 1320px;
-  margin-inline: auto;
-  gap: 20px !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -11,7 +8,6 @@
   align-items: center;
   gap: var(--ui-space-3) 22px;
   min-height: var(--ui-control-height-lg);
-  margin: 2px 0;
 }
 
 .user-management-header .ui-page-header-main {
@@ -40,17 +36,13 @@
   height: 16px;
 }
 
-.user-management-page .admin-filter-card > .ui-card-body {
-  padding-block: 23px;
-}
-
 .user-management-page .ui-filter-fields {
   display: grid;
   grid-template-columns:
-    minmax(420px, 1.7fr) minmax(270px, 1.1fr) minmax(250px, 0.95fr)
-    auto;
+    minmax(0, 1.7fr) minmax(0, 1.1fr) minmax(0, 0.95fr)
+    max-content;
   align-items: center;
-  gap: var(--ui-space-4);
+  gap: var(--ui-space-5);
 }
 
 .user-management-page .ui-filter-fields > .ui-form-item {
@@ -75,9 +67,14 @@
   min-width: 0;
 }
 
-.user-management-page .ui-filter-fields > .ui-filter-actions {
-  align-self: center;
-  padding-block-start: 0 !important;
+/* 横排标签和双列筛选都由网格负责对齐，操作区不再单独预留一行标签。 */
+.user-management-page
+  form
+  .ui-filter-layout
+  .ui-filter-fields
+  > .ui-filter-actions {
+  align-self: auto;
+  padding-block-start: 0;
   white-space: nowrap;
 }
 
@@ -95,10 +92,6 @@
 
 .user-management-page > .ui-card {
   border-radius: var(--ui-border-radius-dashboard);
-}
-
-.user-management-page > .ui-card > .ui-card-body {
-  padding-inline: var(--ui-space-6);
 }
 
 .user-management-page .user-management-identity {
@@ -253,7 +246,7 @@
 }
 
 .user-management-page .ui-table-thead .ui-table-cell {
-  height: 39px;
+  height: calc(var(--ui-control-height-comfortable) + var(--ui-space-2));
   padding-block: 0;
   background: var(--ui-color-table-fill);
   border: 0;
@@ -263,13 +256,13 @@
 }
 
 .user-management-page .ui-table .ui-table-tbody > tr > td.ui-table-cell {
-  height: 54px;
-  padding-block: 5px;
+  height: calc(var(--ui-control-height-lg) + var(--ui-space-6));
+  padding-block: var(--ui-space-2);
   border-bottom: 1px solid var(--ui-color-border-secondary);
 }
 
 .user-management-page .admin-table-toolbar {
-  margin-bottom: 18px;
+  margin-bottom: var(--ui-space-5);
 }
 
 .user-management-page .ui-table-tbody > tr:hover > td,
@@ -308,9 +301,9 @@
 }
 
 .user-management-page .ui-table-pagination {
-  min-height: 53px;
-  margin-top: 3px;
-  padding-block: 9px;
+  min-height: calc(var(--ui-control-height-lg) + var(--ui-space-6));
+  margin-top: var(--ui-space-1);
+  padding-block: var(--ui-space-3);
 }
 
 .user-management-drawer .ui-drawer-body {
@@ -551,9 +544,10 @@
   font-size: var(--ui-font-size-compact);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1360px) {
   .user-management-page .ui-filter-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
   }
 
   .user-management-page .ui-filter-fields > .ui-form-item > .ui-form-item-row {
@@ -565,35 +559,11 @@
   .user-management-page .ui-filter-fields .ui-form-item-label {
     min-height: 0;
   }
-
-  .user-management-page .ui-filter-fields > .ui-filter-actions {
-    align-self: end;
-  }
 }
 
 @media (max-width: 580px) {
   .user-management-page .ui-filter-fields {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .user-management-page .ui-filter-fields > .ui-filter-actions {
-    align-self: start;
-  }
-}
-
-@media (max-width: 1210px) {
-  .user-management-page {
-    max-width: none;
-    margin-inline: var(--ui-space-8);
-  }
-}
-
-@media (max-width: 900px) {
-  .user-management-page {
-    margin-inline: var(--ui-space-4);
-  }
-
-  .user-management-page > .ui-card > .ui-card-body {
-    padding-inline: var(--ui-space-4);
+    align-items: start;
   }
 }

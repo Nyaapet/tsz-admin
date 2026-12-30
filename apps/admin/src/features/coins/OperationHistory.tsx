@@ -93,8 +93,8 @@ export function OperationHistory({
     filters.created_to
   );
   return (
-    <Flex vertical gap={16}>
-      <Card size="small">
+    <Flex vertical className="admin-list-page">
+      <Card size="small" className="admin-filter-card">
         <Form
           form={form}
           layout="vertical"

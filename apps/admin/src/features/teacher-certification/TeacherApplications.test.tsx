@@ -1,3 +1,4 @@
+import { renderListStyles } from "@/list-layout.test-helper";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "@tsz/ui/admin/overlays";
@@ -66,6 +67,24 @@ beforeEach(() => {
     application,
     files: []
   });
+});
+
+it("切换自管理员管理时，教师申请列表仍跟随外层宽度，筛选表单保持可换行", async () => {
+  renderListStyles(
+    "features/teacher-certification/teacher-certification.css",
+    "features/admins/admin-management.css"
+  );
+  renderPage(<TeacherApplicationsPage />);
+  const form = (
+    await screen.findByRole("textbox", { name: "搜索姓名或联系方式" })
+  ).closest("form")!;
+  const page = screen
+    .getByRole("heading", { level: 1 })
+    .closest(".ui-page-header")!.parentElement!;
+  expect(getComputedStyle(form).display).toBe("flex");
+  expect(getComputedStyle(form).flexWrap).toBe("wrap");
+  expect(getComputedStyle(page).gap).toBe("var(--ui-space-6)");
+  expect(getComputedStyle(page).width).not.toContain("1320px");
 });
 
 it("renders the application list and links each row to independent detail", async () => {

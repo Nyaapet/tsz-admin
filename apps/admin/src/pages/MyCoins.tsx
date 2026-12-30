@@ -13,6 +13,8 @@ import {
 import { useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
 import { EntriesTable } from "@/features/coins/EntriesTable";
+import "@/features/coins/coins.css";
+
 export function MyCoinsPage() {
   const id = useAuthStore((s) => s.profile?.id);
   return id ? <Wallet key={id} id={id} /> : null;
@@ -33,7 +35,7 @@ function Wallet({ id }: { id: string }) {
       api.coins.entries({ page, page_size: 20, snapshot }, { signal })
   });
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={t("my_coins")}
         breadcrumb={
@@ -69,10 +71,7 @@ function Wallet({ id }: { id: string }) {
           t("wallet_loading")
         ) : (
           <Flex vertical gap={12}>
-            <Typography.Title
-              level={2}
-              style={{ margin: 0, overflowWrap: "anywhere" }}
-            >
+            <Typography.Title level={2} className="coins-wallet-balance">
               {formatCoinAmount(wallet.data.balance, t)}
             </Typography.Title>
             {wallet.data.status !== "open" && (

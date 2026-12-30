@@ -944,7 +944,7 @@ export function SmartDictionary({
                 partOfSpeechLookup.byCode.has(p) ? posDisplayName(p) : undefined
               }
             >
-              <Tag style={{ margin: 0 }}>
+              <Tag>
                 <PartOfSpeechAbbreviation
                   lookup={partOfSpeechLookup}
                   code={p}
@@ -1292,7 +1292,7 @@ export function SmartDictionary({
 
   return (
     <div
-      className={`word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library"}`}
+      className={`admin-list-page word-list-page ${trashMode ? "word-list-page--trash" : "word-list-page--library"}`}
     >
       <PageHeader
         className="word-list-heading"
@@ -1361,7 +1361,7 @@ export function SmartDictionary({
         aria-label={t("entry_list")}
       >
         {restoreSurface.page && pendingRestore && (
-          <div style={{ marginBottom: 12 }}>
+          <div className="admin-list-notice">
             <LifecycleSurfaceConfirmation
               state={restoreSurface.snapshot}
               confirming={restoreWord.isPending || restoreBatch.isPending}
@@ -1388,7 +1388,7 @@ export function SmartDictionary({
         {listQuery.isError && (
           <RetryAlert
             showIcon
-            style={{ marginBottom: 12 }}
+            className="admin-list-notice"
             title={t("list_failed")}
             description={listQuery.error.message}
             retryLabel={t("retry")}
@@ -1401,7 +1401,7 @@ export function SmartDictionary({
           <Alert
             type="warning"
             showIcon
-            style={{ marginBottom: 12 }}
+            className="admin-list-notice"
             title={t("catalog_failed")}
             description={t("catalog_failed_help")}
             action={

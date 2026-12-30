@@ -147,7 +147,7 @@ function Management({ adminId }: { adminId: string }) {
     }
   }
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={t("wordlists")}
         breadcrumb={
