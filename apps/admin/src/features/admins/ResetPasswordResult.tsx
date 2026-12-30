@@ -1,8 +1,9 @@
 import { useAccessTranslation, AccessText } from "../permissions/i18n";
 // 重置密码结果弹窗：一次性展示临时密码（仅此一次返回），提供复制。
 import { CopyIcon } from "lucide-react";
-import { Alert, Button, Typography } from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { AccountModal } from "@/components/AccountModal";
+import { Alert, Button } from "@tsz/ui/admin/display";
+import { App } from "@tsz/ui/admin/overlays";
 import { copyText } from "@/lib/clipboard";
 import { useState } from "react";
 import "./admin-management.css";
@@ -12,10 +13,16 @@ interface Props {
   password: string | null;
   /** 目标管理员昵称（提示语用）。 */
   adminName?: string;
+  returnFocusTo?: HTMLElement | null;
   onClose: () => void;
 }
 
-export function ResetPasswordResult({ password, adminName, onClose }: Props) {
+export function ResetPasswordResult({
+  password,
+  adminName,
+  returnFocusTo,
+  onClose
+}: Props) {
   const { t } = useAccessTranslation();
   const { message } = App.useApp();
   const [confirmingClose, setConfirmingClose] = useState(false);
@@ -34,19 +41,19 @@ export function ResetPasswordResult({ password, adminName, onClose }: Props) {
   };
 
   return (
-    <Modal
+    <AccountModal
       open={!!password}
+      unmountFocusTarget={returnFocusTo}
       title={t("temporary_password_generated")}
       okText={t("i_have_copied_it")}
       onOk={onClose}
       onCancel={() => setConfirmingClose(true)}
-      cancelButtonProps={{ style: { display: "none" } }}
+      footer={(_, { OkBtn }) => <OkBtn />}
       destroyOnHidden
     >
       <Alert
         type="warning"
         showIcon
-        className="admin-password-alert"
         title={t("this_password_is_shown_only_once")}
         description={
           adminName
@@ -55,18 +62,20 @@ export function ResetPasswordResult({ password, adminName, onClose }: Props) {
         }
       />
       {password && (
-        <>
-          {/* 明文 monospace 可选中：即便复制失败也能手动取回（关键缓解，勿删）。
-              user-select: all 让单击即选中整串，方便降级时手动复制。 */}
-          <Typography.Paragraph className="admin-password-value">
+        <div className="admin-password-field">
+          {/* 即使系统剪贴板不可用，也可整串选中并手动复制。 */}
+          <code className="admin-password-value" dir="ltr">
             {password}
-          </Typography.Paragraph>
-          <Button icon={<CopyIcon />} onClick={() => void handleCopy()}>
+          </code>
+          <Button
+            icon={<CopyIcon aria-hidden />}
+            onClick={() => void handleCopy()}
+          >
             {t("copy_password")}
           </Button>
-        </>
+        </div>
       )}
-      <Modal
+      <AccountModal
         open={confirmingClose}
         title={t("password_close_title")}
         okText={t("password_close_anyway")}
@@ -79,8 +88,8 @@ export function ResetPasswordResult({ password, adminName, onClose }: Props) {
         }}
         onCancel={() => setConfirmingClose(false)}
       >
-        <p>{t("password_close_description")}</p>
-      </Modal>
-    </Modal>
+        {t("password_close_description")}
+      </AccountModal>
+    </AccountModal>
   );
 }

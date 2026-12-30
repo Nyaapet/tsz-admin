@@ -1,40 +1,70 @@
 import { useAccessTranslation, accessLabel } from "./i18n";
-import { XIcon, PlusIcon } from "lucide-react";
+import {
+  BookOpen,
+  Coins,
+  Folder,
+  GraduationCap,
+  ListChecks,
+  MessageSquareText,
+  PlusIcon,
+  Search,
+  Settings2,
+  Users,
+  Volume2,
+  XIcon,
+  type LucideIcon
+} from "lucide-react";
+import { createPortal } from "react-dom";
+import { AccountIdentity } from "@/components/AccountList";
+import { AccountModal } from "@/components/AccountModal";
+import { NavItem, SplitPane } from "@tsz/ui/admin/controls";
 import { useQuery } from "@tanstack/react-query";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   EmptyState,
   Button,
-  Divider,
-  Flex,
-  Spin,
-  Typography,
+  Card,
+  Skeleton,
   RetryAlert
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
-import { Drawer, Modal } from "@tsz/ui/admin/overlays";
-import { adminTokens } from "@tsz/ui/admin/context";
-import { useState } from "react";
+import { Drawer } from "@tsz/ui/admin/overlays";
+import { type ReactNode, useId, useState } from "react";
 import type { AdminPermissions, UnifiedPermissionCatalog } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { PermissionChangeDialog } from "./PermissionChangeDialog";
 import { MODULE_LABELS, permissionModules } from "./labels";
 import { PermissionLabel } from "./PermissionLabel";
-import "./permission-management.css";
+import "./admin-permission-editor.css";
+
+const moduleIcons: Record<string, LucideIcon> = {
+  wordlists: ListChecks,
+  coins: Coins,
+  words: BookOpen,
+  sentences: MessageSquareText,
+  users: Users,
+  teacherapply: GraduationCap,
+  lexicon_settings: Settings2,
+  speech: Volume2
+};
 
 function PermissionSelection({
   snapshot,
   catalog,
   displayName,
+  avatar,
+  footer,
   onClose
 }: {
+  footer: HTMLDivElement | null;
   snapshot: AdminPermissions;
   catalog: UnifiedPermissionCatalog;
   displayName: string;
+  avatar?: ReactNode;
   onClose: () => void;
 }) {
   const { t } = useAccessTranslation();
-  const token = adminTokens;
+  const detailsId = useId();
   const labels = Object.fromEntries(
     catalog.permissions.map((p) => [p.key, accessLabel(p.label, t)])
   );
@@ -62,6 +92,9 @@ function PermissionSelection({
   const availableTags = catalog.tags.filter(
     (tag) => tag.permissions.length > 0
   );
+  const matchingTags = availableTags.filter((tag) =>
+    tag.name.includes(tagSearch.trim())
+  );
   const selectedTags = availableTags.filter((tag) =>
     selectedTagIds.includes(tag.id)
   );
@@ -88,285 +121,242 @@ function PermissionSelection({
     "admin-permission-editor",
     grant.length || revoke.length ? "dirty" : "clean"
   );
+  const hasChanges = grant.length > 0 || revoke.length > 0;
+  const openPicker = () => {
+    setPickerTagIds(selectedTagIds);
+    setTagSearch("");
+    setPickerOpen(true);
+  };
+  const togglePermission = (key: string, checked: boolean) => {
+    setSelected((current) =>
+      checked
+        ? [...new Set([...current, key])]
+        : current.filter((item) => item !== key)
+    );
+    if (!checked) {
+      setSelectedTagIds((current) =>
+        current.filter(
+          (id) =>
+            !availableTags
+              .find((tag) => tag.id === id)
+              ?.permissions.includes(key)
+        )
+      );
+    }
+  };
+
   return (
-    <Flex vertical gap={16} style={{ height: "100%", minHeight: 0 }}>
-      <Flex justify="space-between" align="center" gap={16}>
-        <Flex vertical gap={2}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {t("grant_access_to")}
-          </Typography.Text>
-          <Typography.Text strong style={{ fontSize: 16 }}>
-            {displayName}
-          </Typography.Text>
-        </Flex>
-        <Flex vertical align="end" gap={2}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {t("selected_permissions_label")}
-          </Typography.Text>
-          <Typography.Text strong style={{ whiteSpace: "nowrap" }}>
-            {selected.length} / {catalog.permissions.length}
-          </Typography.Text>
-        </Flex>
-      </Flex>
-      <Flex
-        vertical
-        gap={10}
-        style={{
-          padding: 12,
-          border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: token.borderRadiusLG,
-          background: token.colorFillAlter,
-          flexShrink: 0
-        }}
-      >
-        <Flex justify="space-between" align="center">
-          <Typography.Text strong>{t("permission_tags")}</Typography.Text>
-          <Flex align="center" gap={10}>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t("selected_count", { count: selectedTags.length })}
-            </Typography.Text>
-            <Button
-              size="small"
-              aria-label={t("tag_pool")}
-              icon={<PlusIcon />}
-              disabled={availableTags.length === 0}
-              onClick={() => {
-                setPickerTagIds(selectedTagIds);
-                setTagSearch("");
-                setPickerOpen(true);
-              }}
-            >
-              {t("tag_pool")}
-            </Button>
-          </Flex>
-        </Flex>
-        <Flex
-          wrap
-          gap={6}
-          role="group"
-          aria-label={t("selected_permission_tags")}
-          style={{ maxHeight: 96, overflowY: "auto", alignContent: "start" }}
-        >
-          {selectedTags.length === 0 ? (
-            <EmptyState
-              description={
-                availableTags.length === 0
-                  ? t("no_tags_available")
-                  : t("no_tags_selected")
-              }
-            />
-          ) : (
-            selectedTags.map((tag) => (
-              <PermissionLabel key={tag.id} color={tag.color}>
-                <button
-                  type="button"
-                  aria-label={t("view_tag_permissions", { name: tag.name })}
-                  onClick={() =>
-                    setActiveModule(
-                      catalog.permissions.find(
-                        (permission) => permission.key === tag.permissions[0]
-                      )?.module_key ?? activeModule
-                    )
-                  }
-                  className="permission-label-name"
-                >
-                  {tag.name}
-                </button>
-                <button
-                  type="button"
-                  aria-label={t("remove_tag_permissions", { name: tag.name })}
-                  title={t("remove_tag_permissions_title", { name: tag.name })}
-                  onClick={() =>
-                    applyTagSelection(
-                      selectedTagIds.filter((id) => id !== tag.id)
-                    )
-                  }
-                  className="permission-label-remove"
-                >
-                  <XIcon size={12} aria-hidden />
-                </button>
-              </PermissionLabel>
-            ))
-          )}
-        </Flex>
-      </Flex>
-      <Flex vertical gap={10} style={{ flex: 1, minHeight: 0 }}>
-        <Typography.Text strong>{t("permissions_a96992")}</Typography.Text>
-        <Flex
-          style={{
-            flex: 1,
-            minHeight: 0,
-            border: `1px solid ${token.colorBorderSecondary}`,
-            borderRadius: token.borderRadiusLG,
-            overflow: "hidden"
-          }}
-        >
-          <Flex
-            vertical
-            gap={4}
+    <>
+      <Card size="small" className="permission-editor-summary">
+        <div className="permission-editor-account">
+          <AccountIdentity name={displayName} avatar={avatar}>
+            <span className="permission-editor-caption">
+              {t("grant_access_to")}
+            </span>
+          </AccountIdentity>
+          <div className="permission-editor-total">
+            <span>{t("selected_permissions_label")}</span>
+            <strong>
+              {selected.length} / {catalog.permissions.length}
+            </strong>
+          </div>
+        </div>
+        <div className="permission-editor-tags">
+          <h3>{t("permission_tags")}</h3>
+          <div
+            className="permission-editor-selected"
             role="group"
-            aria-label={t("permission_modules")}
-            style={{
-              width: 184,
-              flexShrink: 0,
-              padding: 8,
-              overflowY: "auto",
-              background: token.colorFillAlter,
-              borderRight: `1px solid ${token.colorBorderSecondary}`
-            }}
+            aria-label={t("selected_permission_tags")}
           >
-            {modules.map((module) => {
-              const permissions = catalog.permissions.filter((permission) =>
-                permissionModules(permission).includes(module)
-              );
-              const count = permissions.filter((permission) =>
-                selected.includes(permission.key)
-              ).length;
-              return (
-                <Button
-                  key={module}
-                  block
-                  type={activeModule === module ? "primary" : "text"}
-                  aria-pressed={activeModule === module}
-                  onClick={() => setActiveModule(module)}
-                  style={{
-                    textAlign: "left",
-                    height: "auto",
-                    minHeight: 40,
-                    whiteSpace: "normal"
-                  }}
-                >
-                  <Flex
-                    justify="space-between"
-                    align="center"
-                    gap={8}
-                    style={{ minWidth: 0, width: "100%" }}
+            {selectedTags.length === 0 ? (
+              <EmptyState
+                description={
+                  availableTags.length
+                    ? t("no_tags_selected")
+                    : t("no_tags_available")
+                }
+              />
+            ) : (
+              selectedTags.map((tag) => (
+                <PermissionLabel key={tag.id} color={tag.color}>
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label={t("view_tag_permissions", { name: tag.name })}
+                    title={tag.name}
+                    onClick={() =>
+                      setActiveModule(
+                        catalog.permissions.find(
+                          (permission) => permission.key === tag.permissions[0]
+                        )?.module_key ?? activeModule
+                      )
+                    }
                   >
-                    <span style={{ minWidth: 0 }}>
-                      {accessLabel(MODULE_LABELS[module] ?? module, t)}
-                    </span>
-                    <span style={{ flexShrink: 0 }}>
-                      {count}/{permissions.length}
-                    </span>
-                  </Flex>
-                </Button>
-              );
-            })}
-          </Flex>
-          <Flex
-            vertical
-            role="region"
-            aria-label={t("permission_details")}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              padding: "16px 20px",
-              overflowY: "auto"
-            }}
+                    {tag.name}
+                  </Button>
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<XIcon aria-hidden />}
+                    aria-label={t("remove_tag_permissions", { name: tag.name })}
+                    title={t("remove_tag_permissions_title", {
+                      name: tag.name
+                    })}
+                    onClick={() =>
+                      applyTagSelection(
+                        selectedTagIds.filter((id) => id !== tag.id)
+                      )
+                    }
+                  />
+                </PermissionLabel>
+              ))
+            )}
+          </div>
+          <Button
+            icon={<PlusIcon aria-hidden />}
+            disabled={availableTags.length === 0}
+            onClick={openPicker}
           >
-            <Flex justify="space-between" align="center" gap={12}>
-              <Typography.Text strong style={{ fontSize: 15 }}>
-                {accessLabel(MODULE_LABELS[activeModule] ?? activeModule, t)}
-              </Typography.Text>
-              <Typography.Text type="secondary">
-                {t("selected_permissions_ratio", {
-                  selected: activePermissions.filter((permission) =>
-                    selected.includes(permission.key)
-                  ).length,
-                  total: activePermissions.length
-                })}
-              </Typography.Text>
-            </Flex>
-            <Divider style={{ margin: "12px 0 4px" }} />
-            {activePermissions.map((permission) => (
-              <Flex
-                key={permission.key}
-                style={{
-                  padding: "12px 0",
-                  borderBottom: `1px solid ${token.colorBorderSecondary}`
-                }}
+            {t("tag_pool")}
+          </Button>
+        </div>
+      </Card>
+
+      <Card size="small" className="permission-editor-workspace">
+        {modules.length === 0 ? (
+          <EmptyState description={t("no_permissions")} />
+        ) : (
+          <SplitPane
+            className="permission-editor-split"
+            aside={
+              <div
+                className="permission-editor-sidebar"
+                role="group"
+                aria-label={t("permission_modules")}
               >
-                <Checkbox
-                  checked={selected.includes(permission.key)}
-                  onChange={(event) => {
-                    setSelected((current) =>
-                      event.target.checked
-                        ? [...new Set([...current, permission.key])]
-                        : current.filter((key) => key !== permission.key)
+                <h3>{t("permission_modules")}</h3>
+                <div className="permission-editor-nav">
+                  {modules.map((module) => {
+                    const permissions = catalog.permissions.filter(
+                      (permission) =>
+                        permissionModules(permission).includes(module)
                     );
-                    if (!event.target.checked)
-                      setSelectedTagIds((current) =>
-                        current.filter(
-                          (id) =>
-                            !availableTags
-                              .find((tag) => tag.id === id)
-                              ?.permissions.includes(permission.key)
-                        )
-                      );
-                  }}
-                  style={{ width: "100%", alignItems: "flex-start" }}
-                >
-                  <Flex vertical gap={4}>
-                    <Typography.Text>
-                      {accessLabel(permission.label, t)}
-                    </Typography.Text>
-                    {permission.description !== permission.label && (
-                      <Typography.Text type="secondary">
-                        {accessLabel(permission.description, t)}
-                      </Typography.Text>
-                    )}
-                    {permission.requires.length > 0 && (
-                      <Typography.Text
-                        type="secondary"
-                        style={{ fontSize: 12 }}
-                      >
-                        {t("required_permissions", {
-                          permissions: permission.requires
-                            .map((key) => labels[key] ?? key)
-                            .join(t("list_separator"))
-                        })}
-                      </Typography.Text>
-                    )}
-                  </Flex>
-                </Checkbox>
-              </Flex>
-            ))}
-          </Flex>
-        </Flex>
-      </Flex>
-      <Flex
-        justify="space-between"
-        align="center"
-        gap={12}
-        wrap
-        style={{
-          borderTop: `1px solid ${token.colorBorderSecondary}`,
-          paddingTop: 14
-        }}
-      >
-        <Flex vertical gap={2}>
-          <Typography.Text strong>{t("pending_changes")}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {grant.length || revoke.length
-              ? t("changes_summary", {
-                  grant: grant.length,
-                  revoke: revoke.length
-                })
-              : t("no_changes")}
-          </Typography.Text>
-        </Flex>
-        <Button
-          type="primary"
-          disabled={!grant.length && !revoke.length}
-          onClick={() => setPreviewing(true)}
-        >
-          {t("preview_changes")}
-        </Button>
-      </Flex>
-      <Modal
+                    const count = permissions.filter((permission) =>
+                      selected.includes(permission.key)
+                    ).length;
+                    const title = accessLabel(
+                      MODULE_LABELS[module] ?? module,
+                      t
+                    );
+                    const Icon = moduleIcons[module] ?? Folder;
+                    return (
+                      <NavItem
+                        key={module}
+                        title={title}
+                        tooltip={title}
+                        marker={<Icon aria-hidden />}
+                        badge={`${count} / ${permissions.length}`}
+                        active={activeModule === module}
+                        onClick={() => setActiveModule(module)}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            }
+          >
+            <section
+              className="permission-editor-detail"
+              aria-label={t("permission_details")}
+            >
+              <div className="permission-editor-heading">
+                <h3>
+                  {accessLabel(MODULE_LABELS[activeModule] ?? activeModule, t)}
+                </h3>
+                <span className="permission-editor-caption">
+                  {t("selected_permissions_ratio", {
+                    selected: activePermissions.filter((permission) =>
+                      selected.includes(permission.key)
+                    ).length,
+                    total: activePermissions.length
+                  })}
+                </span>
+              </div>
+              <div key={activeModule} className="permission-editor-list">
+                {activePermissions.map((permission, index) => {
+                  const name = labels[permission.key];
+                  const description = accessLabel(permission.description, t);
+                  const showDescription = description && description !== name;
+                  const requires = permission.requires.length > 0;
+                  const id = `${detailsId}-${index}`;
+                  return (
+                    <Checkbox
+                      key={permission.key}
+                      className="permission-editor-option"
+                      checked={selected.includes(permission.key)}
+                      aria-label={name}
+                      aria-describedby={
+                        showDescription || requires ? id : undefined
+                      }
+                      onChange={(event) =>
+                        togglePermission(permission.key, event.target.checked)
+                      }
+                    >
+                      <span className="permission-editor-name">{name}</span>
+                      {(showDescription || requires) && (
+                        <span id={id} className="permission-editor-description">
+                          {showDescription && <span>{description}</span>}{" "}
+                          {requires && (
+                            <span className="permission-editor-requires">
+                              {t("required_permissions", {
+                                permissions: permission.requires
+                                  .map((key) => labels[key] ?? key)
+                                  .join(t("list_separator"))
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </Checkbox>
+                  );
+                })}
+              </div>
+            </section>
+          </SplitPane>
+        )}
+      </Card>
+
+      {footer &&
+        createPortal(
+          <>
+            <div
+              role="status"
+              aria-label={t("pending_changes")}
+              className="permission-editor-changes"
+            >
+              {hasChanges && <strong>{t("pending_changes")}</strong>}
+              <span>
+                {hasChanges
+                  ? t("changes_summary", {
+                      grant: grant.length,
+                      revoke: revoke.length
+                    })
+                  : t("no_changes")}
+              </span>
+            </div>
+            <Button
+              type="primary"
+              disabled={!hasChanges}
+              onClick={() => setPreviewing(true)}
+            >
+              {t("preview_changes")}
+            </Button>
+          </>,
+          footer
+        )}
+      <AccountModal
         open={pickerOpen}
         title={t("tag_pool")}
-        width={560}
         okText={t("confirm_selection")}
         cancelText={t("cancel")}
         okButtonProps={{
@@ -394,55 +384,52 @@ function PermissionSelection({
           setPickerOpen(false);
         }}
       >
-        <Flex vertical gap={12}>
+        <div className="permission-editor-search">
           <Input
+            type="search"
+            prefix={<Search aria-hidden />}
             aria-label={t("search_tags")}
             placeholder={t("search_tags")}
             allowClear
             value={tagSearch}
             onChange={(event) => setTagSearch(event.target.value)}
           />
-          <Flex
-            vertical
-            gap={4}
-            role="group"
-            aria-label={t("available_tags")}
-            style={{ maxHeight: 360, overflowY: "auto" }}
-          >
-            {availableTags
-              .filter((tag) => tag.name.includes(tagSearch.trim()))
-              .map((tag) => (
-                <Checkbox
-                  key={tag.id}
-                  aria-label={t("tag_permission_count", {
-                    name: tag.name,
-                    count: tag.permissions.length
-                  })}
-                  checked={pickerTagIds.includes(tag.id)}
-                  onChange={(event) =>
-                    setPickerTagIds((current) =>
-                      event.target.checked
-                        ? [...current, tag.id]
-                        : current.filter((id) => id !== tag.id)
-                    )
-                  }
-                  style={{ padding: "8px 10px" }}
-                >
-                  <PermissionLabel color={tag.color}>
-                    {tag.name}
-                  </PermissionLabel>
-                  <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
-                    {t("permission_count", { count: tag.permissions.length })}
-                  </Typography.Text>
-                </Checkbox>
-              ))}
-            {availableTags.filter((tag) => tag.name.includes(tagSearch.trim()))
-              .length === 0 && (
-              <EmptyState description={t("no_matching_tags")} />
-            )}
-          </Flex>
-        </Flex>
-      </Modal>
+          <span className="permission-editor-caption" role="status">
+            {t("selected_count", { count: pickerTagIds.length })}
+          </span>
+        </div>
+        <div
+          className="permission-editor-tag-options"
+          role="group"
+          aria-label={t("available_tags")}
+        >
+          {matchingTags.map((tag) => (
+            <Checkbox
+              key={tag.id}
+              aria-label={t("tag_permission_count", {
+                name: tag.name,
+                count: tag.permissions.length
+              })}
+              checked={pickerTagIds.includes(tag.id)}
+              onChange={(event) =>
+                setPickerTagIds((current) =>
+                  event.target.checked
+                    ? [...current, tag.id]
+                    : current.filter((id) => id !== tag.id)
+                )
+              }
+            >
+              <PermissionLabel color={tag.color}>{tag.name}</PermissionLabel>
+              <span className="permission-editor-caption">
+                {t("permission_count", { count: tag.permissions.length })}
+              </span>
+            </Checkbox>
+          ))}
+          {matchingTags.length === 0 && (
+            <EmptyState description={t("no_matching_tags")} />
+          )}
+        </div>
+      </AccountModal>
       {previewing && (
         <PermissionChangeDialog
           catalogVersion={catalog.catalog_version}
@@ -458,20 +445,24 @@ function PermissionSelection({
           onCommitted={onClose}
         />
       )}
-    </Flex>
+    </>
   );
 }
 
 export function AdminPermissionEditor({
   adminId,
   displayName,
+  avatar,
   onClose
 }: {
   adminId: string;
   displayName: string;
+  avatar?: ReactNode;
   onClose: () => void;
 }) {
   const { t } = useAccessTranslation();
+  // 草稿随目录和账号版本重建，抽屉与焦点在加载、重试期间保持不变。
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const catalog = useQuery({
     queryKey: ["permission-system", "catalog"],
     queryFn: api.permissionSystem.catalog
@@ -485,13 +476,17 @@ export function AdminPermissionEditor({
       open
       fillHeight
       size={800}
-      rootClassName="admin-permission-drawer"
+      classNames={{ body: "permission-editor-body" }}
       title={t("configure_permissions_2ee440")}
       onClose={onClose}
-      styles={{ body: { overflow: "hidden" } }}
+      footer={
+        catalog.isSuccess && snapshot.isSuccess ? (
+          <div className="permission-editor-footer" ref={setFooter} />
+        ) : null
+      }
     >
       {catalog.isPending || snapshot.isPending ? (
-        <Spin />
+        <Skeleton active paragraph={{ rows: 5 }} />
       ) : catalog.isError || snapshot.isError ? (
         <RetryAlert
           title={t("could_not_load_permissions")}
@@ -504,9 +499,11 @@ export function AdminPermissionEditor({
       ) : (
         <PermissionSelection
           key={`${snapshot.data.permission_version}:${catalog.data.catalog_version}`}
+          footer={footer}
           snapshot={snapshot.data}
           catalog={catalog.data}
           displayName={displayName}
+          avatar={avatar}
           onClose={onClose}
         />
       )}

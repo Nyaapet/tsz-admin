@@ -2,9 +2,11 @@ import { useUserTranslation, UserText } from "./i18n";
 import { UserActionErrorText } from "./action-error";
 // 编辑用户：对接 PATCH /admin/users/{id}（super_admin）。本轮后端只开放昵称一个可编辑字段
 // （1–50 字符、trim 后非空）；联系方式走用户自己的绑定流程，不在此改。
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { AccountModal } from "@/components/AccountModal";
+import { UserAccountTarget } from "./UserAccountTarget";
+import { App } from "@tsz/ui/admin/overlays";
 import { Form, Input } from "@tsz/ui/admin/forms";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminUser } from "@tsz/types";
 import { DISPLAY_NAME_MAX, hasDisplayNameForbiddenChars } from "@tsz/shared";
@@ -14,13 +16,13 @@ import { useUpdateUser } from "./api";
 interface Props {
   user: AdminUser | null;
   onClose: () => void;
+  returnFocusTo?: HTMLButtonElement | null;
 }
 
-export function EditUserModal({ user, onClose }: Props) {
+export function EditUserModal({ user, onClose, returnFocusTo }: Props) {
   const { t } = useUserTranslation();
   const allowed = usePermission("users.edit");
-  const canReadBasic = usePermission("users.read_basic");
-  const canReadSensitive = usePermission("users.read_sensitive");
+  const nameInput = useRef<HTMLInputElement>(null);
   const { message } = App.useApp();
   const [form] = Form.useForm<{ display_name: string }>();
   const updateUser = useUpdateUser();
@@ -36,14 +38,15 @@ export function EditUserModal({ user, onClose }: Props) {
   }, [user, form]);
 
   const submit = async () => {
-    if (!user || !allowed) return;
-    // validateFields 失败向上抛给 onOk 的 .catch（antd 就地飘红，不弹 toast）；
-    // 只把「保存请求」的失败单独兜住给出明确提示，避免像 no-op 一样静默。
-    const { display_name } = await form.validateFields();
+    if (!user || !allowed || updateUser.isPending) return;
+    const values = await form.validateFields().catch(() => {
+      nameInput.current?.focus();
+    });
+    if (!values) return;
     try {
       await updateUser.mutateAsync({
         id: user.id,
-        display_name: display_name.trim()
+        display_name: values.display_name.trim()
       });
     } catch (err) {
       message.error(<UserActionErrorText error={err} fallback="save_failed" />);
@@ -54,50 +57,36 @@ export function EditUserModal({ user, onClose }: Props) {
   };
 
   return (
-    <Modal
+    <AccountModal
       open={!!user}
-      classNames={{ container: "user-management-edit-modal" }}
-      title={t("edit_title")}
+      unmountFocusTarget={returnFocusTo}
+      afterOpenChange={(visible) => {
+        if (visible) nameInput.current?.select();
+      }}
+      title={t("edit_name")}
       okText={t("save")}
       cancelText={t("cancel")}
       okButtonProps={{ disabled: !allowed }}
       confirmLoading={updateUser.isPending}
-      onOk={() => void submit().catch(() => undefined)}
+      onOk={() => void submit()}
       onCancel={onClose}
       destroyOnHidden
     >
-      {user && (
-        <div className="user-management-edit-target">
-          <div className="user-management-edit-target-name">
-            {user.display_name}
-            {user.status && (
-              <span>
-                {user.status === "active" ? t("active") : t("disabled")}
-              </span>
-            )}
-          </div>
-          {canReadSensitive && (user.phone || user.email) && (
-            <div className="user-management-edit-target-contact">
-              {user.phone ?? user.email}
-            </div>
-          )}
-          {canReadBasic && (
-            <div className="user-management-edit-target-id">
-              {t("user_id_spaced")} {user.id}
-            </div>
-          )}
-        </div>
-      )}
+      {user && <UserAccountTarget user={user} />}
       <Form
+        name="user-edit"
         form={form}
+        initialValues={{ display_name: user?.display_name ?? "" }}
         layout="vertical"
-        className="user-management-edit-form"
+        requiredMark={false}
+        className="account-modal-form"
         onValuesChange={(_, values) =>
           setChanged(values.display_name !== user?.display_name)
         }
       >
         <Form.Item
           name="display_name"
+          validateFirst
           label={t("name")}
           rules={[
             {
@@ -124,9 +113,14 @@ export function EditUserModal({ user, onClose }: Props) {
             }
           ]}
         >
-          <Input placeholder={t("name_required")} allowClear />
+          <Input
+            ref={nameInput}
+            autoComplete="off"
+            placeholder={t("name_required")}
+            allowClear
+          />
         </Form.Item>
       </Form>
-    </Modal>
+    </AccountModal>
   );
 }

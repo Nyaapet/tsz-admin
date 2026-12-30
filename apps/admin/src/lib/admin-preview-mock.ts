@@ -246,9 +246,11 @@ export interface AdminPreviewMock {
     commit: (input: PermissionChangeInput) => Promise<PermissionChangeResponse>;
   };
   users: {
-    list: (query?: AdminUserListQuery) => Promise<unknown>;
+    list: AdminApi["users"]["list"];
+    update: AdminApi["users"]["update"];
+    setStatus: AdminApi["users"]["setStatus"];
     wallet: (id: string) => Promise<unknown>;
-    entries: (id: string, query?: Record<string, unknown>) => Promise<unknown>;
+    entries: AdminApi["users"]["entries"];
     identityDocuments: (id: string) => Promise<CertificationFile[]>;
     identityFile: (id: string, fileId: string) => Promise<Blob>;
     registrationRegion: (id: string) => Promise<unknown>;
@@ -264,6 +266,7 @@ export function createAdminPreviewMock(): AdminPreviewMock {
   const previewUser: AdminUser = {
     id: "preview-user-01",
     display_name: "明亮林麝0693",
+    is_online: true,
     avatar_url: "",
     phone: "18640226252",
     email: "",
@@ -274,6 +277,35 @@ export function createAdminPreviewMock(): AdminPreviewMock {
     created_at: "2026-12-08T15:30:00Z",
     updated_at: "2026-12-08T15:30:00Z"
   };
+  const previewUsers: AdminUser[] = [
+    previewUser,
+    {
+      ...previewUser,
+      id: "preview-user-02",
+      display_name: "周小禾",
+      phone: "19900000002",
+      email: "xiaohe@example.test",
+      is_online: false,
+      created_at: "2026-12-04T09:10:00Z"
+    },
+    {
+      ...previewUser,
+      id: "preview-user-03",
+      display_name: "林远",
+      phone: "19900000003",
+      is_online: false,
+      status: "disabled",
+      created_at: "2026-11-18T04:22:00Z"
+    },
+    {
+      ...previewUser,
+      id: "preview-user-04",
+      display_name: "知夏",
+      phone: "19900000004",
+      is_online: undefined,
+      created_at: "2026-10-22T02:45:00Z"
+    }
+  ];
   const previewFiles: CertificationFile[] = [
     {
       id: "preview-id-front",
@@ -290,39 +322,82 @@ export function createAdminPreviewMock(): AdminPreviewMock {
   ];
   const previewSvg = (back: boolean) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" rx="28" fill="#dce7f8"/><text x="52" y="84" font-family="system-ui" font-size="32" font-weight="700" fill="#1f3f6d">中华人民共和国</text><text x="52" y="124" font-family="system-ui" font-size="28" fill="#1f3f6d">居民身份证</text><rect x="52" y="170" width="696" height="2" fill="#afc2df"/><text x="52" y="238" font-family="system-ui" font-size="24" fill="#345277">${back ? "国徽面 · 签发机关与有效期" : "人像面 · 明亮林麝0693"}</text><text x="52" y="420" font-family="system-ui" font-size="22" fill="#345277">01a25490-0d0e-720c-9558-670cad3fc65d</text></svg>`;
-  const users = {
-    list: async (query: AdminUserListQuery = {}) => ({
-      items: [previewUser].filter((item) =>
-        query.q ? `${item.display_name}${item.phone}`.includes(query.q) : true
-      ),
-      page: {
-        page: query.page ?? 1,
-        page_size: query.page_size ?? 10,
-        total: 1,
-        total_pages: 1
-      },
-      online_count: 0
-    }),
-    wallet: async () => ({
+  const changeUser = (
+    id: string,
+    change: Partial<Pick<AdminUser, "display_name" | "status">>
+  ) => {
+    const index = previewUsers.findIndex((user) => user.id === id);
+    const user = previewUsers[index];
+    if (!user) throw new Error("preview user not found");
+    const updated = { ...user, ...change };
+    if (updated.status === "disabled") updated.is_online = false;
+    previewUsers[index] = updated;
+    return updated;
+  };
+  let balance = 41;
+  const ledger = Array.from({ length: 31 }, (_, index) => {
+    const debit = index % 4 === 2;
+    const delta = debit ? -2 : 1;
+    const balanceAfter = balance;
+    balance -= delta;
+    return {
+      id: `preview-entry-${index + 1}`,
+      operation_id: `preview-operation-${index + 1}`,
+      kind: debit ? ("transfer" as const) : ("credit" as const),
+      source_type: debit ? "transfer" : "learning_reward",
+      delta: String(delta),
+      balance_after: String(balanceAfter),
+      created_at: new Date(Date.UTC(2026, 11, 26 - index, 16, 36)).toISOString()
+    };
+  });
+  const users: AdminPreviewMock["users"] = {
+    update: async (id, { display_name }) => changeUser(id, { display_name }),
+    setStatus: async (id, status) => changeUser(id, { status }),
+    list: async (query: AdminUserListQuery = {}) => {
+      const { q, role, is_online, page = 1, page_size = 10 } = query;
+      const filtered = previewUsers.filter(
+        (user) =>
+          (!q ||
+            [user.display_name, user.phone, user.email].some((value) =>
+              value?.includes(q)
+            )) &&
+          (!role || user.roles?.includes(role)) &&
+          (is_online === undefined || user.is_online === is_online)
+      );
+      const start = (page - 1) * page_size;
+      return {
+        items: filtered.slice(start, start + page_size),
+        page: {
+          page,
+          page_size,
+          total: filtered.length,
+          total_pages: Math.ceil(filtered.length / page_size)
+        },
+        online_count: previewUsers.filter((user) => user.is_online).length
+      };
+    },
+    wallet: async (id) => ({
       owner_type: "user",
-      owner_id: previewUser.id,
-      balance: "41",
+      owner_id: id,
+      balance: id === previewUser.id ? "41" : "0",
       status: "open"
     }),
-    entries: async () => ({
-      items: Array.from({ length: 10 }, (_, index) => ({
-        id: `preview-entry-${index + 1}`,
-        operation_id: `preview-operation-${index + 1}`,
-        kind: "credit",
-        source_type: "learning_reward",
-        delta: "1",
-        balance_after: String(41 - index),
-        created_at: `2026-12-${String(26 - index).padStart(2, "0")}T16:36:00Z`
-      })),
-      pagination: { page: 1, page_size: 10, total: 31, total_pages: 4 },
-      snapshot: "preview-snapshot"
-    }),
-    identityDocuments: async () => previewFiles,
+    entries: async (id, { page = 1, page_size = 10 } = {}) => {
+      const entries = id === previewUser.id ? ledger : [];
+      const start = (page - 1) * page_size;
+      return {
+        items: entries.slice(start, start + page_size),
+        pagination: {
+          page,
+          page_size,
+          total: entries.length,
+          total_pages: Math.ceil(entries.length / page_size)
+        },
+        snapshot: "preview-snapshot"
+      };
+    },
+    identityDocuments: async (id) =>
+      id === previewUser.id ? previewFiles : [],
     identityFile: async (_id: string, fileId: string) =>
       new Blob([previewSvg(fileId === "preview-id-back")], {
         type: "image/svg+xml"

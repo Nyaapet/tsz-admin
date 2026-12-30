@@ -97,7 +97,9 @@ function confirmButton(label: RegExp) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockList.mockResolvedValue(listResponse([plainAdmin, superAdmin]));
+  mockList
+    .mockReset()
+    .mockResolvedValue(listResponse([plainAdmin, superAdmin]));
 });
 
 describe("管理员列表", () => {
@@ -116,13 +118,19 @@ describe("管理员列表", () => {
     expect(screen.getAllByText("超级管理员").length).toBeGreaterThan(0);
   });
 
-  it("点击新建管理员打开建号弹窗", async () => {
+  it("新建管理员的标签关联弹窗内的输入框，不指向列表筛选框", async () => {
     renderPage();
     await screen.findByText("审核员小王");
     fireEvent.click(screen.getByRole("button", { name: /新建管理员/ }));
-    expect(
+    const dialog = within(
       await screen.findByRole("dialog", { name: "新建管理员" })
-    ).toBeVisible();
+    );
+    for (const name of ["手机号", "昵称", "超管手机验证码"]) {
+      expect(dialog.getByRole("textbox", { name })).toBeRequired();
+    }
+    expect(
+      dialog.getByRole("textbox", { name: "超管手机验证码" })
+    ).toHaveAttribute("autocomplete", "one-time-code");
   });
 
   it("创建成功后保留一次性密码结果弹窗", async () => {
@@ -200,11 +208,110 @@ describe("管理员列表", () => {
     );
   });
 
+  it("表格工具栏按权限等级切换，保留已提交的条件并回到第一页", async () => {
+    mockList.mockResolvedValue(listResponse([plainAdmin, superAdmin], 25));
+    renderPage();
+    await screen.findByText("审核员小王");
+    const toolbar = within(screen.getByRole("group", { name: "表格操作" }));
+    expect(toolbar.getByText("共 25 人")).toBeVisible();
+    const levels = within(
+      toolbar.getByRole("radiogroup", { name: "权限等级" })
+    );
+    expect(levels.getByRole("radio", { name: "全部" })).toBeChecked();
+    const name = screen.getByLabelText("昵称");
+    fireEvent.change(name, { target: { value: "  王 " } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() =>
+      expect(mockList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ display_name: "王" })
+      )
+    );
+    fireEvent.click(screen.getByRole("button", { name: "第 2 页" }));
+    await waitFor(() =>
+      expect(mockList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2 })
+      )
+    );
+    fireEvent.change(name, { target: { value: "未提交" } });
+    mockList.mockResolvedValue(listResponse([plainAdmin]));
+    fireEvent.click(levels.getByRole("radio", { name: "普通管理员" }));
+    expect(await toolbar.findByText("共 1 人")).toBeVisible();
+    expect(mockList).toHaveBeenLastCalledWith({
+      display_name: "王",
+      role: "admin",
+      page: 1,
+      page_size: 10
+    });
+    expect(name).toHaveValue("未提交");
+    fireEvent.click(levels.getByRole("radio", { name: "全部" }));
+    await waitFor(() =>
+      expect(mockList).toHaveBeenLastCalledWith({
+        display_name: "王",
+        page: 1,
+        page_size: 10
+      })
+    );
+  });
+
+  it("在权限分组下搜索无结果，重置筛选同时恢复全部分组和表单", async () => {
+    renderPage();
+    await screen.findByText("总管阿强");
+    mockList.mockResolvedValueOnce(listResponse([superAdmin]));
+    fireEvent.click(screen.getByRole("radio", { name: "超级管理员" }));
+    await screen.findByText("共 1 人");
+    mockList.mockResolvedValueOnce(listResponse([]));
+    fireEvent.change(screen.getByLabelText("手机号"), {
+      target: { value: "80 00" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    const reset = await screen.findByRole("button", { name: "重置筛选" });
+    expect(mockList).toHaveBeenLastCalledWith({
+      phone: "8000",
+      role: "super_admin",
+      page: 1,
+      page_size: 10
+    });
+    fireEvent.click(reset);
+    expect(await screen.findByText("审核员小王")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "全部" })).toBeChecked();
+    expect(screen.getByLabelText("手机号")).toHaveValue("");
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, page_size: 10 });
+  });
+
+  it("页头刷新当前列表，不清空待搜索的输入", async () => {
+    renderPage();
+    await screen.findByText("审核员小王");
+    const phone = screen.getByLabelText("手机号");
+    fireEvent.change(phone, { target: { value: "8000" } });
+    mockList.mockResolvedValue(listResponse([superAdmin]));
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    expect(await screen.findByText("共 1 人")).toBeVisible();
+    expect(screen.queryByText("审核员小王")).toBeNull();
+    expect(phone).toHaveValue("8000");
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, page_size: 10 });
+  });
+
+  it("刷新后末页消失时回到最后一个有效页", async () => {
+    mockList
+      .mockResolvedValueOnce(listResponse([plainAdmin], 11))
+      .mockResolvedValueOnce(listResponse([superAdmin], 11))
+      .mockResolvedValueOnce(listResponse([], 10))
+      .mockResolvedValue(listResponse([plainAdmin], 10));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "第 2 页" }));
+    await screen.findByText("总管阿强");
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    expect(await screen.findByText("共 10 人")).toBeVisible();
+    expect(await screen.findByText("审核员小王")).toBeVisible();
+    expect(mockList).toHaveBeenLastCalledWith({ page: 1, page_size: 10 });
+  });
+
   it("列表加载失败提供重试", async () => {
     mockList.mockRejectedValueOnce(new Error("加载炸了"));
     renderPage();
     expect(await screen.findByText("管理员列表加载失败")).toBeInTheDocument();
     expect(screen.getByText("加载炸了")).toBeInTheDocument();
+    expect(screen.queryByText("暂无管理员")).not.toBeInTheDocument();
     mockList.mockResolvedValue(listResponse([plainAdmin, superAdmin]));
     fireEvent.click(screen.getByRole("button", { name: /重试/ }));
     expect(await screen.findByText("审核员小王")).toBeInTheDocument();
@@ -233,9 +340,9 @@ describe("管理员行操作", () => {
     await screen.findByText("审核员小王");
     const menu = await openMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "编辑昵称" }));
-    const dialog = (await screen.findByText("编辑管理员资料")).closest(
-      "[role=dialog]"
-    ) as HTMLElement;
+    const dialog = await screen.findByRole("dialog", { name: "编辑昵称" });
+    expect(within(dialog).getByText("138 0013 8000")).toBeVisible();
+    expect(within(dialog).getByText("正常")).toBeVisible();
     const name = within(dialog).getByLabelText("昵称");
     fireEvent.change(name, { target: { value: "新昵称" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "保存" }));
@@ -245,6 +352,48 @@ describe("管理员行操作", () => {
       })
     );
   });
+
+  it.each(["编辑昵称", "重置密码"])(
+    "取消%s后焦点回到目标账号的更多按钮",
+    async (name) => {
+      mockList.mockResolvedValue(listResponse([plainAdmin, disabledAdmin]));
+      renderPage();
+      const trigger = await screen.findByRole("button", {
+        name: /更多操作.*13900139000/
+      });
+      const menu = await openMenu(1);
+      fireEvent.click(within(menu).getByRole("menuitem", { name }));
+      const dialog = within(await screen.findByRole("dialog", { name }));
+      expect(dialog.getByText("139 0013 9000")).toBeVisible();
+      expect(dialog.getByText("已禁用")).toBeVisible();
+      expect(dialog.getByRole("img", { name: "已禁用" })).toBeVisible();
+      expect(dialog.queryByText("审")).toBeNull();
+      fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(api.admins.update).not.toHaveBeenCalled();
+      expect(mockResetPassword).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["编辑昵称", "重置密码"])(
+    "在菜单按回车打开%s时阻止同一次按键继续激活弹窗按钮",
+    async (name) => {
+      renderPage();
+      await screen.findByText("审核员小王");
+      const menu = await openMenu();
+      const item = within(menu).getByRole("menuitem", { name });
+      const allowDefault = fireEvent.keyDown(item, {
+        key: "Enter",
+        code: "Enter",
+        which: 13,
+        keyCode: 13
+      });
+      expect(allowDefault).toBe(false);
+      expect(await screen.findByRole("dialog", { name })).toBeVisible();
+      expect(api.admins.update).not.toHaveBeenCalled();
+      expect(mockResetPassword).not.toHaveBeenCalled();
+    }
+  );
 
   it("禁用确认显示完整手机号与保留权限说明", async () => {
     mockSetStatus.mockResolvedValue({ ...plainAdmin, status: "disabled" });
@@ -260,14 +409,31 @@ describe("管理员行操作", () => {
     );
   });
 
-  it("已禁用管理员显示启用动作", async () => {
-    mockList.mockResolvedValue(listResponse([disabledAdmin, superAdmin]));
+  it("同名管理员中仅禁用账号使用整枚禁止头像，启用后恢复昵称首字", async () => {
+    const enabled = { ...disabledAdmin, status: "active" as const };
+    mockList
+      .mockResolvedValueOnce(listResponse([plainAdmin, disabledAdmin]))
+      .mockResolvedValue(listResponse([plainAdmin, enabled]));
+    mockSetStatus.mockResolvedValue(enabled);
     renderPage();
-    await screen.findByText("已禁用");
-    const menu = await openMenu();
-    expect(
-      within(menu).getByRole("menuitem", { name: "启用账号" })
-    ).toBeInTheDocument();
+    const current = within(
+      (await screen.findByText("138 0013 8000")).closest("td")!
+    );
+    const target = within(screen.getByText("139 0013 9000").closest("td")!);
+    expect(current.getByText("审")).toBeVisible();
+    expect(current.queryByRole("img")).toBeNull();
+    expect(target.getByRole("img", { name: "已禁用" })).toBeVisible();
+    expect(target.queryByText("审")).toBeNull();
+    const menu = await openMenu(1);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "启用账号" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "启用账号" })
+    );
+    expect(dialog.getByRole("img", { name: "已禁用" })).toBeVisible();
+    fireEvent.click(dialog.getByRole("button", { name: "启用" }));
+    expect(await target.findByText("审")).toBeVisible();
+    expect(target.queryByRole("img")).toBeNull();
+    expect(mockSetStatus).toHaveBeenCalledWith("a3", "active");
   });
 
   it("超级管理员没有更多操作菜单", async () => {
@@ -302,7 +468,8 @@ describe("管理员行操作", () => {
     expect(
       await screen.findByText(/全部登录会话将立即失效/)
     ).toBeInTheDocument();
-    confirmButton(/^重置$/);
+    const dialog = await screen.findByRole("dialog", { name: "重置密码" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "重置密码" }));
     await waitFor(() => expect(mockResetPassword).toHaveBeenCalledWith("a1"));
     expect(await screen.findByText("TempPassword123")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /新建管理员/ })).toBeDisabled();

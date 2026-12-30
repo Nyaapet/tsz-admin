@@ -137,12 +137,15 @@ describe("个人权限设置", () => {
   it("优先展示已授权模块，切换模块仍保留其他权限", async () => {
     mount();
     await screen.findByRole("group", { name: "权限模块" });
-    expect(modules().getByRole("button", { name: /词库管理/ })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    expect(
+      modules().getByRole("button", { current: "location" })
+    ).toHaveTextContent("词库管理");
     expect(detail().getByText("编辑自己的词条及修订")).toBeVisible();
     fireEvent.click(modules().getByRole("button", { name: /例句管理/ }));
+    expect(
+      modules().getByRole("button", { current: "location" })
+    ).toHaveTextContent("例句管理");
+    expect(detail().getByRole("heading", { name: "例句管理" })).toBeVisible();
     expect(detail().getByText("查看后台共享例句")).toBeVisible();
     expect(detail().queryByText("编辑自己的词条及修订")).toBeNull();
     fireEvent.click(modules().getByRole("button", { name: /词库管理/ }));
@@ -152,6 +155,26 @@ describe("个人权限设置", () => {
     expect(screen.queryByText("words.access")).toBeNull();
     expect(detail().getByText("前置权限：查看词条")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "预览变更" })).toBeDisabled();
+  });
+
+  it("复选框单独朗读名称和说明，点击说明同步更新模块、总数和待提交摘要", async () => {
+    mount();
+    await screen.findByRole("group", { name: "权限模块" });
+    const edit = detail().getByRole("checkbox", { name: "编辑词条" });
+    expect(edit).toHaveAccessibleDescription(
+      "编辑自己的词条及修订 前置权限：查看词条"
+    );
+    fireEvent.click(detail().getByText("编辑自己的词条及修订"));
+    expect(edit).not.toBeChecked();
+    expect(screen.getByText("1 / 4")).toBeVisible();
+    expect(
+      modules().getByRole("button", { current: "location" })
+    ).toHaveTextContent("1 / 3");
+    expect(detail().getByText("已选 1 / 3 项")).toBeVisible();
+    expect(
+      screen.getByRole("status", { name: "待提交变更" })
+    ).toHaveTextContent("开通 0 项 · 取消 1 项");
+    expect(screen.getByRole("button", { name: "预览变更" })).toBeEnabled();
   });
 
   it("上传音频在两个分类勾选同步且仅提交一个授权", async () => {
@@ -207,7 +230,7 @@ describe("个人权限设置", () => {
     expect(screen.getByText("开通 0 项 · 取消 1 项")).toBeInTheDocument();
     expect(
       modules().getByRole("button", { name: /例句管理/ })
-    ).toHaveTextContent("1/1");
+    ).toHaveTextContent("1 / 1");
     fireEvent.click(screen.getByRole("button", { name: "预览变更" }));
     await waitFor(() =>
       expect(api.permissionSystem.preview).toHaveBeenCalledWith({
@@ -244,7 +267,7 @@ describe("个人权限设置", () => {
     expect(screen.getByText("开通 2 项 · 取消 0 项")).toBeInTheDocument();
     expect(
       modules().getByRole("button", { name: /例句管理/ })
-    ).toHaveTextContent("1/1");
+    ).toHaveTextContent("1 / 1");
     expect(api.permissionSystem.changeTags).not.toHaveBeenCalled();
   });
 
@@ -329,13 +352,14 @@ describe("个人权限设置", () => {
     fireEvent.click(
       picker().getByRole("checkbox", { name: "测试标签1，1 项权限" })
     );
-    fireEvent.change(picker().getByRole("textbox", { name: "搜索标签" }), {
+    fireEvent.change(picker().getByRole("searchbox", { name: "搜索标签" }), {
       target: { value: "测试标签36" }
     });
     expect(
       picker().getAllByRole("checkbox", { name: /测试标签/ })
     ).toHaveLength(1);
     fireEvent.click(picker().getByRole("checkbox", { name: /测试标签36/ }));
+    expect(picker().getByText("已选 2 项")).toBeVisible();
     fireEvent.click(picker().getByRole("button", { name: "确认选择" }));
     expect(selectedTags().getByText("测试标签1")).toBeVisible();
     expect(selectedTags().getByText("测试标签36")).toBeVisible();

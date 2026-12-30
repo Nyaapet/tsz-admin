@@ -1,0 +1,78 @@
+.account-modal .ui-modal-container {
+  border-radius: var(--ui-border-radius-dashboard);
+}
+
+.account-modal .ui-modal-header {
+  margin-bottom: var(--ui-space-5);
+}
+
+.account-modal .ui-modal-title {
+  font-size: var(--ui-font-size-dashboard-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.account-modal .ui-modal-close {
+  inset-block-start: var(--ui-space-4);
+  inset-inline-end: var(--ui-space-5);
+  border-radius: var(--ui-border-radius-full);
+}
+
+.account-modal .ui-modal-close:not(:hover) {
+  background: var(--ui-color-fill-alter);
+}
+
+.account-modal .ui-modal-footer .ui-btn {
+  min-width: calc(2 * var(--ui-control-height));
+  padding-inline: var(--ui-space-4);
+  border-radius: var(--ui-border-radius-full);
+}
+
+.account-modal-form {
+  display: grid;
+  gap: var(--ui-space-4);
+}
+
+.account-modal-form .ui-form-item {
+  margin-block-end: 0;
+}
+
+.account-modal-form .ui-form-item-row {
+  gap: var(--ui-space-2);
+}
+
+.account-modal-form .ui-form-item-label label {
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+}
+
+.account-modal-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-radius: var(--ui-border-radius-group);
+  background: var(--ui-color-fill-alter);
+  margin-bottom: var(--ui-space-4);
+}
+
+.account-modal-target .ui-badge {
+  flex: none;
+  font-size: var(--ui-font-size-compact);
+}
+
+.account-modal-contact {
+  font-size: var(--ui-font-size-sm);
+  color: var(--ui-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.account-action-description {
+  margin: 0;
+  line-height: var(--ui-line-height);
+  white-space: pre-line;
+}
+
+.account-action-description + .ui-alert {
+  margin-top: var(--ui-space-4);
+}

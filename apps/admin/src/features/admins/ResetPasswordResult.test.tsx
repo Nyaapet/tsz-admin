@@ -55,6 +55,17 @@ describe("ResetPasswordResult", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("返回复制后保留同一份密码，关闭确认不会提前退出", async () => {
+    const onClose = vi.fn();
+    renderModal({ password: "TempForUnitTest", onClose });
+    const value = screen.getByText("TempForUnitTest");
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    fireEvent.click(await screen.findByRole("button", { name: "返回复制" }));
+    expect(value).toBeVisible();
+    expect(screen.getByRole("button", { name: "复制密码" })).toBeEnabled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("关闭一次性密码弹窗前要求确认，避免误丢密码", async () => {
     const onClose = vi.fn();
     renderModal({ password: "abc123456789", onClose });
