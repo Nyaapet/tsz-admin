@@ -31,7 +31,7 @@ export function useAdminList(query: AdminListQuery) {
   });
 }
 
-function useInvalidateAdmins() {
+export function useInvalidateAdmins() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: adminKeys.all });
 }

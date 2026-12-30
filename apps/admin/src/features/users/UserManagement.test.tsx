@@ -510,6 +510,7 @@ describe("UserManagement", () => {
     renderPage();
     expect(await screen.findByText("用户列表加载失败")).toBeInTheDocument();
     expect(screen.getByText("用户炸了")).toBeInTheDocument();
+    expect(screen.queryByText("暂无用户")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText(/重\s?试/));
     await waitFor(() => expect(screen.getByText("record")).toBeInTheDocument());
   });

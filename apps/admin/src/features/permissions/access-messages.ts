@@ -1038,6 +1038,45 @@ export const accessMessages = {
   permission_kind_page: ["页面", "頁面", "Page"],
   permission_kind_scope: ["范围", "範圍", "Scope"],
   ...fixedAccessMessages,
+  account_status: ["账号状态", "帳號狀態", "Account status"],
+  phone_or_suffix: [
+    "输入手机号或尾号",
+    "輸入手機號碼或末幾碼",
+    "Phone number or last digits"
+  ],
+  phone_filter: [
+    "手机号：{{value}}",
+    "手機號碼：{{value}}",
+    "Phone: {{value}}"
+  ],
+  name_filter: ["昵称：{{value}}", "暱稱：{{value}}", "Name: {{value}}"],
+  clear_phone_filter: [
+    "清除手机号筛选",
+    "清除手機號碼篩選",
+    "Clear phone filter"
+  ],
+  clear_name_filter: ["清除昵称筛选", "清除暱稱篩選", "Clear name filter"],
+  protected_account: ["受保护", "受保護", "Protected"],
+  more: ["更多", "更多", "More"],
+  more_actions: ["更多操作", "更多操作", "More actions"],
+  edit_name: ["编辑昵称", "編輯暱稱", "Edit display name"],
+  disable_account: ["禁用账号", "停用帳號", "Disable account"],
+  enable_account: ["启用账号", "啟用帳號", "Enable account"],
+  summary_failed: ["摘要读取失败", "摘要讀取失敗", "Summary unavailable"],
+  permission_summary_unavailable: [
+    "业务权限摘要暂时无法读取",
+    "業務權限摘要暫時無法讀取",
+    "Permission summaries are temporarily unavailable"
+  ],
+  not_assigned: ["未分配", "未分配", "Unassigned"],
+  permission_unit: ["项", "項", "permissions"],
+  permission_unit_one: ["项", "項", "permission"],
+  permission_unit_other: ["项", "項", "permissions"],
+  module_total: [
+    " 等 {{count}} 个模块",
+    " 等 {{count}} 個模組",
+    " ({{count}} modules)"
+  ],
   reset_admin_title: [
     "重置「{{name}}」的密码",
     "重設「{{name}}」的密碼",

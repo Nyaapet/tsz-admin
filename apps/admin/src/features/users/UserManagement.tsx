@@ -1,5 +1,11 @@
 import { useUserTranslation, UserText } from "./i18n";
 import { UserActionErrorText } from "./action-error";
+import {
+  AccountIdentity,
+  AccountListPage,
+  AccountListToolbar,
+  useCompactAccountTable
+} from "@/components/AccountList";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 // 用户目录按独立权限展示资料；敏感资源在详情中按需读取。
@@ -9,8 +15,6 @@ import {
   Badge,
   Button,
   Card,
-  Flex,
-  PageHeader,
   Tag,
   CopyableText,
   Typography,
@@ -22,18 +26,16 @@ import {
   Modal,
   pendingModalProps
 } from "@tsz/ui/admin/overlays";
-import { Segmented } from "@tsz/ui/admin/forms";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import {
   ChevronDown,
   MoreHorizontal,
   Pencil,
-  RotateCwIcon,
   Trash2,
   UserIcon
 } from "lucide-react";
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { AdminUser, Role } from "@tsz/types";
 
 import { useAuthStore, usePermission } from "@/lib/auth";
@@ -51,30 +53,6 @@ function roleTabs(t: ReturnType<typeof useUserTranslation>["t"]) {
     { label: t("role_teacher"), value: "teacher" as const },
     { label: t("role_student"), value: "student" as const }
   ];
-}
-
-function UserAvatar({
-  name,
-  src,
-  size = "middle"
-}: {
-  name: string;
-  src?: string;
-  size?: "small" | "middle" | "large" | number;
-}) {
-  const tone =
-    [...name].reduce((sum, character) => sum + character.codePointAt(0)!, 0) %
-    4;
-  return (
-    <Avatar
-      className="user-management-avatar"
-      data-avatar-tone={tone}
-      src={src || undefined}
-      size={size}
-    >
-      {name.trim().slice(0, 1) || "?"}
-    </Avatar>
-  );
 }
 
 function shortUserId(value: string): string {
@@ -99,9 +77,7 @@ export function UserManagement() {
   const connectionError = useAuthStore((state) => state.connectionError);
 
   const [filterResetKey, setFilterResetKey] = useState(0);
-  const [compactTable, setCompactTable] = useState(
-    () => typeof window !== "undefined" && window.innerWidth <= 1210
-  );
+  const compactTable = useCompactAccountTable();
   const [filters, setFilters] = useState<UserFilterValues>({});
   const [role, setRole] = useState<UserRoleTab>("all");
   const [page, setPage] = useState(1);
@@ -109,12 +85,6 @@ export function UserManagement() {
   const [detailUser, setDetailUser] = useState<AdminUser | null>(null);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [openActionUserId, setOpenActionUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const update = () => setCompactTable(window.innerWidth <= 1210);
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
 
   const listQuery = useUserList({
     filters,
@@ -199,23 +169,13 @@ export function UserManagement() {
       fixed: "left",
       ellipsis: true,
       render: (name: string, record) => (
-        <div className="user-management-identity">
-          <UserAvatar
-            name={name}
-            src={canReadBasic ? record.avatar_url || undefined : undefined}
-          />
-          <div className="user-management-identity-copy">
-            <Button
-              type="link"
-              title={name}
-              className="admin-table-text-action user-management-name"
-              onClick={() => setDetailUser(record)}
-            >
-              {name}
-            </Button>
-            {canReadBasic && <UserIdCopy value={record.id} />}
-          </div>
-        </div>
+        <AccountIdentity
+          name={name}
+          src={canReadBasic ? record.avatar_url || undefined : undefined}
+          onOpen={() => setDetailUser(record)}
+        >
+          {canReadBasic && <UserIdCopy value={record.id} />}
+        </AccountIdentity>
       )
     },
     {
@@ -332,17 +292,14 @@ export function UserManagement() {
       width: 140,
       fixed: "right",
       render: (_: unknown, record) => (
-        <div className="word-list-row-actions user-management-actions">
-          <div className="word-list-primary-actions">
-            <Button
-              type="link"
-              size="small"
-              className="word-list-row-action"
-              onClick={() => setDetailUser(record)}
-            >
-              {t("details")}
-            </Button>
-          </div>
+        <div className="account-list-actions">
+          <Button
+            type="link"
+            size="small"
+            onClick={() => setDetailUser(record)}
+          >
+            {t("details")}
+          </Button>
           <Dropdown
             placement="bottomRight"
             open={openActionUserId === record.id}
@@ -386,7 +343,7 @@ export function UserManagement() {
             <Button
               type="text"
               size="small"
-              className="word-list-more-action"
+              className="account-list-more"
               aria-label={`${record.display_name} ${t("more_actions")}`}
               aria-haspopup="menu"
               aria-expanded={openActionUserId === record.id}
@@ -426,7 +383,15 @@ export function UserManagement() {
   });
 
   return (
-    <Flex vertical gap={16} className="user-management-page">
+    <AccountListPage
+      title={t("title")}
+      meta={
+        onlineCount !== undefined && t("online_count", { count: onlineCount })
+      }
+      refreshLabel={t("refresh")}
+      refreshing={listQuery.isFetching}
+      onRefresh={() => void listQuery.refetch()}
+    >
       {statusTarget && (
         <Modal
           open
@@ -470,24 +435,6 @@ export function UserManagement() {
         </Modal>
       )}
 
-      <PageHeader
-        className="user-management-header"
-        title={t("title")}
-        actions={
-          <Button
-            type="default"
-            size="middle"
-            icon={<RotateCwIcon />}
-            onClick={() => void listQuery.refetch()}
-            loading={listQuery.isFetching}
-          >
-            {t("refresh")}
-          </Button>
-        }
-      >
-        {onlineCount !== undefined && t("online_count", { count: onlineCount })}
-      </PageHeader>
-
       <UserFilters
         showPresence={onlineCount !== undefined}
         key={filterResetKey}
@@ -499,7 +446,6 @@ export function UserManagement() {
         {listQuery.isError && !connectionError && (
           <RetryAlert
             showIcon
-            style={{ marginBottom: 12 }}
             title={t("load_failed")}
             description={listQuery.error.message}
             retryLabel={t("retry")}
@@ -511,24 +457,19 @@ export function UserManagement() {
         <Table<AdminUser>
           toolbar={
             canReadBasic && (
-              <div className="user-management-toolbar-primary">
-                <Segmented<UserRoleTab>
-                  variant="surface"
-                  aria-label={t("roles")}
-                  options={roleTabs(t)}
-                  value={role}
-                  onChange={changeRole}
-                />
-                <span className="user-management-total">
-                  {t("user_total", { count: total })}
-                </span>
-              </div>
+              <AccountListToolbar<UserRoleTab>
+                label={t("roles")}
+                options={roleTabs(t)}
+                value={role}
+                onChange={changeRole}
+                total={listQuery.data && t("user_total", { count: total })}
+              />
             )
           }
 
           tableId="users"
           locale={{
-            emptyText: (
+            emptyText: !listQuery.isError && (
               <TableEmptyState
                 message={t("empty_users")}
                 filtered={
@@ -549,7 +490,7 @@ export function UserManagement() {
           }}
           rowKey="id"
           rowClassName={(record) =>
-            record.id === detailUser?.id ? "user-management-row-selected" : ""
+            record.id === detailUser?.id ? "account-list-row-selected" : ""
           }
           size="middle"
           columns={visibleColumns}
@@ -581,6 +522,6 @@ export function UserManagement() {
         }
       />
       <EditUserModal user={editingUser} onClose={() => setEditingUser(null)} />
-    </Flex>
+    </AccountListPage>
   );
 }

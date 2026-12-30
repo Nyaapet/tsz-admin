@@ -153,9 +153,6 @@
   "apps/admin/src/features/sentences/WordSentences.tsx": {
     "inline-visual-style": 1
   },
-  "apps/admin/src/features/users/UserManagement.tsx": {
-    "inline-visual-style": 1
-  },
   "apps/admin/src/features/voices/dubbing-groups.css": {
     "raw-font-size": 2,
     "raw-font-weight": 3,
