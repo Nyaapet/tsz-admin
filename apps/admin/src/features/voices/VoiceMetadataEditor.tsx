@@ -15,7 +15,7 @@ import type {
   VoiceAccent
 } from "@tsz/types";
 import { Alert, Button, Space } from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
+import { App, Modal } from "@tsz/ui/admin/overlays";
 import { Form, Input, Select } from "@tsz/ui/admin/forms";
 import { useEffect, useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
@@ -67,6 +67,7 @@ export function VoiceMetadataEditor({
     return { value, revision };
   }
   const [baseline, setBaseline] = useState(() => snapshot(item));
+  const [confirm, setConfirm] = useState<"restore" | "discard" | "reload">();
   const [draft, setDraft] = useState(baseline.value);
   const [action, setAction] = useState<"save" | "restore" | "reload" | null>(
     null
@@ -227,6 +228,8 @@ export function VoiceMetadataEditor({
     }
   }
 
+  const discard = confirm === "discard";
+  const restore = confirm === "restore";
   return (
     <Form
       form={form}
@@ -278,7 +281,7 @@ export function VoiceMetadataEditor({
           />
         ) : (
           <Select
-            disabled={disabled}
+            disabled={disabled || busy}
             aria-label={t("current_accent_classification")}
             options={[
               { value: "gb", label: t("british") },
@@ -289,13 +292,16 @@ export function VoiceMetadataEditor({
         )}
       </Form.Item>
       <Space size={4} wrap>
-        <Button size="small" onClick={onClose}>
+        <Button
+          size="small"
+          onClick={() => (dirty ? setConfirm("discard") : onClose())}
+        >
           {t("cancel")}
         </Button>
         <Button
           size="small"
           type="primary"
-          disabled={disabled}
+          disabled={disabled || busy}
           htmlType="submit"
           loading={action === "save"}
         >
@@ -305,14 +311,47 @@ export function VoiceMetadataEditor({
           <Button
             size="small"
             type="link"
-            disabled={disabled}
+            disabled={disabled || busy}
             loading={action === "restore"}
-            onClick={() => void save(true)}
+            onClick={() => setConfirm("restore")}
           >
             {t("restore_official_description")}
           </Button>
         )}
       </Space>
+      {confirm && (
+        <Modal
+          open
+          title={t(
+            restore
+              ? "restore_official_description"
+              : discard
+                ? "catalog_discard_public"
+                : "reload"
+          )}
+          okText={t(
+            restore
+              ? "catalog_confirm_restore"
+              : discard
+                ? "discard_changes_9b7824"
+                : "catalog_confirm_reload"
+          )}
+          cancelText={t("continue_editing")}
+          okButtonProps={{
+            disabled: (disabled && restore) || busy,
+            danger: true
+          }}
+          onCancel={() => setConfirm(undefined)}
+          onOk={() => {
+            setConfirm(undefined);
+            if (discard) onClose();
+            else if (restore) void save(true);
+            else void reload();
+          }}
+        >
+          {t(restore ? "catalog_restore_warning" : "catalog_public_warning")}
+        </Modal>
+      )}
       {error && (
         <Alert
           type="error"
@@ -323,7 +362,7 @@ export function VoiceMetadataEditor({
               size="small"
               loading={action === "reload"}
               disabled={busy}
-              onClick={() => void reload()}
+              onClick={() => (dirty ? setConfirm("reload") : void reload())}
             >
               {t("reload")}
             </Button>

@@ -220,6 +220,8 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const editSession = useRef(0);
   const router = useContext(UNSAFE_DataRouterContext);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const catalogRoot = useRef<HTMLDivElement>(null);
+  const [catalogAudio, setCatalogAudio] = useState<"playing" | "paused">();
   const [catalogVoice, setCatalogVoice] = useState<string>();
   const [pendingVoice, setPendingVoice] = useState<string | null>(null);
   const [error, setError] = useVoiceMessageState(null);
@@ -334,6 +336,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   const textLength = Array.from(text).length;
   const validText = text.trim().length > 0 && textLength <= 500;
   function cancelPreview() {
+    setCatalogAudio(undefined);
     controller.current?.abort();
     controller.current = null;
     player.current?.pause();
@@ -701,6 +704,22 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
     }
   }
 
+  function requestSettingsReload() {
+    if (!settingsDirty) {
+      void reloadSettings();
+      return;
+    }
+    modal.confirm({
+      title: <VoiceText message="reload_settings" />,
+      content: <VoiceText message="catalog_confirm_reload_notes" />,
+      okText: <VoiceText message="catalog_confirm_reload" />,
+      cancelText: <VoiceText message="continue_editing" />,
+      onOk: () => {
+        void reloadSettings();
+      }
+    });
+  }
+
   function closeSettings() {
     if (settingsBusy) return;
     const close = () => {
@@ -781,6 +800,30 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
     error && catalogVoice
       ? voices.data?.items.find((voice) => voice.alias === catalogVoice)
       : undefined;
+  function toggleCatalogPreview(voice: AdminSpeechVoice) {
+    if (pendingVoice === voice.alias) {
+      cancelPreview();
+      return;
+    }
+    const audio = player.current;
+    if (
+      preview?.voice.alias === voice.alias &&
+      audio &&
+      catalogAudio &&
+      !audio.error &&
+      Date.parse(preview.expires_at) > Date.now()
+    ) {
+      if (catalogAudio === "playing") audio.pause();
+      else
+        void audio.play().catch(() => {
+          if (player.current === audio) setCatalogAudio(undefined);
+        });
+      return;
+    }
+    setCatalogAudio(undefined);
+    setCatalogVoice(voice.alias);
+    void audition(voice);
+  }
   function catalogPlayback() {
     if (selected || !(pendingVoice || preview || error)) return null;
     if (
@@ -799,7 +842,13 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       );
     }
     return (
-      <div className="voice-catalog-player">
+      <div
+        className="voice-catalog-player"
+        onPlayCapture={() => setCatalogAudio("playing")}
+        onPauseCapture={() => setCatalogAudio("paused")}
+        onEndedCapture={() => setCatalogAudio(undefined)}
+        onErrorCapture={() => setCatalogAudio(undefined)}
+      >
         {previewView()}
         {preview && (
           <Button
@@ -922,6 +971,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
   );
   return (
     <div
+      ref={tab === "library" ? catalogRoot : undefined}
       className={`voice-library${tab === "library" ? " voice-library-catalog" : ""}`}
       style={style}
     >
@@ -978,6 +1028,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
           playback={catalogPlayback()}
           canEditMetadata={canEditDescription}
           metadataEditing={metadataEditing}
+          metadataUnavailable={library.isError}
           onMetadataEditorChange={onMetadataEditorChange}
           voices={voices.data?.items ?? []}
           metadata={metadata}
@@ -991,10 +1042,8 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
           trialVoiceAliases={trialVoiceAliases}
           activeVoice={pendingVoice ?? preview?.voice.alias}
           pendingVoice={pendingVoice}
-          onAudition={(voice) => {
-            setCatalogVoice(voice.alias);
-            void audition(voice);
-          }}
+          audioState={catalogAudio}
+          onAudition={toggleCatalogPreview}
           onDetails={openDetails}
         />
       )}
@@ -1016,7 +1065,15 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
         }
         open={!!selected}
         onClose={closeSettings}
+        afterOpenChange={(open) => {
+          // 保存听感后，当前筛选结果可能已不再包含触发行。
+          if (!open && document.activeElement === document.body)
+            catalogRoot.current
+              ?.querySelector<HTMLInputElement>('input[type="search"]')
+              ?.focus({ preventScroll: true });
+        }}
         size={640}
+        fillHeight
         destroyOnHidden
         footer={
           selected && (
@@ -1088,7 +1145,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                   <Button
                     disabled={settingsBusy}
                     loading={reloading}
-                    onClick={() => void reloadSettings()}
+                    onClick={requestSettingsReload}
                   >
                     {t("reload_settings")}
                   </Button>
@@ -1275,6 +1332,15 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                     forceRender: true,
                     children: (
                       <div className="voice-catalog-notes-panel">
+                        {library.isError && (
+                          <RetryAlert
+                            title={t(
+                              "voice_information_and_personal_settings_could_not_be_loaded_you_c"
+                            )}
+                            retryLabel={t("retry_loading_information")}
+                            onRetry={requestSettingsReload}
+                          />
+                        )}
                         <div className="voice-catalog-note-label">
                           <strong>{t("my_listening_notes")}</strong>
                           <Typography.Text type="secondary">
@@ -1302,6 +1368,7 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
                           ]}
                         >
                           <Input.TextArea
+                            readOnly={!library.isSuccess}
                             aria-label={t("my_listening_notes")}
                             rows={6}
                             placeholder={t("record_your_listening_notes")}

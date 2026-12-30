@@ -422,7 +422,6 @@ const fixedVoiceMessages = {
     "No voices are available. Ask an administrator to check the speech service configuration."
   ],
   actions: ["操作", "操作", "Actions"],
-  clear_filters: ["清除筛选", "清除篩選", "Clear filters"],
   synthesis_is_not_enabled_for_this_voice_or_language_its_capabilit: [
     "当前音色或语种尚未开放合成，能力需验证",
     "目前音色或語言尚未開放合成，能力須驗證",
@@ -453,6 +452,35 @@ const fixedVoiceMessages = {
   name_descending: ["名称倒序", "名稱降冪", "Name descending"],
   age_ascending: ["年龄升序", "年齡升冪", "Age ascending"],
   age_descending: ["年龄倒序", "年齡降冪", "Age descending"],
+  catalog_discard_public: [
+    "放弃音色资料修改？",
+    "放棄音色資料修改？",
+    "Discard voice edits?"
+  ],
+  catalog_public_warning: [
+    "此字段尚未保存，继续会丢弃本次输入。",
+    "此欄位尚未儲存，繼續會捨棄這次輸入。",
+    "Continuing will discard the unsaved changes to this field."
+  ],
+  catalog_stop: [
+    "停止生成 {{name}}",
+    "停止產生 {{name}}",
+    "Stop generating {{name}}"
+  ],
+  catalog_pause: ["暂停试听 {{name}}", "暫停試聽 {{name}}", "Pause {{name}}"],
+  catalog_resume: ["继续试听 {{name}}", "繼續試聽 {{name}}", "Resume {{name}}"],
+  catalog_confirm_reload: ["确认载入", "確認載入", "Reload notes"],
+  catalog_confirm_reload_notes: [
+    "重新载入会替换当前未保存的听感。",
+    "重新載入會取代目前未儲存的聽感。",
+    "Reloading replaces your unsaved listening notes."
+  ],
+  catalog_confirm_restore: ["确认恢复", "確認恢復", "Restore description"],
+  catalog_restore_warning: [
+    "将用官方介绍替换当前中文介绍及未保存的输入。个人听感不受影响。",
+    "將以官方介紹取代目前的中文介紹及未儲存的輸入。個人聽感不受影響。",
+    "The official description will replace the Chinese description and any unsaved edits. Your listening notes will stay unchanged."
+  ],
   catalog_close_preview: ["关闭试听", "關閉試聽", "Close preview"],
   catalog_revoked: [
     "音色资料编辑权限已撤回，未保存的输入已保留。",

@@ -10,6 +10,9 @@ import {
   ArrowUpDownIcon,
   ArrowUpIcon,
   Volume2Icon,
+  PauseIcon,
+  PlayIcon,
+  XIcon,
   AudioLinesIcon,
   BookmarkIcon,
   EllipsisIcon,
@@ -104,6 +107,7 @@ interface Props {
   playback?: ReactNode;
   canEditMetadata?: boolean;
   metadataEditing?: boolean;
+  metadataUnavailable?: boolean;
   onMetadataEditorChange?: (
     id: string,
     state: MetadataEditorState | null
@@ -117,6 +121,7 @@ interface Props {
   trialVoiceAliases?: ReadonlySet<string>;
   validText: boolean;
   activeVoice?: string;
+  audioState?: "playing" | "paused";
   pendingVoice: string | null;
   onAudition: (voice: AdminSpeechVoice) => void;
   onDetails: (voice: AdminSpeechVoice, panel?: VoicePanel) => void;
@@ -125,6 +130,7 @@ interface Props {
 export function VoiceCatalogTable({
   canEditMetadata = false,
   metadataEditing = false,
+  metadataUnavailable = false,
   onMetadataEditorChange,
   voices,
   metadata,
@@ -135,6 +141,7 @@ export function VoiceCatalogTable({
   trialVoiceAliases,
   validText,
   activeVoice,
+  audioState,
   pendingVoice,
   onAudition,
   onDetails,
@@ -145,6 +152,7 @@ export function VoiceCatalogTable({
   playback
 }: Props) {
   const { t, i18n } = useVoiceTranslation();
+  const moreButtons = useRef(new Map<string, HTMLButtonElement>());
   const catalogRef = useRef<HTMLElement>(null);
   const [narrow, setNarrow] = useState(false);
   useLayoutEffect(() => {
@@ -323,6 +331,8 @@ export function VoiceCatalogTable({
       return next;
     });
   }
+  const editingDisabled =
+    settingsPending || metadataUnavailable || !canEditMetadata;
   function editable(
     voice: AdminSpeechVoice,
     field: EditField,
@@ -340,9 +350,13 @@ export function VoiceCatalogTable({
         {content}
         <Tooltip
           title={
-            unsupported
-              ? t("accent_classification_cannot_be_changed_for_this_voice_yet")
-              : label
+            metadataUnavailable
+              ? t("retry_loading_information")
+              : unsupported
+                ? t(
+                    "accent_classification_cannot_be_changed_for_this_voice_yet"
+                  )
+                : label
           }
         >
           <Button
@@ -352,7 +366,7 @@ export function VoiceCatalogTable({
             aria-label={label}
             disabled={
               unsupported ||
-              settingsPending ||
+              editingDisabled ||
               editors.get(voice.alias)?.has(field)
             }
             onClick={() => toggleEditor(voice.alias, field, true)}
@@ -362,6 +376,11 @@ export function VoiceCatalogTable({
     );
   }
   function actions(voice: AdminSpeechVoice) {
+    const showPanel = (key: VoicePanel) => {
+      // 菜单会卸载，先让抽屉记录仍在行内的触发按钮。
+      moreButtons.current.get(voice.alias)?.focus({ preventScroll: true });
+      onDetails(voice, key);
+    };
     const info = metadata.get(voice.alias);
     return (
       <div className="voice-catalog-actions">
@@ -384,13 +403,13 @@ export function VoiceCatalogTable({
                 key: "info",
                 icon: <InfoIcon />,
                 label: t("catalog_info"),
-                onClick: () => onDetails(voice, "info")
+                onClick: () => showPanel("info")
               },
               {
                 key: "notes",
                 icon: <HeadphonesIcon />,
                 label: t("my_listening_notes"),
-                onClick: () => onDetails(voice, "notes")
+                onClick: () => showPanel("notes")
               },
               ...(canEditMetadata
                 ? editFields.map((field) => ({
@@ -408,6 +427,7 @@ export function VoiceCatalogTable({
                           : t("accent_classification")
                     }),
                     disabled:
+                      editingDisabled ||
                       editors.get(voice.alias)?.has(field) ||
                       (field === "accent" && info?.accent_revision == null),
                     onClick: () => toggleEditor(voice.alias, field, true)
@@ -419,6 +439,10 @@ export function VoiceCatalogTable({
           <Button
             type="text"
             size="small"
+            ref={(node) => {
+              if (node) moreButtons.current.set(voice.alias, node);
+              else moreButtons.current.delete(voice.alias);
+            }}
             icon={<EllipsisIcon />}
             aria-label={t("catalog_more", { name: voice.display_name })}
             aria-haspopup="menu"
@@ -442,6 +466,15 @@ export function VoiceCatalogTable({
       onHeaderCell: () => ({ "aria-sort": sortOrder("name") }),
       render: (_, voice) => {
         const blocked = voice.synthesis_available === false;
+        const pending = pendingVoice === voice.alias;
+        const state = activeVoice === voice.alias ? audioState : undefined;
+        const [icon, label] = pending
+          ? ([<XIcon />, "catalog_stop"] as const)
+          : state === "playing"
+            ? ([<PauseIcon />, "catalog_pause"] as const)
+            : state === "paused"
+              ? ([<PlayIcon />, "catalog_resume"] as const)
+              : ([<Volume2Icon />, "audition_voice"] as const);
         return (
           <div className="voice-catalog-person">
             <GatedButton
@@ -449,8 +482,8 @@ export function VoiceCatalogTable({
               shape="circle"
               classNames={{ root: "voice-accent-" + voiceAccent(voice) }}
               type="text"
-              icon={<Volume2Icon />}
-              aria-label={t("audition_voice", { name: voice.display_name })}
+              icon={icon}
+              aria-label={t(label, { name: voice.display_name })}
               disabled={
                 !canGenerate ||
                 !(isVoiceTextValid?.(voice) ?? validText) ||
@@ -470,7 +503,6 @@ export function VoiceCatalogTable({
                       ? t("loading_personal_voice_settings")
                       : t("enter_1_500_characters_of_preview_text")
               }
-              loading={pendingVoice === voice.alias}
               onClick={() => onAudition(voice)}
             />
             <div className="voice-catalog-identity">
@@ -700,7 +732,7 @@ export function VoiceCatalogTable({
                         voice={voice}
                         item={metadata.get(voice.alias)}
                         field={field}
-                        disabled={settingsPending || !canEditMetadata}
+                        disabled={editingDisabled}
                         onStateChange={onMetadataEditorChange}
                         onClose={() => toggleEditor(voice.alias, field, false)}
                       />
