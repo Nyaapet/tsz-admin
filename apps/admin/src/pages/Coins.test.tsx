@@ -1,3 +1,4 @@
+import { renderListStyles } from "@/list-layout.test-helper";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { INTERFACE_LOCALES, type InterfaceLocale } from "@tsz/shared/i18n";
 import { MyCoinsPage } from "./MyCoins";
@@ -88,6 +89,22 @@ function open(myWallet = false) {
     setLocale: (locale: InterfaceLocale) => view.rerender(content(locale))
   };
 }
+it("天生币页头、账户查询与发放记录使用相同的页面区块间距", () => {
+  renderListStyles();
+  const { container } = open();
+  const gap = (selector: string) =>
+    getComputedStyle(container.querySelector(selector)!.parentElement!).gap;
+  expect(gap(".ui-page-header")).toBe("var(--ui-space-6)");
+  expect(gap(".admin-filter-card")).toBe(gap(".ui-page-header"));
+  fireEvent.click(
+    screen.getByText("发放记录", { selector: ".ui-tabs-tab-btn" })
+  );
+  const history = container
+    .querySelector(".coins-filters")!
+    .closest(".ui-card")!.parentElement!;
+  expect(getComputedStyle(history).gap).toBe(gap(".ui-page-header"));
+});
+
 async function prepare() {
   fireEvent.change(
     screen.getByPlaceholderText("姓名 / 账号编号 / 完整手机号或邮箱"),

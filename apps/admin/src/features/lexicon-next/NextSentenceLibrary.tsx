@@ -356,7 +356,7 @@ function SentenceLibraryWorkspace({
   }, [editorSession, editing, canUseEditor, capability.data, current]);
   const drawerOpen = Boolean((opened || editing) && !editorSession);
   return (
-    <Flex vertical gap="middle">
+    <Flex vertical className="admin-list-page">
       <PageHeader
         title={t("title")}
         breadcrumb={

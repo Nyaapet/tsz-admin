@@ -426,7 +426,7 @@ export function UserManagement() {
   });
 
   return (
-    <Flex vertical gap={16} className="user-management-page">
+    <Flex vertical className="admin-list-page user-management-page">
       {statusTarget && (
         <Modal
           open
@@ -499,7 +499,7 @@ export function UserManagement() {
         {listQuery.isError && !connectionError && (
           <RetryAlert
             showIcon
-            style={{ marginBottom: 12 }}
+            className="admin-list-notice"
             title={t("load_failed")}
             description={listQuery.error.message}
             retryLabel={t("retry")}

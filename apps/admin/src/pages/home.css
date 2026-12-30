@@ -4,10 +4,8 @@
   --work-gap: var(--ui-space-5);
   display: grid;
   gap: var(--ui-space-6);
-  max-width: 1320px;
   color: var(--ui-color-text);
   font-variant-numeric: tabular-nums;
-  margin: 0 auto;
 }
 .dashboard :is(h2, p, dl, dd) {
   margin: 0;

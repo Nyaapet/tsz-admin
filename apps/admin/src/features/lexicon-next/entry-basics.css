@@ -1,6 +1,6 @@
-/* 第一步的内容与列表同宽，后续步骤保留各自的工作区宽度。 */
+/* 第一步沿用编辑工作区宽度，后续步骤保留各自的布局。 */
 .lexicon-next-workspace .word-creation-page[data-lookup] {
-  max-width: 1320px;
+  max-width: var(--ui-layout-workspace-max-width);
   margin-inline: auto;
 }
 .lexicon-lookup-heading,

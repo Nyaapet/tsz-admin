@@ -278,7 +278,7 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
     }
   ];
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       {!ready && !catalog.isPending && (
         <Alert
           showIcon
@@ -300,7 +300,7 @@ export function FormTypeSettings({ kind }: { kind: AdminWordKind }) {
             title={t("forms_failed")}
             retryLabel={t("retry")}
             onRetry={() => void list.refetch()}
-            style={{ marginBottom: 12 }}
+            className="admin-list-notice"
           />
         )}
         <Table<FormTypeConfig>

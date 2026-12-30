@@ -185,7 +185,7 @@ export function LookupIssues({
     setPublications(undefined);
   }
   return (
-    <div className="lookup-issues-page">
+    <div className="admin-list-page lookup-issues-page">
       <PageHeader title={t("title")} />
       <Card>
         <Space wrap>

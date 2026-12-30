@@ -125,6 +125,8 @@
     --ui-space-6: 24px;
     --ui-space-8: 32px;
     --ui-space-10: 40px;
+    --ui-layout-workspace-max-width: 1320px;
+    --ui-layout-list-max-width: 1600px;
     --ui-color-drawer-mask: rgb(29 29 31 / 18%);
     --ui-drawer-gutter: var(--ui-space-4);
     --ui-drawer-viewport: 100vh;

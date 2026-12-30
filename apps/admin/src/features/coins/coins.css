@@ -1,3 +1,10 @@
+.coins-credit-warning {
+  margin-block-end: var(--ui-space-4);
+}
+.coins-wallet-balance {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .coins-filters {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) 160px minmax(320px, 1.5fr) auto;

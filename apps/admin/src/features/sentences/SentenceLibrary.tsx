@@ -399,7 +399,11 @@ export function SentenceLibrary({
       created_to: dates?.[1]?.endOf("day").toISOString()
     });
   return (
-    <Flex vertical gap="middle">
+    <Flex
+      vertical
+      gap={entryId ? "middle" : undefined}
+      className={entryId ? undefined : "admin-list-page"}
+    >
       {editor && (
         <SentenceEditor
           key={
@@ -423,7 +427,7 @@ export function SentenceLibrary({
         />
       )}
       {entryId ? (
-        <Typography.Title level={4} style={{ margin: 0 }}>
+        <Typography.Title level={4} className="sentence-library-embedded-title">
           {t("title")}
         </Typography.Title>
       ) : (

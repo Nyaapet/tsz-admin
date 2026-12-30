@@ -201,7 +201,7 @@ export function RoleManagement() {
   ];
 
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical className="admin-list-page">
       {deleting && (
         <Modal
           open
@@ -243,7 +243,7 @@ export function RoleManagement() {
         {listQuery.isError && (
           <RetryAlert
             showIcon
-            style={{ marginBottom: 12 }}
+            className="admin-list-notice"
             title={t("could_not_load_roles")}
             description={listQuery.error.message}
             retryLabel={t("try_again")}

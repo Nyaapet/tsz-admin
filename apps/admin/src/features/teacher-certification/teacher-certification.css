@@ -68,17 +68,12 @@
   }
 }
 
-.teacher-review-list-page {
-  width: min(100%, 1320px);
-  margin-inline: auto;
-}
-
 .teacher-review-list-card {
   border-radius: var(--ui-border-radius-dashboard);
 }
 
 .teacher-review-list-card > .ui-card-body {
-  padding: var(--ui-space-6);
+  padding-block: var(--ui-space-6);
 }
 
 .teacher-review-list-card .admin-table-toolbar {

@@ -1,3 +1,4 @@
+import { renderListStyles } from "@/list-layout.test-helper";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
@@ -94,6 +95,20 @@ function mount(detail = true) {
   );
 }
 const button = (name: string) => screen.getByRole("button", { name });
+it("听写批次列表跟随控制台宽度，不受配音工作区的宽度上限限制", async () => {
+  vi.spyOn(api.dictationBatches, "list").mockResolvedValue([]);
+  renderListStyles(
+    "features/voices/voice-library.css",
+    "features/voices/dictation-batches.css"
+  );
+  mount(false);
+  await screen.findByText("暂无补音批次");
+  const page = screen
+    .getByRole("heading", { level: 1 })
+    .closest(".ui-page-header")!.parentElement!;
+  expect(getComputedStyle(page).maxWidth).not.toBe("1440px");
+  expect(getComputedStyle(page).gap).toBe("var(--ui-space-6)");
+});
 it("旧后端无批次 API 时关闭导入，手动重试恢复", async () => {
   vi.spyOn(api.dictationBatches, "list")
     .mockRejectedValueOnce(new HttpError(404, "missing"))

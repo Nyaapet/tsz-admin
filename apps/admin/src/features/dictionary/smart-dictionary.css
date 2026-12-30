@@ -129,11 +129,8 @@
   --list-muted: var(--ui-color-text-secondary);
   --list-line: var(--ui-color-border-secondary);
   display: grid;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--list-ink);
-}
-.word-list-heading {
-  margin-bottom: var(--ui-space-4);
 }
 .word-list-page-actions {
   display: flex;
@@ -199,14 +196,13 @@
 }
 .word-list-panel {
   min-width: 0;
-  padding: var(--ui-space-5);
+  padding: var(--ui-space-6) var(--list-inset);
   border: 1px solid var(--list-line);
   border-radius: var(--ui-border-radius-lg);
   background: var(--ui-color-bg-container);
 }
 .word-list-panel + .word-list-panel {
-  margin-top: var(--ui-space-4);
-  padding: 0 var(--ui-space-5) var(--ui-space-5);
+  padding-block: 0 var(--ui-space-5);
 }
 .word-status-filters {
   display: flex;

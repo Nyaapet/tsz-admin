@@ -1,3 +1,34 @@
+.admin-list-page {
+  --list-inset: var(--ui-space-8);
+  min-width: 0;
+  gap: var(--ui-space-6);
+}
+
+/* 只对列表直接包含的卡片对齐，保留抽屉、编辑器和嵌套卡片的留白。 */
+.admin-list-page > .ui-card > :is(.ui-card-head, .ui-card-body) {
+  padding-inline: var(--list-inset);
+}
+
+.admin-list-page > .admin-filter-card > .ui-card-body {
+  padding-block: var(--ui-space-6);
+}
+
+@media (max-width: 1210px) {
+  .admin-list-page {
+    --list-inset: var(--ui-space-5);
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-list-page {
+    --list-inset: var(--ui-space-4);
+  }
+}
+
+.admin-list-notice {
+  margin-block-end: var(--ui-space-3);
+}
+
 .admin-filter-form {
   display: flex;
   align-items: flex-start;
