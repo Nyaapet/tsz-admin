@@ -29,7 +29,7 @@ import {
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
 import { Drawer } from "@tsz/ui/admin/overlays";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import type { AdminPermissions, UnifiedPermissionCatalog } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { PermissionChangeDialog } from "./PermissionChangeDialog";
@@ -52,6 +52,7 @@ function PermissionSelection({
   snapshot,
   catalog,
   displayName,
+  avatar,
   footer,
   onClose
 }: {
@@ -59,6 +60,7 @@ function PermissionSelection({
   snapshot: AdminPermissions;
   catalog: UnifiedPermissionCatalog;
   displayName: string;
+  avatar?: ReactNode;
   onClose: () => void;
 }) {
   const { t } = useAccessTranslation();
@@ -147,7 +149,7 @@ function PermissionSelection({
     <>
       <Card size="small" className="permission-editor-summary">
         <div className="permission-editor-account">
-          <AccountIdentity name={displayName}>
+          <AccountIdentity name={displayName} avatar={avatar}>
             <span className="permission-editor-caption">
               {t("grant_access_to")}
             </span>
@@ -450,10 +452,12 @@ function PermissionSelection({
 export function AdminPermissionEditor({
   adminId,
   displayName,
+  avatar,
   onClose
 }: {
   adminId: string;
   displayName: string;
+  avatar?: ReactNode;
   onClose: () => void;
 }) {
   const { t } = useAccessTranslation();
@@ -499,6 +503,7 @@ export function AdminPermissionEditor({
           snapshot={snapshot.data}
           catalog={catalog.data}
           displayName={displayName}
+          avatar={avatar}
           onClose={onClose}
         />
       )}

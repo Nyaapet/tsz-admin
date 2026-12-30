@@ -366,6 +366,8 @@ describe("管理员行操作", () => {
       const dialog = within(await screen.findByRole("dialog", { name }));
       expect(dialog.getByText("139 0013 9000")).toBeVisible();
       expect(dialog.getByText("已禁用")).toBeVisible();
+      expect(dialog.getByRole("img", { name: "已禁用" })).toBeVisible();
+      expect(dialog.queryByText("审")).toBeNull();
       fireEvent.click(dialog.getByRole("button", { name: "取消" }));
       await waitFor(() => expect(trigger).toHaveFocus());
       expect(api.admins.update).not.toHaveBeenCalled();
@@ -407,14 +409,31 @@ describe("管理员行操作", () => {
     );
   });
 
-  it("已禁用管理员显示启用动作", async () => {
-    mockList.mockResolvedValue(listResponse([disabledAdmin, superAdmin]));
+  it("同名管理员中仅禁用账号使用整枚禁止头像，启用后恢复昵称首字", async () => {
+    const enabled = { ...disabledAdmin, status: "active" as const };
+    mockList
+      .mockResolvedValueOnce(listResponse([plainAdmin, disabledAdmin]))
+      .mockResolvedValue(listResponse([plainAdmin, enabled]));
+    mockSetStatus.mockResolvedValue(enabled);
     renderPage();
-    await screen.findByText("已禁用");
-    const menu = await openMenu();
-    expect(
-      within(menu).getByRole("menuitem", { name: "启用账号" })
-    ).toBeInTheDocument();
+    const current = within(
+      (await screen.findByText("138 0013 8000")).closest("td")!
+    );
+    const target = within(screen.getByText("139 0013 9000").closest("td")!);
+    expect(current.getByText("审")).toBeVisible();
+    expect(current.queryByRole("img")).toBeNull();
+    expect(target.getByRole("img", { name: "已禁用" })).toBeVisible();
+    expect(target.queryByText("审")).toBeNull();
+    const menu = await openMenu(1);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "启用账号" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "启用账号" })
+    );
+    expect(dialog.getByRole("img", { name: "已禁用" })).toBeVisible();
+    fireEvent.click(dialog.getByRole("button", { name: "启用" }));
+    expect(await target.findByText("审")).toBeVisible();
+    expect(target.queryByRole("img")).toBeNull();
+    expect(mockSetStatus).toHaveBeenCalledWith("a3", "active");
   });
 
   it("超级管理员没有更多操作菜单", async () => {

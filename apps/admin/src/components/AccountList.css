@@ -125,10 +125,29 @@
   min-width: 0;
 }
 
-.account-list-identity .ui-avatar {
+.account-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+
+.account-list-identity .ui-avatar,
+.account-avatar .ui-avatar {
   flex: none;
   background: var(--ui-color-primary-bg);
   color: var(--ui-color-primary-ink);
+}
+
+.account-avatar-disabled .ui-avatar {
+  background: var(--ui-color-fill-secondary);
+  color: var(--ui-color-text-secondary);
+}
+
+.account-avatar-disabled .ui-avatar .lucide {
+  width: 100%;
+  height: 100%;
+  stroke-width: 2.25;
 }
 
 .account-list-identity-copy {

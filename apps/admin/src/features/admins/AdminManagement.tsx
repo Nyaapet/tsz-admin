@@ -1,4 +1,5 @@
 import {
+  type AccessTranslation,
   accessLabel,
   useAccessTranslation,
   AccessText
@@ -7,6 +8,7 @@ import {
   AccountIdentity,
   AccountListPage,
   AccountListToolbar,
+  DisabledAccountAvatar,
   useCompactAccountTable
 } from "@/components/AccountList";
 import { AccountModal, AccountModalTarget } from "@/components/AccountModal";
@@ -65,11 +67,18 @@ function formatPhone(phone: string) {
     : phone;
 }
 
+function adminAvatar(admin: Admin, t: AccessTranslation) {
+  return admin.status === "disabled" ? (
+    <DisabledAccountAvatar label={t("disabled")} />
+  ) : undefined;
+}
+
 function AdminTarget({ admin }: { admin: Admin }) {
   const { t } = useAccessTranslation();
   return (
     <AccountModalTarget
       name={admin.display_name}
+      avatar={adminAvatar(admin, t)}
       status={
         <Badge
           status={admin.status === "active" ? "success" : "default"}
@@ -281,7 +290,10 @@ export function AdminManagement() {
       fixed: "left",
       ellipsis: true,
       render: (_, record) => (
-        <AccountIdentity name={record.display_name}>
+        <AccountIdentity
+          name={record.display_name}
+          avatar={adminAvatar(record, t)}
+        >
           <Typography.Text
             ellipsis={{ tooltip: record.phone }}
             copyable={{ text: record.phone }}
@@ -705,6 +717,7 @@ export function AdminManagement() {
         <AdminPermissionEditor
           adminId={permissionAdmin.id}
           displayName={permissionAdmin.display_name}
+          avatar={adminAvatar(permissionAdmin, t)}
           onClose={() => setPermissionAdmin(null)}
         />
       )}

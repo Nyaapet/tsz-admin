@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { RotateCwIcon } from "lucide-react";
+import { Ban, RotateCwIcon } from "lucide-react";
 import { Avatar, Button, Flex, PageHeader } from "@tsz/ui/admin/display";
 import { Segmented } from "@tsz/ui/admin/forms";
+import { Tooltip } from "@tsz/ui/admin/overlays";
 import "./AccountList.css";
 
 export function useCompactAccountTable() {
@@ -91,6 +92,20 @@ export function AccountAvatar({ name, src }: { name: string; src?: string }) {
     <Avatar aria-hidden="true" src={src} size="middle">
       {[...name.trim()][0] ?? "?"}
     </Avatar>
+  );
+}
+
+export function DisabledAccountAvatar({ label }: { label: string }) {
+  return (
+    <Tooltip title={label} placement="left">
+      <span
+        className="account-avatar account-avatar-disabled"
+        role="img"
+        aria-label={label}
+      >
+        <Avatar aria-hidden="true" icon={<Ban />} />
+      </span>
+    </Tooltip>
   );
 }
 
