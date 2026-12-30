@@ -126,12 +126,6 @@
   "apps/admin/src/features/lexicon-next/EntryList.tsx": {
     "inline-visual-style": 1
   },
-  "apps/admin/src/features/permissions/AdminPermissionEditor.tsx": {
-    "inline-visual-style": 15
-  },
-  "apps/admin/src/features/permissions/PermissionChangeDialog.tsx": {
-    "inline-visual-style": 1
-  },
   "apps/admin/src/features/permissions/PermissionManagement.tsx": {
     "inline-visual-style": 6
   },

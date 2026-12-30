@@ -118,7 +118,7 @@
   padding-inline: var(--ui-space-6);
 }
 
-.account-list-page .account-list-identity {
+.account-list-identity {
   display: flex;
   align-items: center;
   gap: var(--ui-space-3);

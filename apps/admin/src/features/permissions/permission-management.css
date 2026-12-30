@@ -15,14 +15,11 @@
 .ui-checkbox-label > .permission-label {
   margin-inline-start: var(--ui-space-1);
 }
-.permission-labels .permission-label,
-.permission-label:has(.permission-label-name) {
+.permission-labels .permission-label {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-1);
   min-width: 0;
-}
-.permission-labels .permission-label {
   max-width: 180px;
 }
 
@@ -67,19 +64,6 @@
 }
 .permission-label-more.ui-btn:not(.ui-btn-icon-only) {
   padding-inline: var(--ui-space-2);
-}
-
-.permission-label-name {
-  border: 0;
-  padding: 0 2px;
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-.permission-label-name:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 /* 权限页复用新版智能词库的 Apple 工作台节奏。 */
@@ -745,40 +729,17 @@
   }
 }
 
-.admin-permission-drawer .ui-drawer-content-wrapper {
-  border-radius: var(--ui-border-radius-lg) 0 0 var(--ui-border-radius-lg);
+.permission-preview-dependencies {
+  font-size: var(--ui-font-size-sm);
 }
-.admin-permission-drawer .ui-drawer-header {
-  padding: var(--ui-space-5) var(--ui-space-6) var(--ui-space-4);
-  border-bottom-color: var(--ui-color-border-secondary);
+
+.admin-permission-preview .ui-alert {
+  margin-bottom: var(--ui-space-4);
 }
-.admin-permission-drawer .ui-drawer-title {
-  font-size: var(--ui-font-size-subheading);
-  font-weight: var(--ui-font-weight-semibold);
-}
-.admin-permission-drawer .ui-drawer-body {
-  padding: var(--ui-space-5) var(--ui-space-6);
-  background: var(--ui-color-bg-container);
-}
-.admin-permission-drawer .ui-checkbox-wrapper,
-.admin-permission-drawer .ui-checkbox-label {
-  min-width: 0;
-}
-.admin-permission-preview .ui-modal-container {
-  border-radius: var(--ui-border-radius-lg);
-}
-.admin-permission-preview .ui-modal-content {
-  padding: var(--ui-space-6);
-}
-.admin-permission-preview .ui-modal-footer {
-  padding: var(--ui-space-4) var(--ui-space-6);
-  border-top-color: var(--ui-color-border-secondary);
-}
-@media (max-width: 760px) {
-  .admin-permission-drawer .ui-drawer-content-wrapper {
-    border-radius: var(--ui-border-radius-lg) var(--ui-border-radius-lg) 0 0;
-  }
-  .admin-permission-drawer .ui-drawer-body {
-    padding: var(--ui-space-4);
-  }
+
+:is(.permission-editor-picker, .admin-permission-preview)
+  .ui-modal-footer
+  .ui-btn {
+  padding-inline: var(--ui-space-4);
+  border-radius: var(--ui-border-radius-full);
 }

@@ -354,7 +354,6 @@ const fixedAccessMessages = {
   ],
   no_tags_available: ["暂无可用标签", "尚無可用標籤", "No tags available"],
   no_tags_selected: ["未选择标签", "未選擇標籤", "No tags selected"],
-  permissions_a96992: ["权限项", "權限項目", "Permissions"],
   permission_modules: ["权限模块", "權限模組", "Permission modules"],
   permission_details: ["权限明细", "權限明細", "Permission details"],
   pending_changes: ["待提交变更", "待提交變更", "Pending changes"],

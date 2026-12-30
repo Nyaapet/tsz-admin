@@ -172,7 +172,7 @@ export function PermissionChangeDialog({
           <Typography.Text
             title={dependencies.join(t("list_separator"))}
             type={automaticKind === "grant" ? "warning" : "danger"}
-            style={{ fontSize: 12 }}
+            className="permission-preview-dependencies"
           >
             {t("automatic_permissions", {
               action: t(
@@ -202,6 +202,7 @@ export function PermissionChangeDialog({
       open
       title={t("preview_permission_changes")}
       width={640}
+      centered
       wrapClassName="admin-permission-preview"
       closable={!saving && recovery !== "reading"}
       onCancel={close}
