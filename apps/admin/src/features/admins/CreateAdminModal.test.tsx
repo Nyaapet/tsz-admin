@@ -92,6 +92,17 @@ const CREATE = /^创\s?建$/;
 beforeEach(() => vi.clearAllMocks());
 
 describe("CreateAdminModal", () => {
+  it("空表单仅显示一条验证码提示，并把焦点送回首个无效输入框", async () => {
+    renderModal();
+    const create = screen.getByRole("button", { name: CREATE });
+    create.focus();
+    fireEvent.click(create);
+    expect(await screen.findByText("请输入验证码")).toBeVisible();
+    expect(screen.queryByText("请输入有效的验证码")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("手机号")).toHaveFocus());
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it("不再收集密码/等级：无密码框与等级下拉", () => {
     renderModal();
     expect(
@@ -177,6 +188,7 @@ describe("CreateAdminModal", () => {
     fill({ phone: "13800138000", display_name: "小王", code: "123456" });
     fireEvent.click(screen.getByRole("button", { name: CREATE }));
     expect(await screen.findByText("该手机号已被占用")).toBeInTheDocument();
+    expect(screen.getByLabelText("手机号")).toHaveFocus();
   });
 
   it("验证码错误 400：就地标红验证码字段", async () => {
@@ -185,6 +197,7 @@ describe("CreateAdminModal", () => {
     fill({ phone: "13800138000", display_name: "小王", code: "123456" });
     fireEvent.click(screen.getByRole("button", { name: CREATE }));
     expect(await screen.findByText("验证码无效或已过期")).toBeInTheDocument();
+    expect(screen.getByLabelText("超管手机验证码")).toHaveFocus();
   });
 
   it("非 409 错误走通用错误提示", async () => {

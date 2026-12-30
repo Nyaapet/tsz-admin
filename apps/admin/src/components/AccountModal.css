@@ -1,0 +1,28 @@
+.account-modal .ui-modal-container {
+  border-radius: var(--ui-border-radius-dashboard);
+}
+
+.account-modal .ui-modal-header {
+  margin-bottom: var(--ui-space-5);
+}
+
+.account-modal .ui-modal-title {
+  font-size: var(--ui-font-size-dashboard-section);
+  font-weight: var(--ui-font-weight-semibold);
+}
+
+.account-modal .ui-modal-close {
+  inset-block-start: var(--ui-space-4);
+  inset-inline-end: var(--ui-space-5);
+  border-radius: var(--ui-border-radius-full);
+}
+
+.account-modal .ui-modal-close:not(:hover) {
+  background: var(--ui-color-fill-alter);
+}
+
+.account-modal .ui-modal-footer .ui-btn {
+  min-width: calc(2 * var(--ui-control-height));
+  padding-inline: var(--ui-space-4);
+  border-radius: var(--ui-border-radius-full);
+}

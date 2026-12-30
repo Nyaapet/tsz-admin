@@ -118,13 +118,19 @@ describe("管理员列表", () => {
     expect(screen.getAllByText("超级管理员").length).toBeGreaterThan(0);
   });
 
-  it("点击新建管理员打开建号弹窗", async () => {
+  it("新建管理员的标签关联弹窗内的输入框，不指向列表筛选框", async () => {
     renderPage();
     await screen.findByText("审核员小王");
     fireEvent.click(screen.getByRole("button", { name: /新建管理员/ }));
-    expect(
+    const dialog = within(
       await screen.findByRole("dialog", { name: "新建管理员" })
-    ).toBeVisible();
+    );
+    for (const name of ["手机号", "昵称", "超管手机验证码"]) {
+      expect(dialog.getByRole("textbox", { name })).toBeRequired();
+    }
+    expect(
+      dialog.getByRole("textbox", { name: "超管手机验证码" })
+    ).toHaveAttribute("autocomplete", "one-time-code");
   });
 
   it("创建成功后保留一次性密码结果弹窗", async () => {
@@ -334,9 +340,9 @@ describe("管理员行操作", () => {
     await screen.findByText("审核员小王");
     const menu = await openMenu();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "编辑昵称" }));
-    const dialog = (await screen.findByText("编辑管理员资料")).closest(
-      "[role=dialog]"
-    ) as HTMLElement;
+    const dialog = await screen.findByRole("dialog", { name: "编辑昵称" });
+    expect(within(dialog).getByText("138 0013 8000")).toBeVisible();
+    expect(within(dialog).getByText("正常")).toBeVisible();
     const name = within(dialog).getByLabelText("昵称");
     fireEvent.change(name, { target: { value: "新昵称" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "保存" }));
@@ -346,6 +352,46 @@ describe("管理员行操作", () => {
       })
     );
   });
+
+  it.each(["编辑昵称", "重置密码"])(
+    "取消%s后焦点回到目标账号的更多按钮",
+    async (name) => {
+      mockList.mockResolvedValue(listResponse([plainAdmin, disabledAdmin]));
+      renderPage();
+      const trigger = await screen.findByRole("button", {
+        name: /更多操作.*13900139000/
+      });
+      const menu = await openMenu(1);
+      fireEvent.click(within(menu).getByRole("menuitem", { name }));
+      const dialog = within(await screen.findByRole("dialog", { name }));
+      expect(dialog.getByText("139 0013 9000")).toBeVisible();
+      expect(dialog.getByText("已禁用")).toBeVisible();
+      fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(api.admins.update).not.toHaveBeenCalled();
+      expect(mockResetPassword).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["编辑昵称", "重置密码"])(
+    "在菜单按回车打开%s时阻止同一次按键继续激活弹窗按钮",
+    async (name) => {
+      renderPage();
+      await screen.findByText("审核员小王");
+      const menu = await openMenu();
+      const item = within(menu).getByRole("menuitem", { name });
+      const allowDefault = fireEvent.keyDown(item, {
+        key: "Enter",
+        code: "Enter",
+        which: 13,
+        keyCode: 13
+      });
+      expect(allowDefault).toBe(false);
+      expect(await screen.findByRole("dialog", { name })).toBeVisible();
+      expect(api.admins.update).not.toHaveBeenCalled();
+      expect(mockResetPassword).not.toHaveBeenCalled();
+    }
+  );
 
   it("禁用确认显示完整手机号与保留权限说明", async () => {
     mockSetStatus.mockResolvedValue({ ...plainAdmin, status: "disabled" });
@@ -403,7 +449,8 @@ describe("管理员行操作", () => {
     expect(
       await screen.findByText(/全部登录会话将立即失效/)
     ).toBeInTheDocument();
-    confirmButton(/^重置$/);
+    const dialog = await screen.findByRole("dialog", { name: "重置密码" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "重置密码" }));
     await waitFor(() => expect(mockResetPassword).toHaveBeenCalledWith("a1"));
     expect(await screen.findByText("TempPassword123")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /新建管理员/ })).toBeDisabled();

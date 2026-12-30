@@ -1,8 +1,9 @@
 import { AdminRequestError } from "@/components/AdminRequestError";
+import { AccountModal } from "@/components/AccountModal";
 import { useAccessTranslation, AccessText } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App } from "@tsz/ui/admin/overlays";
 import { Alert, Button, Flex, Space, Typography } from "@tsz/ui/admin/display";
 import { useEffect, useRef, useState } from "react";
 import { HttpError } from "@tsz/api-client";
@@ -198,12 +199,11 @@ export function PermissionChangeDialog({
   };
 
   return (
-    <Modal
+    <AccountModal
       open
       title={t("preview_permission_changes")}
       width={640}
-      centered
-      wrapClassName="admin-permission-preview"
+      className="admin-permission-preview"
       closable={!saving && recovery !== "reading"}
       onCancel={close}
       footer={
@@ -311,6 +311,6 @@ export function PermissionChangeDialog({
           ]}
         />
       )}
-    </Modal>
+    </AccountModal>
   );
 }

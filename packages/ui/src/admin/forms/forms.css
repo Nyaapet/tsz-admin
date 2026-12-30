@@ -391,6 +391,7 @@ textarea.ui-input {
 }
 .ui-input-affix-wrapper > .ui-input:focus {
   outline: none;
+  box-shadow: none;
 }
 .ui-input[disabled],
 .ui-input-affix-wrapper-disabled,

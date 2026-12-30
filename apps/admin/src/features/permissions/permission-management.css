@@ -736,10 +736,3 @@
 .admin-permission-preview .ui-alert {
   margin-bottom: var(--ui-space-4);
 }
-
-:is(.permission-editor-picker, .admin-permission-preview)
-  .ui-modal-footer
-  .ui-btn {
-  padding-inline: var(--ui-space-4);
-  border-radius: var(--ui-border-radius-full);
-}

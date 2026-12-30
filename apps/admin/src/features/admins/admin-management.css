@@ -62,57 +62,78 @@
 .admin-row-menu .ui-dropdown-menu-item-divider {
   margin-block: var(--ui-space-1);
 }
-.admin-risk-modal .ui-modal-container,
-.admin-edit-modal .ui-modal-container {
-  border-radius: var(--ui-border-radius-lg);
-}
-.admin-risk-modal .ui-modal-content,
-.admin-edit-modal .ui-modal-content {
-  padding: var(--ui-space-6);
-}
-.admin-risk-identity {
+
+.admin-account-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--ui-space-3);
-  margin-bottom: var(--ui-space-4);
-  padding: var(--ui-space-3) var(--ui-space-4);
-  background: var(--ui-color-table-fill, var(--ui-color-fill-alter));
-  border-radius: var(--ui-border-radius);
+  gap: var(--ui-space-4);
 }
-.admin-risk-identity strong {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--ui-font-size-section);
-  font-weight: var(--ui-font-weight-semibold);
+
+.admin-account-form .ui-form-item {
+  margin-block-end: 0;
 }
-.admin-risk-identity > span:not(.ui-badge) {
-  color: var(--ui-color-text-secondary);
+
+.admin-account-form .ui-form-item-row {
+  gap: var(--ui-space-2);
+}
+
+.admin-account-form .ui-form-item-label label {
   font-size: var(--ui-font-size-compact);
-  white-space: nowrap;
+  font-weight: var(--ui-font-weight-medium);
 }
-.admin-edit-identity {
-  margin-bottom: var(--ui-space-5);
+
+.admin-verification-code .ui-btn {
+  flex: none;
 }
-.admin-risk-modal p {
+
+.admin-modal-target,
+.admin-password-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  padding: var(--ui-space-3) var(--ui-space-4);
+  border-radius: var(--ui-border-radius-group);
+  background: var(--ui-color-fill-alter);
+}
+
+.admin-modal-target {
+  margin-bottom: var(--ui-space-4);
+}
+
+.admin-modal-target .ui-badge {
+  flex: none;
+  font-size: var(--ui-font-size-compact);
+}
+
+.admin-modal-phone {
+  font-size: var(--ui-font-size-sm);
+  color: var(--ui-color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-action-description {
   margin: 0;
   line-height: var(--ui-line-height);
+  white-space: pre-line;
 }
-.admin-create-form {
-  margin-top: var(--ui-space-3);
+
+.admin-action-description + .ui-alert,
+.admin-password-field {
+  margin-top: var(--ui-space-4);
 }
-.admin-password-alert {
-  margin-bottom: var(--ui-space-4);
-}
+
 .admin-password-value {
-  margin: 0 0 var(--ui-space-3);
-  padding: var(--ui-space-2) var(--ui-space-3);
+  min-width: 0;
   color: var(--ui-color-text);
-  background: var(--ui-color-fill-alter);
-  border-radius: var(--ui-border-radius);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: var(--ui-font-size-subheading);
+  font-family: var(--tsz-font-mono, ui-monospace), monospace;
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-medium);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   user-select: all;
+}
+
+.admin-password-field .ui-btn {
+  flex: none;
+  border-radius: var(--ui-border-radius-full);
 }

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import { AccountIdentity } from "@/components/AccountList";
+import { AccountModal } from "@/components/AccountModal";
 import { NavItem, SplitPane } from "@tsz/ui/admin/controls";
 import { useQuery } from "@tanstack/react-query";
 import { useReloadProtection } from "@tsz/shared/recovery";
@@ -27,7 +28,7 @@ import {
   RetryAlert
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input } from "@tsz/ui/admin/forms";
-import { Drawer, Modal } from "@tsz/ui/admin/overlays";
+import { Drawer } from "@tsz/ui/admin/overlays";
 import { useId, useState } from "react";
 import type { AdminPermissions, UnifiedPermissionCatalog } from "@tsz/types";
 import { api } from "@/lib/auth";
@@ -351,12 +352,9 @@ function PermissionSelection({
           </>,
           footer
         )}
-      <Modal
+      <AccountModal
         open={pickerOpen}
         title={t("tag_pool")}
-        width={480}
-        centered
-        wrapClassName="permission-editor-picker"
         okText={t("confirm_selection")}
         cancelText={t("cancel")}
         okButtonProps={{
@@ -429,7 +427,7 @@ function PermissionSelection({
             <EmptyState description={t("no_matching_tags")} />
           )}
         </div>
-      </Modal>
+      </AccountModal>
       {previewing && (
         <PermissionChangeDialog
           catalogVersion={catalog.catalog_version}

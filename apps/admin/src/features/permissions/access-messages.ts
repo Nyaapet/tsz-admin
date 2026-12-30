@@ -58,20 +58,20 @@ const fixedAccessMessages = {
   reset_password: ["重置密码", "重設密碼", "Reset password"],
   reset: ["重置", "重設", "Reset"],
   cancel: ["取消", "取消", "Cancel"],
-  resetting_revokes_all_of_this_administrator_s_sessions_and_genera: [
-    "重置会立即吊销该管理员的全部登录会话，并生成一个只显示一次的临时密码，对方下次登录须改密。确认重置？",
-    "重設會立即撤銷該管理員的全部登入工作階段，並產生只顯示一次的臨時密碼，對方下次登入須變更密碼。確認重設？",
-    "Resetting revokes all of this administrator’s sessions and generates a temporary password shown only once. They must change it on their next sign-in. Reset the password?"
+  reset_password_effect: [
+    "该账号的全部登录会话将立即失效。\n临时密码仅显示一次，管理员下次登录时必须修改密码。",
+    "此帳號的所有登入工作階段將立即失效。\n臨時密碼僅顯示一次，管理員下次登入時必須變更密碼。",
+    "All active sessions will end immediately. The temporary password is shown only once. The administrator must change it at the next sign-in."
   ],
-  disabling_prevents_this_administrator_from_signing_in_or_accessin: [
-    "禁用后该管理员无法再登录后台，已有登录态也不能继续访问后台数据。确认禁用？",
-    "停用後該管理員無法再登入後台，現有工作階段也無法繼續存取後台資料。確認停用？",
-    "Disabling prevents this administrator from signing in or accessing admin data through existing sessions. Disable the account?"
+  disable_account_effect: [
+    "该管理员将无法登录，已有会话也将失去后台访问权限。已配置的业务权限会保留。",
+    "此管理員將無法登入，現有工作階段也將失去後台存取權。已設定的業務權限會保留。",
+    "This administrator will lose access to the console, including through active sessions. Their permissions will be kept."
   ],
-  enabling_lets_this_administrator_sign_in_again_enable_the_account: [
-    "启用后该管理员可以重新登录后台。确认启用？",
-    "啟用後該管理員可以重新登入後台。確認啟用？",
-    "Enabling lets this administrator sign in again. Enable the account?"
+  enable_account_effect: [
+    "该管理员将可以重新登录后台。原有业务权限将恢复使用。",
+    "此管理員將可重新登入後台，並恢復原有的業務權限。",
+    "This administrator will be able to sign in again with their existing permissions."
   ],
   administrators: ["管理员管理", "管理員管理", "Administrators"],
   user_management: ["用户管理", "使用者管理", "User management"],
@@ -91,11 +91,6 @@ const fixedAccessMessages = {
   try_again: ["重试", "重試", "Try again"],
   create_administrator: ["新建管理员", "新增管理員", "Create administrator"],
   no_administrators_yet: ["暂无管理员", "尚無管理員", "No administrators yet"],
-  edit_administrator: [
-    "编辑管理员资料",
-    "編輯管理員資料",
-    "Edit administrator"
-  ],
   save: ["保存", "儲存", "Save"],
   administrator_updated: [
     "管理员资料已更新",
@@ -156,9 +151,14 @@ const fixedAccessMessages = {
     "Phone numbers must be 5–20 characters"
   ],
   phone_number_for_sign_in: [
-    "登录用手机号",
-    "登入用手機號碼",
-    "Phone number for sign-in"
+    "用于登录的 11 位手机号",
+    "用於登入的 11 位手機號碼",
+    "11-digit phone number for sign-in"
+  ],
+  invalid_admin_phone: [
+    "请输入有效的 11 位大陆手机号",
+    "請輸入有效的 11 位中國大陸手機號碼",
+    "Enter a valid 11-digit mainland China mobile number"
   ],
   at_most_50_characters: [
     "最长 50 字符",
@@ -198,7 +198,7 @@ const fixedAccessMessages = {
   "6_digit_code_sent_to_the_current_super_administrator_s_phone": [
     "当前超管手机号收到的 6 位验证码",
     "目前超級管理員手機收到的 6 位驗證碼",
-    "6-digit code sent to the current super administrator’s phone"
+    "6-digit code sent to your phone"
   ],
   get_code: ["获取验证码", "取得驗證碼", "Get code"],
   temporary_password_copied: [

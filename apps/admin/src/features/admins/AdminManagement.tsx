@@ -9,6 +9,7 @@ import {
   AccountListToolbar,
   useCompactAccountTable
 } from "@/components/AccountList";
+import { AccountModal } from "@/components/AccountModal";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { FilterForm } from "@tsz/ui/admin/editor";
@@ -29,11 +30,11 @@ import {
   RetryAlert,
   Typography
 } from "@tsz/ui/admin/display";
-import { App, Dropdown, Modal } from "@tsz/ui/admin/overlays";
+import { App, Dropdown, pendingModalProps } from "@tsz/ui/admin/overlays";
 import { Form, Input } from "@tsz/ui/admin/forms";
 import { type TableColumnsType } from "@tsz/ui/admin/table";
 import dayjs from "dayjs";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Admin, AdminLevel, AdminListQuery } from "@tsz/types";
 import {
   useAdminList,
@@ -64,12 +65,28 @@ function formatPhone(phone: string) {
     : phone;
 }
 
+function AdminTarget({ admin }: { admin: Admin }) {
+  const { t } = useAccessTranslation();
+  return (
+    <div className="admin-modal-target">
+      <AccountIdentity name={admin.display_name}>
+        <span className="admin-modal-phone">{formatPhone(admin.phone)}</span>
+      </AccountIdentity>
+      <Badge
+        status={admin.status === "active" ? "success" : "default"}
+        text={t(admin.status === "active" ? "active" : "disabled")}
+      />
+    </div>
+  );
+}
+
 export function AdminManagement() {
   const { t, i18n } = useAccessTranslation();
   const compactTable = useCompactAccountTable();
   const { message } = App.useApp();
   const [form] = Form.useForm<FilterValues>();
   const [editForm] = Form.useForm<{ display_name: string }>();
+  const editInput = useRef<HTMLInputElement>(null);
   const [editingAdmin, setEditingAdmin] = useState<Admin | null>(null);
   const [permissionAdmin, setPermissionAdmin] = useState<Admin | null>(null);
   const updateAdmin = useUpdateAdmin();
@@ -81,6 +98,10 @@ export function AdminManagement() {
   const [createPending, setCreatePending] = useState(false);
   const [editingAdminChanged, setEditingAdminChanged] = useState(false);
   const [openActionRow, setOpenActionRow] = useState<string>();
+  // 菜单项会随菜单卸载，弹窗退出时回到发起操作的按钮。
+  const [dialogTrigger, setDialogTrigger] = useState<HTMLButtonElement | null>(
+    null
+  );
   const [resetResult, setResetResult] = useState<{
     password: string;
     name: string;
@@ -374,12 +395,18 @@ export function AdminManagement() {
                     onClick: () => confirmToggleStatus(record)
                   }
                 ],
-                onClick: () => setOpenActionRow(undefined)
+                onClick: ({ domEvent }) => {
+                  // 菜单在 keydown 时打开弹窗，避免同一次回车再点击新获得焦点的按钮。
+                  if (domEvent.type === "keydown") domEvent.preventDefault();
+                  setOpenActionRow(undefined);
+                }
               }}
             >
               <Button
                 type="text"
                 size="small"
+                onClick={(event) => setDialogTrigger(event.currentTarget)}
+                onKeyDown={(event) => setDialogTrigger(event.currentTarget)}
                 className="account-list-more"
                 aria-label={`${t("more_actions")} · ${record.display_name} ${record.phone}`}
                 aria-haspopup="menu"
@@ -406,7 +433,10 @@ export function AdminManagement() {
           icon={<PlusIcon />}
           reason={t("handle_the_previous_temporary_password_first")}
           disabled={secretBusy}
-          onClick={() => setCreateOpen(true)}
+          onClick={(event) => {
+            setDialogTrigger(event.currentTarget);
+            setCreateOpen(true);
+          }}
         >
           {t("create_administrator")}
         </GatedButton>
@@ -528,23 +558,23 @@ export function AdminManagement() {
       </Card>
 
       {confirmation && (
-        <Modal
+        <AccountModal
           open
-          wrapClassName="admin-risk-modal"
+          unmountFocusTarget={dialogTrigger}
           title={
             confirmation.kind === "reset"
-              ? "重置密码"
-              : confirmation.record.status === "active"
-                ? "禁用账号"
-                : "启用账号"
+              ? t("reset_password")
+              : t(
+                  confirmation.record.status === "active"
+                    ? "disable_account"
+                    : "enable_account"
+                )
           }
-          okText={confirmation.kind === "reset" ? t("reset") : statusVerb}
+          okText={
+            confirmation.kind === "reset" ? t("reset_password") : statusVerb
+          }
           cancelText={t("cancel")}
-          confirmLoading={actionPending}
-          cancelButtonProps={{ disabled: actionPending }}
-          closable={!actionPending}
-          keyboard={!actionPending}
-          mask={{ closable: !actionPending }}
+          {...pendingModalProps(actionPending)}
           okButtonProps={{
             danger:
               confirmation.kind === "reset" ||
@@ -555,26 +585,15 @@ export function AdminManagement() {
           }}
           onOk={() => void confirmAction()}
         >
-          <div className="admin-risk-identity">
-            <strong>{confirmation.record.display_name}</strong>
-            <span>{formatPhone(confirmation.record.phone)}</span>
-            <Badge
-              status={
-                confirmation.record.status === "active" ? "success" : "default"
-              }
-              text={
-                confirmation.record.status === "active"
-                  ? t("active")
-                  : t("disabled")
-              }
-            />
-          </div>
-          <p>
-            {confirmation.kind === "reset"
-              ? "该账号的全部登录会话将立即失效。新临时密码仅显示一次，下次登录必须修改。"
-              : confirmation.record.status === "active"
-                ? "该管理员将无法登录，已有会话也将失去后台访问权限。已配置的业务权限会保留。"
-                : "该管理员将可以重新登录后台。原有业务权限将恢复使用。"}
+          <AdminTarget admin={confirmation.record} />
+          <p className="admin-action-description">
+            {t(
+              confirmation.kind === "reset"
+                ? "reset_password_effect"
+                : confirmation.record.status === "active"
+                  ? "disable_account_effect"
+                  : "enable_account_effect"
+            )}
           </p>
           {actionError && (
             <Alert
@@ -591,87 +610,94 @@ export function AdminManagement() {
               )}
             />
           )}
-        </Modal>
+        </AccountModal>
       )}
 
-      <Modal
-        wrapClassName="admin-edit-modal"
-        title={t("edit_administrator")}
-        open={editingAdmin !== null}
-        onCancel={() => !updateAdmin.isPending && setEditingAdmin(null)}
-        onOk={() => editForm.submit()}
-        okText={t("save")}
-        cancelText={t("cancel")}
-        confirmLoading={updateAdmin.isPending}
-        cancelButtonProps={{ disabled: updateAdmin.isPending }}
-        closable={!updateAdmin.isPending}
-        mask={{ closable: !updateAdmin.isPending }}
-        keyboard={!updateAdmin.isPending}
-      >
-        <div className="admin-risk-identity admin-edit-identity">
-          <strong>{editingAdmin?.display_name}</strong>
-          <span>{editingAdmin ? formatPhone(editingAdmin.phone) : ""}</span>
-        </div>
-        <Form
-          name="admin-edit"
-          form={editForm}
-          layout="vertical"
-          disabled={updateAdmin.isPending}
-          onValuesChange={(_, values) =>
-            setEditingAdminChanged(
-              values.display_name !== editingAdmin?.display_name
-            )
-          }
-          onFinish={(values) => {
-            if (!editingAdmin || updateAdmin.isPending) return;
-            void updateAdmin
-              .mutateAsync({
-                id: editingAdmin.id,
-                input: { display_name: values.display_name.trim() }
-              })
-              .then(() => {
-                setEditingAdmin(null);
-                void message.success(
-                  <AccessText message="administrator_updated" />
-                );
-              })
-              .catch(() =>
-                message.error(
-                  <AccessText message="could_not_update_the_administrator_try_again" />
-                )
-              );
+      {editingAdmin && (
+        <AccountModal
+          unmountFocusTarget={dialogTrigger}
+          title={t("edit_name")}
+          open
+          afterOpenChange={(visible) => {
+            if (visible) editInput.current?.select();
           }}
+          onCancel={() => !updateAdmin.isPending && setEditingAdmin(null)}
+          onOk={() => editForm.submit()}
+          okText={t("save")}
+          cancelText={t("cancel")}
+          {...pendingModalProps(updateAdmin.isPending)}
         >
-          <Form.Item
-            name="display_name"
-            label={t("display_name")}
-            rules={[
-              {
-                required: true,
-                whitespace: true,
-                message: <AccessText message="enter_a_display_name" />
-              },
-              {
-                max: 50,
-                message: (
-                  <AccessText message="display_names_must_be_at_most_50_characters" />
-                )
-              },
-              {
-                validator: (_, value: string) =>
-                  value && /[<>\p{Cc}\p{Cf}]/u.test(value)
-                    ? Promise.reject(new Error("invalid_display_name"))
-                    : Promise.resolve(),
-                message: (
-                  <AccessText message="display_names_cannot_contain_special_or_control_characters" />
-                )
-              }
-            ]}
+          <AdminTarget admin={editingAdmin} />
+          <Form
+            name="admin-edit"
+            requiredMark={false}
+            className="admin-account-form"
+            form={editForm}
+            onFinishFailed={() => editInput.current?.focus()}
+            layout="vertical"
+            disabled={updateAdmin.isPending}
+            onValuesChange={(_, values) =>
+              setEditingAdminChanged(
+                values.display_name !== editingAdmin.display_name
+              )
+            }
+            onFinish={(values) => {
+              if (updateAdmin.isPending) return;
+              void updateAdmin
+                .mutateAsync({
+                  id: editingAdmin.id,
+                  input: { display_name: values.display_name.trim() }
+                })
+                .then(() => {
+                  setEditingAdmin(null);
+                  void message.success(
+                    <AccessText message="administrator_updated" />
+                  );
+                })
+                .catch(() =>
+                  message.error(
+                    <AccessText message="could_not_update_the_administrator_try_again" />
+                  )
+                );
+            }}
           >
-            <Input maxLength={50} />
-          </Form.Item>
-        </Form>
-      </Modal>
+            <Form.Item
+              name="display_name"
+              label={t("display_name")}
+              rules={[
+                {
+                  required: true,
+                  whitespace: true,
+                  message: <AccessText message="enter_a_display_name" />
+                },
+                {
+                  max: 50,
+                  message: (
+                    <AccessText message="display_names_must_be_at_most_50_characters" />
+                  )
+                },
+                {
+                  validator: (_, value: string) =>
+                    value && /[<>\p{Cc}\p{Cf}]/u.test(value)
+                      ? Promise.reject(new Error("invalid_display_name"))
+                      : Promise.resolve(),
+                  message: (
+                    <AccessText message="display_names_cannot_contain_special_or_control_characters" />
+                  )
+                }
+              ]}
+            >
+              <Input
+                ref={editInput}
+                autoComplete="off"
+                placeholder={t("administrator_display_name")}
+                maxLength={50}
+                allowClear
+              />
+            </Form.Item>
+          </Form>
+        </AccountModal>
+      )}
 
       {permissionAdmin && (
         <AdminPermissionEditor
@@ -686,11 +712,14 @@ export function AdminManagement() {
         onPendingChange={setCreatePending}
         onCreated={handleAdminCreated}
       />
-      <ResetPasswordResult
-        password={resetResult?.password ?? null}
-        adminName={resetResult?.name}
-        onClose={() => setResetResult(null)}
-      />
+      {resetResult && (
+        <ResetPasswordResult
+          password={resetResult.password}
+          adminName={resetResult.name}
+          returnFocusTo={dialogTrigger}
+          onClose={() => setResetResult(null)}
+        />
+      )}
     </AccountListPage>
   );
 }
