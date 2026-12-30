@@ -140,6 +140,85 @@ function confirmTagChange(action: "添加" | "移除") {
   fireEvent.click(screen.getByRole("button", { name: `确认${action}` }));
 }
 
+describe("权限目录分页", () => {
+  const permissions = Array.from({ length: 23 }, (_, index) => ({
+    ...catalog.permissions[index < 12 ? 0 : 1]!,
+    key: `words.item_${index + 1}`,
+    label: `目录项 ${index + 1}`
+  }));
+  const goTo = (page: number) =>
+    fireEvent.click(screen.getByRole("button", { name: `第 ${page} 页` }));
+  const visibleRows = () => document.querySelectorAll("tbody tr[data-row-key]");
+
+  beforeEach(async () => {
+    vi.mocked(api.permissionSystem.catalog).mockResolvedValue({
+      ...catalog,
+      permissions
+    });
+    mount();
+    await screen.findByText("目录项 1");
+  });
+
+  it("默认每页 10 条，切换 20 或 50 条回到首页，翻页不重取目录", async () => {
+    expect(screen.getByText("共 23 条")).toBeVisible();
+    expect(visibleRows()).toHaveLength(10);
+    goTo(2);
+    expect(screen.getByText("目录项 11")).toBeVisible();
+    expect(screen.queryByText("目录项 1")).toBeNull();
+    await selectTag("每页条数", "20 条/页");
+    expect(visibleRows()).toHaveLength(20);
+    expect(screen.getByText("目录项 1")).toBeVisible();
+    goTo(2);
+    expect(visibleRows()).toHaveLength(3);
+    await selectTag("每页条数", "50 条/页");
+    expect(visibleRows()).toHaveLength(23);
+    expect(api.permissionSystem.catalog).toHaveBeenCalledTimes(1);
+  });
+
+  it("全选仅勾选本页，跨页保留勾选，筛选外计数只统计不匹配的权限", () => {
+    chooseRow("目录项 1");
+    goTo(3);
+    expect(visibleRows()).toHaveLength(3);
+    fireEvent.click(screen.getByRole("checkbox", { name: "选择本页" }));
+    expect(screen.getByText("已选 4 项")).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "页面 12" }));
+    expect(screen.getByText("共 12 条")).toBeVisible();
+    expect(screen.getByText("已选 4 项 · 筛选外 3 项")).toBeVisible();
+    const first = screen.getByText("目录项 1").closest("tr")!;
+    expect(within(first).getByRole("checkbox")).toBeChecked();
+    goTo(2);
+    fireEvent.click(screen.getByRole("button", { name: "重置" }));
+    expect(screen.getByText("目录项 1")).toBeVisible();
+    expect(screen.getByText("已选 4 项")).toBeVisible();
+  });
+
+  it("即时筛选覆盖完整目录，每次修改和提交搜索都返回第一页", async () => {
+    goTo(2);
+    const input = screen.getByPlaceholderText("权限名称 / 说明");
+    fireEvent.change(input, { target: { value: "编辑词条" } });
+    expect(screen.getByText("共 11 条")).toBeVisible();
+    expect(screen.getByText("目录项 13")).toBeVisible();
+    goTo(2);
+    expect(screen.getByText("目录项 23")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    expect(await screen.findByText("目录项 13")).toBeVisible();
+  });
+
+  it("刷新后目录缩小时回退到有效末页，恢复数据时不跳回原页", async () => {
+    goTo(3);
+    vi.mocked(api.permissionSystem.catalog).mockResolvedValueOnce({
+      ...catalog,
+      permissions: permissions.slice(0, 15)
+    });
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    await screen.findByText("共 15 条");
+    expect(screen.getByText("目录项 11")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    await screen.findByText("共 23 条");
+    expect(screen.getByText("目录项 11")).toBeVisible();
+  });
+});
+
 describe("权限目录、标签和授权人员", () => {
   it("上传音频可从两类筛选且保留同一行选择", async () => {
     vi.mocked(api.permissionSystem.catalog).mockResolvedValue({

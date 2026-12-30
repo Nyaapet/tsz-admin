@@ -777,6 +777,14 @@ function PermissionAudits({ onClose }: { onClose: () => void }) {
   );
 }
 
+interface PermissionFilters {
+  search?: string;
+  module?: string;
+  kind?: string;
+  risk?: string;
+  tagFilter?: string[];
+}
+
 export function PermissionManagement() {
   const { t, i18n } = useAccessTranslation();
   const { message } = App.useApp();
@@ -787,11 +795,10 @@ export function PermissionManagement() {
     queryKey: ["permission-system", "catalog"],
     queryFn: api.permissionSystem.catalog
   });
-  const [search, setSearch] = useState("");
-  const [module, setModule] = useState<string>();
-  const [kind, setKind] = useState<string>();
-  const [risk, setRisk] = useState<string>();
-  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [filters, setFilters] = useState<PermissionFilters>({});
+  const { search = "", module, kind, risk, tagFilter = [] } = filters;
   const [showDescription, setShowDescription] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [batchAction, setBatchAction] = useState<"grant" | "revoke">();
@@ -960,6 +967,9 @@ export function PermissionManagement() {
             tag.permissions.includes(permission.key)
         ))
   );
+  const lastPage = Math.max(1, Math.ceil(rows.length / pageSize));
+  if (catalog.isSuccess && page > lastPage) setPage(lastPage);
+  // 表格负责分页，其他页中仍匹配的权限不计入“筛选外”。
   const filteredOutSelected = selected.filter(
     (key) => !rows.some((permission) => permission.key === key)
   ).length;
@@ -990,13 +1000,11 @@ export function PermissionManagement() {
   // 固定列按列宽排版，避免范围说明或英文操作挤占中间的滚动区域。
   const columnWidth = (regular: number, compact: number, english: number) =>
     i18n.language.startsWith("en") ? english : compactTable ? compact : regular;
-  const resetFilters = () => {
-    setSearch("");
-    setModule(undefined);
-    setKind(undefined);
-    setRisk(undefined);
-    setTagFilter([]);
+  const applyFilters = (next: PermissionFilters) => {
+    setFilters(next);
+    setPage(1);
   };
+  const resetFilters = () => applyFilters({});
   return (
     <AccountListPage
       title={t("permission_management")}
@@ -1029,7 +1037,7 @@ export function PermissionManagement() {
       <FilterForm
         onFinish={() => {
           // 目录即时筛选。提交时整理关键词并将键盘焦点移到匹配数。
-          setSearch(search.trim());
+          applyFilters({ ...filters, search: search.trim() });
           resultCount.current?.focus();
         }}
         actions={
@@ -1047,7 +1055,9 @@ export function PermissionManagement() {
             allowClear
             value={search}
             prefix={<SearchIcon aria-hidden="true" />}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) =>
+              applyFilters({ ...filters, search: e.target.value })
+            }
           />
         </Form.Item>
         <Form.Item label={t("module")}>
@@ -1056,7 +1066,7 @@ export function PermissionManagement() {
             allowClear
             placeholder={t("all")}
             value={module}
-            onChange={setModule}
+            onChange={(value) => applyFilters({ ...filters, module: value })}
             options={[...modules].map((value) => ({
               value,
               label: accessLabel(MODULE_LABELS[value] ?? value, t)
@@ -1070,7 +1080,7 @@ export function PermissionManagement() {
             allowClear
             placeholder={t("all")}
             value={tagFilter}
-            onChange={setTagFilter}
+            onChange={(value) => applyFilters({ ...filters, tagFilter: value })}
             options={tags.map((tag) => ({ value: tag.id, label: tag.name }))}
           />
         </Form.Item>
@@ -1121,7 +1131,12 @@ export function PermissionManagement() {
               label={t("permission_list")}
               value={kind ?? "all"}
               options={kindOptions}
-              onChange={(value) => setKind(value === "all" ? undefined : value)}
+              onChange={(value) =>
+                applyFilters({
+                  ...filters,
+                  kind: value === "all" ? undefined : value
+                })
+              }
               total={
                 catalog.data && (
                   <span ref={resultCount} tabIndex={-1}>
@@ -1145,7 +1160,10 @@ export function PermissionManagement() {
                     }
                     pressed={risk === value}
                     onPressedChange={(pressed) =>
-                      setRisk(pressed ? value : undefined)
+                      applyFilters({
+                        ...filters,
+                        risk: pressed ? value : undefined
+                      })
                     }
                   >
                     {riskLabel(value)}
@@ -1385,7 +1403,18 @@ export function PermissionManagement() {
               )
             }
           ]}
-          pagination={false}
+          pagination={{
+            current: page,
+            pageSize,
+            total: rows.length,
+            showSizeChanger: true,
+            showTotal: (count) => t("records_count", { count }),
+            pageSizeOptions: [10, 20, 50],
+            onChange: (nextPage, nextSize) => {
+              setPage(nextSize !== pageSize ? 1 : nextPage);
+              setPageSize(nextSize);
+            }
+          }}
         />
       </Card>
       <Drawer
