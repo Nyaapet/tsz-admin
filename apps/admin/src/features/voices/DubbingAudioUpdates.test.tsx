@@ -194,6 +194,15 @@ it("按服务端任务倒计时，撤销只调用任务接口并重新读取", a
   expect(save).not.toHaveBeenCalled();
 });
 
+it("生成中用服务端完成量展示进度", async () => {
+  vi.spyOn(api.speech, "audioUpdates").mockResolvedValue({
+    updates: [{ ...update("running"), total: 20, completed: 13 }]
+  });
+  mount(<DubbingAudioUpdates groupId="group" revision={3} />);
+  expect(
+    await screen.findByRole("progressbar", { name: "音频更新进度" })
+  ).toHaveAttribute("value", "65");
+});
 it("重开读取持久失败状态，并仅重试失败项", async () => {
   const job = {
     ...update("partial"),

@@ -35,7 +35,7 @@ Node 24.19.0、pnpm 10.33.0。普通组上限 5，单侧 20，分组名 30 字�
 
 **接口**　使用现有 recommendationVoiceCounts、DubbingAudioUpdates 和分组版本校验，不更改请求协议。读取当前已持久化配置供冲突核对。
 
-- [ ] 增加目录失败重试、保存版本核对、只读、已移除草稿与批量选择反馈断言。执行 pnpm --filter @tsz/admin test src/features/voices，确认失败原因。
-- [ ] 实现本组反馈和抽屉，保留语音编辑器的参数约束、读法和 SSML 能力。检查旧请求、失败和权限变更后仍能恢复。
-- [ ] 运行语音用例、pnpm check:admin-ui:tighten、pnpm check:admin-ui、pnpm lint、pnpm typecheck、pnpm test 与构建，检查失败项。
-- [ ] 用内置浏览器在本地 /voices 验证明暗、1440px、1000px、窄窗口、定位、编辑和保存回读、错误与无权限。保留截图。审阅差异后通过原生 hooks 提交。
+- [x] 增加目录失败重试、保存版本核对、只读、已移除草稿与批量选择反馈断言。执行 pnpm --filter @tsz/admin test src/features/voices，确认失败原因。
+- [x] 实现本组反馈和抽屉，保留语音编辑器的参数约束、读法和 SSML 能力。检查旧请求、失败和权限变更后仍能恢复。
+- [x] 运行语音用例、pnpm check:admin-ui:tighten、pnpm check:admin-ui、pnpm lint、pnpm typecheck、pnpm test 与构建，检查失败项。
+- [x] 用内置浏览器在本地 /voices 验证明暗、1440px、1000px、窄窗口、定位、编辑和保存回读、错误与无权限。保留截图。审阅差异后通过原生 hooks 提交。

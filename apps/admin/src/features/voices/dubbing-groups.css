@@ -368,14 +368,29 @@
 .dubbing-side-table .ui-checkbox-input {
   border-radius: var(--ui-border-radius-dashboard-tag);
 }
-.dubbing-side-table .dubbing-name.ui-input {
-  width: calc(100% + 10px);
+/* 由同列宽的文本确定行高，缩放窗口时也完整显示长名称。 */
+.dubbing-name-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-inline: -5px;
+}
+.dubbing-name-field::before,
+.dubbing-name-field .dubbing-name.ui-input {
+  grid-area: 1/1;
   padding: var(--ui-space-1);
-  min-height: 0;
-  resize: none;
   line-height: 1.45;
-  vertical-align: middle;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dubbing-name-field::before {
+  content: attr(data-name) " ";
+  visibility: hidden;
+  border: 1px solid transparent;
+}
+.dubbing-name-field .dubbing-name.ui-input {
+  min-height: 0;
+  height: 100%;
+  resize: none;
 }
 .dubbing-side-table .dubbing-name.ui-input:not(:focus, :hover) {
   border-color: transparent;
@@ -691,4 +706,132 @@
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+}
+
+.dubbing-preview-area {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  margin-block-end: var(--ui-space-3);
+}
+.dubbing-preview-area .ui-select {
+  width: 220px;
+}
+.dubbing-scope-preview section + section {
+  margin-block-start: var(--ui-space-6);
+}
+.dubbing-scope-preview h3 {
+  margin-block: 0 var(--ui-space-2);
+  font-size: var(--ui-font-size);
+  font-weight: var(--ui-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.dubbing-preview-table {
+  width: 100%;
+  min-width: 620px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dubbing-preview-table :is(td, th) {
+  text-align: start;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  overflow-wrap: anywhere;
+}
+.dubbing-preview-table th {
+  height: 37px;
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-medium);
+  background: var(--ui-color-table-fill);
+  color: var(--ui-color-text-secondary);
+}
+.dubbing-preview-table th:first-child {
+  width: 12%;
+  border-radius: var(--ui-border-radius-topbar) 0 0
+    var(--ui-border-radius-topbar);
+}
+.dubbing-preview-table th:last-child {
+  width: 14%;
+  border-radius: 0 var(--ui-border-radius-topbar) var(--ui-border-radius-topbar)
+    0;
+}
+.dubbing-preview-table th:is(:nth-child(4), :nth-child(5)) {
+  width: 11%;
+}
+.dubbing-preview-table :is(th, td):nth-child(n + 4) {
+  text-align: end;
+}
+.dubbing-preview-table td {
+  height: 44px;
+}
+.dubbing-preview-table tr:not(:last-child) td {
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+.dubbing-preview-table .ui-voice-display-name > :is(strong, small) {
+  overflow: visible;
+  white-space: normal;
+}
+.dubbing-audio-progress.ui-progress {
+  width: 132px;
+}
+.dubbing-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--ui-space-3) var(--ui-space-5);
+  margin-bottom: var(--ui-space-4);
+}
+.dubbing-edit-fields > .ui-form-item {
+  margin: 0;
+}
+.dubbing-edit-fields > .ui-checkbox-wrapper {
+  align-self: end;
+  min-height: var(--ui-control-height);
+}
+.dubbing-edit-voice {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  padding-block-end: var(--ui-space-3);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+.dubbing-edit-voice .ui-btn {
+  flex: none;
+  color: var(--ui-color-primary-ink);
+}
+.dubbing-recommendation-catalog[hidden] {
+  display: none;
+}
+.dubbing-selected-voices {
+  display: flex;
+  gap: var(--ui-space-2);
+  flex-wrap: wrap;
+  max-height: 100px;
+  overflow: auto;
+  padding: var(--ui-space-1);
+  margin-block-end: var(--ui-space-3);
+}
+.dubbing-editor-footer-status {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dubbing-editor-footer > .ui-space {
+  flex: none;
+}
+
+.dubbing-editor-drawer
+  .voice-parameter-panel
+  :is(
+    .voice-parameter-hint.ui-typography,
+    .voice-parameter-muted-status,
+    .ui-input-number-suffix,
+    .voice-library-volume-icon
+  ) {
+  color: var(--ui-color-text-secondary);
+}
+.dubbing-editor-drawer .voice-audition-toolbar {
+  background: var(--ui-color-bg-raised);
 }

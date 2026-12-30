@@ -342,6 +342,18 @@ describe("配音中心", () => {
     expect(screen.queryByText("尚未设置分组推荐")).toBeNull();
   });
 
+  it("分组页音色目录加载失败可单独重试，保留共用文本", async () => {
+    vi.mocked(api.speech.voices).mockRejectedValueOnce(new Error("offline"));
+    mount(false);
+    await screen.findByText("音色列表加载失败，请重试。");
+    const text = screen.getByLabelText("共用试听文本");
+    fireEvent.change(text, { target: { value: "Keep my text." } });
+    fireEvent.click(namedButton("重试"));
+    await waitFor(() =>
+      expect(screen.queryByText("音色列表加载失败，请重试。")).toBeNull()
+    );
+    expect(screen.getByLabelText("共用试听文本")).toHaveValue("Keep my text.");
+  });
   it("分组行用页头下方的共用文本试听，并按所点推荐项生成", async () => {
     vi.mocked(api.speech.groupsV3).mockResolvedValue({
       revision: 1,

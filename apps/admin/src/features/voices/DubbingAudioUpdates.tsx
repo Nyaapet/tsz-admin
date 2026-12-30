@@ -2,7 +2,14 @@ import { useVoiceTranslation, voiceLabel } from "./i18n";
 import { useQuery } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import type { AdminDubbingAudioUpdate } from "@tsz/types";
-import { Button, Flex, Space, Tag, Typography } from "@tsz/ui/admin/display";
+import {
+  Button,
+  Flex,
+  Progress,
+  Space,
+  Tag,
+  Typography
+} from "@tsz/ui/admin/display";
 import { useEffect, useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
 import { dubbingGroupsKey } from "./dubbing-model";
@@ -61,9 +68,11 @@ function Update({
       <Space wrap>
         <Tag
           color={
-            update.state === "failed" || update.state === "partial"
+            update.state === "failed"
               ? "error"
-              : "default"
+              : update.state === "running"
+                ? "processing"
+                : "warning"
           }
         >
           {voiceLabel(labels[update.state] ?? update.state, t)}
@@ -74,6 +83,14 @@ function Update({
               ? t("audio_update_due", { count: seconds })
               : t("scheduled_time_reached_awaiting_automatic_update")}
           </Typography.Text>
+        )}
+        {update.state === "running" && update.total > 0 && (
+          <Progress
+            showInfo={false}
+            aria-label={t("audio_progress")}
+            className="dubbing-audio-progress"
+            percent={Math.round((update.completed * 100) / update.total)}
+          />
         )}
         {update.total > 0 && (
           <Typography.Text>

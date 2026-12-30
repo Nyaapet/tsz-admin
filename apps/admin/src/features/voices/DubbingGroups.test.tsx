@@ -376,7 +376,8 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(read.mock.calls.filter(([id]) => id === "a")).toHaveLength(1);
     expect(client.getQueryData(queryKey)).toEqual(stored);
     expect(client.getQueryState(otherList)?.isInvalidated).toBe(false);
-    expect(groupPanel("A 本地草稿")).toBeInTheDocument();
+    expect(groupPanel("A 本地草稿")).toHaveTextContent("该分组已被移除");
+    expect(button("保存本组", groupPanel("A 本地草稿"))).toBeDisabled();
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
 
@@ -755,6 +756,9 @@ describe("按口音独立推荐与逐组草稿", () => {
       target: { value: "无匹配" }
     });
     expect(editor.queryByRole("checkbox", { name: "女声 Sonia" })).toBeNull();
+    expect(
+      editor.getByRole("button", { name: "移除已选音色 Sonia" })
+    ).toBeVisible();
     fireEvent.click(ryan);
     fireEvent.click(editor.getByRole("button", { name: "加入本组" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -824,6 +828,7 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(api.speech.saveIndependentGroup).not.toHaveBeenCalled();
     expect(within(panel).getByText(/本组同侧已使用「Sonia」/)).toBeVisible();
     fireEvent.click(button("修改英式 A推荐2", british));
+    fireEvent.click(button("更换音色", screen.getByRole("dialog")));
     expect(
       within(screen.getByRole("dialog")).getAllByRole("radio", {
         name: "女声 Sonia"
@@ -910,6 +915,7 @@ describe("按口音独立推荐与逐组草稿", () => {
     mount(initial, [uk, ukMale, us]);
     const panel = groupPanel("A");
     fireEvent.click(button("修改英式 A推荐1", panel));
+    fireEvent.click(button("更换音色", screen.getByRole("dialog")));
     expect(screen.queryByRole("radio", { name: "男声 Ryan" })).toBeNull();
     expect(screen.getByRole("radio", { name: "女声 Sonia" })).toBeChecked();
     fireEvent.change(screen.getByLabelText("合成语速"), {
@@ -1092,6 +1098,23 @@ describe("按口音独立推荐与逐组草稿", () => {
       within(groupPanel("B")).queryByRole("button", { name: "保存本组" })
     ).toBeNull();
   });
+  it("版本冲突时对照最新保存结果，不覆盖当前组草稿", async () => {
+    mount();
+    await rename("A", "本地名称");
+    stored.groups[0]!.name = "远端名称";
+    stored.revision++;
+    vi.mocked(api.speech.saveIndependentGroup).mockRejectedValueOnce(
+      new HttpError(409, "conflict")
+    );
+    fireEvent.click(button("保存本组", groupPanel("本地名称")));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "查看已保存版本" })
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("远端名称")).toBeVisible();
+    fireEvent.click(button("知道了", dialog));
+    expect(groupPanel("本地名称")).toHaveTextContent("未保存");
+  });
   it("冲突取消后读取最新服务端配置，不取消已提交任务", async () => {
     mount();
     vi.mocked(api.speech.saveIndependentGroup).mockRejectedValueOnce(
@@ -1125,6 +1148,7 @@ describe("按口音独立推荐与逐组草稿", () => {
   it("仅浏览/试听不制造草稿，无写权限不显示编辑操作，试听单独授权", () => {
     setPermissions(["words.access"]);
     const { onAudition } = mount();
+    expect(screen.getByText("只读模式")).toBeVisible();
     expect(within(groupPanel("A")).queryByText("新增推荐")).toBeNull();
     expect(screen.queryByLabelText("修改英式 A推荐")).toBeNull();
     fireEvent.click(button("试听英式 A推荐", groupPanel("A")));
@@ -1142,8 +1166,9 @@ describe("按口音独立推荐与逐组草稿", () => {
     expect(dialog).toHaveTextContent("A推荐");
     expect(dialog).not.toHaveTextContent("未保存声音");
     expect(
-      within(dialog).getByRole("table", { name: "A 英式推荐" })
+      within(dialog).getByRole("table", { name: "A 词库推荐预览" })
     ).toBeVisible();
+    expect(within(dialog).getAllByText("已选用")).toHaveLength(2);
     fireEvent.click(button("知道了", dialog));
     expect(groupPanel("A")).toHaveTextContent("未保存");
   });

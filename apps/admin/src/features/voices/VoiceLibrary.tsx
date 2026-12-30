@@ -885,6 +885,18 @@ function VoiceLibraryContent({ view: tab }: { view: VoiceView }) {
       {tab === "groups" ? (
         <DubbingGroups
           auditionPanel={auditionPanel}
+          catalogLoading={voices.isPending}
+          catalogError={
+            voices.isError && (
+              <RetryAlert
+                showIcon
+                title={t("could_not_load_voices_try_again")}
+                retryLabel={t("try_again")}
+                onRetry={() => void voices.refetch()}
+              />
+            )
+          }
+          catalogMissing={!voices.data}
           auditioning={!!pendingVoice || !!preview}
           onDirtyChange={setGroupsDirty}
           onInvalidatePreview={cancelPreview}

@@ -123,9 +123,9 @@ const fixedVoiceMessages = {
     "Recommendation names must be at most 40 characters."
   ],
   this_group_changed_or_its_name_is_in_use_all_drafts_have_been_kep: [
-    "本组已被修改或名称已被使用，全部草稿已保留。请重新载入；取消本组后可按最新配置编辑。",
-    "此組已變更或名稱已被使用，全部草稿已保留。請重新載入；取消此組修改後可依最新設定編輯。",
-    "This group changed or its name is in use. All drafts have been kept. Reload; discard this group’s changes to edit the latest configuration."
+    "本组已被修改或名称已被使用，全部草稿已保留。放弃本组修改后可按最新配置编辑。",
+    "此組已變更或名稱已被使用，全部草稿已保留。放棄此組修改後可依最新設定編輯。",
+    "This group changed or its name is in use. All drafts have been kept. Discard this group’s changes to edit the latest configuration."
   ],
   could_not_save_all_drafts_in_this_group_have_been_kept_try_again: [
     "保存失败，本组全部草稿已保留，请重试。",
@@ -195,6 +195,48 @@ const fixedVoiceMessages = {
   group_dubbing: ["分组配音", "分組配音", "Group dubbing"],
   lexicon_preview: ["词库预览", "詞庫預覽", "Lexicon preview"],
   add_group: ["新增分组", "新增分組", "Add group"],
+  selection_status: ["状态", "狀態", "Status"],
+  change_voice: ["更换音色", "更換音色", "Change voice"],
+  close_catalog: ["收起目录", "收起目錄", "Hide catalog"],
+  remove_choice: [
+    "移除已选音色 {{name}}",
+    "移除已選音色 {{name}}",
+    "Remove selected voice {{name}}"
+  ],
+  group_readonly: ["只读模式", "唯讀模式", "Read-only mode"],
+  group_readonly_detail: [
+    "当前账号可以查看分组，编辑需要分组配音权限。",
+    "目前帳號可檢視分組，編輯需要分組配音權限。",
+    "You can view groups. Editing requires group dubbing permission."
+  ],
+  group_revoked: [
+    "编辑权限已撤回，当前草稿已保留。",
+    "編輯權限已撤回，目前草稿已保留。",
+    "Editing access was withdrawn. Your drafts are kept."
+  ],
+  group_gone: [
+    "该分组已被移除，本地草稿仍可查看。",
+    "此組已被移除，仍可檢視本機草稿。",
+    "This group has been removed. Your draft is still available for review."
+  ],
+  view_saved: ["查看已保存版本", "檢視已儲存版本", "View saved version"],
+  saved_version: ["已保存版本", "已儲存版本", "Saved version"],
+  saved_only: [
+    "仅展示已保存配置，不含本地草稿。",
+    "僅顯示已儲存設定，不含本機草稿。",
+    "Only saved settings are shown. Local drafts are excluded."
+  ],
+  global_in_use: [
+    "该板块没有匹配分组，使用全局常用。",
+    "此模組沒有相符分組，使用全域常用。",
+    "No group matches this area. Using global defaults."
+  ],
+  audio_progress: ["音频更新进度", "音訊更新進度", "Audio update progress"],
+  draft_count_leave: [
+    "离开将丢弃 {{total}} 个分组的草稿，已提交的音频任务不受影响。",
+    "離開將捨棄 {{total}} 個分組的草稿，已提交的音訊任務不受影響。",
+    "Leaving discards drafts for {{total}} groups. Submitted audio jobs are unaffected."
+  ],
   group_stats: ["分组统计", "分組統計", "Group totals"],
   groups_label: ["分组", "分組", "Groups"],
   more_recommendation: [
@@ -257,11 +299,6 @@ const fixedVoiceMessages = {
   areas: ["使用板块", "使用模組", "Areas"],
   apply_to_this_group: ["应用到本组", "套用至此組", "Apply to this group"],
   understood: ["知道了", "知道了", "Understood"],
-  preview_saved_recommendations_global_defaults_apply_when_no_group: [
-    "预览已保存的推荐；无适用分组时使用全局常用。",
-    "預覽已儲存的推薦；無適用分組時使用全域常用。",
-    "Preview saved recommendations. Global defaults apply when no group matches."
-  ],
   preview_area: ["预览内容板块", "預覽內容模組", "Preview area"],
   no_recommendations_yet_add_one_first: [
     "暂无推荐，请先添加。",

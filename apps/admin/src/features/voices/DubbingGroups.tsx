@@ -62,11 +62,11 @@ import {
 } from "./dubbing-model";
 import { RecommendationEditor } from "./RecommendationEditor";
 import { VoiceName, VoiceRate, VoiceVolume } from "./VoiceDisplay";
+import { DubbingSavedPreview } from "./DubbingSavedPreview";
 import { GroupStats, GroupNumber, GroupLocator } from "./DubbingOverview";
 import { DubbingRecommendationActions } from "./DubbingRecommendationActions";
 import "./dubbing-groups.css";
 
-const recommendationSize = { minRows: 1 };
 const areas = [
   { value: "word", label: "词形拼写" },
   { value: "azure", label: "Azure IPA／UPS" },
@@ -83,6 +83,9 @@ type Editing = {
 export function DubbingGroups({
   auditionPanel,
   auditioning,
+  catalogLoading,
+  catalogError,
+  catalogMissing,
   voices,
   onAudition,
   canAudition,
@@ -91,6 +94,9 @@ export function DubbingGroups({
 }: {
   auditionPanel: (tools: ReactNode) => ReactNode;
   auditioning?: boolean;
+  catalogLoading?: boolean;
+  catalogError?: ReactNode;
+  catalogMissing?: boolean;
   voices: AdminSpeechVoice[];
   onAudition: (
     voice: AdminSpeechVoice,
@@ -126,7 +132,7 @@ export function DubbingGroups({
   const [savingId, setSavingId] = useState<string>();
   const [error, setError] = useVoiceMessageState();
   const [saveErrors, setSaveErrors] = useState<
-    Record<string, VoiceMessageValue>
+    Record<string, { message: VoiceMessageValue; conflict: boolean }>
   >({});
   const [saved, setSaved] = useVoiceMessageState();
   const [editing, setEditing] = useState<Editing>();
@@ -148,6 +154,7 @@ export function DubbingGroups({
     side: DubbingSide;
     id: string;
   }>();
+  const [compareId, setCompareId] = useState<string>();
   const [previewArea, setPreviewArea] = useState<string>();
   const [settingsForm] = Form.useForm<{ name: string; areas: string[] }>();
   const saving = !!savingId;
@@ -187,10 +194,14 @@ export function DubbingGroups({
     setGroupSaveError(id);
     setSaved(undefined);
   }
-  function setGroupSaveError(id: string, message?: VoiceMessageValue) {
+  function setGroupSaveError(
+    id: string,
+    message?: VoiceMessageValue,
+    conflict = false
+  ) {
     setSaveErrors((value) => {
       const next = { ...value };
-      if (message) next[id] = message;
+      if (message) next[id] = { message, conflict };
       else delete next[id];
       return next;
     });
@@ -301,7 +312,10 @@ export function DubbingGroups({
               )
             : voiceMessage(
                 "could_not_save_all_drafts_in_this_group_have_been_kept_try_again"
-              )
+              ),
+        cause instanceof HttpError &&
+          cause.status === 409 &&
+          cause.meta?.code !== "duplicate_dubbing_voice"
       );
     } finally {
       setSavingId(undefined);
@@ -376,6 +390,8 @@ export function DubbingGroups({
         <VoiceText message="other_applicable_groups_or_global_defaults_will_be_used_published" />
       ),
       okText: <VoiceText message="delete_group_label" />,
+      okButtonProps: { danger: true },
+      autoFocusButton: "cancel",
       cancelText: <VoiceText message="cancel" />,
       onOk: async () => {
         if (!canEdit || saving) return;
@@ -475,9 +491,16 @@ export function DubbingGroups({
     groups.data?.groups.filter(
       (group) => !group.is_global && group.areas.includes(previewArea ?? "")
     ) ?? [];
-  const previewGroups = matching.length
-    ? matching
-    : (groups.data?.groups.filter((group) => group.is_global) ?? []);
+  const previewGroups =
+    compareId !== undefined
+      ? (groups.data?.groups.filter((group) => group.id === compareId) ?? [])
+      : matching.length
+        ? matching
+        : (groups.data?.groups.filter((group) => group.is_global) ?? []);
+  function closePreview() {
+    setCompareId(undefined);
+    setPreviewArea(undefined);
+  }
   function openSettings(group: DubbingDraft, creating = false) {
     settingsForm.setFieldsValue({ name: group.name, areas: group.areas });
     setSettingsDirty(false);
@@ -490,11 +513,7 @@ export function DubbingGroups({
     setSettingsCreating(false);
     setSettingsGroup(undefined);
   }
-  function recommendations(
-    group: DubbingDraft,
-    editable: boolean,
-    auditionAllowed = true
-  ) {
+  function recommendations(group: DubbingDraft, editable: boolean) {
     const voiceCounts = {
       uk: recommendationVoiceCounts(group.uk, voices),
       us: recommendationVoiceCounts(group.us, voices)
@@ -516,7 +535,7 @@ export function DubbingGroups({
                   / {group[side].length}
                 </span>
               </div>
-              {canEdit && auditionAllowed && (
+              {canEdit && (
                 <Button
                   type="link"
                   size="small"
@@ -559,9 +578,7 @@ export function DubbingGroups({
                     <th scope="col">{t("recommendation_name")}</th>
                     <th scope="col">{t("rate")}</th>
                     <th scope="col">{t("volume")}</th>
-                    {canEdit && auditionAllowed && (
-                      <th scope="col">{t("actions")}</th>
-                    )}
+                    {canEdit && <th scope="col">{t("actions")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -600,7 +617,6 @@ export function DubbingGroups({
                         data-recommendation-id={item.id}
                         draggable={canReorder}
                         aria-current={
-                          auditionAllowed &&
                           auditioning &&
                           auditionTarget?.groupId === group.id &&
                           auditionTarget.side === side &&
@@ -747,9 +763,7 @@ export function DubbingGroups({
                                 name: item.name
                               })}
                               className={`voice-accent-${accent}`}
-                              disabled={
-                                !auditionAllowed || !canAudition || !!issue
-                              }
+                              disabled={!canAudition || !!issue || duplicate}
                               onPlay={() => {
                                 if (!voice) return;
                                 setAuditionTarget({
@@ -790,39 +804,43 @@ export function DubbingGroups({
                           )}
                         </td>
                         <td>
-                          {canEdit && auditionAllowed ? (
-                            <Input.TextArea
-                              rows={1}
-                              autoSize={recommendationSize}
-                              disabled={!editable}
-                              className="dubbing-name"
-                              aria-label={`${sideName(side, t)} ${index + 1} ${t("recommendation_name")}`}
-                              value={item.name}
-                              title={item.name}
-                              maxLength={40}
-                              onKeyDown={(event) => {
-                                if (
-                                  event.key === "Enter" &&
-                                  !event.nativeEvent.isComposing
-                                )
-                                  event.preventDefault();
-                              }}
-                              onChange={(event) =>
-                                updateSide(group.id, side, (items) =>
-                                  items.map((value) =>
-                                    value.id === item.id
-                                      ? {
-                                          ...value,
-                                          name: event.target.value.replace(
-                                            /[\r\n]/g,
-                                            ""
-                                          )
-                                        }
-                                      : value
+                          {canEdit ? (
+                            <div
+                              className="dubbing-name-field"
+                              data-name={item.name}
+                            >
+                              <Input.TextArea
+                                rows={1}
+                                disabled={!editable}
+                                className="dubbing-name"
+                                aria-label={`${sideName(side, t)} ${index + 1} ${t("recommendation_name")}`}
+                                value={item.name}
+                                title={item.name}
+                                maxLength={40}
+                                onKeyDown={(event) => {
+                                  if (
+                                    event.key === "Enter" &&
+                                    !event.nativeEvent.isComposing
                                   )
-                                )
-                              }
-                            />
+                                    event.preventDefault();
+                                }}
+                                onChange={(event) =>
+                                  updateSide(group.id, side, (items) =>
+                                    items.map((value) =>
+                                      value.id === item.id
+                                        ? {
+                                            ...value,
+                                            name: event.target.value.replace(
+                                              /[\r\n]/g,
+                                              ""
+                                            )
+                                          }
+                                        : value
+                                    )
+                                  )
+                                }
+                              />
+                            </div>
                           ) : (
                             item.name
                           )}
@@ -833,7 +851,7 @@ export function DubbingGroups({
                         <td>
                           <VoiceVolume parameters={item.parameters} />
                         </td>
-                        {canEdit && auditionAllowed && (
+                        {canEdit && (
                           <td>
                             <DubbingRecommendationActions
                               name={item.name}
@@ -929,6 +947,7 @@ export function DubbingGroups({
 
   function renderPage(content: ReactNode) {
     const ready = !!groups.data;
+    const draftCount = Object.keys(drafts).length;
     const full = current.filter((group) => !group.is_global).length >= 5;
     return (
       <div className="dubbing-groups">
@@ -941,6 +960,7 @@ export function DubbingGroups({
                 {!!current.length && (
                   <Button
                     icon={<EyeIcon />}
+                    disabled={catalogMissing}
                     onClick={() => setPreviewArea("word")}
                   >
                     {t("lexicon_preview")}
@@ -951,7 +971,7 @@ export function DubbingGroups({
                     type="primary"
                     icon={<PlusIcon />}
                     title={full ? t("group_limit") : undefined}
-                    disabled={saving || full}
+                    disabled={saving || full || catalogMissing}
                     onClick={addGroup}
                   >
                     {t("add_group")}
@@ -961,16 +981,19 @@ export function DubbingGroups({
             )
           }
         >
-          {ready && (
-            <GroupStats
-              groups={current}
-              dirtyCount={Object.keys(drafts).length}
-            />
-          )}
+          {ready && <GroupStats groups={current} dirtyCount={draftCount} />}
         </PageHeader>
+        {ready && !canEdit && (
+          <Alert
+            type={dirty ? "warning" : "info"}
+            showIcon
+            title={t(dirty ? "group_revoked" : "group_readonly")}
+            description={!dirty ? t("group_readonly_detail") : undefined}
+          />
+        )}
         {ready &&
           auditionPanel(
-            current.length ? (
+            current.length && !catalogMissing ? (
               <GroupLocator
                 groups={current}
                 drafts={drafts}
@@ -979,6 +1002,35 @@ export function DubbingGroups({
               />
             ) : null
           )}
+        {blocker.state === "blocked" && (
+          <Modal
+            open
+            title={t("group_changes_have_not_been_saved")}
+            onCancel={() => blocker.reset()}
+            footer={
+              <Space>
+                <Button onClick={() => blocker.reset()}>
+                  {t("continue_editing")}
+                </Button>
+                <Button
+                  danger
+                  disabled={saving}
+                  onClick={() => {
+                    setDrafts({});
+                    blocker.proceed();
+                  }}
+                >
+                  {t("discard_and_leave")}
+                </Button>
+              </Space>
+            }
+          >
+            {draftCount
+              ? t("draft_count_leave", { total: draftCount })
+              : t("leaving_discards_the_current_group_drafts")}
+          </Modal>
+        )}
+        {catalogError}
         {content}
       </div>
     );
@@ -993,33 +1045,10 @@ export function DubbingGroups({
     />
   );
   if (!groups.data) return renderPage(listError || <Card loading />);
+  if (catalogMissing)
+    return renderPage(catalogLoading ? <Card loading /> : listError);
   return renderPage(
     <>
-      {blocker.state === "blocked" && (
-        <Modal
-          open
-          title={t("group_changes_have_not_been_saved")}
-          onCancel={() => blocker.reset()}
-          footer={
-            <Space>
-              <Button onClick={() => blocker.reset()}>
-                {t("continue_editing")}
-              </Button>
-              <Button
-                disabled={saving}
-                onClick={() => {
-                  setDrafts({});
-                  blocker.proceed();
-                }}
-              >
-                {t("discard_and_leave")}
-              </Button>
-            </Space>
-          }
-        >
-          {t("leaving_discards_the_current_group_drafts")}
-        </Modal>
-      )}
       {listError}
       {error && (
         <Alert
@@ -1041,8 +1070,11 @@ export function DubbingGroups({
           </Card>
         )}
         {current.map((group, groupIndex) => {
-          const draft = drafts[group.id],
-            editable = canEdit && !saving;
+          const draft = drafts[group.id];
+          const persisted = groups.data.groups.some((g) => g.id === group.id);
+          const removed = !persisted && group.revision > 0;
+          const editable = canEdit && !saving && !removed;
+          const saveError = saveErrors[group.id];
           return (
             <Card
               key={group.id}
@@ -1092,7 +1124,7 @@ export function DubbingGroups({
                       type="text"
                       size="small"
                       icon={<PencilIcon />}
-                      disabled={saving}
+                      disabled={!editable}
                       onClick={() => openSettings(group)}
                     >
                       {t("edit_group")}
@@ -1101,18 +1133,38 @@ export function DubbingGroups({
                 )
               }
             >
-              {saveErrors[group.id] && (
+              {removed ? (
                 <Alert
-                  type="error"
                   showIcon
-                  title={voiceMessageText(saveErrors[group.id], t)}
+                  type="warning"
+                  title={t("group_gone")}
                   className="dubbing-group-save-error"
-                  action={
-                    <Button onClick={() => void groups.refetch()}>
-                      {t("reload")}
-                    </Button>
-                  }
                 />
+              ) : (
+                saveError && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    title={voiceMessageText(saveError.message, t)}
+                    className="dubbing-group-save-error"
+                    action={
+                      saveError.conflict && persisted ? (
+                        <Button
+                          onClick={() => {
+                            setCompareId(group.id);
+                            void groups.refetch();
+                          }}
+                        >
+                          {t("view_saved")}
+                        </Button>
+                      ) : (
+                        <Button onClick={() => void groups.refetch()}>
+                          {t("reload")}
+                        </Button>
+                      )
+                    }
+                  />
+                )
               )}
               {recommendations(group, editable)}
               {draft && (
@@ -1134,7 +1186,7 @@ export function DubbingGroups({
                     <Button
                       className="dubbing-group-save"
                       loading={savingId === group.id}
-                      disabled={!canEdit || saving}
+                      disabled={!editable}
                       onClick={() => void save(group.id)}
                     >
                       {t("save_group")}
@@ -1142,7 +1194,7 @@ export function DubbingGroups({
                   </Space>
                 </div>
               )}
-              {canEdit && groups.data.groups.some((g) => g.id === group.id) && (
+              {canEdit && persisted && (
                 <div className="dubbing-group-updates">
                   <DubbingAudioUpdates
                     groupId={group.id}
@@ -1241,6 +1293,7 @@ export function DubbingGroups({
         <RecommendationEditor
           key={`${editing.group.id}-${editing.initial?.id ?? "new"}-${editing.side}`}
           voices={voices}
+          groupName={editingGroup.name}
           initial={editing.initial ?? {}}
           side={editing.side}
           occupiedVoices={recommendationVoiceCounts(
@@ -1267,44 +1320,37 @@ export function DubbingGroups({
         />
       )}
       <Modal
-        open={previewArea !== undefined}
-        title={t("lexicon_preview")}
-        onCancel={() => setPreviewArea(undefined)}
-        footer={
-          <Button type="primary" onClick={() => setPreviewArea(undefined)}>
-            {t("understood")}
-          </Button>
-        }
+        open={previewArea !== undefined || compareId !== undefined}
+        title={t(compareId ? "saved_version" : "lexicon_preview")}
+        onCancel={closePreview}
+        destroyOnHidden
+        footer={<Button onClick={closePreview}>{t("understood")}</Button>}
         width={960}
       >
-        <Typography.Paragraph type="secondary">
-          {t(
-            "preview_saved_recommendations_global_defaults_apply_when_no_group"
-          )}
-        </Typography.Paragraph>
-        <Select
-          aria-label={t("preview_area")}
-          options={areaOptions}
-          value={previewArea}
-          onChange={setPreviewArea}
-          style={{ width: 260 }}
-        />
-        <div className="dubbing-scope-preview">
-          {previewGroups.map((group) => (
-            <section
-              key={group.id}
-              aria-label={t("group_preview", { name: group.name })}
-            >
-              <Typography.Title level={5}>{group.name}</Typography.Title>
-              {recommendations(group, false, false)}
-            </section>
-          ))}
-          {!previewGroups.length && (
-            <EmptyState
-              description={t("no_recommendations_yet_add_one_first")}
+        {compareId === undefined && (
+          <div className="dubbing-preview-area">
+            <Typography.Text strong>{t("applicable_areas")}</Typography.Text>
+            <Select
+              aria-label={t("preview_area")}
+              options={areaOptions}
+              value={previewArea}
+              onChange={setPreviewArea}
             />
-          )}
-        </div>
+          </div>
+        )}
+        <Typography.Text type="secondary">
+          {compareId === undefined &&
+            previewGroups[0]?.is_global &&
+            t("global_in_use")}
+          {t("saved_only")}
+        </Typography.Text>
+        {groups.isFetching ? (
+          <Card loading />
+        ) : (
+          listError || (
+            <DubbingSavedPreview groups={previewGroups} voices={voices} />
+          )
+        )}
       </Modal>
     </>
   );
