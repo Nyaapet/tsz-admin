@@ -423,6 +423,7 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 
 ### 5.4 控件细则（共享实现已处理，页面不要覆盖）
 
+- 输入框沿用 `@tsz/ui/admin/forms` 的圆角，搜索框也一样。按钮和快捷筛选可以使用胶囊形，输入框不跟随按钮改变形状。
 - `Select`：下拉最小宽度 128px，受视口宽度约束；选项单行省略并保留悬浮全文；只读触发区为手形光标，可搜索输入为文本光标。
 - `Space.Compact`：统一外侧圆角、单线接缝与焦点层级。自定义输入包装层标记 `data-ui-compact-item`；`size` 统一组内控件尺寸。
 - 搜索：输入即过滤用带图标的 `Input type="search"`；提交式用 `Input.Search` 加 `onSearch`。启用 `allowClear` 后只保留一个清除入口。

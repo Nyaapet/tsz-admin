@@ -4,6 +4,24 @@ import type { RefObject } from "react";
 import { AdminControls } from "../context";
 import { Input, InputNumber } from "./Input";
 
+it("后台输入框只用表单控件的圆角和高度，避免词库加载的胶囊样式覆盖", () => {
+  render(
+    <>
+      <Input type="search" aria-label="词条" className="tsz-words" />
+      <Input type="search" aria-label="词义" />
+      <InputNumber aria-label="数量" />
+    </>
+  );
+
+  expect(screen.getByLabelText("词条")).toHaveClass("tsz-words");
+  for (const label of ["词条", "词义", "数量"]) {
+    const field = screen.getByLabelText(label);
+    expect(field).toHaveClass("ui-input");
+    expect(field).not.toHaveClass("rounded-full");
+    expect(field).not.toHaveClass("min-h-12");
+  }
+});
+
 it("用 shadcn 输入框保留清空行为并返回焦点", () => {
   const onChange = vi.fn();
   const onClear = vi.fn();
