@@ -340,14 +340,6 @@ export function DialogTextPanel({
             </div>
           </PopoverContent>
         </Popover>
-        {ipa && ipa.originalText && ipa.originalText !== text && (
-          <div className="tsz-ipa-original">
-            <span>{t("ipa_original")}</span>
-            <span className="tsz-phonetics" title={ipa.originalText}>
-              {ipa.originalText}
-            </span>
-          </div>
-        )}
         {!ipa && !readOnly && (
           <div
             role="toolbar"
