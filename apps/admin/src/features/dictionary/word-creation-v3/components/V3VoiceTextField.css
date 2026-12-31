@@ -68,6 +68,44 @@
   height: auto;
 }
 
+/* 内容设置窗口内，拼写、音标和实际发音的初始控件高度保持一致，长文本仍按内容增高。 */
+[data-form-studio]
+  .v3-voice-text-field-compact[data-focus-group="true"]
+  > [data-ui-compact-item],
+[data-form-studio]
+  .v3-voice-text-field-compact[data-focus-group="true"]
+  > .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+}
+
+[data-form-studio]
+  .v3-voice-text-field-compact[data-focus-group="true"]
+  > [data-ui-compact-item]
+  > .ui-input {
+  min-height: var(--ui-control-height-comfortable) !important;
+}
+
+[data-form-studio]
+  .v3-voice-text-field-compact[data-focus-group="true"]
+  textarea.word-pronunciation-phonetic-input.ui-input {
+  line-height: var(--ui-line-height-tight);
+  padding-block: var(--ui-space-2);
+  height: var(--ui-control-height-lg) !important;
+  max-height: var(--ui-control-height-lg);
+  min-height: var(--ui-control-height-lg) !important;
+  overflow-y: auto;
+}
+
+/* 富文本预览的透明输入层必须继续跟随可见预览内容撑高。 */
+[data-form-studio]
+  .v3-voice-text-field-compact[data-focus-group="true"]
+  :is(.v3-grammar-preview, .v3-actual-pronunciation-preview)
+  > textarea.ui-input {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
 /*
  * 收起态输入框上的连读弧：盖一层与输入框同排版的透明文字，只给弧线定位。
  * 字体、边框宽度照抄到外层；内边距照抄到随滚动平移的内层，内层只用右外边距扣掉滚动条；点击穿透到输入框。

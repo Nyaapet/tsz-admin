@@ -47,3 +47,63 @@
   > .v3-accent-convert.ui-btn:hover:not(:disabled) {
   color: var(--ui-color-primary);
 }
+
+/* 内容设置沿用原有排版，只精修控件自身的边界、焦点和悬停状态。 */
+.word-content-panel .v3-content-window-header .ui-btn {
+  color: var(--ui-color-text-secondary);
+  border-radius: var(--ui-border-radius-full);
+}
+
+.word-content-panel
+  .v3-content-window-header
+  .ui-btn:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--ui-color-text);
+  background: var(--ui-color-fill-secondary);
+}
+
+.word-content-panel .v3-content-window-handle:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: var(--ui-focus-offset);
+}
+
+.word-content-panel .v3-content-rule-control .ui-switch:hover:not(:disabled) {
+  box-shadow: var(--ui-shadow-xs);
+}
+
+.word-content-panel .v3-content-rule-control .ui-switch:focus-visible {
+  outline: var(--ui-focus-ring);
+  outline-offset: var(--ui-focus-offset);
+}
+
+.word-content-panel .v3-content-label-list .v3-content-label {
+  border-color: var(--ui-color-border-secondary);
+  background: var(--ui-color-fill-alter);
+}
+
+.word-content-panel .v3-content-label-list .v3-content-label:focus-within,
+.word-content-panel .v3-content-label-list .v3-content-label:hover {
+  border-color: var(--ui-color-primary-border);
+  color: var(--ui-color-text);
+  background: var(--ui-color-primary-bg);
+}
+
+.word-content-panel
+  .v3-content-label
+  .ui-btn:is(:hover, :focus-visible):not(:disabled) {
+  color: var(--ui-color-primary);
+  background: var(--ui-color-primary-bg);
+}
+
+.word-content-panel > footer .ui-btn:is(:hover, :focus-visible):not(:disabled) {
+  box-shadow: var(--ui-shadow-xs);
+}
+
+/* 内容较少时让底栏贴近正文，内容较多时仍由正文区负责滚动。 */
+.v3-content-window.word-content-panel[data-form-studio]:not(.is-collapsed) {
+  height: auto;
+}
+
+.word-content-panel[data-form-studio] .v3-content-window-body {
+  flex: 0 1 auto;
+  padding-bottom: 0;
+}

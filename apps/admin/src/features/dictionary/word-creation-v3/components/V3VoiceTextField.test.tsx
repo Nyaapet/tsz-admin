@@ -2009,6 +2009,9 @@ it("grammar 富文本位于紧凑组背景上方，透明输入框覆盖长预�
   expect(fieldCss).toMatch(
     /\.v3-grammar-preview\s*>\s*textarea\.ui-input\s*\{[^}]*height:\s*100%\s*!important;[^}]*max-height:\s*none\s*!important;/su
   );
+  expect(fieldCss).toMatch(
+    /\[data-form-studio\][\s\S]*\.v3-voice-text-field-compact\[data-focus-group="true"\][\s\S]*:is\(\.v3-grammar-preview, \.v3-actual-pronunciation-preview\)[\s\S]*>\s*textarea\.ui-input\s*\{[^}]*height:\s*100%\s*!important;[^}]*min-height:\s*0\s*!important;[^}]*max-height:\s*none\s*!important;/su
+  );
 });
 
 it("字典音标收起态不叠弧线层", () => {

@@ -163,6 +163,8 @@ export interface V3VoiceTextFieldProps<
   editingEnabled?: boolean;
   /** 独立正文编辑直接展示可输入文字的编辑器；其他字段仍使用输入框入口。 */
   presentation?: "field" | "editor" | "settings";
+  /** 内容设置窗口内的输入、操作按钮使用组合控件焦点反馈。 */
+  compactFocusGroup?: boolean;
   /**
    * 这段正文挂在哪一侧。英美分栏的字段传 uk / us，音色和录音归属都只留那一侧；
    * 通用栏传 common 或不传，不做筛选。
@@ -234,6 +236,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   recommendationArea,
   editingEnabled = true,
   presentation = "field",
+  compactFocusGroup = false,
   dialect,
   textLinks,
   restoreTextLinksOnCorrection,
@@ -1129,7 +1132,13 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       // 无连读时用自然高度；有连读时显式设置最小行数。
       // 单改 padding 不会触发 antd autoSize，须切换 minRows，确保只增删标记也重测且不重挂输入框。
       autoSize={{
-        minRows: liaisons ? (largePreview ? 1 : 2) : undefined,
+        minRows: liaisons
+          ? largePreview
+            ? 1
+            : 2
+          : compactFocusGroup
+            ? 1
+            : undefined,
         maxRows: 6
       }}
       style={
@@ -1266,7 +1275,11 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       <>
         {feedbackHolder}
         {leadingAction || trailingAction ? (
-          <Space.Compact block className="v3-voice-text-field-compact">
+          <Space.Compact
+            block
+            focusGroup={compactFocusGroup}
+            className="v3-voice-text-field-compact"
+          >
             {leadingAction}
             {mode === "grammar" ||
             mode === "spelling" ||
@@ -1294,7 +1307,11 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
         contentReadOnly && !associationsReadOnly ? false : undefined
       }
     >
-      <Space.Compact block className="v3-voice-text-field-compact">
+      <Space.Compact
+        block
+        focusGroup={compactFocusGroup}
+        className="v3-voice-text-field-compact"
+      >
         {leadingAction}
         {collapsedField}
         {trailingAction}
