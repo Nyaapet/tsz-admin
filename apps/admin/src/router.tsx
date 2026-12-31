@@ -127,6 +127,14 @@ export const router = createBrowserRouter([
             })
           },
           {
+            ...ADMIN_PAGE_ROUTES.recognition,
+            lazy: async () => ({
+              Component: (
+                await import("@/features/recognition/RecognitionPage")
+              ).RecognitionPage
+            })
+          },
+          {
             ...ADMIN_PAGE_ROUTES.lookupIssues,
             lazy: async () => ({
               Component: (
