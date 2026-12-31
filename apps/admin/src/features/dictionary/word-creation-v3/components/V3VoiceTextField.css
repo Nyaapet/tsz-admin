@@ -96,6 +96,16 @@
   overflow-y: auto;
 }
 
+/* 富文本预览的透明输入层必须继续跟随可见预览内容撑高。 */
+[data-form-studio]
+  .v3-voice-text-field-compact[data-focus-group="true"]
+  :is(.v3-grammar-preview, .v3-actual-pronunciation-preview)
+  > textarea.ui-input {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
 /*
  * 收起态输入框上的连读弧：盖一层与输入框同排版的透明文字，只给弧线定位。
  * 字体、边框宽度照抄到外层；内边距照抄到随滚动平移的内层，内层只用右外边距扣掉滚动条；点击穿透到输入框。
