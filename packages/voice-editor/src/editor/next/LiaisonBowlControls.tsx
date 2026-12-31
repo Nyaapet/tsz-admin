@@ -1,4 +1,6 @@
+import { VoiceDialog } from "../dialog";
 import {
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -135,6 +137,7 @@ interface Props {
   onCommit: (bowl: LiaisonBowl) => void;
 }
 export function LiaisonBowlControls(props: Props) {
+  const inPronunciation = !!useContext(VoiceDialog)?.pronunciation;
   const { compact, arc, bowl, preview, target, disabled, onCommit, onTarget } =
     props;
   const { t } = useVoiceEditorTranslation();
@@ -189,9 +192,11 @@ export function LiaisonBowlControls(props: Props) {
           onChange={onTarget}
         />
       )}
+      {inPronunciation && <span>{t("ipa_direction")}</span>}
       {compact && (
         <Segmented<"vertical" | "horizontal">
           className="tsz-ve-precision-tabs"
+          aria-label={inPronunciation ? t("ipa_direction") : undefined}
           size="small"
           value={group}
           options={[
@@ -208,9 +213,11 @@ export function LiaisonBowlControls(props: Props) {
           }}
         />
       )}
+      {inPronunciation && <span>{t("ipa_target")}</span>}
       {compact && (
         <Segmented<BowlTarget>
           className="tsz-ve-precision-objects"
+          aria-label={inPronunciation ? t("ipa_target") : undefined}
           size="small"
           value={visibleTarget}
           options={groupTargets}
@@ -221,6 +228,7 @@ export function LiaisonBowlControls(props: Props) {
           }}
         />
       )}
+      {inPronunciation && <span>{t("ipa_offset")}</span>}
       <div className={compact ? "tsz-ve-precision-ranges" : undefined}>
         {controls}
       </div>

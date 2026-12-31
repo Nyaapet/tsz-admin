@@ -517,6 +517,9 @@ export function AnnotationStrip({
 
   const renderWhitespace = (value: string, from: number) =>
     !inlineLayout &&
+    !(
+      inputDataAttributes?.["aria-invalid"] === "true" && value.includes("\t")
+    ) &&
     !marks.passthrough.some(
       (annotation) =>
         annotation.type === "underline" &&

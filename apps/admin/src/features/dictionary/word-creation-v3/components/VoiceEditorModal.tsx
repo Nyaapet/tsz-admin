@@ -1,23 +1,29 @@
 import type { ModalProps } from "@tsz/ui/admin/overlays";
-import { useFormDialogFocus, VoiceDialog } from "@tsz/voice-editor/dialog";
+import {
+  type PronunciationDialog,
+  useFormDialogFocus,
+  VoiceDialog
+} from "@tsz/voice-editor/dialog";
 import { LexiconEditorModal } from "../../LexiconEditorModal";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 export function VoiceEditorModal({
   title,
+  pronunciation,
   formSettings = false,
   entryText = false,
   children,
   renderEditorFooter,
   ...props
 }: Omit<ModalProps, "footer"> & {
+  pronunciation?: PronunciationDialog;
   formSettings?: boolean;
   /** 词义页的通栏正文与词形配音共用工具栏和音色目录。 */
   entryText?: boolean;
   renderEditorFooter?: (actions: ReactNode) => ReactNode;
 }) {
   const studio = formSettings || entryText;
-  useFormDialogFocus(studio && !!props.open);
+  useFormDialogFocus((studio || !!pronunciation) && !!props.open);
   const [history, setHistory] = useState<HTMLDivElement | null>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -96,7 +102,9 @@ export function VoiceEditorModal({
       )}
     >
       <div ref={setHistory} className="lexicon-dialog-history" />
-      <VoiceDialog.Provider value={{ history, actions, formSettings: studio }}>
+      <VoiceDialog.Provider
+        value={{ history, actions, formSettings: studio, pronunciation }}
+      >
         {children}
       </VoiceDialog.Provider>
     </LexiconEditorModal>

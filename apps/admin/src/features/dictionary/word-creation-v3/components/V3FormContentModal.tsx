@@ -1,3 +1,4 @@
+import type { PronunciationKeyboardMode } from "@tsz/voice-editor/dialog";
 import { createRef } from "react";
 import { type VoiceTarget, FormStudioContext } from "./formAccentEditors";
 import { LexiconEditorModal } from "../../LexiconEditorModal";
@@ -739,6 +740,7 @@ export function V3FormContentModal({
     setLabels(next);
   };
   const [accentEditors] = useState(() => ({
+    keyboard: createRef<PronunciationKeyboardMode>(),
     uk: createRef<HTMLButtonElement>(),
     us: createRef<HTMLButtonElement>()
   }));

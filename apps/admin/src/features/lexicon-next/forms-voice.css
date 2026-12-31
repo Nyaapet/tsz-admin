@@ -30,13 +30,7 @@
   flex: 1;
   min-height: 0;
 }
-.forms-ipa-modal .ui-modal-container {
-  height: 410px;
-}
-.forms-ipa-modal:has(.mark-accents) .ui-modal-container {
-  height: 448px;
-}
-:is(.forms-ipa-modal, .forms-pool-modal) .ui-modal-body {
+.forms-pool-modal .ui-modal-body {
   flex: 1;
 }
 .forms-editor-loading {
@@ -124,40 +118,6 @@
 }
 .forms-voice-modal .tsz-ve-ipa-stage:focus-within {
   border-color: var(--ui-color-primary-border);
-}
-.forms-ipa-modal .ui-modal-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-3);
-}
-.forms-ipa-modal .mark-accents {
-  box-sizing: border-box;
-  margin-bottom: 0;
-  padding: var(--ui-space-2) var(--ui-space-3);
-  border: 1px solid var(--ui-color-border-secondary);
-  border-radius: var(--ui-border-radius-lg);
-  background: var(--ui-color-fill-alter);
-}
-.forms-ipa-modal .mark-accents .mark-choice {
-  gap: var(--ui-space-3);
-}
-.forms-ipa-modal .mark-accents strong {
-  padding-inline-start: var(--ui-space-3);
-}
-.forms-ipa-modal .tsz-ve-ipa-stage {
-  padding: var(--ui-space-4);
-}
-.forms-ipa-modal .tsz-ve-ipa-actions {
-  margin-top: var(--ui-space-3);
-  padding-top: var(--ui-space-3);
-  border-top: 1px solid var(--ui-color-border-secondary);
-}
-.forms-ipa-modal .tsz-ve-ipa-actions > span {
-  font-variant-numeric: tabular-nums;
-}
-.forms-ipa-modal .tsz-ve-ipa-keys {
-  padding-block: var(--ui-space-3);
-  border-top: 1px solid var(--ui-color-border-secondary);
 }
 .forms-voice-modal .tsz-ve-local-pool[data-settings] .tsz-ve-chooser {
   display: flex;
