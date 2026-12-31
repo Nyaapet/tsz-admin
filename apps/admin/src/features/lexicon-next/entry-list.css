@@ -202,11 +202,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.lexicon-pending-search:not(:empty) {
-  margin-top: 9px;
-  color: var(--ui-color-warning);
-  font-size: var(--ui-font-size-compact);
-}
 .lexicon-library .word-active-filters {
   font-size: var(--ui-font-size-compact);
   gap: var(--ui-space-2);

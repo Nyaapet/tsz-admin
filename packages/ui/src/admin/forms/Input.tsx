@@ -154,6 +154,7 @@ const TextInput = forwardRef<HTMLInputElement, InputProps>(function TextInput(
   const input = (
     <ShadcnInput
       {...props}
+      unstyled
       ref={inputRef}
       data-shadcn-input="true"
       data-ui-clearable={allowClear || undefined}
@@ -574,6 +575,7 @@ export function InputNumber<T extends NumericValue = number>({
       <span className="ui-input-number-input-wrap">
         <ShadcnInput
           {...props}
+          unstyled
           type="text"
           inputMode={props.inputMode ?? "decimal"}
           data-shadcn-input="true"
