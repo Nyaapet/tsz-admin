@@ -3,7 +3,6 @@ import { createContext, useLayoutEffect, type ReactNode } from "react";
 export type PronunciationKeyboardMode =
   "common" | "all" | "single" | "double" | "consonant" | "mark";
 export interface PronunciationDialog {
-  originalText: string;
   keyboard: PronunciationKeyboardMode;
   onKeyboardChange: (mode: PronunciationKeyboardMode) => void;
   feedback?: ReactNode;

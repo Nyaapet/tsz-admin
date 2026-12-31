@@ -66,7 +66,6 @@
 .forms-ipa-modal .ipa-accents,
 .forms-ipa-modal .ipa-accent,
 .forms-ipa-modal .ipa-error,
-.forms-ipa-modal .tsz-ipa-original,
 .forms-ipa-modal .tsz-ipa-key-heading,
 .forms-ipa-modal .tsz-ipa-key-row,
 .forms-ipa-modal .tsz-ipa-tools,
@@ -246,25 +245,6 @@
   --ipa-size: var(--ui-font-size-display);
   font-size: var(--ipa-size);
 }
-.forms-ipa-modal .tsz-ve-ipa-stage:has(.tsz-ipa-original) {
-  --ipa-stage-height: 90px;
-}
-.forms-ipa-modal .tsz-ipa-original {
-  justify-content: center;
-  padding: 0 var(--ui-space-3) var(--ui-space-3);
-  margin-top: calc(-1 * var(--ui-space-2));
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-sm);
-}
-.forms-ipa-modal .tsz-ipa-original > span:first-child {
-  flex: none;
-}
-.forms-ipa-modal .tsz-ipa-original .tsz-phonetics {
-  font-size: var(--ui-font-size-section);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .forms-ipa-modal .tsz-ipa-keys {
   display: grid;
   gap: var(--ipa-key-gap);
@@ -432,9 +412,6 @@
     :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
     --ipa-size: calc(var(--ui-font-size-display) * 1.32);
   }
-  .forms-ipa-modal .tsz-ve-ipa-stage:has(.tsz-ipa-original) {
-    --ipa-stage-height: 68px;
-  }
   .forms-ipa-modal .tsz-ipa-adjustment {
     padding: var(--ui-space-2);
   }
@@ -452,5 +429,245 @@
   }
   .forms-ipa-modal .v3-ipa-shortcut {
     display: none;
+  }
+}
+
+/* Apple-style refinement for the pronunciation workspace. The layout and behavior stay unchanged. */
+.ui-modal.forms-ipa-modal .ui-modal-container {
+  border-color: var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius-xl);
+  background: var(--ui-color-bg-container);
+  box-shadow: var(--ui-shadow-overlay);
+}
+
+.forms-ipa-modal .ui-modal-header {
+  padding-bottom: var(--ui-space-4);
+  margin-bottom: var(--ui-space-4);
+}
+
+.forms-ipa-modal .ui-modal-title {
+  letter-spacing: -0.02em;
+}
+
+.forms-ipa-modal .ui-modal-close {
+  transition:
+    background var(--ui-motion-duration) var(--ui-motion-easing),
+    color var(--ui-motion-duration) var(--ui-motion-easing);
+}
+
+.forms-ipa-modal .ui-modal-close:hover {
+  color: var(--ui-color-text);
+  background: var(--ui-color-fill-secondary);
+}
+
+.forms-ipa-modal .ipa-context {
+  box-sizing: border-box;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius-lg);
+  background: var(--ui-color-fill-alter);
+}
+
+.forms-ipa-modal .ipa-word {
+  gap: var(--ui-space-3);
+}
+
+.forms-ipa-modal .ipa-word strong {
+  font-size: var(--ui-font-size-section);
+  font-weight: var(--ui-font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.forms-ipa-modal .ipa-word span {
+  padding-inline-start: var(--ui-space-3);
+}
+
+.forms-ipa-modal .ipa-accents .ui-segmented {
+  border-radius: var(--ui-border-radius-group);
+  background: var(--ui-color-fill-secondary);
+}
+
+.forms-ipa-modal .ipa-accents .ui-segmented-item {
+  min-height: var(--ui-control-height);
+}
+
+.forms-ipa-modal .tsz-ve-ipa .tsz-ve-ipa-stage {
+  border-color: var(--ui-color-border-secondary);
+  background: var(--ui-color-fill-alter);
+  box-shadow: var(--ui-shadow-xs);
+}
+
+.forms-ipa-modal .tsz-ve-ipa .tsz-ve-ipa-stage:focus-within {
+  border-color: var(--ui-color-primary-border);
+  background: var(--ui-color-primary-bg);
+  box-shadow: var(--ui-shadow-focus);
+}
+
+.forms-ipa-modal .tsz-ipa-keys {
+  gap: var(--ui-space-3);
+  margin-top: var(--ui-space-4);
+}
+
+.forms-ipa-modal .tsz-ipa-key-heading {
+  min-height: var(--ui-control-height);
+  padding-bottom: var(--ui-space-2);
+  border-bottom: 1px solid var(--ui-color-border-secondary);
+}
+
+.forms-ipa-modal .tsz-ipa-key-heading > svg {
+  color: var(--ui-color-text-tertiary);
+}
+
+.forms-ipa-modal .tsz-ipa-key-heading .ui-btn {
+  min-height: var(--ui-control-height-sm);
+  padding-inline: var(--ui-space-2);
+  border-radius: var(--ui-border-radius);
+}
+
+.forms-ipa-modal .tsz-ipa-key-row {
+  gap: var(--ui-space-3);
+}
+
+.forms-ipa-modal .tsz-ipa-key-row > span {
+  width: 4.25em;
+  font-weight: var(--ui-font-weight-medium);
+}
+
+.forms-ipa-modal .tsz-ipa-key-set {
+  gap: var(--ui-space-2);
+}
+
+.forms-ipa-modal .tsz-ipa-key-set .ui-btn {
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  background: var(--ui-color-bg-container);
+  box-shadow: none;
+  transition:
+    background var(--ui-motion-duration) var(--ui-motion-easing),
+    border-color var(--ui-motion-duration) var(--ui-motion-easing),
+    color var(--ui-motion-duration) var(--ui-motion-easing);
+}
+
+.forms-ipa-modal .tsz-ipa-key-set .ui-btn:hover:not(:disabled) {
+  border-color: var(--ui-color-border-hover);
+  background: var(--ui-color-fill-secondary);
+  color: var(--ui-color-text);
+}
+
+.forms-ipa-modal .tsz-ipa-key-set .ui-btn:active:not(:disabled),
+.forms-ipa-modal .tsz-ipa-key-set .ui-btn:focus-visible:not(:disabled) {
+  border-color: var(--ui-color-primary-border);
+  background: var(--ui-color-primary-bg);
+  color: var(--ui-color-primary-ink);
+}
+
+.forms-ipa-modal .tsz-ipa-key-set .ui-btn:disabled {
+  border-color: var(--ui-color-border-secondary);
+  box-shadow: none;
+}
+
+.forms-ipa-modal .tsz-ipa-tools {
+  min-height: var(--ui-control-height);
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: 1px solid var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius-lg);
+  background: var(--ui-color-fill-alter);
+}
+
+.forms-ipa-modal .tsz-ipa-tools > span:first-child {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+
+.forms-ipa-modal .tsz-ipa-adjustment {
+  border-color: var(--ui-color-border-secondary);
+  background: var(--ui-color-fill-alter);
+  box-shadow: var(--ui-shadow-xs);
+}
+
+.forms-ipa-modal .tsz-ipa-adjustment .ui-segmented {
+  border-radius: var(--ui-border-radius-group);
+  background: var(--ui-color-fill-secondary);
+}
+
+.forms-ipa-modal
+  .tsz-ipa-adjustment
+  .tsz-ve-bowl-value
+  :is(.tsz-ve-bowl-input.ui-input-affix-wrapper, output),
+.forms-ipa-modal .tsz-ipa-adjustment .tsz-ve-bowl-value .ui-btn {
+  border-color: var(--ui-color-border-secondary);
+  border-radius: var(--ui-border-radius);
+  background: var(--ui-color-bg-container);
+  box-shadow: none;
+}
+
+.forms-ipa-modal .ui-modal-footer {
+  border-top-color: var(--ui-color-border-secondary);
+}
+
+.forms-ipa-modal .ui-modal-footer .ui-btn:not(.ui-btn-primary) {
+  border-color: var(--ui-color-border-secondary);
+  background: var(--ui-color-bg-container);
+}
+
+.forms-ipa-modal
+  .ui-modal-footer
+  .ui-btn:not(.ui-btn-primary):hover:not(:disabled) {
+  border-color: var(--ui-color-border-hover);
+  background: var(--ui-color-fill-secondary);
+}
+
+@media (max-height: 610px) {
+  .forms-ipa-modal .ipa-context {
+    padding-block: var(--ui-space-1);
+  }
+
+  .forms-ipa-modal .tsz-ipa-keys {
+    gap: var(--ui-space-2);
+    margin-top: var(--ui-space-3);
+  }
+
+  .forms-ipa-modal .tsz-ipa-key-heading {
+    padding-bottom: var(--ui-space-1);
+  }
+}
+
+@media (max-height: 475px) {
+  .ui-modal-wrap .ui-modal.forms-ipa-modal {
+    --ipa-gap: var(--ui-space-2);
+    --ipa-inset: var(--ui-space-2);
+    --ipa-key-gap: var(--ui-space-1);
+    --ipa-key-height: var(--ui-control-height-sm);
+    --ipa-stage-height: 72px;
+  }
+
+  .forms-ipa-modal .ui-modal-header {
+    padding-bottom: var(--ui-space-1);
+    margin-bottom: var(--ui-space-2);
+  }
+
+  .forms-ipa-modal .ipa-context {
+    padding-block: var(--ui-space-1);
+    margin-bottom: var(--ui-space-2);
+  }
+
+  .forms-ipa-modal .tsz-ipa-keys {
+    gap: var(--ui-space-1);
+    margin-top: var(--ui-space-2);
+  }
+
+  .forms-ipa-modal .tsz-ipa-key-heading {
+    min-height: var(--ui-control-height-sm);
+    padding-bottom: 0;
+  }
+
+  .forms-ipa-modal .tsz-ipa-key-set .ui-btn {
+    height: var(--ui-control-height-sm);
+    min-height: var(--ui-control-height-sm);
+  }
+
+  .forms-ipa-modal .ui-modal-footer {
+    margin-top: var(--ui-space-2);
+    padding-top: var(--ui-space-2);
   }
 }

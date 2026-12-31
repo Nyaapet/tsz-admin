@@ -1242,7 +1242,6 @@ export const voiceEditorMessages = {
   ipa_primary_stress: ["主重音", "主重音", "Primary stress"],
   ipa_secondary_stress: ["次重音", "次重音", "Secondary stress"],
   ipa_length: ["长音", "長音", "Long"],
-  ipa_original: ["原发音", "原發音", "Original"],
   ipa_direction: ["调整方向", "調整方向", "Direction"],
   ipa_target: ["调整位置", "調整位置", "Target"],
   ipa_offset: ["偏移量", "偏移量", "Offset"],
