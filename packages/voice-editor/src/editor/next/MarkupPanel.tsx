@@ -530,8 +530,9 @@ export function MarkupPanel({
               ? undefined
               : marks.liaisons.length
           }
+          awaitingEnd={!!(isIpa && dialog?.pronunciation && draft.start)}
           selection={
-            (selectionText || draft.start) &&
+            (selectionText || (draft.start && !dialog?.pronunciation)) &&
             topTools.find((tool) => tool.key === "liaison")?.content
           }
           adjustment={

@@ -1,9 +1,19 @@
-import { createContext, useLayoutEffect } from "react";
+import { createContext, useLayoutEffect, type ReactNode } from "react";
+
+export type PronunciationKeyboardMode =
+  "common" | "all" | "single" | "double" | "consonant" | "mark";
+export interface PronunciationDialog {
+  originalText: string;
+  keyboard: PronunciationKeyboardMode;
+  onKeyboardChange: (mode: PronunciationKeyboardMode) => void;
+  feedback?: ReactNode;
+}
 
 /** 仅弹窗编辑器把历史和保存操作放到滚动正文之外，内嵌编辑器仍由宿主排版。 */
 export const VoiceDialog = createContext<{
   history: HTMLElement | null;
   formSettings?: boolean;
+  pronunciation?: PronunciationDialog;
   actions: HTMLElement | null;
 } | null>(null);
 

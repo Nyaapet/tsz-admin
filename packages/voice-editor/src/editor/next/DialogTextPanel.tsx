@@ -27,10 +27,10 @@ import {
 import { useVoiceEditorTranslation } from "../i18n";
 import type { MarkupPanelProps } from "./MarkupPanel";
 import { LiaisonIcon } from "./ToolPanels";
-import { usesCompactPronunciation } from "../dialog";
+import { commonSymbols, PronunciationKeyboard } from "./PronunciationKeyboard";
+import { VoiceDialog, usesCompactPronunciation } from "../dialog";
 import "./dialogText.css";
 
-const common = ["ə", "æ", "ɪ", "ʌ", "ɑː", "ɔː", "ʊ", "ŋ", "θ", "ð"];
 const extra = [
   "ɡ",
   "ʃ",
@@ -81,6 +81,7 @@ type Props = Pick<
   hint?: ReactNode;
   children: ReactNode;
   count?: number;
+  awaitingEnd?: boolean;
   selection?: ReactNode;
   adjustment?: ReactNode;
 };
@@ -107,12 +108,16 @@ export function DialogTextPanel({
   textReadOnly,
   text,
   count,
+  awaitingEnd,
   selection,
   adjustment,
   resetLiaison,
   onRemoveLiaison
 }: Props) {
   const { t } = useVoiceEditorTranslation();
+  const dialog = useContext(VoiceDialog);
+  const ipa = phonetic ? dialog?.pronunciation : undefined;
+  const isPronunciationDialog = !!ipa;
   const [expanded, setExpanded] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const [dialogContainer, setDialogContainer] = useState<HTMLElement>();
@@ -126,6 +131,22 @@ export function DialogTextPanel({
   );
   const layer = useContext(OverlayLayer);
   const adjusting = Boolean(adjustment);
+  const restoreFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!isPronunciationDialog) return;
+    if (adjusting) {
+      restoreFocus.current = true;
+      focusAdjustment();
+      // 选区浮层卸载会释放焦点，等它关闭后再检查一次，避免打断用户移动焦点。
+      const frame = requestAnimationFrame(() => {
+        if (document.activeElement === document.body) focusAdjustment();
+      });
+      return () => cancelAnimationFrame(frame);
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      (adjustmentTrigger.current ?? input())?.focus({ preventScroll: true });
+    }
+  }, [adjusting, isPronunciationDialog]);
   useLayoutEffect(() => {
     setDialogContainer(
       container.current?.closest<HTMLElement>('[role="dialog"]') ?? undefined
@@ -140,8 +161,11 @@ export function DialogTextPanel({
   const insertion = useRef<{ value: string; caret: number } | null>(null);
   useLayoutEffect(() => {
     const field = container.current?.querySelector("textarea");
-    if (field && !field.readOnly) field.focus({ preventScroll: true });
-  }, []);
+    if (!field || field.readOnly) return;
+    field.focus({ preventScroll: true });
+    if (isPronunciationDialog)
+      field.setSelectionRange(field.value.length, field.value.length);
+  }, [isPronunciationDialog]);
   useLayoutEffect(() => {
     const pending = insertion.current;
     insertion.current = null;
@@ -159,7 +183,11 @@ export function DialogTextPanel({
       return;
     }
     insertion.current = { value, caret: start + symbol.length };
-    onTextChange(value, false);
+    onTextChange(
+      value,
+      false,
+      ipa ? Array.from(value.slice(0, start + symbol.length)).length : undefined
+    );
   }
   function finish() {
     onOpenToolChange("text");
@@ -181,13 +209,13 @@ export function DialogTextPanel({
     target?.focus({ preventScroll: true });
   }
   useLayoutEffect(() => {
-    if (adjustment) focusAdjustment();
-  }, [adjustment]);
+    if (!isPronunciationDialog && adjustment) focusAdjustment();
+  }, [adjustment, isPronunciationDialog]);
   useEffect(() => {
-    if (!adjustment) return;
+    if (isPronunciationDialog || !adjustment) return;
     const timer = setTimeout(focusAdjustment, 0);
     return () => clearTimeout(timer);
-  }, [adjustment]);
+  }, [adjustment, isPronunciationDialog]);
   const history = (
     <span
       className="tsz-ve-ipa-history"
@@ -249,7 +277,7 @@ export function DialogTextPanel({
           settings ? "tsz-ve-ipa-stage tsz-ve-sound-stage" : "tsz-ve-ipa-stage"
         }
       >
-        {!readOnly && hint !== null && (
+        {!ipa && !readOnly && hint !== null && (
           <div
             className={
               settings ? "tsz-ve-top-tools tsz-ve-ipa-hint" : "tsz-ve-ipa-hint"
@@ -282,7 +310,7 @@ export function DialogTextPanel({
             container={dialogContainer}
             collisionBoundary={dialogContainer}
             style={{ zIndex: layer + 60 }}
-            side="bottom"
+            side={ipa ? "top" : "bottom"}
             sideOffset={6}
             onOpenAutoFocus={(event) => event.preventDefault()}
             onCloseAutoFocus={(event) => event.preventDefault()}
@@ -312,7 +340,15 @@ export function DialogTextPanel({
             </div>
           </PopoverContent>
         </Popover>
-        {!readOnly && (
+        {ipa && ipa.originalText && ipa.originalText !== text && (
+          <div className="tsz-ipa-original">
+            <span>{t("ipa_original")}</span>
+            <span className="tsz-phonetics" title={ipa.originalText}>
+              {ipa.originalText}
+            </span>
+          </div>
+        )}
+        {!ipa && !readOnly && (
           <div
             role="toolbar"
             aria-label={t("annotation_toolbar")}
@@ -430,10 +466,100 @@ export function DialogTextPanel({
           </div>
         )}
       </div>
-      {phonetic && !readOnly && !textReadOnly && (
+      {ipa?.feedback}
+      {ipa && !textReadOnly && (
+        <>
+          <div
+            role="toolbar"
+            aria-label={t("annotation_toolbar")}
+            aria-owns={showSelection ? selectionId : undefined}
+            className="tsz-ipa-tools"
+          >
+            {awaitingEnd && (
+              <>
+                <span role="status">
+                  <LiaisonIcon />
+                  {t("ipa_waiting_for_end")}
+                </span>
+                <Button
+                  type="link"
+                  size="small"
+                  onClick={finish}
+                  disabled={readOnly}
+                >
+                  {t("cancel_liaison")}
+                </Button>
+              </>
+            )}
+            {!!count && !adjustment && !awaitingEnd && (
+              <>
+                <span>
+                  <LiaisonIcon />
+                  {t("ipa_count", { p0: count })}
+                </span>
+                <Button
+                  ref={adjustmentTrigger}
+                  disabled={readOnly}
+                  size="small"
+                  type="link"
+                  onClick={() => onOpenToolChange("liaison-adjust")}
+                >
+                  {t("adjust_liaison_arc")}
+                </Button>
+              </>
+            )}
+            {adjustment && (
+              <>
+                <span>
+                  <LiaisonIcon />
+                  {t("adjust_liaison_arc")}
+                </span>
+                {resetLiaison}
+                <Button
+                  danger
+                  disabled={readOnly}
+                  size="small"
+                  type="text"
+                  icon={<Trash2Icon />}
+                  onClick={onRemoveLiaison}
+                >
+                  {t("ipa_remove")}
+                </Button>
+                <Button
+                  type="link"
+                  disabled={readOnly}
+                  size="small"
+                  onClick={finishToTrigger}
+                >
+                  {t("ipa_done")}
+                </Button>
+              </>
+            )}
+          </div>
+          {adjustment ? (
+            <div
+              ref={adjustmentContent}
+              role="group"
+              aria-label={t("adjust_liaison_arc")}
+              className="tsz-ipa-adjustment"
+            >
+              {adjustment}
+            </div>
+          ) : (
+            <PronunciationKeyboard
+              hasNotice={Boolean(count || awaitingEnd || ipa.feedback)}
+              keyboard={ipa.keyboard}
+              onKeyboardChange={ipa.onKeyboardChange}
+              disabled={readOnly}
+              insert={insert}
+            />
+          )}
+        </>
+      )}
+      {!ipa && phonetic && !readOnly && !textReadOnly && (
         <div className="tsz-ve-ipa-keys">
           <span>{t("ipa_common")}</span>
-          {common.map(symbolButton)}
+          {commonSymbols.map(symbolButton)}
           <Button
             size="small"
             className="tsz-ve-ipa-expand"

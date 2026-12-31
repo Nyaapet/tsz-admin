@@ -1,3 +1,4 @@
+import type { PronunciationKeyboardMode } from "@tsz/voice-editor/dialog";
 import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
 import { VoiceAudioTasksContext, VoiceSaveContext } from "../voiceSaveContext";
 import { PronunciationPreviewProvider } from "../../word-creation/PronunciationPreview";
@@ -18,7 +19,8 @@ import type {
   TextLinkV3,
   VoiceProfileV3
 } from "@tsz/types";
-import { useRef, useState } from "react";
+import { createRef, useRef, useState } from "react";
+import { FormStudioContext } from "./formAccentEditors";
 
 import type { AudioUploadAdapter, VoiceSetting } from "@tsz/voice-editor/types";
 
@@ -1846,7 +1848,11 @@ it.each([
     fireEvent.change(screen.getByLabelText(label), {
       target: { value: "pic it up" }
     });
-    fireEvent.click(screen.getByRole("button", { name: "确认修改" }));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: mode === "actual-pron" ? "移除并修改" : "确认修改"
+      })
+    );
     fireEvent.click(screen.getByLabelText(`完成${label}编辑`));
     expect(anchors()).toEqual([]);
     expect(
@@ -3647,3 +3653,291 @@ it.each(["已有音标", "从空白粘贴"])(
     );
   }
 );
+
+describe("实际发音弹窗", () => {
+  // 使用 rc-dialog 的真实 ID，嵌套确认框和外层弹窗需要独立的可访问名称。
+  beforeEach(() => vi.stubEnv("NODE_ENV", "development"));
+  afterEach(() => vi.unstubAllEnvs());
+  async function openPronunciation(
+    text = "ˈmʌnkɪ",
+    save = vi.fn().mockResolvedValue(true)
+  ) {
+    const change = vi.fn();
+    render(
+      <VoiceSaveContext.Provider value={{ save }}>
+        <V3VoiceTextField
+          mode="actual-pron"
+          actualSpelling="monkey"
+          ariaLabel="实际发音"
+          dialect="common"
+          nodeId="reading"
+          field="actual_pron"
+          value={{ version: 2, text, annotations: [] }}
+          onChange={change}
+        />
+      </VoiceSaveContext.Provider>
+    );
+    fireEvent.click(screen.getByLabelText("打开实际发音编辑器"));
+    const modal = within(await screen.findByRole("dialog"));
+    const input = await modal.findByRole<HTMLTextAreaElement>(
+      "textbox",
+      { name: "实际发音" },
+      { timeout: 10000 }
+    );
+    return {
+      modal,
+      input,
+      change,
+      save,
+      submit: modal.getByLabelText("保存实际发音修改")
+    };
+  }
+
+  it("口音切换保留键盘和当前侧焦点，未完成连读时不能跨侧覆盖", async () => {
+    const editors = {
+      uk: createRef<HTMLButtonElement>(),
+      us: createRef<HTMLButtonElement>(),
+      keyboard: createRef<PronunciationKeyboardMode>()
+    };
+    const save = vi.fn().mockResolvedValue(true);
+    render(
+      <FormStudioContext.Provider value={{ editors }}>
+        <VoiceSaveContext.Provider value={{ save }}>
+          {(["uk", "us"] as const).map((side) => (
+            <V3VoiceTextField
+              key={side}
+              mode="actual-pron"
+              actualSpelling="pick it up"
+              dialect={side}
+              ariaLabel={side + "实际发音"}
+              nodeId={side}
+              field="actual_pron"
+              pronunciationIndex={1}
+              value={{
+                version: 2,
+                text: side === "uk" ? "pɪk ɪt ʌp" : "pɪk ət ʌp",
+                annotations: []
+              }}
+              onChange={vi.fn()}
+            />
+          ))}
+        </VoiceSaveContext.Provider>
+      </FormStudioContext.Provider>
+    );
+    fireEvent.click(screen.getByLabelText("打开uk实际发音编辑器"));
+    fireEvent.click(await screen.findByRole("button", { name: "全部音标" }));
+    fireEvent.click(screen.getByRole("radio", { name: "美式" }));
+    const modal = within(await screen.findByRole("dialog"));
+    expect(modal.getByText("第 1 条发音")).toBeVisible();
+    expect(modal.getByRole("button", { name: "仅看常用" })).toBeVisible();
+    const input = modal.getByRole<HTMLTextAreaElement>("textbox");
+    await waitFor(() => expect(input).toHaveFocus());
+    expect(input).toHaveValue("pɪk ət ʌp");
+    expect(input.selectionStart).toBe(input.value.length);
+    input.setSelectionRange(2, 3);
+    fireEvent.mouseUp(input);
+    fireEvent.select(input);
+    fireEvent.click(await screen.findByRole("button", { name: "连读起点" }));
+    expect(modal.getByRole("radio", { name: "英式" })).toBeDisabled();
+    expect(modal.getByRole("button", { name: "应用到词形" })).toBeDisabled();
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true });
+    expect(save).not.toHaveBeenCalled();
+    const toolbar = modal.getByRole("toolbar", { name: "标注工具栏" });
+    expect(toolbar).toHaveTextContent("已标记起点");
+    fireEvent.click(within(toolbar).getByRole("button", { name: "取消连读" }));
+    expect(modal.getByRole("radio", { name: "英式" })).toBeEnabled();
+  });
+
+  it("完整键盘按组保留全部音标，复合键替换选区后恢复光标，撤销清掉原值提示", async () => {
+    const { modal, input } = await openPronunciation();
+    expect(modal.getByText("英美通用")).toBeVisible();
+    const keys = within(modal.getByRole("group", { name: "音标键盘" }));
+    expect(keys.queryByRole("button", { name: "aɪ" })).toBeNull();
+    input.setSelectionRange(2, 4);
+    fireEvent.select(input);
+    fireEvent.click(keys.getByRole("button", { name: "全部音标" }));
+    for (const [name, count] of [
+      ["单元音", 12],
+      ["双元音", 8],
+      ["辅音", 8],
+      ["标记", 3]
+    ] as const)
+      expect(
+        within(keys.getByRole("group", { name })).getAllByRole("button")
+      ).toHaveLength(count);
+    fireEvent.click(keys.getByRole("button", { name: "aɪ" }));
+    expect(input).toHaveValue("ˈmaɪkɪ");
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(4);
+    expect(modal.getByText("原发音")).toBeVisible();
+    fireEvent.click(modal.getByLabelText("上一步"));
+    expect(input).toHaveValue("ˈmʌnkɪ");
+    expect(modal.queryByText("原发音")).toBeNull();
+    expect(modal.getByLabelText("下一步")).toBeEnabled();
+  });
+  it("点击和快捷键均不能应用空值或控制字符，修正后可再次提交", async () => {
+    const { modal, input, save, submit } = await openPronunciation("");
+    fireEvent.click(submit);
+    expect(save).not.toHaveBeenCalled();
+    expect(input).toHaveFocus();
+    expect(input).toHaveAccessibleDescription("请填写实际发音");
+    fireEvent.change(input, { target: { value: "ˈmʌŋk\tɪ" } });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(modal.getByText(/第 6 个字符.*制表符/)).toBeVisible();
+    expect(input).toHaveValue("ˈmʌŋk\tɪ");
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "ˈmʌŋkɪ" } });
+    expect(input).not.toHaveAttribute("aria-invalid", "true");
+    fireEvent.keyDown(input, {
+      key: "Enter",
+      metaKey: true,
+      isComposing: true
+    });
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true });
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+  });
+  it("连读微调替换键盘，完成后回到触发按钮并保留键盘模式", async () => {
+    const { input, modal } = await openPronunciation("pɪk ɪt ʌp");
+    fireEvent.click(modal.getByRole("button", { name: "全部音标" }));
+    input.focus();
+    input.setSelectionRange(2, 5);
+    fireEvent.mouseUp(input);
+    fireEvent.select(input);
+    fireEvent.click(await screen.findByRole("button", { name: "添加连读" }));
+    expect(modal.getByRole("slider", { name: "整弧" })).toBeVisible();
+    expect(modal.queryByRole("group", { name: "音标键盘" })).toBeNull();
+    fireEvent.click(modal.getByRole("button", { name: "完成" }));
+    expect(modal.getByRole("button", { name: "微调连读弧" })).toHaveFocus();
+    expect(modal.getByRole("button", { name: "aɪ" })).toBeVisible();
+  });
+  it("改字影响连读时明确说明数量，确认后可整体撤销", async () => {
+    const { modal, input } = await openPronunciation("pɪk ɪt ʌp");
+    input.focus();
+    input.setSelectionRange(2, 5);
+    fireEvent.mouseUp(input);
+    fireEvent.select(input);
+    fireEvent.click(await screen.findByRole("button", { name: "添加连读" }));
+    fireEvent.click(modal.getByRole("button", { name: "完成" }));
+    fireEvent.click(modal.getByRole("button", { name: "全部音标" }));
+    input.focus();
+    input.setSelectionRange(2, 3);
+    fireEvent.mouseUp(input);
+    fireEvent.select(input);
+    fireEvent.click(modal.getByRole("button", { name: "aɪ" }));
+    const confirmation = within(
+      screen.getByRole("dialog", { name: "移除受影响的连读？" })
+    );
+    expect(confirmation.getByText(/1 处连读/)).toBeVisible();
+    expect(input).toHaveValue("pɪk ɪt ʌp");
+    fireEvent.click(confirmation.getByRole("button", { name: "移除并修改" }));
+    expect(input).toHaveValue("pɪaɪ ɪt ʌp");
+    expect(input.selectionStart).toBe(4);
+    expect(input.selectionEnd).toBe(4);
+    fireEvent.click(modal.getByLabelText("上一步"));
+    expect(input).toHaveValue("pɪk ɪt ʌp");
+    expect(modal.getByRole("button", { name: "微调连读弧" })).toBeEnabled();
+  });
+
+  it("低窗口切换音标分类后仍在原来的位置插入", async () => {
+    const match = vi
+      .spyOn(window, "matchMedia")
+      .mockReturnValue({ matches: true } as MediaQueryList);
+    try {
+      const { modal, input } = await openPronunciation();
+      input.setSelectionRange(2, 4);
+      fireEvent.click(modal.getByRole("radio", { name: "双元音" }));
+      fireEvent.click(modal.getByRole("button", { name: "aɪ" }));
+      expect(input).toHaveValue("ˈmaɪkɪ");
+      expect(input.selectionStart).toBe(4);
+      expect(input).toHaveFocus();
+    } finally {
+      match.mockRestore();
+    }
+  });
+
+  it.each([false, true])(
+    "保存失败后取消只回滚自己写入的发音，外部是否已更新 %s",
+    async (external) => {
+      const save = vi.fn().mockResolvedValue(false);
+      let pushExternal!: () => void;
+      function Host() {
+        const [value, setValue] = useState<RichTextV3>({
+          version: 2,
+          text: "ˈsentə",
+          annotations: []
+        });
+        pushExternal = () =>
+          setValue({ version: 2, text: "kæt", annotations: [] });
+        return (
+          <VoiceSaveContext.Provider value={{ save }}>
+            <V3VoiceTextField
+              mode="actual-pron"
+              ariaLabel="实际发音"
+              nodeId="save"
+              field="actual_pron"
+              value={value}
+              onChange={(next) => setValue(next)}
+            />
+          </VoiceSaveContext.Provider>
+        );
+      }
+      render(<Host />);
+      const open = async () => {
+        fireEvent.click(screen.getByLabelText("打开实际发音编辑器"));
+        return within(await screen.findByRole("dialog")).findByRole("textbox");
+      };
+      const input = await open();
+      fireEvent.change(input, { target: { value: "ˈsentər" } });
+      fireEvent.click(screen.getByLabelText("保存实际发音修改"));
+      await screen.findByRole("button", { name: "重试" });
+      if (external) act(pushExternal);
+      fireEvent.click(screen.getByLabelText("取消实际发音编辑"));
+      expect(await open()).toHaveValue(external ? "kæt" : "ˈsentə");
+      expect(save).toHaveBeenCalledOnce();
+    }
+  );
+
+  it("保存请求中微调工具不能删除或退出连读", async () => {
+    let finish!: (ok: boolean) => void;
+    const save = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish = resolve;
+        })
+    );
+    const { input, modal, submit } = await openPronunciation("pɪk ɪt ʌp", save);
+    input.focus();
+    input.setSelectionRange(2, 5);
+    fireEvent.mouseUp(input);
+    fireEvent.select(input);
+    fireEvent.click(await screen.findByRole("button", { name: "添加连读" }));
+    fireEvent.click(submit);
+    expect(modal.getByRole("button", { name: "删除连读" })).toBeDisabled();
+    expect(modal.getByRole("button", { name: "完成" })).toBeDisabled();
+    await act(async () => finish(true));
+  });
+
+  it("保存中锁定重复请求，失败保留内容和键盘，原地重试", async () => {
+    let finish!: (value: boolean) => void;
+    const pending = new Promise<boolean>((resolve) => {
+      finish = resolve;
+    });
+    const save = vi
+      .fn()
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(true);
+    const { input, modal, submit } = await openPronunciation("ˈmʌnkɪ", save);
+    fireEvent.change(input, { target: { value: "ˈmʌŋkɪ" } });
+    fireEvent.click(submit);
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true });
+    expect(save).toHaveBeenCalledOnce();
+    expect(modal.getByRole("button", { name: "ŋ" })).toBeDisabled();
+    await act(async () => finish(false));
+    expect(input).toHaveValue("ˈmʌŋkɪ");
+    fireEvent.click(modal.getByRole("button", { name: "重试" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+});
