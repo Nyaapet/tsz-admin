@@ -479,6 +479,7 @@ function V3DialectFormCell({
         <V3VoiceTextField
           id={inputId}
           mode="spelling"
+          compactFocusGroup={inContentWindow}
           spellingTextOnly
           spellingAudioScope={spellingAudioScope([variant])}
           spellingContentByAccent={variant.spelling_speech?.content_by_accent}
@@ -994,6 +995,7 @@ export function V3ConcreteFormRow({
               <V3VoiceTextField
                 id={spellingInput}
                 mode="spelling"
+                compactFocusGroup={presentation === "content"}
                 spellingTextOnly
                 spellingAudioScope={spellingAudioScope(variants)}
                 spellingContentByAccent={
@@ -1129,6 +1131,7 @@ export function V3ConcreteFormRow({
                     <V3VoiceTextField
                       key={owner.id}
                       presentation={primary ? "field" : "settings"}
+                      compactFocusGroup={presentation === "content"}
                       id={primary ? spellingInput : undefined}
                       mode="spelling"
                       spellingTextOnly

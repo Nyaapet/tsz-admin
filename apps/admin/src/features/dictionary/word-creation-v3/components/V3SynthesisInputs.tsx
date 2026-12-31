@@ -452,7 +452,10 @@ export function V3SynthesisInputs({
             ? name
             : `${sideLabel} ${name}`}
         </label>
-        <Space.Compact className="word-synthesis-control">
+        <Space.Compact
+          focusGroup={inContentWindow}
+          className="word-synthesis-control"
+        >
           <RequiredFieldFeedback
             message={requiredError}
             messageId={requiredErrorId}

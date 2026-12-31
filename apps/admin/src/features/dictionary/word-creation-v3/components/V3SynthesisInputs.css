@@ -236,6 +236,56 @@
   background: transparent;
 }
 
+/* 内容设置窗口内的音标组合控件统一字段高度，长文本仍允许按内容增高。 */
+[data-form-studio] .word-pronunciation-content .word-synthesis-control {
+  align-items: stretch;
+}
+
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-control
+  > [data-ui-compact-item],
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-control
+  > .ui-btn {
+  min-height: var(--ui-control-height-comfortable);
+}
+
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-control
+  > [data-ui-compact-item]
+  > .ui-input,
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-control
+  > .ui-input {
+  min-height: var(--ui-control-height-comfortable) !important;
+}
+
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-control
+  > .ui-btn {
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 单行文本域与旁边的下拉框、转换按钮保持同一初始高度，多行内容继续自动增高。 */
+[data-form-studio]
+  .word-pronunciation-content
+  .word-synthesis-control
+  .ui-input {
+  line-height: var(--ui-line-height-tight);
+  padding-block: var(--ui-space-2);
+  height: var(--ui-control-height-lg) !important;
+  max-height: var(--ui-control-height-lg);
+  overflow-y: auto;
+}
+
 .word-pronunciation-upload {
   width: min(360px, calc(100vw - 48px));
   max-height: min(540px, calc(100dvh - 160px));

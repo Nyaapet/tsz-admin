@@ -548,6 +548,7 @@ export function V3PronunciationList({
                               <V3VoiceTextField
                                 id={`${inputPrefix}-${pronunciation.id}-dict`}
                                 mode="dict-phonetic"
+                                compactFocusGroup={inContentWindow}
                                 editingEnabled={false}
                                 trailingAction={
                                   env.AZURE_PRONUNCIATION_INPUTS && (
@@ -635,6 +636,7 @@ export function V3PronunciationList({
                               <V3VoiceTextField
                                 id={`${inputPrefix}-${pronunciation.id}-actual`}
                                 mode="actual-pron"
+                                compactFocusGroup={inContentWindow}
                                 actualSpelling={variant.spelling}
                                 pronunciationIndex={index + 1}
                                 trailingAction={
