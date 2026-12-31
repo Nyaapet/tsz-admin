@@ -638,11 +638,6 @@ export const lexiconListMessages = {
   meaning: ["词义", "詞義", "Meaning"],
   search_meaning: ["请输入词义", "請輸入詞義", "Enter a meaning"],
   search: ["搜索", "搜尋", "Search"],
-  next_search_pending: [
-    "搜索条件已修改，尚未应用",
-    "搜尋條件已修改，尚未套用",
-    "Search changes not yet applied"
-  ],
   reset: ["重置", "重設", "Reset"],
   collapse_filters: ["收起筛选", "收起篩選", "Fewer filters"],
   more_filters: ["更多筛选", "更多篩選", "More filters"],

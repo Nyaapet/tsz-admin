@@ -5571,7 +5571,6 @@ it("切换词条状态只应用状态，保留待搜索的词条和词义，搜�
   ).toBe("cent");
   expect(word).toHaveValue("bank");
   expect(gloss).toHaveValue("银行");
-  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
   expect(await screen.findByText("cent", { selector: "mark" })).toBeVisible();
   fireEvent.click(button("搜索"));
   await waitFor(() =>
@@ -5583,7 +5582,6 @@ it("切换词条状态只应用状态，保留待搜索的词条和词义，搜�
       page_size: 20
     })
   );
-  expect(screen.queryByText("搜索条件已修改，尚未应用")).toBeNull();
   const currentWord = screen.getByRole("searchbox", { name: "词条" });
   fireEvent.change(currentWord, { target: { value: "" } });
   fireEvent.click(screen.getByRole("radio", { name: "全部词条" }));
@@ -5596,7 +5594,6 @@ it("切换词条状态只应用状态，保留待搜索的词条和词义，搜�
   });
   expect(api.workspaceList.mock.calls.at(-1)?.[0]).not.toHaveProperty("status");
   expect(currentWord).toHaveValue("");
-  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
   fireEvent.click(button("搜索"));
   await waitFor(() =>
     expect(api.workspaceList.mock.calls.at(-1)?.[0]).not.toHaveProperty(
@@ -5645,7 +5642,6 @@ it("新版列表快捷筛选可叠加、取消，保留待提交文字并使用�
   });
   expect(api.stats).toHaveBeenLastCalledWith(applied);
   expect(search).toHaveValue("strike");
-  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
   expect(
     new URLSearchParams(router.state.location.search).get("created_timezone")
   ).toBe("Asia/Shanghai");
@@ -5820,7 +5816,6 @@ it("新版列表即时应用下拉筛选并保留未提交的搜索文字", asyn
   expect(await screen.findByText("centre")).toBeVisible();
   expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("strike");
   expect(screen.getByRole("searchbox", { name: "词义" })).toHaveValue("击打");
-  expect(screen.getByText("搜索条件已修改，尚未应用")).toBeVisible();
   expect(screen.getByText("词条：centre")).toBeVisible();
 
   const expectedFilters = {
@@ -5844,28 +5839,26 @@ it("新版列表即时应用下拉筛选并保留未提交的搜索文字", asyn
       gloss: "击打"
     })
   );
-  expect(screen.queryByText("搜索条件已修改，尚未应用")).toBeNull();
 });
 
-it("新版列表仅在输入与生效条件不同时提示，改回原值或重置后消失", async () => {
+it("清空或修改搜索文字时不显示待应用提示，保留已生效的筛选标签直到重置", async () => {
   const api = requests();
   mount(api, "/lexicon-next?keyword=centre&gloss=中心");
-  const hint = "搜索条件已修改，尚未应用";
   const headword = await screen.findByRole("searchbox", { name: "词条" });
   const gloss = screen.getByRole("searchbox", { name: "词义" });
-  expect(screen.queryByText(hint)).toBeNull();
-  fireEvent.change(headword, { target: { value: "  centre " } });
-  expect(screen.queryByText(hint)).toBeNull();
-  fireEvent.change(gloss, { target: { value: "" } });
-  expect(await screen.findByText(hint)).toBeVisible();
-  fireEvent.change(gloss, { target: { value: "中心" } });
-  await waitFor(() => expect(screen.queryByText(hint)).toBeNull());
-  fireEvent.change(headword, { target: { value: "strike" } });
-  expect(await screen.findByText(hint)).toBeVisible();
+  await act(async () => {
+    fireEvent.change(headword, { target: { value: "" } });
+    fireEvent.change(gloss, { target: { value: "击打" } });
+  });
+  expect(screen.queryByText("搜索条件已修改，尚未应用")).toBeNull();
+  expect(screen.getByText("词条：centre")).toBeVisible();
+  expect(screen.getByText("词义：中心")).toBeVisible();
+  expect(button("清空条件")).toBeVisible();
   expect(api.workspaceList).toHaveBeenCalledOnce();
   fireEvent.click(button("重置"));
-  await waitFor(() => expect(screen.queryByText(hint)).toBeNull());
+  await waitFor(() => expect(screen.queryByLabelText("已应用筛选")).toBeNull());
   expect(screen.getByRole("searchbox", { name: "词条" })).toHaveValue("");
+  expect(screen.getByRole("searchbox", { name: "词义" })).toHaveValue("");
 });
 
 it("列表搜索高亮只使用已提交的词条和词义，保留原文、标注与英美拼写", async () => {

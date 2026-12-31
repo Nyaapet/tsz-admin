@@ -39,26 +39,6 @@ interface QueryState {
   isPending: boolean;
   refetch: () => unknown;
 }
-function PendingSearch({ filters }: { filters: WordFilterValues }) {
-  const { t } = useLexiconListTranslation();
-  const form = Form.useFormInstance<WordFilterValues>();
-  const values = Form.useWatch([], form);
-  const pending =
-    values &&
-    ((values.headword?.trim() || undefined) !==
-      (filters.headword ?? filters.keyword) ||
-      (values.gloss?.trim() || undefined) !== filters.gloss ||
-      [0, 1].some(
-        (i) =>
-          values.range?.[i]?.format("YYYY-MM-DD") !==
-          filters.range?.[i]?.format("YYYY-MM-DD")
-      ));
-  return (
-    <div role="status" className="lexicon-pending-search">
-      {pending && t("next_search_pending")}
-    </div>
-  );
-}
 
 export function WordListFilters({
   form,
@@ -591,7 +571,6 @@ export function WordListFilters({
             />
           </Form.Item>
         </SearchFilters>
-        {applyInstantFilters && <PendingSearch filters={filters} />}
       </Form>
       {filterSummaries.length > 0 && (
         <div className="word-active-filters" aria-label={t("active_filters")}>
