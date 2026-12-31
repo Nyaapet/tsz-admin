@@ -3769,7 +3769,7 @@ describe("实际发音弹窗", () => {
     expect(input).toHaveValue("ˈmaɪkɪ");
     expect(input).toHaveFocus();
     expect(input.selectionStart).toBe(4);
-    expect(modal.getByText("原发音")).toBeVisible();
+    expect(modal.queryByText("原发音")).toBeNull();
     fireEvent.click(modal.getByLabelText("上一步"));
     expect(input).toHaveValue("ˈmʌnkɪ");
     expect(modal.queryByText("原发音")).toBeNull();

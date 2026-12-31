@@ -1609,7 +1609,6 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
           pronunciation={
             actualPron
               ? {
-                  originalText: originalPronunciation?.text ?? value.text,
                   keyboard,
                   onKeyboardChange: setKeyboard,
                   feedback: pronunciationError ? (

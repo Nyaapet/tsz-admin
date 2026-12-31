@@ -246,25 +246,6 @@
   --ipa-size: var(--ui-font-size-display);
   font-size: var(--ipa-size);
 }
-.forms-ipa-modal .tsz-ve-ipa-stage:has(.tsz-ipa-original) {
-  --ipa-stage-height: 90px;
-}
-.forms-ipa-modal .tsz-ipa-original {
-  justify-content: center;
-  padding: 0 var(--ui-space-3) var(--ui-space-3);
-  margin-top: calc(-1 * var(--ui-space-2));
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-sm);
-}
-.forms-ipa-modal .tsz-ipa-original > span:first-child {
-  flex: none;
-}
-.forms-ipa-modal .tsz-ipa-original .tsz-phonetics {
-  font-size: var(--ui-font-size-section);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .forms-ipa-modal .tsz-ipa-keys {
   display: grid;
   gap: var(--ipa-key-gap);
@@ -431,9 +412,6 @@
     .tsz-ve-canvas
     :is(.tsz-ve-strip, .tsz-ve-canvas-input) {
     --ipa-size: calc(var(--ui-font-size-display) * 1.32);
-  }
-  .forms-ipa-modal .tsz-ve-ipa-stage:has(.tsz-ipa-original) {
-    --ipa-stage-height: 68px;
   }
   .forms-ipa-modal .tsz-ipa-adjustment {
     padding: var(--ui-space-2);
