@@ -258,22 +258,6 @@ textarea.word-pronunciation-phonetic-input.ui-input {
   justify-content: flex-end;
 }
 
-.v3-ipa-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  overflow-wrap: anywhere;
-  flex-wrap: wrap;
-  margin-top: var(--ui-space-1);
-  color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-compact);
-  font-weight: var(--ui-font-weight-regular);
-}
-.v3-ipa-meta strong {
-  color: var(--ui-color-primary);
-  font-family: var(--tsz-font-words);
-  font-size: var(--ui-font-size-section);
-}
 .v3-voice-text-editor .tsz-ve-ipa.tsz-ve-editing-area {
   border: 0;
 }

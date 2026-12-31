@@ -1577,6 +1577,22 @@ export const lexiconEditorMessages = {
     "第 {{index}} 個發音的字典音標",
     "Pronunciation {{index}} dictionary transcription"
   ],
+  ipa_input_placeholder: [
+    "输入实际发音",
+    "輸入實際發音",
+    "Enter the actual pronunciation"
+  ],
+  ipa_tab_error: [
+    "第 {{index}} 个字符是制表符，请删除后再应用。",
+    "第 {{index}} 個字元是定位字元，請刪除後再套用。",
+    "Remove the tab at position {{index}} before continuing."
+  ],
+  ipa_control_error: [
+    "第 {{index}} 个字符是控制字符，请删除后再应用。",
+    "第 {{index}} 個字元是控制字元，請刪除後再套用。",
+    "Remove the control character at position {{index}} before continuing."
+  ],
+  ipa_not_applied: ["尚未应用", "尚未套用", "Not applied"],
   ipa_ordinal: [
     "第 {{index}} 条发音",
     "第 {{index}} 個發音",

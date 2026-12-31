@@ -379,6 +379,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const previewEnabled = allowPreview && !hasDefinitionRoles;
   const [pendingText, setPendingText] = useState<{
     value: string;
+    removedLiaisons?: number;
     coalesce: boolean;
     caretAfterEdit?: number;
     paste?: FormattedPaste;
@@ -2062,7 +2063,16 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           Object.keys(marks.pauses).length ||
         mapped.links.length < links.length)
     ) {
-      setPendingText({ value: nextText, coalesce, caretAfterEdit, paste });
+      setPendingText({
+        value: nextText,
+        coalesce,
+        caretAfterEdit,
+        paste,
+        removedLiaisons:
+          dialog?.pronunciation && mode === "actual-pron"
+            ? marks.liaisons.length - nextMarks.liaisons.length
+            : undefined
+      });
       return;
     }
     if (paste) {
@@ -2109,9 +2119,13 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     );
     if (!coalesce) typingRunRef.current = 0;
     resetTransient();
-    if (applied && paste) {
+    // 移除连读的确认框会打断插入。确认后按码点位置重新定位到 textarea 的 UTF-16 偏移。
+    const restoreCaret =
+      paste?.caret ??
+      (confirmed && dialog?.pronunciation ? caretAfterEdit : undefined);
+    if (applied && restoreCaret !== undefined) {
       setPasteCaret({
-        offset: Array.from(nextText).slice(0, paste.caret).join("").length
+        offset: Array.from(nextText).slice(0, restoreCaret).join("").length
       });
     }
     if (precision) setBrush(DEFAULT_BRUSH);
@@ -3656,12 +3670,13 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
               </Button>
             </Tooltip>
           )}
-          {draft.start && (
+          {draft.start && !dialog?.pronunciation && (
             <Button size="small" onClick={resetDraft}>
               {t("cancel_start")}
             </Button>
           )}
-          {(draft.start || (mode !== "grammar" && !precision)) && (
+          {((draft.start && !dialog?.pronunciation) ||
+            (mode !== "grammar" && !precision)) && (
             <span>
               {draft.start
                 ? t("start_select_the_endpoint_text", {
@@ -4730,9 +4745,22 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     >
       <Modal
         open={pendingText !== undefined}
-        title={t("changing_text_will_remove_existing_annotations")}
-        okText={t("confirm_changes")}
-        cancelText={t("keep_original_text")}
+        {...(pendingText?.removedLiaisons
+          ? { centered: true, width: 480 }
+          : {})}
+        title={t(
+          pendingText?.removedLiaisons
+            ? "ipa_remove_title"
+            : "changing_text_will_remove_existing_annotations"
+        )}
+        okText={t(
+          pendingText?.removedLiaisons
+            ? "ipa_remove_confirm"
+            : "confirm_changes"
+        )}
+        cancelText={t(
+          pendingText?.removedLiaisons ? "ipa_resume" : "keep_original_text"
+        )}
         onOk={() => {
           if (pendingText !== undefined)
             changeText(
@@ -4745,11 +4773,16 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           setPendingText(undefined);
         }}
         onCancel={() => setPendingText(undefined)}
-        okButtonProps={{ disabled: readOnly }}
+        okButtonProps={{
+          disabled: readOnly,
+          danger: !!pendingText?.removedLiaisons
+        }}
       >
-        {t(
-          "this_change_removes_affected_liaison_marks_links_or_pauses_unaffected_annot"
-        )}
+        {pendingText?.removedLiaisons
+          ? t("ipa_remove_impact", { amount: pendingText.removedLiaisons })
+          : t(
+              "this_change_removes_affected_liaison_marks_links_or_pauses_unaffected_annot"
+            )}
       </Modal>
       <Modal
         destroyOnHidden

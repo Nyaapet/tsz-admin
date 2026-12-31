@@ -1214,6 +1214,38 @@ export const voiceEditorMessages = {
   ipa_add: ["添加连读", "新增連讀", "Add liaison"],
   ipa_remove: ["删除连读", "刪除連讀", "Remove liaison"],
   ipa_count: ["{{p0}} 处连读", "{{p0}} 處連讀", "Liaisons: {{p0}}"],
+  ipa_remove_title: [
+    "移除受影响的连读？",
+    "移除受影響的連讀？",
+    "Remove affected liaisons?"
+  ],
+  ipa_remove_impact: [
+    "修改选中的音标会移除 {{amount}} 处连读，其他标注保留。修改后可以撤销。",
+    "修改選取的音標會移除 {{amount}} 處連讀，其他標註保留。修改後可以復原。",
+    "Liaisons to remove: {{amount}}. Other marks will be kept. You can undo this change."
+  ],
+  ipa_remove_confirm: ["移除并修改", "移除並修改", "Remove and edit"],
+  ipa_resume: ["返回编辑", "返回編輯", "Back to editing"],
+  ipa_waiting_for_end: [
+    "已标记起点，请选中连读终点",
+    "已標記起點，請選取連讀終點",
+    "Start marked. Select the liaison end."
+  ],
+  ipa_keyboard: ["音标键盘", "音標鍵盤", "Phonetic keyboard"],
+  ipa_all: ["全部音标", "全部音標", "All symbols"],
+  ipa_frequent_only: ["仅看常用", "僅看常用", "Common only"],
+  ipa_frequent: ["常用", "常用", "Common"],
+  ipa_single: ["单元音", "單元音", "Monophthongs"],
+  ipa_double: ["双元音", "雙元音", "Diphthongs"],
+  ipa_consonant: ["辅音", "子音", "Consonants"],
+  ipa_mark: ["标记", "標記", "Marks"],
+  ipa_primary_stress: ["主重音", "主重音", "Primary stress"],
+  ipa_secondary_stress: ["次重音", "次重音", "Secondary stress"],
+  ipa_length: ["长音", "長音", "Long"],
+  ipa_original: ["原发音", "原發音", "Original"],
+  ipa_direction: ["调整方向", "調整方向", "Direction"],
+  ipa_target: ["调整位置", "調整位置", "Target"],
+  ipa_offset: ["偏移量", "偏移量", "Offset"],
   ipa_common: ["常用音标", "常用音標", "IPA"],
   ipa_done: ["完成", "完成", "Done"],
   ipa_more: ["更多", "更多", "More"],

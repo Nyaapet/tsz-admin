@@ -636,31 +636,7 @@ export function V3PronunciationList({
                                 id={`${inputPrefix}-${pronunciation.id}-actual`}
                                 mode="actual-pron"
                                 actualSpelling={variant.spelling}
-                                editorTitle={
-                                  <>
-                                    {t("panel_edit_2", {
-                                      p0: t("actual_pronunciation")
-                                    })}
-                                    <span className="v3-ipa-meta">
-                                      <strong>{variant.spelling}</strong>
-                                      {onlineDraft &&
-                                        variant.dialect === "common" && (
-                                          <span>{t("common")} · </span>
-                                        )}
-                                      {variant.dialect !== "common" && (
-                                        <span data-accent={variant.dialect}>
-                                          {t(
-                                            variant.dialect === "uk"
-                                              ? "dialect_uk"
-                                              : "dialect_us"
-                                          )}{" "}
-                                          ·{" "}
-                                        </span>
-                                      )}
-                                      {t("ipa_ordinal", { index: index + 1 })}
-                                    </span>
-                                  </>
-                                }
+                                pronunciationIndex={index + 1}
                                 trailingAction={
                                   <V3ActualPronunciationCopy
                                     pronunciation={pronunciation}

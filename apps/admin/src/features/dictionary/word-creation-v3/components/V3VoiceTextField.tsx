@@ -40,9 +40,16 @@ import {
   withDefaultVoiceProfile
 } from "@tsz/voice-editor/core";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
-import { PencilIcon } from "lucide-react";
+import { CircleAlertIcon, PencilIcon } from "lucide-react";
 import { flushSync } from "react-dom";
-import { Alert, Button, Space, Spin, RetryAlert } from "@tsz/ui/admin/display";
+import {
+  Alert,
+  Button,
+  Space,
+  Spin,
+  RetryAlert,
+  Skeleton
+} from "@tsz/ui/admin/display";
 import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
 import { message } from "@tsz/ui/admin/overlays";
 import {
@@ -70,9 +77,13 @@ import { env } from "@/lib/env";
 // 样式随组件一起引入：V3 这条路径此前从没挂过语音编辑器，不引的话两层各画各的、完全错位。
 import "@tsz/voice-editor/styles.css";
 import "./V3VoiceTextField.css";
+import "./ActualPronunciationDialog.css";
 import { FormStudioContext } from "./formAccentEditors";
-import { Radio } from "@tsz/ui/admin/forms";
-import { usesCompactPronunciation } from "@tsz/voice-editor/dialog";
+import { ActualPronunciationHeading } from "./ActualPronunciationHeading";
+import {
+  type PronunciationKeyboardMode,
+  usesCompactPronunciation
+} from "@tsz/voice-editor/dialog";
 import { VoiceEditorModal } from "./VoiceEditorModal";
 import { RequiredFieldFeedback } from "../../RequiredFieldFeedback";
 import {
@@ -174,6 +185,7 @@ export interface V3VoiceTextFieldProps<
   ariaLabel: string;
   editorTitle?: ReactNode;
   actualSpelling?: string;
+  pronunciationIndex?: number;
   nodeId: string;
   nodeAliases?: string;
   field: string;
@@ -236,6 +248,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   ariaLabel,
   editorTitle,
   actualSpelling,
+  pronunciationIndex,
   nodeId,
   nodeAliases,
   field,
@@ -261,6 +274,16 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   const requiredErrorId = useId();
   const saveButton = useRef<HTMLButtonElement>(null);
   const actualPron = mode === "actual-pron";
+  const pronunciationErrorId = useId();
+  const [pronunciationReady, setPronunciationReady] = useState(true);
+  const [checkEmpty, setCheckEmpty] = useState(false);
+  const [keyboard, setKeyboard] = useState<PronunciationKeyboardMode>("common");
+  const [originalPronunciation, setOriginalPronunciation] =
+    useState<RichTextV3>();
+  const submittedPronunciation = useRef<{
+    nodeId: string;
+    value: RichTextV3;
+  } | null>(null);
   const defaultVoiceStatusId = useId();
   const onlineDraft = useOnlineVoiceDraft();
   const formStudio = useContext(FormStudioContext);
@@ -571,7 +594,31 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     draftAudioRef.current = { generate: draftAudio.retry, state: draftState };
     draftVoiceProfileRef.current = draftState.voiceProfile;
   });
-  const draftPending = JSON.stringify(draftState) !== incomingKey;
+  const pronunciationDialog = actualPron && editing;
+  const draftPending =
+    pronunciationDialog && originalPronunciation
+      ? JSON.stringify(draftState.value) !==
+        JSON.stringify(originalPronunciation)
+      : JSON.stringify(draftState) !== incomingKey;
+  const accentLocked = draftPending || !pronunciationReady;
+  const controlOffset = pronunciationDialog
+    ? editorState.value.text.search(/\p{Cc}/u)
+    : -1;
+  const pronunciationError =
+    controlOffset >= 0
+      ? t(
+          editorState.value.text[controlOffset] === "\t"
+            ? "ipa_tab_error"
+            : "ipa_control_error",
+          {
+            index:
+              Array.from(editorState.value.text.slice(0, controlOffset))
+                .length + 1
+          }
+        )
+      : pronunciationDialog && checkEmpty && !editorState.value.text.trim()
+        ? t("actual_pronunciation_required")
+        : undefined;
   const reportEditorReady = useCallback(
     (ready: boolean) => onDraftPendingChange?.(!ready),
     [onDraftPendingChange]
@@ -599,6 +646,18 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
   });
   const cancelEditing = () => {
     if (doneLoading || savingRef.current) return;
+    // 独立保存需要先回填宿主才能提交。取消时只恢复本次失败的回填，不覆盖外部更新。
+    const submitted = submittedPronunciation.current;
+    if (
+      pronunciationDialog &&
+      saveError &&
+      originalPronunciation &&
+      submitted?.nodeId === nodeId &&
+      JSON.stringify(value) === JSON.stringify(submitted.value)
+    ) {
+      callbacks.current.onChange(toRichTextV2(originalPronunciation));
+    }
+    submittedPronunciation.current = null;
     setDraftState(captureSession());
     history.current.past = [];
     history.current.future = [];
@@ -751,6 +810,12 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
           JSON.stringify([value, textLinks, readingLinks]) !==
           JSON.stringify([next.value, next.textLinks, next.readingLinks])
         ) {
+          if (pronunciationDialog && !contentReadOnly) {
+            submittedPronunciation.current = {
+              nodeId: target,
+              value: toRichTextV2(next.value)
+            };
+          }
           flushSync(() =>
             contentReadOnly
               ? callbacks.current.onAssociationsChange?.(next.textLinks ?? [])
@@ -992,6 +1057,14 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     recorded &&
     value.text !== "";
   const openEditor = () => {
+    if (actualPron) {
+      submittedPronunciation.current = null;
+      setOriginalPronunciation(value);
+      setPronunciationReady(true);
+      setCheckEmpty(false);
+      setKeyboard(accentEditors?.keyboard.current ?? "common");
+      if (accentEditors) accentEditors.keyboard.current = null;
+    }
     setSpellingSettings(undefined);
     setDraftState(captureSession());
     setSaveError("");
@@ -1262,7 +1335,11 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
           <>
             {actualPron && (
               <span className="v3-ipa-shortcut">
-                {/Mac/i.test(navigator.platform) ? "⌘" : "Ctrl"} + Enter
+                <kbd>{/Mac/i.test(navigator.platform) ? "⌘" : "Ctrl"}</kbd> +{" "}
+                <kbd>Enter</kbd>
+                {isFormField && draftPending && !saving && (
+                  <span role="status">{t("ipa_not_applied")}</span>
+                )}
               </span>
             )}
             <Space className="v3-voice-text-editor-done" size={6}>
@@ -1288,8 +1365,20 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
                       : t("panel_complete_editing", { p0: ariaLabel })
                 }
                 loading={doneLoading || saving}
-                disabled={doneDisabled || readOnly || !canComplete}
+                disabled={
+                  doneDisabled ||
+                  readOnly ||
+                  !canComplete ||
+                  !!pronunciationError
+                }
                 onClick={() => {
+                  if (pronunciationDialog && !editorState.value.text.trim()) {
+                    setCheckEmpty(true);
+                    document
+                      .getElementById(pronunciationErrorId + "-input")
+                      ?.focus();
+                    return;
+                  }
                   if (prepareComplete()) void completeEditing(captureResult);
                 }}
               >
@@ -1334,7 +1423,7 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
         }
       >
         {feedbackHolder}
-        {displayedSaveError && (
+        {displayedSaveError && !pronunciationDialog && (
           <Alert
             type="error"
             showIcon
@@ -1347,7 +1436,11 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
         )}
         <Suspense
           fallback={
-            isFormField ? (
+            pronunciationDialog ? (
+              <div className="ipa-loading">
+                <Skeleton active paragraph={{ rows: 2 }} />
+              </div>
+            ) : isFormField ? (
               <div className="forms-editor-loading">
                 <Spin
                   aria-label={t("panel_loading_complete_voice_configuration")}
@@ -1361,7 +1454,13 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
           <VoiceEditor<TLink>
             key={`${nodeId}:${editorSession}`}
             renderActions={renderActions}
-            onValidationChange={showDone ? undefined : reportEditorReady}
+            onValidationChange={
+              pronunciationDialog && showDone
+                ? setPronunciationReady
+                : showDone
+                  ? undefined
+                  : reportEditorReady
+            }
             afterText={spellingSettings ? spellingSettingsHint : afterText}
             collapseVoiceSettings={collapseVoiceSettings}
             speechSettingsEnabled={!textOnly}
@@ -1390,10 +1489,21 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
             inputDataAttributes={{
               "data-v3-node-id": nodeId,
               "data-v3-field": field,
+              ...(pronunciationDialog
+                ? { id: pronunciationErrorId + "-input" }
+                : {}),
+              ...(pronunciationError
+                ? {
+                    "aria-invalid": "true",
+                    "aria-describedby": pronunciationErrorId
+                  }
+                : {}),
               ...(nodeAliases ? { "data-v3-node-aliases": nodeAliases } : {})
             }}
             language="en"
-            placeholder={placeholder}
+            placeholder={
+              pronunciationDialog ? t("ipa_input_placeholder") : placeholder
+            }
             onChange={(next: RichTextV2, nextLinks, nextReadingLinks) => {
               if (readOnly) return;
               if (!showDone) {
@@ -1441,7 +1551,9 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
               else
                 setDraftState((current) => ({ ...current, audioAssets: next }));
             }}
-            readOnly={readOnly || saving}
+            readOnly={
+              readOnly || saving || (pronunciationDialog && doneLoading)
+            }
             value={
               spellingSettings
                 ? spellingAudioContent(editorState.value)
@@ -1494,14 +1606,52 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       {editing && (
         <VoiceEditorModal
           formSettings={isFormField}
-          className={
-            isFormField
-              ? spellingSettings
-                ? "forms-pool-modal"
-                : actualPron
-                  ? "forms-ipa-modal"
-                  : undefined
+          pronunciation={
+            actualPron
+              ? {
+                  originalText: originalPronunciation?.text ?? value.text,
+                  keyboard,
+                  onKeyboardChange: setKeyboard,
+                  feedback: pronunciationError ? (
+                    <div
+                      role="alert"
+                      className="ipa-error"
+                      id={pronunciationErrorId}
+                    >
+                      <CircleAlertIcon size={16} aria-hidden />
+                      {pronunciationError}
+                    </div>
+                  ) : displayedSaveError ? (
+                    failure?.business &&
+                    businessSave?.retryableFailure === false ? (
+                      <Alert
+                        type="error"
+                        showIcon
+                        title={businessSave.failure ?? displayedSaveError}
+                      />
+                    ) : (
+                      <RetryAlert
+                        showIcon
+                        title={
+                          failure?.business
+                            ? (businessSave?.failure ?? displayedSaveError)
+                            : displayedSaveError
+                        }
+                        retryLabel={t("retry")}
+                        retrySize="small"
+                        onRetry={() => saveButton.current?.click()}
+                      />
+                    )
+                  ) : null
+                }
               : undefined
+          }
+          className={
+            actualPron
+              ? "forms-ipa-modal"
+              : isFormField && spellingSettings
+                ? "forms-pool-modal"
+                : undefined
           }
           width={
             (actualPron && !usesCompactPronunciation(editorState.value.text)) ||
@@ -1518,45 +1668,58 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
                       : "dialect_us"
                   )
                 })
-              : paired
+              : actualPron
                 ? t("panel_edit_2", { p0: t("actual_pronunciation") })
                 : (editorTitle ?? t("panel_edit_2", { p0: ariaLabel }))
           }
           open={editing}
+          afterOpenChange={
+            actualPron
+              ? (open) => {
+                  if (open)
+                    document
+                      .getElementById(pronunciationErrorId + "-input")
+                      ?.focus({ preventScroll: true });
+                }
+              : undefined
+          }
           onCancel={cancelEditing}
           closable={!doneLoading && !saving}
-          keyboard={!doneLoading && !saving && !draftPending}
+          keyboard={
+            !doneLoading &&
+            !saving &&
+            !draftPending &&
+            (!pronunciationDialog || pronunciationReady)
+          }
         >
-          {paired && (
-            <div className="mark-accents">
-              <Radio.Group
-                className="mark-choice"
-                aria-label={t("forms_dialect")}
-                value={dialect}
-                disabled={draftPending || saving || doneLoading || readOnly}
-                onChange={() => {
-                  const other = paired.other.current;
-                  if (
-                    draftPending ||
-                    savingRef.current ||
-                    doneLoading ||
-                    !other ||
-                    other.disabled
-                  )
-                    return;
-                  // 在同一帧交还焦点并打开另一侧，避免露出下层内容窗口。
-                  flushSync(cancelEditing);
-                  if (!other.isConnected || other.disabled) return;
-                  other.focus({ preventScroll: true });
-                  other.click();
-                }}
-              >
-                <Radio value="uk">{t("dialect_uk")}</Radio>
-                <Radio value="us">{t("dialect_us")}</Radio>
-              </Radio.Group>
-              <strong className="tsz-words">{actualSpelling}</strong>
-              {draftPending && <small>{t("forms_switch_hint")}</small>}
-            </div>
+          {actualPron && (
+            <ActualPronunciationHeading
+              actualSpelling={actualSpelling}
+              pronunciationIndex={pronunciationIndex}
+              dialect={dialect}
+              accentLocked={accentLocked}
+              disabled={saving || doneLoading || readOnly}
+              onSwitch={
+                paired && accentEditors
+                  ? () => {
+                      const other = paired.other.current;
+                      if (
+                        accentLocked ||
+                        savingRef.current ||
+                        doneLoading ||
+                        !other ||
+                        other.disabled
+                      )
+                        return;
+                      accentEditors.keyboard.current = keyboard;
+                      flushSync(cancelEditing);
+                      if (!other.isConnected || other.disabled) return;
+                      other.focus({ preventScroll: true });
+                      other.click();
+                    }
+                  : undefined
+              }
+            />
           )}
           {editor}
         </VoiceEditorModal>
