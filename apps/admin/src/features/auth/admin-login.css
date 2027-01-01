@@ -113,6 +113,15 @@
   height: 343px;
   margin: auto 0;
   transform: scale(1.35) translateY(-12px);
+  perspective: 1200px;
+}
+
+.admin-login__paper-float {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .admin-login__paper {
@@ -122,6 +131,9 @@
   width: 270px;
   height: 312px;
   border-radius: var(--ui-border-radius-sm);
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .admin-login__paper--back {
@@ -163,6 +175,7 @@
   height: 18px;
   background: var(--login-paper-accent);
   border-radius: 50%;
+  will-change: transform, opacity;
 }
 
 .admin-login__paper-word {
@@ -201,6 +214,7 @@
   height: 19px;
   background: var(--login-paper-accent);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  will-change: transform;
 }
 
 .admin-login__panel {
