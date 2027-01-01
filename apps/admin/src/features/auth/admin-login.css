@@ -113,14 +113,6 @@
   height: 343px;
   margin: auto 0;
   transform: scale(1.35) translateY(-12px);
-  perspective: 1200px;
-}
-
-.admin-login__paper-float {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  transform-style: preserve-3d;
 }
 
 .admin-login__paper {
@@ -130,8 +122,6 @@
   width: 270px;
   height: 312px;
   border-radius: var(--ui-border-radius-sm);
-  backface-visibility: hidden;
-  transform-style: preserve-3d;
 }
 
 .admin-login__paper--back {
