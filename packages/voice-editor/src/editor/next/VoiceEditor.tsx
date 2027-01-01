@@ -149,6 +149,16 @@ import { ShortcutHint } from "./ShortcutHint";
 /** 历史栈上限：标注操作很轻，但长时间编辑也不该无限攒快照。 */
 const MAX_HISTORY = 100;
 
+type SpecialReadingKind =
+  | "characters"
+  | "cardinal"
+  | "ordinal"
+  | "digits"
+  | "date"
+  | "time"
+  | "telephone"
+  | "sub";
+
 /**
  * 连续打字合并成一步撤销的时间窗。
  *
@@ -391,8 +401,9 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     end: number;
   }>();
   const [spellingNotice, setSpellingNotice] = useVoiceEditorMessageState("");
-  const [readingKind, setReadingKind] = useState("characters");
+  const [readingKind, setReadingKind] = useState<SpecialReadingKind>();
   const [readingAlias, setReadingAlias] = useState("");
+  const specialReadingAliasRef = useRef<HTMLInputElement>(null);
   const [phonemeAlphabet, setPhonemeAlphabet] = useState<"ipa" | "ups">("ipa");
   const [phonemeText, setPhonemeText] = useState("");
   const [caretPosition, setCaretPosition] = useState<number>();
@@ -1653,6 +1664,27 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
         existing?.type === "phoneme" ? existing.alphabet : "ipa"
       );
       setPhonemeText(existing?.type === "phoneme" ? existing.phoneme : "");
+      setOpenTool(key);
+      return;
+    }
+    if (key === "reading") {
+      const existing = marks.passthrough.find(
+        (mark) =>
+          (mark.type === "say_as" || mark.type === "sub") &&
+          textSelection &&
+          mark.start === textSelection.start &&
+          mark.end === textSelection.end
+      );
+      if (existing?.type === "sub") {
+        setReadingKind("sub");
+        setReadingAlias(existing.alias);
+      } else if (existing?.type === "say_as") {
+        setReadingKind(existing.interpret_as as SpecialReadingKind);
+        setReadingAlias("");
+      } else {
+        setReadingKind(undefined);
+        setReadingAlias("");
+      }
       setOpenTool(key);
       return;
     }
@@ -3163,6 +3195,44 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
     speechLinks.find((link) =>
       rangesOverlap(link.source_segments, [readingSegment])
     );
+  const selectedSpecialReading =
+    textSelection &&
+    marks.passthrough.find(
+      (mark) =>
+        (mark.type === "say_as" || mark.type === "sub") &&
+        mark.start === textSelection.start &&
+        mark.end === textSelection.end
+    );
+  const selectedSpecialReadingText = textSelection
+    ? Array.from(text).slice(textSelection.start, textSelection.end).join("")
+    : "";
+  const specialReadingLabel = (kind: SpecialReadingKind) => {
+    switch (kind) {
+      case "characters":
+        return t("spell_out");
+      case "cardinal":
+        return t("cardinal_number");
+      case "ordinal":
+        return t("ordinal_number");
+      case "digits":
+        return t("digits");
+      case "date":
+        return t("date");
+      case "time":
+        return t("time");
+      case "telephone":
+        return t("telephone_number");
+      case "sub":
+        return t("read_replacement_text");
+    }
+  };
+  useEffect(() => {
+    if (openTool !== "reading" || readingKind !== "sub") return;
+    const frame = requestAnimationFrame(() =>
+      specialReadingAliasRef.current?.focus({ preventScroll: true })
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [openTool, readingKind]);
   const speechRangeOverlaps = (
     mark: RichTextV2["annotations"][number],
     range: { start: number; end: number }
@@ -3386,136 +3456,198 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
           ? t("this_voice_does_not_support_special_readings_yet")
           : undefined,
       content: (
-        <Space orientation="vertical" size={8}>
-          <Select
-            aria-label={t("special_reading_type")}
-            value={readingKind}
-            onChange={setReadingKind}
-            options={[
-              {
-                value: "characters",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("spell_out")
-              },
-              {
-                value: "cardinal",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("cardinal_number")
-              },
-              {
-                value: "ordinal",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("ordinal_number")
-              },
-              {
-                value: "digits",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("digits")
-              },
-              {
-                value: "date",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("date")
-              },
-              {
-                value: "time",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("time")
-              },
-              {
-                value: "telephone",
-                disabled: speechCapabilities?.supportsSayAs === false,
-                label: t("telephone_number")
-              },
-              {
-                value: "sub",
-                disabled: speechCapabilities?.supportsSub === false,
-                label: t("read_replacement_text")
-              }
-            ]}
-          />
-          {readingKind === "sub" && (
-            <Input
-              aria-label={t("replacement_reading_text")}
-              value={readingAlias}
-              maxLength={200}
-              onChange={(event) => setReadingAlias(event.target.value)}
-            />
+        <div className="tsz-ve-special-reading-panel">
+          <div className="tsz-ve-special-reading-selection">
+            <span className="tsz-ve-special-reading-label">
+              {t("special_reading_selection")}
+            </span>
+            <strong>
+              {selectedSpecialReadingText ||
+                t("select_text_to_set_its_reading")}
+            </strong>
+          </div>
+          {selectedSpecialReading && (
+            <div className="tsz-ve-special-reading-current" role="status">
+              <span>
+                {t("special_reading_current", {
+                  p0:
+                    selectedSpecialReading.type === "say_as"
+                      ? specialReadingLabel(
+                          selectedSpecialReading.interpret_as as SpecialReadingKind
+                        )
+                      : t("read_replacement_text")
+                })}
+              </span>
+              {selectedSpecialReading.type === "sub" && (
+                <strong>{selectedSpecialReading.alias}</strong>
+              )}
+            </div>
           )}
-          <Button
-            disabled={
-              !textSelection ||
-              readOnly ||
-              (readingKind === "sub"
-                ? !readingAlias.trim() ||
-                  speechCapabilities?.supportsSub === false
-                : speechCapabilities?.supportsSayAs === false)
-            }
-            onClick={() => {
-              if (
-                !textSelection ||
-                (readingKind === "sub"
-                  ? speechCapabilities?.supportsSub === false
-                  : speechCapabilities?.supportsSayAs === false)
-              )
-                return;
-              const range = { ...textSelection };
-              const annotation =
-                readingKind === "sub"
-                  ? { type: "sub" as const, ...range, alias: readingAlias }
-                  : {
-                      type: "say_as" as const,
-                      ...range,
-                      interpret_as: readingKind as "characters"
-                    };
-              commit((current) => ({
-                ...current,
-                readingLinks: withoutReadingLinks(current, range),
-                marks: {
-                  ...current.marks,
-                  passthrough: [
-                    ...current.marks.passthrough.filter(
-                      (mark) =>
-                        !(
-                          mark.type === "say_as" ||
-                          mark.type === "sub" ||
-                          (mode === "voice-trial" && mark.type === "phoneme")
-                        ) ||
-                        mark.end <= range.start ||
-                        mark.start >= range.end
-                    ),
-                    annotation
+          <div className="tsz-ve-special-reading-field">
+            <span className="tsz-ve-special-reading-field-label">
+              {t("special_reading_type")}
+            </span>
+            <Select
+              aria-label={t("special_reading_type")}
+              placeholder={t("special_reading_choose_type")}
+              value={readingKind}
+              onChange={(value) => setReadingKind(value as SpecialReadingKind)}
+              options={[
+                {
+                  label: t("special_reading_content_types"),
+                  options: [
+                    {
+                      value: "characters",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("spell_out")
+                    },
+                    {
+                      value: "cardinal",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("cardinal_number")
+                    },
+                    {
+                      value: "ordinal",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("ordinal_number")
+                    },
+                    {
+                      value: "digits",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("digits")
+                    },
+                    {
+                      value: "date",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("date")
+                    },
+                    {
+                      value: "time",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("time")
+                    },
+                    {
+                      value: "telephone",
+                      disabled: speechCapabilities?.supportsSayAs === false,
+                      label: t("telephone_number")
+                    }
+                  ]
+                },
+                {
+                  label: t("special_reading_replacement_group"),
+                  options: [
+                    {
+                      value: "sub",
+                      disabled: speechCapabilities?.supportsSub === false,
+                      label: t("read_replacement_text")
+                    }
                   ]
                 }
-              }));
-              setOpenTool(undefined);
-            }}
-          >
-            {t("apply_special_reading")}
-          </Button>
-          <Button
-            disabled={!textSelection || readOnly}
-            onClick={() => {
-              if (!textSelection) return;
-              const range = { ...textSelection };
-              commit((current) => ({
-                ...current,
-                marks: {
-                  ...current.marks,
-                  passthrough: current.marks.passthrough.filter(
-                    (mark) =>
-                      !(mark.type === "say_as" || mark.type === "sub") ||
-                      mark.end <= range.start ||
-                      mark.start >= range.end
-                  )
-                }
-              }));
-              setOpenTool(undefined);
-            }}
-          >
-            {t("delete_special_reading")}
-          </Button>
-        </Space>
+              ]}
+            />
+          </div>
+          {readingKind === "sub" && (
+            <div className="tsz-ve-special-reading-field">
+              <span className="tsz-ve-special-reading-field-label">
+                {t("replacement_reading_text")}
+              </span>
+              <Input
+                ref={specialReadingAliasRef}
+                aria-label={t("replacement_reading_text")}
+                placeholder={t("special_reading_replacement_hint")}
+                value={readingAlias}
+                maxLength={200}
+                onChange={(event) => setReadingAlias(event.target.value)}
+              />
+            </div>
+          )}
+          <div className="tsz-ve-special-reading-actions">
+            {selectedSpecialReading && (
+              <Button
+                type="link"
+                danger
+                disabled={!textSelection || readOnly}
+                onClick={() => {
+                  if (!textSelection) return;
+                  const range = { ...textSelection };
+                  commit((current) => ({
+                    ...current,
+                    marks: {
+                      ...current.marks,
+                      passthrough: current.marks.passthrough.filter(
+                        (mark) =>
+                          !(mark.type === "say_as" || mark.type === "sub") ||
+                          mark.end <= range.start ||
+                          mark.start >= range.end
+                      )
+                    }
+                  }));
+                  setOpenTool(undefined);
+                }}
+              >
+                {t("delete_special_reading")}
+              </Button>
+            )}
+            <Button
+              type="primary"
+              disabled={
+                !textSelection ||
+                readOnly ||
+                !readingKind ||
+                (readingKind === "sub"
+                  ? !readingAlias.trim() ||
+                    speechCapabilities?.supportsSub === false
+                  : speechCapabilities?.supportsSayAs === false)
+              }
+              onClick={() => {
+                if (
+                  !textSelection ||
+                  !readingKind ||
+                  (readingKind === "sub"
+                    ? speechCapabilities?.supportsSub === false
+                    : speechCapabilities?.supportsSayAs === false)
+                )
+                  return;
+                const range = { ...textSelection };
+                const annotation =
+                  readingKind === "sub"
+                    ? {
+                        type: "sub" as const,
+                        ...range,
+                        alias: readingAlias.trim()
+                      }
+                    : {
+                        type: "say_as" as const,
+                        ...range,
+                        interpret_as: readingKind
+                      };
+                commit((current) => ({
+                  ...current,
+                  readingLinks: withoutReadingLinks(current, range),
+                  marks: {
+                    ...current.marks,
+                    passthrough: [
+                      ...current.marks.passthrough.filter(
+                        (mark) =>
+                          !(
+                            mark.type === "say_as" ||
+                            mark.type === "sub" ||
+                            (mode === "voice-trial" && mark.type === "phoneme")
+                          ) ||
+                          mark.end <= range.start ||
+                          mark.start >= range.end
+                      ),
+                      annotation
+                    ]
+                  }
+                }));
+                setOpenTool(undefined);
+              }}
+            >
+              {t("apply_special_reading")}
+            </Button>
+          </div>
+        </div>
       )
     },
     ...(mode === "grammar" ||

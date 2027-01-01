@@ -1193,6 +1193,71 @@
   width: 112px;
 }
 
+.tsz-ve-special-reading-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-2);
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 48px));
+  padding: var(--ui-space-1);
+}
+
+.tsz-ve-special-reading-selection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  box-sizing: border-box;
+  padding: var(--ui-space-2) var(--ui-space-3);
+  border: 1px solid var(--ui-color-primary-border);
+  border-radius: var(--ui-border-radius);
+  background: var(--ui-color-primary-bg);
+}
+
+.tsz-ve-special-reading-label,
+.tsz-ve-special-reading-field-label {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+
+.tsz-ve-special-reading-selection strong {
+  overflow-wrap: anywhere;
+  color: var(--ui-color-text);
+  font-size: var(--ui-font-size-reading);
+  font-weight: var(--ui-font-weight-medium);
+  line-height: 1.4;
+}
+
+.tsz-ve-special-reading-current {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ui-space-1);
+  padding: 0 var(--ui-space-1);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+}
+
+.tsz-ve-special-reading-current strong {
+  overflow-wrap: anywhere;
+  color: var(--ui-color-text);
+  font-weight: var(--ui-font-weight-medium);
+}
+
+.tsz-ve-special-reading-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+}
+
+.tsz-ve-special-reading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+  padding-top: var(--ui-space-1);
+  border-top: 1px solid var(--ui-color-border-secondary);
+}
+
 /* 工具栏色块与其他前置图标一样，由按钮统一控制图文间距。 */
 .tsz-ve-role-dot {
   margin: 0;
