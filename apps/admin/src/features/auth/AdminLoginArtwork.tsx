@@ -10,23 +10,6 @@ type LoginArtworkProps = {
   emphasis?: "code" | "submit";
 };
 
-type PointerSetter = ReturnType<typeof gsap.quickTo>;
-
-type PointerSetters = Partial<
-  Record<
-    | "backX"
-    | "backY"
-    | "backYaw"
-    | "middleX"
-    | "middleY"
-    | "middleYaw"
-    | "frontX"
-    | "frontY"
-    | "frontYaw",
-    PointerSetter
-  >
->;
-
 function prefersReducedMotion() {
   return (
     typeof window !== "undefined" &&
@@ -47,7 +30,6 @@ export function AdminLoginArtwork({
   const front = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
   const bookmark = useRef<HTMLDivElement>(null);
-  const pointerSetters = useRef<PointerSetters>({});
 
   const { contextSafe } = useGSAP(
     () => {
@@ -99,75 +81,11 @@ export function AdminLoginArtwork({
         transformOrigin: "50% 0%"
       });
 
-      pointerSetters.current = {
-        backX: gsap.quickTo(back.current, "x", {
-          duration: 0.56,
-          ease: "power3.out"
-        }),
-        backY: gsap.quickTo(back.current, "y", {
-          duration: 0.56,
-          ease: "power3.out"
-        }),
-        backYaw: gsap.quickTo(back.current, "rotationY", {
-          duration: 0.56,
-          ease: "power3.out"
-        }),
-        middleX: gsap.quickTo(middle.current, "x", {
-          duration: 0.48,
-          ease: "power3.out"
-        }),
-        middleY: gsap.quickTo(middle.current, "y", {
-          duration: 0.48,
-          ease: "power3.out"
-        }),
-        middleYaw: gsap.quickTo(middle.current, "rotationY", {
-          duration: 0.48,
-          ease: "power3.out"
-        }),
-        frontX: gsap.quickTo(front.current, "x", {
-          duration: 0.4,
-          ease: "power3.out"
-        }),
-        frontY: gsap.quickTo(front.current, "y", {
-          duration: 0.4,
-          ease: "power3.out"
-        }),
-        frontYaw: gsap.quickTo(front.current, "rotationY", {
-          duration: 0.4,
-          ease: "power3.out"
-        })
-      };
-
       const media = gsap.matchMedia();
       media.add(
         { reduceMotion: "(prefers-reduced-motion: reduce)" },
         ({ conditions }) => {
           if (conditions?.reduceMotion) return;
-
-          gsap
-            .timeline({
-              defaults: { ease: "sine.inOut" },
-              repeat: -1,
-              yoyo: true
-            })
-            .to(backFloat.current, { y: -8, rotation: -0.8, duration: 5.8 }, 0)
-            .to(
-              middleFloat.current,
-              { y: 10, rotation: 1.1, duration: 6.6 },
-              0.25
-            )
-            .to(
-              frontFloat.current,
-              { y: -7, rotation: 0.7, duration: 7.4 },
-              0.5
-            );
-          gsap.to(bookmark.current, {
-            rotation: -6,
-            duration: 2.8,
-            ease: "sine.inOut",
-            repeat: -1,
-            yoyo: true
-          });
 
           if (emphasis === "code") {
             gsap
@@ -198,55 +116,47 @@ export function AdminLoginArtwork({
     { dependencies: [activeField, emphasis], revertOnUpdate: true, scope }
   );
 
-  const handlePointerMove = contextSafe(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerEnter = contextSafe(
+    (_event: ReactPointerEvent<HTMLDivElement>) => {
       if (
         prefersReducedMotion() ||
-        !scope.current ||
-        !back.current ||
-        !middle.current ||
-        !front.current
+        !backFloat.current ||
+        !middleFloat.current ||
+        !frontFloat.current ||
+        !bookmark.current
       ) {
         return;
       }
 
-      const bounds = scope.current.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-      const focusLift = activeField ? -3 : 0;
-
-      pointerSetters.current.backX?.(x * 14);
-      pointerSetters.current.backY?.(y * 8);
-      pointerSetters.current.backYaw?.(x * 1.7);
-      pointerSetters.current.middleX?.(x * 22);
-      pointerSetters.current.middleY?.(y * 13);
-      pointerSetters.current.middleYaw?.(x * 2.5);
-      pointerSetters.current.frontX?.(x * 30);
-      pointerSetters.current.frontY?.(focusLift + y * 18);
-      pointerSetters.current.frontYaw?.(x * 3.4);
+      gsap
+        .timeline({ defaults: { ease: "power3.out" } })
+        .to(backFloat.current, { y: -5, rotation: -0.6, duration: 0.62 }, 0)
+        .to(middleFloat.current, { y: 7, rotation: 0.8, duration: 0.56 }, 0.04)
+        .to(frontFloat.current, { y: -6, rotation: 0.5, duration: 0.68 }, 0.1)
+        .to(bookmark.current, { rotation: -6, duration: 0.22 }, 0.2)
+        .to(bookmark.current, { rotation: 2, duration: 0.22 })
+        .to(bookmark.current, { rotation: 0, duration: 0.3 });
     }
   );
 
   const handlePointerLeave = contextSafe(() => {
     if (
-      prefersReducedMotion() ||
-      !back.current ||
-      !middle.current ||
-      !front.current
+      !backFloat.current ||
+      !middleFloat.current ||
+      !frontFloat.current ||
+      !bookmark.current
     ) {
       return;
     }
 
-    const focusLift = activeField ? -3 : 0;
-    pointerSetters.current.backX?.(0);
-    pointerSetters.current.backY?.(0);
-    pointerSetters.current.backYaw?.(0);
-    pointerSetters.current.middleX?.(0);
-    pointerSetters.current.middleY?.(0);
-    pointerSetters.current.middleYaw?.(0);
-    pointerSetters.current.frontX?.(0);
-    pointerSetters.current.frontY?.(focusLift);
-    pointerSetters.current.frontYaw?.(0);
+    gsap
+      .timeline({ defaults: { ease: "power3.out" } })
+      .to(
+        [backFloat.current, middleFloat.current, frontFloat.current],
+        { y: 0, rotation: 0, duration: 0.62 },
+        0
+      )
+      .to(bookmark.current, { rotation: 0, duration: 0.45 }, 0);
   });
 
   return (
@@ -254,7 +164,7 @@ export function AdminLoginArtwork({
       ref={scope}
       className="admin-login__artwork"
       aria-hidden
-      onPointerMove={handlePointerMove}
+      onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
     >
       <div ref={backFloat} className="admin-login__paper-float">
