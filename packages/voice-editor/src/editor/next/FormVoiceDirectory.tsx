@@ -2,11 +2,16 @@ import { useRef, useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import { Button, EmptyState, Spin, Typography } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
+import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
 import type { VoiceOption } from "@nyaapet/tsz-frontend-core/voice/types";
 import { useVoiceEditorTranslation } from "../i18n";
 import "./formVoiceDirectory.css";
 
 type GenderFilter = "all" | "female" | "male" | "neutral";
+
+type DirectoryRow =
+  | { key: string; kind: "voice"; voice: VoiceOption }
+  | { key: string; kind: "reason"; message: string };
 
 export function FormVoiceDirectory({
   side,
@@ -85,11 +90,10 @@ export function FormVoiceDirectory({
   };
   function renderVoice(v: VoiceOption) {
     const title = v.displayName ?? v.label,
-      vid = v.providerVoiceId ?? v.id,
       checked = isChecked(v),
       reason = issue(v);
     return (
-      <div key={v.id} className="dir-row" data-active={checked}>
+      <div className="dir-voice-content">
         <Checkbox
           checked={checked}
           aria-label={t("select", { p0: title })}
@@ -111,19 +115,80 @@ export function FormVoiceDirectory({
             )}
           </span>
         </Checkbox>
-        <span>{labels[v.gender ?? "neutral"]}</span>
-        <Typography.Text
-          className="dir-id"
-          title={vid}
-          copyable={{ text: vid }}
-        >
-          <span>{vid}</span>
-        </Typography.Text>
-        <span className="dir-listen">{preview(v)}</span>
-        {reason && isSelected(v) && <small>{reason}</small>}
+        {reason && isSelected(v) && (
+          <small className="dir-row-reason">{reason}</small>
+        )}
       </div>
     );
   }
+  const tableRows: DirectoryRow[] = [
+    ...visible.map((voice) => ({
+      key: `voice:${voice.id}`,
+      kind: "voice" as const,
+      voice
+    })),
+    ...(showAll
+      ? Array.from(groups).flatMap(([message, rows]) => [
+          { key: `reason:${message}`, kind: "reason" as const, message },
+          ...rows.map((voice) => ({
+            key: `voice:${voice.id}`,
+            kind: "voice" as const,
+            voice
+          }))
+        ])
+      : [])
+  ];
+  const columns: TableColumnsType<DirectoryRow> = [
+    {
+      key: "voice",
+      title: t("voice"),
+      width: "42%",
+      onCell: (row) =>
+        row.kind === "reason"
+          ? { colSpan: 4, className: "dir-reason-cell" }
+          : { className: "dir-voice-cell" },
+      render: (_, row) =>
+        row.kind === "reason" ? row.message : renderVoice(row.voice)
+    },
+    {
+      key: "gender",
+      title: t("catalog_gender"),
+      width: 66,
+      onCell: (row) => (row.kind === "reason" ? { colSpan: 0 } : {}),
+      render: (_, row) =>
+        row.kind === "reason" ? null : labels[row.voice.gender ?? "neutral"]
+    },
+    {
+      key: "id",
+      title: t("catalog_id"),
+      width: "calc(58% - 118px)",
+      onCell: (row) => (row.kind === "reason" ? { colSpan: 0 } : {}),
+      render: (_, row) => {
+        if (row.kind === "reason") return null;
+        const vid = row.voice.providerVoiceId ?? row.voice.id;
+        return (
+          <Typography.Text
+            className="dir-id"
+            title={vid}
+            copyable={{ text: vid }}
+          >
+            <span>{vid}</span>
+          </Typography.Text>
+        );
+      }
+    },
+    {
+      key: "listen",
+      title: t("audition"),
+      width: 52,
+      align: "center",
+      onCell: (row) => (row.kind === "reason" ? { colSpan: 0 } : {}),
+      render: (_, row) =>
+        row.kind === "reason" ? null : (
+          <span className="dir-listen">{preview(row.voice)}</span>
+        )
+    }
+  ];
   return (
     <section
       role="group"
@@ -148,12 +213,6 @@ export function FormVoiceDirectory({
           options={filters.map((value) => ({ value, label: labels[value] }))}
         />
       </div>
-      <div className="dir-head" aria-hidden>
-        <span>{t("voice")}</span>
-        <span>{t("catalog_gender")}</span>
-        <span>{t("catalog_id")}</span>
-        <span>{t("audition")}</span>
-      </div>
       <div ref={list} className="dir-list" key={JSON.stringify([kind, q])}>
         {loading && !voices.length ? (
           <Spin size="small" aria-label={t("loading_voice_catalogue")} />
@@ -175,23 +234,23 @@ export function FormVoiceDirectory({
               </Button>
             )}
           </EmptyState>
-        ) : (
-          <>
-            {visible.map(renderVoice)}
-            {Array.from(groups, ([message, rows]) => (
-              <div
-                className="dir-incompatible"
-                data-incompatible
-                key={message}
-                role="group"
-                aria-label={message}
-              >
-                <div className="dir-reason">{message}</div>
-                {rows.map(renderVoice)}
-              </div>
-            ))}
-          </>
-        )}
+        ) : tableRows.length ? (
+          <Table<DirectoryRow>
+            className="dir-table"
+            columns={columns}
+            dataSource={tableRows}
+            pagination={false}
+            rowKey={(row) => row.key}
+            rowClassName={(row) =>
+              row.kind === "reason"
+                ? "dir-reason-row"
+                : isChecked(row.voice)
+                  ? "dir-row-active"
+                  : ""
+            }
+            tableLayout="fixed"
+          />
+        ) : null}
       </div>
       <div className="dir-footer">
         {blocked.length > 0 && !q && (
@@ -205,9 +264,7 @@ export function FormVoiceDirectory({
               requestAnimationFrame(() => {
                 const box = list.current;
                 if (!box) return;
-                const row = box.querySelector<HTMLElement>(
-                  "[data-incompatible]"
-                );
+                const row = box.querySelector<HTMLElement>(".dir-reason-row");
                 box.scrollTop = row
                   ? box.scrollTop +
                     row.getBoundingClientRect().top -

@@ -687,28 +687,48 @@ body:has(.tsz-ve-strip[data-target="none"]:active .is-text-selected)
 .tsz-ve-pool-sides[data-single="true"] > section {
   width: 100%;
 }
-.tsz-ve-pool-sides[data-single="true"] .tsz-ve-pool-row {
-  grid-template-columns: 32px 64px 52px 32px minmax(0, 1fr) 66px 56px var(
-      --tsz-ve-pool-action-width
-    );
+.tsz-ve-pool-table table,
+.tsz-ve-pool-recommendation-table table {
+  table-layout: fixed;
 }
-.tsz-ve-pool-row {
-  display: grid;
-  grid-template-columns: 32px 54px 52px 32px minmax(0, 1fr) 66px 56px var(
-      --tsz-ve-pool-action-width
-    );
-  align-items: center;
-  min-height: 48px;
-  gap: 4px;
-  border-bottom: 1px solid #e1e5eb;
+.tsz-ve-pool-table .ui-table-thead > tr > th,
+.tsz-ve-pool-recommendation-table .ui-table-thead > tr > th {
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-compact);
+  font-weight: var(--ui-font-weight-regular);
 }
-.tsz-ve-pool-row > * {
+.tsz-ve-pool-table .ui-table-tbody > tr > td,
+.tsz-ve-pool-recommendation-table .ui-table-tbody > tr > td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tsz-ve-pool-table .ui-table-tbody > tr:hover > td,
+.tsz-ve-pool-recommendation-table .ui-table-tbody > tr:hover > td {
+  background: var(--ui-color-fill-alter);
+}
+.tsz-ve-pool-recommendation-table
+  .ui-table-tbody
+  > tr.tsz-ve-pool-recommendation-selected
+  > td {
+  background: var(--ui-color-bg-container);
+}
+.tsz-ve-pool-table .ui-table-tbody > tr > td:first-child,
+.tsz-ve-pool-table .ui-table-thead > tr > th:first-child {
+  padding-inline-start: var(--ui-space-2);
+}
+.tsz-ve-pool-voice-cell {
   min-width: 0;
 }
-.tsz-ve-pool-head {
-  color: #687181;
-  font-size: 12px;
-  border-bottom: 1px solid #e1e5eb;
+.tsz-ve-pool-row-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  align-items: center;
+  margin-top: var(--ui-space-1);
+}
+.tsz-ve-pool-row-status .ui-typography,
+.tsz-ve-pool-row-status .ui-btn {
+  font-size: var(--ui-font-size-sm);
 }
 .tsz-ve-pool-recommendations {
   display: block;
@@ -753,17 +773,6 @@ body:has(.tsz-ve-strip[data-target="none"]:active .is-text-selected)
   width: max-content;
   min-width: 100%;
 }
-.tsz-ve-pool-recommendation-row {
-  display: grid;
-  grid-template-columns: 120px 96px 28px minmax(140px, 1fr) 58px 54px;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  border-bottom: 1px solid var(--ui-color-border-secondary, #e6e9ef);
-}
-.tsz-ve-pool-recommendation-row > * {
-  min-width: 0;
-}
 .tsz-ve-pool-source {
   display: inline-block;
   margin-left: 8px;
@@ -791,53 +800,9 @@ body:has(.tsz-ve-strip[data-target="none"]:active .is-text-selected)
 @container (max-width: 900px) {
 }
 @container (max-width: 640px) {
-  .tsz-ve-pool-sides .tsz-ve-pool-head {
-    display: none;
-  }
-  .tsz-ve-pool-sides .tsz-ve-pool-row,
-  .tsz-ve-pool-sides[data-single="true"] .tsz-ve-pool-row {
-    grid-template-columns: 32px minmax(0, 1fr) 64px var(
-        --tsz-ve-pool-action-width
-      );
-    gap: 8px;
-    padding: 12px 0;
-  }
-  .tsz-ve-pool-row > :nth-child(1) {
-    grid-area: 1 / 1;
-  }
-  .tsz-ve-pool-row > :nth-child(5) {
-    grid-area: 1 / 2 / 2 / 4;
-  }
-  .tsz-ve-pool-row > :nth-child(4) {
-    grid-area: 1 / 4;
-  }
-  .tsz-ve-pool-row > :nth-child(2) {
-    grid-area: 2 / 1 / 3 / 3;
-  }
-  .tsz-ve-pool-row > :nth-child(2)::before {
-    content: attr(data-label) " ";
-    color: #687181;
-  }
-  .tsz-ve-pool-row > :nth-child(3) {
-    grid-area: 2 / 3 / 3 / 5;
-  }
-  .tsz-ve-pool-row > :nth-child(6) {
-    grid-area: 3 / 1 / 4 / 3;
-  }
-  .tsz-ve-pool-row > :nth-child(6)::before {
-    content: attr(data-label) " ";
-    color: #687181;
-  }
-  .tsz-ve-pool-row > :nth-child(7) {
-    grid-area: 3 / 3;
-  }
-  .tsz-ve-pool-row > :nth-child(7)::before {
-    content: attr(data-label) " ";
-    color: #687181;
-    font-size: 12px;
-  }
-  .tsz-ve-pool-row > :nth-child(8) {
-    grid-area: 3 / 4;
+  .tsz-ve-pool-table,
+  .tsz-ve-pool-recommendation-table {
+    min-width: 640px;
   }
 }
 @container (max-width: 480px) {

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import { Button, EmptyState, Spin } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
+import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
 import type {
   VoiceOption,
   VoiceRecommendation,
@@ -74,6 +75,77 @@ export function VoicePicker({
       item.setting.voice_id
     ].some((part) => part?.toLowerCase().includes(keyword));
   });
+  const columns: TableColumnsType<VoiceRecommendation> = [
+    {
+      key: "voice",
+      title: t("voice"),
+      width: "28%",
+      render: (_, item) => {
+        const voice = byId.get(item.setting.voice_id);
+        const choice = getChoice(item);
+        const name =
+          voice?.displayName ?? voice?.label ?? item.setting.voice_id;
+        return (
+          <Checkbox
+            checked={choice.checked}
+            disabled={choice.disabled}
+            onChange={(e) => choice.onChange(e.target.checked)}
+            aria-label={
+              duplicates.has(item.name)
+                ? [item.name, name, item.groupName].join(" · ")
+                : item.name
+            }
+          >
+            <PoolVoiceName voice={voice} fallback={item.setting.voice_id} />
+          </Checkbox>
+        );
+      }
+    },
+    {
+      key: "recommendation",
+      title: t("recommended_label"),
+      width: "28%",
+      render: (_, item) => (
+        <div className="tsz-ve-suggestion-name">
+          {item.name === t("unnamed_recommendation") ? (
+            <span title={item.name}>—</span>
+          ) : (
+            item.name
+          )}
+          {!commonGroup && <small>{item.groupName}</small>}
+        </div>
+      )
+    },
+    {
+      key: "rate",
+      title: t("rate"),
+      width: 62,
+      align: "center",
+      render: (_, item) => <PoolVoiceRate setting={item.setting} />
+    },
+    {
+      key: "volume",
+      title: t("volume"),
+      width: 54,
+      align: "center",
+      render: (_, item) => <PoolVoiceVolume setting={item.setting} />
+    },
+    {
+      key: "audition",
+      title: t("audition"),
+      width: 60,
+      align: "center",
+      render: (_, item) => (
+        <span>
+          {preview({
+            ...item.setting,
+            version_name: item.name,
+            version_id: item.id
+          })}
+        </span>
+      )
+    }
+  ];
   return (
     <div className="tsz-ve-chooser">
       <div className="tsz-ve-chooser-nav">
@@ -115,69 +187,26 @@ export function VoicePicker({
             <span>{t("source_group")}</span> {commonGroup}
           </div>
         )}
-        {visible.length > 0 && (
-          <div
-            className="tsz-ve-suggestion-row tsz-ve-suggestion-head"
-            aria-hidden
-          >
-            <span>{t("voice")}</span>
-            <span>{t("recommended_label")}</span>
-            <span>{t("rate")}</span>
-            <span>{t("volume")}</span>
-            <span>{t("audition")}</span>
-          </div>
-        )}
         <div
           className="tsz-ve-suggestion-list"
           role="group"
           aria-label={accent + " " + t("local_recommendation")}
         >
-          {visible.map((item) => {
-            const voice = byId.get(item.setting.voice_id);
-            const choice = getChoice(item);
-            const name =
-              voice?.displayName ?? voice?.label ?? item.setting.voice_id;
-            return (
-              <div
-                key={item.id}
-                className="tsz-ve-suggestion-row"
-                data-selected={choice.checked || undefined}
-              >
-                <Checkbox
-                  checked={choice.checked}
-                  disabled={choice.disabled}
-                  onChange={(e) => choice.onChange(e.target.checked)}
-                  aria-label={
-                    duplicates.has(item.name)
-                      ? [item.name, name, item.groupName].join(" · ")
-                      : item.name
-                  }
-                >
-                  <PoolVoiceName
-                    voice={voice}
-                    fallback={item.setting.voice_id}
-                  />
-                </Checkbox>
-                <div className="tsz-ve-suggestion-name">
-                  {item.name === t("unnamed_recommendation") ? (
-                    <span title={item.name}>—</span>
-                  ) : (
-                    item.name
-                  )}
-                  {!commonGroup && <small>{item.groupName}</small>}
-                </div>
-                <PoolVoiceRate setting={item.setting} />
-                <PoolVoiceVolume setting={item.setting} />
-                <span>
-                  {preview({
-                    ...item.setting,
-                    version_name: item.name,
-                    version_id: item.id
-                  })}
-                </span>
-              </div>
-            );
-          })}
+          {visible.length > 0 && (
+            <Table<VoiceRecommendation>
+              aria-label={accent + " " + t("local_recommendation")}
+              className="tsz-ve-suggestion-table"
+              columns={columns}
+              dataSource={visible}
+              pagination={false}
+              rowKey="id"
+              rowClassName={(item) =>
+                getChoice(item).checked ? "tsz-ve-suggestion-selected" : ""
+              }
+              size="middle"
+              tableLayout="fixed"
+            />
+          )}
           {!visible.length &&
             (onRetry ? (
               <EmptyState description={t("recommendation_load_failed")}>
