@@ -126,6 +126,23 @@ describe("词条标注", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("区分说明")).not.toBeInTheDocument();
   });
+  it("紧凑创建模式的已有词条使用共享表格", () => {
+    render(
+      <EntryAnnotationModal
+        rows={rows}
+        groups={groups}
+        creating
+        compactCreation
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    const history = screen.getByRole("table", { name: "已有词条" });
+    expect(
+      within(history).getByRole("columnheader", { name: "已有词条" })
+    ).toBeVisible();
+    expect(within(history).getAllByRole("row")[1]).toHaveTextContent("center");
+  });
   it("第三条校验旧旧、旧新重复和空白，trim后保持前导0字符串", () => {
     const save = vi.fn();
     render(

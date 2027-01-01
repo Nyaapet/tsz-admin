@@ -26,6 +26,7 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
+import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
 import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
 import { speechAccentGroup } from "@tsz/shared";
 import {
@@ -588,6 +589,302 @@ export function LocalVoicePool({
     );
   }
 
+  function renderSelectedVoiceCell(setting: VoiceSetting, side: "uk" | "us") {
+    const key = voiceSettingKey(setting);
+    const probability = probabilities.get(key);
+    const voice = voices.find((item) => item.id === setting.voice_id);
+    return (
+      <div className="tsz-ve-pool-voice-cell">
+        <PoolVoiceName
+          splitModel={formSettings}
+          voice={voice}
+          fallback={setting.voice_id}
+        />
+        <div className="tsz-ve-pool-row-status">
+          {adapter?.generateAudio && !setting.audio_asset_id && (
+            <Typography.Text type="secondary">
+              {generatingVersion === key
+                ? t("generating_final_audio")
+                : t(
+                    generateOnComplete
+                      ? "generate_audio_on_completion"
+                      : "final_audio_not_generated"
+                  )}
+            </Typography.Text>
+          )}
+          {probability === undefined &&
+            !loading &&
+            !resolving &&
+            !(error && !sources?.[side]) && (
+              <Typography.Text type="warning">
+                {(voice && phonemeIssue(voice)) ||
+                  t(
+                    "this_voice_its_parameters_or_the_text_reading_is_unavailable_configuration"
+                  )}
+              </Typography.Text>
+            )}
+          {!voices.some((item) => item.id === setting.voice_id) && (
+            <Button
+              size="small"
+              type="link"
+              disabled={readOnly}
+              onClick={() => removeSelectedVoice(setting, side)}
+            >
+              {t("deselect")} {setting.version_name ?? setting.voice_id}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderSelectedVoiceTable(
+    side: "uk" | "us",
+    selected: VoiceSetting[]
+  ) {
+    const columns: TableColumnsType<VoiceSetting> = [
+      {
+        key: "rank",
+        title: t("no"),
+        width: 32,
+        align: "center",
+        render: (_, setting) =>
+          selected.findIndex(
+            (item) => voiceSettingKey(item) === voiceSettingKey(setting)
+          ) + 1
+      },
+      {
+        key: "probability",
+        title: t("probability"),
+        width: 64,
+        align: "center",
+        render: (_, setting) => {
+          const probability = probabilities.get(voiceSettingKey(setting));
+          return probability === undefined
+            ? "—"
+            : `${(probability * 100).toFixed(1)}%`;
+        }
+      },
+      {
+        key: "order",
+        title: t("order"),
+        width: 52,
+        align: "center",
+        render: (_, setting) => {
+          const rank = selected.findIndex(
+            (item) => voiceSettingKey(item) === voiceSettingKey(setting)
+          );
+          return (
+            <Space size={0}>
+              {([-1, 1] as const).map((direction) => (
+                <Button
+                  key={direction}
+                  size="small"
+                  type="text"
+                  aria-label={t("label_2", {
+                    p0: direction === -1 ? t("move_up") : t("move_down"),
+                    p1: setting.version_name ?? setting.voice_id
+                  })}
+                  icon={direction === -1 ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                  disabled={
+                    readOnly ||
+                    (direction === -1
+                      ? rank === 0
+                      : rank === selected.length - 1)
+                  }
+                  onClick={() => {
+                    const local = materialize(side);
+                    if (local)
+                      onChange({
+                        ...local,
+                        voices: reorderPoolVoice(
+                          local.voices,
+                          voiceSettingKey(setting),
+                          direction,
+                          voices
+                        )
+                      });
+                  }}
+                />
+              ))}
+            </Space>
+          );
+        }
+      },
+      {
+        key: "audition",
+        title: t("audition"),
+        width: 32,
+        align: "center",
+        render: (_, setting) => (
+          <span>{preview(setting, side === "uk" ? "en-GB" : "en-US")}</span>
+        )
+      },
+      {
+        key: "voice",
+        title: t("voice"),
+        render: (_, setting) => renderSelectedVoiceCell(setting, side)
+      },
+      {
+        key: "rate",
+        title: t("rate"),
+        width: 66,
+        align: "center",
+        render: (_, setting) => <PoolVoiceRate setting={setting} />
+      },
+      {
+        key: "volume",
+        title: t("volume"),
+        width: 56,
+        align: "center",
+        render: (_, setting) => <PoolVoiceVolume setting={setting} />
+      },
+      {
+        key: "actions",
+        title: t("edit"),
+        width: 80,
+        align: "center",
+        render: (_, setting) => (
+          <Space className="tsz-ve-voice-actions">
+            <Button
+              type="text"
+              size="small"
+              icon={<PencilIcon />}
+              aria-label={t("edit_2", {
+                p0: setting.version_name ?? setting.voice_id
+              })}
+              disabled={
+                readOnly ||
+                !!generatingVersion ||
+                !voices.some((voice) => voice.id === setting.voice_id)
+              }
+              onClick={() => edit(setting)}
+            />
+            <Button
+              type="text"
+              size="small"
+              danger
+              icon={<Trash2Icon />}
+              aria-label={t("remove", {
+                p0: setting.version_name ?? setting.voice_id
+              })}
+              disabled={readOnly || !!generatingVersion}
+              onClick={() => removeSelectedVoice(setting, side)}
+            />
+          </Space>
+        )
+      }
+    ];
+    return (
+      <Table<VoiceSetting>
+        aria-label={t("selected_voices", {
+          p0: side === "uk" ? t("british") : t("american")
+        })}
+        className="tsz-ve-pool-table"
+        columns={columns}
+        dataSource={selected}
+        pagination={false}
+        rowKey={(setting) => voiceSettingKey(setting)}
+        rowClassName="tsz-ve-pool-table-row"
+        onRow={(setting) => ({
+          "aria-label": t("pool", {
+            p0: side === "uk" ? t("british") : t("american"),
+            p1: setting.version_name ?? setting.voice_id
+          })
+        })}
+        size="small"
+        tableLayout="fixed"
+      />
+    );
+  }
+
+  function renderRecommendationTable(
+    side: (typeof sides)[number],
+    items: VoiceRecommendation[],
+    selected: VoiceRecommendation[]
+  ) {
+    const columns: TableColumnsType<VoiceRecommendation> = [
+      {
+        key: "recommendation",
+        title: t(grammarParameters ? "recommendation" : "local_recommendation"),
+        width: "25%",
+        render: (_, item) => {
+          const choice = recommendationChoice(item, selected, side.key);
+          return (
+            <Checkbox
+              checked={choice.checked}
+              disabled={choice.disabled}
+              onChange={(e) => choice.onChange(e.target.checked)}
+            >
+              {item.name}
+            </Checkbox>
+          );
+        }
+      },
+      {
+        key: "group",
+        title: t("source_group"),
+        width: "20%",
+        render: (_, item) => item.groupName
+      },
+      {
+        key: "audition",
+        title: t("audition"),
+        width: 32,
+        align: "center",
+        render: (_, item) => <span>{preview(item.setting, item.locale)}</span>
+      },
+      {
+        key: "voice",
+        title: t("voice"),
+        render: (_, item) => (
+          <PoolVoiceName
+            splitModel={formSettings}
+            voice={voices.find((voice) => voice.id === item.setting.voice_id)}
+            fallback={item.setting.voice_id}
+          />
+        )
+      },
+      {
+        key: "rate",
+        title: t("rate"),
+        width: 66,
+        align: "center",
+        render: (_, item) => <PoolVoiceRate setting={item.setting} />
+      },
+      {
+        key: "volume",
+        title: t("volume"),
+        width: 56,
+        align: "center",
+        render: (_, item) => <PoolVoiceVolume setting={item.setting} />
+      }
+    ];
+    return (
+      <div
+        role="group"
+        aria-label={`${side.label} ${t("local_recommendation")}`}
+      >
+        <Table<VoiceRecommendation>
+          aria-label={`${side.label} ${t("local_recommendation")}`}
+          className="tsz-ve-pool-recommendation-table"
+          columns={columns}
+          dataSource={items}
+          locale={{ emptyText: "" }}
+          pagination={false}
+          rowKey="id"
+          rowClassName={(item) =>
+            recommendationChoice(item, selected, side.key).checked
+              ? "tsz-ve-pool-recommendation-selected"
+              : ""
+          }
+          size="small"
+          tableLayout="fixed"
+        />
+      </div>
+    );
+  }
+
   function recommendationChoice(
     item: VoiceRecommendation,
     selected: VoiceRecommendation[],
@@ -783,18 +1080,9 @@ export function LocalVoicePool({
                     </Button>
                   )}
                 </div>
-                {!accent && !!selected.length && (
-                  <div className="tsz-ve-pool-row tsz-ve-pool-head">
-                    <span>{t("no")}</span>
-                    <span>{t("probability")}</span>
-                    <span>{t("order")}</span>
-                    <span>{t("audition")}</span>
-                    <span>{t("voice")}</span>
-                    <span>{t("rate")}</span>
-                    <span>{t("volume")}</span>
-                    <span>{t("edit")}</span>
-                  </div>
-                )}
+                {!accent &&
+                  !!selected.length &&
+                  renderSelectedVoiceTable(side.key, selected)}
                 {!selected.length &&
                 formSettings &&
                 (resolving || loading || recommendationsLoading) ? (
@@ -811,6 +1099,7 @@ export function LocalVoicePool({
                   )
                 )}
                 {selected.map((setting, rank) => {
+                  if (!accent) return null;
                   const key = voiceSettingKey(setting);
                   const probability = probabilities.get(key);
                   const voice = voices.find((v) => v.id === setting.voice_id);
@@ -822,11 +1111,7 @@ export function LocalVoicePool({
                         p1: setting.version_name ?? setting.voice_id
                       })}
                     >
-                      <div
-                        className={
-                          accent ? "tsz-ve-active-voice" : "tsz-ve-pool-row"
-                        }
-                      >
+                      <div className="tsz-ve-active-voice">
                         {!accent && <span>{rank + 1}</span>}
                         <span data-label={t("probability")}>
                           {probability === undefined
@@ -1375,57 +1660,7 @@ export function LocalVoicePool({
                     <Typography.Title level={5}>
                       {side.label} {t("recommended_voices")}
                     </Typography.Title>
-                    <div className="tsz-ve-pool-recommendation-row tsz-ve-pool-head">
-                      <span>
-                        {t(
-                          grammarParameters
-                            ? "recommendation"
-                            : "local_recommendation"
-                        )}
-                      </span>
-                      <span>{t("source_group")}</span>
-                      <span>{t("audition")}</span>
-                      <span>{t("voice")}</span>
-                      <span>{t("rate")}</span>
-                      <span>{t("volume")}</span>
-                    </div>
-                    <div
-                      role="group"
-                      aria-label={`${side.label} ${t("local_recommendation")}`}
-                    >
-                      {items.map((item) => {
-                        const choice = recommendationChoice(
-                          item,
-                          selected,
-                          side.key
-                        );
-                        return (
-                          <div
-                            key={item.id}
-                            className="tsz-ve-pool-recommendation-row"
-                          >
-                            <Checkbox
-                              checked={choice.checked}
-                              disabled={choice.disabled}
-                              onChange={(e) =>
-                                choice.onChange(e.target.checked)
-                              }
-                            >
-                              {item.name}
-                            </Checkbox>
-                            <span>{item.groupName}</span>
-                            {renderIdentity(
-                              {
-                                ...item.setting,
-                                version_name: item.name,
-                                version_id: item.id
-                              },
-                              item.locale
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
+                    {renderRecommendationTable(side, items, selected)}
                   </section>
                 );
               })}

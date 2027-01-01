@@ -17,6 +17,7 @@ import {
   Typography
 } from "@tsz/ui/admin/display";
 import { Form, Input } from "@tsz/ui/admin/forms";
+import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
 import dayjs from "dayjs";
 import { usePartOfSpeechLabel } from "./part-of-speech/PartOfSpeechLabels";
 import "./EntryAnnotationModal.css";
@@ -259,6 +260,70 @@ export function EntryAnnotationModal({
       </div>
     );
   };
+  const historyColumns: TableColumnsType<AnnotationRow> = [
+    {
+      key: "entry",
+      title: t("creation_existing_entries"),
+      width: "24%",
+      render: (_, row) => (
+        <div className="entry-annotation-history-entry">
+          <strong className="tsz-words">{row.label}</strong>{" "}
+          <small>
+            {row.posLabels?.map((code) => posLabel(code)).join(" / ")}
+          </small>
+          {row.createdByName && (
+            <small>
+              {t("creation_creator_label", { name: row.createdByName })}
+            </small>
+          )}
+        </div>
+      )
+    },
+    {
+      key: "gloss",
+      title: listT("column_common_meaning"),
+      width: "30%",
+      render: (_, row) => row.glossPreviews?.join("；") || "—"
+    },
+    {
+      key: "annotation",
+      title: t("creation_numeric_annotation"),
+      width: "18%",
+      render: (_, row) => row.annotation || t("creation_no_annotation")
+    },
+    {
+      key: "updated",
+      title: listT("updated_at"),
+      width: "20%",
+      render: (_, row) =>
+        row.updatedAt ? (
+          <time
+            dateTime={row.updatedAt}
+            title={dayjs(row.updatedAt).format("YYYY-MM-DD HH:mm")}
+          >
+            {dayjs(row.updatedAt).format("MM-DD HH:mm")}
+          </time>
+        ) : null
+    },
+    {
+      key: "actions",
+      title: listT("actions"),
+      width: 54,
+      render: (_, row) =>
+        row.href ? (
+          <Button
+            type="link"
+            size="small"
+            aria-label={t("creation_view_entry", { label: row.label })}
+            href={row.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("creation_view")}
+          </Button>
+        ) : null
+    }
+  ];
   return (
     <LexiconEditorModal
       className={compactCreation ? "lexicon-next-annotation" : undefined}
@@ -324,70 +389,16 @@ export function EntryAnnotationModal({
           </Typography.Text>
         </div>
         {compactCreation && existingRows.length ? (
-          <div
-            role="table"
+          <Table<AnnotationRow>
             aria-label={t("creation_existing_entries")}
             className="entry-annotation-history"
-          >
-            <div role="row">
-              <span role="columnheader">{t("creation_existing_entries")}</span>
-              <span role="columnheader">{listT("column_common_meaning")}</span>
-              <span role="columnheader">
-                {t("creation_numeric_annotation")}
-              </span>
-              <span role="columnheader">{listT("updated_at")}</span>
-              <span role="columnheader">{listT("actions")}</span>
-            </div>
-            {existingRows.map((row) => (
-              <div key={row.key} role="row">
-                <div role="cell">
-                  <strong className="tsz-words">{row.label}</strong>{" "}
-                  <small>
-                    {row.posLabels?.map((code) => posLabel(code)).join(" / ")}
-                  </small>
-                  {row.createdByName && (
-                    <div>
-                      <small>
-                        {t("creation_creator_label", {
-                          name: row.createdByName
-                        })}
-                      </small>
-                    </div>
-                  )}
-                </div>
-                <span role="cell">{row.glossPreviews?.join("；") || "—"}</span>
-                <span role="cell">
-                  {row.annotation || t("creation_no_annotation")}
-                </span>
-                <div role="cell">
-                  {row.updatedAt && (
-                    <time
-                      dateTime={row.updatedAt}
-                      title={dayjs(row.updatedAt).format("YYYY-MM-DD HH:mm")}
-                    >
-                      {dayjs(row.updatedAt).format("MM-DD HH:mm")}
-                    </time>
-                  )}
-                </div>
-                <div role="cell">
-                  {row.href && (
-                    <Button
-                      type="link"
-                      size="small"
-                      aria-label={t("creation_view_entry", {
-                        label: row.label
-                      })}
-                      href={row.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("creation_view")}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+            columns={historyColumns}
+            dataSource={existingRows}
+            pagination={false}
+            rowKey="key"
+            size="middle"
+            tableLayout="fixed"
+          />
         ) : existingRows.length > 0 ? (
           <section aria-label={t("creation_existing_entries")}>
             <Typography.Text strong className="entry-annotation-section-title">

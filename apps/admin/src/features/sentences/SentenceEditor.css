@@ -194,30 +194,19 @@
 
 .sentence-editor
   .tsz-ve-pool-recommendation-section
-  [role="group"]
-  > .ui-checkbox-wrapper {
-  box-sizing: border-box;
-  display: flex;
-  padding: var(--ui-space-2);
-  border-radius: var(--ui-border-radius-sm);
-  background: var(--ui-color-fill-alter);
-}
-
-.sentence-editor :is(.tsz-ve-pool-row, .tsz-ve-pool-recommendation-row) {
+  .sentence-editor
+  :is(.tsz-ve-pool-table, .tsz-ve-pool-recommendation-table) {
   font-variant-numeric: tabular-nums;
-  border-color: var(--ui-color-border-secondary);
 }
 
-.sentence-editor .tsz-ve-pool-recommendation-row {
+.sentence-editor .tsz-ve-pool-recommendation-table {
   min-width: 510px;
 }
 
-.sentence-editor .tsz-ve-pool-head {
-  color: var(--ui-color-text-secondary);
-}
-
-.sentence-editor .tsz-ve-pool-sides > section > :last-child .tsz-ve-pool-row,
 .sentence-editor
-  .tsz-ve-pool-recommendation-row:last-child:not(.tsz-ve-pool-head) {
+  :is(.tsz-ve-pool-table, .tsz-ve-pool-recommendation-table)
+  .ui-table-tbody
+  > tr:last-child
+  > td {
   border-bottom: 0;
 }

@@ -174,16 +174,14 @@
   color: var(--ui-color-link);
   border-radius: var(--ui-border-radius-full);
 }
-.forms-voice-modal .tsz-ve-suggestion-head {
-  background: var(--ui-color-fill-alter);
-  color: var(--ui-color-text-secondary);
-  border-radius: var(--ui-border-radius-dashboard-control);
+.forms-voice-modal .tsz-ve-suggestion-table .ui-table-tbody > tr > td {
+  padding-block: var(--ui-space-3);
 }
-.forms-voice-modal .tsz-ve-suggestion-row:not(.tsz-ve-suggestion-head) {
-  min-height: 50px;
-  padding-block: 6px;
-}
-.forms-voice-modal .tsz-ve-suggestion-row[data-selected="true"] {
+.forms-voice-modal
+  .tsz-ve-suggestion-table
+  .ui-table-tbody
+  > tr.tsz-ve-suggestion-selected
+  > td {
   background: var(--ui-color-lexicon-selection);
 }
 .forms-voice-modal.tsz-ve-voice-detail .voice-configuration-layout {
@@ -578,7 +576,7 @@
   white-space: nowrap;
 }
 @container voice-picker (min-width: 481px) {
-  .meaning-voice-modal .tsz-ve-suggestion-row {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 62px 54px 60px;
+  .meaning-voice-modal .tsz-ve-suggestion-table .ui-table-tbody > tr > td {
+    padding-inline: var(--ui-space-2);
   }
 }

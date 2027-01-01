@@ -286,6 +286,7 @@ describe("新版局部主页和唯一声音草稿", () => {
         locale="en-GB"
       />
     );
+    expect(await screen.findByRole("table")).toBeVisible();
     const first = await screen.findByRole("checkbox", { name: "第一套" });
     const second = screen.getByRole("checkbox", { name: "第二套" });
     fireEvent.click(first);
@@ -318,6 +319,18 @@ describe("新版局部主页和唯一声音草稿", () => {
         .voices.filter((item: VoiceSetting) => item.enabled)
         .map((item: VoiceSetting) => item.voice_id)
     ).toEqual(["b"]);
+  });
+
+  it("已选音色使用共享表格展示参数和操作", async () => {
+    render(<Harness initial={pool([version("a"), version("us")])} />);
+    const table = await screen.findByRole("table", { name: "英式已获取音色" });
+    expect(
+      within(table).getByRole("columnheader", { name: "音色" })
+    ).toBeVisible();
+    expect(within(table).getByRole("button", { name: "移除 a" })).toBeVisible();
+    expect(
+      within(table).getByRole("button", { name: "试听 Alpha 阿尔法" })
+    ).toBeVisible();
   });
 
   it("目录每侧可多选，切换英式保留美式、推荐和缓存参数", async () => {
@@ -2373,6 +2386,8 @@ it("新版词形的目录按名称或 ID 搜索，筛选和重置搜索保留当
   const search = await screen.findByRole("searchbox", {
     name: "搜索音色名称或 ID"
   });
+  expect(screen.getByRole("table")).toBeVisible();
+  expect(screen.getByRole("columnheader", { name: "音色" })).toBeVisible();
   fireEvent.change(search, { target: { value: "en-GB-BNeural" } });
   const beta = await screen.findByRole("checkbox", { name: "选用 Beta" });
   expect(
