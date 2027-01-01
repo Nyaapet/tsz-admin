@@ -462,11 +462,15 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       }),
     [nodeId, value, textLinks, readingLinks, voiceProfile, audioAssets]
   );
+  const [draftState, setDraftState] = useState(captureSession);
   useLayoutEffect(() => {
     if (!spellingSettingsRef) return;
     spellingSettingsRef.current = (request) => {
       if (readOnly || savingRef.current || !env.VOICE_EDITOR) return;
-      const session = captureSession();
+      const session =
+        editing && draftState.nodeId === nodeId
+          ? structuredClone(draftState)
+          : captureSession();
       session.value = withSpellingAccentContent(
         session.value,
         spellingContentByAccent?.[request.dialect]
@@ -483,7 +487,6 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       spellingSettingsRef.current = null;
     };
   });
-  const [draftState, setDraftState] = useState(captureSession);
   const incomingKey = JSON.stringify({
     nodeId,
     value,

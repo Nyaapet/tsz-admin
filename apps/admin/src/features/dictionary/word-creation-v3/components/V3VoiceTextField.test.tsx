@@ -3205,6 +3205,45 @@ it("内容设置窗口提供直接打开词形拼写配音设置的入口", asyn
   ).toBeVisible();
 });
 
+it("打开直接拼写配音设置时保留内容窗口里的未应用草稿", async () => {
+  state.flags.VOICE_PREVIEW = true;
+  const opener = createRef<SpellingSettingsOpener | null>();
+  const onChange = vi.fn();
+  render(
+    <VoiceSaveContext.Provider value={{ save: async () => true }}>
+      <V3VoiceTextField
+        mode="spelling"
+        value={VALUE}
+        nodeId="content-window-pending-spelling"
+        field="spelling"
+        ariaLabel="原形拼写"
+        compactFocusGroup
+        spellingTextOnly
+        dialect="uk"
+        spellingSettingsRef={opener}
+        onChange={onChange}
+        previewAdapter={{
+          listVoices: state.listVoices,
+          synthesize: state.synthesize
+        }}
+      />
+    </VoiceSaveContext.Provider>
+  );
+  fireEvent.click(screen.getByRole("button", { name: "打开原形拼写编辑器" }));
+  const text = await screen.findByLabelText("原形拼写");
+  fireEvent.change(text, { target: { value: "pending spelling" } });
+  expect(text).toHaveValue("pending spelling");
+
+  fireEvent.click(screen.getByRole("button", { name: "英式词形拼写配音设置" }));
+  const dialog = await screen.findByRole("dialog", {
+    name: "英式词形拼写配音设置"
+  });
+  expect(within(dialog).getByLabelText("原形拼写")).toHaveValue(
+    "pending spelling"
+  );
+  expect(onChange).not.toHaveBeenCalled();
+});
+
 it("词形草稿拼写设置只保存参数，保持正式生成队列为空", async () => {
   state.flags.VOICE_PREVIEW = true;
   const generateAudio = vi.fn().mockResolvedValue({ id: "deferred-spelling" });
