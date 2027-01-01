@@ -37,7 +37,6 @@
     "#/components/schemas/InboundReferenceTargetV3": "65d333929439c6f876458c9aa515af7b0b91ed47f74fe7551167e644c93bf726",
     "#/components/schemas/InboundReferenceV3": "b2f0231affa0c1e7f306acece7837efe3afd3c85ad4737875141b053c57d9e2a",
     "#/components/schemas/LiaisonBowl": "333c8e8116a4fc5e0aee4e5bdaf54e8c0db30ce51b28b4b63eac1847364058da",
-    "#/components/schemas/LookupFeedbackCategory": "16f5f8a2fcbd585a8d13682ef9b56127d6c8d7a327eac2baba75ead278cca86a",
     "#/components/schemas/MatchedEntryContextV3": "ab1277f0ab6c7f373a64f6963b56c1227a9a209d801202d007d9d0fc851c605b",
     "#/components/schemas/NextAgentInput": "800e560000adeeb02df76dcfb9ca7a671904126f2790a6bf93e36f945ed58809",
     "#/components/schemas/NextAgentMeaningContext": "17a748f5baad38217cca28f6155af292247c8476fef3a8e1cdd09b8923743e35",
@@ -118,6 +117,7 @@
     "#/components/schemas/V3ValidationIssueCode": "dcc4067e5e53183c109a05e7073cc1613651720c38b5fe9d892c59996dd265e0",
     "#/components/schemas/WithdrawalScope": "5c4c4dbc0771c07bd4d0070efdad57030489bbd7ef4ed98a98b7377432f76030",
     "#/components/schemas/WordEntryKindV3": "8bf4612bd5b1bb265c365fee0beb7e307f9c138c61084c305068b5550155e9da",
-    "#/components/securitySchemes/bearer_auth": "3e922d755264ee811ea6f0fa44fd312095f6c9837e60fe800fcf2003d325f8ee"
+    "#/components/securitySchemes/bearer_auth": "3e922d755264ee811ea6f0fa44fd312095f6c9837e60fe800fcf2003d325f8ee",
+    "#/components/schemas/QuestionSource": "aa7c4298a6e39174c4278ed6098b8ba5426fac2fadd1fe7fda9ef3a7cc7ada0b"
   }
 }
