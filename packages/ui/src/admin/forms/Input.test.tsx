@@ -102,6 +102,12 @@ it("密码输入框的自动填充样式绑定共享控件类名", () => {
       : "packages/ui/src/admin/forms/forms.css",
     "utf8"
   );
+  const tokensCss = readFileSync(
+    process.cwd().endsWith("/packages/ui")
+      ? "src/admin/tokens.css"
+      : "packages/ui/src/admin/tokens.css",
+    "utf8"
+  );
 
   expect(input).toHaveClass("ui-input");
   expect(input.closest(".ui-input-affix-wrapper")).not.toBeNull();
@@ -109,6 +115,20 @@ it("密码输入框的自动填充样式绑定共享控件类名", () => {
   expect(formsCss).toContain(".ui-input:autofill");
   expect(formsCss).toContain("-webkit-box-shadow: var(--ui-shadow-autofill);");
   expect(formsCss).toContain("box-shadow: var(--ui-shadow-autofill);");
+  expect(formsCss).toContain("box-shadow: var(--ui-shadow-autofill-focus);");
+  expect(formsCss).toContain(
+    ".ui-input-affix-wrapper > .ui-input:-webkit-autofill:focus"
+  );
+  expect(formsCss).toContain(
+    "-webkit-text-fill-color: var(--ui-color-text-disabled);"
+  );
+  expect(formsCss).toContain("box-shadow: var(--ui-shadow-autofill-disabled);");
+  expect(tokensCss).toMatch(
+    /--ui-shadow-autofill-disabled:\s*0 0 0 1000px\s+var\(--ui-color-bg-disabled\)\s+inset;/
+  );
+  expect(tokensCss).toMatch(
+    /--ui-shadow-autofill-focus:\s*var\(--ui-shadow-autofill\),\s*var\(--ui-shadow-focus\);/
+  );
 });
 
 it("搜索输入支持回车和搜索按钮", () => {

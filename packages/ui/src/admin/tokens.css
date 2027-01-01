@@ -93,6 +93,10 @@
     --ui-shadow-focus: 0 0 0 4px
       color-mix(in srgb, var(--ui-color-primary) 15%, transparent);
     --ui-shadow-autofill: 0 0 0 1000px var(--ui-color-bg-container) inset;
+    --ui-shadow-autofill-disabled: 0 0 0 1000px var(--ui-color-bg-disabled)
+      inset;
+    --ui-shadow-autofill-focus:
+      var(--ui-shadow-autofill), var(--ui-shadow-focus);
     --ui-control-height: 32px;
     --ui-control-height-sm: 24px;
     --ui-control-height-lg: 40px;

@@ -410,6 +410,29 @@ textarea.ui-input {
   box-shadow: var(--ui-shadow-autofill);
   caret-color: var(--ui-color-text);
 }
+/* 普通输入保留焦点环，连体输入由外层包裹器绘制焦点环。 */
+.ui-input:-webkit-autofill:focus,
+.ui-input:autofill:focus {
+  -webkit-box-shadow: var(--ui-shadow-autofill-focus);
+  box-shadow: var(--ui-shadow-autofill-focus);
+}
+.ui-input-affix-wrapper > .ui-input:-webkit-autofill:focus,
+.ui-input-affix-wrapper > .ui-input:autofill:focus {
+  -webkit-box-shadow: var(--ui-shadow-autofill);
+  box-shadow: var(--ui-shadow-autofill);
+}
+/* 禁用状态继续使用禁用底色和文字色。 */
+.ui-input:disabled:-webkit-autofill,
+.ui-input:disabled:-webkit-autofill:hover,
+.ui-input:disabled:-webkit-autofill:focus,
+.ui-input:disabled:autofill,
+.ui-input:disabled:autofill:hover,
+.ui-input:disabled:autofill:focus {
+  -webkit-text-fill-color: var(--ui-color-text-disabled);
+  -webkit-box-shadow: var(--ui-shadow-autofill-disabled);
+  box-shadow: var(--ui-shadow-autofill-disabled);
+  caret-color: var(--ui-color-text-disabled);
+}
 .ui-input[disabled],
 .ui-input-affix-wrapper-disabled,
 .ui-input-number-disabled,
