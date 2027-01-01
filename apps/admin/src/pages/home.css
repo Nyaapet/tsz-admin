@@ -641,7 +641,7 @@
 .dashboard-data-table button[aria-pressed="true"] {
   color: var(--ui-color-link);
 }
-.dashboard-data-table .ny-button {
+.dashboard-data-table .ui-btn {
   min-height: 0;
 }
 .dashboard-week-selector:not([hidden]) {

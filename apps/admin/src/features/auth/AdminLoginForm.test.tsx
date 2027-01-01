@@ -239,6 +239,7 @@ describe("AdminLoginForm — 2FA", () => {
       target: { value: PHONE }
     });
     expect(sendBtn).toBeEnabled();
+    expect(sendBtn).toHaveClass("ui-btn");
 
     fireEvent.click(sendBtn);
     await waitFor(() => {
@@ -446,9 +447,7 @@ describe("AdminLoginForm — 2FA", () => {
   });
 
   const primaryButton = (c: HTMLElement) =>
-    c.querySelector(
-      'button.ui-btn-primary, button.ny-button[data-variant="primary"]'
-    ) as HTMLButtonElement;
+    c.querySelector("button.ui-btn-primary") as HTMLButtonElement;
 
   it("账号被锁定(423)：提示锁定并置灰登录按钮，改动密码后恢复可点", async () => {
     mockLogin.mockRejectedValue(

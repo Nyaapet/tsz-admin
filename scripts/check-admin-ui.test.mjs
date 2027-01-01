@@ -49,6 +49,16 @@ test("拦住重复品牌色、覆盖共享变量和无 fallback 的拼写错误�
   assert.ok(errors.some((error) => error.startsWith("page.css:4:")));
 });
 
+test("拦住已经迁移掉的旧 Admin UI 选择器", () => {
+  const errors = checkAdminStyles(tokens, {
+    "legacy.css": ".card.ny-ui-card { }\nbutton.ny-button { }"
+  });
+  assert.equal(errors.length, 2);
+  assert.ok(errors.every((error) => error.includes("禁止使用已迁移的")));
+  assert.ok(errors.some((error) => error.startsWith("legacy.css:1:")));
+  assert.ok(errors.some((error) => error.startsWith("legacy.css:2:")));
+});
+
 test("注释不触发检查，也不改变后续错误行号", () => {
   const errors = checkAdminStyles(tokens, {
     "page.css":
