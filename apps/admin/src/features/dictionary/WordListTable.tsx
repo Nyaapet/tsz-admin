@@ -54,6 +54,22 @@ interface WordListTableProps<Row extends { id: string }> {
 
 const CHECKBOX_WIDTH = 44;
 
+function distributeExtraWidth(
+  columns: Array<{ width: number }>,
+  extraWidth: number
+) {
+  if (!columns.length || extraWidth <= 0) return;
+  const share = Math.floor(extraWidth / columns.length);
+  let remainder = extraWidth % columns.length;
+  for (const column of columns) {
+    column.width += share;
+    if (remainder > 0) {
+      column.width += 1;
+      remainder -= 1;
+    }
+  }
+}
+
 export function WordListTable<Row extends { id: string }>({
   tableId,
   ariaLabel,
@@ -188,12 +204,17 @@ export function WordListTable<Row extends { id: string }>({
     (sum, col) => sum + col.width,
     selectionWidth
   );
-  // 宽屏多余空间给一列，固定列实际宽度与吸附偏移保持一致。
-  const fill =
-    visible.find((column) => column.key === "gloss") ??
-    visible.find((column) => !column.fixed) ??
-    visible.at(-1);
-  if (fill) fill.width += Math.max(0, width - baseWidth);
+  const extraWidth = Math.max(0, width - baseWidth);
+  // 常见词义适合承接宽屏余量；隐藏后均衡分配，避免基本词性等中间列变宽。
+  const gloss = visible.find((column) => column.key === "gloss");
+  if (gloss) gloss.width += extraWidth;
+  else if (library) {
+    const flexible = visible.filter((column) => !column.fixed);
+    distributeExtraWidth(flexible, extraWidth);
+  } else {
+    const fill = visible.find((column) => !column.fixed) ?? visible.at(-1);
+    if (fill) fill.width += extraWidth;
+  }
   const fixedWidth = visible.reduce(
     (sum, col) => sum + (col.fixed ? col.width : 0),
     selectionWidth
