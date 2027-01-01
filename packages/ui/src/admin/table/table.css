@@ -53,6 +53,44 @@
 .ui-table-cell-row-hover {
   background: var(--ui-color-fill-alter);
 }
+.ui-table-rounded-rows
+  table:not(.ui-table-bordered):not(:has(> tbody > tr > [rowspan])) {
+  &
+    > .ui-table-tbody
+    > .ui-table-row:is(
+      :hover,
+      .ui-table-row-active,
+      .ui-table-row-selected,
+      [data-selected],
+      :has(> .ui-table-selection-cell [aria-checked="true"])
+    )
+    > .ui-table-cell {
+    background: var(--ui-color-table-fill);
+    border-bottom-color: var(--ui-color-bg-container);
+    &:first-child {
+      border-start-start-radius: var(--ui-border-radius);
+      border-end-start-radius: var(--ui-border-radius);
+    }
+    &:last-child {
+      border-start-end-radius: var(--ui-border-radius);
+      border-end-end-radius: var(--ui-border-radius);
+    }
+  }
+  &
+    > .ui-table-tbody
+    > .ui-table-row:has(
+      + .ui-table-row:is(
+          :hover,
+          .ui-table-row-active,
+          .ui-table-row-selected,
+          [data-selected],
+          :has(> .ui-table-selection-cell [aria-checked="true"])
+        )
+    )
+    > .ui-table-cell {
+    border-bottom-color: transparent;
+  }
+}
 .ui-table-sticky-holder {
   position: sticky;
   z-index: 3;

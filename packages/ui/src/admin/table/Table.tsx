@@ -51,6 +51,8 @@ export interface TableProps<T extends object> extends Omit<
   locale?: { emptyText?: ReactNode };
   size?: "small" | "middle" | "large";
   bordered?: boolean;
+  /** 表格行的悬停与选中状态外观。默认使用统一的两端圆角行。 */
+  rowAppearance?: "default" | "rounded";
 }
 
 const breakpoints: Record<Breakpoint, string> = {
@@ -75,6 +77,7 @@ export function Table<T extends object>({
   locale,
   size = "large",
   bordered,
+  rowAppearance = "rounded",
   expandable,
   className,
   ...props
@@ -247,7 +250,13 @@ export function Table<T extends object>({
   }
   return (
     <div
-      className={["ui-table-wrapper", className].filter(Boolean).join(" ")}
+      className={[
+        "ui-table-wrapper",
+        rowAppearance === "rounded" && "ui-table-rounded-rows",
+        className
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-busy={!!loading || !!refreshing}
     >
       <RcTable<T>

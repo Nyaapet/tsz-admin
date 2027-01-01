@@ -40,7 +40,7 @@ import {
   withDefaultVoiceProfile
 } from "@tsz/voice-editor/core";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
-import { CircleAlertIcon, PencilIcon } from "lucide-react";
+import { CircleAlertIcon, PencilIcon, SettingsIcon } from "lucide-react";
 import { flushSync } from "react-dom";
 import {
   Alert,
@@ -462,11 +462,15 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       }),
     [nodeId, value, textLinks, readingLinks, voiceProfile, audioAssets]
   );
+  const [draftState, setDraftState] = useState(captureSession);
   useLayoutEffect(() => {
     if (!spellingSettingsRef) return;
     spellingSettingsRef.current = (request) => {
       if (readOnly || savingRef.current || !env.VOICE_EDITOR) return;
-      const session = captureSession();
+      const session =
+        editing && draftState.nodeId === nodeId
+          ? structuredClone(draftState)
+          : captureSession();
       session.value = withSpellingAccentContent(
         session.value,
         spellingContentByAccent?.[request.dialect]
@@ -483,7 +487,6 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
       spellingSettingsRef.current = null;
     };
   });
-  const [draftState, setDraftState] = useState(captureSession);
   const incomingKey = JSON.stringify({
     nodeId,
     value,
@@ -1328,6 +1331,34 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
     </AdminControls>
   );
 
+  const directSpellingSettingsEntry =
+    !spellingSettings &&
+    !!spellingSettingsRef &&
+    compactFocusGroup &&
+    !readOnly &&
+    (dialect === "uk" || dialect === "us" || dialect === "common") ? (
+      <Space className="v3-spelling-settings-entry" wrap size={4}>
+        {(dialect === "common" ? (["uk", "us"] as const) : [dialect]).map(
+          (side) => (
+            <Button
+              key={side}
+              type="link"
+              size="small"
+              icon={<SettingsIcon />}
+              aria-label={t("spelling_speech_settings", {
+                side: t(side === "uk" ? "dialect_uk" : "dialect_us")
+              })}
+              onClick={() => spellingSettingsRef.current?.({ dialect: side })}
+            >
+              {t("spelling_speech_settings", {
+                side: t(side === "uk" ? "dialect_uk" : "dialect_us")
+              })}
+            </Button>
+          )
+        )}
+      </Space>
+    ) : null;
+
   const isFormField =
     !!formStudio && !!businessSave && (actualPron || mode === "spelling");
   const renderActions = (
@@ -1478,7 +1509,16 @@ export function V3VoiceTextField<TLink extends VoiceAssociation = TextLinkV3>({
                   ? undefined
                   : reportEditorReady
             }
-            afterText={spellingSettings ? spellingSettingsHint : afterText}
+            afterText={
+              spellingSettings ? (
+                spellingSettingsHint
+              ) : (
+                <>
+                  {afterText}
+                  {directSpellingSettingsEntry}
+                </>
+              )
+            }
             collapseVoiceSettings={collapseVoiceSettings}
             speechSettingsEnabled={!textOnly}
             onAssociationPendingChange={onAssociationPendingChange}

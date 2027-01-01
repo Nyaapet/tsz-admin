@@ -702,16 +702,6 @@ body:has(.tsz-ve-strip[data-target="none"]:active .is-text-selected)
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.tsz-ve-pool-table .ui-table-tbody > tr:hover > td,
-.tsz-ve-pool-recommendation-table .ui-table-tbody > tr:hover > td {
-  background: var(--ui-color-fill-alter);
-}
-.tsz-ve-pool-recommendation-table
-  .ui-table-tbody
-  > tr.tsz-ve-pool-recommendation-selected
-  > td {
-  background: var(--ui-color-bg-container);
-}
 .tsz-ve-pool-table .ui-table-tbody > tr > td:first-child,
 .tsz-ve-pool-table .ui-table-thead > tr > th:first-child {
   padding-inline-start: var(--ui-space-2);

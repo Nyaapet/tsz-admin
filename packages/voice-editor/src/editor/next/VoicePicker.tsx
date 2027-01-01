@@ -201,7 +201,9 @@ export function VoicePicker({
               pagination={false}
               rowKey="id"
               rowClassName={(item) =>
-                getChoice(item).checked ? "tsz-ve-suggestion-selected" : ""
+                getChoice(item).checked
+                  ? "ui-table-row-active tsz-ve-suggestion-selected"
+                  : ""
               }
               size="middle"
               tableLayout="fixed"

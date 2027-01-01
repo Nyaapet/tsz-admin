@@ -138,6 +138,9 @@ describe("词条标注", () => {
       />
     );
     const history = screen.getByRole("table", { name: "已有词条" });
+    expect(history.closest(".ui-table-wrapper")).toHaveClass(
+      "ui-table-rounded-rows"
+    );
     expect(
       within(history).getByRole("columnheader", { name: "已有词条" })
     ).toBeVisible();

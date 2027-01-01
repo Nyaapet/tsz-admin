@@ -875,7 +875,7 @@ export function LocalVoicePool({
           rowKey="id"
           rowClassName={(item) =>
             recommendationChoice(item, selected, side.key).checked
-              ? "tsz-ve-pool-recommendation-selected"
+              ? "ui-table-row-active tsz-ve-pool-recommendation-selected"
               : ""
           }
           size="small"

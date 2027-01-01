@@ -12,7 +12,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--ui-space-3);
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: var(--ui-space-3);
 }
 .form-voice-directory .ui-input-affix-wrapper {
   min-height: var(--ui-control-height-comfortable);
@@ -48,9 +48,6 @@
 }
 .form-voice-directory .dir-table .ui-table-tbody > tr > td {
   min-height: var(--ui-control-height-comfortable);
-}
-.form-voice-directory .dir-table .ui-table-tbody > tr:hover > td {
-  background: var(--ui-color-fill-alter);
 }
 .form-voice-directory .dir-table .ui-table-tbody > tr.dir-row-active > td {
   background: color-mix(
