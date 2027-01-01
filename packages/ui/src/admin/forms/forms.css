@@ -393,6 +393,23 @@ textarea.ui-input {
   outline: none;
   box-shadow: none;
 }
+/* 覆盖浏览器和密码管理器的自动填充底色，保持输入控件的主题表面一致。 */
+.ui-input:-webkit-autofill,
+.ui-input:-webkit-autofill:hover,
+.ui-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ui-color-text);
+  -webkit-box-shadow: var(--ui-shadow-autofill);
+  box-shadow: var(--ui-shadow-autofill);
+  caret-color: var(--ui-color-text);
+}
+.ui-input:autofill,
+.ui-input:autofill:hover,
+.ui-input:autofill:focus {
+  -webkit-text-fill-color: var(--ui-color-text);
+  -webkit-box-shadow: var(--ui-shadow-autofill);
+  box-shadow: var(--ui-shadow-autofill);
+  caret-color: var(--ui-color-text);
+}
 .ui-input[disabled],
 .ui-input-affix-wrapper-disabled,
 .ui-input-number-disabled,

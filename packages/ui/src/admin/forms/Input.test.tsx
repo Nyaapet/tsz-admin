@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { RefObject } from "react";
+import { readFileSync } from "node:fs";
 import { AdminControls } from "../context";
 import { Input, InputNumber } from "./Input";
 
@@ -90,6 +91,24 @@ it("密码显隐保留可访问名称和输入类型", () => {
     "aria-pressed",
     "true"
   );
+});
+
+it("密码输入框的自动填充样式绑定共享控件类名", () => {
+  render(<Input.Password aria-label="密码" />);
+  const input = screen.getByLabelText("密码");
+  const formsCss = readFileSync(
+    process.cwd().endsWith("/packages/ui")
+      ? "src/admin/forms/forms.css"
+      : "packages/ui/src/admin/forms/forms.css",
+    "utf8"
+  );
+
+  expect(input).toHaveClass("ui-input");
+  expect(input.closest(".ui-input-affix-wrapper")).not.toBeNull();
+  expect(formsCss).toContain(".ui-input:-webkit-autofill");
+  expect(formsCss).toContain(".ui-input:autofill");
+  expect(formsCss).toContain("-webkit-box-shadow: var(--ui-shadow-autofill);");
+  expect(formsCss).toContain("box-shadow: var(--ui-shadow-autofill);");
 });
 
 it("搜索输入支持回车和搜索按钮", () => {
