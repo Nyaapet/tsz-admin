@@ -19,6 +19,7 @@ import { interfacePreferences } from "@/lib/interface-preferences";
 import type { AdminProfile } from "@tsz/types";
 import { readAdminSessionReturn } from "./sessionReturn";
 import { isAdminVerificationCode } from "./verification-code";
+import { AdminLoginArtwork } from "./AdminLoginArtwork";
 import "./admin-login.css";
 
 // redirect 参数来自 URL、用户可控。只接受站内绝对路径（单个 "/" 开头），拒绝
@@ -65,6 +66,9 @@ export function AdminLoginForm({
   // 验证码倒计时（发码后 60s 内禁止重发）与在途发码态。
   const [countdown, setCountdown] = useState(0);
   const [sending, setSending] = useState(false);
+  const [activeField, setActiveField] = useState<
+    "account" | "password" | "code"
+  >();
   // 账号被后端锁定(连续失败触发 423):置灰登录按钮,阻断徒劳的连点重试。
   // 以后端 423 为唯一事实来源,前端不本地计数;用户改动账号/密码(新尝试意图)时解除。
   const [locked, setLocked] = useState(false);
@@ -260,23 +264,10 @@ export function AdminLoginForm({
             </span>
             <span>天生会背</span>
           </div>
-          <div className="admin-login__artwork" aria-hidden>
-            <div className="admin-login__paper admin-login__paper--back" />
-            <div className="admin-login__paper admin-login__paper--middle" />
-            <div className="admin-login__paper admin-login__paper--front">
-              <div className="admin-login__letterform">
-                Aa
-                <span className="admin-login__letter-dot" />
-              </div>
-              <div className="admin-login__paper-word">
-                possibility<span>/ˌpɒsəˈbɪləti/</span>
-              </div>
-              <div className="admin-login__paper-definition">
-                <span>n.</span> 可能性；可能发生的事
-              </div>
-              <div className="admin-login__bookmark" />
-            </div>
-          </div>
+          <AdminLoginArtwork
+            activeField={activeField}
+            emphasis={sending ? "code" : submitting ? "submit" : undefined}
+          />
         </section>
 
         <section
@@ -314,6 +305,8 @@ export function AdminLoginForm({
                   inputMode="tel"
                   readOnly={Boolean(reauthenticateAs)}
                   value={account}
+                  onFocus={() => setActiveField("account")}
+                  onBlur={() => setActiveField(undefined)}
                   onChange={(e) => onAccountChange(e.target.value)}
                 />
               </Form.Item>
@@ -327,6 +320,8 @@ export function AdminLoginForm({
                   placeholder={t("login_password_placeholder")}
                   autoComplete="current-password"
                   value={password}
+                  onFocus={() => setActiveField("password")}
+                  onBlur={() => setActiveField(undefined)}
                   onChange={(e) => onPasswordChange(e.target.value)}
                 />
               </Form.Item>
@@ -343,6 +338,8 @@ export function AdminLoginForm({
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     value={code}
+                    onFocus={() => setActiveField("code")}
+                    onBlur={() => setActiveField(undefined)}
                     onChange={(e) => onCodeChange(e.target.value)}
                   />
                   <Button
