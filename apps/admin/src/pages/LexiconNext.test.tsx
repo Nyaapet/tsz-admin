@@ -6202,6 +6202,38 @@ it("新版列表超宽且隐藏常见词义时均衡分配剩余宽度", async (
   expect(columns[3]).toHaveStyle({ width: "167px" });
 });
 
+it("新版列表操作列按本页最长操作内容自适应", async () => {
+  const matchMedia = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...matchMedia(query),
+    matches: query === "(min-width: 576px)"
+  }));
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1800);
+  const bounds = HTMLElement.prototype.getBoundingClientRect;
+  const spy = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("word-list-primary-actions"))
+        return { width: 52 } as DOMRect;
+      if (this.classList.contains("word-list-more-action"))
+        return { width: 60 } as DOMRect;
+      return bounds.call(this);
+    });
+  onTestFinished(() => spy.mockRestore());
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow()],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  const table = await screen.findByRole("table");
+  await waitFor(() =>
+    expect(table.querySelector("colgroup col:last-child")).not.toHaveStyle({
+      width: "170px"
+    })
+  );
+});
+
 function listRow(
   overrides: Partial<NextWorkspaceEntry> = {}
 ): NextWorkspaceEntry {

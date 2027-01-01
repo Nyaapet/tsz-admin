@@ -29,6 +29,33 @@ export interface WordColumn<Row = AdminWordListItemAny> {
   render: (row: Row, narrow: boolean) => ReactNode;
 }
 
+export interface ActionColumnMeasurement {
+  primary: number;
+  more: number;
+  gap: number;
+  padding: number;
+}
+
+export function resolveActionColumnWidth(
+  measurements: readonly ActionColumnMeasurement[],
+  fallback: number
+) {
+  if (!measurements.length) return fallback;
+  return measurements.reduce(
+    (max, measurement) =>
+      Math.max(
+        max,
+        Math.ceil(
+          measurement.primary +
+            measurement.more +
+            measurement.gap +
+            measurement.padding
+        )
+      ),
+    0
+  );
+}
+
 interface WordListTableProps<Row extends { id: string }> {
   tableId: string;
   ariaLabel?: string;
@@ -92,6 +119,7 @@ export function WordListTable<Row extends { id: string }>({
   const toolbarRef = useRef<HTMLDivElement>(null);
   const showBatchBar = !!selection?.toolbar;
   const [width, setWidth] = useState(0);
+  const [actionContentWidth, setActionContentWidth] = useState<number>();
   const library = tableId === "lexicon-next";
   const preferences = useColumnSettings(
     tableId,
@@ -144,6 +172,61 @@ export function WordListTable<Row extends { id: string }>({
       media.removeEventListener("change", viewport);
     };
   }, [library, showBatchBar]);
+  useLayoutEffect(() => {
+    if (!library || !container.current) return;
+    const root = container.current;
+    const measure = () => {
+      const measurements = [
+        ...root.querySelectorAll<HTMLElement>(
+          '[data-column-key="action"] .word-list-row-actions'
+        )
+      ]
+        .map((actions) => {
+          const primary = actions.querySelector<HTMLElement>(
+            ".word-list-primary-actions"
+          );
+          const more = actions.querySelector<HTMLElement>(
+            ".word-list-more-action"
+          );
+          if (!primary || !more) return undefined;
+          const cell = actions.closest<HTMLElement>(
+            '[data-column-key="action"]'
+          );
+          const actionStyle = getComputedStyle(actions);
+          const cellStyle = cell ? getComputedStyle(cell) : undefined;
+          const gap =
+            Number.parseFloat(actionStyle.columnGap) ||
+            Number.parseFloat(actionStyle.gap) ||
+            8;
+          const cellPadding = cellStyle
+            ? (Number.parseFloat(cellStyle.paddingLeft) || 0) +
+              (Number.parseFloat(cellStyle.paddingRight) || 0)
+            : 0;
+          return {
+            primary: primary.getBoundingClientRect().width,
+            more: more.getBoundingClientRect().width,
+            gap,
+            padding: cellPadding || 12
+          } satisfies ActionColumnMeasurement;
+        })
+        .filter((measurement): measurement is ActionColumnMeasurement =>
+          Boolean(measurement)
+        );
+      const next = resolveActionColumnWidth(measurements, 0);
+      setActionContentWidth((current) =>
+        next > 0 ? (current === next ? current : next) : undefined
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    root
+      .querySelectorAll<HTMLElement>(
+        '[data-column-key="action"] .word-list-primary-actions, [data-column-key="action"] .word-list-more-action'
+      )
+      .forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [library, rows.length, compact, width, i18n.language]);
   const visible = preferences.columns.flatMap((pref) => {
     const column = columns.find((item) => item.key === pref.key)!;
     if (
@@ -176,7 +259,8 @@ export function WordListTable<Row extends { id: string }>({
     const actions = visible.find((column) => column.key === "action");
     if (label) label.width = Math.min(label.width, 148);
     if (actions && !i18n.language.startsWith("en"))
-      actions.width = tableId === "lexicon-next-trash" ? 168 : 140;
+      actions.width =
+        actionContentWidth ?? (tableId === "lexicon-next-trash" ? 168 : 140);
   }
   // 小屏优先让操作按钮完整落在首屏，保留自定义列的横向滚动。
   if (compact && width > 0) {
@@ -184,7 +268,8 @@ export function WordListTable<Row extends { id: string }>({
     const actions = visible.find((column) => column.key === "action");
     if (label && actions) {
       if (!i18n.language.startsWith("en"))
-        actions.width = tableId === "dictionary-trash" ? 168 : 132;
+        actions.width =
+          actionContentWidth ?? (tableId === "dictionary-trash" ? 168 : 132);
       const middleColumns = visible.some(
         (column) => column.key !== "label" && column.key !== "action"
       );
@@ -199,6 +284,10 @@ export function WordListTable<Row extends { id: string }>({
       )
         label.fixed = false;
     }
+  }
+  const action = visible.find((column) => column.key === "action");
+  if (library && action && actionContentWidth) {
+    action.width = actionContentWidth;
   }
   const baseWidth = visible.reduce(
     (sum, col) => sum + col.width,
