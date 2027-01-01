@@ -13,7 +13,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
     "@mdgate/iwork-common": "0.6.26",
     "@nyaapet/tsz-frontend-core": "https://github.com/Nyaapet/tsz/releases/download/frontend-core-v0.3.12/nyaapet-tsz-frontend-core-0.3.12.tgz",
     "@radix-ui/react-dialog": "^1.3.1",
@@ -28,7 +27,6 @@
     "dialog-polyfill": "0.5.6",
     "english-verbs-irregular": "3.4.0",
     "fflate": "^0.8.4",
-    "gsap": "^3.15.1",
     "i18next": "^27.2.10",
     "lucide-react": "^1.52.0",
     "parse5": "8.0.1",
