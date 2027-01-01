@@ -73,6 +73,11 @@ beforeEach(() => {
 it("默认只加载偏好，账号和模型分组按需打开，地址保留当前分组", async () => {
   mount();
   expect(screen.getByRole("heading", { name: "使用偏好" })).toBeVisible();
+  const tabs = document.querySelector(".profile-settings__tabs");
+  expect(tabs?.querySelector(".ui-tabs-nav")).not.toBeNull();
+  const preferences = screen.getByRole("region", { name: "使用偏好" });
+  expect(preferences.querySelector(".ui-card-head")).not.toBeNull();
+  expect(preferences.querySelector(".ui-card-body")).not.toBeNull();
   expect(api.chatgpt.accounts).not.toHaveBeenCalled();
   expect(api.aiModels.probeReport).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("tab", { name: "模型账号" }));

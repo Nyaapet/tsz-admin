@@ -15,6 +15,7 @@ export const RULES = {
   "raw-font-shorthand": "font 简写中的字号与字重使用设计变量",
   "raw-radius": "圆角使用 --ui-border-radius-* 变量",
   "raw-shadow": "阴影使用 --ui-shadow-* 变量",
+  "legacy-ui-selector": "禁止使用已迁移的 .ny-button / .ny-ui-* 选择器",
   "inline-visual-style":
     "行内 style 只放运行时计算值；颜色、字号、间距、圆角写进样式文件"
 };
@@ -58,6 +59,9 @@ export function checkAdminStyles(tokens, sources) {
     const css = blankComments(source);
     const report = (match, reason) =>
       errors.push(`${file}:${lineOf(css, match.index)}: ${reason}`);
+    for (const match of css.matchAll(/\.ny-(?:ui-[\w-]+|button)\b/g)) {
+      report(match, "禁止使用已迁移的 .ny-button / .ny-ui-* 选择器");
+    }
     for (const match of css.matchAll(
       /#(?:2053ff|edf2ff|1677ff)(?:[\da-f]{2})?\b/gi
     )) {

@@ -17,8 +17,12 @@ it("正常连接时隐藏入口，恢复后关闭浮层，再次断线从收起�
   );
   expect(screen.queryByRole("button")).toBeNull();
   view.rerender(<AdminConnectionStatus {...props} />);
-  fireEvent.click(screen.getByRole("button", { name: "无法连接" }));
-  expect(await screen.findByRole("button", { name: "重试" })).toBeVisible();
+  const trigger = screen.getByRole("button", { name: "无法连接" });
+  expect(trigger).toHaveClass("ui-btn");
+  fireEvent.click(trigger);
+  const retry = await screen.findByRole("button", { name: "重试" });
+  expect(retry).toBeVisible();
+  expect(retry).toHaveClass("ui-btn");
   view.rerender(<AdminConnectionStatus {...props} connectionError={false} />);
   expect(screen.queryByRole("button")).toBeNull();
   view.rerender(<AdminConnectionStatus {...props} />);
