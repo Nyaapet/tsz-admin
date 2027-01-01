@@ -114,6 +114,11 @@ it("工作台和新版词库的深色加载样式与组件库一致", () => {
       expect(dark, token).not.toBe(light);
       expect(dark, token).toBe(apple);
     }
+    expect(
+      getComputedStyle(container.children[0]!).getPropertyValue(
+        "--ui-color-table-fill"
+      )
+    ).toBe("var(--ui-color-fill-alter)");
   } finally {
     style.remove();
   }
