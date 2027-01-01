@@ -6161,6 +6161,47 @@ it("新版列表将词条状态和词条名称按顺序固定在左侧", async (
   expect(headers[2]).toHaveStyle({ position: "sticky", left: "128px" });
 });
 
+it("新版列表超宽且隐藏常见词义时均衡分配剩余宽度", async () => {
+  const matchMedia = window.matchMedia;
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+    ...matchMedia(query),
+    matches: query === "(min-width: 576px)"
+  }));
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1800);
+  const columnKey = "tsz:admin:table-columns:v1:lexicon-next";
+  localStorage.setItem(
+    columnKey,
+    JSON.stringify(
+      [
+        ["status", "left", true],
+        ["label", "left", true],
+        ["kind", false, false],
+        ["gloss", false, false],
+        ["pos_list", false, true],
+        ["levels", false, true],
+        ["updated_at", false, true],
+        ["updated_by_name", false, true],
+        ["created_at", false, true],
+        ["created_by_name", false, true],
+        ["references", false, true],
+        ["action", "right", true]
+      ].map(([key, fixed, visible]) => ({ key, visible, fixed }))
+    )
+  );
+  onTestFinished(() => localStorage.removeItem(columnKey));
+  const api = requests();
+  api.workspaceList.mockResolvedValue({
+    items: [listRow()],
+    pagination: { total: 1, page: 1, page_size: 20, total_pages: 1 }
+  });
+  mount(api, "/lexicon-next");
+  const table = await screen.findByRole("table");
+  const columns = table.querySelectorAll("col");
+
+  // 选择列后，剩余空间均衡分配，基本词性列不再吞掉整段宽度。
+  expect(columns[3]).toHaveStyle({ width: "167px" });
+});
+
 function listRow(
   overrides: Partial<NextWorkspaceEntry> = {}
 ): NextWorkspaceEntry {

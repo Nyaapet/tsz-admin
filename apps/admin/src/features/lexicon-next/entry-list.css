@@ -317,7 +317,8 @@
   font-size: var(--ui-font-size-compact);
 }
 .lexicon-library td[data-column-key="updated_at"] {
-  word-spacing: 10px;
+  /* 日期和时间保留轻微分隔，避免短日期列出现大块空白。 */
+  word-spacing: var(--ui-space-1);
 }
 .lexicon-library .word-list-name-text,
 .lexicon-archive-review .tsz-words {
@@ -453,7 +454,12 @@
 }
 .lexicon-library .word-list-primary-actions {
   min-width: 0;
-  gap: 14px;
+  gap: var(--ui-space-2);
+}
+.lexicon-library .word-list-row-actions {
+  /* 主操作和更多菜单属于同一组，保持相邻，避免撑满操作列。 */
+  justify-content: flex-start;
+  gap: var(--ui-space-2);
 }
 .lexicon-library .word-list-pagination {
   font-size: var(--ui-font-size-compact);
