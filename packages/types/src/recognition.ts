@@ -102,6 +102,7 @@ export interface RecognitionReview {
   request_id: string;
   action: RecognitionAction;
   items: RecognitionDecision[];
+  auto_publish?: boolean;
   note?: string;
 }
 export interface RecognitionCreate {
