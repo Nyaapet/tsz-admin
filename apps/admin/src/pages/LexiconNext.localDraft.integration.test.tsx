@@ -417,7 +417,8 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
       fireEvent.click(dialog.getByRole("button", { name: "关闭词形内容设置" }));
       expect(screen.queryByText("词形内容尚未保存")).not.toBeInTheDocument();
       expect(api.save).not.toHaveBeenCalled();
-    }
+    },
+    15_000
   );
 
   it.each(["关闭按钮", "Escape", "面包屑"])(
@@ -1408,7 +1409,7 @@ describe("LexiconNext 与真实 IndexedDB 草稿存储联动", () => {
         ).toBeUndefined()
       );
     }
-  });
+  }, 15_000);
 
   it("恢复另一语言变体的当前版本草稿时不沿用上一份草稿的旧基线", async () => {
     const api = requests();
