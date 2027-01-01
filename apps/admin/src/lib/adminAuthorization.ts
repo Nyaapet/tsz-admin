@@ -29,7 +29,6 @@ const MODULE_QUERY_ROOTS: Record<string, readonly string[]> = {
   coins: ["admin-coins"],
   words: [
     "admin-words",
-    "admin-lookup-issues",
     "inbound-references",
     "admin-lexicon-next-inbound-references",
     "admin-speech-voices",
@@ -96,7 +95,6 @@ export function bindAdminAuthorizationCache(
         "admin-coins",
         "admin-admins",
         "admin-roles",
-        "admin-dictation-batches",
         "permission-system",
         "permission-preview"
       ])

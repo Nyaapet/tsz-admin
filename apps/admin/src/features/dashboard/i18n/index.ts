@@ -79,7 +79,6 @@ export const dashboardMessages = {
   queue: ["待处理", "待處理", "Pending work"],
   queue_clear: ["暂无待办", "尚無待辦", "No pending work"],
   queue_empty: ["暂无待处理事项", "尚無待處理事項", "No pending work"],
-  queue_scope: ["待办范围", "待辦範圍", "Work scope"],
   item: ["事项", "事項", "Queue"],
   status: ["状态", "狀態", "Status"],
   first: ["队列首项", "佇列首項", "First item"],
@@ -90,8 +89,6 @@ export const dashboardMessages = {
   today_time: ["今天 {{time}}", "今天 {{time}}", "today at {{time}}"],
   reload: ["重新读取", "重新讀取", "Retry"],
   coin_unit: ["枚", "枚", "coins"],
-  all: ["全部", "全部", "All"],
-  mine: ["分给我", "分給我", "Assigned to me"],
   team: ["团队", "團隊", "Team"],
   queue_count_one: [
     "{{count, number}} 项",

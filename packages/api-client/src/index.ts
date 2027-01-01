@@ -12,5 +12,3 @@ export {
 export type { AskFormCandidate } from "./form-assistant";
 export type { AskExampleCandidate } from "./example-assistant";
 export { createReviewQuestions } from "./private-reviews";
-export * from "./lookup-issues";
-export { createRecognition } from "./recognition";

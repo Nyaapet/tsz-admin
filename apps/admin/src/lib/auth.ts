@@ -16,15 +16,12 @@ import {
   createLexiconStudioEndpoints,
   createStudioScaleEndpoints,
   createReviewQuestions,
-  createLookupIssuesEndpoints,
-  createRecognition,
   getDeepSeekBalance,
   getSentenceReferencingEntries,
   getSentencesByReferencingEntry
 } from "@tsz/api-client";
 import type { NextSentenceQuery, TeacherApplicationStatus } from "@tsz/types";
 import { interfacePreferences } from "./interface-preferences";
-import { createDictationBulkApproval } from "./dictation-bulk";
 import { installAdminPreviewMock } from "./admin-preview-mock";
 
 const authOptions = {
@@ -126,9 +123,6 @@ Object.assign(api.teacherCertification, {
     )
 });
 
-export const dictationBulkApproval =
-  createDictationBulkApproval(adminReadClient);
-
 export const lexiconStudio = {
   ...createLexiconStudioEndpoints(adminReadClient),
   scale: createStudioScaleEndpoints(adminReadClient)
@@ -138,9 +132,6 @@ export const reviewQuestions = createReviewQuestions(
   adminReadClient,
   readTestResourceRun
 );
-
-export const recognition = createRecognition(adminReadClient);
-export const lookupIssues = createLookupIssuesEndpoints(adminReadClient);
 
 export const lexiconWorkspace = createLexiconWorkspace(
   adminReadClient,

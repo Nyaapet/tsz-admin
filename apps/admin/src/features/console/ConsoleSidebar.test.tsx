@@ -67,12 +67,26 @@ function renderAt(path: string) {
 }
 
 describe("ConsoleSidebar", () => {
-  it("词库管理员可以从菜单打开查词问题队列", () => {
-    setLevel("admin", ["words.access"]);
+  it("下线单选练习、查词问题和听写补音后不再提供入口", async () => {
+    setLevel("super_admin", []);
     renderAt("/");
     fireEvent.click(screen.getByText("词库管理"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "查词问题" }));
-    expect(mockNavigate).toHaveBeenCalledWith("/lexicon-next/lookup-issues");
+    fireEvent.click(screen.getByText("配音中心"));
+    expect(screen.queryByRole("menuitem", { name: "单选练习" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "查词问题" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "听写补音" })).toBeNull();
+
+    const { canVisitAdminRoute } = await import("@/lib/adminPageRoutes");
+    const profile = useAuthStore.getState().profile;
+    expect(canVisitAdminRoute(profile, "/lexicon-next/recognition")).toBe(
+      false
+    );
+    expect(canVisitAdminRoute(profile, "/lexicon-next/lookup-issues")).toBe(
+      false
+    );
+    expect(canVisitAdminRoute(profile, "/voices/dictation-batches")).toBe(
+      false
+    );
   });
   it("权限判断与共享内核一致：未知角色携带已知key也不显示业务菜单", () => {
     const current = useAuthStore.getState().profile!;
@@ -167,25 +181,6 @@ describe("ConsoleSidebar", () => {
       const profile = useAuthStore.getState().profile;
       expect(canVisitAdminRoute(profile, "/voices")).toBe(true);
       expect(canVisitAdminRoute(profile, "/voices/library")).toBe(true);
-    }
-  );
-
-  it.each(["admin", "super_admin"] as const)(
-    "听写补音菜单与直链只对超级管理员开放 (%s)",
-    async (role) => {
-      setLevel(role, ["speech.global_dubbing"]);
-      const path = "/voices/dictation-batches";
-      renderAt(path);
-      const item = screen.queryByRole("menuitem", { name: "听写补音" });
-      const { canVisitAdminRoute } = await import("@/lib/adminPageRoutes");
-      expect(canVisitAdminRoute(useAuthStore.getState().profile, path)).toBe(
-        role === "super_admin"
-      );
-      if (role === "admin") expect(item).toBeNull();
-      else {
-        fireEvent.click(item!);
-        expect(mockNavigate).toHaveBeenCalledWith(path);
-      }
     }
   );
 
