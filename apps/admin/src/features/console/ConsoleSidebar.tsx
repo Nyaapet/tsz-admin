@@ -93,8 +93,6 @@ const GROUPS: Group[] = [
         "nav_lexicon_next"
       ),
       pageLeaf(ADMIN_PAGE_ROUTES.lexiconStudio, "nav_lexicon_studio"),
-      pageLeaf(ADMIN_PAGE_ROUTES.recognition, "nav_recognition"),
-      pageLeaf(ADMIN_PAGE_ROUTES.lookupIssues, "nav_lookup_issues"),
       pageLeaf(
         ADMIN_PAGE_ROUTES.multiSelectReviews,
         "nav_multi_select_reviews"
@@ -119,8 +117,7 @@ const GROUPS: Group[] = [
     label: "nav_voice",
     leaves: [
       pageLeaf(ADMIN_PAGE_ROUTES.voices, "nav_dubbing"),
-      pageLeaf(ADMIN_PAGE_ROUTES.voiceLibrary, "nav_voices"),
-      pageLeaf(ADMIN_PAGE_ROUTES.dictationBatches, "nav_dictation_batches")
+      pageLeaf(ADMIN_PAGE_ROUTES.voiceLibrary, "nav_voices")
     ]
   },
   {

@@ -6,6 +6,12 @@ const voiceRouteHandle = {
   anyPermission: ["words.access", "sentences.access", "speech.global_dubbing"]
 } as const;
 
+// 这些旧入口已下线，避免被 lexicon-next/:entryId? 当作词条 ID 重新打开。
+const RETIRED_ADMIN_PATHS = new Set([
+  "lexicon-next/recognition",
+  "lexicon-next/lookup-issues"
+]);
+
 /** Router、直链守卫与已落地菜单共用路径及页面权限。匹配采用 Router 默认语义。 */
 export const ADMIN_PAGE_ROUTES = {
   aiLedger: { path: "ai-ledger", handle: { superOnly: true } },
@@ -19,14 +25,6 @@ export const ADMIN_PAGE_ROUTES = {
   },
   multiSelectReviews: {
     path: "lexicon-next/multi-select-reviews",
-    handle: { permission: "words.access" }
-  },
-  recognition: {
-    path: "lexicon-next/recognition",
-    handle: { anyPermission: ["words.edit", "words.publish"] }
-  },
-  lookupIssues: {
-    path: "lexicon-next/lookup-issues",
     handle: { permission: "words.access" }
   },
   lexiconNextNew: {
@@ -58,10 +56,6 @@ export const ADMIN_PAGE_ROUTES = {
     handle: { permission: "sentences.access" }
   },
   voices: { path: "voices", handle: voiceRouteHandle },
-  dictationBatches: {
-    path: "voices/dictation-batches",
-    handle: { superOnly: true }
-  },
   voiceLibrary: { path: "voices/library", handle: voiceRouteHandle },
   users: { path: "users", handle: { permission: "users.access" } },
   teacherApplications: {
@@ -94,6 +88,8 @@ export function canVisitAdminRoute(
   pathname: string
 ): boolean {
   if (!profile) return false;
+  const normalizedPath = pathname.replace(/^\/+|\/+$/g, "");
+  if (RETIRED_ADMIN_PATHS.has(normalizedPath)) return false;
   const matches = matchRoutes(
     [{ path: "/", handle: {} }, ...Object.values(ADMIN_PAGE_ROUTES)],
     pathname

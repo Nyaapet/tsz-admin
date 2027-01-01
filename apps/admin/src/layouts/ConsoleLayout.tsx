@@ -40,16 +40,10 @@ const workspaceRoutes = new Set<string>([
   ADMIN_PAGE_ROUTES.wordWizard.path
 ]);
 
-function usesListWidth(
-  route: string,
-  entryId: string | undefined,
-  search: string
-) {
-  // 词条和听写批次的详情与列表共用路由，外框需要跟随当前视图。
+function usesListWidth(route: string, entryId: string | undefined) {
+  // 词条详情与列表共用路由，外框需要跟随当前视图。
   if (route === ADMIN_PAGE_ROUTES.lexiconNext.path)
     return !entryId || entryId === "trash";
-  if (route === ADMIN_PAGE_ROUTES.dictationBatches.path)
-    return !new URLSearchParams(search).get("batch");
   return !workspaceRoutes.has(route);
 }
 
@@ -62,12 +56,12 @@ export function ConsoleLayout() {
   const { t } = useAdminTranslation();
   const rootContext = useOutletContext<RootOutletContext | undefined>();
   const identity = useAuthStore((s) => adminAccountIdentity(s.profile));
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const match = matchRoutes(consoleRoutes, pathname)?.[0];
   const route = match?.route.path;
   const wideContent =
     pathname === "/" ||
-    (!!route && usesListWidth(route, match?.params.entryId, search));
+    (!!route && usesListWidth(route, match?.params.entryId));
   const reference =
     pathname === "/" ||
     route === ADMIN_PAGE_ROUTES.lexiconNext.path ||

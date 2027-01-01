@@ -1,9 +1,0 @@
-.lookup-issues-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.lookup-issues-form {
-  display: grid;
-  gap: var(--ui-space-2);
-}

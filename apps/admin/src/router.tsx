@@ -127,22 +127,6 @@ export const router = createBrowserRouter([
             })
           },
           {
-            ...ADMIN_PAGE_ROUTES.recognition,
-            lazy: async () => ({
-              Component: (
-                await import("@/features/recognition/RecognitionPage")
-              ).RecognitionPage
-            })
-          },
-          {
-            ...ADMIN_PAGE_ROUTES.lookupIssues,
-            lazy: async () => ({
-              Component: (
-                await import("@/features/lookup-issues/LookupIssuesPage")
-              ).LookupIssuesPage
-            })
-          },
-          {
             ...ADMIN_PAGE_ROUTES.lexiconNext,
             lazy: async () => ({
               Component: (await import("@/pages/LexiconNext")).LexiconNextPage
@@ -158,13 +142,6 @@ export const router = createBrowserRouter([
             ...ADMIN_PAGE_ROUTES.voices,
             lazy: async () => ({
               Component: (await import("@/pages/Voices")).VoicesPage
-            })
-          },
-          {
-            ...ADMIN_PAGE_ROUTES.dictationBatches,
-            lazy: async () => ({
-              Component: (await import("@/features/voices/DictationBatches"))
-                .DictationBatches
             })
           },
           {

@@ -7,46 +7,37 @@ import {
   useQueryClient,
   type QueryFunction
 } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { hasAdminPermission } from "@tsz/shared/auth";
 import type { AdminProfile } from "@tsz/types";
-import type { LookupIssueCategory } from "@tsz/api-client";
 import { Button, Card, EmptyState, Tag } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
 import {
   ChevronRightIcon,
   CircleAlertIcon,
   GraduationCapIcon,
-  InboxIcon,
   LibraryBigIcon,
   ListChecksIcon,
   MicIcon,
-  SearchCheckIcon,
-  SquarePenIcon,
   UsersIcon,
   type LucideIcon
 } from "lucide-react";
 import { useAdminTranslation } from "@/i18n";
-import { api, lookupIssues } from "@/lib/auth";
+import { api } from "@/lib/auth";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { serializeWordFilterSearchParams } from "@/features/dictionary/listSearchParams";
-import { useLookupIssueText } from "@/features/lookup-issues/i18n";
 import { useDashboardTranslation } from "./i18n";
 import { WorkspaceIcon, type WorkspaceGlyph } from "./WorkspaceIcon";
 
-type Scope = "mine" | "team";
 type Shortcut<Icon = WorkspaceGlyph> = {
   path: string;
   label: string;
   icon: Icon;
 };
 type QueueFirst =
-  | { kind: "lookup"; term?: string | null; category: LookupIssueCategory }
-  | { kind: "wordlist"; name: string }
-  | { kind: "teacher"; submittedAt: string };
+  { kind: "wordlist"; name: string } | { kind: "teacher"; submittedAt: string };
 
 type Queue = Shortcut<LucideIcon> & {
-  scope: Scope;
+  scope: "team";
   status: string;
   processing?: boolean;
   onOpen?: () => void;
@@ -55,29 +46,12 @@ type Queue = Shortcut<LucideIcon> & {
 
 function FirstItem({ first }: { first?: QueueFirst }) {
   const { t, i18n } = useDashboardTranslation();
-  const { t: issue } = useLookupIssueText();
   if (!first) return <>—</>;
   if (first.kind === "wordlist") {
     return (
       <span className="dashboard-preview-text" title={first.name}>
         {first.name || "—"}
       </span>
-    );
-  }
-  if (first.kind === "lookup") {
-    return (
-      <>
-        {first.term && (
-          <span
-            className="dashboard-preview-text dashboard-term"
-            lang="en"
-            title={first.term}
-          >
-            {first.term}
-          </span>
-        )}
-        <span className="dashboard-category">{issue(first.category)}</span>
-      </>
     );
   }
   const submitted = new Date(first.submittedAt);
@@ -103,47 +77,11 @@ function FirstItem({ first }: { first?: QueueFirst }) {
 export function useWorkQueues(profile: AdminProfile | null) {
   const { t } = useDashboardTranslation();
   const { t: nav } = useAdminTranslation();
-  const { t: issue } = useLookupIssueText();
   const client = useQueryClient();
-  const canLookup = !!profile && hasAdminPermission(profile, "words.edit");
   const canReview =
     !!profile && hasAdminPermission(profile, "wordlists.review");
   const canVerify = hasAdminPermission(profile, "teacherapply.review");
   const queues: Queue[] = [];
-  if (canLookup) {
-    for (const [status, icon] of [
-      ["verification", SearchCheckIcon],
-      ["in_progress", SquarePenIcon],
-      ["pending", InboxIcon]
-    ] as const) {
-      const mine = status !== "pending";
-      queues.push({
-        path: `/lexicon-next/lookup-issues?status=${status}${mine ? "&mine=1" : ""}`,
-        label: nav("nav_lookup_issues"),
-        icon,
-        status: issue(status),
-        processing: status === "in_progress",
-        scope: mine ? "mine" : "team",
-        load: async () => {
-          const { items, pagination } = await lookupIssues.list({
-            status,
-            ...(mine && { assignee_id: profile.id }),
-            page: 1,
-            page_size: 1
-          });
-          const item = items[0];
-          return {
-            total: pagination.total,
-            first: item && {
-              kind: "lookup",
-              term: item.term?.trim() || item.headword,
-              category: item.category
-            }
-          };
-        }
-      });
-    }
-  }
   if (canReview)
     queues.push({
       path: "/reviews",
@@ -213,7 +151,7 @@ export function useWorkQueues(profile: AdminProfile | null) {
   const allClear =
     rows.length > 0 &&
     rows.every(({ result }) => result.isSuccess && result.data.total === 0);
-  return { rows, allClear, canLookup, canReview, canVerify };
+  return { rows, allClear, canReview, canVerify };
 }
 
 export function WorkPanel({
@@ -225,31 +163,16 @@ export function WorkPanel({
 }) {
   const { t, i18n } = useDashboardTranslation();
   const { t: nav } = useAdminTranslation();
-  const [search, setSearch] = useSearchParams();
-  const { rows, allClear, canLookup, canReview, canVerify } = queues;
+  const { rows, allClear, canReview, canVerify } = queues;
   const showQueue = rows.length > 0 && !allClear;
-  const requested = search.get("scope");
-  const scope =
-    canLookup && (requested === "mine" || requested === "team")
-      ? requested
-      : "all";
   const visible = rows.filter(
-    ({ scope: owner, result }) =>
-      (scope === "all" || owner === scope) &&
-      (!result.isSuccess || result.data.total > 0)
+    ({ result }) => !result.isSuccess || result.data.total > 0
   );
-  function countFor(filter: Scope | "all") {
-    const matching = rows.filter(
-      (row) => filter === "all" || row.scope === filter
-    );
-    if (matching.some((row) => row.result.isError)) return "—";
-    if (matching.some((row) => row.result.isPending)) return "…";
-    return matching.reduce(
-      (sum, row) => sum + (row.result.data?.total ?? 0),
-      0
-    );
-  }
-  const total = countFor(scope);
+  const total = rows.some((row) => row.result.isError)
+    ? "—"
+    : rows.some((row) => row.result.isPending)
+      ? "…"
+      : rows.reduce((sum, row) => sum + (row.result.data?.total ?? 0), 0);
   const failed = total === "—";
 
   const links: Shortcut[] = [];
@@ -269,19 +192,14 @@ export function WorkPanel({
     });
   } else add("/lexicon-next", nav("nav_lexicon_next"), LibraryBigIcon);
   add("/lexicon-next/studio", nav("nav_lexicon_studio"), "studio");
-  if (!canLookup)
-    add(
-      "/lexicon-next/lookup-issues",
-      nav("nav_lookup_issues"),
-      SearchCheckIcon
-    );
   if (!canReview) add("/reviews", nav("nav_wordlist_reviews"), ListChecksIcon);
   if (!canVerify)
     add("/teacher-applications", nav("nav_teacher_reviews"), GraduationCapIcon);
-  if (!canLookup) add("/users", nav("nav_users"), UsersIcon);
+  const canEditLexicon = hasAdminPermission(profile, "words.edit");
+  if (!canEditLexicon) add("/users", nav("nav_users"), UsersIcon);
   add("/sentences", nav("nav_sentences"), "sentences");
   add("/voices", nav("nav_voice"), "voice");
-  if (hasAdminPermission(profile, "speech.global_dubbing") && !canLookup) {
+  if (hasAdminPermission(profile, "speech.global_dubbing") && !canEditLexicon) {
     add("/voices/library", nav("nav_voices"), MicIcon);
   }
   add("/wordlists", nav("nav_wordlists_entries"), "wordlists");
@@ -306,9 +224,7 @@ export function WorkPanel({
                   {t("queue")}
                 </h2>
                 <span
-                  className={
-                    canLookup && !failed ? "sr-only" : "dashboard-total"
-                  }
+                  className="dashboard-total"
                   role="status"
                   data-failed={failed || undefined}
                 >
@@ -324,33 +240,6 @@ export function WorkPanel({
                   )}
                 </span>
               </div>
-            }
-            extra={
-              canLookup && (
-                <Segmented<Scope | "all">
-                  className="dashboard-switch dashboard-scopes"
-                  data-view={scope}
-                  aria-label={t("queue_scope")}
-                  options={(["all", "mine", "team"] as const).map((value) => ({
-                    value,
-                    label: (
-                      <>
-                        {t(value)}
-                        <span className="dashboard-scope-count">
-                          {countFor(value).toLocaleString(i18n.language)}
-                        </span>
-                      </>
-                    )
-                  }))}
-                  value={scope}
-                  onChange={(value) => {
-                    const next = new URLSearchParams(search);
-                    if (value === "all") next.delete("scope");
-                    else next.set("scope", value);
-                    setSearch(next, { replace: true });
-                  }}
-                />
-              )
             }
           >
             {!visible.length ? (
@@ -449,7 +338,7 @@ export function WorkPanel({
           className="dashboard-shortcuts"
           title={
             <h2 className="dashboard-panel-title" id="entries-title">
-              {canLookup || canCreate ? t("workspaces") : t("shortcuts")}
+              {canCreate ? t("workspaces") : t("shortcuts")}
             </h2>
           }
           extra={
