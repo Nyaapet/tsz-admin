@@ -1156,6 +1156,28 @@ export const voiceEditorMessages = {
     "特殊讀法型別",
     "Special reading type"
   ],
+  special_reading_selection: ["选中内容", "選取內容", "Selected text"],
+  special_reading_choose_type: [
+    "选择读法类型",
+    "選擇讀法型別",
+    "Choose a reading type"
+  ],
+  special_reading_content_types: ["按内容类型", "按內容類型", "Content types"],
+  special_reading_replacement_group: [
+    "替换文字",
+    "替換文字",
+    "Replacement text"
+  ],
+  special_reading_current: [
+    "当前读法 · {{p0}}",
+    "目前讀法 · {{p0}}",
+    "Current reading · {{p0}}"
+  ],
+  special_reading_replacement_hint: [
+    "输入要朗读的文字",
+    "輸入要朗讀的文字",
+    "Enter the text to read"
+  ],
   spell_out: ["逐字母", "逐字母", "Spell out"],
   cardinal_number: ["基数", "基數", "Cardinal number"],
   ordinal_number: ["序数", "序數", "Ordinal number"],

@@ -25,6 +25,7 @@ function selectText(text: string) {
     name: "试听原文"
   }) as HTMLTextAreaElement;
   const offset = input.value.indexOf(text);
+  input.focus();
   input.setSelectionRange(offset, offset + text.length);
   fireEvent.select(input);
 }
@@ -66,47 +67,54 @@ function mount(value: RichTextV2, caps = capabilities) {
 }
 
 describe("固定音色试听编辑器", () => {
-  it("指定音标使用码点区间，同一选区替换读法，清空与撤销保留正确标注", async () => {
-    const { observe } = mount({
+  it.each([
+    [
+      {
+        type: "say_as" as const,
+        start: 0,
+        end: 6,
+        interpret_as: "characters" as const
+      }
+    ],
+    [{ type: "sub" as const, start: 0, end: 6, alias: "recorded" }]
+  ])("打开已有特殊读法时回显当前配置 %o", async (annotation) => {
+    mount({
       version: 2,
-      text: "🙂 record 123",
-      annotations: []
+      text: "record again",
+      annotations: [annotation]
     });
-    expect(observe).not.toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: "发音" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "音频" })).toBeNull();
-    selectText("record");
-    fireEvent.click(screen.getByRole("button", { name: "输入音标" }));
-    fireEvent.change(screen.getByLabelText("指定音标"), {
-      target: { value: "rɪˈkɔːd" }
-    });
-    fireEvent.click(screen.getByRole("button", { name: "应用音标" }));
-    await waitFor(() =>
-      expect(observe.mock.lastCall?.[0].annotations).toEqual([
-        {
-          type: "phoneme",
-          start: 2,
-          end: 8,
-          alphabet: "ipa",
-          phoneme: "rɪˈkɔːd"
-        }
-      ])
-    );
     selectText("record");
     fireEvent.click(screen.getByRole("button", { name: "特殊读法" }));
-    fireEvent.click(screen.getByRole("button", { name: "应用特殊读法" }));
-    await waitFor(() =>
-      expect(observe.mock.lastCall?.[0].annotations).toEqual([
-        { type: "say_as", start: 2, end: 8, interpret_as: "characters" }
-      ])
-    );
-    fireEvent.click(screen.getByRole("button", { name: "清空标注" }));
+    expect(screen.getByText("选中内容")).toBeVisible();
+    expect(
+      screen.getByText(
+        annotation.type === "sub"
+          ? "当前读法 · 替换文字读"
+          : "当前读法 · 逐字母"
+      )
+    ).toBeVisible();
+    if (annotation.type === "sub") {
+      expect(screen.getByRole("textbox", { name: "替换读法文字" })).toHaveValue(
+        "recorded"
+      );
+    }
+  });
+
+  it("选择范围覆盖多条特殊读法时仍可删除重叠标注", async () => {
+    const { observe } = mount({
+      version: 2,
+      text: "record again",
+      annotations: [
+        { type: "say_as", start: 0, end: 6, interpret_as: "characters" },
+        { type: "sub", start: 7, end: 12, alias: "once more" }
+      ]
+    });
+    selectText("record again");
+    fireEvent.click(screen.getByRole("button", { name: "特殊读法" }));
+    expect(screen.getByRole("button", { name: "删除特殊读法" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "删除特殊读法" }));
     await waitFor(() =>
       expect(observe.mock.lastCall?.[0].annotations).toEqual([])
-    );
-    fireEvent.click(screen.getByRole("button", { name: "上一步" }));
-    await waitFor(() =>
-      expect(observe.mock.lastCall?.[0].annotations[0].type).toBe("say_as")
     );
   });
 
@@ -125,6 +133,9 @@ describe("固定音色试听编辑器", () => {
       ]
     });
     selectText("record");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "关联单词读法" })).toBeEnabled()
+    );
     fireEvent.click(screen.getByRole("button", { name: "关联单词读法" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "采用关联读法" })
@@ -144,6 +155,9 @@ describe("固定音色试听编辑器", () => {
     await waitFor(() => expect(observe.mock.lastCall?.[1]).toEqual([]));
     expect(observe.mock.lastCall?.[0].annotations).toHaveLength(2);
     selectText("record");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "关联单词读法" })).toBeEnabled()
+    );
     fireEvent.click(screen.getByRole("button", { name: "关联单词读法" }));
     fireEvent.click(
       await screen.findByRole("button", { name: "采用关联读法" })
@@ -190,5 +204,60 @@ describe("固定音色试听编辑器", () => {
     fireEvent.click(screen.getByRole("button", { name: "清空标注" }));
     await waitFor(() => expect(readiness).toHaveBeenLastCalledWith(true));
     expect(observe.mock.lastCall?.[0].annotations).toEqual([]);
+  });
+
+  it("指定音标使用码点区间，同一选区替换读法，清空与撤销保留正确标注", async () => {
+    const { observe } = mount({
+      version: 2,
+      text: "🙂 record 123",
+      annotations: []
+    });
+    expect(observe).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "发音" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "音频" })).toBeNull();
+    selectText("record");
+    fireEvent.click(screen.getByRole("button", { name: "输入音标" }));
+    fireEvent.change(screen.getByLabelText("指定音标"), {
+      target: { value: "rɪˈkɔːd" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "应用音标" }));
+    await waitFor(() =>
+      expect(observe.mock.lastCall?.[0].annotations).toEqual([
+        {
+          type: "phoneme",
+          start: 2,
+          end: 8,
+          alphabet: "ipa",
+          phoneme: "rɪˈkɔːd"
+        }
+      ])
+    );
+    selectText("record");
+    fireEvent.click(screen.getByRole("button", { name: "特殊读法" }));
+    const applySpecialReading = screen.getByRole("button", {
+      name: "应用特殊读法"
+    });
+    expect(applySpecialReading).toBeDisabled();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "特殊读法类型" }));
+    fireEvent.click(
+      await screen.findByText("逐字母", {
+        selector: ".ui-select-item-option-content"
+      })
+    );
+    expect(applySpecialReading).toBeEnabled();
+    fireEvent.click(applySpecialReading);
+    await waitFor(() =>
+      expect(observe.mock.lastCall?.[0].annotations).toEqual([
+        { type: "say_as", start: 2, end: 8, interpret_as: "characters" }
+      ])
+    );
+    fireEvent.click(screen.getByRole("button", { name: "清空标注" }));
+    await waitFor(() =>
+      expect(observe.mock.lastCall?.[0].annotations).toEqual([])
+    );
+    fireEvent.click(screen.getByRole("button", { name: "上一步" }));
+    await waitFor(() =>
+      expect(observe.mock.lastCall?.[0].annotations[0].type).toBe("say_as")
+    );
   });
 });
