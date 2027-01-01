@@ -100,6 +100,24 @@ describe("固定音色试听编辑器", () => {
     }
   });
 
+  it("选择范围覆盖多条特殊读法时仍可删除重叠标注", async () => {
+    const { observe } = mount({
+      version: 2,
+      text: "record again",
+      annotations: [
+        { type: "say_as", start: 0, end: 6, interpret_as: "characters" },
+        { type: "sub", start: 7, end: 12, alias: "once more" }
+      ]
+    });
+    selectText("record again");
+    fireEvent.click(screen.getByRole("button", { name: "特殊读法" }));
+    expect(screen.getByRole("button", { name: "删除特殊读法" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "删除特殊读法" }));
+    await waitFor(() =>
+      expect(observe.mock.lastCall?.[0].annotations).toEqual([])
+    );
+  });
+
   it("关联单词与直接音标在各自选区共存，覆盖同一选区时清除原读法", async () => {
     const { observe } = mount({
       version: 2,

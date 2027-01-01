@@ -3206,6 +3206,14 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
   const selectedSpecialReadingText = textSelection
     ? Array.from(text).slice(textSelection.start, textSelection.end).join("")
     : "";
+  const hasOverlappingSpecialReading =
+    !!textSelection &&
+    marks.passthrough.some(
+      (mark) =>
+        (mark.type === "say_as" || mark.type === "sub") &&
+        mark.start < textSelection.end &&
+        mark.end > textSelection.start
+    );
   const specialReadingLabel = (kind: SpecialReadingKind) => {
     switch (kind) {
       case "characters":
@@ -3562,7 +3570,7 @@ export function VoiceEditor<TLink extends VoiceAssociation = TextLinkV3>({
             </div>
           )}
           <div className="tsz-ve-special-reading-actions">
-            {selectedSpecialReading && (
+            {(selectedSpecialReading || hasOverlappingSpecialReading) && (
               <Button
                 type="link"
                 danger
