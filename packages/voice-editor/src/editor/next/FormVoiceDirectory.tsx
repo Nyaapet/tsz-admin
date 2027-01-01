@@ -245,7 +245,7 @@ export function FormVoiceDirectory({
               row.kind === "reason"
                 ? "dir-reason-row"
                 : isChecked(row.voice)
-                  ? "dir-row-active"
+                  ? "ui-table-row-active dir-row-active"
                   : ""
             }
             tableLayout="fixed"

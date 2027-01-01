@@ -49,9 +49,6 @@
 .form-voice-directory .dir-table .ui-table-tbody > tr > td {
   min-height: var(--ui-control-height-comfortable);
 }
-.form-voice-directory .dir-table .ui-table-tbody > tr:hover > td {
-  background: var(--ui-color-fill-alter);
-}
 .form-voice-directory .dir-table .ui-table-tbody > tr.dir-row-active > td {
   background: color-mix(
     in srgb,

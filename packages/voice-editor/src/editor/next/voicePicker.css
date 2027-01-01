@@ -310,9 +310,6 @@
   min-height: var(--ui-control-height-comfortable);
   overflow-wrap: anywhere;
 }
-.tsz-ve-suggestion-table .ui-table-tbody > tr:hover > td {
-  background: var(--ui-color-fill-alter);
-}
 .tsz-ve-suggestion-table .ui-table-tbody > tr.tsz-ve-suggestion-selected > td {
   background: var(--voice-wash);
 }
