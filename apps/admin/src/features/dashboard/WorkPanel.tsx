@@ -37,7 +37,6 @@ type QueueFirst =
   { kind: "wordlist"; name: string } | { kind: "teacher"; submittedAt: string };
 
 type Queue = Shortcut<LucideIcon> & {
-  scope: "team";
   status: string;
   processing?: boolean;
   onOpen?: () => void;
@@ -88,7 +87,6 @@ export function useWorkQueues(profile: AdminProfile | null) {
       label: nav("nav_wordlist_reviews"),
       status: t("pending_review"),
       icon: ListChecksIcon,
-      scope: "team",
       // 只刷新工作台指向的待审首页，保留词表管理的统计缓存与普通返回行为。
       onOpen: () =>
         void client.invalidateQueries({
@@ -113,7 +111,6 @@ export function useWorkQueues(profile: AdminProfile | null) {
       label: t("teachers"),
       status: t("pending_verification"),
       icon: GraduationCapIcon,
-      scope: "team",
       load: async () => {
         const { total, items } = await api.teacherCertification.list(
           1,
@@ -262,7 +259,6 @@ export function WorkPanel({
                       path,
                       label,
                       icon: Icon,
-                      scope: owner,
                       processing,
                       status,
                       onOpen,
@@ -295,7 +291,7 @@ export function WorkPanel({
                               <FirstItem first={result.data.first} />
                             )}
                           </span>
-                          <span className="dashboard-scope">{t(owner)}</span>
+                          <span className="dashboard-scope">{t("team")}</span>
                           <span className="dashboard-link-count">
                             {result.isError ? (
                               "—"
