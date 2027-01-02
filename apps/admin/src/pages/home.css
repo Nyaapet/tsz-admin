@@ -430,9 +430,6 @@
 .dashboard-trend .ui-card-extra {
   min-width: min(144px, 100%);
 }
-.dashboard-queue .ui-card-extra {
-  min-width: min(255px, 100%);
-}
 .dashboard .dashboard-switch {
   width: 100%;
 }
@@ -448,12 +445,8 @@
   transition: transform calc(var(--ui-motion-duration) * 1.5)
     var(--ui-motion-easing-enter);
 }
-.dashboard-switch:is([data-view="mine"], [data-view="data"])
-  .ui-segmented-group::before {
+.dashboard-switch[data-view="data"] .ui-segmented-group::before {
   transform: translateX(100%);
-}
-.dashboard-switch[data-view="team"] .ui-segmented-group::before {
-  transform: translateX(200%);
 }
 .dashboard-switch .ui-segmented-item.tsz-radio-group-item {
   background: none;
