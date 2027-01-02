@@ -13,7 +13,7 @@ import {
 } from "./sharedFormsModel";
 import { sanitizeFormsRichText } from "./operations";
 import { V3FormContentOverview } from "./components/V3FormContentOverview";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import { V3FormContentModal } from "./components/V3FormContentModal";
 import { PronunciationPreviewProvider } from "../word-creation/PronunciationPreview";
 import { changeVoiceText } from "./components/V3VoiceTextField.test-helper";

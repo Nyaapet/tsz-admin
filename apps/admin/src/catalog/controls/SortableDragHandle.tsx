@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { SortableDragHandle, useSortableRows } from "@tsz/ui/admin/editor";
-import { Flex } from "@tsz/ui/admin/display";
+import { SortableDragHandle, useSortableRows } from "@nyaapet/ui/admin/editor";
+import { Flex } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [items, set] = useState(["摘要", "正文", "附录"]);

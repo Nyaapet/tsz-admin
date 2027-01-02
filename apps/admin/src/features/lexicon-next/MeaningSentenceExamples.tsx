@@ -26,8 +26,8 @@ import {
   Space,
   Tag,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { MessageSquareText, Plus, Trash2 } from "lucide-react";

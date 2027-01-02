@@ -1,4 +1,4 @@
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 
 import { changeVoiceText } from "./V3VoiceTextField.test-helper";
 import { env } from "@/lib/env";

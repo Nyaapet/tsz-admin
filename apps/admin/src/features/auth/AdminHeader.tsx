@@ -5,8 +5,8 @@ import {
   SettingsIcon
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { App } from "@tsz/ui/admin/overlays";
-import { Button, Typography } from "@tsz/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Button, Typography } from "@nyaapet/ui/admin/display";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminText, useAdminTranslation } from "@/i18n";

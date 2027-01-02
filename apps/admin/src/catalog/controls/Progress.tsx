@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Progress, Button, Flex } from "@tsz/ui/admin/display";
+import { Progress, Button, Flex } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [percent, set] = useState(60);

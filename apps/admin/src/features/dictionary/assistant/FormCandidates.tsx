@@ -17,10 +17,10 @@ import {
   Spin,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
-import { Checkbox } from "@tsz/ui/admin/forms";
-import { Table } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Checkbox } from "@nyaapet/ui/admin/forms";
+import { Table } from "@nyaapet/ui/admin/table";
 import { ImportIcon, RotateCwIcon } from "lucide-react";
 import { HttpError, LexiconAssistantResponseError } from "@tsz/api-client";
 import type { LexiconFormCandidatesResponse } from "@tsz/types";

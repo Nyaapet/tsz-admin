@@ -2,7 +2,7 @@ import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { Dialect, WordPronunciationV3 } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { ContentEditPermissions } from "../../contentEditPermissions";
 import { V3PronunciationConvertAll } from "./V3PronunciationConvertAll";

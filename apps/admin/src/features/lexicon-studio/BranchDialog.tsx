@@ -1,8 +1,8 @@
 import { clipStudioText } from "./text";
 import { useState } from "react";
-import { RetryAlert } from "@tsz/ui/admin/display";
-import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { RetryAlert } from "@nyaapet/ui/admin/display";
+import { Checkbox, Input, Select } from "@nyaapet/ui/admin/forms";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { useStudioT } from "./messages";
 import { branch } from "./workspace";
 import { scopeOf, type Thread } from "./model";

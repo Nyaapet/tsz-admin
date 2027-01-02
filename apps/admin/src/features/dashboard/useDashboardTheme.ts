@@ -1,7 +1,7 @@
 import {
   useResolvedAppearance,
   type AppearanceMode
-} from "@tsz/ui/admin/appearance";
+} from "@nyaapet/ui/admin/appearance";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { dashboardThemeKey, readThemePreference } from "@/layouts/initialTheme";
 

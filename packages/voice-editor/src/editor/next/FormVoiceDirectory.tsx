@@ -1,8 +1,13 @@
 import { useRef, useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
-import { Button, EmptyState, Spin, Typography } from "@tsz/ui/admin/display";
-import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
-import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
+import {
+  Button,
+  EmptyState,
+  Spin,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { Checkbox, Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Table, type TableColumnsType } from "@nyaapet/ui/admin/table";
 import type { VoiceOption } from "@nyaapet/tsz-frontend-core/voice/types";
 import { useVoiceEditorTranslation } from "../i18n";
 import "./formVoiceDirectory.css";

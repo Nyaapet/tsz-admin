@@ -1,7 +1,7 @@
 import { useVoiceEditorTranslation } from "../i18n";
 import { VolumeXIcon, Volume2Icon } from "lucide-react";
-import { Flex } from "@tsz/ui/admin/display";
-import { InputNumber, Slider } from "@tsz/ui/admin/forms";
+import { Flex } from "@nyaapet/ui/admin/display";
+import { InputNumber, Slider } from "@nyaapet/ui/admin/forms";
 import type { AriaAttributes } from "react";
 
 interface SpeechVolumeInputProps extends Pick<

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, PageHeader } from "@tsz/ui/admin/display";
+import { Button, PageHeader } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [editing, setEditing] = useState(false);

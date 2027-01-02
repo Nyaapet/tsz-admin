@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Empty, Button } from "@tsz/ui/admin/display";
+import { Empty, Button } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [filtered, set] = useState(true);

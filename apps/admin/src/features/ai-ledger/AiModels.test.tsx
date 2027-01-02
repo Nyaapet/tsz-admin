@@ -7,7 +7,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { AiModelSelection, AiModelProbeReport } from "@tsz/types";
 import { api } from "@/lib/auth";

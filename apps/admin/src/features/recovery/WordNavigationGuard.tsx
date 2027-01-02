@@ -1,7 +1,7 @@
 import { useWorkspaceTranslation } from "@/features/dictionary/i18n/workspace";
 import { useState } from "react";
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { useBlocker } from "react-router-dom";
 
 export function WordNavigationGuard({

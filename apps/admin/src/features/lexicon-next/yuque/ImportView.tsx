@@ -8,12 +8,12 @@ import {
   ChevronLeft,
   ChevronRight
 } from "lucide-react";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { EditCandidate } from "./EditCandidate";
 import { rowId } from "./review";
 import { useState, useRef } from "react";
-import { Button, Card, Space, Tag, Alert } from "@tsz/ui/admin/display";
-import { Checkbox, Select, Segmented } from "@tsz/ui/admin/forms";
+import { Button, Card, Space, Tag, Alert } from "@nyaapet/ui/admin/display";
+import { Checkbox, Select, Segmented } from "@nyaapet/ui/admin/forms";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useFormGenerationTranslation } from "../formGenerationMessages";
 import { panelOf, type ImportRow } from "./merge";

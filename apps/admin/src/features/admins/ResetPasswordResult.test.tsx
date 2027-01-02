@@ -1,7 +1,7 @@
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // 复制逻辑单测在 lib/clipboard.test.ts；这里 mock 掉，只验证「成败→提示文案」的接线。

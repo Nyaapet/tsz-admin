@@ -1,5 +1,5 @@
 import { useAdminTranslation } from "@/i18n";
-import { Spin, Typography } from "@tsz/ui/admin/display";
+import { Spin, Typography } from "@nyaapet/ui/admin/display";
 import { useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";

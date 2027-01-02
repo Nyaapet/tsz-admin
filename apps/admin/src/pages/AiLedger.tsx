@@ -20,11 +20,11 @@ import {
   Statistic,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
-import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input, Select } from "@nyaapet/ui/admin/forms";
+import { Popover, Tooltip } from "@nyaapet/ui/admin/overlays";
+import { FilterActions, FilterForm } from "@nyaapet/ui/admin/editor";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { AdminTable, AdminTableToolbar } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 

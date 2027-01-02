@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EmptyState, Button } from "@tsz/ui/admin/display";
+import { EmptyState, Button } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [empty, set] = useState(true);

@@ -6,7 +6,7 @@
 
 **Architecture:** `tsz-rust` 扩展教师申请列表查询契约，服务端执行搜索并返回仅在权限允许时提供的材料类别摘要；`tsz` 更新共享 `@tsz/api-client` / `@tsz/types` 并发布新的 frontend-core 版本；`tsz-admin` 用 `SplitPane`、`AdminTable` 和现有详情/审核逻辑实现队列 + 详情工作区。审核成功后按当前筛选、排序和分页顺序选择下一条，不新增批量审核。
 
-**Tech Stack:** Rust + Axum + SQLx + utoipa；TypeScript + React 19 + TanStack Query + Vitest + `@tsz/ui/admin/*`。
+**Tech Stack:** Rust + Axum + SQLx + utoipa；TypeScript + React 19 + TanStack Query + Vitest + `@nyaapet/ui/admin/*`。
 
 **Spec:** `docs/superpowers/specs/2026-12-29-teacher-application-review-workbench-design.md`
 

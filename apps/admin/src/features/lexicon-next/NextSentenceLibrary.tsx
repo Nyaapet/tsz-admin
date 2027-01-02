@@ -16,10 +16,10 @@ import {
   Space,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input, Select } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
 import type {
   AdminProfile,
@@ -31,7 +31,7 @@ import dayjs from "dayjs";
 import { PlusIcon, RotateCwIcon, SearchIcon } from "lucide-react";
 import { entryNameLabel } from "@/features/dictionary/presentation";
 import { AdminRequestError } from "@/components/AdminRequestError";
-import { FilterForm } from "@tsz/ui/admin/editor";
+import { FilterForm } from "@nyaapet/ui/admin/editor";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {

@@ -32,10 +32,10 @@ import {
   Space,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Drawer, Modal } from "@tsz/ui/admin/overlays";
-import { Form, Input } from "@tsz/ui/admin/forms";
-import { adminTokens } from "@tsz/ui/admin/context";
+} from "@nyaapet/ui/admin/display";
+import { App, Drawer, Modal } from "@nyaapet/ui/admin/overlays";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
+import { adminTokens } from "@nyaapet/ui/admin/context";
 import {
   useCallback,
   useContext,

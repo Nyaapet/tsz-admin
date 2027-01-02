@@ -1,5 +1,5 @@
-import { HighlightedText } from "@tsz/ui/admin/controls";
-import { Typography, Tag } from "@tsz/ui/admin/display";
+import { HighlightedText } from "@nyaapet/ui/admin/controls";
+import { Typography, Tag } from "@nyaapet/ui/admin/display";
 import type { CoinAccount, ManualCoinOperation } from "@tsz/types";
 import { useCoinTranslation } from "./i18n";
 

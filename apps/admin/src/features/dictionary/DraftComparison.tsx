@@ -1,6 +1,6 @@
 import { useWorkspaceTranslation } from "@/features/dictionary/i18n/workspace";
 import { AdminTable as Table } from "@/components/AdminTable";
-import { Typography } from "@tsz/ui/admin/display";
+import { Typography } from "@nyaapet/ui/admin/display";
 
 type Difference = { path: string; local: unknown; remote: unknown };
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SortableDirectory } from "@tsz/ui/admin/editor";
+import { SortableDirectory } from "@nyaapet/ui/admin/editor";
 
 export default function Example() {
   const [items, set] = useState([

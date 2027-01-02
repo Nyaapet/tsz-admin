@@ -6,7 +6,7 @@ import {
   EmptyState,
   PageHeader,
   Skeleton
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminDashboardOverview } from "@tsz/types";
 import { Link } from "react-router-dom";

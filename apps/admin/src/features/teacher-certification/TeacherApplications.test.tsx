@@ -1,7 +1,7 @@
 import { renderListStyles } from "@/list-layout.test-helper";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";

@@ -2,8 +2,8 @@ import type { OpenFormContent } from "./formAccentEditors";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { env } from "@/lib/env";
 import { useContext, useState, type DragEvent } from "react";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
-import { Switch } from "@tsz/ui/admin/forms";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
+import { Switch } from "@nyaapet/ui/admin/forms";
 import { FormQuestionContext } from "./formQuestionContext";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { regionalVariants } from "@tsz/shared";
@@ -15,8 +15,8 @@ import {
   V3FormCopyHelp,
   useV3FormCopy
 } from "./V3FormCopyProvider";
-import { Button, Space, Typography } from "@tsz/ui/admin/display";
-import { Dropdown, Tooltip } from "@tsz/ui/admin/overlays";
+import { Button, Space, Typography } from "@nyaapet/ui/admin/display";
+import { Dropdown, Tooltip } from "@nyaapet/ui/admin/overlays";
 import type {
   WordConcreteFormV3,
   WordCommonFormVariantV3,

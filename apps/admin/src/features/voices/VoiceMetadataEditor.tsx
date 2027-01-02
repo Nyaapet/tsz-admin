@@ -14,9 +14,9 @@ import type {
   AdminVoiceLibraryResponse,
   VoiceAccent
 } from "@tsz/types";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
+import { Alert, Button, Space } from "@nyaapet/ui/admin/display";
+import { App, Modal } from "@nyaapet/ui/admin/overlays";
+import { Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import { useEffect, useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
 

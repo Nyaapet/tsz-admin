@@ -1,5 +1,5 @@
 import { CrownIcon, UserIcon } from "lucide-react";
-import { type AvatarProps, Avatar } from "@tsz/ui/admin/display";
+import { type AvatarProps, Avatar } from "@nyaapet/ui/admin/display";
 
 import type { AdminLevel } from "@tsz/types";
 import type { ReactNode } from "react";

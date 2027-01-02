@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Button, Card } from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Button, Card } from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import { X } from "lucide-react";
 import { useStudioT } from "./messages";
 

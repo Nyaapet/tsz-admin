@@ -4,7 +4,7 @@
 
 **目标**　按[已确认的设计](../specs/2026-12-30-admin-wordlists-design.md)统一智能词表与智能词库。
 
-**结构**　React、TanStack Query 和 @tsz/ui/admin。页面持有查询和权限，列表负责列设置与菜单，确认框读取删除影响，详情沿用现有数据流。
+**结构**　React、TanStack Query 和 @nyaapet/ui/admin。页面持有查询和权限，列表负责列设置与菜单，确认框读取删除影响，详情沿用现有数据流。
 
 ## Global Constraints
 

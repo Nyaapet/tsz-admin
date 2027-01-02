@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckListPicker } from "@tsz/ui/admin/controls";
+import { CheckListPicker } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [value, set] = useState(["design"]);

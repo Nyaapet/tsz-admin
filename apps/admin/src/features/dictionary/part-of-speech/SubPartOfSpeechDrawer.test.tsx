@@ -6,7 +6,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import type { PartOfSpeechConfig, SubPartOfSpeechConfig } from "@tsz/types";
 import { createRef } from "react";
 import type { ReactNode } from "react";
@@ -16,9 +16,9 @@ import { useAuthStore } from "@/lib/auth";
 import { SubPartOfSpeechPanel } from "./SubPartOfSpeechDrawer";
 import type { SubPartOfSpeechPanelHandle } from "./SubPartOfSpeechDrawer";
 
-vi.mock("@tsz/ui/admin/overlays", async (importOriginal) => {
+vi.mock("@nyaapet/ui/admin/overlays", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@tsz/ui/admin/overlays")>();
+    await importOriginal<typeof import("@nyaapet/ui/admin/overlays")>();
   return {
     ...actual,
     Tooltip: ({

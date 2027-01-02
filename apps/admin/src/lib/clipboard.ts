@@ -1,1 +1,1 @@
-export { copyText } from "@tsz/ui/lib/clipboard";
+export { copyText } from "@nyaapet/ui/lib/clipboard";

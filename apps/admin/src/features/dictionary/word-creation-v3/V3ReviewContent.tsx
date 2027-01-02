@@ -26,7 +26,7 @@ import {
   Flex,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import type {
   AdminWordV3,
   Dialect,

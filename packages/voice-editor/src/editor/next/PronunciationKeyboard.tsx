@@ -1,7 +1,7 @@
 import { useSyncExternalStore, useMemo } from "react";
 import { ChevronDownIcon, ChevronUpIcon, KeyboardIcon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 import type { PronunciationDialog, PronunciationKeyboardMode } from "../dialog";
 import { useVoiceEditorTranslation } from "../i18n";
 

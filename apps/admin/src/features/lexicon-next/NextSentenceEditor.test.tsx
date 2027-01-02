@@ -11,7 +11,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { NextSentence } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { isSharedForms } from "@tsz/shared";
 import {
   commonFormFixture,

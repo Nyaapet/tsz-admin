@@ -1,10 +1,10 @@
 import { SearchIcon } from "lucide-react";
 import dayjs, { type Dayjs } from "dayjs";
 import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
-import { FilterForm } from "@tsz/ui/admin/editor";
-import { RemovableTag } from "@tsz/ui/admin/controls";
-import { Button } from "@tsz/ui/admin/display";
-import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
+import { FilterForm } from "@nyaapet/ui/admin/editor";
+import { RemovableTag } from "@nyaapet/ui/admin/controls";
+import { Button } from "@nyaapet/ui/admin/display";
+import { DatePicker, Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import {
   useContentTranslation,
   type ContentKey

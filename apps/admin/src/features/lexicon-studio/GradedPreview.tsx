@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { Alert } from "@tsz/ui/admin/display";
+import { Alert } from "@nyaapet/ui/admin/display";
 import { auditPreview, levels } from "./graded";
 import { useStudioT } from "./messages";
 export const GradedPreview = memo(function GradedPreview({

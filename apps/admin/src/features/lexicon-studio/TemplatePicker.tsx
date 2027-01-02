@@ -5,8 +5,8 @@ import {
   Alert,
   Skeleton,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Checkbox, Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Checkbox, Input } from "@nyaapet/ui/admin/forms";
 import type { NextStudioDocument } from "@tsz/types";
 import { baseName, decode, effectiveRules, type Template } from "./model";
 import { useStudioT } from "./messages";

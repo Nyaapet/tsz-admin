@@ -8,8 +8,8 @@ import {
   type ReactNode
 } from "react";
 import { ChevronLeftIcon, ChevronRightIcon, Settings2Icon } from "lucide-react";
-import { Button, Skeleton } from "@tsz/ui/admin/display";
-import { Checkbox, Select } from "@tsz/ui/admin/forms";
+import { Button, Skeleton } from "@nyaapet/ui/admin/display";
+import { Checkbox, Select } from "@nyaapet/ui/admin/forms";
 import { LexiconTable, type LexiconColumn } from "@/components/LexiconTable";
 import { AdminTableToolbar } from "@/components/AdminTable";
 import { ColumnSettings } from "@/components/ColumnSettings";

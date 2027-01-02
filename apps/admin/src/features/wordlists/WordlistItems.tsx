@@ -9,8 +9,8 @@ import {
   Skeleton,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Pagination } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import "@tsz/voice-editor/reader.css";
 import { api } from "@/lib/auth";

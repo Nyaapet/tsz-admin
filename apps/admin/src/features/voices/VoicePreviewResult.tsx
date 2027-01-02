@@ -13,7 +13,7 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useLayoutEffect, useState, type RefObject } from "react";
 import type {
   AdminSpeechPreviewResponse,

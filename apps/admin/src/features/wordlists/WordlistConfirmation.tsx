@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Skeleton } from "@tsz/ui/admin/display";
-import { Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Skeleton } from "@nyaapet/ui/admin/display";
+import { Modal, pendingModalProps } from "@nyaapet/ui/admin/overlays";
 import type { WordlistDeleteImpact } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { useContentTranslation } from "@/features/content/i18n";

@@ -1,5 +1,5 @@
-import { Row, Col } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Row, Col } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   return (

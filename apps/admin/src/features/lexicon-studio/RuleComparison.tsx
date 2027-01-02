@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
-import { Button, Space, Alert } from "@tsz/ui/admin/display";
-import { Checkbox, Select } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Button, Space, Alert } from "@nyaapet/ui/admin/display";
+import { Checkbox, Select } from "@nyaapet/ui/admin/forms";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { templateLabel, type Template } from "./model";
 import { applyDiff, compareLines } from "./workspace";
 import { useStudioT } from "./messages";

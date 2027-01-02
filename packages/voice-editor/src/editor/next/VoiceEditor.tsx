@@ -28,9 +28,15 @@ import {
   PauseIcon,
   Volume2Icon
 } from "lucide-react";
-import { Alert, Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
-import { Input, Select } from "@tsz/ui/admin/forms";
-import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import {
+  Alert,
+  Button,
+  Space,
+  Tag,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
+import { Modal, Tooltip } from "@nyaapet/ui/admin/overlays";
 import {
   useContext,
   useCallback,

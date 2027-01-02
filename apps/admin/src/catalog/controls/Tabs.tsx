@@ -1,4 +1,4 @@
-import { Tabs } from "@tsz/ui/admin/display";
+import { Tabs } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

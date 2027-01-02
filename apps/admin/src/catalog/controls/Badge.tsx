@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, Button, Space } from "@tsz/ui/admin/display";
+import { Badge, Button, Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [count, set] = useState(3);

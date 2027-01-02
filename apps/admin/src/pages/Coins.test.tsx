@@ -11,7 +11,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HttpError } from "@tsz/api-client";
 import { useAuthStore } from "@/lib/auth";

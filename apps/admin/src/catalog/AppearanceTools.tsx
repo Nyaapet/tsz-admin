@@ -1,14 +1,14 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Moon, Sun, Monitor, RotateCcw } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { ColorPicker, Segmented } from "@tsz/ui/admin/forms";
-import { RadioGroup, RadioGroupItem } from "@tsz/ui/components";
+import { Button } from "@nyaapet/ui/admin/display";
+import { ColorPicker, Segmented } from "@nyaapet/ui/admin/forms";
+import { RadioGroup, RadioGroupItem } from "@nyaapet/ui/components";
 import {
   defaultAccent,
   isAccent,
   useAdminAppearance,
   type AppearanceMode
-} from "@tsz/ui/admin/appearance";
+} from "@nyaapet/ui/admin/appearance";
 import { catalogThemeKey as key } from "@/layouts/initialTheme";
 import { useAdminCanvas } from "@/features/dashboard/useDashboardTheme";
 

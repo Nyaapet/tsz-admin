@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Modal } from "@tsz/ui/admin/overlays";
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Modal } from "@nyaapet/ui/admin/overlays";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [name, save] = useState("周报");

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Slider } from "@tsz/ui/admin/forms";
+import { Slider } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [value, set] = useState(60);

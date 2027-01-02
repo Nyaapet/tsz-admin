@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FilterChip } from "@tsz/ui/admin/controls";
+import { FilterChip } from "@nyaapet/ui/admin/controls";
 import { Star } from "lucide-react";
 
 export default function Example() {

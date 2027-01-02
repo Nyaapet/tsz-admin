@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { NextDefinition } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { PronunciationPreviewProvider } from "@/features/dictionary/word-creation/PronunciationPreview";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { isSharedForms } from "@tsz/shared";

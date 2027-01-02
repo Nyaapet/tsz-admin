@@ -1,4 +1,4 @@
-import { Collapse } from "@tsz/ui/admin/display";
+import { Collapse } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

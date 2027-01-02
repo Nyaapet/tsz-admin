@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Space } from "@tsz/ui/admin/display";
+import { Button, Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [saved, set] = useState(false);

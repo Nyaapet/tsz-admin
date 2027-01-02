@@ -29,10 +29,14 @@ import {
   Card,
   Skeleton,
   Alert
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 
-import { Pagination, Table, type TableColumnsType } from "@tsz/ui/admin/table";
-import { Dropdown, Tooltip } from "@tsz/ui/admin/overlays";
+import {
+  Pagination,
+  Table,
+  type TableColumnsType
+} from "@nyaapet/ui/admin/table";
+import { Dropdown, Tooltip } from "@nyaapet/ui/admin/overlays";
 import {
   useLayoutEffect,
   useMemo,
@@ -62,11 +66,11 @@ import {
   voiceRoles,
   list
 } from "./VoiceCatalogInfo";
-import { AdminControls } from "@tsz/ui/admin/context";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import { AdminTableToolbar } from "@/components/AdminTable";
 import { ColumnSettings } from "@/components/ColumnSettings";
 import { useColumnSettings } from "@/components/useColumnSettings";
-import { GatedButton } from "@tsz/ui/admin/controls";
+import { GatedButton } from "@nyaapet/ui/admin/controls";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { personalityNames, scenarioNames, styleNames } from "./voice-labels";
 

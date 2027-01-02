@@ -1,5 +1,5 @@
 import { useLexiconEditorTranslation } from "../../i18n/editor";
-import { SortableDragHandle as Handle } from "@tsz/ui/admin/editor";
+import { SortableDragHandle as Handle } from "@nyaapet/ui/admin/editor";
 import type { ComponentProps } from "react";
 export function SortableDragHandle(props: ComponentProps<typeof Handle>) {
   const { t } = useLexiconEditorTranslation();

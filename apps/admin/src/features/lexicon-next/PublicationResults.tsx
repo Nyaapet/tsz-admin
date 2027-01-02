@@ -5,7 +5,7 @@ import {
   CircleCheck,
   ChevronRight
 } from "lucide-react";
-import { Button, Alert } from "@tsz/ui/admin/display";
+import { Button, Alert } from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "../dictionary/i18n/editor";
 import type { NextPublicationPreviewWithReadiness } from "@tsz/types";
 import type { EntryAssistantIssue } from "./entryAssistant";

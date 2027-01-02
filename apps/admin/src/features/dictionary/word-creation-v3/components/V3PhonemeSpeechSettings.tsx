@@ -21,8 +21,8 @@ import {
   Spin,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Popover } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import {
   lazy,
   Suspense,

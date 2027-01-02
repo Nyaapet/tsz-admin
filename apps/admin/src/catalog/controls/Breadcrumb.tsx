@@ -1,4 +1,4 @@
-import { Breadcrumb } from "@tsz/ui/admin/display";
+import { Breadcrumb } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

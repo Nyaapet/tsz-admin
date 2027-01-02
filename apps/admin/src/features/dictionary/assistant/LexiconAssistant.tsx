@@ -15,9 +15,9 @@ import {
   Spin,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Drawer, FloatButton } from "@tsz/ui/admin/overlays";
-import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Drawer, FloatButton } from "@nyaapet/ui/admin/overlays";
+import { Input, type TextAreaRef } from "@nyaapet/ui/admin/forms";
 import { BotIcon, SendIcon, SquareIcon } from "lucide-react";
 
 import {

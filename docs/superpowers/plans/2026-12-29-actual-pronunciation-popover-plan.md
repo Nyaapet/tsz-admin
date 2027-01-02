@@ -6,7 +6,7 @@
 
 **Architecture:** 在 `DialogTextPanel` 中把现有「调整连读弧」操作按钮作为 Popover 锚点，把 `LiaisonBowlControls` 作为浮层内容。复用 `SelectionPanel` 的既有 Popover、外部点击、Esc 和焦点返回行为，业务层继续管理 `openTool` 和连读弧提交状态。弹窗样式只在 `forms-voice.css` 和 voice-editor 的现有作用域内收紧，不改变公共控件接口。
 
-**Tech Stack:** React 19、TypeScript、@rc-component/trigger、`@tsz/ui/admin/overlays`、Vitest、Testing Library、CSS design tokens。
+**Tech Stack:** React 19、TypeScript、@rc-component/trigger、`@nyaapet/ui/admin/overlays`、Vitest、Testing Library、CSS design tokens。
 
 **Spec:** `docs/superpowers/specs/2026-12-29-actual-pronunciation-popover-design.md`
 

@@ -2,9 +2,9 @@
 import { HttpError } from "@tsz/api-client";
 import { passwordLengthError } from "@tsz/shared";
 import { useReloadProtection } from "@tsz/shared/recovery";
-import { App } from "@tsz/ui/admin/overlays";
-import { Button, Card, Typography } from "@tsz/ui/admin/display";
-import { Form, Input } from "@tsz/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Button, Card, Typography } from "@nyaapet/ui/admin/display";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";

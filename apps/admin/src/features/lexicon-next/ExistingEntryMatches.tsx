@@ -12,8 +12,8 @@ import {
   Space,
   Spin,
   Tag
-} from "@tsz/ui/admin/display";
-import { Pagination } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import type { NextEntryMatches, NextWorkspaceEntry } from "@tsz/types";
 import { useEffect, useId, useRef, useMemo, type ReactNode } from "react";
 

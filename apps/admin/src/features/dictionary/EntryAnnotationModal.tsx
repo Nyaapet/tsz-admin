@@ -15,9 +15,9 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Form, Input } from "@tsz/ui/admin/forms";
-import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
+import { Table, type TableColumnsType } from "@nyaapet/ui/admin/table";
 import dayjs from "dayjs";
 import { usePartOfSpeechLabel } from "./part-of-speech/PartOfSpeechLabels";
 import "./EntryAnnotationModal.css";

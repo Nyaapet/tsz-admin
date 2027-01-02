@@ -1,5 +1,5 @@
-import { IndexBadge } from "@tsz/ui/admin/controls";
-import { Space } from "@tsz/ui/admin/display";
+import { IndexBadge } from "@nyaapet/ui/admin/controls";
+import { Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

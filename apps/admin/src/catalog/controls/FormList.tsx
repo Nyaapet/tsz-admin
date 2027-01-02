@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Plus, Minus } from "lucide-react";
-import { Button, Flex, Space } from "@tsz/ui/admin/display";
-import { Form, Input } from "@tsz/ui/admin/forms";
+import { Button, Flex, Space } from "@nyaapet/ui/admin/display";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const name = useId();

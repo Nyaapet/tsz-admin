@@ -1,7 +1,7 @@
 import { HttpError } from "@tsz/api-client";
-import { Alert, Button } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
-import { Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import { Alert, Button } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
+import { Modal, pendingModalProps } from "@nyaapet/ui/admin/overlays";
 import {
   CoinError,
   coinSourceLabel,

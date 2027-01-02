@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckList } from "@tsz/ui/admin/controls";
+import { CheckList } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [value, set] = useState([1]);

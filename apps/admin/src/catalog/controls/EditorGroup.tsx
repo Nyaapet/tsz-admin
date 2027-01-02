@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { EditorGroup } from "@tsz/ui/admin/editor";
-import { Input } from "@tsz/ui/admin/forms";
+import { EditorGroup } from "@nyaapet/ui/admin/editor";
+import { Input } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [closed, collapse] = useState(false);

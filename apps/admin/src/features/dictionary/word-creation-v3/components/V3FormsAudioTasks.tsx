@@ -16,7 +16,7 @@ import type {
   RichTextV2,
   WordPronunciationV3
 } from "@tsz/types";
-import { RetryAlert } from "@tsz/ui/admin/display";
+import { RetryAlert } from "@nyaapet/ui/admin/display";
 import { env } from "@/lib/env";
 import { usePermission } from "@/lib/auth";
 import { useContentEditPermissions } from "../../contentEditPermissions";

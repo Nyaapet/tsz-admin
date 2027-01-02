@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { Bot, Sparkles } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { GenerationContext } from "./generationContext";
 

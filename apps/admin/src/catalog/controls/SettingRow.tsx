@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import { SettingRow } from "@tsz/ui/admin/controls";
-import { Switch } from "@tsz/ui/admin/forms";
+import { SettingRow } from "@nyaapet/ui/admin/controls";
+import { Switch } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const id = useId();

@@ -1,4 +1,4 @@
-import { ComparisonReader } from "@tsz/ui/admin/editor";
+import { ComparisonReader } from "@nyaapet/ui/admin/editor";
 
 export default function Example() {
   return (

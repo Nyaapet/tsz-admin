@@ -1,5 +1,5 @@
 import { useContentTranslation } from "@/features/content/i18n";
-import { Button, Result } from "@tsz/ui/admin/display";
+import { Button, Result } from "@nyaapet/ui/admin/display";
 import { useNavigate } from "react-router-dom";
 import { PartOfSpeechSettings } from "@/features/dictionary/part-of-speech/PartOfSpeechSettings";
 import { usePermission } from "@/lib/auth";

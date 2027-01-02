@@ -1,16 +1,16 @@
 import "./examples.css";
 import { useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
-import { FilterChip } from "@tsz/ui/admin/controls";
+import { FilterChip } from "@nyaapet/ui/admin/controls";
 import {
   EditorContainer,
   ReviewDirectory,
   ReviewFilters,
   ReviewLayout,
   DirectoryBadge
-} from "@tsz/ui/admin/editor";
-import { Button, Card, Empty, Progress, Tag } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/editor";
+import { Button, Card, Empty, Progress, Tag } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 
 const entries = (
   [

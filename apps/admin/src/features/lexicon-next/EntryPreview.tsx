@@ -1,4 +1,4 @@
-import { Alert, Space, Tag } from "@tsz/ui/admin/display";
+import { Alert, Space, Tag } from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { PartOfSpeechLabelsProvider } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { FormTypeLabelsProvider } from "@/features/dictionary/part-of-speech/FormTypeLabels";

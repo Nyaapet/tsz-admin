@@ -11,7 +11,7 @@ import type {
   AdminDubbingGroupsV3Response,
   AdminSpeechVoice
 } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, useAuthStore } from "@/lib/auth";
 import { AddRecommendation } from "./AddRecommendation";

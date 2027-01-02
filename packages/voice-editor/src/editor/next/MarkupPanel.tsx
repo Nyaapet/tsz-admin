@@ -1,7 +1,7 @@
 import { useVoiceEditorTranslation } from "../i18n";
 import { EraserIcon, Redo2Icon, Undo2Icon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { useContext, useId, useState, type ReactNode, type Ref } from "react";
 import { DialogTextPanel } from "./DialogTextPanel";
 import { VoiceDialog } from "../dialog";

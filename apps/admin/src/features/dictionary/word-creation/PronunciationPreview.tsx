@@ -1,4 +1,4 @@
-import { AudioPlayButton } from "@tsz/ui/admin/controls";
+import { AudioPlayButton } from "@nyaapet/ui/admin/controls";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import {
   useLexiconEditorTranslation,
@@ -10,8 +10,13 @@ import {
 import { speechAccentGroup, savedVoiceAudioAsset } from "@tsz/shared";
 import { CancelledError } from "@tanstack/react-query";
 import { ChevronDownIcon, RefreshCwIcon } from "lucide-react";
-import { App, Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { Button, Space, Tag, VoiceDisplayName } from "@tsz/ui/admin/display";
+import { App, Popover, Tooltip } from "@nyaapet/ui/admin/overlays";
+import {
+  Button,
+  Space,
+  Tag,
+  VoiceDisplayName
+} from "@nyaapet/ui/admin/display";
 import { useVoiceTranslation } from "@/features/voices/i18n";
 import type {
   AudioAssetV3,

@@ -6,8 +6,8 @@ import {
 import { speechAccentGroup } from "@tsz/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { AdminSpeechVoice, AdminVoiceParameters } from "@tsz/types";
-import { Alert, Button, Space, RetryAlert } from "@tsz/ui/admin/display";
-import { Form, Select } from "@tsz/ui/admin/forms";
+import { Alert, Button, Space, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Form, Select } from "@nyaapet/ui/admin/forms";
 import { useEffect, useState } from "react";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { useDubbingDrafts } from "./DubbingDrafts";

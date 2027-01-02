@@ -9,7 +9,7 @@ import {
 import { expect, it, vi } from "vitest";
 import type { NextGrammarStructure, VoiceProfileV3 } from "@tsz/types";
 import type { VoiceEditorProps } from "@tsz/voice-editor/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { partOfSpeechCatalogFixture } from "@/features/dictionary/word-creation/partOfSpeech.test.helper";
 import { grammarBindingIssues } from "./model";
 import { GrammarStructures } from "./GrammarStructures";

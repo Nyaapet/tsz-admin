@@ -1,6 +1,6 @@
 import { useStandaloneAppearance } from "@/layouts/useStandaloneAppearance";
 import { useAdminTranslation } from "@/i18n";
-import { Result } from "@tsz/ui/admin/display";
+import { Result } from "@nyaapet/ui/admin/display";
 import { Link } from "react-router-dom";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
 

@@ -1,5 +1,5 @@
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 
 export function DraftSaveActions({

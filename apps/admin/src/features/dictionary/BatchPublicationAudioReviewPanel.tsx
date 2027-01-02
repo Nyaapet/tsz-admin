@@ -12,7 +12,7 @@ import {
   List,
   Space,
   Typography
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useEffect, useRef, useState } from "react";
 import { HttpError } from "@tsz/api-client";
 import type { PublicationAudioReview } from "@tsz/types";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavItem } from "@tsz/ui/admin/controls";
+import { NavItem } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [active, set] = useState(true);

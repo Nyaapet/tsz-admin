@@ -1,14 +1,14 @@
-import { FilterChip, RemovableTag } from "@tsz/ui/admin/controls";
-import { SearchFilters } from "@tsz/ui/admin/editor";
+import { FilterChip, RemovableTag } from "@nyaapet/ui/admin/controls";
+import { SearchFilters } from "@nyaapet/ui/admin/editor";
 import dayjs from "dayjs";
-import { Button, Card } from "@tsz/ui/admin/display";
+import { Button, Card } from "@nyaapet/ui/admin/display";
 import {
   DatePicker,
   Form,
   Input,
   Segmented,
   Select
-} from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/forms";
 import {
   CalendarDaysIcon,
   SquarePenIcon,

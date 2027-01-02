@@ -6,7 +6,7 @@ import {
   type SentenceTranslation
 } from "./i18n";
 import { AdminTable as Table } from "@/components/AdminTable";
-import { SelectionBar, FilterForm } from "@tsz/ui/admin/editor";
+import { SelectionBar, FilterForm } from "@nyaapet/ui/admin/editor";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
   PlusIcon,
@@ -26,9 +26,9 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Dropdown, Modal } from "@tsz/ui/admin/overlays";
-import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App, Dropdown, Modal } from "@nyaapet/ui/admin/overlays";
+import { DatePicker, Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import type { Dayjs } from "dayjs";
 import type { SharedSentence, SentenceListQuery } from "@tsz/types";
 import { Link, useSearchParams } from "react-router-dom";

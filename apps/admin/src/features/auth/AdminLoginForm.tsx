@@ -10,8 +10,8 @@ import {
   type InterfaceLanguageView
 } from "@/features/settings/InterfaceLanguage";
 import { ArrowRightIcon } from "lucide-react";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
-import { Input, Form } from "@tsz/ui/admin/forms";
+import { Alert, Button, Space } from "@nyaapet/ui/admin/display";
+import { Input, Form } from "@nyaapet/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, persistSession, tokens, useAuthStore } from "@/lib/auth";

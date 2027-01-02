@@ -29,7 +29,7 @@ function section(group: string, items: Entry[]) {
     entryPoint:
       item.package === "reader"
         ? "@tsz/voice-editor/reader"
-        : "@tsz/ui/admin/" + item.package,
+        : "@nyaapet/ui/admin/" + item.package,
     demo: demos["./controls/" + item.id + ".tsx"]!
   }));
 }

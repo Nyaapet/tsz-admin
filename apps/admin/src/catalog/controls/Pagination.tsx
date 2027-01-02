@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pagination } from "@tsz/ui/admin/table";
+import { Pagination } from "@nyaapet/ui/admin/table";
 
 export default function Example() {
   const [current, setCurrent] = useState(1);

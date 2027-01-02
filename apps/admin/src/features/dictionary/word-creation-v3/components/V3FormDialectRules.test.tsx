@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import type { DraftFormsStepContentV3 } from "@tsz/types";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";

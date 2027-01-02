@@ -3,7 +3,7 @@ import type {
   NextAgentInput,
   NextAgentProposals
 } from "@tsz/types";
-import { Empty, Space, Tag } from "@tsz/ui/admin/display";
+import { Empty, Space, Tag } from "@nyaapet/ui/admin/display";
 import { englishDefinitionSuggestion } from "./definitionSuggestion";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";

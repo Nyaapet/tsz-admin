@@ -1,4 +1,4 @@
-import { Tag } from "@tsz/ui/admin/display";
+import { Tag } from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 
 export function PublicationStatusTag({

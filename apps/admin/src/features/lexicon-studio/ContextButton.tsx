@@ -1,4 +1,4 @@
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import type { NextStudioContext, NextStudioEstimate } from "@tsz/types";
 import { useStudioT } from "./messages";
 

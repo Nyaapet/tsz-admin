@@ -4,8 +4,8 @@ import {
   type WorkspaceMessage
 } from "@/features/dictionary/i18n/workspace";
 import { primaryRegionalVariant } from "@tsz/shared";
-import { Alert, Button, Flex } from "@tsz/ui/admin/display";
-import { Popconfirm } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Flex } from "@nyaapet/ui/admin/display";
+import { Popconfirm } from "@nyaapet/ui/admin/overlays";
 import type {
   AdminWordV3,
   PartOfSpeechCatalogItem,

@@ -1,4 +1,4 @@
-import { EmptyState } from "@tsz/ui/admin/display";
+import { EmptyState } from "@nyaapet/ui/admin/display";
 import type { LucideIcon } from "lucide-react";
 
 export function MeaningEmptyState({

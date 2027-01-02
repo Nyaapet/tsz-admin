@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { EditorSectionTitle, EditorSectionBody } from "@tsz/ui/admin/editor";
+import {
+  EditorSectionTitle,
+  EditorSectionBody
+} from "@nyaapet/ui/admin/editor";
 
 export default function Example() {
   const [collapsed, set] = useState(false);

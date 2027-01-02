@@ -21,7 +21,7 @@ export default [
                 "@emotion/*"
               ],
               message:
-                "后台使用 @tsz/ui/admin/*；界面规范见 apps/admin/style.md。"
+                "后台使用 @nyaapet/ui/admin/*；界面规范见 apps/admin/style.md。"
             }
           ]
         }

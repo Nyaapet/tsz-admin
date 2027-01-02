@@ -1,12 +1,12 @@
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
 import type { ReactNode } from "react";
 import type {
   PartOfSpeechCatalogItem,
   V3DraftValidationIssue
 } from "@tsz/types";
-import { Typography } from "@tsz/ui/admin/display";
-import { InputNumber, Select, Switch } from "@tsz/ui/admin/forms";
+import { Typography } from "@nyaapet/ui/admin/display";
+import { InputNumber, Select, Switch } from "@nyaapet/ui/admin/forms";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { CEFR_OPTIONS } from "../../labels";
 import { v3IssueMessage } from "../presentationErrors";

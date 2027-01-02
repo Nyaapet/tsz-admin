@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Input } from "@tsz/ui/admin/forms";
-import { Flex } from "@tsz/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
+import { Flex } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [term, setTerm] = useState("");

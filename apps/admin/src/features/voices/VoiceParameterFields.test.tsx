@@ -5,8 +5,8 @@ import {
   screen,
   waitFor
 } from "@testing-library/react";
-import { Button } from "@tsz/ui/admin/display";
-import { Form } from "@tsz/ui/admin/forms";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Form } from "@nyaapet/ui/admin/forms";
 import type { AdminSpeechVoice } from "@tsz/types";
 import { afterEach, expect, it, vi } from "vitest";
 import {

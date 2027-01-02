@@ -13,7 +13,7 @@ import {
   Space,
   Tabs,
   Tag
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { validateRuntimeSchema } from "@tsz/api-client";
 import { convertDictionaryToUnified } from "@tsz/shared";
 import type {

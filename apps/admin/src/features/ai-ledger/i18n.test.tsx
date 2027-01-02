@@ -7,7 +7,7 @@ import {
   within
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { type InterfaceLocale, createInterfaceI18n } from "@tsz/shared/i18n";
 import { createAdminI18n } from "@/i18n";

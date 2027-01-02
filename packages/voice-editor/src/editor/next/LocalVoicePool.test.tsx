@@ -2,7 +2,7 @@ import { VoiceDialog } from "../dialog";
 import { OnlineVoiceDraftContext } from "../onlineVoiceDraft";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { LocalVoicePool } from "./LocalVoicePool";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { useCallback, useState } from "react";
 import {
   act,

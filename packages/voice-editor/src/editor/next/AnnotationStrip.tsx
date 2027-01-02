@@ -1,4 +1,4 @@
-import { PopoverAnchor } from "@tsz/ui/components";
+import { PopoverAnchor } from "@nyaapet/ui/components";
 import type { LiaisonBowl } from "@tsz/types";
 import type { BowlTarget } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonBowl";
 import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
@@ -13,7 +13,7 @@ import type {
   ReactNode,
   Ref
 } from "react";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { PronunciationHandles, type BowlDrag } from "./PronunciationHandles";
 import { recommendedBowl } from "./bowlAdjustment";
 import { SelectionPanel } from "./SelectionPanel";

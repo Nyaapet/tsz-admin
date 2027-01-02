@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PhonemeLocaleV3 } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { EntryDialectContext } from "@/features/settings/useDialectPreference";
 import { useAuthStore } from "@/lib/auth";
 import {

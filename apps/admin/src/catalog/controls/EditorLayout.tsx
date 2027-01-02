@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { EditorLayout } from "@tsz/ui/admin/editor";
-import { StepNav } from "@tsz/ui/admin/controls";
-import { Card, Tag } from "@tsz/ui/admin/display";
+import { EditorLayout } from "@nyaapet/ui/admin/editor";
+import { StepNav } from "@nyaapet/ui/admin/controls";
+import { Card, Tag } from "@nyaapet/ui/admin/display";
 export default function Example() {
   const [step, set] = useState("a");
   return (

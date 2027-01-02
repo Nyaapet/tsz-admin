@@ -18,7 +18,7 @@
 ## Global Constraints
 
 - 仅修改选区浮层的样式和定位，不改变例句正文、标注、关联、保存和撤销逻辑。
-- 继续使用现有 `@tsz/ui` / `@tsz/voice-editor` 组件，不引入新的 UI 组件或颜色变量。
+- 继续使用现有 `@nyaapet/ui` / `@tsz/voice-editor` 组件，不引入新的 UI 组件或颜色变量。
 - 颜色、间距、圆角使用现有 `--ui-*` 变量，保持浅色和深色主题可读性。
 - Admin 只验收桌面端，至少检查 1440px 和较窄桌面窗口。
 - 共享 voice-editor 的改动需补对应回归测试，并运行受影响测试、类型检查和 `pnpm check:admin-ui`。

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { AdminTable } from "@/components/AdminTable";
-import { Button, Card, Tag } from "@tsz/ui/admin/display";
-import { Input, Segmented } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Button, Card, Tag } from "@nyaapet/ui/admin/display";
+import { Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 
 const entries = [
   {

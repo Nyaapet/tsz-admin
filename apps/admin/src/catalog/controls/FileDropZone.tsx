@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FileDropZone } from "@tsz/ui/admin/controls";
-import { Button } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { FileDropZone } from "@nyaapet/ui/admin/controls";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 export default function Example() {
   const [files, set] = useState<string[]>([]);
   return (

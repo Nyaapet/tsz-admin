@@ -15,7 +15,7 @@ import {
   Info,
   RefreshCw
 } from "lucide-react";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import { PublicationResults } from "./PublicationResults";
 import "./review-publication.css";
 import { Link } from "react-router-dom";
@@ -32,7 +32,7 @@ import type {
   NextPublicationState,
   NextPublishInput
 } from "@tsz/types";
-import { Alert, Button, Tag, RetryAlert } from "@tsz/ui/admin/display";
+import { Alert, Button, Tag, RetryAlert } from "@nyaapet/ui/admin/display";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import {
   isSentenceReviewIssue,

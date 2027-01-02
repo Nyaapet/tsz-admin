@@ -6,7 +6,7 @@
 
 **Architecture:** 页面继续使用现有 `AdminTable`、`PageHeader`、`Card`、`Modal`、`Drawer`、`Dropdown` 与 `GatedButton`。页面新增局部 CSS 负责顶层节奏、筛选区、行操作和移动端布局，公共列设置组件保持原样。管理员业务动作仍由现有 hooks 驱动，权限抽屉继续复用现有版本化预览流程。
 
-**Tech Stack:** React, TypeScript, React Router, TanStack Query, `@tsz/ui/admin`, Lucide, Vitest, Testing Library。
+**Tech Stack:** React, TypeScript, React Router, TanStack Query, `@nyaapet/ui/admin`, Lucide, Vitest, Testing Library。
 
 **Spec:** `/Users/darwish/.codex/visualizations/2026/12/26/01a2b211-aeb6-72d2-b836-9db38b5b545e/design/index.html`
 

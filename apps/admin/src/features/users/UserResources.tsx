@@ -20,9 +20,9 @@ import {
   Image,
   Spin,
   Typography
-} from "@tsz/ui/admin/display";
-import { SettingRow } from "@tsz/ui/admin/controls";
-import { Segmented } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { SettingRow } from "@nyaapet/ui/admin/controls";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 import { ChevronRight, Coins, FileBadge, RefreshCw } from "lucide-react";
 import type { CertificationFile } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";

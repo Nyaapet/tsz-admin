@@ -25,7 +25,7 @@
 
 ## Constraints
 
-- 页面只面向桌面端，遵守 `apps/admin/style.md` 和现有 `@tsz/ui/admin/*` 组件规范。
+- 页面只面向桌面端，遵守 `apps/admin/style.md` 和现有 `@nyaapet/ui/admin/*` 组件规范。
 - 管理队列继续使用 `AdminTable`；详情工作区使用 `SplitPane`。`SplitPane` 支持 `sideWidth`，在 `packages/ui/src/admin/controls/layout.css` 的窄容器规则下会退化为单列。
 - 继续使用当前 `api.teacherCertification.list/detail/review/file` 请求和 React Query 查询键，并在教师认证 API 契约中新增可选的姓名/联系方式搜索参数和列表材料摘要字段。搜索由服务端执行，分页 `total` 以搜索结果为准；前端不对当前页做伪搜索。
 - `list` 返回的材料摘要必须区分“已上传数量 / 预期材料总数”或明确缺失状态，并按当前调用者权限提供可安全展示的摘要；前端不能通过预取 detail 推断无权限材料是否缺失。

@@ -5,4 +5,4 @@ export {
   sortableTabOffset,
   useSortableRows,
   type SortableRowsController
-} from "@tsz/ui/admin/editor";
+} from "@nyaapet/ui/admin/editor";

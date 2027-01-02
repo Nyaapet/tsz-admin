@@ -1,7 +1,7 @@
-import { useAdminDisabled } from "@tsz/ui/admin/context";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
 import type { NextMeaningGroup, MeaningGroupV3 } from "@tsz/types";
-import { Button, Card, Flex, Space } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Button, Card, Flex, Space } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { ChevronRightIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";

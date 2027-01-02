@@ -14,9 +14,9 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
-import { Pagination } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import { useLexiconListTranslation } from "@/features/dictionary/i18n/list";
 import { highlightReferenceSegments } from "@/features/dictionary/referenceText";
 import { relationLabel } from "@/features/dictionary/word-creation-v3/presentation";

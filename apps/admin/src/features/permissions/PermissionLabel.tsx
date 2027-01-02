@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Tag } from "@tsz/ui/admin/display";
+import { Tag } from "@nyaapet/ui/admin/display";
 import { customTagTint } from "./tagColors";
 import "./permission-management.css";
 

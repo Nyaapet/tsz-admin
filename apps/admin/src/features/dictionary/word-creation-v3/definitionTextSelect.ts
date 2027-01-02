@@ -1,4 +1,4 @@
-import type { SelectProps } from "@tsz/ui/admin/forms";
+import type { SelectProps } from "@nyaapet/ui/admin/forms";
 
 export const DEFINITION_TEXT_SELECT_PROPS = {
   className: "word-definition-text-select",

@@ -5,9 +5,9 @@ import {
   EditorLayout,
   EditorSteps,
   EditorActions
-} from "@tsz/ui/admin/editor";
-import { Button, Card, Tag } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/editor";
+import { Button, Card, Tag } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 const titles = ["词条信息", "词形与发音", "词义与例句", "预览与发布"];
 export default function Steps() {

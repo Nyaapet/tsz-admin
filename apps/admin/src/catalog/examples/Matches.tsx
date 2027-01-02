@@ -1,9 +1,9 @@
 import "./examples.css";
 import { useState } from "react";
-import { EditorContainer } from "@tsz/ui/admin/editor";
-import { ResultGrid } from "@tsz/ui/admin/controls";
-import { Button, Card, Tag } from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { EditorContainer } from "@nyaapet/ui/admin/editor";
+import { ResultGrid } from "@nyaapet/ui/admin/controls";
+import { Button, Card, Tag } from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 const rows = [
   {
     name: "book",

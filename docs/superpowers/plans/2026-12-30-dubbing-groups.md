@@ -4,7 +4,7 @@
 
 **目标**　按[已确认设计](../specs/2026-12-30-dubbing-groups-design.md)展示所有分组，保留现有写入、试听与权限边界。
 
-**结构**　React Router、TanStack Query、@tsz/ui/admin 和共享语音编辑器。沿用 VoiceLibrary 持有试听，DubbingGroups 持有组草稿、排序、保存和预览。复用现有分组接口及 query key。
+**结构**　React Router、TanStack Query、@nyaapet/ui/admin 和共享语音编辑器。沿用 VoiceLibrary 持有试听，DubbingGroups 持有组草稿、排序、保存和预览。复用现有分组接口及 query key。
 
 ## Global Constraints
 

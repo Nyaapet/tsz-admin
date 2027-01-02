@@ -1,8 +1,14 @@
 import { useLexiconEditorTranslation } from "../i18n/editor";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Empty, Skeleton, Tag, RetryAlert } from "@tsz/ui/admin/display";
-import { Pagination } from "@tsz/ui/admin/table";
+import {
+  Alert,
+  Empty,
+  Skeleton,
+  Tag,
+  RetryAlert
+} from "@nyaapet/ui/admin/display";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import { api, useAnyPermission } from "@/lib/auth";
 import { V3EnglishTextPreview } from "./components/V3EnglishTextPreview";
 import { sentenceTranslationsV3 } from "./meaningsModel";

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Switch } from "@tsz/ui/admin/forms";
-import { Space } from "@tsz/ui/admin/display";
+import { Switch } from "@nyaapet/ui/admin/forms";
+import { Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [value, set] = useState(true);

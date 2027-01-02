@@ -2,8 +2,8 @@ import { useAccessTranslation, AccessText } from "../permissions/i18n";
 // 重置密码结果弹窗：一次性展示临时密码（仅此一次返回），提供复制。
 import { CopyIcon } from "lucide-react";
 import { AccountModal } from "@/components/AccountModal";
-import { Alert, Button } from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
+import { Alert, Button } from "@nyaapet/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { copyText } from "@/lib/clipboard";
 import { useState } from "react";
 import "./admin-management.css";

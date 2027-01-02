@@ -1,5 +1,5 @@
 import { useTableTranslation } from "@/components/table-i18n";
-import { Empty, Button } from "@tsz/ui/admin/display";
+import { Empty, Button } from "@nyaapet/ui/admin/display";
 
 export function TableEmptyState({
   message,

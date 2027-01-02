@@ -3,7 +3,7 @@ import { ClientResponseError, HttpError } from "@tsz/api-client";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
 import { expect, it } from "vitest";
 import { AdminRequestError } from "./AdminRequestError";
-import { Alert, Breadcrumb, Skeleton } from "@tsz/ui/admin/display";
+import { Alert, Breadcrumb, Skeleton } from "@nyaapet/ui/admin/display";
 
 it("本地响应诊断和共用控件随语言更新，服务端原文及已关闭状态保留", () => {
   const local = new ClientResponseError("权限调整结果不完整，请重新查看");

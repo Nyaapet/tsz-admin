@@ -18,9 +18,9 @@ import type {
   NextGrammarVariant,
   PartOfSpeechCatalogItem
 } from "@tsz/types";
-import { Alert, Button, Card, Flex, Space } from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
-import { App } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Card, Flex, Space } from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2, withDefaultVoiceProfile } from "@tsz/voice-editor/core";

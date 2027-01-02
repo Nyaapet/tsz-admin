@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { Button, Alert, Skeleton, RetryAlert } from "@tsz/ui/admin/display";
-import { Modal, Popconfirm } from "@tsz/ui/admin/overlays";
+import { Button, Alert, Skeleton, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Modal, Popconfirm } from "@nyaapet/ui/admin/overlays";
 import { useStudioT } from "./messages";
 import { decode, type Studio, type Thread } from "./model";
 import { readBackup, type Revision } from "./useStudio";

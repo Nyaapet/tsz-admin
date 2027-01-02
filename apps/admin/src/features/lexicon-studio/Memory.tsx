@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Button, Alert } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
-import { Input, Segmented } from "@tsz/ui/admin/forms";
+import { Button, Alert } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
+import { Input, Segmented } from "@nyaapet/ui/admin/forms";
 import { ListFilter } from "lucide-react";
 import {
   fixedRequirements,

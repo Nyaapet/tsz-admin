@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChoiceBar } from "@tsz/ui/admin/controls";
+import { ChoiceBar } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [value, set] = useState("all");

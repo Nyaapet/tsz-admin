@@ -13,7 +13,7 @@ import {
   Volume2Icon,
   UsersRoundIcon
 } from "lucide-react";
-import { Menu, type MenuProps } from "@tsz/ui/admin/overlays";
+import { Menu, type MenuProps } from "@nyaapet/ui/admin/overlays";
 
 import type { AdminProfile, MenuPermission } from "@tsz/types";
 import type { ReactNode } from "react";

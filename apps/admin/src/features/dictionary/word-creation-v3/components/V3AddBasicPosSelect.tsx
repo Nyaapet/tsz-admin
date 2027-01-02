@@ -2,10 +2,10 @@ import { useRef } from "react";
 import { localizedCatalogName } from "../../part-of-speech/catalog";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { ChevronDownIcon, CirclePlusIcon, PlusIcon } from "lucide-react";
-import { Alert, Button, EmptyState, Skeleton } from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
-import { Dropdown } from "@tsz/ui/admin/overlays";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
+import { Alert, Button, EmptyState, Skeleton } from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
 import type {
   DraftFormsStepContentV3,
   PartOfSpeechCatalogItem,

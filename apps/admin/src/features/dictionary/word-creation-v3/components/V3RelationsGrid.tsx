@@ -1,5 +1,5 @@
 import { V3RowIndex } from "./V3RowIndex";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 import {
   ChevronDownIcon,
@@ -9,7 +9,12 @@ import {
   SearchIcon,
   Volume2Icon
 } from "lucide-react";
-import { AutoComplete, Input, InputNumber, Select } from "@tsz/ui/admin/forms";
+import {
+  AutoComplete,
+  Input,
+  InputNumber,
+  Select
+} from "@nyaapet/ui/admin/forms";
 import {
   Button,
   Card,
@@ -17,8 +22,8 @@ import {
   Flex,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import type {
   DraftMeaningsStepContentWritableV3,
   WordRelationWritableV3,

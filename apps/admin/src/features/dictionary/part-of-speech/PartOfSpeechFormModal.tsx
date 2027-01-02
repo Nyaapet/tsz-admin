@@ -2,7 +2,7 @@ import { useReloadProtection } from "@tsz/shared/recovery";
 import { LexiconEditorModal } from "@/features/dictionary/LexiconEditorModal";
 import { useContentTranslation } from "@/features/content/i18n";
 import { usePermission } from "@/lib/auth";
-import { Form } from "@tsz/ui/admin/forms";
+import { Form } from "@nyaapet/ui/admin/forms";
 import type {
   AdminWordKind,
   CreatePartOfSpeechInput,

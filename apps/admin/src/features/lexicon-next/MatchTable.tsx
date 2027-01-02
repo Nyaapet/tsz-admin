@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ResultGrid } from "@tsz/ui/admin/controls";
+import { ResultGrid } from "@nyaapet/ui/admin/controls";
 import "./matches.css";
 
 export function MatchTable({

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Card, Space, Tag } from "@tsz/ui/admin/display";
-import { Checkbox, Form, Input } from "@tsz/ui/admin/forms";
+import { Button, Card, Space, Tag } from "@nyaapet/ui/admin/display";
+import { Checkbox, Form, Input } from "@nyaapet/ui/admin/forms";
 import type { ReviewMaterial, ReviewProposal, ReviewOption } from "@tsz/types";
 import { useReviewText } from "./i18n";
 

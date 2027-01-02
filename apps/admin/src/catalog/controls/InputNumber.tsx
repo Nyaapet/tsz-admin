@@ -1,4 +1,4 @@
-import { InputNumber } from "@tsz/ui/admin/forms";
+import { InputNumber } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   return (

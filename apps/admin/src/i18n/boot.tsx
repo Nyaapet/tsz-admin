@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Spin } from "@tsz/ui/admin/display";
+import { Spin } from "@nyaapet/ui/admin/display";
 import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
 import { useAuthStore } from "@/lib/auth";

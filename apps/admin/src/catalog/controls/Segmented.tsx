@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Segmented } from "@tsz/ui/admin/forms";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [value, set] = useState("全部");

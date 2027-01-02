@@ -8,8 +8,8 @@ import {
   type RefObject
 } from "react";
 import type { LiaisonBowl } from "@tsz/types";
-import { Button } from "@tsz/ui/admin/display";
-import { Input, Segmented, Slider } from "@tsz/ui/admin/forms";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Input, Segmented, Slider } from "@nyaapet/ui/admin/forms";
 import { useVoiceEditorTranslation } from "../i18n";
 import type { LiaisonArc } from "@nyaapet/tsz-frontend-core/voice/marks/liaisonGeometry";
 import type {

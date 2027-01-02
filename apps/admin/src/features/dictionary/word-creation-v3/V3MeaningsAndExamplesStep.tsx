@@ -38,10 +38,10 @@ import {
   Space,
   Tabs,
   Typography
-} from "@tsz/ui/admin/display";
-import { App, Popover, Tooltip } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { App, Popover, Tooltip } from "@nyaapet/ui/admin/overlays";
 import { DEFINITION_TEXT_SELECT_PROPS } from "./definitionTextSelect";
-import { Input, Select } from "@tsz/ui/admin/forms";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
 import type {
   Dialect,
   DialectModeV3,

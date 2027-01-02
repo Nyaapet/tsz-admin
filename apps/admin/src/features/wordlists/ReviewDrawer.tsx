@@ -7,9 +7,9 @@ import {
   RetryAlert,
   Skeleton,
   Tabs
-} from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
-import { NavItem } from "@tsz/ui/admin/controls";
+} from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
+import { NavItem } from "@nyaapet/ui/admin/controls";
 import type { AdminWordlist, AdminWordlistReview } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { useContentTranslation } from "@/features/content/i18n";

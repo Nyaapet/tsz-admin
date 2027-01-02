@@ -18,10 +18,10 @@ import {
   PageHeader,
   Space,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Form, Input, InputNumber } from "@tsz/ui/admin/forms";
-import { App } from "@tsz/ui/admin/overlays";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input, InputNumber } from "@nyaapet/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { api, usePermission } from "@/lib/auth";

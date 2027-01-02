@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button } from "@tsz/ui/admin/display";
+import { Alert, Button } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [ok, set] = useState(false);

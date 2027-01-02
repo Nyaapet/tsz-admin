@@ -7,8 +7,8 @@ import {
   Flex,
   Space,
   Typography
-} from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
 import {
   useCallback,
   useEffect,

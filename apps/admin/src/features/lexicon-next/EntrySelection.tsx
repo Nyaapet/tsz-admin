@@ -1,10 +1,10 @@
-import { SelectionBar } from "@tsz/ui/admin/editor";
+import { SelectionBar } from "@nyaapet/ui/admin/editor";
 import { useState } from "react";
 import { Trash2Icon } from "lucide-react";
 import type { NextWorkspaceEntry } from "@tsz/types";
-import { Badge, Button, Tag } from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+import { Badge, Button, Tag } from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { AdminTable } from "@/components/AdminTable";
 import { useLexiconListTranslation } from "@/features/dictionary/i18n/list";
 

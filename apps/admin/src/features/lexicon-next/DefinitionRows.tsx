@@ -1,13 +1,13 @@
-import { SortableTableRow } from "@tsz/ui/admin/editor";
+import { SortableTableRow } from "@nyaapet/ui/admin/editor";
 import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { NextDefinition } from "@tsz/types";
-import { Button } from "@tsz/ui/admin/display";
-import { Menu, Popover } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Menu, Popover } from "@nyaapet/ui/admin/overlays";
 
 import { MeaningEmptyState } from "./MeaningEmptyState";
-import { Input, Select } from "@tsz/ui/admin/forms";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";
 import {

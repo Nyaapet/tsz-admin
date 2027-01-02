@@ -1,7 +1,7 @@
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import type { EnglishTextV3 } from "@tsz/types";
-import { Flex, Tag, Typography } from "@tsz/ui/admin/display";
+import { Flex, Tag, Typography } from "@nyaapet/ui/admin/display";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { dialectLabel } from "../presentation";
 import "@tsz/voice-editor/styles.css";

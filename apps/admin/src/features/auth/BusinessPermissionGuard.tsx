@@ -1,5 +1,5 @@
 import { useAdminTranslation } from "@/i18n";
-import { Result } from "@tsz/ui/admin/display";
+import { Result } from "@nyaapet/ui/admin/display";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuthStore } from "@/lib/auth";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCommandList } from "@tsz/ui/admin/controls";
+import { useCommandList } from "@nyaapet/ui/admin/controls";
 import {
   BookOpen,
   ClipboardCheck,
@@ -11,7 +11,7 @@ import {
   Sparkles,
   WandSparkles
 } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import { useStudioT } from "./messages";
 import { matchCommands, skills, type Skill } from "./studioAgent";
 const icons = {

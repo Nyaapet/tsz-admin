@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { SearchFilters, EditorContainer } from "@tsz/ui/admin/editor";
-import { Button, Flex } from "@tsz/ui/admin/display";
-import { Input, Checkbox, Form, Segmented } from "@tsz/ui/admin/forms";
+import { SearchFilters, EditorContainer } from "@nyaapet/ui/admin/editor";
+import { Button, Flex } from "@nyaapet/ui/admin/display";
+import { Input, Checkbox, Form, Segmented } from "@nyaapet/ui/admin/forms";
 
 type Filters = { project?: string; owner?: string; mine?: boolean };
 

@@ -1,5 +1,5 @@
 import { useVoiceEditorTranslation } from "../i18n";
-import { Button, Space, Typography } from "@tsz/ui/admin/display";
+import { Button, Space, Typography } from "@nyaapet/ui/admin/display";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AudioReview, type ReviewAudio } from "./AudioReview";
 import {

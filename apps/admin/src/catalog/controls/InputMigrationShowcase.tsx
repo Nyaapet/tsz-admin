@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { AtSign, Search } from "lucide-react";
-import { Button, Card, Flex, Tag } from "@tsz/ui/admin/display";
-import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
+import { Button, Card, Flex, Tag } from "@nyaapet/ui/admin/display";
+import { Input, type TextAreaRef } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const descriptionRef = useRef<TextAreaRef>(null);

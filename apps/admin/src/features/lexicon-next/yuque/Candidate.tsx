@@ -1,4 +1,4 @@
-import { Space, Tag } from "@tsz/ui/admin/display";
+import { Space, Tag } from "@nyaapet/ui/admin/display";
 import {
   lexiconLocaleLabel,
   useLexiconEditorTranslation

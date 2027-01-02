@@ -4,8 +4,8 @@ import { UnplugIcon } from "lucide-react";
 import { RecoverySession } from "@/features/recovery/RecoverySession";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
-import { Alert, Button } from "@tsz/ui/admin/display";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { Alert, Button } from "@nyaapet/ui/admin/display";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import { useAuthStore } from "@/lib/auth";
 import {
   adminAccountIdentity,

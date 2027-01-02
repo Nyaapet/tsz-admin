@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FloatingPanel } from "@tsz/ui/admin/editor";
-import { Button } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { FloatingPanel } from "@nyaapet/ui/admin/editor";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 export default function Example() {
   const [open, set] = useState(false);
   return (

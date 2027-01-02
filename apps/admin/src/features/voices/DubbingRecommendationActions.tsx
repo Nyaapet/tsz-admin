@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowUp, ArrowDown, ChevronDown, Trash2 } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { Dropdown, Modal } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Dropdown, Modal } from "@nyaapet/ui/admin/overlays";
 import { useVoiceTranslation } from "./i18n";
 
 export function DubbingRecommendationActions({

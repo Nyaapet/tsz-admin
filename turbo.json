@@ -10,7 +10,7 @@
     "lint": {
       "dependsOn": ["^build"]
     },
-    "@tsz/ui#lint": {
+    "@nyaapet/ui#lint": {
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",

@@ -1,5 +1,5 @@
 import { UserRound } from "lucide-react";
-import { Avatar, Space } from "@tsz/ui/admin/display";
+import { Avatar, Space } from "@nyaapet/ui/admin/display";
 export default function Example() {
   return (
     <Space>

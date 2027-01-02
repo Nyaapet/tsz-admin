@@ -18,9 +18,9 @@ import {
   Tag,
   CopyableText,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Dropdown, pendingModalProps } from "@tsz/ui/admin/overlays";
-import { type TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { App, Dropdown, pendingModalProps } from "@nyaapet/ui/admin/overlays";
+import { type TableColumnsType } from "@nyaapet/ui/admin/table";
 import { ChevronDown, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import dayjs from "dayjs";
 import { useState } from "react";

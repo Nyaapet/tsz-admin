@@ -1,5 +1,5 @@
-// shadcn/ui 组件集的桶导出。消费方：import { Button, Card, Input, Label, Select } from "@tsz/ui/components"。
-// 与 @tsz/ui 根导出（旧手写 Button/Card，web 在用）互不影响。
+// shadcn/ui 组件集的桶导出。消费方：import { Button, Card, Input, Label, Select } from "@nyaapet/ui/components"。
+// 与 @nyaapet/ui 根导出（旧手写 Button/Card，web 在用）互不影响。
 export { Button, buttonVariants, type ButtonProps } from "./button";
 export {
   Card,

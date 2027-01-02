@@ -1,13 +1,13 @@
 import { useId, useState, type ReactNode } from "react";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
-import { Button, Tag } from "@tsz/ui/admin/display";
+import { Button, Tag } from "@nyaapet/ui/admin/display";
 import type { NextDetectionResult, NextDictionaryMatch } from "@tsz/types";
 import { usePartOfSpeechCatalog } from "@/features/dictionary/part-of-speech/api";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { dictionaryMatchPosLabel } from "./dictionaryPosLabel";
 import { dictionaryTags } from "./dictionaryLabels";
-import { ComparisonReader } from "@tsz/ui/admin/editor";
+import { ComparisonReader } from "@nyaapet/ui/admin/editor";
 import "./dictionary-reader.css";
 
 const initialCount = 3;

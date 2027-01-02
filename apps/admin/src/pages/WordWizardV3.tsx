@@ -20,9 +20,9 @@ import {
   Result,
   Spin,
   Typography
-} from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
-import { AdminControls } from "@tsz/ui/admin/context";
+} from "@nyaapet/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import type {
   AdminWordDraftV3Envelope,
   AdminWordV3,

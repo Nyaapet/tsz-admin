@@ -17,8 +17,8 @@ import {
   Space,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { HttpError } from "@tsz/api-client";
 import type { SharedSentence, SentencePublication } from "@tsz/types";
 import { api } from "@/lib/auth";

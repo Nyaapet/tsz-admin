@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MultiSelectReviewsPage } from "./Reviews";
 

@@ -1,4 +1,4 @@
-import type { AppearanceMode } from "@tsz/ui/admin/appearance";
+import type { AppearanceMode } from "@nyaapet/ui/admin/appearance";
 
 export const dashboardThemeKey = "tsz:admin:dashboard-theme";
 export const catalogThemeKey = "tsz:admin:catalog-appearance";

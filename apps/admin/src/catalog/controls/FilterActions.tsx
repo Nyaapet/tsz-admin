@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { FilterActions } from "@tsz/ui/admin/editor";
-import { Space } from "@tsz/ui/admin/display";
+import { FilterActions } from "@nyaapet/ui/admin/editor";
+import { Space } from "@nyaapet/ui/admin/display";
 export default function Example() {
   const [state, setState] = useState("尚未提交");
   return (

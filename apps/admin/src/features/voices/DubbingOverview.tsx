@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ChevronDown, ListOrdered, LockKeyhole } from "lucide-react";
-import { Button, Tag } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Button, Tag } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { type DubbingDraft, sides, sideName } from "./dubbing-model";
 import { useVoiceTranslation } from "./i18n";
 

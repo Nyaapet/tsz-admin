@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Button, Tag, RetryAlert } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Button, Tag, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import type { NextEntryView, NextMeaning, NextDefinition } from "@tsz/types";

@@ -1,5 +1,5 @@
 import "./examples.css";
-import { EditorContainer } from "@tsz/ui/admin/editor";
+import { EditorContainer } from "@nyaapet/ui/admin/editor";
 import { useState } from "react";
 import {
   Alert,
@@ -8,8 +8,8 @@ import {
   Empty,
   Skeleton,
   Tag
-} from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 export default function States() {
   const [state, set] = useState("已加载");
   return (

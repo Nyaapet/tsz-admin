@@ -1,1 +1,1 @@
-export { RowIndex as V3RowIndex } from "@tsz/ui/admin/editor";
+export { RowIndex as V3RowIndex } from "@nyaapet/ui/admin/editor";

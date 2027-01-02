@@ -1,5 +1,5 @@
 import { useVoiceTranslation } from "./i18n";
-import { VoiceDisplayName } from "@tsz/ui/admin/display";
+import { VoiceDisplayName } from "@nyaapet/ui/admin/display";
 import type { AdminSpeechVoice, AdminVoiceParameters } from "@tsz/types";
 
 export function VoiceName({ voice }: { voice: AdminSpeechVoice }) {

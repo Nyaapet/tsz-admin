@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Checkbox } from "@tsz/ui/admin/forms";
+import { Checkbox } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [value, set] = useState(true);

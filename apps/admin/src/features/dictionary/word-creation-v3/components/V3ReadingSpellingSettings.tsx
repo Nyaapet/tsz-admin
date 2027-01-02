@@ -6,7 +6,7 @@ import type {
   SpellingSpeechV3
 } from "@tsz/types";
 import { speechAccentGroup, spellingSpeechContent } from "@tsz/shared";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import { clearVoiceAudio, toRichTextV2 } from "@tsz/voice-editor/core";
 import { useContentEditPermissions } from "../../contentEditPermissions";
 import { useLexiconEditorTranslation } from "../../i18n/editor";

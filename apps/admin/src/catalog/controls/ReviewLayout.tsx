@@ -1,5 +1,5 @@
-import { ReviewLayout, EditorContainer } from "@tsz/ui/admin/editor";
-import { Card, Button } from "@tsz/ui/admin/display";
+import { ReviewLayout, EditorContainer } from "@nyaapet/ui/admin/editor";
+import { Card, Button } from "@nyaapet/ui/admin/display";
 import { useState } from "react";
 export default function Example() {
   const [open, set] = useState(true);

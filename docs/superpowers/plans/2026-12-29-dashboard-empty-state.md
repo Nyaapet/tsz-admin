@@ -6,7 +6,7 @@
 
 **Architecture:** 扩展共享 `EmptyState` 支持 `title / description / action`，保持旧调用兼容。首页业务只负责内容区布局：待处理空态保持筛选上下文，词库建设空态将说明与周选择器收拢；数据查询、筛选和跳转行为保持不变。
 
-**Tech Stack:** React、TypeScript、共享 `@tsz/ui/admin` display/forms 组件、CSS design tokens、Vite。
+**Tech Stack:** React、TypeScript、共享 `@nyaapet/ui/admin` display/forms 组件、CSS design tokens、Vite。
 
 **Spec:** `docs/superpowers/specs/2026-12-29-dashboard-empty-state-design.md`
 

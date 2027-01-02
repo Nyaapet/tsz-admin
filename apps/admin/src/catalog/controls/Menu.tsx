@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu } from "@tsz/ui/admin/overlays";
+import { Menu } from "@nyaapet/ui/admin/overlays";
 const items = ["全部记录", "我的收藏", "最近打开"].map((label) => ({
   label,
   key: label

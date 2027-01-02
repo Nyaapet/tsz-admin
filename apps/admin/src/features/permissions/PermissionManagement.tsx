@@ -13,7 +13,11 @@ import {
   AccountListToolbar,
   useCompactAccountTable
 } from "@/components/AccountList";
-import { FilterActions, FilterForm, SelectionBar } from "@tsz/ui/admin/editor";
+import {
+  FilterActions,
+  FilterForm,
+  SelectionBar
+} from "@nyaapet/ui/admin/editor";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import {
   ChevronDown,
@@ -33,7 +37,7 @@ import {
   Dropdown,
   Modal,
   pendingModalProps
-} from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/overlays";
 import {
   Alert,
   Button,
@@ -44,7 +48,7 @@ import {
   Typography,
   CopyableText,
   RetryAlert
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import {
   Checkbox,
   ColorPicker,
@@ -53,8 +57,8 @@ import {
   Input,
   Radio,
   Select
-} from "@tsz/ui/admin/forms";
-import { Pagination } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/forms";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import type { Dayjs } from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HttpError } from "@tsz/api-client";

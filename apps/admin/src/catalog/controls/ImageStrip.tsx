@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ImageStrip } from "@tsz/ui/admin/controls";
-import { Button, Space } from "@tsz/ui/admin/display";
+import { ImageStrip } from "@nyaapet/ui/admin/controls";
+import { Button, Space } from "@nyaapet/ui/admin/display";
 
 const samples = ["横向排版", "纵向排版"].map((name, index) => {
   const boxes = index

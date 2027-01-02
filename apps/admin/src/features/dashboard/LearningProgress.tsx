@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AdminDashboardOverview } from "@tsz/types";
-import { Card, EmptyState } from "@tsz/ui/admin/display";
+import { Card, EmptyState } from "@nyaapet/ui/admin/display";
 import { useDashboardTranslation } from "./i18n";
 
 const states = ["completed", "in_progress", "not_started"] as const;

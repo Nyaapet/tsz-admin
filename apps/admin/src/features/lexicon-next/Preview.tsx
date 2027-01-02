@@ -20,7 +20,7 @@ import {
 } from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import { partOfSpeechLabel } from "@/features/dictionary/word-creation-v3/presentation";
-import { Alert, Card, Empty, RetryAlert } from "@tsz/ui/admin/display";
+import { Alert, Card, Empty, RetryAlert } from "@nyaapet/ui/admin/display";
 import type {
   NextDefinition,
   NextDraft,

@@ -6,7 +6,7 @@ import {
   Button,
   Card,
   Skeleton
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import type { NextDetectionResult } from "@tsz/types";
 import { DictionaryDetectionCard } from "./DictionaryDetectionCard";
 

@@ -1,6 +1,6 @@
 import { useLexiconEditorTranslation } from "../i18n/editor";
 
-import { Alert } from "@tsz/ui/admin/display";
+import { Alert } from "@nyaapet/ui/admin/display";
 
 export type CreationSource = "dictionary" | "dictionary-empty" | "blank";
 

@@ -79,9 +79,9 @@ import {
   Alert,
   Skeleton,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Input, Checkbox } from "@tsz/ui/admin/forms";
-import { Modal, Popconfirm } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Input, Checkbox } from "@nyaapet/ui/admin/forms";
+import { Modal, Popconfirm } from "@nyaapet/ui/admin/overlays";
 import { lexiconStudio, useAuthStore } from "@/lib/auth";
 import { useStudioT } from "./messages";
 import { useStudio } from "./useStudio";

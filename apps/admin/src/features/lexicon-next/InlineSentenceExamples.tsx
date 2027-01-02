@@ -1,4 +1,4 @@
-import { AudioPlayButton, CheckList } from "@tsz/ui/admin/controls";
+import { AudioPlayButton, CheckList } from "@nyaapet/ui/admin/controls";
 
 import { useMeaningRemoval } from "./useMeaningRemoval";
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
@@ -32,9 +32,9 @@ import {
   Space,
   Tag,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Input, InputNumber, Select, Slider } from "@tsz/ui/admin/forms";
-import { App, Popover } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Input, InputNumber, Select, Slider } from "@nyaapet/ui/admin/forms";
+import { App, Popover } from "@nyaapet/ui/admin/overlays";
 import {
   ChevronDown,
   MessageSquareText,

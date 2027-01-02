@@ -11,10 +11,10 @@ import {
   CirclePlusIcon,
   TriangleAlertIcon
 } from "lucide-react";
-import { Button, Flex, Typography } from "@tsz/ui/admin/display";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
-import { Radio, Select, type TextAreaRef } from "@tsz/ui/admin/forms";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Button, Flex, Typography } from "@nyaapet/ui/admin/display";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
+import { Radio, Select, type TextAreaRef } from "@nyaapet/ui/admin/forms";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import {
   V3VoiceTextField,
   type SpellingSettingsOpener

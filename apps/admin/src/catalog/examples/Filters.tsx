@@ -1,13 +1,13 @@
 import "./examples.css";
 import { useState } from "react";
-import { RemovableTag } from "@tsz/ui/admin/controls";
+import { RemovableTag } from "@nyaapet/ui/admin/controls";
 import {
   EditorContainer,
   SearchFilters,
   SelectionBar
-} from "@tsz/ui/admin/editor";
-import { Button, Card, Empty, Tag } from "@tsz/ui/admin/display";
-import { Input, Select, Checkbox } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/editor";
+import { Button, Card, Empty, Tag } from "@nyaapet/ui/admin/display";
+import { Input, Select, Checkbox } from "@nyaapet/ui/admin/forms";
 import { Search } from "lucide-react";
 
 const data = [

@@ -10,7 +10,7 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import type { InboundReferenceV3 } from "@tsz/types";
 import type { ReactNode } from "react";
 import { referenceLink } from "../referenceGuard";

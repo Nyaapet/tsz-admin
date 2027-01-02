@@ -6,7 +6,7 @@
 
 **Architecture:** 在 `sentenceModel.ts` 增加本地五档展示分类和旧三档兼容映射。详情模式使用五档分类，无详情模式继续使用旧 `style` 选择项。所有智能词库 v2 展示入口复用同一个分类函数，后端 wire enum 和旧版 V3 不变。
 
-**Tech Stack:** React、TypeScript、Vitest、TanStack Query、现有 `@tsz/ui/admin` 控件。
+**Tech Stack:** React、TypeScript、Vitest、TanStack Query、现有 `@nyaapet/ui/admin` 控件。
 
 **Spec:** `docs/superpowers/specs/2026-12-27-lexicon-next-freedom-bands-design.md`
 

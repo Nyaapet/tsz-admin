@@ -1,4 +1,4 @@
-import { Tag, Space } from "@tsz/ui/admin/display";
+import { Tag, Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

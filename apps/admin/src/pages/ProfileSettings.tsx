@@ -1,6 +1,6 @@
 import { useAdminTranslation } from "@/i18n";
-import { Button, Card, PageHeader, Tabs } from "@tsz/ui/admin/display";
-import { SettingRow } from "@tsz/ui/admin/controls";
+import { Button, Card, PageHeader, Tabs } from "@nyaapet/ui/admin/display";
+import { SettingRow } from "@nyaapet/ui/admin/controls";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ChatGPTConnection } from "@/features/ai-ledger/ChatGPTConnection";

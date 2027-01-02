@@ -10,10 +10,10 @@ import type {
   ReviewInspection,
   ReviewMaterial
 } from "@tsz/types";
-import { Alert, Button, Card, PageHeader } from "@tsz/ui/admin/display";
-import { SplitPane } from "@tsz/ui/admin/controls";
-import { Form, Select } from "@tsz/ui/admin/forms";
-import { App } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Card, PageHeader } from "@nyaapet/ui/admin/display";
+import { SplitPane } from "@nyaapet/ui/admin/controls";
+import { Form, Select } from "@nyaapet/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { reviewQuestions } from "@/lib/auth";
 import { AdjustOptions } from "./AdjustOptions";
 import { useReviewText } from "./i18n";

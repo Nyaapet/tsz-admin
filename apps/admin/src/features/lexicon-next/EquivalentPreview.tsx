@@ -1,9 +1,9 @@
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { NextEquivalent } from "@tsz/types";
-import { EmptyState, RetryAlert } from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
+import { EmptyState, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
 import { api } from "@/lib/auth";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { equivalentScore, sortedEquivalents } from "./equivalents";

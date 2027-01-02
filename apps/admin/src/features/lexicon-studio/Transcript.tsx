@@ -3,7 +3,7 @@ import { suggestedSkill, planRequest, previewName } from "./studioAgent";
 import { isStatusTurn } from "./entryStatus";
 import { StatusAnswer } from "./StatusControls";
 import type { EntryStatus } from "./useEntryStatus";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { GradedPreview } from "./GradedPreview";
 import { previewText } from "./graded";
 import { canContinue } from "./useConversation";
@@ -11,8 +11,8 @@ import { remembered, templateLabel, scopeOf } from "./model";
 import { ImageStrip } from "./ImageStrip";
 import type { useGallery } from "./useGallery";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button, Alert } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Button, Alert } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import {
   ArrowDown,
   GitBranch,

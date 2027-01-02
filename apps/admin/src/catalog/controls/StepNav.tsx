@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StepNav } from "@tsz/ui/admin/controls";
+import { StepNav } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [current, set] = useState("setup");

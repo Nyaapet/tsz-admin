@@ -6,7 +6,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, expect, it, vi } from "vitest";
 import { api } from "@/lib/auth";
 import { ChatGPTConnection } from "./ChatGPTConnection";
@@ -320,7 +320,7 @@ it("登录方式错误不封死已有账号管理，但不允许新授权", asyn
 });
 
 it("隐藏分组恢复授权状态时不自动弹出抽屉", async () => {
-  const { Tabs } = await import("@tsz/ui/admin/display");
+  const { Tabs } = await import("@nyaapet/ui/admin/display");
   let finishSetup!: (value: { login_method: "local" }) => void;
   vi.mocked(api.chatgpt.setup).mockReturnValue(
     new Promise((resolve) => {

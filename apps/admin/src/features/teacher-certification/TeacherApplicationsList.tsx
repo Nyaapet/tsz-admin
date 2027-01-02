@@ -11,9 +11,9 @@ import {
   PageHeader,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Form, Input, Segmented } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import { TeacherApplicationDetailPanel } from "./TeacherApplicationDetail";
 import { useState } from "react";
 import { api } from "@/lib/auth";

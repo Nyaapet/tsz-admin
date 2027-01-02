@@ -4,8 +4,8 @@ import {
   createVoiceEditorMessage,
   voiceEditorErrorMessage
 } from "../i18n";
-import { Button, Space, Typography } from "@tsz/ui/admin/display";
-import { Input, Select, Switch } from "@tsz/ui/admin/forms";
+import { Button, Space, Typography } from "@nyaapet/ui/admin/display";
+import { Input, Select, Switch } from "@nyaapet/ui/admin/forms";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RichTextV2 } from "@tsz/types";
 import type {

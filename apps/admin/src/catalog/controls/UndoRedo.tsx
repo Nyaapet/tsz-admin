@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { UndoRedo } from "@tsz/ui/admin/controls";
-import { Space } from "@tsz/ui/admin/display";
+import { UndoRedo } from "@nyaapet/ui/admin/controls";
+import { Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [changed, set] = useState(true);

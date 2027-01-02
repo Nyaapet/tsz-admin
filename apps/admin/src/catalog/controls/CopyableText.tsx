@@ -1,4 +1,4 @@
-import { CopyableText } from "@tsz/ui/admin/display";
+import { CopyableText } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

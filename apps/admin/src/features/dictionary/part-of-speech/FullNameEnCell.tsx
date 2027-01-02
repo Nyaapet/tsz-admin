@@ -1,5 +1,5 @@
-import { Popover } from "@tsz/ui/admin/overlays";
-import { Typography } from "@tsz/ui/admin/display";
+import { Popover } from "@nyaapet/ui/admin/overlays";
+import { Typography } from "@nyaapet/ui/admin/display";
 import { useState } from "react";
 
 /**

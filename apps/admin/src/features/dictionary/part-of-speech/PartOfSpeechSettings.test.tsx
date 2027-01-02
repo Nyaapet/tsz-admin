@@ -5,7 +5,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client";
 import type {
   PartOfSpeechCatalogResponse,
@@ -16,9 +16,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/lib/auth";
 import { PartOfSpeechSettings } from "./PartOfSpeechSettings";
 
-vi.mock("@tsz/ui/admin/overlays", async (importOriginal) => {
+vi.mock("@nyaapet/ui/admin/overlays", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("@tsz/ui/admin/overlays")>();
+    await importOriginal<typeof import("@nyaapet/ui/admin/overlays")>();
   return {
     ...actual,
     Tooltip: ({

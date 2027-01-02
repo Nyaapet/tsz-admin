@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { DirectoryLayout, EditorContainer } from "@tsz/ui/admin/editor";
-import { NavItem } from "@tsz/ui/admin/controls";
-import { Card } from "@tsz/ui/admin/display";
+import { DirectoryLayout, EditorContainer } from "@nyaapet/ui/admin/editor";
+import { NavItem } from "@nyaapet/ui/admin/controls";
+import { Card } from "@nyaapet/ui/admin/display";
 export default function Example() {
   const [active, set] = useState("个人资料");
   return (

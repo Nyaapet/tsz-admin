@@ -19,14 +19,19 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Modal, Tooltip, pendingModalProps } from "@tsz/ui/admin/overlays";
-import { type TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import {
+  App,
+  Modal,
+  Tooltip,
+  pendingModalProps
+} from "@nyaapet/ui/admin/overlays";
+import { type TableColumnsType } from "@nyaapet/ui/admin/table";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import type { AdminRole, PermissionKey } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";
-import { GatedButton } from "@tsz/ui/admin/controls";
+import { GatedButton } from "@nyaapet/ui/admin/controls";
 import {
   useDeleteRole,
   useInvalidateRoles,

@@ -36,9 +36,9 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App, Modal } from "@nyaapet/ui/admin/overlays";
+import { Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useBlocker } from "react-router-dom";

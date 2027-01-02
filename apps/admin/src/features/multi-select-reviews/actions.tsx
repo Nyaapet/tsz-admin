@@ -7,7 +7,7 @@ import type {
   PrivateReview,
   RecommendationFeedback
 } from "@tsz/types";
-import { RetryAlert } from "@tsz/ui/admin/display";
+import { RetryAlert } from "@nyaapet/ui/admin/display";
 import { reviewQuestions } from "@/lib/auth";
 import { useReviewText } from "./i18n";
 

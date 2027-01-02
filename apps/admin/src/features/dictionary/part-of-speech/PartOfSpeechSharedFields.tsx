@@ -1,8 +1,8 @@
 import { useContentTranslation, ContentText } from "@/features/content/i18n";
 import { InfoIcon } from "lucide-react";
-import { Col, Row } from "@tsz/ui/admin/display";
-import { Form, Input, InputNumber } from "@tsz/ui/admin/forms";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { Col, Row } from "@nyaapet/ui/admin/display";
+import { Form, Input, InputNumber } from "@nyaapet/ui/admin/forms";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import type { ReactNode } from "react";
 
 /**

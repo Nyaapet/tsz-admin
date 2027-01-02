@@ -24,15 +24,15 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import {
   App,
   Dropdown,
   Popover,
   Tooltip,
   type MenuProps
-} from "@tsz/ui/admin/overlays";
-import { Form } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/overlays";
+import { Form } from "@nyaapet/ui/admin/forms";
 
 import dayjs from "dayjs";
 import {

@@ -1,4 +1,4 @@
-import { ImageStrip as ThumbnailStrip } from "@tsz/ui/admin/controls";
+import { ImageStrip as ThumbnailStrip } from "@nyaapet/ui/admin/controls";
 import { useStudioT } from "./messages";
 import type { LocalImage } from "./images";
 

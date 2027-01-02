@@ -17,7 +17,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   DraftFormsStepContentV3,

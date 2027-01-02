@@ -1,4 +1,4 @@
-import { Select } from "@tsz/ui/admin/forms";
+import { Select } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   return (

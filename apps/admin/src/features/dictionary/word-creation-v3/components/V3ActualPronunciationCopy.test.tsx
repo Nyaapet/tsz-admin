@@ -1,5 +1,5 @@
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { Dialect, WordPronunciationV3 } from "@tsz/types";

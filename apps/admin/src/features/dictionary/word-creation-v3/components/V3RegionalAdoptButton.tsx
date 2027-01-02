@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 import { CheckIcon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 
 export function V3RegionalAdoptButton({

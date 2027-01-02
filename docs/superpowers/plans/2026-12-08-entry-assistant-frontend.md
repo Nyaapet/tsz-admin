@@ -6,7 +6,7 @@
 
 **架构**　`tsz` 维护共享类型、客户端、运行时校验和消费契约，`tsz-admin` 通过锁定版本使用。页面发起命令、读取进度和呈现问题，任务和发布资格由服务端维护。
 
-**技术栈**　TypeScript、React Router、TanStack Query、`@tsz/api-client`、`@tsz/ui/admin/*`、Vitest。Admin 使用 Node 24.19.0、pnpm 10.33.0。
+**技术栈**　TypeScript、React Router、TanStack Query、`@tsz/api-client`、`@nyaapet/ui/admin/*`、Vitest。Admin 使用 Node 24.19.0、pnpm 10.33.0。
 
 **依据**　[已确认的需求](../../features/entry-assistant-publication/requirements.md) · [后端计划与接口约定](2026-12-08-entry-assistant-backend.md)
 

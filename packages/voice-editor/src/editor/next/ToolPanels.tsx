@@ -23,9 +23,15 @@ import {
   Progress,
   Spin,
   Typography
-} from "@tsz/ui/admin/display";
-import { Form, Input, InputNumber, Select, Radio } from "@tsz/ui/admin/forms";
-import { Popconfirm, Tooltip } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import {
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Radio
+} from "@nyaapet/ui/admin/forms";
+import { Popconfirm, Tooltip } from "@nyaapet/ui/admin/overlays";
 import { SelectionPanel } from "./SelectionPanel";
 import {
   VoiceParameterFields,

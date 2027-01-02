@@ -9,7 +9,7 @@
 - 顶栏沿用 ConsoleLayout。PageHeader 左侧是「分组配音」及分组、推荐、已选用数量，右侧是「词库预览」和唯一主操作「新增分组」。按当前屏幕数据计算，包含全局和草稿，未保存时同时显示草稿组数。加载失败和无权访问不显示零值。「设计场景」只供评审。
 - 参考新版 EntryList 的 29px 标题、同行统计、36px 圆角页级动作、浅色表头和等宽数字。配音用 1320px 工作区，1440px 下两边各留 60px。白色 Card 与浅灰背景分层。试听文本、计数、恢复默认和定位占一行。每组标题同行显示顺序、名称、状态、适用板块和组操作。下面是两张独立推荐表，英式在左，美式在右，固定列序为选用、顺序、音色、推荐名称、语速、音量、操作。蓝、玫红只标口音和试听，通用链接统一用品牌色。
 - 1000px 两侧仍并排，中文音色名可落到英文名下方。960px 及以下同组先英式后美式，保持所有分组展开。必要时仅表格横向滚动。长分组名、推荐名换行，禁用与错误配原因。全局常用固定末位，允许改推荐，不能改名、移动或删除。
-- 词库样板用 apps/admin/src/features/lexicon-next/EntryList.tsx、entry-list.css 及 apps/admin/style.md。拟复用 @tsz/ui/admin 的 Card、PageHeader、Button、VoiceDisplayName、AudioPlayButton、表单、弹层、空态与 RetryAlert。嵌入对照表保留语义化 table。调参和标注能力由现有 @tsz/voice-editor/editor 决定。
+- 词库样板用 apps/admin/src/features/lexicon-next/EntryList.tsx、entry-list.css 及 apps/admin/style.md。拟复用 @nyaapet/ui/admin 的 Card、PageHeader、Button、VoiceDisplayName、AudioPlayButton、表单、弹层、空态与 RetryAlert。嵌入对照表保留语义化 table。调参和标注能力由现有 @tsz/voice-editor/editor 决定。
 
 ## 编辑与生效
 

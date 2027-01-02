@@ -1,9 +1,15 @@
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { CircleHelpIcon, TriangleAlertIcon } from "lucide-react";
-import { Button, Empty, Flex, Tag, Typography } from "@tsz/ui/admin/display";
-import { Checkbox } from "@tsz/ui/admin/forms";
-import { Popover } from "@tsz/ui/admin/overlays";
+import {
+  Button,
+  Empty,
+  Flex,
+  Tag,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { Checkbox } from "@nyaapet/ui/admin/forms";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import { useState } from "react";
 import type {
   WordFormGroupV3,

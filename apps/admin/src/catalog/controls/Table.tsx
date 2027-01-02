@@ -1,5 +1,5 @@
-import { Table } from "@tsz/ui/admin/table";
-import { Tag } from "@tsz/ui/admin/display";
+import { Table } from "@nyaapet/ui/admin/table";
+import { Tag } from "@nyaapet/ui/admin/display";
 
 const projects = [
   { id: 1, name: "设计系统", owner: "李青", progress: 80 },

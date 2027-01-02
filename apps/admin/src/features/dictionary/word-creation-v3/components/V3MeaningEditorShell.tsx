@@ -7,8 +7,8 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Modal, Tooltip } from "@nyaapet/ui/admin/overlays";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import {
   sortableRowClass,

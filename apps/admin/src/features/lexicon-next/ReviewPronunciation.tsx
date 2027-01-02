@@ -1,4 +1,4 @@
-import { ReviewFilters } from "@tsz/ui/admin/editor";
+import { ReviewFilters } from "@nyaapet/ui/admin/editor";
 import { createContext, useContext, useMemo, useState } from "react";
 import { Layers, ListTree } from "lucide-react";
 import {
@@ -17,9 +17,9 @@ import type {
   WordUkFormVariantV3,
   WordUsFormVariantV3
 } from "@tsz/types";
-import { Alert, Button, Empty, Tag } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Empty, Tag } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { useLexiconEditorTranslation } from "../dictionary/i18n/editor";
 import { useFormTypeLabel } from "../dictionary/part-of-speech/FormTypeLabels";

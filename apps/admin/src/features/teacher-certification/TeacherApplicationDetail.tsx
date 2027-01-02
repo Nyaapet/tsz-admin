@@ -13,9 +13,9 @@ import {
   Spin,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
-import { Form, Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App, Modal } from "@nyaapet/ui/admin/overlays";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
 import { useEffect, useState } from "react";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { useTeacherTranslation, TeacherText, TeacherError } from "./i18n";

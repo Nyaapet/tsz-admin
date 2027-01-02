@@ -2,9 +2,15 @@ import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
-import { Alert, Button, Card, Empty, RetryAlert } from "@tsz/ui/admin/display";
-import { Form } from "@tsz/ui/admin/forms";
-import { App, Popconfirm } from "@tsz/ui/admin/overlays";
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  RetryAlert
+} from "@nyaapet/ui/admin/display";
+import { Form } from "@nyaapet/ui/admin/forms";
+import { App, Popconfirm } from "@nyaapet/ui/admin/overlays";
 import type {
   FormSharingGroup,
   FormSharingTemplate,

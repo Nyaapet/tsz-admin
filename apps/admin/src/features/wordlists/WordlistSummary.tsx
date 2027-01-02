@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { Badge, Tag, Typography } from "@tsz/ui/admin/display";
+import { Badge, Tag, Typography } from "@nyaapet/ui/admin/display";
 import type { AdminWordlist } from "@tsz/types";
 import { useContentTranslation } from "@/features/content/i18n";
 

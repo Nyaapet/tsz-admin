@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Flex, Tag } from "@tsz/ui/admin/display";
+import { Button, Flex, Tag } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [vertical, setVertical] = useState(false);

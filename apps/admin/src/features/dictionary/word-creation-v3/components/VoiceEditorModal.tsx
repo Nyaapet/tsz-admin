@@ -1,4 +1,4 @@
-import type { ModalProps } from "@tsz/ui/admin/overlays";
+import type { ModalProps } from "@nyaapet/ui/admin/overlays";
 import {
   type PronunciationDialog,
   useFormDialogFocus,

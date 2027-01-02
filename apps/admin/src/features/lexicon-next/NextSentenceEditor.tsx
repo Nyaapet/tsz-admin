@@ -25,9 +25,9 @@ import type {
   NextSentenceVariant,
   SharedSentenceAnnotation
 } from "@tsz/types";
-import { Alert, Button, Flex, Space, Tag } from "@tsz/ui/admin/display";
-import { InputNumber, Select, Slider } from "@tsz/ui/admin/forms";
-import { App } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Flex, Space, Tag } from "@nyaapet/ui/admin/display";
+import { InputNumber, Select, Slider } from "@nyaapet/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2, withDefaultVoiceProfile } from "@tsz/voice-editor/core";
 import { VoiceEditorModal } from "@/features/dictionary/word-creation-v3/components/VoiceEditorModal";

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { LockKeyholeIcon } from "lucide-react";
-import { Segmented } from "@tsz/ui/admin/forms";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 import type { Dialect } from "@tsz/types";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 

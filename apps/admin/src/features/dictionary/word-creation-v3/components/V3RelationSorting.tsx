@@ -1,6 +1,6 @@
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 import { Trash2Icon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import type { ReactNode } from "react";
 import { useSortableRows, type SortableRowsController } from "../sortableRows";
 

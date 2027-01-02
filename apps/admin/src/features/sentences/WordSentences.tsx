@@ -16,9 +16,9 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Popover, Tooltip } from "@tsz/ui/admin/overlays";
-import { Pagination } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { App, Popover, Tooltip } from "@nyaapet/ui/admin/overlays";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import type { AdminWordV3, SharedSentence } from "@tsz/types";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";
 import { api, useAuthStore } from "@/lib/auth";

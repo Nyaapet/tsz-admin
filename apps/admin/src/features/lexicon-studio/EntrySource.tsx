@@ -1,9 +1,9 @@
 import { clipStudioText } from "./text";
 import { useState, useRef } from "react";
 import { BookOpen } from "lucide-react";
-import { Button, Space, Empty, RetryAlert } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
-import { Input } from "@tsz/ui/admin/forms";
+import { Button, Space, Empty, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { Link } from "react-router-dom";
 import { api } from "@/lib/auth";
 import { HttpError } from "@tsz/api-client";

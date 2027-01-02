@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import type { AppearanceMode } from "@tsz/ui/admin/appearance";
-import { Button } from "@tsz/ui/admin/display";
-import { Dropdown } from "@tsz/ui/admin/overlays";
+import type { AppearanceMode } from "@nyaapet/ui/admin/appearance";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
 import { useAdminTranslation } from "@/i18n";
 
 const modes = ["light", "dark", "system"] as const;

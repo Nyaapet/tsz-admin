@@ -1,5 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button, Space, Typography, RetryAlert } from "@tsz/ui/admin/display";
+import {
+  Button,
+  Space,
+  Typography,
+  RetryAlert
+} from "@nyaapet/ui/admin/display";
 import type { NextSentenceReferencingEntry } from "@tsz/types";
 import { Link } from "react-router-dom";
 import { useSentenceTranslation } from "@/features/sentences/i18n";

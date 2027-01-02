@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Spin, Button, Space } from "@tsz/ui/admin/display";
+import { Spin, Button, Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [loading, set] = useState(false);
