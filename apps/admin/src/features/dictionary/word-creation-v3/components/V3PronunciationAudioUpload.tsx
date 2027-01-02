@@ -1,8 +1,8 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import type { AudioAssetV3, PhonemeLocaleV3 } from "@tsz/types";
 import { SettingsIcon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import { usePermission } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { adminAudioUploadAdapter } from "../../voice-editor/dataSource";

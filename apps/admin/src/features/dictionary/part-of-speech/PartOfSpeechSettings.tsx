@@ -1,4 +1,4 @@
-import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
+import { FilterActions, FilterForm } from "@nyaapet/ui/admin/editor";
 import {
   useContentTranslation,
   ContentText,
@@ -23,11 +23,11 @@ import {
   Tabs,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Tooltip } from "@tsz/ui/admin/overlays";
-import { Form, Input, Segmented, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App, Tooltip } from "@nyaapet/ui/admin/overlays";
+import { Form, Input, Segmented, Select } from "@nyaapet/ui/admin/forms";
 import { FullNameEnCell } from "./FullNameEnCell";
-import { type TableColumnsType } from "@tsz/ui/admin/table";
+import { type TableColumnsType } from "@nyaapet/ui/admin/table";
 import { HttpError } from "@tsz/api-client";
 import type { AdminWordKind, PartOfSpeechConfig } from "@tsz/types";
 import dayjs from "dayjs";

@@ -6,7 +6,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { App } from "@tsz/ui/admin/overlays";
-import { Button } from "@tsz/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const { modal } = App.useApp();

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Input } from "@tsz/ui/admin/forms";
-import { Button, Space } from "@tsz/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
+import { Button, Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [count, setCount] = useState(2);

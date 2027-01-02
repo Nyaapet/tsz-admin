@@ -1,4 +1,4 @@
-import { Divider } from "@tsz/ui/admin/display";
+import { Divider } from "@nyaapet/ui/admin/display";
 export default function Example() {
   return (
     <div>

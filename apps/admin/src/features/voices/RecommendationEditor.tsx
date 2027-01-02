@@ -3,14 +3,19 @@ import {
   voiceMessage,
   useVoiceMessageState
 } from "./i18n";
-import { DisclosureButton, RemovableTag } from "@tsz/ui/admin/controls";
+import { DisclosureButton, RemovableTag } from "@nyaapet/ui/admin/controls";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { speechAccentGroup } from "@tsz/shared";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminSpeechVoice, AdminDubbingRecommendation } from "@tsz/types";
-import { EmptyState, Button, Space, Typography } from "@tsz/ui/admin/display";
-import { Checkbox, Form, Input, Radio } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import {
+  EmptyState,
+  Button,
+  Space,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { Checkbox, Form, Input, Radio } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import {
   newRecommendationVoice,
   recommendationError,

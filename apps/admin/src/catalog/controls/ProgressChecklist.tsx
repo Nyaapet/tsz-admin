@@ -1,4 +1,4 @@
-import { ProgressChecklist } from "@tsz/ui/admin/editor";
+import { ProgressChecklist } from "@nyaapet/ui/admin/editor";
 export default function Example() {
   return (
     <ProgressChecklist

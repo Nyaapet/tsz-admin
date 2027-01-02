@@ -1,9 +1,9 @@
 import "./examples.css";
-import { EditorContainer } from "@tsz/ui/admin/editor";
+import { EditorContainer } from "@nyaapet/ui/admin/editor";
 import { useState } from "react";
-import { Button, Card, Space } from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
-import { Input } from "@tsz/ui/admin/forms";
+import { Button, Card, Space } from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { Pencil } from "lucide-react";
 export default function EditDrawer() {
   const [text, save] = useState("The morning light came through the window.");

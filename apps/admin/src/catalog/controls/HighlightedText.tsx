@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { HighlightedText } from "@tsz/ui/admin/controls";
-import { Input } from "@tsz/ui/admin/forms";
+import { HighlightedText } from "@nyaapet/ui/admin/controls";
+import { Input } from "@nyaapet/ui/admin/forms";
 export default function Example() {
   const [query, set] = useState("设计");
   return (

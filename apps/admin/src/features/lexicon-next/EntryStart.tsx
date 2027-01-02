@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "react-router-dom";
-import { Alert, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Alert, Button, Card, Space, Tag } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { Search, Plus, Info } from "lucide-react";
 import { HttpError } from "@tsz/api-client";
 import { snapshotKey, useReloadProtection } from "@tsz/shared/recovery";
@@ -14,7 +14,7 @@ import type {
   NextEntryMatches,
   NextWorkspaceEntry
 } from "@tsz/types";
-import { App, Modal } from "@tsz/ui/admin/overlays";
+import { App, Modal } from "@nyaapet/ui/admin/overlays";
 import { useAuthStore, usePermission } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { newWordNodeId } from "@/features/dictionary/word-model/primitives";

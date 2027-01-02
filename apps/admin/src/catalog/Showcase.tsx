@@ -1,11 +1,17 @@
 import { useState, useId } from "react";
 import { Copy, RotateCcw, Code2, ArrowLeft } from "lucide-react";
-import { App } from "@tsz/ui/admin/overlays";
-import { Button, Card, PageHeader, Space, Empty } from "@tsz/ui/admin/display";
-import { AdminControls } from "@tsz/ui/admin/context";
-import { SettingRow } from "@tsz/ui/admin/controls";
-import { Segmented, Switch } from "@tsz/ui/admin/forms";
-import { copyText } from "@tsz/ui/lib/clipboard";
+import { App } from "@nyaapet/ui/admin/overlays";
+import {
+  Button,
+  Card,
+  PageHeader,
+  Space,
+  Empty
+} from "@nyaapet/ui/admin/display";
+import { AdminControls } from "@nyaapet/ui/admin/context";
+import { SettingRow } from "@nyaapet/ui/admin/controls";
+import { Segmented, Switch } from "@nyaapet/ui/admin/forms";
+import { copyText } from "@nyaapet/ui/lib/clipboard";
 import { controls, examples } from "./examples";
 import exampleCss from "./examples/examples.css?raw";
 export const overview = "#controls";
@@ -204,7 +210,7 @@ function sourceWithOptions(source: string, size: Size, disabled: boolean) {
     .filter(Boolean)
     .join(" ");
   if (!attrs) return source;
-  return `import { AdminControls } from "@tsz/ui/admin/context";
+  return `import { AdminControls } from "@nyaapet/ui/admin/context";
 ${source.replace("export default function Example", "function Example")}
 export default function ConfiguredExample() {
   return (

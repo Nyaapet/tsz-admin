@@ -24,10 +24,10 @@ import {
   Space,
   Spin,
   Typography
-} from "@tsz/ui/admin/display";
-import { Checkbox, Input, Segmented } from "@tsz/ui/admin/forms";
-import { Table, type TableColumnsType } from "@tsz/ui/admin/table";
-import { Popover, Tooltip } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Checkbox, Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Table, type TableColumnsType } from "@nyaapet/ui/admin/table";
+import { Popover, Tooltip } from "@nyaapet/ui/admin/overlays";
 import { speechAccentGroup } from "@tsz/shared";
 import {
   useContext,

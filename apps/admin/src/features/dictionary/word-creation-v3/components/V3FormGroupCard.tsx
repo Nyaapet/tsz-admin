@@ -1,4 +1,4 @@
-import { EditorGroup } from "@tsz/ui/admin/editor";
+import { EditorGroup } from "@nyaapet/ui/admin/editor";
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
 import type { OpenFormContent } from "./formAccentEditors";
 import { FormQuestionContext } from "./formQuestionContext";
@@ -14,8 +14,8 @@ import {
   CirclePlusIcon,
   SettingsIcon
 } from "lucide-react";
-import { Alert, Button, Empty } from "@tsz/ui/admin/display";
-import { Dropdown, Popconfirm, Popover } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Empty } from "@nyaapet/ui/admin/display";
+import { Dropdown, Popconfirm, Popover } from "@nyaapet/ui/admin/overlays";
 import type {
   DraftFormsStepContentV3,
   FormTypeCatalogItem,

@@ -10,7 +10,7 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useAuthStore } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useFormTypeLabel } from "@/features/dictionary/part-of-speech/FormTypeLabels";

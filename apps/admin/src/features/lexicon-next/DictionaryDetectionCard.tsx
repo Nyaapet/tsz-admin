@@ -1,6 +1,12 @@
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useState } from "react";
-import { EmptyState, Button, Card, Space, Tag } from "@tsz/ui/admin/display";
+import {
+  EmptyState,
+  Button,
+  Card,
+  Space,
+  Tag
+} from "@nyaapet/ui/admin/display";
 import type { NextDetectionResult, PartOfSpeechCatalogItem } from "@tsz/types";
 import { usePartOfSpeechLabel } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";

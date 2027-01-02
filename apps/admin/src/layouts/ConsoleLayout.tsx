@@ -3,7 +3,7 @@ import { useAdminTranslation } from "@/i18n";
 import { DictionaryFormTypeLabels } from "@/features/dictionary/part-of-speech/FormTypeLabels";
 import { DictionaryPartOfSpeechLabels } from "@/features/dictionary/part-of-speech/PartOfSpeechLabels";
 import { NotebookTextIcon } from "lucide-react";
-import { useAdminAppearance } from "@tsz/ui/admin/appearance";
+import { useAdminAppearance } from "@nyaapet/ui/admin/appearance";
 import { AppearanceMenu } from "./AppearanceMenu";
 import { useDashboardTheme } from "@/features/dashboard/useDashboardTheme";
 import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";

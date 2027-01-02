@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { SortableTableRow, useSortableRows } from "@tsz/ui/admin/editor";
+import { SortableTableRow, useSortableRows } from "@nyaapet/ui/admin/editor";
 
 export default function Example() {
   const [items, set] = useState(["需求确认", "界面评审", "版本验收"]);

@@ -5,10 +5,10 @@ import {
   DisclosureButton,
   HighlightedText,
   RemovableTag
-} from "@tsz/ui/admin/controls";
-import { FilterForm } from "@tsz/ui/admin/editor";
-import { Button } from "@tsz/ui/admin/display";
-import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/controls";
+import { FilterForm } from "@nyaapet/ui/admin/editor";
+import { Button } from "@nyaapet/ui/admin/display";
+import { DatePicker, Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import type {
   CoinOperationsQuery,
   ManualCoinOperation,

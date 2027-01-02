@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ColorPicker } from "@tsz/ui/admin/forms";
-import { defaultAccent } from "@tsz/ui/admin/appearance";
+import { ColorPicker } from "@nyaapet/ui/admin/forms";
+import { defaultAccent } from "@nyaapet/ui/admin/appearance";
 
 export default function Example() {
   const [value, setValue] = useState(defaultAccent);

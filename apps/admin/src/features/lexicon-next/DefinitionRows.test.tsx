@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { NextDefinition } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { api } from "@/lib/auth";
 import { DefinitionRows } from "./DefinitionRows";
 

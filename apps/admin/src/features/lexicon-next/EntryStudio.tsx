@@ -1,4 +1,4 @@
-import { FilePicker } from "@tsz/ui/admin/controls";
+import { FilePicker } from "@nyaapet/ui/admin/controls";
 import { DocumentBar } from "./yuque/ImportView";
 import {
   detectYuque,
@@ -23,8 +23,8 @@ import type {
   NextStudioEstimate,
   NextAgentSource
 } from "@tsz/types";
-import { Alert, Button, Card, Tag } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Alert, Button, Card, Tag } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import {
   lexiconLocaleLabel,
   useLexiconEditorTranslation

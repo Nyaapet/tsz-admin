@@ -6,9 +6,9 @@ import {
   speechLocaleMatchesScope,
   speechRegionLabel
 } from "@tsz/shared";
-import { Button, Space, Tag, Typography } from "@tsz/ui/admin/display";
-import { Input, Select } from "@tsz/ui/admin/forms";
-import { Popconfirm } from "@tsz/ui/admin/overlays";
+import { Button, Space, Tag, Typography } from "@nyaapet/ui/admin/display";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
+import { Popconfirm } from "@nyaapet/ui/admin/overlays";
 import { useState } from "react";
 import type {
   AudioAssetLocale,

@@ -1,6 +1,6 @@
 # Admin 界面规范
 
-适用于 `apps/admin` 与 `packages/ui/src/admin`。本文是后台视觉与交互的唯一规则来源：变量值在 [tokens.css](../../packages/ui/src/admin/tokens.css)，组件行为在 `@tsz/ui/admin/*`，本文只写规则。
+适用于 `apps/admin` 与 `packages/ui/src/admin`。本文是后台视觉与交互的唯一规则来源：变量值在 [tokens.css](../../packages/ui/src/admin/tokens.css)，组件行为在 `@nyaapet/ui/admin/*`，本文只写规则。
 
 规则分两级：
 
@@ -79,7 +79,7 @@
 | 内容分区                 | `Card`（`title` 内放 `h2`，`extra` 放链接或计数）                    | 自写带边框的 `div` / `section`           |
 | 管理列表                 | `AdminTable`（含列设置、工具栏、窄屏处理）                           | 裸 `Table` 加自定义工具栏                |
 | 筛选                     | 常显筛选用 `FilterForm`，展开式用 `SearchFilters`，沿用既有提交时机  | 改成逐键请求                             |
-| 普通表单                 | `@tsz/ui/admin/forms` 的 `Form` 与控件                               | 原生 `input` / `select`                  |
+| 普通表单                 | `@nyaapet/ui/admin/forms` 的 `Form` 与控件                           | 原生 `input` / `select`                  |
 | 连体控件                 | `Space.Compact`（输入 + 按钮、播放 + 输入）                          | 绝对定位把按钮叠进输入框                 |
 | 视图切换（2–4 项）       | `Segmented`；需要开关语义（`aria-pressed`）时用分段按钮样式          | 各页自写胶囊                             |
 | 页内分栏                 | 共享 `Tabs`，胶囊式用 `variant="pill"`，不覆盖其外观                 | 自写胶囊标签栏                           |
@@ -97,7 +97,7 @@
 
 #### 后台页面组件
 
-所有后台页面统一使用 `@tsz/ui/admin/*` 的内部组件。筛选、认证表单、账号设置、状态页、连接状态、启动连接、概览周选择和表格空态均遵循对应的共享组件规范，页面只负责业务数据、文案、权限和回调。
+所有后台页面统一使用 `@nyaapet/ui/admin/*` 的内部组件。筛选、认证表单、账号设置、状态页、连接状态、启动连接、概览周选择和表格空态均遵循对应的共享组件规范，页面只负责业务数据、文案、权限和回调。
 
 ### 2.3 通用组件与独立预览
 
@@ -105,12 +105,12 @@
 
 基础组件只处理通用结构、状态、键盘和主题变量，不依赖业务字段、接口和页面选择器。业务组件可以组合基础组件，但必须把权限、请求、文案、数据映射和恢复策略留在业务层。
 
-通用交互和布局从 [`@tsz/ui/admin/controls`](../../packages/ui/src/admin/controls/index.ts) 导入。按钮、表单、浮层和表格仍用第 2.2 节的原入口。优先扩展已有控件的变体。需要 shadcn/ui 时，复用 [仓库已有基础组件](../../packages/ui/src/components/ui/index.ts)，在后台 UI 包内统一禁用、焦点和主题。业务页面提供数据、文案、权限和回调。
+通用交互和布局从 [`@nyaapet/ui/admin/controls`](../../packages/ui/src/admin/controls/index.ts) 导入。按钮、表单、浮层和表格仍用第 2.2 节的原入口。优先扩展已有控件的变体。需要 shadcn/ui 时，复用 [仓库已有基础组件](../../packages/ui/src/components/ui/index.ts)，在后台 UI 包内统一禁用、焦点和主题。业务页面提供数据、文案、权限和回调。
 
 | 控件                                                                                                                        | 使用约定                                                                                                                                                                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [FilterChip](src/catalog/controls/FilterChip.tsx) · [RemovableTag](src/catalog/controls/RemovableTag.tsx)                   | 前者用 `pressed` 和 `onPressedChange` 表达独立开关，后者用 `label` 和 `onRemove` 移除已选条件。                                                                                                                          |
-| [Segmented](src/catalog/controls/Segmented.tsx)                                                                             | 从 `@tsz/ui/admin/forms` 导入。新版分段选择使用 `variant="surface"`，沿用 shadcn RadioGroup 的单选和键盘行为。                                                                                                           |
+| [Segmented](src/catalog/controls/Segmented.tsx)                                                                             | 从 `@nyaapet/ui/admin/forms` 导入。新版分段选择使用 `variant="surface"`，沿用 shadcn RadioGroup 的单选和键盘行为。                                                                                                       |
 | [NavItem](src/catalog/controls/NavItem.tsx) · [IndexBadge](src/catalog/controls/IndexBadge.tsx)                             | 单个目录项可传 `marker`、`description`、`badge`、`meta` 和 `active`。圆形序号直接传入要显示的值。                                                                                                                        |
 | [StepNav](src/catalog/controls/StepNav.tsx) · [ItemPager](src/catalog/controls/ItemPager.tsx)                               | 步骤数量由 `items` 决定。翻页器用一基 `current`，0 表示无选中项。`compact` 仅显示箭头，`loop` 循环翻页。                                                                                                                 |
 | [DisclosureButton](src/catalog/controls/DisclosureButton.tsx) · [DisclosurePanel](src/catalog/controls/DisclosurePanel.tsx) | 按钮与内容可分开放置。用同一状态控制 `expanded` 与 `open`，用 `controls` 和 `id` 关联。默认保留未提交的输入。                                                                                                            |
@@ -119,7 +119,7 @@
 
 ```tsx
 import { useState } from "react";
-import { FilterChip } from "@tsz/ui/admin/controls";
+import { FilterChip } from "@nyaapet/ui/admin/controls";
 
 export function FavoritesFilter() {
   const [selected, setSelected] = useState(false);
@@ -131,7 +131,7 @@ export function FavoritesFilter() {
 }
 ```
 
-[可排序标签](src/catalog/controls/SortableTabs.tsx) 从 `@tsz/ui/admin/editor` 单独导入。普通标签使用 `Tabs`。
+[可排序标签](src/catalog/controls/SortableTabs.tsx) 从 `@nyaapet/ui/admin/editor` 单独导入。普通标签使用 `Tabs`。
 
 直接使用 `useSortableRows` 时，`getKey` 返回稳定且唯一的标识。拖动期间如果成员或顺序发生变化，放弃旧落点。仅内容更新时保留新内容。复选面板在选项不可用时关闭，恢复可用后由用户重新打开。通用编辑器的吸底操作按正文宽度定位，自定义侧栏无需绑定词库类名。
 
@@ -139,7 +139,7 @@ export function FavoritesFilter() {
 
 **智能词库和分组配音**　列表、英美推荐对照表和已保存配置预览共用 [LexiconTable](src/components/LexiconTable.tsx) 与[表格样式](src/components/LexiconTable.css)。词库的固定列、列偏好、批量选择和分页由 [WordListTable](src/features/dictionary/WordListTable.tsx) 管理。配音表只指定业务列和横向留白，保留全部分组与推荐。选用复选框只编辑推荐，当前试听行使用 `ui-table-row-active`。
 
-**表格与分页**　[基础表格](src/catalog/controls/Table.tsx) 和 [分页器](src/catalog/controls/Pagination.tsx) 从 `@tsz/ui/admin/table` 导入。基础表格展示行选择、排序与翻页，分页器独立控制当前页和每页条数。完整管理页使用 [AdminTable](src/components/AdminTable.tsx)，参考 [管理表格示例](src/catalog/examples/AdminTable.tsx)。每张业务表使用独立的 `tableId`，示例专用 ID 不得沿用。列偏好在列设置中恢复默认。简单嵌入式结果仍用 `ResultGrid`。
+**表格与分页**　[基础表格](src/catalog/controls/Table.tsx) 和 [分页器](src/catalog/controls/Pagination.tsx) 从 `@nyaapet/ui/admin/table` 导入。基础表格展示行选择、排序与翻页，分页器独立控制当前页和每页条数。完整管理页使用 [AdminTable](src/components/AdminTable.tsx)，参考 [管理表格示例](src/catalog/examples/AdminTable.tsx)。每张业务表使用独立的 `tableId`，示例专用 ID 不得沿用。列偏好在列设置中恢复默认。简单嵌入式结果仍用 `ResultGrid`。
 
 固定列需要不透明底色，避免横向滚动时下层文字透出。公共表格和旧词库表头、悬停行共用 `--ui-color-table-fill`。当前试听行用 `ui-table-row-active` 显式标记。基本高亮在不支持 `:has()` 与 `color-mix()` 的环境下也要可见。
 
@@ -151,13 +151,13 @@ export function FavoritesFilter() {
 
 #### 列表和操作控件选用
 
-| 需求           | 共享入口                                                                                                                             | 调用约定                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 常显筛选       | [FilterForm](src/catalog/controls/FilterForm.tsx) · [FilterActions](src/catalog/controls/FilterActions.tsx) · `@tsz/ui/admin/editor` | 表单提供卡片、纵向标签和自动换行。标准查询按钮提交所在表单，重置按钮仅回调 `onReset`。有特殊操作时传自己的 `actions`。                        |
-| 请求失败后重试 | [RetryAlert](src/catalog/controls/RetryAlert.tsx) · `@tsz/ui/admin/display`                                                          | 传 `title`、`description`、`retryLabel` 和 `onRetry`。紧凑位置可设 `retrySize="small"`。请求、错误翻译和恢复策略由页面负责。                  |
-| 禁用并说明原因 | [GatedButton](src/catalog/controls/GatedButton.tsx) · `@tsz/ui/admin/controls`                                                       | 页面先判断权限和业务状态，再传 `disabled` 与 `reason`。只有禁用时显示原因。敏感字段仍由页面决定是否渲染。                                     |
-| 单行省略与复制 | [CopyableText](src/catalog/controls/CopyableText.tsx) · `@tsz/ui/admin/display`                                                      | `ellipsis` 跟随容器，数字指定像素上限。悬停与复制保留全文。空值展示 `placeholder`，不显示复制按钮。                                           |
-| 提交时锁定退出 | [pendingModalProps](src/catalog/controls/PendingModal.tsx) · `@tsz/ui/admin/overlays`                                                | 在 `Modal` 上展开 `{...pendingModalProps(pending)}`，同步加载态、取消、关闭、遮罩和 Esc。提交校验、重复请求保护、未保存确认及权限仍在业务层。 |
+| 需求           | 共享入口                                                                                                                                 | 调用约定                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 常显筛选       | [FilterForm](src/catalog/controls/FilterForm.tsx) · [FilterActions](src/catalog/controls/FilterActions.tsx) · `@nyaapet/ui/admin/editor` | 表单提供卡片、纵向标签和自动换行。标准查询按钮提交所在表单，重置按钮仅回调 `onReset`。有特殊操作时传自己的 `actions`。                        |
+| 请求失败后重试 | [RetryAlert](src/catalog/controls/RetryAlert.tsx) · `@nyaapet/ui/admin/display`                                                          | 传 `title`、`description`、`retryLabel` 和 `onRetry`。紧凑位置可设 `retrySize="small"`。请求、错误翻译和恢复策略由页面负责。                  |
+| 禁用并说明原因 | [GatedButton](src/catalog/controls/GatedButton.tsx) · `@nyaapet/ui/admin/controls`                                                       | 页面先判断权限和业务状态，再传 `disabled` 与 `reason`。只有禁用时显示原因。敏感字段仍由页面决定是否渲染。                                     |
+| 单行省略与复制 | [CopyableText](src/catalog/controls/CopyableText.tsx) · `@nyaapet/ui/admin/display`                                                      | `ellipsis` 跟随容器，数字指定像素上限。悬停与复制保留全文。空值展示 `placeholder`，不显示复制按钮。                                           |
+| 提交时锁定退出 | [pendingModalProps](src/catalog/controls/PendingModal.tsx) · `@nyaapet/ui/admin/overlays`                                                | 在 `Modal` 上展开 `{...pendingModalProps(pending)}`，同步加载态、取消、关闭、遮罩和 Esc。提交校验、重复请求保护、未保存确认及权限仍在业务层。 |
 
 头像和图片分别使用 [Avatar](src/catalog/controls/Avatar.tsx) 与 [Image](src/catalog/controls/Image.tsx)。同一内容组内可用 [Divider](src/catalog/controls/Divider.tsx) 分隔，指标使用 [Statistic](src/catalog/controls/Statistic.tsx)。没有列语义的短列表使用 [List](src/catalog/controls/List.tsx)。常驻选择菜单使用 [Menu](src/catalog/controls/Menu.tsx)，依附触发器的操作菜单使用 [Dropdown](src/catalog/controls/Dropdown.tsx)。
 
@@ -180,7 +180,7 @@ export function FavoritesFilter() {
 在独立后台应用的根组件调用一次 [useAdminAppearance](../../packages/ui/src/admin/appearance.ts)。支持 `light`、`dark` 和 `system`。主题色接受六位十六进制颜色。宿主默认是 `body`，能覆盖下拉菜单、抽屉和提示。指定 `host` 时，浮层也应挂到该宿主内。后台的 [ConsoleLayout](src/layouts/ConsoleLayout.tsx) 按路由选择外观，所有业务入口共用工作台的明暗偏好。首页、新版智能词库列表、回收站和编辑器保留专用样式，其他已注册业务页启用 Apple 外观。页面和弹层同步切换，路由切换不重建表单。登录、改密及错误页通过 [独立页面外观](src/layouts/useStandaloneAppearance.ts) 读取相同偏好。组件预览的自定义主题色仅作用于预览。
 
 ```tsx
-import { useAdminAppearance } from "@tsz/ui/admin/appearance";
+import { useAdminAppearance } from "@nyaapet/ui/admin/appearance";
 import type { ReactNode } from "react";
 
 export function Workspace({ children }: { children: ReactNode }) {
@@ -191,7 +191,7 @@ export function Workspace({ children }: { children: ReactNode }) {
 
 - **主题色**　工具栏提供六个预设和自定义 HEX、RGB。恢复默认主题色只还原蓝色，保留明暗模式。切换外观或颜色不应重置已填写的内容。组件库偏好单独保存在 `tsz:admin:catalog-appearance`，不写入真实后台偏好。
 - **颜色用途**　实底主操作用 `--ui-color-primary` 配白字，强调文字用 `--ui-color-primary-ink` 或 `--ui-color-link`，选中底用 `--ui-color-selected`。亮度极端时分开调整实底和文字亮度，保留原始选色。成功、警告、失败、信息状态和口音分类保留各自语义。深色模式同时检查悬浮、焦点、禁用、空态、下拉与抽屉。
-- **复用**　基础组件不依赖词库字段、接口和页面选择器。批量禁用或统一尺寸使用 `@tsz/ui/admin/context` 的 `AdminControls`。只读场景可以浏览标签，排序手柄、键盘移动和拖放落点均不得修改数据。折叠区域的额外操作不能触发展开或收起。
+- **复用**　基础组件不依赖词库字段、接口和页面选择器。批量禁用或统一尺寸使用 `@nyaapet/ui/admin/context` 的 `AdminControls`。只读场景可以浏览标签，排序手柄、键盘移动和拖放落点均不得修改数据。折叠区域的额外操作不能触发展开或收起。
 
 #### 圆角与交互状态
 
@@ -269,7 +269,7 @@ export function Workspace({ children }: { children: ReactNode }) {
 
 ### 3.5 业务组件与智能词库样板
 
-新版智能词库是后台多步编辑、目录与详情、分栏对照和发布前核对的样板。新页面从 [`@tsz/ui/admin/editor`](../../packages/ui/src/admin/editor/index.ts) 导入布局和交互控件，基础按钮、表单、浮层、表格继续使用第 2 节的入口。页面提供字段、翻译、权限、确认、保存、数据请求和路由。共享包不读取词库草稿或后台账号。
+新版智能词库是后台多步编辑、目录与详情、分栏对照和发布前核对的样板。新页面从 [`@nyaapet/ui/admin/editor`](../../packages/ui/src/admin/editor/index.ts) 导入布局和交互控件，基础按钮、表单、浮层、表格继续使用第 2 节的入口。页面提供字段、翻译、权限、确认、保存、数据请求和路由。共享包不读取词库草稿或后台账号。
 
 **以现有词库实页为设计基准。** 抽取控件时沿用词库的字号、行高、留白、分栏比例、表格密度与状态色。组件库的 Apple 外观由 `useAdminAppearance` 在宿主上显式启用，预览调色不得改写词库的主题或偏好。
 
@@ -292,7 +292,7 @@ export function Workspace({ children }: { children: ReactNode }) {
 在新页面独立使用组合布局时，外层用 `EditorContainer` 提供桌面窄窗口的容器查询边界。已有编辑页保留原来的容器。明暗主题跟随后台的 `data-dashboard-theme`。应用文案通过现有 i18n 模块传入，示例中的中文只用于演示。
 
 ```tsx
-import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
+import { EditorContainer, DirectoryLayout } from "@nyaapet/ui/admin/editor";
 
 <EditorContainer>
   <DirectoryLayout directory={directory}>{detail}</DirectoryLayout>
@@ -421,7 +421,7 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 
 ### 5.4 控件细则（共享实现已处理，页面不要覆盖）
 
-- 输入框沿用 `@tsz/ui/admin/forms` 的圆角，搜索框也一样。按钮和快捷筛选可以使用胶囊形，输入框不跟随按钮改变形状。
+- 输入框沿用 `@nyaapet/ui/admin/forms` 的圆角，搜索框也一样。按钮和快捷筛选可以使用胶囊形，输入框不跟随按钮改变形状。
 - `Select`：下拉最小宽度 128px，受视口宽度约束；选项单行省略并保留悬浮全文；只读触发区为手形光标，可搜索输入为文本光标。
 - `Space.Compact`：统一外侧圆角、单线接缝与焦点层级。自定义输入包装层标记 `data-ui-compact-item`；`size` 统一组内控件尺寸。
 - 搜索：输入即过滤用带图标的 `Input type="search"`；提交式用 `Input.Search` 加 `onSearch`。启用 `allowClear` 后只保留一个清除入口。
@@ -477,7 +477,7 @@ import { EditorContainer, DirectoryLayout } from "@tsz/ui/admin/editor";
 
 合并样式前核对相同声明的作用域、优先级、媒体查询和后加载规则。匹配结果表把基础表头、行布局与分隔线交给 `ResultGrid`，局部样式保留列宽、吸顶和紧凑密度。主题色在不支持 `color-mix()` 的环境中沿用可用的主色和明暗底色。
 
-`pnpm check:admin-ui` 扫描 `apps/admin/src` 和 `packages/ui/src/admin` 下的全部 CSS 与 TSX（测试文件和 `tokens.css` 除外），随 `@tsz/ui` 的 lint 在 CI 中执行。
+`pnpm check:admin-ui` 扫描 `apps/admin/src` 和 `packages/ui/src/admin` 下的全部 CSS 与 TSX（测试文件和 `tokens.css` 除外），随 `@nyaapet/ui` 的 lint 在 CI 中执行。
 
 - **硬性错误**（任何文件都不允许）：R6，以及引用未定义的 `--ui-*` 变量。
 - **偏差计数**（R1–R5）：`raw-color`、`raw-font-size`、`raw-font-weight`、`raw-font-shorthand`、`raw-radius`、`raw-shadow`、`inline-visual-style`。`font` 简写中的字号和字重同样检查，不能通过更换 CSS 写法绕过。

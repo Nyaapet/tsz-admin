@@ -8,14 +8,14 @@ import {
   type ReactNode
 } from "react";
 import { createPortal } from "react-dom";
-import { OverlayLayer } from "@tsz/ui/admin/overlays";
+import { OverlayLayer } from "@nyaapet/ui/admin/overlays";
 import {
   Popover,
   PopoverContent,
   PopoverArrow,
   PopoverTrigger
-} from "@tsz/ui/components";
-import { Button } from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/components";
+import { Button } from "@nyaapet/ui/admin/display";
 import {
   ChevronDownIcon,
   ChevronUpIcon,

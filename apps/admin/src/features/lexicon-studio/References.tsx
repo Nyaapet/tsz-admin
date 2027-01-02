@@ -1,4 +1,4 @@
-import { FilePicker, FileDropZone } from "@tsz/ui/admin/controls";
+import { FilePicker, FileDropZone } from "@nyaapet/ui/admin/controls";
 import { clipStudioText } from "./text";
 import { ImageStrip } from "./ImageStrip";
 import { collectImages, isImage, type LocalImage } from "./images";
@@ -9,9 +9,9 @@ import {
   type ReactNode,
   type RefObject
 } from "react";
-import { Button, Space, RetryAlert } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Button, Space, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { FileText, Plus, X, BookmarkPlus } from "lucide-react";
 import { accepts, type Reference } from "./model";
 import type { EntryStatus } from "./useEntryStatus";

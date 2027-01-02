@@ -1,7 +1,7 @@
 import {
   HighlightedText,
   createHighlightPattern
-} from "@tsz/ui/admin/controls";
+} from "@nyaapet/ui/admin/controls";
 import { PartOfSpeechAbbreviation } from "@/features/dictionary/part-of-speech/PartOfSpeechAbbreviation";
 import {
   useContext,
@@ -44,8 +44,8 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Form } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Form } from "@nyaapet/ui/admin/forms";
 import {
   App,
   Dropdown,
@@ -53,7 +53,7 @@ import {
   Popover,
   Tooltip,
   pendingModalProps
-} from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/overlays";
 import type {
   CefrLevel,
   EntryAnnotationConflict,

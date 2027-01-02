@@ -6,7 +6,7 @@ import {
   screen,
   waitFor
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { AdminProfile, AiLedgerPage as Page } from "@tsz/types";
 import { api, fetchDeepSeekBalance, useAuthStore } from "@/lib/auth";

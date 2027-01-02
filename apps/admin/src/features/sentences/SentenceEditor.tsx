@@ -23,9 +23,9 @@ import {
   Flex,
   Space,
   Typography
-} from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
-import { Radio, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App, Modal } from "@nyaapet/ui/admin/overlays";
+import { Radio, Select } from "@nyaapet/ui/admin/forms";
 import type {
   AdminWordV3,
   Dialect,

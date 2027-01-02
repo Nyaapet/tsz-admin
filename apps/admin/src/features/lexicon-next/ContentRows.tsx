@@ -1,6 +1,6 @@
 import { useMeaningRemoval } from "./useMeaningRemoval";
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Input, Select } from "@tsz/ui/admin/forms";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
 import { BookOpen, Languages, Trash2, Plus } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { MeaningEmptyState } from "./MeaningEmptyState";

@@ -1,4 +1,4 @@
-import { DirectoryLayout } from "@tsz/ui/admin/editor";
+import { DirectoryLayout } from "@nyaapet/ui/admin/editor";
 import { Relations } from "./Relations";
 import { PhraseComponentWords } from "./PhraseComponentWords";
 import { MeaningSentenceExamples } from "./MeaningSentenceExamples";
@@ -40,13 +40,13 @@ import {
   Flex,
   Space,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { AdminControls } from "@tsz/ui/admin/context";
+} from "@nyaapet/ui/admin/display";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import { MeaningGroupEditor } from "./MeaningGroupEditor";
 import { DialectEditor } from "./DialectPairs";
 import { MeaningDetail } from "./MeaningDetail";
 import { MeaningDirectory } from "./MeaningDirectory";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import "./meaning-editor-drawer.css";
 import { PublicationStatusTag } from "./PublicationStatusTag";
 import "./entry-meanings.css";
@@ -54,7 +54,7 @@ import {
   V3MeaningMetadataFields,
   V3MeaningAdvancedFields
 } from "@/features/dictionary/word-creation-v3/components/V3MeaningMetadataFields";
-import { Select } from "@tsz/ui/admin/forms";
+import { Select } from "@nyaapet/ui/admin/forms";
 import { CirclePlus, Layers3, ListTree } from "lucide-react";
 import type {
   DraftFormsStepContentV3,

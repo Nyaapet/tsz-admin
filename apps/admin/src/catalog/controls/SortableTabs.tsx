@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SortableTabs } from "@tsz/ui/admin/editor";
+import { SortableTabs } from "@nyaapet/ui/admin/editor";
 
 export default function Example() {
   const [tabs, setTabs] = useState([

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Cascader } from "@tsz/ui/admin/forms";
-import { Flex } from "@tsz/ui/admin/display";
+import { Cascader } from "@nyaapet/ui/admin/forms";
+import { Flex } from "@nyaapet/ui/admin/display";
 
 const groups = [
   { value: "设计", children: ["交互设计", "视觉设计"] },

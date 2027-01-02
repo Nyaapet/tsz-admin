@@ -1,4 +1,4 @@
-import { ChoiceBar } from "@tsz/ui/admin/controls";
+import { ChoiceBar } from "@nyaapet/ui/admin/controls";
 import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catalog";
 import {
   lexiconLocaleLabel,
@@ -28,8 +28,8 @@ import {
   Space,
   Tag,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Select, Slider, Segmented } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Select, Slider, Segmented } from "@nyaapet/ui/admin/forms";
 import { RichTextReadOnly } from "@tsz/voice-editor/reader";
 import { toRichTextV2 } from "@tsz/voice-editor/core";
 import { useAuthStore, usePermission } from "@/lib/auth";

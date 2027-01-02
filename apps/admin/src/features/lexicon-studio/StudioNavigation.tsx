@@ -7,9 +7,9 @@ import {
   excerpt,
   type SearchHit
 } from "./workspace";
-import { Button } from "@tsz/ui/admin/display";
-import { Input, Segmented } from "@tsz/ui/admin/forms";
-import { Popconfirm, Dropdown, Modal } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Popconfirm, Dropdown, Modal } from "@nyaapet/ui/admin/overlays";
 import {
   BookOpen,
   Trash2,

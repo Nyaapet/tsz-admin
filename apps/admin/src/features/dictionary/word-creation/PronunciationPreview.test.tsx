@@ -43,8 +43,9 @@ const message = vi.hoisted(() => ({
   error: vi.fn()
 }));
 
-vi.mock("@tsz/ui/admin/overlays", async (importOriginal) => {
-  const antd = await importOriginal<typeof import("@tsz/ui/admin/overlays")>();
+vi.mock("@nyaapet/ui/admin/overlays", async (importOriginal) => {
+  const antd =
+    await importOriginal<typeof import("@nyaapet/ui/admin/overlays")>();
   return {
     ...antd,
     App: {

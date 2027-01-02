@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { Typography } from "@tsz/ui/admin/display";
+import { Typography } from "@nyaapet/ui/admin/display";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { WordCreationLayout } from "./WordCreationLayout";

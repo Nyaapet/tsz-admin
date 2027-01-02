@@ -10,7 +10,7 @@ import {
   within
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import type { SharedSentence, SharedSentenceContent } from "@tsz/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WordSentences } from "./WordSentences";

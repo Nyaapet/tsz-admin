@@ -17,7 +17,7 @@ import {
 import { createPortal } from "react-dom";
 import { AccountIdentity } from "@/components/AccountList";
 import { AccountModal } from "@/components/AccountModal";
-import { NavItem, SplitPane } from "@tsz/ui/admin/controls";
+import { NavItem, SplitPane } from "@nyaapet/ui/admin/controls";
 import { useQuery } from "@tanstack/react-query";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
@@ -26,9 +26,9 @@ import {
   Card,
   Skeleton,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Checkbox, Input } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Checkbox, Input } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import { type ReactNode, useId, useState } from "react";
 import type { AdminPermissions, UnifiedPermissionCatalog } from "@tsz/types";
 import { api } from "@/lib/auth";

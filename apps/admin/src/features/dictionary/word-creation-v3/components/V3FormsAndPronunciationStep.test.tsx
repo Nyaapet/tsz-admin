@@ -14,7 +14,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import type {
   DraftFormsStepContentV3,
   SharedFormsStepContentV3,

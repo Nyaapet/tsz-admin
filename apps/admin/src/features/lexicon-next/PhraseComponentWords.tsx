@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Empty, Flex, Typography } from "@tsz/ui/admin/display";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { Button, Empty, Flex, Typography } from "@nyaapet/ui/admin/display";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import type { NextPhraseComponentUsage } from "@tsz/types";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";

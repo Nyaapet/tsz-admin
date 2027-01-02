@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import type { NextDialectMeaning } from "@tsz/types";
 import { ChevronDown, Trash2 } from "lucide-react";
-import { Button, Card } from "@tsz/ui/admin/display";
-import { Modal, Tooltip } from "@tsz/ui/admin/overlays";
+import { Button, Card } from "@nyaapet/ui/admin/display";
+import { Modal, Tooltip } from "@nyaapet/ui/admin/overlays";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { V3ReferenceBadge } from "@/features/dictionary/word-creation-v3/components/V3ReferenceBadge";
 

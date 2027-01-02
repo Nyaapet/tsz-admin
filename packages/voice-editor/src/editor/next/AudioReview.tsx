@@ -3,7 +3,7 @@ import {
   useVoiceEditorMessageState,
   createVoiceEditorMessage
 } from "../i18n";
-import { Button, Spin, Typography } from "@tsz/ui/admin/display";
+import { Button, Spin, Typography } from "@nyaapet/ui/admin/display";
 import {
   DownloadIcon,
   PauseIcon,
@@ -11,8 +11,8 @@ import {
   Volume2Icon,
   VolumeXIcon
 } from "lucide-react";
-import { Checkbox, InputNumber, Select, Slider } from "@tsz/ui/admin/forms";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { Checkbox, InputNumber, Select, Slider } from "@nyaapet/ui/admin/forms";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import { useEffect, useRef, useState } from "react";
 import type {
   VoiceOption,

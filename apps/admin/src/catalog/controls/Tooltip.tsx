@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Tooltip } from "@tsz/ui/admin/overlays";
-import { Button } from "@tsz/ui/admin/display";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
 import { Star } from "lucide-react";
 
 export default function Example() {

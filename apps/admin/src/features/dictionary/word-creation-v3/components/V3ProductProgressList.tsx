@@ -1,7 +1,7 @@
-import { ProgressChecklist } from "@tsz/ui/admin/editor";
+import { ProgressChecklist } from "@nyaapet/ui/admin/editor";
 import { useWorkspaceTranslation } from "@/features/dictionary/i18n/workspace";
 
-import { EmptyState, Typography } from "@tsz/ui/admin/display";
+import { EmptyState, Typography } from "@nyaapet/ui/admin/display";
 import { type ReactNode } from "react";
 import type { V3ProductProgressDetail } from "../readiness";
 

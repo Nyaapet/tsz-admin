@@ -1,7 +1,7 @@
 import { usePermission } from "@/lib/auth";
 import { useContentTranslation } from "@/features/content/i18n";
 import { LexiconTaxonomyManagement } from "@/features/dictionary/taxonomies/LexiconTaxonomyManagement";
-import { Result } from "@tsz/ui/admin/display";
+import { Result } from "@nyaapet/ui/admin/display";
 import type { LexiconTaxonomyKind } from "@tsz/types";
 
 function TaxonomyPage({ kind }: { kind: LexiconTaxonomyKind }) {

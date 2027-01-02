@@ -16,9 +16,14 @@ import {
   CircleMinusIcon,
   CirclePlusIcon
 } from "lucide-react";
-import { EmptyState, Button, Flex, Typography } from "@tsz/ui/admin/display";
-import { Form, Select } from "@tsz/ui/admin/forms";
-import { useAdminDisabled } from "@tsz/ui/admin/context";
+import {
+  EmptyState,
+  Button,
+  Flex,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { Form, Select } from "@nyaapet/ui/admin/forms";
+import { useAdminDisabled } from "@nyaapet/ui/admin/context";
 import type {
   DraftFormsStepContentV3,
   V3DraftValidationIssue,

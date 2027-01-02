@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppearanceTools } from "./AppearanceTools";
-import { defaultAccent, accentColors } from "@tsz/ui/admin/appearance";
+import { defaultAccent, accentColors } from "@nyaapet/ui/admin/appearance";
 
 const key = "tsz:admin:catalog-appearance";
 afterEach(() => {

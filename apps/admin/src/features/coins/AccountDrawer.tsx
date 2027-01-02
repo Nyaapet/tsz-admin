@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, RetryAlert, Skeleton } from "@tsz/ui/admin/display";
-import { Input, Segmented } from "@tsz/ui/admin/forms";
-import { Drawer } from "@tsz/ui/admin/overlays";
-import { Pagination } from "@tsz/ui/admin/table";
+import { Alert, Button, RetryAlert, Skeleton } from "@nyaapet/ui/admin/display";
+import { Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import type { CoinAccount } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { EntriesTable } from "./EntriesTable";

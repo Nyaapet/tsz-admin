@@ -9,7 +9,7 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useEffect, useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
 import { dubbingGroupsKey } from "./dubbing-model";

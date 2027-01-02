@@ -3,9 +3,15 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { readTestResourceRun } from "@tsz/shared";
-import { Alert, Button, Card, PageHeader, Tag } from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
-import { Select } from "@tsz/ui/admin/forms";
+import {
+  Alert,
+  Button,
+  Card,
+  PageHeader,
+  Tag
+} from "@nyaapet/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Select } from "@nyaapet/ui/admin/forms";
 import type {
   PrivateReview,
   ReviewSummary,

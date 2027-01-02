@@ -1,8 +1,8 @@
 import { ChartNoAxesColumn } from "lucide-react";
 import { useEffect, useState, useId } from "react";
-import { Button, Alert, Skeleton, RetryAlert } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
-import { Select } from "@tsz/ui/admin/forms";
+import { Button, Alert, Skeleton, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
+import { Select } from "@nyaapet/ui/admin/forms";
 import { HttpError } from "@tsz/api-client";
 import type {
   NextStudioChatInput,

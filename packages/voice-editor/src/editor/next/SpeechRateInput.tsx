@@ -1,12 +1,12 @@
 import { useVoiceEditorTranslation } from "../i18n";
 import { ChevronDownIcon } from "lucide-react";
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Dropdown } from "@tsz/ui/admin/overlays";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
 import {
   InputNumber,
   Select,
   type InputNumberProps
-} from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/forms";
 
 const presets = [
   -70,

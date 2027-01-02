@@ -1,5 +1,5 @@
 import { useLexiconEditorTranslation } from "../../i18n/editor";
-import { Button, Flex, Typography } from "@tsz/ui/admin/display";
+import { Button, Flex, Typography } from "@nyaapet/ui/admin/display";
 import type { AssociationPickerProps } from "@tsz/voice-editor/types";
 import type {
   Dialect,

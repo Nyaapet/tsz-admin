@@ -1,4 +1,4 @@
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { useEffect, useRef, useState } from "react";
 import { LockKeyholeIcon, RotateCwIcon } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import {
   PageHeader,
   RetryAlert,
   Skeleton
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { WordlistConfirmation } from "@/features/wordlists/WordlistConfirmation";
 import type { WordlistAction } from "@/features/wordlists/WordlistActions";
 import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";

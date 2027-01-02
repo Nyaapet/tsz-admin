@@ -2,7 +2,7 @@ import { CircleAlertIcon, LoaderCircleIcon } from "lucide-react";
 import { useAdminTranslation } from "@/i18n";
 import { useStandaloneAppearance } from "@/layouts/useStandaloneAppearance";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
-import { Button, Card } from "@tsz/ui/admin/display";
+import { Button, Card } from "@nyaapet/ui/admin/display";
 import "./admin-boot-connection.css";
 
 export function AdminBootConnection({

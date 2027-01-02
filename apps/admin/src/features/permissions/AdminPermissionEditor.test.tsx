@@ -6,7 +6,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import type { PermissionTag } from "@tsz/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/auth";

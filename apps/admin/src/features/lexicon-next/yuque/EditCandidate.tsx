@@ -1,8 +1,8 @@
 import { useEditableLevels } from "@/features/lexicon-next/preA1";
 import { useState } from "react";
-import { Modal } from "@tsz/ui/admin/overlays";
-import { Input, Select } from "@tsz/ui/admin/forms";
-import { Button, Alert } from "@tsz/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
+import { Button, Alert } from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useFormGenerationTranslation } from "../formGenerationMessages";
 import { commonnessUnits } from "../equivalents";

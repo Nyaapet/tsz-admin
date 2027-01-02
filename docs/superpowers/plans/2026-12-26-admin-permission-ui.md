@@ -6,7 +6,7 @@
 
 **Architecture:** 保留 PermissionManagement.tsx 的查询、标签变更和批量入口，把页面骨架、筛选、表格列和抽屉内容改成与 lexicon-next/entry-list.css 同源的工作台布局。PermissionChangeDialog 继续承担服务端逐人预览和提交，列设置继续由 AdminTable 提供。样式集中在 permission-management.css，只引用 Admin 设计变量。
 
-**Tech Stack:** React, TypeScript, TanStack Query, @tsz/ui/admin, @tsz/api-client, Vitest, existing Admin CSS tokens.
+**Tech Stack:** React, TypeScript, TanStack Query, @nyaapet/ui/admin, @tsz/api-client, Vitest, existing Admin CSS tokens.
 
 **Spec:** docs/features/permission-management-ui/design.md and the approved standalone high-fidelity artifact in /Users/darwish/.codex/visualizations/2026/12/26/01a2b212-5402-71f3-ae1b-0b290123203e/permission-ui.
 

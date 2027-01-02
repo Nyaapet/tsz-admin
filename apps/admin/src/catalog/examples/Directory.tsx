@@ -7,9 +7,9 @@ import {
   DirectoryBadge,
   DirectoryLayout,
   SortableDirectory
-} from "@tsz/ui/admin/editor";
-import { Button, Card, Tag, Space } from "@tsz/ui/admin/display";
-import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/editor";
+import { Button, Card, Tag, Space } from "@nyaapet/ui/admin/display";
+import { Input, type TextAreaRef } from "@nyaapet/ui/admin/forms";
 
 const entries = [
   [

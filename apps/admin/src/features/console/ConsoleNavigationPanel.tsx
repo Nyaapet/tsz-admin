@@ -1,7 +1,7 @@
 import { useAdminTranslation } from "@/i18n";
 import { ADMIN_PAGE_ROUTES } from "@/lib/adminPageRoutes";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import {
   CheckIcon,
   ChevronDownIcon,

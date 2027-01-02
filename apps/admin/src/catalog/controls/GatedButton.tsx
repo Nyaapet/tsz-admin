@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { GatedButton } from "@tsz/ui/admin/controls";
-import { Space } from "@tsz/ui/admin/display";
-import { Checkbox } from "@tsz/ui/admin/forms";
+import { GatedButton } from "@nyaapet/ui/admin/controls";
+import { Space } from "@nyaapet/ui/admin/display";
+import { Checkbox } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [selected, setSelected] = useState(false);

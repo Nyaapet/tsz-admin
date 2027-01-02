@@ -15,7 +15,7 @@ import type {
   NextGrammarStructure,
   NextPhraseComponentUsage
 } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { adminVoicePreviewAdapter } from "@/features/dictionary/voice-editor/dataSource";
 import { partOfSpeechDataSource } from "@/features/dictionary/dataSource";

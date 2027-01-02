@@ -9,10 +9,16 @@ import {
 } from "../../i18n/editor";
 import { regionalVariants, primaryRegionalVariant } from "@tsz/shared";
 import { CopyIcon, CircleHelpIcon } from "lucide-react";
-import { Alert, Button, Flex, Space, Typography } from "@tsz/ui/admin/display";
-import { App, Tooltip } from "@tsz/ui/admin/overlays";
-import { AdminControls, useAdminDisabled } from "@tsz/ui/admin/context";
-import { Select } from "@tsz/ui/admin/forms";
+import {
+  Alert,
+  Button,
+  Flex,
+  Space,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { App, Tooltip } from "@nyaapet/ui/admin/overlays";
+import { AdminControls, useAdminDisabled } from "@nyaapet/ui/admin/context";
+import { Select } from "@nyaapet/ui/admin/forms";
 import type { FormContentV3, SharedFormsStepContentV3 } from "@tsz/types";
 import {
   createContext,

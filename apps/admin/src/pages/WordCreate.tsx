@@ -1,6 +1,6 @@
 import { useWorkspaceTranslation } from "@/features/dictionary/i18n/workspace";
 import { useQueryClient } from "@tanstack/react-query";
-import { Typography } from "@tsz/ui/admin/display";
+import { Typography } from "@nyaapet/ui/admin/display";
 import { wordKeys } from "@/features/dictionary/api";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useAuthStore } from "@/lib/auth";

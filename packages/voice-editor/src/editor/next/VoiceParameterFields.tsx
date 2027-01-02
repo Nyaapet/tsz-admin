@@ -1,7 +1,13 @@
 import { useVoiceEditorTranslation } from "../i18n";
 import { Undo2Icon } from "lucide-react";
-import { Alert, Button, Flex, Typography, Space } from "@tsz/ui/admin/display";
-import { Form, InputNumber, Select } from "@tsz/ui/admin/forms";
+import {
+  Alert,
+  Button,
+  Flex,
+  Typography,
+  Space
+} from "@nyaapet/ui/admin/display";
+import { Form, InputNumber, Select } from "@nyaapet/ui/admin/forms";
 import type { AdminSpeechVoice } from "@tsz/types";
 import { SpeechRateInput } from "./SpeechRateInput";
 import { SpeechVolumeInput } from "./SpeechVolumeInput";

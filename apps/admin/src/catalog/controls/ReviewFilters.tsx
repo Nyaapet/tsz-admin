@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ReviewFilters } from "@tsz/ui/admin/editor";
-import { Segmented } from "@tsz/ui/admin/forms";
+import { ReviewFilters } from "@nyaapet/ui/admin/editor";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [closed, collapse] = useState(false);

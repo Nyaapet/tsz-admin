@@ -2,10 +2,10 @@ import { useManagementTableLayout } from "@/components/useManagementTableLayout"
 import { WordlistActions, type WordlistAction } from "./WordlistActions";
 import { useState, type ReactNode } from "react";
 import type { AdminWordlist, AdminWordlistPage } from "@tsz/types";
-import { Tag } from "@tsz/ui/admin/display";
-import { Switch } from "@tsz/ui/admin/forms";
-import { Tooltip } from "@tsz/ui/admin/overlays";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+import { Tag } from "@nyaapet/ui/admin/display";
+import { Switch } from "@nyaapet/ui/admin/forms";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { useColumnSettings } from "@/components/useColumnSettings";

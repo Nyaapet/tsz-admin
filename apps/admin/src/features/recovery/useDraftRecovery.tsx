@@ -3,7 +3,7 @@ import {
   type WorkspaceMessage
 } from "@/features/dictionary/i18n/workspace";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
+import { Alert, Button, Space } from "@nyaapet/ui/admin/display";
 import {
   readSnapshot,
   snapshotKey,

@@ -15,11 +15,11 @@ import {
   Row,
   Space,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { App, Tooltip } from "@tsz/ui/admin/overlays";
-import { Form, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App, Tooltip } from "@nyaapet/ui/admin/overlays";
+import { Form, Select } from "@nyaapet/ui/admin/forms";
 import { FullNameEnCell } from "./FullNameEnCell";
-import { type TableColumnsType } from "@tsz/ui/admin/table";
+import { type TableColumnsType } from "@nyaapet/ui/admin/table";
 import dayjs from "dayjs";
 import type {
   CreateSubPartOfSpeechInput,

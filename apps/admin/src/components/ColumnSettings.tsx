@@ -1,8 +1,8 @@
 import { useTableTranslation } from "@/components/table-i18n";
 import { CheckIcon, GripVerticalIcon, SettingsIcon } from "lucide-react";
-import { EmptyState, Button, Typography } from "@tsz/ui/admin/display";
-import { Checkbox, Segmented } from "@tsz/ui/admin/forms";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { EmptyState, Button, Typography } from "@nyaapet/ui/admin/display";
+import { Checkbox, Segmented } from "@nyaapet/ui/admin/forms";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import {
   useId,
   useLayoutEffect,

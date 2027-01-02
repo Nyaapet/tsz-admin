@@ -1,9 +1,9 @@
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { useUserTranslation, UserText } from "../users/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button } from "@tsz/ui/admin/display";
-import { App, Modal } from "@tsz/ui/admin/overlays";
-import { Form, Input } from "@tsz/ui/admin/forms";
+import { Alert, Button } from "@nyaapet/ui/admin/display";
+import { App, Modal } from "@nyaapet/ui/admin/overlays";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
 import { useState } from "react";
 import { api, usePermission } from "@/lib/auth";
 import "./teacher-certification.css";

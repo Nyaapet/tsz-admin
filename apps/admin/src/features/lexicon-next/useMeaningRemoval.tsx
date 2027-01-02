@@ -5,7 +5,7 @@ import type {
   NextSentenceTranslation,
   RichTextV3
 } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import {
   displayDefinition,
   type DefinitionSpelling

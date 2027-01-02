@@ -45,7 +45,7 @@ import {
   useState
 } from "react";
 import { newWordNodeId } from "../word-model/primitives";
-import { Alert } from "@tsz/ui/admin/display";
+import { Alert } from "@nyaapet/ui/admin/display";
 import {
   createStableVariantIdFactory,
   fillFormTypeTemplate,

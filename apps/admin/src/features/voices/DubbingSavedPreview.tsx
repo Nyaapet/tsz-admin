@@ -1,7 +1,7 @@
 import type { AdminSpeechVoice } from "@tsz/types";
 import { LexiconTable, type LexiconColumn } from "@/components/LexiconTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { EmptyState, Tag } from "@tsz/ui/admin/display";
+import { EmptyState, Tag } from "@nyaapet/ui/admin/display";
 import { styleNames } from "./voice-labels";
 import { voiceLabel, useVoiceTranslation } from "./i18n";
 import {

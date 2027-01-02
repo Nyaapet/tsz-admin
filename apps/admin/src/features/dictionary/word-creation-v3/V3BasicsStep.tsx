@@ -24,8 +24,8 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Input, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
 import { WordCreationLayout } from "../word-creation/WordCreationLayout";
 import { V3ProductProgressList } from "./components/V3ProductProgressList";
 import { pronunciationStyleLabel } from "./presentation";

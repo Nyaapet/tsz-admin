@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { expect, it, onTestFinished, vi } from "vitest";
 import type { NextDraft, NextEntry } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { api } from "@/lib/auth";
 import { MeaningsStep } from "./MeaningsStep";
 import { Preview } from "./Preview";

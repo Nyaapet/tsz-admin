@@ -4,9 +4,9 @@ import type {
   AdminWordlistPage,
   WordlistManagementQuery
 } from "@tsz/types";
-import { HighlightedText, RemovableTag } from "@tsz/ui/admin/controls";
-import { Button } from "@tsz/ui/admin/display";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+import { HighlightedText, RemovableTag } from "@nyaapet/ui/admin/controls";
+import { Button } from "@nyaapet/ui/admin/display";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { AdminTable } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
 import { useColumnSettings } from "@/components/useColumnSettings";

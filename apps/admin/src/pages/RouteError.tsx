@@ -2,7 +2,7 @@ import { useStandaloneAppearance } from "@/layouts/useStandaloneAppearance";
 import { useAdminTranslation } from "@/i18n";
 import { useEffect } from "react";
 import { getReloadProtection, isResourceError } from "@tsz/shared/recovery";
-import { Space, Typography, Button, Result } from "@tsz/ui/admin/display";
+import { Space, Typography, Button, Result } from "@nyaapet/ui/admin/display";
 import { useRouteError } from "react-router-dom";
 import { FullscreenCenter } from "@/layouts/FullscreenCenter";
 

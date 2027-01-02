@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Ban, RotateCwIcon } from "lucide-react";
-import { Avatar, Button, Flex, PageHeader } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Avatar, Button, Flex, PageHeader } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import "./AccountList.css";
 
 export function useCompactAccountTable(breakpoint = 1210) {

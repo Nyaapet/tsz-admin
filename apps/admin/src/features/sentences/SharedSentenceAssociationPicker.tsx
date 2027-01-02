@@ -2,8 +2,8 @@ import { useLexiconEditorTranslation } from "../dictionary/i18n/editor";
 import { useState } from "react";
 import { associationWords } from "@tsz/voice-editor/core";
 import { linkedSentenceAnnotation } from "./associationModel";
-import { Alert, Button, Flex, Typography } from "@tsz/ui/admin/display";
-import { Input, Radio } from "@tsz/ui/admin/forms";
+import { Alert, Button, Flex, Typography } from "@nyaapet/ui/admin/display";
+import { Input, Radio } from "@nyaapet/ui/admin/forms";
 import type { AssociationPickerProps } from "@tsz/voice-editor/types";
 import type {
   AdminWordV3,

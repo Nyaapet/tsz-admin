@@ -3,11 +3,11 @@ import {
   type WorkspaceMessage
 } from "@/features/dictionary/i18n/workspace";
 import { ChevronLeftIcon, FileTextIcon, XIcon } from "lucide-react";
-import { Breadcrumb, Button, Typography } from "@tsz/ui/admin/display";
-import { EditorSteps, EditorLayout } from "@tsz/ui/admin/editor";
+import { Breadcrumb, Button, Typography } from "@nyaapet/ui/admin/display";
+import { EditorSteps, EditorLayout } from "@nyaapet/ui/admin/editor";
 import { FloatingEntryOverview } from "./FloatingEntryOverview";
 import type { WordCreationStep } from "@tsz/types";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./word-creation.css";

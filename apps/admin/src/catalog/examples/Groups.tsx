@@ -5,9 +5,9 @@ import {
   EditorGroup,
   SortableTableRow,
   useSortableRows
-} from "@tsz/ui/admin/editor";
-import { Button } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/editor";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { Plus, Trash2 } from "lucide-react";
 export default function Groups() {
   const [closed, collapse] = useState(false);

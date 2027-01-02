@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useCommandList } from "@tsz/ui/admin/controls";
-import { Input } from "@tsz/ui/admin/forms";
+import { useCommandList } from "@nyaapet/ui/admin/controls";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { FileText, Folder } from "lucide-react";
 export default function Example() {
   const [open, show] = useState(false);

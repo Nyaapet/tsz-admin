@@ -3,9 +3,9 @@ import { useAccessTranslation, AccessText } from "../permissions/i18n";
 // 密码由后端生成、等级恒为 admin，前端不再收集；创建成功把一次性临时密码交父级展示。
 // 校验对齐 Rust CreateAdminRequest：昵称禁 < > 及控制字符、手机号为大陆 11 位号码。
 import { AccountModal } from "@/components/AccountModal";
-import { App, pendingModalProps } from "@tsz/ui/admin/overlays";
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Form, Input } from "@tsz/ui/admin/forms";
+import { App, pendingModalProps } from "@nyaapet/ui/admin/overlays";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import type { CreateAdminInput } from "@tsz/types";
 import { HttpError } from "@tsz/api-client";

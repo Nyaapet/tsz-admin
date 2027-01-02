@@ -6,7 +6,7 @@
 
 **Architecture:** 用现有后台列表与词表组件组合队列，抽取共享的词条展示与语音查询。由审核抽屉管理申请、分页和决定。
 
-**Tech Stack:** React、TanStack Query、@tsz/ui/admin、Vitest。
+**Tech Stack:** React、TanStack Query、@nyaapet/ui/admin、Vitest。
 
 **Spec:** [词表审核设计](../specs/2026-12-30-wordlist-reviews-design.md)
 

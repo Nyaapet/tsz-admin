@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { App } from "@tsz/ui/admin/overlays";
-import { Button, Space } from "@tsz/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Button, Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const { message } = App.useApp();

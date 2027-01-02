@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from "react";
-import { AudioPlayButton } from "@tsz/ui/admin/controls";
-import { Space } from "@tsz/ui/admin/display";
+import { AudioPlayButton } from "@nyaapet/ui/admin/controls";
+import { Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const player = useRef<AudioContext | null>(null);

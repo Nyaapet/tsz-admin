@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Paperclip } from "lucide-react";
-import { FilePicker } from "@tsz/ui/admin/controls";
-import { Button, Space } from "@tsz/ui/admin/display";
+import { FilePicker } from "@nyaapet/ui/admin/controls";
+import { Button, Space } from "@nyaapet/ui/admin/display";
 export default function Example() {
   const input = useRef<HTMLInputElement>(null);
   const [name, set] = useState("");

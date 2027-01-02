@@ -4,9 +4,9 @@ import {
   type LexiconEditorTranslation
 } from "../../i18n/editor";
 import { Trash2Icon, PlusIcon } from "lucide-react";
-import { Button, Flex } from "@tsz/ui/admin/display";
-import { Dropdown } from "@tsz/ui/admin/overlays";
-import { Input } from "@tsz/ui/admin/forms";
+import { Button, Flex } from "@nyaapet/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
+import { Input } from "@nyaapet/ui/admin/forms";
 import type {
   SentenceTranslationBandV3,
   TranslationLanguageV3,

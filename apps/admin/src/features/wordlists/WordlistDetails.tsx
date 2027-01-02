@@ -1,7 +1,12 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { EmptyState, RetryAlert, Skeleton, Tabs } from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import {
+  EmptyState,
+  RetryAlert,
+  Skeleton,
+  Tabs
+} from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import type { AdminWordlist, AdminWordlistReview } from "@tsz/types";
 import { api } from "@/lib/auth";
 import { useContentTranslation } from "@/features/content/i18n";

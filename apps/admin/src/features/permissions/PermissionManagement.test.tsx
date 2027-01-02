@@ -9,7 +9,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client";
 import type { UnifiedPermissionCatalog } from "@tsz/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

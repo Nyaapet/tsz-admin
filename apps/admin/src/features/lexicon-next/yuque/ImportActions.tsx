@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Alert, Space, Tag } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Button, Alert, Space, Tag } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { useFormGenerationTranslation } from "../formGenerationMessages";
 import { panelOf, panels } from "./merge";

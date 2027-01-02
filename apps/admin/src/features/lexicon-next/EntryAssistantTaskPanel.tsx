@@ -6,7 +6,7 @@ import {
   Skeleton,
   Space,
   Tag
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { EntryAssistantIssue, EntryAssistantTask } from "./entryAssistant";
 

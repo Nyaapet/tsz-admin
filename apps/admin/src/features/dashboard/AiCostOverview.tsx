@@ -1,7 +1,7 @@
 import { useDashboardTranslation } from "@/features/dashboard/i18n";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Skeleton, Space, Tag } from "@tsz/ui/admin/display";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Skeleton, Space, Tag } from "@nyaapet/ui/admin/display";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { RotateCwIcon } from "lucide-react";
 import { api, useAuthStore } from "@/lib/auth";
 import { formatEstimatedCost } from "@/features/ai-ledger/cost";

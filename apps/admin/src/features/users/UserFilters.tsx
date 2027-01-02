@@ -1,6 +1,6 @@
-import { FilterActions, FilterForm } from "@tsz/ui/admin/editor";
+import { FilterActions, FilterForm } from "@nyaapet/ui/admin/editor";
 import { useUserTranslation } from "./i18n";
-import { DatePicker, Form, Input, Select } from "@tsz/ui/admin/forms";
+import { DatePicker, Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import type { UserFilterValues } from "./listQuery";
 
 interface Props {

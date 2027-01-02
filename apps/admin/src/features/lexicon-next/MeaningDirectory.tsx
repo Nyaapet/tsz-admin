@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { DirectoryBadge, SortableDirectory } from "@tsz/ui/admin/editor";
+import { DirectoryBadge, SortableDirectory } from "@nyaapet/ui/admin/editor";
 import { CEFR_LEVELS, cefrColor } from "@/features/dictionary/labels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { definitionRowsForLocale } from "./model";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Drawer, FloatButton } from "@tsz/ui/admin/overlays";
+import { Drawer, FloatButton } from "@nyaapet/ui/admin/overlays";
 import { CircleHelp } from "lucide-react";
 
 export default function Example() {

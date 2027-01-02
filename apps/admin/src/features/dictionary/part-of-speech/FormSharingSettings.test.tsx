@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { FormSharingTemplate } from "@tsz/types";

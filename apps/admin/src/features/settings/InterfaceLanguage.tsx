@@ -5,10 +5,10 @@ import {
   useState,
   useSyncExternalStore
 } from "react";
-import { SettingRow } from "@tsz/ui/admin/controls";
-import { Select } from "@tsz/ui/admin/forms";
-import { Button } from "@tsz/ui/admin/display";
-import { Dropdown } from "@tsz/ui/admin/overlays";
+import { SettingRow } from "@nyaapet/ui/admin/controls";
+import { Select } from "@nyaapet/ui/admin/forms";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
 import { CheckIcon, ChevronDownIcon, Globe2Icon } from "lucide-react";
 import type { InterfaceLocale } from "@tsz/shared/i18n";
 import type {

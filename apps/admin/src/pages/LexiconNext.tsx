@@ -48,10 +48,10 @@ import {
   Space,
   Spin,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
-import { App, Modal, Drawer } from "@tsz/ui/admin/overlays";
-import { AdminControls } from "@tsz/ui/admin/context";
+} from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
+import { App, Modal, Drawer } from "@nyaapet/ui/admin/overlays";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import { regionalVariants } from "@tsz/shared";
 import { clearVoiceAudio } from "@tsz/voice-editor/core";
 import { canAdminResourceAction, hasAdminPermission } from "@tsz/shared/auth";

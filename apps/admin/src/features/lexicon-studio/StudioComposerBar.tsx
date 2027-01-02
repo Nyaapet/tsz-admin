@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ArrowUp, Square } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import { ContextButton } from "./ContextButton";
 import { ModelControls } from "./ModelControls";
 import { useStudioT } from "./messages";

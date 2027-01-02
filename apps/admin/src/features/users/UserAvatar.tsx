@@ -1,6 +1,6 @@
 import type { AdminUser } from "@tsz/types";
-import { Badge, Tag } from "@tsz/ui/admin/display";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+import { Badge, Tag } from "@nyaapet/ui/admin/display";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { AccountAvatar, DisabledAccountAvatar } from "@/components/AccountList";
 import { usePermission } from "@/lib/auth";
 import { useUserTranslation } from "./i18n";

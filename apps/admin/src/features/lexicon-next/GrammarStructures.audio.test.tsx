@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { NextGrammarStructure } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import type { VoicePreviewAdapter } from "@tsz/voice-editor";
 import { GrammarStructures } from "./GrammarStructures";
 

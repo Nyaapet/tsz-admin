@@ -8,10 +8,10 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
-import { Button } from "@tsz/ui/admin/display";
-import { AdminControls } from "@tsz/ui/admin/context";
-import { Table } from "@tsz/ui/admin/table";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { AdminControls } from "@nyaapet/ui/admin/context";
+import { Table } from "@nyaapet/ui/admin/table";
 import type { SharedFormsStepContentV3 } from "@tsz/types";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

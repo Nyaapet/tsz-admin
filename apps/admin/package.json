@@ -20,7 +20,7 @@
     "@tsz/api-client": "workspace:*",
     "@tsz/shared": "workspace:*",
     "@tsz/types": "workspace:*",
-    "@tsz/ui": "workspace:*",
+    "@nyaapet/ui": "^0.3.3",
     "@tsz/voice-editor": "workspace:*",
     "core-js": "3.51.0",
     "dayjs": "^1.11.23",

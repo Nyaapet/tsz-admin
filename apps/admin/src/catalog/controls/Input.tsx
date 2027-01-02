@@ -1,4 +1,4 @@
-import { Input } from "@tsz/ui/admin/forms";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { Search } from "lucide-react";
 
 export default function Example() {

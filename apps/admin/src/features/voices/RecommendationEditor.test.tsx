@@ -8,7 +8,7 @@ import {
   screen,
   waitFor
 } from "@testing-library/react";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type {
   AdminSpeechVoice,

@@ -20,8 +20,14 @@ import {
   SettingsIcon
 } from "lucide-react";
 import type { SpellingSettingsOpener } from "./V3VoiceTextField";
-import { Alert, Button, Flex, Space, Typography } from "@tsz/ui/admin/display";
-import { Input, Radio } from "@tsz/ui/admin/forms";
+import {
+  Alert,
+  Button,
+  Flex,
+  Space,
+  Typography
+} from "@nyaapet/ui/admin/display";
+import { Input, Radio } from "@nyaapet/ui/admin/forms";
 import {
   Fragment,
   useContext,

@@ -17,8 +17,8 @@ import {
   Spin,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Cascader } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Cascader } from "@nyaapet/ui/admin/forms";
 import type {
   AdminWordV3,
   DraftMeaningsStepContentWritableV3,

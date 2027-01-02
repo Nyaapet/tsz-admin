@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Dropdown } from "@tsz/ui/admin/overlays";
-import { Button } from "@tsz/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
 import { ChevronDown } from "lucide-react";
 
 export default function Example() {

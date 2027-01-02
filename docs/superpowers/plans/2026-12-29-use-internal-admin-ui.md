@@ -2,17 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Stop Admin from using `@nyaapet/ui` and use the repository's `@tsz/ui/admin/*` components for the same existing flows.
+**Goal:** Stop Admin from using `@nyaapet/ui` and use the repository's `@nyaapet/ui/admin/*` components for the same existing flows.
 
 **Architecture:** Replace the external component imports in the ten Admin source files with the existing Admin display, form, and overlay exports. Remove the external theme wrapper and stylesheet imports because Admin already mounts its theme through `useAdminAppearance`. Keep page behavior and existing test coverage intact.
 
-**Tech Stack:** React, TypeScript, Vite, Vitest, pnpm workspace, `@tsz/ui/admin/*`.
+**Tech Stack:** React, TypeScript, Vite, Vitest, pnpm workspace, `@nyaapet/ui/admin/*`.
 
 **Spec:** User request in conversation on 2026-12-29.
 
 ## Global Constraints
 
-- Admin components must use `@tsz/ui/admin/*`.
+- Admin components must use `@nyaapet/ui/admin/*`.
 - Preserve existing login, error-page, settings, review-filter, dashboard, and connection-recovery behavior.
 - Remove the unused `@nyaapet/ui` dependency and stylesheet imports.
 - Run Admin type checking and the affected tests before completion.
@@ -48,7 +48,7 @@
 
 **Interfaces:**
 
-- Consumes: `@tsz/ui/admin/display`, `@tsz/ui/admin/forms`, and `@tsz/ui/admin/overlays` exports already used elsewhere in Admin.
+- Consumes: `@nyaapet/ui/admin/display`, `@nyaapet/ui/admin/forms`, and `@nyaapet/ui/admin/overlays` exports already used elsewhere in Admin.
 - Produces: Admin source with no `@nyaapet/ui` import and no `@nyaapet/ui/styles.css` import.
 
 - [ ] **Step 1: Add a source-level regression test for dependency removal**

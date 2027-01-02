@@ -1,4 +1,4 @@
-import { Typography } from "@tsz/ui/admin/display";
+import { Typography } from "@nyaapet/ui/admin/display";
 import type { AdminUser } from "@tsz/types";
 import { AccountModalTarget } from "@/components/AccountModal";
 import { usePermission } from "@/lib/auth";

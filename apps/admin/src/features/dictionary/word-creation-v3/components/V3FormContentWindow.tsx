@@ -1,5 +1,5 @@
 import { useOnlineVoiceDraft } from "@tsz/voice-editor/online-draft";
-import { FloatingPanel } from "@tsz/ui/admin/editor";
+import { FloatingPanel } from "@nyaapet/ui/admin/editor";
 import type { ReactNode } from "react";
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 export function V3FormContentWindow({

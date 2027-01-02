@@ -14,8 +14,8 @@ import {
 import { AccountModal, AccountModalTarget } from "@/components/AccountModal";
 import { AdminTable as Table } from "@/components/AdminTable";
 import { TableEmptyState } from "@/components/TableEmptyState";
-import { FilterForm } from "@tsz/ui/admin/editor";
-import { GatedButton, RemovableTag } from "@tsz/ui/admin/controls";
+import { FilterForm } from "@nyaapet/ui/admin/editor";
+import { GatedButton, RemovableTag } from "@nyaapet/ui/admin/controls";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import {
   ChevronDownIcon,
@@ -34,10 +34,10 @@ import {
   Card,
   RetryAlert,
   Typography
-} from "@tsz/ui/admin/display";
-import { App, Dropdown, pendingModalProps } from "@tsz/ui/admin/overlays";
-import { Form, Input } from "@tsz/ui/admin/forms";
-import { type TableColumnsType } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { App, Dropdown, pendingModalProps } from "@nyaapet/ui/admin/overlays";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
+import { type TableColumnsType } from "@nyaapet/ui/admin/table";
 import dayjs from "dayjs";
 import { useRef, useState } from "react";
 import type { Admin, AdminLevel, AdminListQuery } from "@tsz/types";

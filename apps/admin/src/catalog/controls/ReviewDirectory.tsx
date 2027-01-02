@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ReviewDirectory } from "@tsz/ui/admin/editor";
+import { ReviewDirectory } from "@nyaapet/ui/admin/editor";
 
 const items = [
   "封面",

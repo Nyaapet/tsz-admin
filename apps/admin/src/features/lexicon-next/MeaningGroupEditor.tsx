@@ -7,10 +7,10 @@ import {
   type SetStateAction
 } from "react";
 import type { NextDraft, NextMeaning, NextMeaningGroup } from "@tsz/types";
-import { Input } from "@tsz/ui/admin/forms";
-import { AdminControls } from "@tsz/ui/admin/context";
-import { Button } from "@tsz/ui/admin/display";
-import { App, Drawer } from "@tsz/ui/admin/overlays";
+import { Input } from "@nyaapet/ui/admin/forms";
+import { AdminControls } from "@nyaapet/ui/admin/context";
+import { Button } from "@nyaapet/ui/admin/display";
+import { App, Drawer } from "@nyaapet/ui/admin/overlays";
 import { V3MeaningGroupsCard } from "@/features/dictionary/word-creation-v3/components/V3MeaningGroupsCard";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 

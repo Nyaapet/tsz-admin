@@ -5,8 +5,8 @@ import {
   LoaderCircleIcon,
   WifiOffIcon
 } from "lucide-react";
-import { Popover } from "@tsz/ui/admin/overlays";
-import { Button } from "@tsz/ui/admin/display";
+import { Popover } from "@nyaapet/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
 import { useAdminTranslation } from "@/i18n";
 import "./admin-connection-status.css";
 

@@ -1,5 +1,5 @@
 import { useTableTranslation } from "@/components/table-i18n";
-import { Table, type TableProps, type TableRef } from "@tsz/ui/admin/table";
+import { Table, type TableProps, type TableRef } from "@nyaapet/ui/admin/table";
 import {
   Children,
   isValidElement,

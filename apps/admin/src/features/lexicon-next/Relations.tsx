@@ -1,4 +1,4 @@
-import { Select } from "@tsz/ui/admin/forms";
+import { Select } from "@nyaapet/ui/admin/forms";
 import type { NextMeaning, LexiconTaxonomy } from "@tsz/types";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
@@ -8,8 +8,8 @@ import type {
   WordRelationWritableV3,
   WordMeaningWritableV3
 } from "@tsz/types";
-import { RetryAlert } from "@tsz/ui/admin/display";
-import { AdminControls } from "@tsz/ui/admin/context";
+import { RetryAlert } from "@nyaapet/ui/admin/display";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import { useAuthStore } from "@/lib/auth";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import type { RelatedSuggestionsSource } from "@/features/dictionary/relatedSuggestions";

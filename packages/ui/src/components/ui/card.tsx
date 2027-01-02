@@ -3,7 +3,7 @@ import { forwardRef } from "react";
 import { cn } from "../../lib/cn";
 
 // shadcn/ui Card 家族。注意：与本包 root 导出的旧 Card（./src/Card.tsx，web 在用）
-// 命名不同来源不同——旧的走 @tsz/ui 根导出，这套 shadcn 版走 @tsz/ui/components。
+// 命名不同来源不同——旧的走 @nyaapet/ui 根导出，这套 shadcn 版走 @nyaapet/ui/components。
 const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div

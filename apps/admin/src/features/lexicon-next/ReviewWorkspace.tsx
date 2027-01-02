@@ -2,7 +2,7 @@ import {
   DirectoryBadge,
   ReviewLayout,
   ReviewDirectory
-} from "@tsz/ui/admin/editor";
+} from "@nyaapet/ui/admin/editor";
 import {
   useEffect,
   useRef,
@@ -25,8 +25,8 @@ import {
   Empty,
   Tag,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import type {
   NextDraft,
   NextEntryView,

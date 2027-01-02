@@ -1,5 +1,5 @@
 import { OnlineVoiceDraftContext } from "@tsz/voice-editor/online-draft";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import {
   act,
   fireEvent,

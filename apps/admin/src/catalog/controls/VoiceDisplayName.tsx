@@ -1,4 +1,4 @@
-import { Space, VoiceDisplayName } from "@tsz/ui/admin/display";
+import { Space, VoiceDisplayName } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

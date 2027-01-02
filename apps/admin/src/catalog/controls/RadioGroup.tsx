@@ -1,4 +1,4 @@
-import { Radio } from "@tsz/ui/admin/forms";
+import { Radio } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   return (

@@ -9,8 +9,8 @@ import {
   PanelLeftOpen
 } from "lucide-react";
 
-import { Button } from "@tsz/ui/admin/display";
-import { Input } from "@tsz/ui/admin/forms";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Input } from "@nyaapet/ui/admin/forms";
 import { AppearanceTools } from "./AppearanceTools";
 import {
   ExamplePage,

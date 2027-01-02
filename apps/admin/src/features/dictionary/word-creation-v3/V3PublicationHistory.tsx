@@ -33,8 +33,8 @@ import {
   Tag,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import dayjs from "dayjs";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";

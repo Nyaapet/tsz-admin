@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import { useCallback, useEffect, useState } from "react";
 import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LockKeyholeIcon, RotateCwIcon, SearchIcon } from "lucide-react";
-import { FilterForm } from "@tsz/ui/admin/editor";
+import { FilterForm } from "@nyaapet/ui/admin/editor";
 import {
   Alert,
   Button,
@@ -11,9 +11,9 @@ import {
   PageHeader,
   Result,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Form, Input, Segmented } from "@tsz/ui/admin/forms";
-import { Modal } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input, Segmented } from "@nyaapet/ui/admin/forms";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import { hasAdminPermission } from "@tsz/shared/auth";
 import { HttpError } from "@tsz/api-client";

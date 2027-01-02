@@ -8,8 +8,8 @@ import {
   Tag,
   Flex,
   Typography
-} from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
 import { RadarIcon, RotateCwIcon } from "lucide-react";
 import type { AiModelSelection, AiModelProbe } from "@tsz/types";
 import { api } from "@/lib/auth";

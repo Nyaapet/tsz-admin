@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ItemPager } from "@tsz/ui/admin/controls";
+import { ItemPager } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [current, set] = useState(2);

@@ -4,8 +4,8 @@ import {
   EditorContainer,
   SortableTabs,
   useSortableRows
-} from "@tsz/ui/admin/editor";
-import { Button, Card } from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/editor";
+import { Button, Card } from "@nyaapet/ui/admin/display";
 import { CircleMinus, Plus } from "lucide-react";
 const options = [
   ["名词", "光，光线"],

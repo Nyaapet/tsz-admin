@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, List } from "@tsz/ui/admin/display";
+import { Button, List } from "@nyaapet/ui/admin/display";
 export default function Example() {
   const [marked, mark] = useState<string>();
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Button } from "@tsz/ui/admin/display";
-import { Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Modal, pendingModalProps } from "@nyaapet/ui/admin/overlays";
 export default function Example() {
   const [open, show] = useState(false);
   const [busy, setBusy] = useState(false);

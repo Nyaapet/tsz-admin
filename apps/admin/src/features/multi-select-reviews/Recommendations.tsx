@@ -8,9 +8,9 @@ import {
   PageHeader,
   Space,
   Tag
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 
-import { DisclosureButton, DisclosurePanel } from "@tsz/ui/admin/controls";
+import { DisclosureButton, DisclosurePanel } from "@nyaapet/ui/admin/controls";
 import { reviewQuestions } from "@/lib/auth";
 
 import type { ReviewTask, ReviewSummary, SuggestedQuestion } from "@tsz/types";

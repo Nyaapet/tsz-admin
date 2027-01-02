@@ -1,6 +1,6 @@
 import "./examples.css";
-import { EditorContainer, ComparisonReader } from "@tsz/ui/admin/editor";
-import { Tag } from "@tsz/ui/admin/display";
+import { EditorContainer, ComparisonReader } from "@nyaapet/ui/admin/editor";
+import { Tag } from "@nyaapet/ui/admin/display";
 import { BookOpen } from "lucide-react";
 export default function Reader() {
   return (

@@ -2,14 +2,14 @@ import {
   useLexiconEditorTranslation,
   LexiconEditorText
 } from "@/features/dictionary/i18n/editor";
-import { Button, Tabs } from "@tsz/ui/admin/display";
-import { App, Tooltip } from "@tsz/ui/admin/overlays";
+import { Button, Tabs } from "@nyaapet/ui/admin/display";
+import { App, Tooltip } from "@nyaapet/ui/admin/overlays";
 import { CircleMinusIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import {
   SortableTabs,
   type SortableRowsController
-} from "@tsz/ui/admin/editor";
+} from "@nyaapet/ui/admin/editor";
 import "../posTabs.css";
 
 interface BasicPosTab {

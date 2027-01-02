@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { AdminControls } from "@tsz/ui/admin/context";
-import { Button, Space } from "@tsz/ui/admin/display";
-import { Input, Switch } from "@tsz/ui/admin/forms";
+import { AdminControls } from "@nyaapet/ui/admin/context";
+import { Button, Space } from "@nyaapet/ui/admin/display";
+import { Input, Switch } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [locked, set] = useState(true);

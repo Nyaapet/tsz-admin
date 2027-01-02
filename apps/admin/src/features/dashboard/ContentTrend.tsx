@@ -1,5 +1,5 @@
-import { Card, EmptyState } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
+import { Card, EmptyState } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 import { useDashboardTranslation } from "@/features/dashboard/i18n";
 import { CountUp } from "./CountUp";
 import { useState } from "react";
@@ -19,7 +19,7 @@ import { ChartNoAxesColumnIcon, CheckIcon, Table2Icon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { canVisitAdminRoute } from "@/lib/adminPageRoutes";
 import { useAuthStore } from "@/lib/auth";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import type { ReactNode } from "react";
 
 function WeekButton({
@@ -221,7 +221,7 @@ export function ContentTrend({
         </div>
       ) : noRecentEntries ? (
         <div className="dashboard-trend-empty">
-          <EmptyState title={t("no_recent_entries")} />
+          <EmptyState description={t("no_recent_entries")} />
           {weekSelector}
         </div>
       ) : (

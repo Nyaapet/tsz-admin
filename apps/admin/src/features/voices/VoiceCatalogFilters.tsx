@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { SearchIcon, MarsIcon, VenusIcon } from "lucide-react";
 import type { AdminSpeechVoice } from "@tsz/types";
-import { Button, Card, Space } from "@tsz/ui/admin/display";
-import { Checkbox, Input, Select } from "@tsz/ui/admin/forms";
-import { SearchFilters } from "@tsz/ui/admin/editor";
-import { FilterChip, RemovableTag } from "@tsz/ui/admin/controls";
+import { Button, Card, Space } from "@nyaapet/ui/admin/display";
+import { Checkbox, Input, Select } from "@nyaapet/ui/admin/forms";
+import { SearchFilters } from "@nyaapet/ui/admin/editor";
+import { FilterChip, RemovableTag } from "@nyaapet/ui/admin/controls";
 import {
   useVoiceTranslation,
   voiceLabel,

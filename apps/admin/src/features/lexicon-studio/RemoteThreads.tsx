@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NextStudioThreadSummary, NextStudioThreadPage } from "@tsz/types";
-import { Button, Skeleton, RetryAlert } from "@tsz/ui/admin/display";
+import { Button, Skeleton, RetryAlert } from "@nyaapet/ui/admin/display";
 import { MessageSquare, Pin } from "lucide-react";
 import type { Scale, ThreadIndex } from "./scale";
 import { pageSize } from "./scale";

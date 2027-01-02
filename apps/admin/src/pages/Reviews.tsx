@@ -1,7 +1,7 @@
 import { LockKeyholeIcon, RotateCwIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FilterForm } from "@tsz/ui/admin/editor";
+import { FilterForm } from "@nyaapet/ui/admin/editor";
 import {
   Alert,
   Button,
@@ -11,8 +11,8 @@ import {
   Result,
   RetryAlert,
   Skeleton
-} from "@tsz/ui/admin/display";
-import { Form, Input, Segmented } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Form, Input, Segmented } from "@nyaapet/ui/admin/forms";
 import type { AdminWordlist, WordlistManagementQuery } from "@tsz/types";
 import { api, useAuthStore, usePermission } from "@/lib/auth";
 import { useContentTranslation } from "@/features/content/i18n";

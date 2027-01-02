@@ -8,7 +8,7 @@ import {
 import { useVoiceSave } from "../voiceSaveContext";
 import { useSelectedVoiceAudio } from "../useSelectedVoiceAudio";
 import { usePermission } from "@/lib/auth";
-import { AdminControls } from "@tsz/ui/admin/context";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import { useContentEditPermissions } from "../../contentEditPermissions";
 import { speechAccentGroup } from "@tsz/shared";
 import type {
@@ -49,9 +49,9 @@ import {
   Spin,
   RetryAlert,
   Skeleton
-} from "@tsz/ui/admin/display";
-import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
-import { message } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Input, type TextAreaRef } from "@nyaapet/ui/admin/forms";
+import { message } from "@nyaapet/ui/admin/overlays";
 import {
   type ReactNode,
   type Ref,

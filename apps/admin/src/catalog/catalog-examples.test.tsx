@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { AdminControls } from "@tsz/ui/admin/context";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import GatedButtonDemo from "./controls/GatedButton";
 import Directory from "./examples/Directory";
 import Filters from "./examples/Filters";

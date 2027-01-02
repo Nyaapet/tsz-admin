@@ -1,5 +1,5 @@
-import { DirectoryBadge } from "@tsz/ui/admin/editor";
-import { Space } from "@tsz/ui/admin/display";
+import { DirectoryBadge } from "@nyaapet/ui/admin/editor";
+import { Space } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

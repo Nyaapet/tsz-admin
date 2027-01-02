@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Button, Card, Typography } from "@tsz/ui/admin/display";
+import { Button, Card, Typography } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const id = useId();

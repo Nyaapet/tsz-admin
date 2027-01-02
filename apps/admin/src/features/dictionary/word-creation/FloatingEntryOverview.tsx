@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { PanelRightOpen, XIcon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
+import { Button } from "@nyaapet/ui/admin/display";
 import type { WordCreationStep } from "@tsz/types";
 import { useWorkspaceTranslation } from "../i18n/workspace";
 

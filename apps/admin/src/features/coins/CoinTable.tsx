@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Button, Skeleton } from "@tsz/ui/admin/display";
-import type { TableColumnsType } from "@tsz/ui/admin/table";
+import { Button, Skeleton } from "@nyaapet/ui/admin/display";
+import type { TableColumnsType } from "@nyaapet/ui/admin/table";
 import { AdminTable, type AdminTableProps } from "@/components/AdminTable";
 import { useColumnSettings } from "@/components/useColumnSettings";
 import { useManagementTableLayout } from "@/components/useManagementTableLayout";

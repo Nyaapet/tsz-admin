@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Typography } from "@tsz/ui/admin/display";
+import { Typography } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [title, setTitle] = useState("春季项目计划");

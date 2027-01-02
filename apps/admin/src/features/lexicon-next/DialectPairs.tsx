@@ -5,8 +5,8 @@ import type {
   NextDialectUsage,
   NextDraft
 } from "@tsz/types";
-import { Button, RetryAlert } from "@tsz/ui/admin/display";
-import { Checkbox, Input, Segmented, Select } from "@tsz/ui/admin/forms";
+import { Button, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Checkbox, Input, Segmented, Select } from "@nyaapet/ui/admin/forms";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 import { useAuthStore } from "@/lib/auth";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";

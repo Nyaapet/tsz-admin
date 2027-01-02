@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Alert, Button, Space } from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Space } from "@nyaapet/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { reviewQuestions } from "@/lib/auth";
 import type { ReviewInspection, SuggestedQuestion } from "@tsz/types";
 import { Section } from "./Material";

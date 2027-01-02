@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DisclosureButton } from "@tsz/ui/admin/controls";
+import { DisclosureButton } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   const [open, set] = useState(false);

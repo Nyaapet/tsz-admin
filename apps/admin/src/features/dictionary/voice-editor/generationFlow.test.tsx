@@ -9,7 +9,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { createAdminEndpoints, createHttpClient } from "@tsz/api-client";
 import type { RichTextV2 } from "@tsz/types";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { VoiceEditor } from "@tsz/voice-editor/editor";
 import type {
   VoicePreviewAdapter,

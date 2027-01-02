@@ -6,12 +6,12 @@ import {
   Descriptions,
   Tag,
   CopyableText
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { UserAvatar, UserStatus } from "./UserAvatar";
 import { AccountIdentity } from "@/components/AccountList";
 import { Pencil } from "lucide-react";
 import { useId, type MouseEventHandler } from "react";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import dayjs from "dayjs";
 import type { AdminUser } from "@tsz/types";
 import { UserRegistrationRegion, UserResources } from "./UserResources";

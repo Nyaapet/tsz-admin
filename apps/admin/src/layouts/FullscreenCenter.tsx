@@ -1,4 +1,4 @@
-import { adminTokens } from "@tsz/ui/admin/context";
+import { adminTokens } from "@nyaapet/ui/admin/context";
 import type { ReactNode } from "react";
 
 /**

@@ -4,8 +4,8 @@ import { UserActionErrorText } from "./action-error";
 // （1–50 字符、trim 后非空）；联系方式走用户自己的绑定流程，不在此改。
 import { AccountModal } from "@/components/AccountModal";
 import { UserAccountTarget } from "./UserAccountTarget";
-import { App } from "@tsz/ui/admin/overlays";
-import { Form, Input } from "@tsz/ui/admin/forms";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Form, Input } from "@nyaapet/ui/admin/forms";
 import { useEffect, useRef, useState } from "react";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminUser } from "@tsz/types";

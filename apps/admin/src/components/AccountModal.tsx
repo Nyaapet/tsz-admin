@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AccountIdentity } from "./AccountList";
-import { Modal, type ModalProps } from "@tsz/ui/admin/overlays";
+import { Modal, type ModalProps } from "@nyaapet/ui/admin/overlays";
 import "./AccountModal.css";
 
 /** 账号与权限操作使用同一套弹窗，退出和提交规则由各操作决定。 */

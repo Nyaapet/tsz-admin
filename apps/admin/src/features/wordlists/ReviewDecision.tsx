@@ -2,9 +2,9 @@ import { useId, useRef, useState } from "react";
 import { HttpError } from "@tsz/api-client";
 import { useReloadProtection } from "@tsz/shared/recovery";
 import type { AdminWordlistReview } from "@tsz/types";
-import { Alert } from "@tsz/ui/admin/display";
-import { Input, type TextAreaRef } from "@tsz/ui/admin/forms";
-import { Modal, pendingModalProps } from "@tsz/ui/admin/overlays";
+import { Alert } from "@nyaapet/ui/admin/display";
+import { Input, type TextAreaRef } from "@nyaapet/ui/admin/forms";
+import { Modal, pendingModalProps } from "@nyaapet/ui/admin/overlays";
 import { api } from "@/lib/auth";
 import { useContentTranslation } from "@/features/content/i18n";
 

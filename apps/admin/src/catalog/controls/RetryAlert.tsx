@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, RetryAlert } from "@tsz/ui/admin/display";
+import { Alert, Button, RetryAlert } from "@nyaapet/ui/admin/display";
 export default function Example() {
   const [loaded, setLoaded] = useState(false);
   return loaded ? (

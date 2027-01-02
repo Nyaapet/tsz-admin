@@ -2,8 +2,8 @@ import { localizedCatalogName } from "@/features/dictionary/part-of-speech/catal
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import type { NextSentenceVariant } from "@tsz/types";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, RetryAlert } from "@tsz/ui/admin/display";
-import { Select } from "@tsz/ui/admin/forms";
+import { Button, Card, RetryAlert } from "@nyaapet/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
 import type { LexiconNextRequests } from "@/pages/LexiconNext";
 
 export function SentenceMetadataFields({

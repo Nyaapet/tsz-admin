@@ -38,11 +38,11 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { App, Modal, Tooltip } from "@tsz/ui/admin/overlays";
-import { AdminControls } from "@tsz/ui/admin/context";
+} from "@nyaapet/ui/admin/display";
+import { App, Modal, Tooltip } from "@nyaapet/ui/admin/overlays";
+import { AdminControls } from "@nyaapet/ui/admin/context";
 import { V3FormContentWindow } from "./V3FormContentWindow";
-import { Checkbox, Switch } from "@tsz/ui/admin/forms";
+import { Checkbox, Switch } from "@nyaapet/ui/admin/forms";
 import type {
   DialectRulesV3,
   PartOfSpeechCatalogResponse,

@@ -13,7 +13,7 @@ import {
 const tokens =
   ":root { --ui-color-primary: #2053ff; --ui-control-height: 32px; }";
 
-test("Admin 不依赖外部 UI 组件库", async () => {
+test("Admin 只依赖集中管理的 UI 组件包", async () => {
   const [components, packageJson] = await Promise.all([
     listAdminComponents(new URL("../", import.meta.url)),
     readFile(new URL("../apps/admin/package.json", import.meta.url), "utf8")
@@ -23,9 +23,9 @@ test("Admin 不依赖外部 UI 组件库", async () => {
       readFile(new URL(`../${file}`, import.meta.url), "utf8")
     )
   );
-  assert.equal(packageJson.includes("@nyaapet/ui"), false);
+  assert.equal(packageJson.includes("@tsz/ui"), false);
   assert.equal(
-    sources.some((source) => source.includes("@nyaapet/ui")),
+    sources.some((source) => source.includes("@tsz/ui")),
     false
   );
 });

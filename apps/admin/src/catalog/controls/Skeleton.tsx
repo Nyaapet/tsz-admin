@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Skeleton, Button, Flex } from "@tsz/ui/admin/display";
+import { Skeleton, Button, Flex } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [loading, set] = useState(true);

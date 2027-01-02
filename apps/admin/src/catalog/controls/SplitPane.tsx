@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { SplitPane } from "@tsz/ui/admin/controls";
-import { Card, Flex } from "@tsz/ui/admin/display";
-import { Segmented } from "@tsz/ui/admin/forms";
+import { SplitPane } from "@nyaapet/ui/admin/controls";
+import { Card, Flex } from "@nyaapet/ui/admin/display";
+import { Segmented } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [side, setSide] = useState<"start" | "end">("start");

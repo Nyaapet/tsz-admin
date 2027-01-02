@@ -1,6 +1,6 @@
 import { LockKeyholeIcon, ArrowRightIcon } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { Drawer } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Drawer } from "@nyaapet/ui/admin/overlays";
 import type { ManualCoinOperation } from "@tsz/types";
 import {
   AccountLabel,

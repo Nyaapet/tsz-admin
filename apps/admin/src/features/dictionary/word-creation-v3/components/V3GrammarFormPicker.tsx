@@ -11,8 +11,8 @@ import {
   Flex,
   Spin,
   Typography
-} from "@tsz/ui/admin/display";
-import { Cascader, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Cascader, Select } from "@nyaapet/ui/admin/forms";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   expandFormContents,

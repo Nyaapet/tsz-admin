@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { DisclosureButton, DisclosurePanel } from "@tsz/ui/admin/controls";
-import { Input } from "@tsz/ui/admin/forms";
+import { DisclosureButton, DisclosurePanel } from "@nyaapet/ui/admin/controls";
+import { Input } from "@nyaapet/ui/admin/forms";
 
 export default function Example() {
   const [open, set] = useState(true);

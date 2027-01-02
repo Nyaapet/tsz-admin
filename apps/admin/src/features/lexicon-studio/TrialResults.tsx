@@ -1,6 +1,6 @@
 import { ReplyUsage } from "./UsageDialogs";
-import { Button, Card, Tag, Alert } from "@tsz/ui/admin/display";
-import { Checkbox, Input } from "@tsz/ui/admin/forms";
+import { Button, Card, Tag, Alert } from "@nyaapet/ui/admin/display";
+import { Checkbox, Input } from "@nyaapet/ui/admin/forms";
 import { Flag, MessageSquare } from "lucide-react";
 import { useStudioT } from "./messages";
 import { MarkdownBody } from "./MarkdownBody";

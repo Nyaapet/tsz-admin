@@ -9,7 +9,7 @@ import {
   Card,
   Flex,
   Typography
-} from "@tsz/ui/admin/display";
+} from "@nyaapet/ui/admin/display";
 import { useState } from "react";
 import { api, useAuthStore } from "@/lib/auth";
 import { EntriesTable } from "@/features/coins/EntriesTable";

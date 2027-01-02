@@ -67,7 +67,7 @@ function componentsIn(entry: string) {
         continue;
       const specifier = node.moduleSpecifier.text;
       if (
-        specifier.startsWith("@tsz/ui/admin/") ||
+        specifier.startsWith("@nyaapet/ui/admin/") ||
         specifier === "@tsz/voice-editor/reader"
       ) {
         const named = node.importClause?.namedBindings;

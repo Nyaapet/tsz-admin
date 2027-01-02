@@ -4,9 +4,9 @@ import {
   useVoiceEditorMessageState,
   voiceEditorErrorMessage
 } from "../i18n";
-import { Alert, Button, Space, Typography } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
-import { Select } from "@tsz/ui/admin/forms";
+import { Alert, Button, Space, Typography } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
+import { Select } from "@nyaapet/ui/admin/forms";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RichTextV2 } from "@tsz/types";
 import type {

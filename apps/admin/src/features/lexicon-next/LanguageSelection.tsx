@@ -19,8 +19,8 @@ import {
   useParams,
   useSearchParams
 } from "react-router-dom";
-import { Select } from "@tsz/ui/admin/forms";
-import { Alert, Spin, RetryAlert } from "@tsz/ui/admin/display";
+import { Select } from "@nyaapet/ui/admin/forms";
+import { Alert, Spin, RetryAlert } from "@nyaapet/ui/admin/display";
 import type { AdminLexiconLanguages, NextLanguageCapability } from "@tsz/types";
 import { useAuthStore } from "@/lib/auth";
 import { accountLanguagePreferences } from "./accountLanguagePreferences";

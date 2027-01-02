@@ -10,8 +10,8 @@ import {
   Flex,
   Space,
   Typography
-} from "@tsz/ui/admin/display";
-import { AdminControls, useAdminDisabled } from "@tsz/ui/admin/context";
+} from "@nyaapet/ui/admin/display";
+import { AdminControls, useAdminDisabled } from "@nyaapet/ui/admin/context";
 import type {
   Dialect,
   DraftFormsStepContentV3,

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { FilterForm, FilterActions } from "@tsz/ui/admin/editor";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
-import { Space } from "@tsz/ui/admin/display";
+import { FilterForm, FilterActions } from "@nyaapet/ui/admin/editor";
+import { Form, Input, Select } from "@nyaapet/ui/admin/forms";
+import { Space } from "@nyaapet/ui/admin/display";
 type Fields = { keyword?: string; state: string };
 const initial = { state: "全部" };
 export default function Example() {

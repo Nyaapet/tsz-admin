@@ -163,7 +163,8 @@ export default defineConfig(({ mode, command }) => {
       name: "admin",
       environment: "jsdom",
       setupFiles: ["./vitest.setup.ts"],
-      include: ["src/**/*.test.{ts,tsx}"]
+      include: ["src/**/*.test.{ts,tsx}"],
+      server: { deps: { inline: ["@nyaapet/ui"] } }
     }
   };
 });

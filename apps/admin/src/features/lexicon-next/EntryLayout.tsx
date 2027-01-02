@@ -6,7 +6,7 @@ import { WordCreationLayout } from "@/features/dictionary/word-creation/WordCrea
 import { V3ProductProgressList } from "@/features/dictionary/word-creation-v3/components/V3ProductProgressList";
 import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
-import { PageHeader, Tag } from "@tsz/ui/admin/display";
+import { PageHeader, Tag } from "@nyaapet/ui/admin/display";
 import { PublicationStatusTag } from "./PublicationStatusTag";
 import { entryOverviewRows, type EntryOverviewOptions } from "./entryOverview";
 import "@/features/dictionary/word-creation-v3/v3-layout.css";

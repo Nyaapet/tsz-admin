@@ -1,5 +1,5 @@
 import { usePermission } from "@/lib/auth";
-import { Result } from "@tsz/ui/admin/display";
+import { Result } from "@nyaapet/ui/admin/display";
 import { useTeacherTranslation } from "./i18n";
 import { TeacherApplicationsList } from "./TeacherApplicationsList";
 

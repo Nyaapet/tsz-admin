@@ -1,4 +1,4 @@
-import { ResultGrid } from "@tsz/ui/admin/controls";
+import { ResultGrid } from "@nyaapet/ui/admin/controls";
 
 export default function Example() {
   return (

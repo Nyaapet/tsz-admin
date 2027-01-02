@@ -1,6 +1,6 @@
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
-import { EditorSection, EditorSectionTitle } from "@tsz/ui/admin/editor";
-export { EditorSectionBody as MeaningSectionBody } from "@tsz/ui/admin/editor";
+import { EditorSection, EditorSectionTitle } from "@nyaapet/ui/admin/editor";
+export { EditorSectionBody as MeaningSectionBody } from "@nyaapet/ui/admin/editor";
 import type { ReactNode } from "react";
 
 interface MeaningSectionProps {

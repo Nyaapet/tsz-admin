@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { EditorActions } from "@tsz/ui/admin/editor";
-import { Button } from "@tsz/ui/admin/display";
+import { EditorActions } from "@nyaapet/ui/admin/editor";
+import { Button } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [step, set] = useState(1);

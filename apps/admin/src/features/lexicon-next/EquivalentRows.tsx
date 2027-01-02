@@ -1,4 +1,4 @@
-import { CheckListPicker } from "@tsz/ui/admin/controls";
+import { CheckListPicker } from "@nyaapet/ui/admin/controls";
 import { useRef, useState } from "react";
 import type {
   LexiconTaxonomy,
@@ -13,9 +13,9 @@ import {
   Skeleton,
   Space,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Input, Select } from "@tsz/ui/admin/forms";
-import { Tooltip } from "@tsz/ui/admin/overlays";
+} from "@nyaapet/ui/admin/display";
+import { Input, Select } from "@nyaapet/ui/admin/forms";
+import { Tooltip } from "@nyaapet/ui/admin/overlays";
 import { Languages, Plus, Trash2 } from "lucide-react";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { MeaningSection } from "@/features/dictionary/word-creation-v3/components/V3MeaningSection";

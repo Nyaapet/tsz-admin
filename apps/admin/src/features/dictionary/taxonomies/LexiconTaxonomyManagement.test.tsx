@@ -7,7 +7,7 @@ import {
   within
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { App } from "@tsz/ui/admin/overlays";
+import { App } from "@nyaapet/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client";
 import type { LexiconTaxonomy, LexiconTaxonomyKind } from "@tsz/types";
 import { MemoryRouter } from "react-router-dom";

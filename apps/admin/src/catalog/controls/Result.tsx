@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Result, Button } from "@tsz/ui/admin/display";
+import { Result, Button } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   const [current, set] = useState(false);

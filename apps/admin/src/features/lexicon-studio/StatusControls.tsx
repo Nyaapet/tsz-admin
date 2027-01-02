@@ -1,7 +1,7 @@
 import { InspectionReport } from "./InspectionReport";
 import { inspectionSkills, type InspectionKind } from "./entryInspection";
-import { Alert, Button, Tag } from "@tsz/ui/admin/display";
-import { Dropdown } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Tag } from "@nyaapet/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
 import type { EntryState } from "@tsz/api-client";
 import { Link } from "react-router-dom";
 import { BookOpen, Ellipsis, RefreshCw, X } from "lucide-react";

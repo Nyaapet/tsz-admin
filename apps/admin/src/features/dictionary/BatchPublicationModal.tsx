@@ -11,9 +11,9 @@ import {
   Space,
   Typography,
   RetryAlert
-} from "@tsz/ui/admin/display";
-import { Select, Input } from "@tsz/ui/admin/forms";
-import { Pagination } from "@tsz/ui/admin/table";
+} from "@nyaapet/ui/admin/display";
+import { Select, Input } from "@nyaapet/ui/admin/forms";
+import { Pagination } from "@nyaapet/ui/admin/table";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HttpError } from "@tsz/api-client";
 import type {

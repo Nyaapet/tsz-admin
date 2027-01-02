@@ -10,7 +10,7 @@ import {
 import { Link } from "react-router-dom";
 import { hasAdminPermission } from "@tsz/shared/auth";
 import type { AdminProfile } from "@tsz/types";
-import { Button, Card, EmptyState, Tag } from "@tsz/ui/admin/display";
+import { Button, Card, EmptyState, Tag } from "@nyaapet/ui/admin/display";
 import {
   ChevronRightIcon,
   CircleAlertIcon,

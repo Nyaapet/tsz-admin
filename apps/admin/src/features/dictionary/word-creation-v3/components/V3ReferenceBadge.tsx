@@ -1,7 +1,7 @@
 import { useLexiconEditorTranslation } from "../../i18n/editor";
 import { LinkIcon } from "lucide-react";
-import { Popover } from "@tsz/ui/admin/overlays";
-import { Tag } from "@tsz/ui/admin/display";
+import { Popover } from "@nyaapet/ui/admin/overlays";
+import { Tag } from "@nyaapet/ui/admin/display";
 import { nodesReferenceCount, referencesForNodes } from "../referenceGuard";
 import { useV3ReferenceGuard } from "../referenceGuardContext";
 import { V3ReferenceList } from "./V3ReferenceList";

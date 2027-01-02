@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
-import { Button, Empty, Tag } from "@tsz/ui/admin/display";
-import { Checkbox, Input } from "@tsz/ui/admin/forms";
-import { Popover } from "@tsz/ui/admin/overlays";
+import { Button, Empty, Tag } from "@nyaapet/ui/admin/display";
+import { Checkbox, Input } from "@nyaapet/ui/admin/forms";
+import { Popover } from "@nyaapet/ui/admin/overlays";
 import type { FormSharingGroup } from "@tsz/types";
 import { useContentTranslation } from "@/features/content/i18n";
 

@@ -10,9 +10,9 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { Drawer, Modal } from "@tsz/ui/admin/overlays";
-import { Form, Input, Select } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Drawer, Modal } from "@nyaapet/ui/admin/overlays";
+import { Form, Input, Select } from "@nyaapet/ui/admin/forms";
 import type { ChatGPTLogin } from "@tsz/types";
 import { api } from "@/lib/auth";
 

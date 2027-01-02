@@ -1,6 +1,6 @@
 import { useContentTranslation } from "@/features/content/i18n";
 import { useEffect, useRef, useState } from "react";
-import { Button, Space, Typography } from "@tsz/ui/admin/display";
+import { Button, Space, Typography } from "@nyaapet/ui/admin/display";
 import { Volume2Icon } from "lucide-react";
 import type { WordlistAudioLocale, WordlistCustomAudio } from "@tsz/types";
 import { api } from "@/lib/auth";

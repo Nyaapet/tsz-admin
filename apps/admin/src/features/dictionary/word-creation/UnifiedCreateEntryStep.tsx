@@ -37,9 +37,9 @@ import {
   Space,
   Tag,
   Typography
-} from "@tsz/ui/admin/display";
-import { App } from "@tsz/ui/admin/overlays";
-import { Form, Input, Select, Switch } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { App } from "@nyaapet/ui/admin/overlays";
+import { Form, Input, Select, Switch } from "@nyaapet/ui/admin/forms";
 import {
   useCallback,
   useEffect,

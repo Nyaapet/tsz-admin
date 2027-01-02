@@ -8,7 +8,7 @@ import {
   waitFor,
   within
 } from "@testing-library/react";
-import { App as FeedbackApp } from "@tsz/ui/admin/overlays";
+import { App as FeedbackApp } from "@nyaapet/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client/http";
 import type {
   AdminWordV3,

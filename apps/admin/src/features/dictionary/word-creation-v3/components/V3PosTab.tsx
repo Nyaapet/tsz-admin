@@ -6,7 +6,7 @@ import {
   type LexiconEditorMessage as CreationMessage
 } from "../../i18n/editor";
 import { primaryRegionalVariant, regionalVariants } from "@tsz/shared";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { useFormTypeLabel } from "../../part-of-speech/FormTypeLabels";
 import { useLexiconEditorTranslation } from "@/features/dictionary/i18n/editor";
 import { localizedCatalogName } from "../../part-of-speech/catalog";
@@ -18,8 +18,8 @@ import {
   Flex,
   Space,
   Typography
-} from "@tsz/ui/admin/display";
-import { Radio } from "@tsz/ui/admin/forms";
+} from "@nyaapet/ui/admin/display";
+import { Radio } from "@nyaapet/ui/admin/forms";
 import type {
   DialectRulesV3,
   DraftFormsStepContentV3,

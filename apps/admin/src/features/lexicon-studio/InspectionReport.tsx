@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Alert, Button, Tag } from "@tsz/ui/admin/display";
-import { Modal } from "@tsz/ui/admin/overlays";
+import { Alert, Button, Tag } from "@nyaapet/ui/admin/display";
+import { Modal } from "@nyaapet/ui/admin/overlays";
 import { HttpError } from "@tsz/api-client";
 import { lexiconStudio, lexiconWorkspace } from "@/lib/auth";
 import {

@@ -5,8 +5,8 @@ import {
   LockKeyholeIcon,
   Trash2Icon
 } from "lucide-react";
-import { Button } from "@tsz/ui/admin/display";
-import { Dropdown } from "@tsz/ui/admin/overlays";
+import { Button } from "@nyaapet/ui/admin/display";
+import { Dropdown } from "@nyaapet/ui/admin/overlays";
 import type { AdminWordlist } from "@tsz/types";
 import { useContentTranslation } from "@/features/content/i18n";
 

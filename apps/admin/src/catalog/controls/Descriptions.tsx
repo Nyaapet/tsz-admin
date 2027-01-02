@@ -1,4 +1,4 @@
-import { Descriptions } from "@tsz/ui/admin/display";
+import { Descriptions } from "@nyaapet/ui/admin/display";
 
 export default function Example() {
   return (

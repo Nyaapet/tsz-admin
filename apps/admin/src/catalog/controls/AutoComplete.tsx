@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AutoComplete } from "@tsz/ui/admin/forms";
+import { AutoComplete } from "@nyaapet/ui/admin/forms";
 
 const options = ["设计系统", "设计规范", "设计评审", "项目复盘"];
 
