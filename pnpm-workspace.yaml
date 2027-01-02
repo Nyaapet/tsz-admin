@@ -1,6 +1,10 @@
 packages:
   - "apps/*"
-  - "packages/*"
+  - "packages/api-client"
+  - "packages/config"
+  - "packages/shared"
+  - "packages/types"
+  - "packages/voice-editor"
 # 本地构建的 standalone 同时需要 tshb-test 的 Linux x64 原生依赖。
 supportedArchitectures:
   os:

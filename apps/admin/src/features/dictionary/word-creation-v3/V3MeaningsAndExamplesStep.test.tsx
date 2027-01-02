@@ -57,7 +57,7 @@ function withoutSpeechService() {
 const sectionCss = readFileSync(
   resolve(
     import.meta.dirname,
-    "../../../../../../packages/ui/src/admin/editor/EditorSection.css"
+    "../../../../../../apps/admin/node_modules/@nyaapet/ui/dist/admin/editor/EditorSection.css"
   ),
   "utf8"
 );
@@ -2320,7 +2320,7 @@ describe("V3MeaningsAndExamplesStep", () => {
       readFileSync(
         resolve(
           import.meta.dirname,
-          "../../../../../../packages/ui/src/admin/controls/disclosure.css"
+          "../../../../../../apps/admin/node_modules/@nyaapet/ui/dist/admin/controls/disclosure.css"
         ),
         "utf8"
       )
@@ -2608,8 +2608,8 @@ describe("V3MeaningsAndExamplesStep", () => {
       resolve(
         process.cwd(),
         process.cwd().endsWith("/apps/admin")
-          ? "../../packages/ui/src/admin/forms/forms.css"
-          : "packages/ui/src/admin/forms/forms.css"
+          ? "node_modules/@nyaapet/ui/dist/admin/forms/forms.css"
+          : "apps/admin/node_modules/@nyaapet/ui/dist/admin/forms/forms.css"
       ),
       "utf8"
     );

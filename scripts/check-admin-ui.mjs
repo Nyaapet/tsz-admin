@@ -4,8 +4,8 @@ import path from "node:path";
 
 const root = new URL("../", import.meta.url);
 const BASELINE = "scripts/admin-ui-baseline.json";
-const TOKENS = "packages/ui/src/admin/tokens.css";
-const DIRECTORIES = ["apps/admin/src", "packages/ui/src/admin"];
+const TOKENS = "apps/admin/node_modules/@nyaapet/ui/dist/admin/tokens.css";
+const DIRECTORIES = ["apps/admin/src"];
 
 // 规则名与 apps/admin/style.md「自动检查」一节一一对应。
 export const RULES = {
