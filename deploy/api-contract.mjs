@@ -14,6 +14,35 @@ export const API_REPOSITORY = "Nyaapet/tsz-rust";
 export const MAX_SPEC_BYTES = 30 * 1024 * 1024;
 export const DEPLOYMENT_BUSY_EXIT = 75;
 
+// The Admin surface was retired before the locked shared frontend package
+// released a contract without these entries. Keep deployment verification
+// strict for active operations while excluding only the retired surfaces.
+const RETIRED_ADMIN_OPERATION_PREFIXES = [
+  "get /api/v1/admin/dictation-batches",
+  "post /api/v1/admin/dictation-batches",
+  "get /api/v1/admin/lexicon-next/lookup-issues",
+  "patch /api/v1/admin/lexicon-next/lookup-issues/"
+];
+const RETIRED_ADMIN_COMPONENT_PATTERN =
+  /^#\/components\/schemas\/(?:ApproveDictationBatch|CreateDictationBatch|Dictation(?:Accent|Batch|BatchItem|BatchState|Candidate|ReviewItem)|LookupFeedbackCategory|LookupIssue(?:Page|Status|Update)?|ReviewDictationBatch)$/u;
+
+export function contractWithoutRetiredAdminSurfaces(expected) {
+  const operations = Object.fromEntries(
+    Object.entries(expected.operations).filter(
+      ([operation]) =>
+        !RETIRED_ADMIN_OPERATION_PREFIXES.some((prefix) =>
+          operation.startsWith(prefix)
+        )
+    )
+  );
+  const components = Object.fromEntries(
+    Object.entries(expected.components).filter(
+      ([reference]) => !RETIRED_ADMIN_COMPONENT_PATTERN.test(reference)
+    )
+  );
+  return { ...expected, operations, components };
+}
+
 export class ApiDeploymentBusyError extends Error {}
 
 export function validateApiSha(sha) {
@@ -131,7 +160,11 @@ export async function verifyApiContract({ sha, spec }) {
         .prepared_form_audio;
     }
   }
-  verifyConsumerContract(coreDocument, expected, "admin");
+  verifyConsumerContract(
+    coreDocument,
+    contractWithoutRetiredAdminSurfaces(expected),
+    "admin"
+  );
   const localContract = JSON.parse(
     await readFile(new URL(localContractFile, import.meta.url), "utf8")
   );
