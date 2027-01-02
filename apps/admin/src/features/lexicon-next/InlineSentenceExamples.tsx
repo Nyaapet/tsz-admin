@@ -562,7 +562,8 @@ function InlineSentenceCard({
                     id={`${fieldId}-translation-${row.id}`}
                     data-v3-node-id={row.id}
                     data-v3-field="translations"
-                    autoSize={{ minRows: compact ? 1 : 2 }}
+                    autoSize={{ minRows: 1 }}
+                    rows={1}
                     aria-label={t("next_sentence_translation_body", {
                       index: index + 1,
                       locale: lexiconLocaleLabel(medium, t)
