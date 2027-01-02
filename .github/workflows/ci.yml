@@ -82,7 +82,7 @@ jobs:
       - name: Test PR result reuse
         run: python3 -B -m unittest discover -s scripts -p test_ci_pr_test_proof.py
       - name: Verify Admin deployment
-        run: node --test deploy/api-deployment-wait.test.mjs deploy/deploy-admin.test.mjs deploy/publish-release.test.mjs
+        run: node --test deploy/api-contract.test.mjs deploy/api-deployment-wait.test.mjs deploy/deploy-admin.test.mjs deploy/publish-release.test.mjs
       - name: Test production CI source gate
         run: node --test deploy/production-ci.test.mjs
       - run: pnpm ci:api-preflight
