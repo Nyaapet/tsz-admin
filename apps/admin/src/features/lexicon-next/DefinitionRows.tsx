@@ -438,7 +438,8 @@ function DefinitionTable({
                       placeholder={t("next_editor_enter_label", { label })}
                       value={row.text}
                       disabled={disabled}
-                      autoSize={{ maxRows: 8 }}
+                      autoSize={{ minRows: 1, maxRows: 8 }}
+                      rows={1}
                       onChange={(event) =>
                         update({ ...row, text: event.target.value })
                       }

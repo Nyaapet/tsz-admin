@@ -135,6 +135,10 @@ it("同级释义独立改级与方式，排序保留ID和隐藏语言，语法�
   const reordered = draft();
   fireEvent.click(screen.getByRole("button", { name: "中文" }));
   expect(screen.getByRole("textbox", { name: "释义 1" })).toHaveValue("中心");
+  expect(screen.getByRole("textbox", { name: "释义 1" })).toHaveAttribute(
+    "rows",
+    "1"
+  );
   expect(
     screen.queryByRole("button", { name: /编辑.*配音/ })
   ).not.toBeInTheDocument();
