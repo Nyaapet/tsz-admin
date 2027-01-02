@@ -15,6 +15,14 @@
 - Admin 统一使用 `@nyaapet/ui/admin/*` 与 `@tsz/voice-editor/editor`，不再引入 `@nyaapet/ui`。其他页面和共享组件沿用对应内部入口。
 - 业务请求用 `@tsz/api-client`，鉴权和请求内核沿用 `@tsz/shared/auth` 与共享客户端，页面使用现有门禁。wire 类型保留 snake_case，按本任务选定的 `tsz-rust` OpenAPI 和实现核对。共用实现由 `tsz` 维护，通过锁定版本的共享包消费。
 
+## 技能选择与任务阶段
+
+- 工程任务先使用 `task-control` 输出任务卡和执行计划，按检查点汇报。范围、架构、数据迁移或交付终点发生变化时暂停确认。
+- UI 研究才使用 `ui-research`。Admin 页面实现或视觉改版使用 `design-taste-frontend`，先完成核心流程和少量关键状态；UI 规范审查再使用 `web-design-guidelines`。
+- 动画实现使用 `animate`。只有代码明确采用 GSAP 时才追加一个相关 GSAP 技能，不同时加载多个同类动画技能。
+- 测试、PR 和部署分别使用项目级 `test`、`ship` 和 `deploy` 入口。小改动先跑定向检查，不自动扩展为全仓重型验证。
+- 真实页面优先使用 Codex 内置浏览器。内置浏览器无法使用时，报告已完成的代码或 HTTP 验证，不自动切换到其他浏览器。
+
 ## tshb-test 临时测试数据
 
 - 真实页面使用 Codex 内置浏览器，按 [真实后端验收](.agents/skills/test/references/real-backend-acceptance.md) 核实实际前后端版本、代理、mock 和保存后回读。联调与部署冒烟使用独占批次，创建前记录 fixture 的归属、精确 ID、依赖和清理方式。
