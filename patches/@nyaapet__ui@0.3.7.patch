@@ -1,0 +1,38 @@
+diff --git a/dist/admin/stylesheet.css b/dist/admin/stylesheet.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..aca37d91b83649e1bbc343f17dbdf9cb5e9046f6
+--- /dev/null
++++ b/dist/admin/stylesheet.css
+@@ -0,0 +1,7 @@
++/* Admin 基础样式的稳定入口。业务页面继续按需加载 editor 和 controls 样式。 */
++@import "./tokens.css";
++@import "./compact.css";
++@import "./display/display.css";
++@import "./forms/forms.css";
++@import "./overlays/overlays.css";
++@import "./table/table.css";
+diff --git a/package.json b/package.json
+index d2efb6c42e105c96216afadd3434c872d4225232..2050fbc7b566ab3cd9c909efb140b6ffbce2118c 100644
+--- a/package.json
++++ b/package.json
+@@ -15,9 +15,7 @@
+     "README.md",
+     "NOTICE"
+   ],
+-  "sideEffects": [
+-    "**/*.css"
+-  ],
++  "sideEffects": true,
+   "main": "./dist/index.cjs",
+   "types": "./dist/index.d.ts",
+   "exports": {
+@@ -121,7 +119,8 @@
+       "import": "./dist/admin/table/index.js"
+     },
+     "./admin/tokens.css": "./dist/admin/tokens.css",
+-    "./admin/styles.css": "./dist/styles.css"
++    "./admin/styles.css": "./dist/styles.css",
++    "./admin/stylesheet.css": "./dist/admin/stylesheet.css"
+   },
+   "publishConfig": {
+     "access": "public"
