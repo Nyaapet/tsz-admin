@@ -30,3 +30,5 @@ overrides:
 # 保留 0.3.12 的下载地址，临时同步标签、Pre-A1 及 meaning 契约，升级正式共享包后移除。
 patchedDependencies:
   "@nyaapet/tsz-frontend-core@0.3.12": patches/lexicon-tags.patch
+  # 上游 UI 包修复 sideEffects 后移除本地补丁。
+  "@nyaapet/ui@0.3.7": patches/@nyaapet__ui@0.3.7.patch
