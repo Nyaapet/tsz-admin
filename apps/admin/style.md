@@ -1,6 +1,6 @@
 # Admin 界面规范
 
-适用于 `apps/admin` 与 `packages/ui/src/admin`。本文是后台视觉与交互的唯一规则来源：变量值在 [tokens.css](../../packages/ui/src/admin/tokens.css)，组件行为在 `@nyaapet/ui/admin/*`，本文只写规则。
+适用于 `apps/admin` 与 npm 包 `@nyaapet/ui/admin/*`。本文是后台视觉与交互的唯一规则来源：变量值在 `@nyaapet/ui/admin/tokens.css`，组件行为在 `@nyaapet/ui/admin/*`，本文只写规则。
 
 规则分两级：
 
@@ -105,7 +105,7 @@
 
 基础组件只处理通用结构、状态、键盘和主题变量，不依赖业务字段、接口和页面选择器。业务组件可以组合基础组件，但必须把权限、请求、文案、数据映射和恢复策略留在业务层。
 
-通用交互和布局从 [`@nyaapet/ui/admin/controls`](../../packages/ui/src/admin/controls/index.ts) 导入。按钮、表单、浮层和表格仍用第 2.2 节的原入口。优先扩展已有控件的变体。需要 shadcn/ui 时，复用 [仓库已有基础组件](../../packages/ui/src/components/ui/index.ts)，在后台 UI 包内统一禁用、焦点和主题。业务页面提供数据、文案、权限和回调。
+通用交互和布局从 [`@nyaapet/ui/admin/controls`] 导入。按钮、表单、浮层和表格仍用第 2.2 节的原入口。优先扩展已有控件的变体。需要 shadcn/ui 时，复用 [仓库已有基础组件]，在后台 UI 包内统一禁用、焦点和主题。业务页面提供数据、文案、权限和回调。
 
 | 控件                                                                                                                        | 使用约定                                                                                                                                                                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -177,7 +177,7 @@ export function FavoritesFilter() {
 
 偏好保存在本浏览器的 `tsz:admin:dashboard-theme`，同站点标签页同步。首次访问或无效偏好默认跟随系统，保留既有的 `light` 和 `dark`。选择 `system` 时，系统切换外观后立即同步。只把解析出的 `light` 或 `dark` 用于页面、根画布和浮层。存储受限时仍可切换当前页面。
 
-在独立后台应用的根组件调用一次 [useAdminAppearance](../../packages/ui/src/admin/appearance.ts)。支持 `light`、`dark` 和 `system`。主题色接受六位十六进制颜色。宿主默认是 `body`，能覆盖下拉菜单、抽屉和提示。指定 `host` 时，浮层也应挂到该宿主内。后台的 [ConsoleLayout](src/layouts/ConsoleLayout.tsx) 按路由选择外观，所有业务入口共用工作台的明暗偏好。首页、新版智能词库列表、回收站和编辑器保留专用样式，其他已注册业务页启用 Apple 外观。页面和弹层同步切换，路由切换不重建表单。登录、改密及错误页通过 [独立页面外观](src/layouts/useStandaloneAppearance.ts) 读取相同偏好。组件预览的自定义主题色仅作用于预览。
+在独立后台应用的根组件调用一次 [useAdminAppearance]。支持 `light`、`dark` 和 `system`。主题色接受六位十六进制颜色。宿主默认是 `body`，能覆盖下拉菜单、抽屉和提示。指定 `host` 时，浮层也应挂到该宿主内。后台的 [ConsoleLayout](src/layouts/ConsoleLayout.tsx) 按路由选择外观，所有业务入口共用工作台的明暗偏好。首页、新版智能词库列表、回收站和编辑器保留专用样式，其他已注册业务页启用 Apple 外观。页面和弹层同步切换，路由切换不重建表单。登录、改密及错误页通过 [独立页面外观](src/layouts/useStandaloneAppearance.ts) 读取相同偏好。组件预览的自定义主题色仅作用于预览。
 
 ```tsx
 import { useAdminAppearance } from "@nyaapet/ui/admin/appearance";
@@ -269,7 +269,7 @@ export function Workspace({ children }: { children: ReactNode }) {
 
 ### 3.5 业务组件与智能词库样板
 
-新版智能词库是后台多步编辑、目录与详情、分栏对照和发布前核对的样板。新页面从 [`@nyaapet/ui/admin/editor`](../../packages/ui/src/admin/editor/index.ts) 导入布局和交互控件，基础按钮、表单、浮层、表格继续使用第 2 节的入口。页面提供字段、翻译、权限、确认、保存、数据请求和路由。共享包不读取词库草稿或后台账号。
+新版智能词库是后台多步编辑、目录与详情、分栏对照和发布前核对的样板。新页面从 [`@nyaapet/ui/admin/editor`] 导入布局和交互控件，基础按钮、表单、浮层、表格继续使用第 2 节的入口。页面提供字段、翻译、权限、确认、保存、数据请求和路由。共享包不读取词库草稿或后台账号。
 
 **以现有词库实页为设计基准。** 抽取控件时沿用词库的字号、行高、留白、分栏比例、表格密度与状态色。组件库的 Apple 外观由 `useAdminAppearance` 在宿主上显式启用，预览调色不得改写词库的主题或偏好。
 
@@ -405,11 +405,11 @@ import { EditorContainer, DirectoryLayout } from "@nyaapet/ui/admin/editor";
 
 仅在空闲时允许所有退出方式、提交中需要全部锁定的弹窗使用 `pendingModalProps`。始终禁止点击遮罩的敏感操作、允许后台运行的任务等场景保留明确的退出规则。
 
-- 弹窗和抽屉优先使用 `480`、`640`、`800`、`960` 四档宽度。抽屉使用 [公共 Drawer](../../packages/ui/src/admin/overlays/dialog.tsx)，`size` 传数值，左右各 16px 的安全间距由公共样式处理。导航、文档和音色工作区可按实际内容指定宽度。
+- 弹窗和抽屉优先使用 `480`、`640`、`800`、`960` 四档宽度。抽屉使用 [公共 Drawer]，`size` 传数值，左右各 16px 的安全间距由公共样式处理。导航、文档和音色工作区可按实际内容指定宽度。
 - 左右抽屉默认随内容增高，到达窗口可用高度后仅正文滚动。需要固定输入区或内部独立滚动的工作区使用 `fillHeight`，见 [权限配置](src/features/permissions/AdminPermissionEditor.tsx) 和 [词库助手](src/features/dictionary/assistant/LexiconAssistant.tsx)。`placement` 控制方向，`mask={false}` 保留背景操作。
 - `title` 标明任务，`titleNote` 可补充作用范围。默认使用圆形关闭按钮。直接写入草稿的编辑可用 `closeText` 展示「完成」，仍只触发 `onClose`。详情内有独立暂存时，用 `closable={false}` 和 `extra` 提供取消与应用，见 [语义区间](src/features/lexicon-next/MeaningGroupEditor.tsx)。
 - 取消、遮罩、Esc、关闭按钮、未保存内容和请求中的退出规则以业务状态为准，修改时核对所有退出入口。
-- 提交、审核、分页等操作放在 `footer`，只读详情可省略。页面仅定制业务内容，抽屉外框、遮罩、标题栏、关闭按钮、圆角和动效由 [公共样式](../../packages/ui/src/admin/overlays/overlays.css) 统一维护。
+- 提交、审核、分页等操作放在 `footer`，只读详情可省略。页面仅定制业务内容，抽屉外框、遮罩、标题栏、关闭按钮、圆角和动效由 [公共样式] 统一维护。
 - 隐藏面板用 `hidden` / `aria-hidden` / `inert`；浮层保持既有的焦点管理和焦点返回。
 
 ### 5.3 表单
@@ -445,7 +445,7 @@ import { EditorContainer, DirectoryLayout } from "@nyaapet/ui/admin/editor";
 智能词库第 3 步为「词义与例句」（Meanings and examples）。一个词义用 `meaning`，多个用 `meanings`。语义区间用 `meaning group`，释义用 `definition`，例句用 `example`。词典原文、词头和用户录入的英文保持原样。
 
 - 配音中心工作区宽度随内容区变化，常规视图最大 1440px，音色库目录页占满内容区。窄窗口通过表格内部横向滚动访问；音色参数与推荐编辑区按各自宿主保持固定列布局。
-- 音色名称复用 [VoiceDisplayName](../../packages/ui/src/admin/display/VoiceDisplayName.tsx)，依次显示性别标志、英文名和目录提供的中文名。性别标志与英文名视觉对齐，缺少性别或中文名时省略对应部分。
+- 音色名称复用 [VoiceDisplayName]，依次显示性别标志、英文名和目录提供的中文名。性别标志与英文名视觉对齐，缺少性别或中文名时省略对应部分。
 - 词义内的释义、译词、例句和拓展词通过 `MeaningSection` 复用公共 `EditorSection` 折叠卡片；收起仅保留标题栏，内容区不留空白，展开时保留已有编辑状态。
 - 专业编辑网格、列宽、文本测量、拖动手柄按业务需要设定，不强制使用间距刻度。
 
@@ -477,7 +477,7 @@ import { EditorContainer, DirectoryLayout } from "@nyaapet/ui/admin/editor";
 
 合并样式前核对相同声明的作用域、优先级、媒体查询和后加载规则。匹配结果表把基础表头、行布局与分隔线交给 `ResultGrid`，局部样式保留列宽、吸顶和紧凑密度。主题色在不支持 `color-mix()` 的环境中沿用可用的主色和明暗底色。
 
-`pnpm check:admin-ui` 扫描 `apps/admin/src` 和 `packages/ui/src/admin` 下的全部 CSS 与 TSX（测试文件和 `tokens.css` 除外），随 `@nyaapet/ui` 的 lint 在 CI 中执行。
+`pnpm check:admin-ui` 扫描 `apps/admin/src` 和 `@nyaapet/ui/admin/*` 下的全部 CSS 与 TSX（测试文件和 `tokens.css` 除外），随 `@nyaapet/ui` 的 lint 在 CI 中执行。
 
 - **硬性错误**（任何文件都不允许）：R6，以及引用未定义的 `--ui-*` 变量。
 - **偏差计数**（R1–R5）：`raw-color`、`raw-font-size`、`raw-font-weight`、`raw-font-shorthand`、`raw-radius`、`raw-shadow`、`inline-visual-style`。`font` 简写中的字号和字重同样检查，不能通过更换 CSS 写法绕过。

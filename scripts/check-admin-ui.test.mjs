@@ -73,8 +73,7 @@ test("自动纳入新页面与共享样式，仅排除变量定义来源", async
   try {
     const files = [
       "apps/admin/src/new/added.css",
-      "packages/ui/src/admin/forms/new.css",
-      "packages/ui/src/admin/tokens.css"
+      "apps/admin/src/forms/new.css"
     ];
     for (const file of files) {
       const target = path.join(directory, file);
@@ -84,7 +83,7 @@ test("自动纳入新页面与共享样式，仅排除变量定义来源", async
     const found = await listAdminStyles(
       pathToFileURL(`${directory}${path.sep}`)
     );
-    assert.deepEqual(found, files.slice(0, 2));
+    assert.deepEqual(found, files.slice(0, 2).sort());
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

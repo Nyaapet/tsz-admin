@@ -19,7 +19,7 @@
 ### 原因与边界
 
 - 此时表格内容宽 1150px，可视宽约 1071px，固定操作列覆盖约 79px。1210px 窗口采用紧凑布局，1440px 窗口能放下所有默认列，两种情况下均未出现文字重叠。
-- 修复前，[账号列表的焦点样式](../../../apps/admin/src/components/AccountList.css#L253) 给单元格应用半透明的 `--ui-color-fill-alter`，浅色实测为 `rgba(90, 90, 110, 0.055)`。鼠标在同一行时，[公共悬停样式](../../../packages/ui/src/admin/appearance.css#L375) 使用不透明的 `--ui-color-table-fill`，因此仅悬停不会复现。
+- 修复前，[账号列表的焦点样式](../../../apps/admin/src/components/AccountList.css#L253) 给单元格应用半透明的 `--ui-color-fill-alter`，浅色实测为 `rgba(90, 90, 110, 0.055)`。鼠标在同一行时，[公共悬停样式](../../../@nyaapet/ui/admin/appearance#L375) 使用不透明的 `--ui-color-table-fill`，因此仅悬停不会复现。
 - 仅调列宽会遗漏其他可横滚布局。提高层级仍会透字，清除焦点会破坏键盘操作。按现有规范保留表内滚动，窄窗口下仍可能需要横滚才能看全状态。若另有默认完整展示的需求，可按表格可用宽度提前启用紧凑列宽。
 
 ## 实施范围与验收

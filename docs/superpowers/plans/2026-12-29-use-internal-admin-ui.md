@@ -44,7 +44,7 @@
 - Modify: `apps/admin/src/features/auth/AdminBootConnection.tsx`
 - Modify: `apps/admin/style.md`
 - Modify: `AGENTS.md`
-- Modify: `packages/ui/src/admin/forms/Select.tsx`
+- Modify: `@nyaapet/ui/admin/forms`
 
 **Interfaces:**
 

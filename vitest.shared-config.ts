@@ -1,17 +1,12 @@
 import type { CoverageV8Options } from "vitest";
 
-export const vitestProjects = [
-  "packages/ui",
-  "packages/voice-editor",
-  "apps/admin"
-];
+export const vitestProjects = ["packages/voice-editor", "apps/admin"];
 
 export const coverageCollectionConfig = {
   provider: "v8" as const,
   reportsDirectory: "./coverage",
   // 覆盖率聚焦运行时逻辑：各 package + admin 的业务与请求层。
   include: [
-    "packages/ui/src/**",
     "packages/voice-editor/src/**",
     "apps/admin/src/features/**",
     "apps/admin/src/lib/**",

@@ -264,8 +264,8 @@ it("词义编辑区的排序前缀和删除按钮使用统一视觉类", () => {
   );
   const sortableRow = readFileSync(
     process.cwd().endsWith("/apps/admin")
-      ? "../../packages/ui/src/admin/editor/SortableTableRow.tsx"
-      : "packages/ui/src/admin/editor/SortableTableRow.tsx",
+      ? "node_modules/@nyaapet/ui/dist/admin/editor/SortableTableRow.js"
+      : "apps/admin/node_modules/@nyaapet/ui/dist/admin/editor/SortableTableRow.js",
     "utf8"
   );
   const relationGrid = readFileSync(
@@ -295,9 +295,7 @@ it("词义编辑区的排序前缀和删除按钮使用统一视觉类", () => {
   expect(css).toMatch(
     /\.word-relations-grid-stacked[\s\S]*?grid-template-columns:[\s\S]*?var\(--ui-control-height\);/
   );
-  expect(sortableRow).toContain(
-    'className="word-sort-leading lexicon-next-sort-leading"'
-  );
+  expect(sortableRow).toContain("word-sort-leading lexicon-next-sort-leading");
   expect(relationGrid).toContain(
     'className="word-relation-index lexicon-next-sort-leading"'
   );

@@ -26,7 +26,7 @@
 ## Constraints
 
 - 页面只面向桌面端，遵守 `apps/admin/style.md` 和现有 `@nyaapet/ui/admin/*` 组件规范。
-- 管理队列继续使用 `AdminTable`；详情工作区使用 `SplitPane`。`SplitPane` 支持 `sideWidth`，在 `packages/ui/src/admin/controls/layout.css` 的窄容器规则下会退化为单列。
+- 管理队列继续使用 `AdminTable`；详情工作区使用 `SplitPane`。`SplitPane` 支持 `sideWidth`，在 `@nyaapet/ui/admin/controls` 的窄容器规则下会退化为单列。
 - 继续使用当前 `api.teacherCertification.list/detail/review/file` 请求和 React Query 查询键，并在教师认证 API 契约中新增可选的姓名/联系方式搜索参数和列表材料摘要字段。搜索由服务端执行，分页 `total` 以搜索结果为准；前端不对当前页做伪搜索。
 - `list` 返回的材料摘要必须区分“已上传数量 / 预期材料总数”或明确缺失状态，并按当前调用者权限提供可安全展示的摘要；前端不能通过预取 detail 推断无权限材料是否缺失。
 - 当前列表查询返回 `items` 和 `total`，状态数量只使用已经实际加载到的结果；没有独立计数时不把未请求的状态显示成 `0`。如需要显示未加载状态的数量，显示 `—` 或保持无数字标签。
@@ -151,4 +151,4 @@
 - `apps/admin/src/features/teacher-certification/i18n.tsx`
 - `apps/admin/src/features/teacher-certification/TeacherApplications.test.tsx`
 
-已有共享组件优先复用，不预期修改 `packages/ui/src/admin/controls/Layout.tsx` 或共享 tokens；只有验证发现基础组件无法表达本设计时，才单独提出共享组件改动。
+已有共享组件优先复用，不预期修改 `@nyaapet/ui/admin/controls` 或共享 tokens；只有验证发现基础组件无法表达本设计时，才单独提出共享组件改动。
